@@ -207,6 +207,7 @@
     "!packages/code/cli/dist/**/*.map"
   ],
   "scripts": {
+    "qa:check": "node scripts/qa-check.mjs",
     "learning-loop:smoke": "npx tsx scripts/live-learning-loop-smoke.ts",
     "learning-loop:test": "npx jest tests/services/ExperienceSkillLearningLoopService.test.ts --no-coverage --forceExit",
     "knowledge:golden-path": "npx tsx scripts/learned-knowledge-golden-path.ts",

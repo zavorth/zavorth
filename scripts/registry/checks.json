@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "checkers": {
+    "mnemos-memory-os": {
+      "script": "scripts/zavorth-mnemos-memory-os-check.mjs",
+      "description": "Mnemos memory OS contract, compaction service and marker integrity."
+    }
+  }
+}

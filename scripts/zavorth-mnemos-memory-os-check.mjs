@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { runJest } from './lib/run-jest.mjs';
 
 const requiredFiles = [
   'src/contracts/memory/ZavorthMnemosMemoryOsContract.ts',
@@ -43,13 +43,8 @@ if (!packageJson.includes('zavorth:mnemos-memory-os:check')) {
 }
 
 if (!failures.length) {
-  const jest = spawnSync(
-    process.execPath,
-    ['node_modules/jest/bin/jest.js', 'tests/services/ContextCompactionService.test.ts', '--runInBand', '--no-coverage', '--testPathIgnorePatterns=/node_modules/'],
-    { stdio: 'inherit' },
-  );
-  if (jest.status !== 0) {
-    failures.push(`jest failed with exit code ${jest.status}`);
+  if (!runJest(['tests/services/ContextCompactionService.test.ts'], { extraArgs: ['--testPathIgnorePatterns=/node_modules/'] })) {
+    failures.push('jest failed');
   }
 }
 
