@@ -250,7 +250,7 @@ export class ZavorthMnemosQueryService {
   }
 
   private excerpt(body: string): string {
-    return compact(body.replace(/^---[\s\S]*...---/m, '')).slice(0, 700);
+    return compact(body.replace(/^---[\s\S]*?---/m, '')).slice(0, 700);
   }
 
   private extractTerms(query: string): string[] {

@@ -141,7 +141,7 @@ function observedCapabilityCount(results: ExternalExecutorReadOnlyProbeCommandRe
   }
 
   return capabilityResult.stdout
-    .split(/\r...\n/)
+    .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean).length;
 }

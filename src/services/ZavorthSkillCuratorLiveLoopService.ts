@@ -691,7 +691,7 @@ function extractTitle(text: string): string {
 }
 
 function extractDescription(text: string): string {
-  return String(text.split(/\r...\n/).find((line) => line.trim() && !line.trim().startsWith('#')) || '').trim();
+  return String(text.split(/\r?\n/).find((line) => line.trim() && !line.trim().startsWith('#')) || '').trim();
 }
 
 function tokenize(text: string): string[] {

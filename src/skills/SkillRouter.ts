@@ -98,7 +98,7 @@ export class SkillRouter {
         return { primarySkillName: null, supportSkillName: null };
       }
 
-      const jsonMatch = response.content.match(/\{[\s\S]*...\}/);
+      const jsonMatch = response.content.match(/\{[\s\S]*?\}/);
       if (!jsonMatch) {
         logger.warn('LLM response does not contain valid JSON for routeSelection.');
         return { primarySkillName: null, supportSkillName: null };

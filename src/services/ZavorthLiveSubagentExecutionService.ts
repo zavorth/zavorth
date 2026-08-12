@@ -663,7 +663,7 @@ function formatWorkerOutput(task: string, results: ZavorthSubagentRuntimeWorkerR
 }
 
 function indent(value: string): string {
-  return value.split(/\r...\n/).map((line) => `  ${line}`).join('\n');
+  return value.split(/\r?\n/).map((line) => `  ${line}`).join('\n');
 }
 
 function clampText(value: string, maxChars: number): string {
@@ -673,7 +673,7 @@ function clampText(value: string, maxChars: number): string {
 }
 
 function firstLine(value: string): string {
-  return String(value || '').split(/\r...\n/)[0]?.trim().slice(0, 220) || 'n/d';
+  return String(value || '').split(/\r?\n/)[0]?.trim().slice(0, 220) || 'n/d';
 }
 
 function stripAccents(value: string): string {

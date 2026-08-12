@@ -133,7 +133,7 @@ export class ZavorthTransactionApprovalLedgerService {
     }
     const raw = this.fsImpl.readFileSync(this.ledgerFile, 'utf8');
     return raw
-      .split(/\r...\n/)
+      .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean)
       .map((line) => JSON.parse(line) as ZavorthTransactionApprovalLedgerEntry);

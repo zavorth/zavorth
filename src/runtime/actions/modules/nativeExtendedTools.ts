@@ -150,7 +150,7 @@ async function runTool(input: ZavorthActionHandlerInput, tool: BaseTool, preview
     status: failed ? 'blocked' : 'applied',
     summary: sealed.envelope.result?.summary
       || (failed ? `${input.actionId} did not complete.` : `${input.actionId} completed.`),
-    lines: output.split(/\r...\n/u).slice(0, 40),
+    lines: output.split(/\r?\n/u).slice(0, 40),
     data: {
       tool: tool.name,
       output,

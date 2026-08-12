@@ -209,7 +209,7 @@ export async function handleWorkspaceApprovalsRequest(
         if (Buffer.byteLength(content, 'utf8') > 100 * 1024) {
           truncated = content.slice(0, 100 * 1024);
         }
-        const lines = truncated.split(/\r...\n/);
+        const lines = truncated.split(/\r?\n/);
         if (lines.length > 1000) {
           return lines.slice(0, 1000).join('\n') + '\n... [TRUNCATED]';
         }

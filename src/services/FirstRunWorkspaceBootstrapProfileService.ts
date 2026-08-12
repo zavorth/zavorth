@@ -492,12 +492,12 @@ export class FirstRunWorkspaceBootstrapProfileService {
   }
 
   private cleanHumanText(value: unknown): string {
-    const normalized = String(value ?? '').replace(/\r...\n/g, ' ').trim();
+    const normalized = String(value ?? '').replace(/\r?\n/g, ' ').trim();
     return SENSITIVE_INPUT_PATTERN.test(normalized) ? '[redacted]' : normalized;
   }
 
   private cleanProviderText(value: unknown): string {
-    const normalized = String(value ?? '').replace(/\r...\n/g, ' ').trim().toLowerCase();
+    const normalized = String(value ?? '').replace(/\r?\n/g, ' ').trim().toLowerCase();
     return SENSITIVE_INPUT_PATTERN.test(normalized) ? 'deferred' : normalized;
   }
 

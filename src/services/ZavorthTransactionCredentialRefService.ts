@@ -196,7 +196,7 @@ export class ZavorthTransactionCredentialRefService {
     }
     const raw = this.fsImpl.readFileSync(this.storeFile, 'utf8');
     return raw
-      .split(/\r...\n/)
+      .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean)
       .map((line) => JSON.parse(line) as ZavorthTransactionCredentialRefRecord);

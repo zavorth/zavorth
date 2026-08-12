@@ -192,5 +192,5 @@ function normalizeText(value: unknown): string {
 }
 
 function firstLine(text: string): string {
-  return text.split(/\r...\n/).map((line) => line.trim()).find(Boolean) || '';
+  return text.split(/\r?\n/).map((line) => line.trim()).find(Boolean) || '';
 }

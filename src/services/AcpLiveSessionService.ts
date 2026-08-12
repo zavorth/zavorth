@@ -68,7 +68,7 @@ class AcpStreamInterceptor extends Transform {
 
   _transform(chunk: string | Buffer, encoding: string, callback: () => void) {
     this.buffer += chunk.toString('utf8');
-    const lines = this.buffer.split(/\r...\n/);
+    const lines = this.buffer.split(/\r?\n/);
     this.buffer = lines.pop() || '';
 
     for (const line of lines) {
@@ -742,7 +742,7 @@ class StdioAcpJsonRpcTransport implements AcpJsonRpcTransport {
   }
 
   private handleChunk(chunk: string): void {
-    for (const line of chunk.split(/\r...\n/).map((entry) => entry.trim()).filter(Boolean)) {
+    for (const line of chunk.split(/\r?\n/).map((entry) => entry.trim()).filter(Boolean)) {
       try {
         const response = JSON.parse(line) as AcpJsonRpcResponse;
         if (response.method === 'client:requestElevatedApproval') {
