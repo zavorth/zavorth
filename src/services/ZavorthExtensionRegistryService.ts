@@ -34,6 +34,19 @@ export type ZavorthExtensionRegistryOptions = {
   now?: () => Date;
 };
 
+const PLUGIN_PERMISSION_KIND_MAP: Record<string, ZavorthExtensionPermission['kind']> = {
+  'network.external': 'network',
+  'network.local': 'network',
+};
+
+function mapPluginPermissionKind(kind: string): ZavorthExtensionPermission['kind'] {
+  const normalized = PLUGIN_PERMISSION_KIND_MAP[kind] || kind;
+  if (!ZAVORTH_EXTENSION_PERMISSION_KINDS.includes(normalized as ZavorthExtensionPermission['kind'])) {
+    return 'network';
+  }
+  return normalized as ZavorthExtensionPermission['kind'];
+}
+
 type StoredExtensionRecord = {
   manifest: ZavorthExtensionManifest;
   handlers: Record<string, ZavorthExtensionHandler>;
@@ -167,7 +180,12 @@ export class ZavorthExtensionRegistryService {
         label: capability.label,
         summary: capability.summary,
       })),
-      permissions: cloneValue(plugin.permissions || []),
+      permissions: (plugin.permissions || []).map((permission) => ({
+        kind: mapPluginPermissionKind(permission.kind),
+        scope: permission.scope,
+        reason: String(permission.reason || ''),
+        required: Boolean(permission.required),
+      })),
       policy: cloneValue(plugin.policy) as ZavorthExtensionManifest['policy'],
       legacyPluginManifest: cloneValue(plugin),
     };
@@ -347,7 +365,7 @@ export class ZavorthExtensionRegistryService {
     id: string,
     capabilityId: string,
     input: unknown,
-    context: ZavorthExtensionInvocationContext = {},
+    context: Partial<ZavorthExtensionInvocationContext> = {},
   ): Promise<unknown> {
     const record = this.entries.get(this.normalizeId(id));
     if (!record) {
@@ -437,7 +455,7 @@ export class ZavorthExtensionRegistryService {
     record: StoredExtensionRecord,
     capabilityId: string,
     input: unknown,
-    context: ZavorthExtensionInvocationContext,
+    context: Partial<ZavorthExtensionInvocationContext>,
     contribution?: ZavorthExtensionContribution,
   ): ZavorthExtensionInvocationContext {
     const resolved = contribution ?? this.resolveContribution(record.manifest, capabilityId);

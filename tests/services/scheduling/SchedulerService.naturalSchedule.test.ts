@@ -1,6 +1,12 @@
 import { SchedulerService } from '../../../src/services/SchedulerService';
+import {
+  parseCanonicalSchedule,
+  registerLlmScheduleResolver,
+  type LlmScheduleIntentResolver,
+  type NaturalScheduleParseResult,
+} from '../../../src/services/scheduling/NaturalScheduleParser';
 
-describe('SchedulerService natural schedules (Phase 5)', () => {
+describe('SchedulerService schedule parsing', () => {
   function makeService(): SchedulerService {
     return new SchedulerService({
       listActiveTasks: jest.fn(),
@@ -13,39 +19,60 @@ describe('SchedulerService natural schedules (Phase 5)', () => {
     } as any);
   }
 
-  it('parses canonical daily and exposes cron', () => {
+  it('parses canonical JSON schedules deterministically', () => {
     const service = makeService();
-    expect(service.parseSchedule('daily 09:30')).toEqual({
-      kind: 'daily',
-      normalized: 'daily 09:30',
-      label: 'daily at 09:30 / todo dia as 09:30',
+    expect(service.parseSchedule('{"kind":"interval","intervalMs":1800000}')).toMatchObject({
+      kind: 'interval',
+      normalized: '{"kind":"interval","intervalMs":1800000}',
+    });
+    expect(service.parseSchedule('{"kind":"calendar_day","targetHour":9,"targetMinute":30}')).toMatchObject({
+      kind: 'calendar_day',
+      cron: '30 9 * * *',
+    });
+    expect(service.parseSchedule('{"kind":"calendar_week","targetWeekday":5,"targetHour":18,"targetMinute":0}')).toMatchObject({
+      kind: 'calendar_week',
+      cron: '0 18 * * 5',
+    });
+    expect(service.parseSchedule('{"kind":"cron","cron":"0 10 * * 1"}')).toMatchObject({
+      kind: 'cron',
+      normalized: '{"kind":"cron","cron":"0 10 * * 1"}',
+    });
+  });
+
+  it('keeps the deterministic boundary agnostic: natural text in any language is null', () => {
+    const service = makeService();
+    expect(service.parseSchedule('every day at 9am')).toBeNull();
+    expect(service.parseSchedule('daily 09:30')).toBeNull();
+    expect(service.parseSchedule('a cada 30 minutos')).toBeNull();
+    expect(service.parseSchedule('toda sexta as 18h')).toBeNull();
+    expect(service.parseSchedule('legacy interval schedule text')).toBeNull();
+    expect(service.parseSchedule('legacy calendar schedule text')).toBeNull();
+  });
+
+  it('resolves natural-language schedules through the LLM resolver, regardless of language', async () => {
+    const resolver: LlmScheduleIntentResolver = {
+      resolveScheduleIntent: jest.fn(async (prompt: string): Promise<NaturalScheduleParseResult | null> => {
+        if (prompt.includes('09:30')) {
+          return parseCanonicalSchedule('{"kind":"calendar_day","targetHour":9,"targetMinute":30}')!;
+        }
+        return null;
+      }),
+    };
+    registerLlmScheduleResolver(resolver);
+
+    const service = makeService();
+    const result = await service.parseScheduleAsync('lembre-me todos os dias as 09:30');
+    expect(resolver.resolveScheduleIntent).toHaveBeenCalledWith('lembre-me todos os dias as 09:30');
+    expect(result).toMatchObject({
+      kind: 'calendar_day',
+      normalized: '{"kind":"calendar_day","targetHour":9,"targetMinute":30}',
       cron: '30 9 * * *',
     });
   });
 
-  it('parses PT/EN natural phrases', () => {
+  it('describes canonical schedules from parser labels', () => {
     const service = makeService();
-    expect(service.parseSchedule('todo dia as 9h')).toMatchObject({
-      kind: 'daily',
-      normalized: 'daily 09:00',
-    });
-    expect(service.parseSchedule('a cada 30 minutos')).toMatchObject({
-      kind: 'interval',
-      normalized: 'every 30m',
-    });
-    expect(service.parseSchedule('toda sexta as 18h')).toMatchObject({
-      kind: 'weekly',
-      normalized: 'weekly 5 18:00',
-    });
-    expect(service.parseSchedule('every monday at 10am')).toMatchObject({
-      kind: 'weekly',
-      normalized: 'weekly 1 10:00',
-    });
-  });
-
-  it('describes schedules with bilingual labels', () => {
-    const service = makeService();
-    expect(service.describeSchedule('every 15m')).toMatch(/every 15 minute/i);
-    expect(service.describeSchedule('daily 09:00')).toMatch(/todo dia/i);
+    expect(service.describeSchedule('{"kind":"interval","intervalMs":900000}')).toBe('interval 900000ms');
+    expect(service.describeSchedule('{"kind":"calendar_day","targetHour":9,"targetMinute":0}')).toBe('calendar_day 09:00');
   });
 });

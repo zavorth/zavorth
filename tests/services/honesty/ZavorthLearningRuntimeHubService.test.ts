@@ -216,7 +216,7 @@ describe('ZavorthLearningRuntimeHubService', () => {
     expect(hub2.listLearned().length).toBe(2);
     const ambiguous = hub2.undo('prefiro');
     expect(ambiguous.ok).toBe(false);
-    expect(ambiguous.summary).toMatch(/varios|id exato/i);
+    expect(ambiguous.summary).toMatch(/Several items match|Use the exact id/i);
     expect(hub2.listLearned().length).toBe(2);
   });
 });

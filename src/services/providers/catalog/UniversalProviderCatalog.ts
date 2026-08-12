@@ -71,6 +71,7 @@ export const UNIVERSAL_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   { id: 'gemma', name: 'Google Gemma', category: 'cloud', envKey: 'GEMMA_API_KEY', defaultModel: 'gemma-2-27b', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'command', name: 'Cohere Command', category: 'cloud', envKey: 'COMMAND_API_KEY', defaultModel: 'command-r-plus', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'groq', name: 'Groq', category: 'silicon', envKey: 'GROQ_API_KEY', defaultModel: 'llama-3.3-70b', protocol: 'openai_compatible', runtimeSupported: true },
+  { id: 'aigateway', name: 'AIGateway', category: 'local', envKey: 'AIGATEWAY_API_KEY', defaultModel: 'gpt-4o', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'embedding3', name: 'OpenAI Embedding 3', category: 'search_rag', envKey: 'OPENAI_API_KEY', defaultModel: 'text-embedding-3-large', protocol: 'openai_compatible', runtimeSupported: false },
   { id: 'tts', name: 'OpenAI TTS', category: 'cloud', envKey: 'OPENAI_API_KEY', defaultModel: 'tts-1', protocol: 'openai_compatible', runtimeSupported: false },
   { id: 'whisper', name: 'Whisper', category: 'cloud', envKey: 'OPENAI_API_KEY', defaultModel: 'whisper-1', protocol: 'openai_compatible', runtimeSupported: false },

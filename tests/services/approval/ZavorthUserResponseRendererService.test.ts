@@ -74,7 +74,7 @@ describe('ZavorthUserResponseRendererService', () => {
       replayCommand: 'zavorth replay run run-1 --json',
     });
 
-    expect(result.text).toContain('Recebi. O Zavorth registrou a solicitaction');
+    expect(result.text).toContain('Pedido processado pelo runtime universal.');
     expect(result.text).toContain('run: run-1');
     expect(result.text).toContain('replay: zavorth replay run run-1 --json');
   });

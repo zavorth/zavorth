@@ -137,7 +137,7 @@ describe('SharedSurfaceAccessCommandPack', () => {
     const handled = await pack.maybeHandle(ctx as any, '/access', '');
 
     expect(handled).toBe(true);
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Zavorth access manifesto'));
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Zavorth access manifest'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Acesso local pronto e remoto em preparacao.'));
     expect(ctx.reply).toHaveBeenCalledWith(
       expect.stringContaining('Web/Telegram parity: Web e Telegram estao alinhados'),

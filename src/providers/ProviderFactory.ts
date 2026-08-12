@@ -1,17 +1,83 @@
 import { UNIVERSAL_PROVIDER_CATALOG, ProviderCatalogEntry } from '../services/providers/catalog/UniversalProviderCatalog';
 import { ZavorthProviderFuzzyResolver } from '../services/providers/catalog/ZavorthProviderFuzzyResolver';
-import { ZavorthUniversalDynamicAdapter } from './ZavorthUniversalDynamicAdapter';
+import { ZavorthUniversalDynamicAdapter, type DynamicAdapterConfig } from './ZavorthUniversalDynamicAdapter';
+import type { ChatMessage, ILlmProvider, LlmResponse, ProviderChatOptions, ToolDefinition } from './ILlmProvider';
+
+interface LegacyAdapterShape {
+  chat?: (messages: ChatMessage[], tools?: ToolDefinition[], options?: ProviderChatOptions) => Promise<LlmResponse>;
+}
+
+class DynamicAdapterProvider implements ILlmProvider {
+  public readonly name: string;
+  private readonly adapter: ZavorthUniversalDynamicAdapter;
+
+  constructor(name: string, adapter: ZavorthUniversalDynamicAdapter) {
+    this.name = name;
+    this.adapter = adapter;
+  }
+
+  async chat(messages: ChatMessage[], _tools?: ToolDefinition[], _options?: ProviderChatOptions): Promise<LlmResponse> {
+    const target = this.adapter as unknown as LegacyAdapterShape;
+    if (typeof target.chat !== 'function') {
+      throw new Error(`Provider ${this.name} does not implement chat on the dynamic adapter`);
+    }
+    return target.chat.call(this.adapter, messages, _tools, _options);
+  }
+}
 
 export interface RuntimeTarget {
   providerName: string;
   modelName?: string;
   runtimeSupported: boolean;
+  adapterKind?: ProviderCatalogEntry['protocol'] | 'anthropic_compatible' | 'gateway' | 'local_openai_compatible';
+  apiKey?: string;
+  baseUrl?: string;
+}
+
+export type ProviderFactoryRuntimeTarget = RuntimeTarget & {
+  firstClassProvider?: boolean;
+  genericCompatible?: boolean;
+  explanation?: string[];
+};
+
+export interface ProviderFactoryRouteInput {
+  providerName?: string;
+  providerId?: string;
+  providerLabel?: string;
+  routeId?: string;
+  routeKind?: string;
+  modelName?: string;
+  modelLabel?: string;
+  familyId?: string;
+  credentialKind?: string;
+  credentialRef?: string | null;
+  catalogSource?: string;
+  readiness?: string;
+  ready?: boolean;
+  fallbackRouteIds?: string[];
+  fallbackOrder?: string[];
+  capabilities?: string[];
+  modalities?: string[];
+  limitations?: string[];
+  baseUrlRef?: string | null;
+  adapterKind?: string;
+}
+
+export interface ProviderFactoryCreateInput extends ProviderFactoryRouteInput {
+  baseUrl?: string;
+  apiKey?: string;
+}
+
+export function providerFactoryInputName(input: string | ProviderFactoryCreateInput): string {
+  if (typeof input === 'string') return input;
+  return input.providerName || input.providerId || input.routeId || input.providerLabel || '';
 }
 
 export class ProviderFactory {
   private static resolver = new ZavorthProviderFuzzyResolver();
   private static catalog = UNIVERSAL_PROVIDER_CATALOG;
   private static idToEntry = new Map<string, ProviderCatalogEntry>();
+  private static providerCache = new Map<string, ILlmProvider>();
 
   static {
     for (const entry of ProviderFactory.catalog) {
@@ -19,18 +85,35 @@ export class ProviderFactory {
     }
   }
 
+  static create(input: string | ProviderFactoryCreateInput = 'openai'): ILlmProvider {
+    const target = this.resolveRuntimeTarget(providerFactoryInputName(input));
+    const cached = this.providerCache.get(target.providerName);
+    if (cached) return cached;
+    const adapter = this.buildSingleProvider(target);
+    const provider = new DynamicAdapterProvider(target.providerName, adapter);
+    this.providerCache.set(target.providerName, provider);
+    return provider;
+  }
+
+  static clearCache(): void {
+    this.providerCache.clear();
+  }
+
   static normalizeProviderName(input: string): string {
     const match = this.resolver.resolveProviderInput(input);
     return match.provider.id;
   }
 
-  static resolveRuntimeTarget(input: string): RuntimeTarget {
-    const match = this.resolver.resolveProviderInput(input);
+  static resolveRuntimeTarget(input: string | ProviderFactoryCreateInput): RuntimeTarget {
+    const match = this.resolver.resolveProviderInput(providerFactoryInputName(input));
     const provider = match.provider;
     return {
       providerName: provider.id,
       modelName: match.requestedModel,
       runtimeSupported: provider.runtimeSupported,
+      adapterKind: provider.protocol,
+      apiKey: process.env[provider.envKey] || undefined,
+      baseUrl: this.getBaseUrl(provider),
     };
   }
 
@@ -47,7 +130,7 @@ export class ProviderFactory {
       baseUrl: this.getBaseUrl(entry),
       apiKey: process.env[entry.envKey] || '',
       defaultModel: entry.defaultModel || 'gpt-4o',
-      protocol: entry.protocol,
+      protocol: entry.protocol as DynamicAdapterConfig['protocol'],
     });
   }
 

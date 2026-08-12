@@ -52,7 +52,7 @@ describe('SchedulerService', () => {
     );
   });
 
-  it('supports daily schedules in the normalized parser', () => {
+  it('keeps the deterministic parser canonical and language-agnostic', () => {
     const service = new SchedulerService({
       listActiveTasks: jest.fn(),
       listTasks: jest.fn(),
@@ -63,25 +63,15 @@ describe('SchedulerService', () => {
       deleteTask: jest.fn(),
     } as any);
 
-    expect(service.parseSchedule('daily 09:30')).toEqual({
-      kind: 'daily',
-      normalized: 'daily 09:30',
-      label: 'daily at 09:30 / todo dia as 09:30',
+    expect(service.parseSchedule('{"kind":"calendar_day","targetHour":9,"targetMinute":30}')).toMatchObject({
+      kind: 'calendar_day',
       cron: '30 9 * * *',
     });
-    // Phase 5: PT natural language
-    expect(service.parseSchedule('todo dia as 9h')).toMatchObject({
-      kind: 'daily',
-      normalized: 'daily 09:00',
-    });
-    expect(service.parseSchedule('a cada 30 minutos')).toMatchObject({
-      kind: 'interval',
-      normalized: 'every 30m',
-    });
-    expect(service.parseSchedule('toda sexta as 18h')).toMatchObject({
-      kind: 'weekly',
-      normalized: 'weekly 5 18:00',
-    });
+    // Natural-language text is resolved by the LLM resolver, never by keyword heuristics.
+    expect(service.parseSchedule('daily 09:30')).toBeNull();
+    expect(service.parseSchedule('todo dia as 9h')).toBeNull();
+    expect(service.parseSchedule('a cada 30 minutos')).toBeNull();
+    expect(service.parseSchedule('toda sexta as 18h')).toBeNull();
   });
 
   it('auto-pauses repeated failures and records a system notice', async () => {
