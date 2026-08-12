@@ -5,6 +5,7 @@ import {
   type ZavorthMnemosCompactionMode,
 } from '../contracts/ZavorthMnemosMemoryOsContract.js';
 import { countTokens, countMessagesTokens } from '../utils/tokenCounter.js';
+import { redactSecrets as sanitizeSecretText } from './security/SecretSanitizer.js';
 
 import type { ILlmProvider } from '../providers/ILlmProvider.js';
 export type ContextCompactionMessageRole = 'system' | 'user' | 'assistant' | 'tool';
@@ -89,7 +90,7 @@ function compactWhitespace(value: string): string {
 }
 
 function redactSecrets(value: string): string {
-  return SECRET_PATTERNS.reduce((text, pattern) => text.replace(pattern, '[REDACTED_SECRET]'), String(value || ''));
+  return sanitizeSecretText(value);
 }
 
 function truncate(value: string, limit: number): string {

@@ -451,7 +451,7 @@ export class ExperienceSkillLearningCore {
   }
 
   protected extractProcedureSection(skillMd: string): string {
-    const match = String(skillMd || '').match(/## Procedure[^\n]*\n([\s\S]*?)(...=\n## |$)/i);
+    const match = String(skillMd || '').match(/## Procedure[^\n]*\n([\s\S]*?)(?=\n## |$)/i);
     return match ? String(match[1] || '').trim() : '';
   }
 
