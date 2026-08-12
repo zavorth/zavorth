@@ -621,7 +621,7 @@ function heuristicFindingsForAddedLine(
     confidence: number;
   }> = [
     {
-      pattern: /\b(console\.log|logger\.(info|debug|warn|error))\b.*\b(token|secret|password|api[_-]...key|authorization)\b/i,
+      pattern: /\b(console\.log|logger\.(info|debug|warn|error))\b.*\b(token|secret|password|api[_-]?key|authorization)\b/i,
       title: 'Sensitive value may be logged',
       severity: 'high',
       recommendation: 'Redact sensitive values before logging or remove the log statement.',

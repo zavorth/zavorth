@@ -12,7 +12,7 @@ describe('SimpleCommandRouter', () => {
     });
   });
 
-  it('maps health/status typos to ready (phase 3 health intent)', () => {
+  it('maps health/status typos to ready health intent', () => {
     expect(resolveZavorthSimpleCommand(['stats', '--json'])).toEqual({
       kind: 'passthrough',
       args: ['ready', '--json'],

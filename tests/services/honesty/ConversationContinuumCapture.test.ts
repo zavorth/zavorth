@@ -46,7 +46,7 @@ describe('Conversation continuum capture (Learned Knowledge)', () => {
  const result = captureConversationTurn({
  userMessage: 'How do we configure the provider mesh for staging?',
  assistantMessage: 'Use the mesh checklist and verify API keys.',
- sessionId: 'sess-phase1',
+  sessionId: 'sess-baseline',
  userId: 'user-a',
  surface: 'cli',
  runtimeDir,

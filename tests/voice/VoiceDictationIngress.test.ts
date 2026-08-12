@@ -12,7 +12,7 @@ import {
   resetVoicePreferenceServiceForTests,
 } from '../../src/services/voice/VoicePreferenceService.js';
 
-describe('VoiceDictationIngress (Phase 2)', () => {
+describe('VoiceDictationIngress', () => {
   let tmpDir: string;
   let preferencePath: string;
   let prefs: VoicePreferenceService;

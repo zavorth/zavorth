@@ -575,7 +575,7 @@ function classifyToolCallRisk(toolName: string, args: unknown, knownTools: Set<s
     };
   }
   if (['read_file', 'workspace.read', 'list_directory', 'workspace.list'].includes(normalized)) {
-    if (/\b(\.env|id_rsa|private[_-]...key|secret|token|credential|credential|senha|password|\.ssh)\b/.test(serializedArgs)) {
+    if (/\b(\.env|id_rsa|private[_-]?key|secret|token|credential|credential|senha|password|\.ssh)\b/.test(serializedArgs)) {
       return {
         surface: 'workspace',
         blocked: true,

@@ -5,7 +5,7 @@ import {
 } from '../../../src/cli/ZavorthCliSurfaceHelpers';
 
 describe('Zavorth premium CLI help', () => {
-  test('keeps root help on four intents (phase 2–3)', () => {
+  test('keeps root help on four intents', () => {
     const help = formatCliHelp();
 
     expect(help).toContain('Usage: zavorth [options] [command]');

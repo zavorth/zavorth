@@ -201,7 +201,7 @@ const SECRET_PEM_PRIVATE_KEY_RE =
 const SECRET_JWT_RE =
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g;
 const SECRET_ENV_ASSIGN_RE =
-  /\b(?:[A-Z][A-Z0-9_]*(?:API[_-]...KEY|ACCESS[_-]...KEY|SECRET|TOKEN|PASSWORD|PASSWD|AUTHORIZATION|PRIVATE[_-]...KEY)[A-Z0-9_]*)\s*=\s*(?:"[^"]*"|'[^']*'|\S+)/g;
+  /\b(?:[A-Z][A-Z0-9_]*(?:api[_-]?key|access[_-]?key|SECRET|TOKEN|PASSWORD|PASSWD|AUTHORIZATION|private[_-]?key)[A-Z0-9_]*)\s*=\s*(?:"[^"]*"|'[^']*'|\S+)/g;
 
 const MIN_TOOLS_DEFAULT = 5;
 export const PREFERENCE_ONLY = /^(ok|thanks|yes|no|hi)\b/i;

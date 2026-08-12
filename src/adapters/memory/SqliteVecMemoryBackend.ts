@@ -566,7 +566,7 @@ function normalizeId(value: string): string {
 function sanitizeMetadata(value: Record<string, unknown>): Record<string, unknown> {
   const output: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value)) {
-    if (/secret|token|password|api[_-]...key/i.test(key)) {
+    if (/secret|token|password|api[_-]?key/i.test(key)) {
       output[key] = '[redacted]';
     } else if (typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean' || entry === null) {
       output[key] = entry;

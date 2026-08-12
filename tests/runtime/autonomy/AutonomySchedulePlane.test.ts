@@ -38,30 +38,45 @@ describe('AutonomySchedulePlane', () => {
     return { plane, taskPlane, runtimeDir };
   }
 
-  it('resolves PT/EN natural schedules into interval + nextRun (Phase 5)', () => {
+  it('stores canonical JSON schedules as intervals and keeps natural text verbatim', () => {
     const { plane } = makePlane();
-    const created = plane.createRoutine({
+
+    const interval = plane.createRoutine({
       name: 'NL every hour',
+      schedule: '{"kind":"interval","intervalMs":3600000}',
+      taskDescription: 'check system health',
+      riskLevel: 'low',
+      actor: 'test',
+    });
+    expect(interval.ok).toBe(true);
+    expect(interval.routine?.scheduleType).toBe('interval');
+    expect(interval.routine?.intervalMs).toBe(3_600_000);
+    expect(interval.routine?.schedule).toBe('{"kind":"interval","intervalMs":3600000}');
+    expect(interval.routine?.nextRunAt).toBeTruthy();
+
+    const plainText = plane.createRoutine({
+      name: 'NL hourly',
       schedule: 'a cada 1 hora',
       taskDescription: 'check system health',
       riskLevel: 'low',
       actor: 'test',
     });
-    expect(created.ok).toBe(true);
-    expect(created.routine?.scheduleType).toBe('interval');
-    expect(created.routine?.intervalMs).toBe(3_600_000);
-    expect(created.routine?.schedule).toBe('every 1h');
-    expect(created.routine?.nextRunAt).toBeTruthy();
+    expect(plainText.ok).toBe(true);
+    expect(plainText.routine?.scheduleType).toBe('natural_language');
+    expect(plainText.routine?.schedule).toBe('a cada 1 hora');
+    expect(plainText.routine?.intervalMs).toBeUndefined();
+    expect(plainText.routine?.nextRunAt).toBeTruthy();
 
     const daily = plane.createRoutine({
       name: 'NL daily',
-      schedule: 'todo dia as 9h',
+      schedule: '{"kind":"calendar_day","targetHour":9,"targetMinute":0}',
       taskDescription: 'morning summary',
       riskLevel: 'low',
       actor: 'test',
     });
     expect(daily.ok).toBe(true);
-    expect(daily.routine?.schedule).toBe('daily 09:00');
+    expect(daily.routine?.scheduleType).toBe('natural_language');
+    expect(daily.routine?.schedule).toBe('{"kind":"calendar_day","targetHour":9,"targetMinute":0}');
     expect(daily.routine?.nextRunAt).toBeTruthy();
   });
 
