@@ -94,9 +94,9 @@ describe('ZavorthControl Selfing ZavorthControl Selfing ZavorthControl', () => {
         memorySignals: [
           {
             id: 'projection-memory',
-            title: 'Projected memory',
+            title: 'Memoria projetada',
             layer: 'semantic',
-            summary: 'Selfing should show memory with receipt.',
+            summary: 'Selfing deve mostrar memoria com receipt.',
             confidence: 0.78,
           },
         ],

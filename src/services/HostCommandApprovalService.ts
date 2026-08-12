@@ -183,7 +183,7 @@ export class HostCommandApprovalService {
         args_hash, args_preview_redacted, cwd_hash, cwd_suffix,
         shell, risk_level, reason_redacted, approved, expires_at, created_at,
         requires_strong_confirmation, strong_confirmation_phrase
-      ) VALUES (..., ..., ..., ..., ..., ..., ..., ..., ..., ..., ..., 0, ..., ..., ..., ...)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
       [
         operationId, workspaceId, commandHash, commandPreview,
         argsHash, argsPreview, cwdHash, cwdSuffix,
@@ -225,7 +225,7 @@ export class HostCommandApprovalService {
   ): Promise<void> {
     const db = await this.getDb();
     const proposal = db.get<HostProposalRow>(
-      'SELECT * FROM workspace_host_command_proposals WHERE operation_id = ...',
+      'SELECT * FROM workspace_host_command_proposals WHERE operation_id = ?',
       [operationId]
     );
 
@@ -235,7 +235,7 @@ export class HostCommandApprovalService {
 
     if (!approved) {
       // Deny and clean up proposal + payload cache
-      db.run('DELETE FROM workspace_host_command_proposals WHERE operation_id = ...', [operationId]);
+      db.run('DELETE FROM workspace_host_command_proposals WHERE operation_id = ?', [operationId]);
       this.payloadCache.delete(operationId);
 
       this.auditLogger.logWorkspaceEvent({
@@ -273,7 +273,7 @@ export class HostCommandApprovalService {
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
 
     db.run(
-      'UPDATE workspace_host_command_proposals SET approved = 1, expires_at = - WHERE operation_id = ...',
+      'UPDATE workspace_host_command_proposals SET approved = 1, expires_at = ? WHERE operation_id = ?',
       [expiresAt, operationId]
     );
 

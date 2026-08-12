@@ -10,7 +10,7 @@ import {
   resetVoicePreferenceServiceForTests,
 } from '../../src/services/voice/VoicePreferenceService.js';
 
-describe('VoiceTtsPolicy', () => {
+describe('VoiceTtsPolicy (Phase 3)', () => {
   let tmpDir: string;
   let preferencePath: string;
   let prefs: VoicePreferenceService;

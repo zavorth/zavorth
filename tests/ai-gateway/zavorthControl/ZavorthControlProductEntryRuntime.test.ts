@@ -32,7 +32,7 @@ function productEntryRuntime() {
         },
         questions: [],
         writes: [{ path: 'data/runtime/first-run/profile.json', action: 'skip', reason: 'profile existente' }],
-        summary: ['Profile ready.'],
+        summary: ['Profile pronto.'],
       } as any),
       buildWorkspaceIdentitySnapshot: () => ({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',

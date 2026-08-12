@@ -11,8 +11,8 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
       dailyUse: {
         buildSnapshot: jest.fn(async () => dailyUseSnapshot('passed')),
       },
-      zavorthControl: {
-        buildSnapshot: jest.fn(() => zavorthControlSnapshot()),
+      dashboard: {
+        buildSnapshot: jest.fn(() => dashboardSnapshot()),
       },
       trust: {
         buildSnapshot: jest.fn(() => trustSnapshot('ready')),
@@ -30,7 +30,7 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
     expect(snapshot.areas.map((area) => area.id)).toEqual([
       'ready-to-go',
       'daily-use',
-      'zavorthControl-permissions',
+      'dashboard-permissions',
       'trust-approvals',
       'operator-safety',
     ]);
@@ -39,14 +39,14 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
       noToolExecution: true,
       noLiveTransactionExecution: true,
       noRawSecretsSerialized: true,
-      zavorthControlCanExecuteTargetAction: false,
+      dashboardCanExecuteTargetAction: false,
       approvalsRemainGatewayMediated: true,
     }));
     expect(readyToGo.buildSnapshot).toHaveBeenCalledWith(expect.objectContaining({
       refreshProviders: false,
     }));
     expect(text).toContain('Zavorth Operator Check');
-    expect(text).toContain('ZavorthControl Permissions');
+    expect(text).toContain('Dashboard Permissions');
   });
 
   it('reports attention without hiding daily-use friction', async () => {
@@ -57,8 +57,8 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
       dailyUse: {
         buildSnapshot: jest.fn(async () => dailyUseSnapshot('attention')),
       },
-      zavorthControl: {
-        buildSnapshot: jest.fn(() => zavorthControlSnapshot()),
+      dashboard: {
+        buildSnapshot: jest.fn(() => dashboardSnapshot()),
       },
       trust: {
         buildSnapshot: jest.fn(() => trustSnapshot('attention')),
@@ -70,13 +70,13 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
     expect(snapshot.status).toBe('attention');
     expect(snapshot.strictPass).toBe(false);
     expect(snapshot.summary.liveProviderProbeRequested).toBe(true);
-    expect(snapshot.areas.find((area) => area.id === 'daily-use')?.summary).toContain('need attention');
-    expect(snapshot.source.zavorthControl.permissionPanel.items.map((item: any) => item.id)).toContain('extreme-mode');
+    expect(snapshot.areas.find((area) => area.id === 'daily-use')?.summary).toContain('pedem atencao');
+    expect(snapshot.source.dashboard.permissionPanel.items.map((item) => item.id)).toContain('extreme-mode');
   });
 
-  it('blocks when the zavorthControl permission boundary is missing', async () => {
-    const zavorthControl = zavorthControlSnapshot();
-    zavorthControl.permissionPanel.items = zavorthControl.permissionPanel.items.filter((item: any) => item.id !== 'revoke');
+  it('blocks when the dashboard permission boundary is missing', async () => {
+    const dashboard = dashboardSnapshot();
+    dashboard.permissionPanel.items = dashboard.permissionPanel.items.filter((item) => item.id !== 'revoke');
     const service = new ZavorthOneCommandOperatorCheckService({
       readyToGo: {
         buildSnapshot: jest.fn(async () => readyToGoSnapshot('ready')),
@@ -84,8 +84,8 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
       dailyUse: {
         buildSnapshot: jest.fn(async () => dailyUseSnapshot('passed')),
       },
-      zavorthControl: {
-        buildSnapshot: jest.fn(() => zavorthControl),
+      dashboard: {
+        buildSnapshot: jest.fn(() => dashboard),
       },
       trust: {
         buildSnapshot: jest.fn(() => trustSnapshot('ready')),
@@ -95,12 +95,12 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
     const snapshot = await service.buildSnapshot();
 
     expect(snapshot.status).toBe('blocked');
-    expect(snapshot.areas.find((area) => area.id === 'zavorthControl-permissions')?.status).toBe('blocked');
+    expect(snapshot.areas.find((area) => area.id === 'dashboard-permissions')?.status).toBe('blocked');
   });
 
-  it('fails closed instead of throwing when an older projection has no permission panel', async () => {
-    const zavorthControl = zavorthControlSnapshot();
-    delete zavorthControl.permissionPanel;
+  it('fails closed instead of throwing when an older dashboard projection has no permission panel', async () => {
+    const dashboard = dashboardSnapshot();
+    delete dashboard.permissionPanel;
     const service = new ZavorthOneCommandOperatorCheckService({
       readyToGo: {
         buildSnapshot: jest.fn(async () => readyToGoSnapshot('ready')),
@@ -108,8 +108,8 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
       dailyUse: {
         buildSnapshot: jest.fn(async () => dailyUseSnapshot('passed')),
       },
-      zavorthControl: {
-        buildSnapshot: jest.fn(() => zavorthControl),
+      dashboard: {
+        buildSnapshot: jest.fn(() => dashboard),
       },
       trust: {
         buildSnapshot: jest.fn(() => trustSnapshot('ready')),
@@ -117,11 +117,11 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
     });
 
     const snapshot = await service.buildSnapshot();
-    const zavorthControlArea = snapshot.areas.find((area) => area.id === 'zavorthControl-permissions');
+    const dashboardArea = snapshot.areas.find((area) => area.id === 'dashboard-permissions');
 
     expect(snapshot.status).toBe('blocked');
-    expect(zavorthControlArea?.status).toBe('blocked');
-    expect(zavorthControlArea?.evidence).toContain('permissionPanel=missing');
+    expect(dashboardArea?.status).toBe('blocked');
+    expect(dashboardArea?.evidence).toContain('permissionPanel=missing');
   });
 });
 
@@ -141,7 +141,7 @@ function readyToGoSnapshot(status: 'ready' | 'attention') {
     },
     channels: {
       telegram: ready ? 'ready' : 'attention',
-      zavorthControl: 'ready',
+      dashboard: 'ready',
     },
     safety: {
       noRawSecretsSerialized: true,
@@ -159,7 +159,8 @@ function dailyUseSnapshot(status: 'passed' | 'attention') {
       attention: status === 'passed' ? 0 : 1,
       failed: 0,
     },
-    findings: status === 'passed' ? []
+    findings: status === 'passed'
+      ? []
       : [{
         severity: 'warning',
         summary: 'Skill Curator ainda tem merges destrutivos em preview.',
@@ -172,13 +173,13 @@ function dailyUseSnapshot(status: 'passed' | 'attention') {
   } as any;
 }
 
-function zavorthControlSnapshot() {
+function dashboardSnapshot() {
   return {
     generatedAt: '2026-05-18T12:00:00.000Z',
-    surface: 'zavorthControl-experience-home',
+    surface: 'dashboard-experience-home',
     permissionPanel: {
-      title: 'permissions',
-      defaultPosture: 'Projection-only: botoes abrunder review.',
+      title: 'Permissoes',
+      defaultPosture: 'Projection-only: botoes abrem revisao.',
       items: [
         { id: 'permissions' },
         { id: 'auto-approvals' },
@@ -188,7 +189,7 @@ function zavorthControlSnapshot() {
       ],
     },
     safety: {
-      zavorthControlCanExecuteTargetAction: false,
+      dashboardCanExecuteTargetAction: false,
       rawSecretsSerialized: false,
     },
   } as any;

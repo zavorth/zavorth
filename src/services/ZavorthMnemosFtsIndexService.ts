@@ -96,7 +96,7 @@ export class ZavorthMnemosFtsIndexService {
           body=excluded.body,
           updated_at=excluded.updated_at
       `);
-      const insertFts = db.prepare('INSERT INTO mnemos_pages_fts (page_id, title, tags, body) VALUES (..., ..., ..., ...)');
+      const insertFts = db.prepare('INSERT INTO mnemos_pages_fts (page_id, title, tags, body) VALUES (?, ?, ?, ?)');
       const tx = db.transaction(() => {
         for (const page of pages) {
           replacePage.run({

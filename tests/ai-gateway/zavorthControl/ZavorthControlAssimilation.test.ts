@@ -60,7 +60,7 @@ describe('Plan 111 Surface controls ZavorthControl assimilation', () => {
       executor: ({ run }) => ({
         status: 'completed',
         summary: 'ZavorthControl recebeu o evento bridged como runtime Zavorth.',
-        replyText: 'Bridged event visible in ZavorthControl.',
+        replyText: 'Evento bridged visivel no ZavorthControl.',
         artifacts: [
           {
             id: 'artifact-surface-controls-bridged-event',
@@ -142,7 +142,7 @@ describe('Plan 111 Surface controls ZavorthControl assimilation', () => {
           }),
           expect.objectContaining({
             role: 'assistant',
-            text: 'Bridged event visible in ZavorthControl.',
+            text: 'Evento bridged visivel no ZavorthControl.',
           }),
         ]),
       }),
@@ -231,7 +231,7 @@ describe('Plan 111 Surface controls ZavorthControl assimilation', () => {
       executor: ({ run }) => ({
         status: 'completed',
         summary: 'Realtime projection atualizada.',
-        replyText: 'Update visible.',
+        replyText: 'Atualizacao visivel.',
         artifacts: [
           {
             id: 'artifact-surface-controls-realtime',

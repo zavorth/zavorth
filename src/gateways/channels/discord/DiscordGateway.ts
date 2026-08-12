@@ -153,7 +153,7 @@ export class DiscordGateway implements LiveChannelBroadcastGatewayContract {
       guildId,
       rawText,
     });
-    if (!validation.valid) {
+    if (validation.valid === false) {
       this.lastRejectedAt = this.now().toISOString();
       this.lastError = validation.reason;
       this.writeStatus();

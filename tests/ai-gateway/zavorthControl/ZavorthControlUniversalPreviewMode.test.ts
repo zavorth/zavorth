@@ -31,8 +31,8 @@ describe('ZavorthControl Universal Preview Mode Universal Preview', () => {
                 risk: 'danger',
                 requiresApproval: true,
                 previewRequired: false,
-                action: 'Request approval before execution.',
-                impact: 'Pode alterar files.',
+                action: 'Solicitar approval antes de executar.',
+                impact: 'Pode alterar arquivos.',
               },
             ],
             toolExposure: {
@@ -57,7 +57,7 @@ describe('ZavorthControl Universal Preview Mode Universal Preview', () => {
               executorBlockedInPreviewMode: true,
               toolsActuallyCalled: [],
             },
-            nextSafeAction: 'Review the plan and request approval before running sensitive tools.',
+            nextSafeAction: 'Revisar o plano e pedir approval antes de executar tools sensiveis.',
           },
         },
       },
@@ -100,7 +100,7 @@ describe('ZavorthControl Universal Preview Mode Universal Preview', () => {
       userId: 'grey',
       channel: 'cli',
       sessionId: 'session-cc-preview',
-      text: 'preview file fix without executing',
+      text: 'simule corrigir arquivo sem executar',
       requestedTools: [],
       metadata: {
         universalPreviewMode: {

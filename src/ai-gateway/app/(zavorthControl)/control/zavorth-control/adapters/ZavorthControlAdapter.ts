@@ -415,12 +415,18 @@ export function buildAgentTeamCompiler(input: AnyRecord): ZavorthControlAgentTea
     },
     receipts: array<AnyRecord>(raw.receipts).map((receipt, index) => {
       const status = text(receipt.status).toLowerCase();
+      const normalizedStatus: 'ready' | 'needs-approval' | 'missing' =
+        status === 'needs-approval'
+          ? 'needs-approval'
+          : status === 'missing'
+            ? 'missing'
+            : 'ready';
       return {
         id: text(receipt.id, `agent-team-receipt-${index + 1}`),
         kind: text(receipt.kind, 'policy'),
         source: text(receipt.source, 'AgentTeamCompilerService'),
         detail: text(receipt.detail, 'Receipt de team compiler.'),
-        status: status === 'needs-approval' || status === 'missing' ? status : 'ready',
+        status: normalizedStatus,
       };
     }).slice(0, 12),
     policy: {
@@ -676,7 +682,7 @@ function traceFrom(input: AnyRecord, agentRun: AnyRecord): AnyRecord | null {
     return null;
   }
   if (traceEvents.length > 0) {
-    const enrichedEvents = traceEvents.map((event) => {
+    const enrichedEvents = traceEvents.map((event): AnyRecord => {
       const label = event.skillName || event.toolName || event.title || event.kind;
       const isSkill = String(event.kind || '').includes('skill');
       const isTool = String(event.kind || '').includes('tool');
@@ -1025,8 +1031,7 @@ export function buildZavorthControlZavorthControlViewModel(input: AnyRecord = {}
     toolRehearsal: input.toolRehearsal || input.runtime?.toolRehearsal || agentRun.metadata?.toolRehearsal || null,
     safetyNarrative: input.safetyNarrative || input.runtime?.safetyNarrative || agentRun.metadata?.safetyNarrative || null,
     memoryWithReceipts: input.memoryWithReceipts || input.runtime?.memoryWithReceipts || agentRun.metadata?.memoryWithReceipts || null,
-    selfingZavorthControl: normalizeSelfingZavorthControl(input.selfingZavorthControl || input.runtime?.selfingZavorthControl || agentRun.metadata?.selfingZavorthControl || agentRun.metadata?.selfingZavorthControl),
-    selfingZavorthControl: input.selfingZavorthControl || input.runtime?.selfingZavorthControl || agentRun.metadata?.selfingZavorthControl || agentRun.metadata?.selfingZavorthControl || null,
+    selfingZavorthControl: normalizeSelfingZavorthControl(input.selfingZavorthControl || input.runtime?.selfingZavorthControl || agentRun.metadata?.selfingZavorthControl),
     artifactMemory: input.artifactMemory || input.runtime?.artifactMemory || agentRun.metadata?.artifactMemory || null,
     personalOpsAutopilot: input.personalOpsAutopilot || input.runtime?.personalOpsAutopilot || agentRun.metadata?.personalOpsAutopilot || null,
     agentTeamCompiler: buildAgentTeamCompiler({ ...input, agentRun }),

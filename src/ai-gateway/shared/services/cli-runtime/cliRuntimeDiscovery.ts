@@ -8,7 +8,7 @@ import {
 import { isWindows, runProcess } from "./cliRuntimeProcess.ts";
 import { asErrorLike } from '../../../../utils/errorLike';
 
-import { logger } from '../logger.js';
+import { logger } from '@/shared/utils/logger';
 import {
 EXPECTED_PARENT_PATHS,
   getKnownToolPaths,

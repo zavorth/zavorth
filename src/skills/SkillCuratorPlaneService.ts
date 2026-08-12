@@ -491,7 +491,7 @@ export class SkillCuratorPlaneService {
       if (!existing && !dryRun) {
         db.run(
           `INSERT OR IGNORE INTO zavorth_skills_telemetry (skill_id, use_count, last_executed_at, status, pinned)
-           VALUES (..., 0, ..., 'active', 0)`,
+           VALUES (?, 0, ?, 'active', 0)`,
           [entry.name, now.toISOString()],
         );
       }
