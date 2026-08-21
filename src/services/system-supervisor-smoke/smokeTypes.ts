@@ -1,19 +1,19 @@
-import type { SystemOverlordActionRecord, SystemOverlordCapability } from '../../contracts/SystemOverlordContract.js';
+import type { SystemSupervisorActionRecord, SystemSupervisorCapability } from '../../contracts/SystemSupervisorContract.js';
 import { AutomaticBrowserTool } from '../../mcp/tools/AutomaticBrowserTool.js';
 import { ZavorthPublicTunnelService } from '../ZavorthPublicTunnelService.js';
 import { SupervisedExecutionGatewayService } from '../SupervisedExecutionGatewayService.js';
 
-export type SystemOverlordSmokeItemStatus = 'passed' | 'failed' | 'skipped';
-export type SystemOverlordSmokeStatus = 'running' | 'passed' | 'failed' | 'skipped';
+export type SystemSupervisorSmokeItemStatus = 'passed' | 'failed' | 'skipped';
+export type SystemSupervisorSmokeStatus = 'running' | 'passed' | 'failed' | 'skipped';
 
-export type SystemOverlordSmokeCapability = Extract<
-  SystemOverlordCapability,
+export type SystemSupervisorSmokeCapability = Extract<
+  SystemSupervisorCapability,
   'browser.control' | 'network.tunnel' | 'wsl.exec' | 'docker.exec'
 >;
 
-export type SystemOverlordSmokeItem = {
-  capability: SystemOverlordSmokeCapability;
-  status: SystemOverlordSmokeItemStatus;
+export type SystemSupervisorSmokeItem = {
+  capability: SystemSupervisorSmokeCapability;
+  status: SystemSupervisorSmokeItemStatus;
   actionId: string | null;
   runtimeTarget: string | null;
   summary: string;
@@ -22,15 +22,15 @@ export type SystemOverlordSmokeItem = {
   operatorNextStep: string | null;
 };
 
-export type SystemOverlordSmokeReport = {
+export type SystemSupervisorSmokeReport = {
   startedAt: string;
   finishedAt: string | null;
-  status: SystemOverlordSmokeStatus;
+  status: SystemSupervisorSmokeStatus;
   ok: boolean;
   command: string;
   summary: string;
   probeUrl: string | null;
-  items: SystemOverlordSmokeItem[];
+  items: SystemSupervisorSmokeItem[];
   error: string | null;
   file: string;
 };
@@ -45,7 +45,7 @@ export type ProbeServer = {
 };
 
 export type ExecuteSmokeActionInput = {
-  capability: SystemOverlordCapability;
+  capability: SystemSupervisorCapability;
   profile: 'trusted' | 'dangerous';
   autonomyLevel: 3 | 4 | 5;
   approved: boolean;
@@ -56,4 +56,5 @@ export type ExecuteSmokeActionInput = {
 
 export type ExecuteSmokeAction = (
   input: ExecuteSmokeActionInput,
-) => Promise<SystemOverlordActionRecord>;
+) => Promise<SystemSupervisorActionRecord>;
+

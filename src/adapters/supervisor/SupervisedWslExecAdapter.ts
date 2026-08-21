@@ -1,11 +1,11 @@
 import type {
-  SystemOverlordAdapterResult,
-  SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorAdapterResult,
+  SystemSupervisorRuntimeAdapter,
+} from '../../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRequest,
-  SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapabilityDecision,
+} from '../../contracts/SystemSupervisorContract.js';
 import {
   readStructuredInput,
   stringArrayField,
@@ -25,7 +25,7 @@ type ProcessRunner = (input: {
   onSpawn?: ((child: import('child_process').ChildProcess) => void) | null;
 }) => Promise<SupervisedProcessExecutionResult>;
 
-export class SupervisedWslExecAdapter implements SystemOverlordRuntimeAdapter {
+export class SupervisedWslExecAdapter implements SystemSupervisorRuntimeAdapter {
   public readonly id = 'wsl-exec-supervised';
   public readonly label = 'WSL Exec Supervision Adapter';
   private readonly runner: ProcessRunner;
@@ -38,16 +38,16 @@ export class SupervisedWslExecAdapter implements SystemOverlordRuntimeAdapter {
   }
 
   public canHandle(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
   ): boolean {
     return request.capability === 'wsl.exec' && decision.runtimeTarget === 'wsl';
   }
 
   public async execute(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
-  ): Promise<SystemOverlordAdapterResult> {
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
+  ): Promise<SystemSupervisorAdapterResult> {
     if (this.platform !== 'win32') {
       return {
         ok: false,
@@ -150,7 +150,7 @@ export class SupervisedWslExecAdapter implements SystemOverlordRuntimeAdapter {
     };
   }
 
-  public async cancel(actionId: string, reason?: string | null): Promise<SystemOverlordAdapterResult> {
+  public async cancel(actionId: string, reason?: string | null): Promise<SystemSupervisorAdapterResult> {
     const normalized = String(actionId || '').trim();
     const child = this.activeProcesses.get(normalized);
     if (!child) {

@@ -305,7 +305,8 @@ async function readJson(response: Response): Promise<any> {
 }
 
 function readError(payload: unknown, status: number): string {
-  return String(payload?.error?.message || payload?.message || payload?.error || `HTTP ${status}`);
+  const p = payload as Record<string, any> | null | undefined;
+  return String(p?.error?.message || p?.message || p?.error || `HTTP ${status}`);
 }
 
 function numberOrNull(value: unknown): number | null {

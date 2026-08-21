@@ -1,12 +1,12 @@
 import { DesktopAutomationTool } from '../../tools/DesktopAutomationTool.js';
 import type {
-  SystemOverlordAdapterResult,
-  SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorAdapterResult,
+  SystemSupervisorRuntimeAdapter,
+} from '../../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRequest,
-  SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapabilityDecision,
+} from '../../contracts/SystemSupervisorContract.js';
 import { decideSecurityPolicy } from '../../security/SecurityPolicyBroker.js';
 import {
   OperatorContinuityKernel,
@@ -34,7 +34,7 @@ const READ_ONLY_DESKTOP_ACTIONS = new Set([
   'list-elements',
 ]);
 
-export class SupervisedDesktopAutomationAdapter implements SystemOverlordRuntimeAdapter {
+export class SupervisedDesktopAutomationAdapter implements SystemSupervisorRuntimeAdapter {
   public readonly id = 'desktop-automation-supervised';
   public readonly label = 'Desktop Automation Supervision Adapter';
   private readonly tool: DesktopToolLike;
@@ -57,16 +57,16 @@ export class SupervisedDesktopAutomationAdapter implements SystemOverlordRuntime
   }
 
   public canHandle(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
   ): boolean {
     return request.capability === 'desktop.automation' && decision.runtimeTarget === 'desktop';
   }
 
   public async execute(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
-  ): Promise<SystemOverlordAdapterResult> {
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
+  ): Promise<SystemSupervisorAdapterResult> {
     if (this.platform !== 'win32') {
       return {
         ok: false,

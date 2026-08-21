@@ -379,4 +379,5 @@ function isTruthy(value: unknown): boolean {
 }
 
 export const UniversalPowerFabricService = UniversalPowerSubsystemService;
+export type UniversalPowerFabricService = UniversalPowerSubsystemService;
 

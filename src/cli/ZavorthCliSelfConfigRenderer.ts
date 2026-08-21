@@ -14,7 +14,7 @@ export function resolveSelfConfigCliText(args: string): string {
     .trim();
 }
 
-export { resolveSelfConfigCliText as resolveSelfingZavorthControlCliText };
+
 
 export function buildSelfConfigCliSnapshot(input: {
   text: string;
@@ -81,7 +81,7 @@ export function buildSelfConfigCliSnapshot(input: {
   return buildSelfConfigSnapshotFromRun(run);
 }
 
-export { buildSelfConfigCliSnapshot as buildSelfingZavorthControlCliSnapshot };
+
 
 export function buildSelfConfigSnapshotFromRun(
   run: UniversalAgentRun,
@@ -92,7 +92,7 @@ export function buildSelfConfigSnapshotFromRun(
   });
 }
 
-export { buildSelfConfigSnapshotFromRun as buildSelfingZavorthControlSnapshotFromRun };
+
 
 export function formatSelfConfigSnapshot(
   snapshot: AgentSelfConfigSnapshot,
@@ -141,4 +141,4 @@ export function formatSelfConfigSnapshot(
   return lines.join('\n');
 }
 
-export { formatSelfConfigSnapshot as formatSelfingZavorthControlSnapshot };
+

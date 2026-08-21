@@ -3,6 +3,7 @@ import path from 'path';
 import { BaseTool } from '../BaseTool.js';
 import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
 import { HostCommandApprovalService } from '../../services/HostCommandApprovalService.js';
+import { CommandSecurityStaticScannerService } from '../../security/CommandSecurityStaticScannerService.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
@@ -39,10 +40,15 @@ export class HostCommandProposeTool extends BaseTool {
   };
 
   private readonly approvalService: HostCommandApprovalService;
+  private readonly securityScanner: CommandSecurityStaticScannerService;
 
-  constructor(approvalService = new HostCommandApprovalService()) {
+  constructor(
+    approvalService = new HostCommandApprovalService(),
+    securityScanner = new CommandSecurityStaticScannerService()
+  ) {
     super();
     this.approvalService = approvalService;
+    this.securityScanner = securityScanner;
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -54,6 +60,15 @@ export class HostCommandProposeTool extends BaseTool {
 
     if (!command || typeof command !== 'string') {
       return JSON.stringify({ success: false, error: '"command" is required.' });
+    }
+
+    const fullCommandLine = `${command} ${commandArgs.join(' ')}`.trim();
+    const scanResult = this.securityScanner.scan(fullCommandLine);
+    if (scanResult.blocked) {
+      return JSON.stringify({
+        success: false,
+        error: `Command blocked by static security scanner: ${scanResult.violations.map((v) => v.message).join('; ')}`,
+      });
     }
 
     try {

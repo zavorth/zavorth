@@ -27,18 +27,18 @@ import type {
   BrowserToolLike,
   ProbeServer,
   SmokeGatewayLike,
-  SystemOverlordSmokeItem,
-  SystemOverlordSmokeReport,
+  SystemSupervisorSmokeItem,
+  SystemSupervisorSmokeReport,
   TunnelServiceLike,
 } from './system-supervisor-smoke/smokeTypes.js';
 
 import { logger } from '../logger.js';
 
 export type {
-  SystemOverlordSmokeItem,
-  SystemOverlordSmokeItemStatus,
-  SystemOverlordSmokeReport,
-  SystemOverlordSmokeStatus,
+  SystemSupervisorSmokeItem,
+  SystemSupervisorSmokeItemStatus,
+  SystemSupervisorSmokeReport,
+  SystemSupervisorSmokeStatus,
 } from './system-supervisor-smoke/smokeTypes.js';
 
 export type SystemSupervisorSmokeOptions = {
@@ -56,7 +56,6 @@ export type SystemSupervisorSmokeOptions = {
   webPort?: number;
   createProbeServer?: () => Promise<ProbeServer>;
 };
-export type SystemOverlordSmokeOptions = SystemSupervisorSmokeOptions;
 
 export class SystemSupervisorSmokeService {
   private readonly gateway: SmokeGatewayLike;
@@ -72,11 +71,11 @@ export class SystemSupervisorSmokeService {
   private readonly platform: NodeJS.Platform;
   private readonly createProbeServer: () => Promise<ProbeServer>;
 
-  constructor(options: SystemOverlordSmokeOptions = {}) {
+  constructor(options: SystemSupervisorSmokeOptions = {}) {
     this.browserTool = options.browserTool || new AutomaticBrowserTool();
     this.publicTunnelService = options.publicTunnelService || new ZavorthPublicTunnelService();
     this.companionControlService = options.companionControlService || new CompanionControlService();
-    this.reportFile = String(options.reportFile || config.systemOverlordSmokeReportFile || '').trim();
+    this.reportFile = String(options.reportFile || config.SystemSupervisorSmokeReportFile || '').trim();
     this.existsSync = options.existsSync || fs.existsSync.bind(fs);
     this.mkdirSync = options.mkdirSync || fs.mkdirSync.bind(fs);
     this.writeFileSync = options.writeFileSync || fs.writeFileSync.bind(fs);
@@ -88,11 +87,11 @@ export class SystemSupervisorSmokeService {
     this.gateway = options.gatewayService || this.createDefaultGateway();
   }
 
-  public async run(): Promise<SystemOverlordSmokeReport> {
+  public async run(): Promise<SystemSupervisorSmokeReport> {
     const startedAt = this.now().toISOString();
     let probeServer: ProbeServer | null = null;
     let tunnelStartedBySmoke = false;
-    const items: SystemOverlordSmokeItem[] = [];
+    const items: SystemSupervisorSmokeItem[] = [];
     const executeSmokeAction = createSmokeActionExecutor(this.gateway);
 
     this.writeReport(buildRunningSmokeReport({
@@ -182,7 +181,7 @@ export class SystemSupervisorSmokeService {
         new SupervisedWslExecAdapter({ platform: this.platform }),
         new SupervisedNetworkTunnelAdapter({ tunnelService: this.publicTunnelService }),
         new SupervisedBrowserControlAdapter({ browserTool: this.browserTool }),
-      ],
+      ] as any,
     });
     return new SupervisedExecutionGatewayService({
       adapterRegistry,
@@ -208,7 +207,7 @@ export class SystemSupervisorSmokeService {
     });
   }
 
-  private writeReport(report: SystemOverlordSmokeReport): void {
+  private writeReport(report: SystemSupervisorSmokeReport): void {
     writeSmokeReport(report, {
       reportFile: this.reportFile,
       mkdirSync: this.mkdirSync,
@@ -218,4 +217,6 @@ export class SystemSupervisorSmokeService {
 }
 
 export const SystemOverlordSmokeService = SystemSupervisorSmokeService;
+export type SystemOverlordSmokeService = SystemSupervisorSmokeService;
+
 

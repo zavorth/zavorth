@@ -4,8 +4,8 @@ import {
   shouldSkipOptionalSmokeRuntime,
   skipFromSmokeAction,
 } from './smokeActions.js';
-import type { ExecuteSmokeAction, SystemOverlordSmokeItem } from './smokeTypes.js';
-import type { SystemOverlordActionRecord } from '../../contracts/SystemOverlordContract.js';
+import type { ExecuteSmokeAction, SystemSupervisorSmokeItem } from './smokeTypes.js';
+import type { SystemSupervisorActionRecord } from '../../contracts/SystemSupervisorContract.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike';
 
@@ -33,7 +33,7 @@ function shouldRetryDockerInspect(action: {
 }): boolean {
   return action.status !== 'completed'
     && (
-      shouldSkipOptionalSmokeRuntime('docker.exec', action as unknown as SystemOverlordActionRecord)
+      shouldSkipOptionalSmokeRuntime('docker.exec', action as unknown as SystemSupervisorActionRecord)
       || action.errorCode === 'action_timed_out'
     );
 }
@@ -61,7 +61,7 @@ export async function runDockerSmoke(input: {
   ensureDockerDesktop?: (() => Promise<boolean>) | null;
   stopDockerDesktop?: (() => Promise<void>) | null;
   sleep?: ((ms: number) => Promise<void>) | null;
-}): Promise<SystemOverlordSmokeItem> {
+}): Promise<SystemSupervisorSmokeItem> {
   const sleep = input.sleep || (async (ms: number) => {
     await new Promise((resolve) => setTimeout(resolve, ms));
   });
@@ -235,3 +235,4 @@ export async function runDockerSmoke(input: {
     }
   }
 }
+

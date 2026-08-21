@@ -384,3 +384,6 @@ export class ZavorthControlEchoRouteService {
     }
   }
 }
+
+export const ZavorthControlToolRuntimeRouteService = ZavorthControlEchoRouteService;
+export type ZavorthControlToolRuntimeRouteService = ZavorthControlEchoRouteService;

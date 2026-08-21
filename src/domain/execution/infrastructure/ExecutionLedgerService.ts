@@ -7,7 +7,7 @@ type EchoExecutionLedgerOptions = {
   filePath?: string | null;
 };
 
-export class EchoExecutionLedgerService {
+export class ExecutionLedgerService {
   private readonly entries: EchoExecutionEntry[] = [];
   private readonly maxEntries: number;
   private readonly filePath: string | null;
@@ -79,3 +79,6 @@ export class EchoExecutionLedgerService {
     }
   }
 }
+
+export const EchoExecutionLedgerService = ExecutionLedgerService;
+export type EchoExecutionLedgerService = ExecutionLedgerService;

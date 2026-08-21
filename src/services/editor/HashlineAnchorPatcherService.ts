@@ -260,8 +260,8 @@ export class HashlineAnchorPatcherService {
       }
 
       const formattedSource = Array.isArray(input.newSource)
-        ? input.newSource.map((line, idx, arr) => (idx < arr.length - 1 && !line.endsWith('\n') ? `${line}\n` : line))
-        : input.newSource.split('\n').map((line, idx, arr) => (idx < arr.length - 1 ? `${line}\n` : line));
+        ? input.newSource.map((line: string, idx: number, arr: readonly string[]) => (idx < arr.length - 1 && !line.endsWith('\n') ? `${line}\n` : line))
+        : String(input.newSource).split('\n').map((line: string, idx: number, arr: string[]) => (idx < arr.length - 1 ? `${line}\n` : line));
 
       cell.source = formattedSource;
 

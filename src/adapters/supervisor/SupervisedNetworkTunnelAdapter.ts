@@ -1,12 +1,12 @@
 import type {
-  SystemOverlordAdapterResult,
-  SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorAdapterResult,
+  SystemSupervisorRuntimeAdapter,
+} from '../../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRecord,
-  SystemOverlordActionRequest,
-  SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRecord,
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapabilityDecision,
+} from '../../contracts/SystemSupervisorContract.js';
 import {
   readStructuredInput,
   stringField,
@@ -23,7 +23,7 @@ type TunnelService = Pick<
   'readStatus' | 'ensureStarted' | 'stop'
 >;
 
-export class SupervisedNetworkTunnelAdapter implements SystemOverlordRuntimeAdapter {
+export class SupervisedNetworkTunnelAdapter implements SystemSupervisorRuntimeAdapter {
   public readonly id = 'network-tunnel-supervised';
   public readonly label = 'Network Tunnel Supervision Adapter';
   private readonly tunnelService: TunnelService;
@@ -33,16 +33,16 @@ export class SupervisedNetworkTunnelAdapter implements SystemOverlordRuntimeAdap
   }
 
   public canHandle(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
   ): boolean {
     return request.capability === 'network.tunnel' && decision.runtimeTarget === 'host';
   }
 
   public async execute(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
-  ): Promise<SystemOverlordAdapterResult> {
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
+  ): Promise<SystemSupervisorAdapterResult> {
     const input = readStructuredInput(request.command, request.metadata || null);
     const action = this.resolveAction(input);
     const targetUrl = stringField(input, 'targetUrl', 'url');
@@ -107,9 +107,9 @@ export class SupervisedNetworkTunnelAdapter implements SystemOverlordRuntimeAdap
   }
 
   public async rollback(
-    action: SystemOverlordActionRecord,
+    action: SystemSupervisorActionRecord,
     reason?: string | null,
-  ): Promise<SystemOverlordAdapterResult> {
+  ): Promise<SystemSupervisorAdapterResult> {
     const actionType = String(action?.metadata?.action || '').trim().toLowerCase();
     if (actionType !== 'start' && actionType !== 'restart') {
       return {

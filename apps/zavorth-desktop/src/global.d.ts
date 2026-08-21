@@ -1,5 +1,32 @@
 export {};
 
+declare module '@xterm/xterm' {
+  export class Terminal {
+    constructor(options?: unknown);
+    loadAddon(addon: unknown): void;
+    open(parent: HTMLElement): void;
+    write(data: string | Uint8Array): void;
+    writeln(data: string): void;
+    onData(callback: (data: string) => void): { dispose(): void };
+    onResize(callback: (event: { cols: number; rows: number }) => void): { dispose(): void };
+    dispose(): void;
+    focus(): void;
+  }
+}
+
+declare module '@xterm/addon-fit' {
+  export class FitAddon {
+    fit(): void;
+    dispose(): void;
+  }
+}
+
+declare module '@xterm/addon-unicode11' {
+  export class Unicode11Addon {
+    dispose(): void;
+  }
+}
+
 declare module '*.css' {
   const content: Record<string, string>;
   export default content;

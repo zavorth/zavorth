@@ -1,8 +1,8 @@
 import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
 
-export type OperationsCockpitNow = () => Date;
+export type OperationsDashboardNow = () => Date;
 
-type OperationsCockpitLocalChannelLike = {
+type OperationsDashboardLocalChannelLike = {
   enabled: boolean;
   started: boolean;
   recipientsConfigured: number;
@@ -21,7 +21,7 @@ export function formatUptime(uptimeSeconds: number): string {
   return `${Math.floor(total / 60)}m ${total % 60}s`;
 }
 
-export function formatAge(now: OperationsCockpitNow, isoTimestamp: string | null): string {
+export function formatAge(now: OperationsDashboardNow, isoTimestamp: string | null): string {
   if (!isoTimestamp) {
     return 'no publish recorded';
   }
@@ -70,7 +70,7 @@ export function getTenantSummary(operations: OperationsHealthSnapshot): Operatio
   };
 }
 
-export function localChannelNeedsAttention(channel: OperationsCockpitLocalChannelLike | undefined): boolean {
+export function localChannelNeedsAttention(channel: OperationsDashboardLocalChannelLike | undefined): boolean {
   return Boolean(
     channel?.enabled &&
       (!channel.started ||
@@ -83,7 +83,7 @@ export function localChannelNeedsAttention(channel: OperationsCockpitLocalChanne
 }
 
 export function describeLocalChannelAttention(
-  channel: OperationsCockpitLocalChannelLike | undefined,
+  channel: OperationsDashboardLocalChannelLike | undefined,
   channelLabel: string,
   recipientsLabel: string,
   bootstrapLabel: string,

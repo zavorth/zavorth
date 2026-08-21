@@ -70,8 +70,8 @@ export async function runReachSubsystemCli(rawArgs: string[] = []): Promise<numb
     console.log('');
     console.log('Channels by tier:');
     for (const tier of ['A', 'B', 'C'] as const) {
-      const rows = snap.channels.filter((c) => c.tier === tier);
-      console.log(`  Tier ${tier}: ${rows.length} (live-ready ${rows.filter((r) => r.liveReady).length})`);
+      const rows = snap.channels.filter((c: any) => c.tier === tier);
+      console.log(`  Tier ${tier}: ${rows.length} (live-ready ${rows.filter((r: any) => r.liveReady).length})`);
     }
     console.log(`Nodes: ${snap.summary.nodesTotal} (ready ${snap.summary.nodesReady}, reapproval ${snap.summary.nodesNeedReapproval})`);
     console.log('');
@@ -84,7 +84,7 @@ export async function runReachSubsystemCli(rawArgs: string[] = []): Promise<numb
     const snap = service.buildSnapshot({ includeSynthesisDrafts: true });
     let rows = snap.channels;
     if (tierFilter === 'A' || tierFilter === 'B' || tierFilter === 'C') {
-      rows = rows.filter((c) => c.tier === tierFilter);
+      rows = rows.filter((c: any) => c.tier === tierFilter);
     }
     if (json) {
       console.log(JSON.stringify(rows, null, 2));

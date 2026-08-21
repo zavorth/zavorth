@@ -1,8 +1,8 @@
-import type { SystemOverlordActionRecord } from './SystemOverlordContract.js';
+import type { SystemSupervisorActionRecord } from './SystemSupervisorContract.js';
 import type {
-  SystemOverlordAutonomyLevel,
-  SystemOverlordCapability,
-} from './SystemOverlordContract.js';
+  SystemSupervisorAutonomyLevel,
+  SystemSupervisorCapability,
+} from './SystemSupervisorContract.js';
 
 export type EngineeringExecutionProfile = 'safe' | 'trusted' | 'dangerous' | 'owner';
 
@@ -84,8 +84,8 @@ export type EngineeringIntent = {
   mutating: boolean;
   requiresSession: boolean;
   preferredProfile: EngineeringExecutionProfile;
-  preferredCapability?: SystemOverlordCapability | null;
-  preferredAutonomyLevel?: SystemOverlordAutonomyLevel | null;
+  preferredCapability?: SystemSupervisorCapability | null;
+  preferredAutonomyLevel?: SystemSupervisorAutonomyLevel | null;
   workspaceHint?: string | null;
   suggestedCommands: string[];
 };
@@ -186,7 +186,7 @@ export type EngineeringRunSnapshot = {
   requirementGaps: RequirementGap[];
   linkedTaskId: string | null;
   session: EngineeringSessionSnapshot | null;
-  hostActions?: SystemOverlordActionRecord[];
+  hostActions?: SystemSupervisorActionRecord[];
   loop?: EngineeringRunLoopSnapshot | null;
   replySummary: string;
 };
@@ -196,3 +196,4 @@ export type EngineeringReplaySnapshot = {
   session: any | null;
   recordings: Array<{ filename: string; path: string; sizeBytes: number }>;
 };
+

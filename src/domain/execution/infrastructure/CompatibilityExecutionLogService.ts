@@ -4,7 +4,7 @@ import type { EchoExecutionEntry } from '../../../tool-runtime/types/EchoTypes.j
  * Small compatibility ledger used only by standalone Echo flows that still
  * expect an in-memory execution log from the orchestrator.
  */
-export class EchoCompatibilityExecutionLogService {
+export class CompatibilityExecutionLogService {
   private readonly entries: EchoExecutionEntry[] = [];
 
   constructor(private readonly maxEntries = 100) {}
@@ -30,3 +30,6 @@ export class EchoCompatibilityExecutionLogService {
     return JSON.parse(JSON.stringify(value));
   }
 }
+
+export const EchoCompatibilityExecutionLogService = CompatibilityExecutionLogService;
+export type EchoCompatibilityExecutionLogService = CompatibilityExecutionLogService;

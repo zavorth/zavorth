@@ -86,7 +86,7 @@ type EchoVoiceTelemetryRuntime = {
 
 const VOICE_TELEMETRY_SOURCE = 'echo-voice';
 
-export class EchoVoiceTelemetryService {
+export class VoiceTelemetryService {
   private readonly filePath: string;
   private readonly now: () => Date;
   private readonly existsSync: typeof fs.existsSync;
@@ -388,3 +388,7 @@ function readNullableEnvNumber(value: unknown): number | null {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : null;
 }
+
+export type VoiceMetricsSnapshot = EchoVoiceMetricsSnapshot;
+export const EchoVoiceTelemetryService = VoiceTelemetryService;
+export type EchoVoiceTelemetryService = VoiceTelemetryService;

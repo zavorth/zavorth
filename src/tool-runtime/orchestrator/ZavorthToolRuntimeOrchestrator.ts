@@ -32,7 +32,7 @@ type ZavorthEchoOrchestratorOptions = {
     continuityKernel?: OperatorContinuityKernel;
 };
 
-export class ZavorthEchoOrchestrator {
+export class ZavorthToolRuntimeOrchestrator {
     private tools: Record<string, IZavorthTool> = {};
     private readonly capturePipelineHistory: boolean;
     private readonly compatibilityLog: Pick<EchoCompatibilityExecutionLogService, 'append' | 'list'>;
@@ -350,3 +350,6 @@ export class ZavorthEchoOrchestrator {
         });
     }
 }
+
+export const ZavorthEchoOrchestrator = ZavorthToolRuntimeOrchestrator;
+export type ZavorthEchoOrchestrator = ZavorthToolRuntimeOrchestrator;

@@ -31,7 +31,7 @@ export async function render(id: string, code: string): Promise<{ svg: string }>
 
   const nodeSvg = graph.nodes.map(node => {
     const position = positions.get(node.id)!;
-    return `<g><rect x="${position.x ? 46}" y="${position.y ? 20}" width="92" height="40" rx="8" fill="${dark ? '#27272a' : '#ffffff'}" stroke="${dark ? '#52525b' : '#cbd5e1'}" /><text x="${position.x}" y="${position.y + 5}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" fill="${dark ? '#f4f4f5' : '#0f172a'}">${escapeXml(node.label)}</text></g>`;
+    return `<g><rect x="${position.x - 46}" y="${position.y - 20}" width="92" height="40" rx="8" fill="${dark ? '#27272a' : '#ffffff'}" stroke="${dark ? '#52525b' : '#cbd5e1'}" /><text x="${position.x}" y="${position.y + 5}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" fill="${dark ? '#f4f4f5' : '#0f172a'}">${escapeXml(node.label)}</text></g>`;
   }).join('');
 
   return {
@@ -42,7 +42,7 @@ export async function render(id: string, code: string): Promise<{ svg: string }>
 function parseSimpleGraph(code: string): { nodes: Array<{ id: string; label: string }>; edges: Array<{ from: string; to: string }> } {
   const nodes = new Map<string, { id: string; label: string }>();
   const edges: Array<{ from: string; to: string }> = [];
-  const lines = String(code || '').split(/\r...\n/).map(line => line.trim()).filter(Boolean);
+  const lines = String(code || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 
   for (const line of lines) {
     if (/^(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram)/i.test(line)) {

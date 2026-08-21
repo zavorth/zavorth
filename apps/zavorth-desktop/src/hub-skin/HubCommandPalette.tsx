@@ -87,7 +87,7 @@ export function HubCommandPalette(props: {
       setSelectedIndex(prev => (prev + 1) % allItems.length);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      setSelectedIndex(prev => (prev ? 1 + allItems.length) % allItems.length);
+      setSelectedIndex(prev => (prev - 1 + allItems.length) % allItems.length);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       allItems[selectedIndex]?.action();

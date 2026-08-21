@@ -1,12 +1,12 @@
 import { NodeRegistryService } from '../../services/NodeRegistryService.js';
 import type {
-  SystemOverlordAdapterResult,
-  SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorAdapterResult,
+  SystemSupervisorRuntimeAdapter,
+} from '../../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRequest,
-  SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapabilityDecision,
+} from '../../contracts/SystemSupervisorContract.js';
 import {
   readStructuredInput,
   stringField,
@@ -14,7 +14,7 @@ import {
 
 type NodeRegistryLike = Pick<NodeRegistryService, 'getSecretValue'>;
 
-export class SupervisedSecretsReadAdapter implements SystemOverlordRuntimeAdapter {
+export class SupervisedSecretsReadAdapter implements SystemSupervisorRuntimeAdapter {
   public readonly id = 'secrets-read-supervised';
   public readonly label = 'Secrets Read Supervision Adapter';
   private readonly env: NodeJS.ProcessEnv;
@@ -29,16 +29,16 @@ export class SupervisedSecretsReadAdapter implements SystemOverlordRuntimeAdapte
   }
 
   public canHandle(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
   ): boolean {
     return request.capability === 'secrets.read' && decision.runtimeTarget === 'host';
   }
 
   public async execute(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
-  ): Promise<SystemOverlordAdapterResult> {
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
+  ): Promise<SystemSupervisorAdapterResult> {
     const input = readStructuredInput(request.command, request.metadata || null);
     const secretName = stringField(input, 'secretName', 'key', 'name');
     const source = stringField(input, 'source') || 'env';

@@ -60,7 +60,7 @@ export type EchoExecutionLoopInput = {
   startTime: number;
 };
 
-export class EchoExecutionLoop {
+export class ExecutionLoop {
   private readonly orchestrator: EchoExecutionLoopRuntime['orchestrator'];
   private readonly llmRuntime: EchoExecutionLoopRuntime['llmRuntime'];
   private readonly permissions: EchoExecutionLoopRuntime['permissions'];
@@ -330,3 +330,6 @@ export class EchoExecutionLoop {
     return [{ mimeType, data: base64 }];
   }
 }
+
+export const EchoExecutionLoop = ExecutionLoop;
+export type EchoExecutionLoop = ExecutionLoop;

@@ -4,6 +4,12 @@ import type {
   SystemSupervisorCapabilityDecision,
 } from './SystemSupervisorContract.js';
 
+export type {
+  SystemSupervisorActionRequest,
+  SystemSupervisorActionRecord,
+  SystemSupervisorCapabilityDecision,
+};
+
 export type SystemSupervisorAdapterResult = {
   ok: boolean;
   stdout?: string | null;

@@ -1,16 +1,16 @@
 import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
 import type {
-  CockpitAction,
-  CockpitAlert,
-  CockpitStatus,
-  OperationsCockpitSnapshot,
-} from './OperationsCockpitTypes.js';
-import { formatAge, getTenantSummary, localChannelNeedsAttention } from './OperationsCockpitTextHelpers.js';
+  DashboardAction,
+  DashboardAlert,
+  DashboardStatus,
+  OperationsDashboardSnapshot,
+} from './OperationsDashboardTypes.js';
+import { formatAge, getTenantSummary, localChannelNeedsAttention } from './OperationsDashboardTextHelpers.js';
 
 export function buildCockpitSummary(
   now: () => Date,
   operations: OperationsHealthSnapshot,
-): OperationsCockpitSnapshot['summary'] {
+): OperationsDashboardSnapshot['summary'] {
   const cards = [operations.sidecars.AIGateway, operations.sidecars.ZavorthTerminal].filter(Boolean);
   const enabledSidecars = cards.filter((card) => card.enabled).length;
   const readySidecars = cards.filter((card) => card.enabled && card.ready).length;
@@ -27,9 +27,9 @@ export function buildCockpitSummary(
 
 export function resolveCockpitStatus(
   operations: OperationsHealthSnapshot,
-  alerts: CockpitAlert[],
-  summary: OperationsCockpitSnapshot['summary'],
-): CockpitStatus {
+  alerts: DashboardAlert[],
+  summary: OperationsDashboardSnapshot['summary'],
+): DashboardStatus {
   const tenantSummary = getTenantSummary(operations);
   const discordBridgeNeedsAttention = Boolean(
     operations.channels?.discordBridge?.enabled && !operations.channels?.discordBridge?.started,
@@ -79,9 +79,9 @@ export function resolveCockpitStatus(
 }
 
 export function buildCockpitHeadline(
-  status: CockpitStatus,
-  summary: OperationsCockpitSnapshot['summary'],
-  alerts: CockpitAlert[],
+  status: DashboardStatus,
+  summary: OperationsDashboardSnapshot['summary'],
+  alerts: DashboardAlert[],
 ): string {
   if (status === 'healthy') {
     return `Runtime stable, ${summary.readySidecars}/${summary.enabledSidecars} sidecars ready and no critical alerts.`;
@@ -91,5 +91,5 @@ export function buildCockpitHeadline(
     return `${alerts.length} signal(s) need attention, but the host remains operational.`;
   }
 
-  return `Cockpit degraded: ${alerts.length} alert(s) require intervention before the next heavy cycle.`;
+  return `Dashboard degraded: ${alerts.length} alert(s) require intervention before the next heavy cycle.`;
 }

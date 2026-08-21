@@ -36,7 +36,7 @@ export type ResolvedEchoVoiceAsset = EchoVoiceAssetRecord;
  * Assets are tokenized, TTL-bound and aggressively pruned so Home Assistant can
  * fetch generated audio without leaving persistent files behind.
  */
-export class EchoVoiceAssetStoreService {
+export class VoiceAssetStoreService {
   private readonly now: () => number;
   private readonly defaultTtlMs: number;
   private readonly maxAssets: number;
@@ -162,14 +162,19 @@ export class EchoVoiceAssetStoreService {
   }
 }
 
-let defaultEchoVoiceAssetStore: EchoVoiceAssetStoreService | null = null;
+export const EchoVoiceAssetStoreService = VoiceAssetStoreService;
+export type EchoVoiceAssetStoreService = VoiceAssetStoreService;
 
-export function getDefaultEchoVoiceAssetStore(): EchoVoiceAssetStoreService {
+let defaultEchoVoiceAssetStore: VoiceAssetStoreService | null = null;
+
+export function getDefaultEchoVoiceAssetStore(): VoiceAssetStoreService {
   if (!defaultEchoVoiceAssetStore) {
-    defaultEchoVoiceAssetStore = new EchoVoiceAssetStoreService();
+    defaultEchoVoiceAssetStore = new VoiceAssetStoreService();
   }
   return defaultEchoVoiceAssetStore;
 }
+
+export const getDefaultVoiceAssetStore = getDefaultEchoVoiceAssetStore;
 
 function normalizeBaseUrl(value: string): string {
   const normalized = String(value || '').trim().replace(/\/+$/, '');

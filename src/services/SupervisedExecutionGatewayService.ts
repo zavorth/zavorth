@@ -4,18 +4,18 @@ import crypto from 'crypto';
 import { LocalExecutor } from '../execution/LocalExecutor.js';
 import type { ExecutionRequest, ExecutionResult } from '../contracts/ExecutionContract.js';
 import type {
-  SystemOverlordAdapterResult,
-  SystemOverlordRuntimeAdapter,
-} from '../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorAdapterResult,
+  SystemSupervisorRuntimeAdapter,
+} from '../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRecord,
-  SystemOverlordActionMutationRequest,
-  SystemOverlordActionRequest,
-  SystemOverlordCapability,
-  SystemOverlordApprovalDecision,
-  SystemOverlordKillSwitchState,
-  SystemOverlordKillSwitchToggleRequest,
-} from '../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRecord,
+  SystemSupervisorActionMutationRequest,
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapability,
+  SystemSupervisorApprovalDecision,
+  SystemSupervisorKillSwitchState,
+  SystemSupervisorKillSwitchToggleRequest,
+} from '../contracts/SystemSupervisorContract.js';
 
 import { HostActionLedgerService } from './HostActionLedgerService.js';
 import { SupervisedRuntimeAdapterRegistryService } from './SupervisedRuntimeAdapterRegistryService.js';
@@ -25,8 +25,8 @@ import { asErrorLike, errorMessage } from '../utils/errorLike.js';
 type ExecutionRunner = (request: ExecutionRequest) => Promise<ExecutionResult>;
 type ActiveActionHandle = {
   actionId: string;
-  adapter: SystemOverlordRuntimeAdapter | null;
-  cancel?: ((reason?: string | null) => Promise<SystemOverlordAdapterResult>) | null;
+  adapter: SystemSupervisorRuntimeAdapter | null;
+  cancel?: ((reason?: string | null) => Promise<SystemSupervisorAdapterResult>) | null;
   cancelled: boolean;
 };
 
@@ -37,7 +37,7 @@ export class SupervisedExecutionGatewayService {
   private readonly adapterRegistry: SupervisedRuntimeAdapterRegistryService;
   private readonly recordBuilder: SupervisedExecutionGatewayRecordBuilder;
   private readonly activeActions = new Map<string, ActiveActionHandle>();
-  private killSwitchState: Omit<SystemOverlordKillSwitchState, 'activeActionCount' | 'cancellableActionCount'> = {
+  private killSwitchState: Omit<SystemSupervisorKillSwitchState, 'activeActionCount' | 'cancellableActionCount'> = {
     active: false,
     reason: null,
     activatedAt: null,
@@ -64,16 +64,16 @@ export class SupervisedExecutionGatewayService {
     });
   }
 
-  public inferCapabilityFromCommand(command: string): SystemOverlordCapability {
+  public inferCapabilityFromCommand(command: string): SystemSupervisorCapability {
     return this.policy.inferCapabilityFromCommand(command);
   }
 
-  public async execute(input: SystemOverlordActionRequest): Promise<SystemOverlordActionRecord> {
+  public async execute(input: SystemSupervisorActionRequest): Promise<SystemSupervisorActionRecord> {
     const actionId = String(input.actionId || '').trim() || `host-action-${crypto.randomUUID()}`;
     const createdAt = new Date().toISOString();
     const command = String(input.command || '').trim() || null;
     const workspace = String(input.workspace || '').trim() || process.cwd();
-    const request: SystemOverlordActionRequest = {
+    const request: SystemSupervisorActionRequest = {
       ...input,
       actionId,
       command,
@@ -164,7 +164,7 @@ export class SupervisedExecutionGatewayService {
         const supervisedResult = await this.runWithTimeout({
           actionId,
           timeoutMs: this.resolveActionTimeoutMs(request),
-          run: () => adapter.execute(request, decision),
+          run: () => adapter.execute(request as any, decision as any),
           cancel: activeHandle.cancel,
           timeoutReason: `Timeout supervised da action ${actionId}.`,
         });
@@ -190,7 +190,7 @@ export class SupervisedExecutionGatewayService {
             },
           }));
         }
-        const adapterResult = supervisedResult.value;
+        const adapterResult = supervisedResult.value as SystemSupervisorAdapterResult;
         if (this.isCancelled(actionId)) {
           return this.ledger.find(actionId) || this.recordBuilder.buildRecord({
             actionId,
@@ -351,7 +351,7 @@ export class SupervisedExecutionGatewayService {
     }
   }
 
-  public listActions(limit: number = 50): SystemOverlordActionRecord[] {
+  public listActions(limit: number = 50): SystemSupervisorActionRecord[] {
     return this.ledger.list(limit);
   }
 
@@ -359,7 +359,7 @@ export class SupervisedExecutionGatewayService {
     return this.adapterRegistry.listAdapters();
   }
 
-  public getKillSwitchState(): SystemOverlordKillSwitchState {
+  public getKillSwitchState(): SystemSupervisorKillSwitchState {
     const activeActions = Array.from(this.activeActions.values()).filter((entry) => entry.cancelled !== true);
     return {
       ...this.killSwitchState,
@@ -368,9 +368,9 @@ export class SupervisedExecutionGatewayService {
     };
   }
 
-  public async setKillSwitch(input: SystemOverlordKillSwitchToggleRequest): Promise<{
-    killSwitch: SystemOverlordKillSwitchState;
-    affectedActions: SystemOverlordActionRecord[];
+  public async setKillSwitch(input: SystemSupervisorKillSwitchToggleRequest): Promise<{
+    killSwitch: SystemSupervisorKillSwitchState;
+    affectedActions: SystemSupervisorActionRecord[];
   }> {
     const requestedBy = String(input.requestedBy || '').trim() || 'operator';
     const reason = String(input.reason || '').trim() || (
@@ -378,7 +378,7 @@ export class SupervisedExecutionGatewayService {
         : 'Supervised kill switch released.'
     );
     const now = new Date().toISOString();
-    const affectedActions: SystemOverlordActionRecord[] = [];
+    const affectedActions: SystemSupervisorActionRecord[] = [];
 
     if (input.active) {
       this.killSwitchState = {
@@ -420,7 +420,7 @@ export class SupervisedExecutionGatewayService {
     };
   }
 
-  public async cancelAction(input: SystemOverlordActionMutationRequest): Promise<SystemOverlordActionRecord> {
+  public async cancelAction(input: SystemSupervisorActionMutationRequest): Promise<SystemSupervisorActionRecord> {
     const actionId = String(input.actionId || '').trim();
     if (!actionId) {
       throw new Error('actionId required to cancel supervised action.');
@@ -482,7 +482,7 @@ export class SupervisedExecutionGatewayService {
     }));
   }
 
-  public async rollbackAction(input: SystemOverlordActionMutationRequest): Promise<SystemOverlordActionRecord> {
+  public async rollbackAction(input: SystemSupervisorActionMutationRequest): Promise<SystemSupervisorActionRecord> {
     const actionId = String(input.actionId || '').trim();
     if (!actionId) {
       throw new Error('actionId required for supervised rollback.');
@@ -498,7 +498,7 @@ export class SupervisedExecutionGatewayService {
       throw new Error('This action does not report available supervised rollback.');
     }
 
-    const adapter = this.adapterRegistry.findAdapter(latest.request, latest.decision);
+    const adapter = this.adapterRegistry.findAdapter(latest.request as any, latest.decision as any);
     if (!adapter || typeof adapter.rollback !== 'function') {
       throw new Error('No supervised adapter registered a canonical rollback for this action.');
     }
@@ -507,7 +507,7 @@ export class SupervisedExecutionGatewayService {
     const reason = String(input.reason || '').trim() || 'Supervised rollback requested by the operator.';
     const rollbackActionId = `rollback-${crypto.randomUUID()}`;
     const createdAt = new Date().toISOString();
-    const rollbackResult = await adapter.rollback(latest, reason);
+    const rollbackResult = await (adapter as any).rollback(latest, reason);
     return this.ledger.record(this.recordBuilder.buildRecord({
       actionId: rollbackActionId,
       createdAt,
@@ -541,11 +541,11 @@ export class SupervisedExecutionGatewayService {
   }
 
   public recordApprovalDecision(input: {
-    action: SystemOverlordActionRecord;
-    decision: SystemOverlordApprovalDecision;
+    action: SystemSupervisorActionRecord;
+    decision: SystemSupervisorApprovalDecision;
     requestedBy?: string | null;
     reason?: string | null;
-  }): SystemOverlordActionRecord {
+  }): SystemSupervisorActionRecord {
     return this.ledger.record(this.recordBuilder.buildApprovalDecisionRecord(input));
   }
 
@@ -555,7 +555,7 @@ export class SupervisedExecutionGatewayService {
 
   private toExecutionRequest(input: {
     actionId: string;
-    request: SystemOverlordActionRequest;
+    request: SystemSupervisorActionRequest;
     command: string;
     workspace: string;
     sandboxRequired: boolean;
@@ -589,7 +589,7 @@ export class SupervisedExecutionGatewayService {
     };
   }
 
-  private resolveActionTimeoutMs(request: SystemOverlordActionRequest): number {
+  private resolveActionTimeoutMs(request: SystemSupervisorActionRequest): number {
     const requested = Number(request.timeoutMs || 0);
     if (Number.isFinite(requested) && requested > 0) {
       return Math.min(Math.max(Math.floor(requested), 1_000), 21_600_000);
@@ -615,14 +615,14 @@ export class SupervisedExecutionGatewayService {
     actionId: string;
     timeoutMs: number;
     run: () => Promise<T>;
-    cancel?: ((reason?: string | null) => Promise<SystemOverlordAdapterResult>) | null;
+    cancel?: ((reason?: string | null) => Promise<SystemSupervisorAdapterResult>) | null;
     timeoutReason: string;
   }): Promise<
     | { timedOut: false; value: T; timeoutMs: number }
     | {
       timedOut: true;
       timeoutMs: number;
-      cancelResult: SystemOverlordAdapterResult | null;
+      cancelResult: SystemSupervisorAdapterResult | null;
       cancelError: string | null;
     }
   > {
@@ -636,7 +636,7 @@ export class SupervisedExecutionGatewayService {
       );
     const timeout = new Promise<{
       kind: 'timed_out';
-      cancelResult: SystemOverlordAdapterResult | null;
+      cancelResult: SystemSupervisorAdapterResult | null;
       cancelError: string | null;
     }>((resolve) => {
       timeoutHandle = setTimeout(() => {
@@ -696,3 +696,4 @@ export class SupervisedExecutionGatewayService {
     return this.activeActions.get(actionId)?.cancelled === true;
   }
 }
+

@@ -4,7 +4,7 @@ import type {
 RuntimeAccessChannelProviderDoctorSnapshot,
   RuntimeAccessNodeMeshSmokeSnapshot,
   RuntimeAccessRemoteTransportDoctorSnapshot,
-  RuntimeAccessSystemOverlordSmokeSnapshot,
+  RuntimeAccessSystemSupervisorSmokeSnapshot,
 } from "./RuntimeAccessReadinessTypes.js";export class RuntimeAccessReadinessSmokeSnapshotReader {
   public constructor(
     private readonly options: RuntimeAccessReadinessSnapshotReaderOptions,
@@ -77,38 +77,38 @@ RuntimeAccessChannelProviderDoctorSnapshot,
     } catch (error: unknown) {logger.warn('[Runtime Access Readiness Smoke Snapshot Reader] parsing failed', error); return fallback; }
   }
 
-  public readSystemOverlordSmokeSnapshot(): RuntimeAccessSystemOverlordSmokeSnapshot {
-    const fallback: RuntimeAccessSystemOverlordSmokeSnapshot = {
+  public readSystemSupervisorSmokeSnapshot(): RuntimeAccessSystemSupervisorSmokeSnapshot {
+    const fallback: RuntimeAccessSystemSupervisorSmokeSnapshot = {
       available: false,
       status: "missing",
       checkedAt: null,
       summary: null,
       command: "npm run test:overlord:smoke",
-      file: this.options.systemOverlordSmokeReportFile,
+      file: this.options.SystemSupervisorSmokeReportFile,
       stale: false,
       ageMs: null,
-      maxAgeMs: this.options.systemOverlordSmokeMaxAgeMs,
+      maxAgeMs: this.options.SystemSupervisorSmokeMaxAgeMs,
       items: [],
     };
 
     try {
       if (
-        !this.options.systemOverlordSmokeReportFile ||
-        !this.options.existsSync(this.options.systemOverlordSmokeReportFile)
+        !this.options.SystemSupervisorSmokeReportFile ||
+        !this.options.existsSync(this.options.SystemSupervisorSmokeReportFile)
       ) {
         return fallback;
       }
 
       const parsed = JSON.parse(
         this.options.readFileSync(
-          this.options.systemOverlordSmokeReportFile,
+          this.options.SystemSupervisorSmokeReportFile,
           "utf8",
         ),
       ) as Record<string, unknown>;
       const rawStatus = String(parsed.status || "")
         .trim()
         .toLowerCase();
-      const status: RuntimeAccessSystemOverlordSmokeSnapshot["status"] =
+      const status: RuntimeAccessSystemSupervisorSmokeSnapshot["status"] =
         rawStatus === "passed"
           ? "passed"
           : rawStatus === "failed"
@@ -124,8 +124,8 @@ RuntimeAccessChannelProviderDoctorSnapshot,
       const stale =
         status === "passed" &&
         ageMs !== null &&
-        ageMs > this.options.systemOverlordSmokeMaxAgeMs;
-      const items: RuntimeAccessSystemOverlordSmokeSnapshot["items"] =
+        ageMs > this.options.SystemSupervisorSmokeMaxAgeMs;
+      const items: RuntimeAccessSystemSupervisorSmokeSnapshot["items"] =
         Array.isArray(parsed.items)
           ? parsed.items
               .filter((entry) => entry && typeof entry === "object")
@@ -164,10 +164,10 @@ RuntimeAccessChannelProviderDoctorSnapshot,
         summary: String(parsed.summary || "").trim() || null,
         command:
           String(parsed.command || fallback.command).trim() || fallback.command,
-        file: this.options.systemOverlordSmokeReportFile,
+        file: this.options.SystemSupervisorSmokeReportFile,
         stale,
         ageMs,
-        maxAgeMs: this.options.systemOverlordSmokeMaxAgeMs,
+        maxAgeMs: this.options.SystemSupervisorSmokeMaxAgeMs,
         items,
       };
     } catch (error: unknown) {logger.warn('[Runtime Access Readiness Smoke Snapshot Reader] parsing failed', error); return fallback; }
@@ -393,3 +393,4 @@ RuntimeAccessChannelProviderDoctorSnapshot,
       : null;
   }
 }
+

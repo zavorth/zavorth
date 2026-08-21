@@ -20,7 +20,7 @@ type LifecycleCapableTool = IZavorthTool & {
  * Normalizes capability execution details and live lifecycle snapshots so every
  * surface can read the same contract without knowing tool-specific payloads.
  */
-export class EchoCapabilitySurfaceStateService {
+export class CapabilitySurfaceStateService {
   public projectExecutionData(data: unknown): ToolExecutionSurfaceProjection {
     const record = this.asRecord(data);
     return {
@@ -112,3 +112,6 @@ export class EchoCapabilitySurfaceStateService {
     return JSON.parse(JSON.stringify(value || {}));
   }
 }
+
+export const EchoCapabilitySurfaceStateService = CapabilitySurfaceStateService;
+export type EchoCapabilitySurfaceStateService = CapabilitySurfaceStateService;

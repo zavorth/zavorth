@@ -1,42 +1,42 @@
 /**
- * SatelliteContract - Zavorth-native contract for the Zavorth Satellite PWA.
+ * WebRemoteContract - Zavorth-native contract for the Zavorth WebRemote PWA.
  *
  * This contract defines the canonical communication interface between the
- * Satellite PWA, a lightweight browser client, and the main Zavorth runtime.
+ * WebRemote PWA, a lightweight browser client, and the main Zavorth runtime.
  *
- * Satellite is a `browser-companion` node in the Node Mesh. It connects to the
+ * WebRemote is a `browser-companion` node in the Node Mesh. It connects to the
  * runtime through WebSocket and exchanges messages with a standardized
  * envelope protocol.
  *
  * Principles:
  * - WebSocket communication with typed envelopes.
  * - Node Mesh pairing-token authentication.
- * - Satellite never runs domain logic; it only sends and receives envelopes.
+ * - WebRemote never runs domain logic; it only sends and receives envelopes.
  * - All processing happens in the main runtime.
  *
- * Canonical capability: `satellite.connect`
+ * Canonical capability: `webremote.connect`
  *
  * Architectural references:
  * - docs/product-direction.md (Channel mesh)
  * - src/contracts/NodeMeshContract.ts (transport base)
  *
- * @module contracts/SatelliteContract
+ * @module contracts/WebRemoteContract
  * @since 2026-05-03
  * @author Zavorth Core Team
  */
 
 // Capability ID
 
-export const SATELLITE_CONNECT_CAPABILITY_ID = 'satellite.connect' as const;
-export const SATELLITE_PWA_ROUTE_BASE = '/satellite' as const;
-export const SATELLITE_WS_PATH = '/api/web/satellite/ws' as const;
+export const WEBREMOTE_CONNECT_CAPABILITY_ID = 'webremote.connect' as const;
+export const WEBREMOTE_PWA_ROUTE_BASE = '/webremote' as const;
+export const WEBREMOTE_WS_PATH = '/api/web/webremote/ws' as const;
 
 // Message envelope
 
 /**
  * Message type for the Satellite protocol.
  */
-export type SatelliteMessageType =
+export type WebRemoteMessageType =
   | 'chat.send'
   | 'chat.response'
   | 'chat.stream_chunk'
@@ -59,9 +59,9 @@ export type SatelliteMessageType =
  * Canonical message envelope between Satellite and the runtime.
  * All WebSocket communication uses this shape.
  */
-export interface SatelliteEnvelope<T = unknown> {
+export interface WebRemoteEnvelope<T = unknown> {
   /** Message type. */
-  type: SatelliteMessageType;
+  type: WebRemoteMessageType;
 
   /** Unique message ID for request/response correlation. */
   messageId: string;
@@ -82,16 +82,16 @@ export interface SatelliteEnvelope<T = unknown> {
 // Payloads
 
 /** chat.send payload (Satellite -> Runtime). */
-export interface SatelliteChatSendPayload {
+export interface WebRemoteChatSendPayload {
   /** User text message. */
   text: string;
 
   /** Optional attachments. */
-  attachments?: SatelliteAttachment[] | null;
+  attachments?: WebRemoteAttachment[] | null;
 }
 
 /** chat.response payload (Runtime -> Satellite). */
-export interface SatelliteChatResponsePayload {
+export interface WebRemoteChatResponsePayload {
   /** Agent text response. */
   text: string;
 
@@ -99,11 +99,11 @@ export interface SatelliteChatResponsePayload {
   streaming: boolean;
 
   /** Artifacts generated during the response. */
-  artifacts?: SatelliteArtifactRef[] | null;
+  artifacts?: WebRemoteArtifactRef[] | null;
 }
 
 /** chat.stream_chunk payload (Runtime -> Satellite). */
-export interface SatelliteStreamChunkPayload {
+export interface WebRemoteStreamChunkPayload {
   /** Incremental text chunk. */
   delta: string;
 
@@ -112,16 +112,16 @@ export interface SatelliteStreamChunkPayload {
 }
 
 /** chat.stream_end payload (Runtime -> Satellite). */
-export interface SatelliteStreamEndPayload {
+export interface WebRemoteStreamEndPayload {
   /** Final full text for reconciliation. */
   fullText: string;
 
   /** Generated artifacts. */
-  artifacts?: SatelliteArtifactRef[] | null;
+  artifacts?: WebRemoteArtifactRef[] | null;
 }
 
 /** status.response payload (Runtime -> Satellite). */
-export interface SatelliteStatusPayload {
+export interface WebRemoteStatusPayload {
   /** Whether the runtime is operational. */
   online: boolean;
 
@@ -140,7 +140,7 @@ export interface SatelliteStatusPayload {
 }
 
 /** capability.invoke payload (Satellite -> Runtime). */
-export interface SatelliteCapabilityInvokePayload {
+export interface WebRemoteCapabilityInvokePayload {
   /** Capability ID to invoke. */
   capabilityId: string;
 
@@ -149,7 +149,7 @@ export interface SatelliteCapabilityInvokePayload {
 }
 
 /** capability.result payload (Runtime -> Satellite). */
-export interface SatelliteCapabilityResultPayload {
+export interface WebRemoteCapabilityResultPayload {
   /** Whether the invocation succeeded. */
   ok: boolean;
 
@@ -167,7 +167,7 @@ export interface SatelliteCapabilityResultPayload {
 }
 
 /** action.request / approval.request payload (Runtime -> Satellite). */
-export interface SatelliteActionRequestPayload {
+export interface WebRemoteActionRequestPayload {
   /** Stable decision ID for correlation with capability.result. */
   actionId: string;
 
@@ -188,7 +188,7 @@ export interface SatelliteActionRequestPayload {
 }
 
 /** heartbeat.ping payload (Satellite -> Runtime). */
-export interface SatelliteHeartbeatPingPayload {
+export interface WebRemoteHeartbeatPingPayload {
   /** Optional Node Mesh ID when Satellite also acts as a paired node. */
   nodeId?: string | null;
 
@@ -203,14 +203,14 @@ export interface SatelliteHeartbeatPingPayload {
 }
 
 /** heartbeat.pong payload (Runtime -> Satellite). */
-export interface SatelliteHeartbeatPongPayload {
+export interface WebRemoteHeartbeatPongPayload {
   ok: boolean;
   serverTime: string;
   nodeMesh?: unknown;
 }
 
 /** auth.challenge payload (Runtime -> Satellite). */
-export interface SatelliteAuthChallengePayload {
+export interface WebRemoteAuthChallengePayload {
   /** Expected authentication type. */
   authType: 'pairing-token' | 'zavorthControl-token';
 
@@ -219,7 +219,7 @@ export interface SatelliteAuthChallengePayload {
 }
 
 /** auth.response payload (Satellite -> Runtime). */
-export interface SatelliteAuthResponsePayload {
+export interface WebRemoteAuthResponsePayload {
   /** Authentication token. */
   token: string;
 
@@ -228,7 +228,7 @@ export interface SatelliteAuthResponsePayload {
 }
 
 /** error payload (Runtime -> Satellite). */
-export interface SatelliteErrorPayload {
+export interface WebRemoteErrorPayload {
   /** Error code. */
   code: string;
 
@@ -239,7 +239,7 @@ export interface SatelliteErrorPayload {
 // Artifact and attachment references
 
 /** Artifact reference for Satellite. */
-export interface SatelliteArtifactRef {
+export interface WebRemoteArtifactRef {
   /** Zavorth artifact ID. */
   artifactId: string;
 
@@ -257,7 +257,7 @@ export interface SatelliteArtifactRef {
 }
 
 /** Attachment sent by Satellite. */
-export interface SatelliteAttachment {
+export interface WebRemoteAttachment {
   /** File name. */
   fileName: string;
 
@@ -274,7 +274,7 @@ export interface SatelliteAttachment {
 // Satellite connection state
 
 /** Connection state between Satellite and the runtime. */
-export type SatelliteConnectionState =
+export type WebRemoteConnectionState =
   | 'disconnected'
   | 'connecting'
   | 'authenticating'
@@ -283,7 +283,7 @@ export type SatelliteConnectionState =
   | 'error';
 
 /** Satellite connection configuration. */
-export interface SatelliteConnectionConfig {
+export interface WebRemoteConnectionConfig {
   /** Runtime WebSocket URL. */
   wsUrl: string;
 
@@ -300,11 +300,11 @@ export interface SatelliteConnectionConfig {
   maxReconnectAttempts?: number;
 }
 
-export type SatelliteEnvelopeValidation =
-  | { ok: true; envelope: SatelliteEnvelope }
+export type WebRemoteEnvelopeValidation =
+  | { ok: true; envelope: WebRemoteEnvelope }
   | { ok: false; code: string; message: string };
 
-export function validateSatelliteEnvelope(value: unknown): SatelliteEnvelopeValidation {
+export function validateWebRemoteEnvelope(value: unknown): WebRemoteEnvelopeValidation {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return {
       ok: false,
@@ -313,8 +313,8 @@ export function validateSatelliteEnvelope(value: unknown): SatelliteEnvelopeVali
     };
   }
 
-  const candidate = value as Partial<SatelliteEnvelope>;
-  if (!isSatelliteMessageType(candidate.type)) {
+  const candidate = value as Partial<WebRemoteEnvelope>;
+  if (!isWebRemoteMessageType(candidate.type)) {
     return {
       ok: false,
       code: 'INVALID_MESSAGE_TYPE',
@@ -351,7 +351,7 @@ export function validateSatelliteEnvelope(value: unknown): SatelliteEnvelopeVali
   };
 }
 
-function isSatelliteMessageType(value: unknown): value is SatelliteMessageType {
+function isWebRemoteMessageType(value: unknown): value is WebRemoteMessageType {
   return (
     value === 'chat.send'
     || value === 'chat.response'
@@ -372,3 +372,35 @@ function isSatelliteMessageType(value: unknown): value is SatelliteMessageType {
     || value === 'error'
   );
 }
+
+export const SATELLITE_CONNECT_CAPABILITY_ID = WEBREMOTE_CONNECT_CAPABILITY_ID;
+export const SATELLITE_PWA_ROUTE_BASE = WEBREMOTE_PWA_ROUTE_BASE;
+export const SATELLITE_WS_PATH = WEBREMOTE_WS_PATH;
+export const validateSatelliteEnvelope = validateWebRemoteEnvelope;
+
+export type WebRemoteApprovalRequestPayload = WebRemoteActionRequestPayload;
+export type WebRemoteAuthOkPayload = { ok: true; authenticated: boolean; sessionId?: string | null };
+export type WebRemoteAuthErrorPayload = { ok: false; code: string; message: string };
+export type WebRemoteValidationResult = WebRemoteEnvelopeValidation;
+
+export type SatelliteMessageType = WebRemoteMessageType;
+export type SatelliteEnvelope<T = unknown> = WebRemoteEnvelope<T>;
+export type SatelliteChatSendPayload = WebRemoteChatSendPayload;
+export type SatelliteChatResponsePayload = WebRemoteChatResponsePayload;
+export type SatelliteStreamChunkPayload = WebRemoteStreamChunkPayload;
+export type SatelliteStreamEndPayload = WebRemoteStreamEndPayload;
+export type SatelliteStatusPayload = WebRemoteStatusPayload;
+export type SatelliteCapabilityInvokePayload = WebRemoteCapabilityInvokePayload;
+export type SatelliteCapabilityResultPayload = WebRemoteCapabilityResultPayload;
+export type SatelliteActionRequestPayload = WebRemoteActionRequestPayload;
+export type SatelliteApprovalRequestPayload = WebRemoteApprovalRequestPayload;
+export type SatelliteHeartbeatPingPayload = WebRemoteHeartbeatPingPayload;
+export type SatelliteHeartbeatPongPayload = WebRemoteHeartbeatPongPayload;
+export type SatelliteAuthChallengePayload = WebRemoteAuthChallengePayload;
+export type SatelliteAuthResponsePayload = WebRemoteAuthResponsePayload;
+export type SatelliteAuthOkPayload = WebRemoteAuthOkPayload;
+export type SatelliteAuthErrorPayload = WebRemoteAuthErrorPayload;
+export type SatelliteErrorPayload = WebRemoteErrorPayload;
+export type SatelliteAttachment = WebRemoteAttachment;
+export type SatelliteArtifactRef = WebRemoteArtifactRef;
+export type SatelliteValidationResult = WebRemoteValidationResult;

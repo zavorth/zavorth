@@ -11,10 +11,10 @@ import type {
   RequirementGap,
 } from '../contracts/EngineeringCoreContract.js';
 import type {
-  SystemOverlordActionRecord,
-  SystemOverlordAutonomyLevel,
-  SystemOverlordCapability,
-} from '../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRecord,
+  SystemSupervisorAutonomyLevel,
+  SystemSupervisorCapability,
+} from '../contracts/SystemSupervisorContract.js';
 import { EngineeringContextService } from './EngineeringContextService.js';
 
 import { EngineeringIntentService } from './EngineeringIntentService.js';
@@ -413,7 +413,7 @@ export class EngineeringCoreService {
     approved?: boolean;
     dryRun?: boolean;
     requestedBy?: string | null;
-    capability?: SystemOverlordCapability | null;
+    capability?: SystemSupervisorCapability | null;
     metadata?: Record<string, unknown> | null;
   }): Promise<EngineeringRunSnapshot> {
     if (!this.executionGatewayService) {
@@ -574,7 +574,7 @@ export class EngineeringCoreService {
     };
   }
 
-  private resolveAutonomyLevel(intent: EngineeringIntent): SystemOverlordAutonomyLevel {
+  private resolveAutonomyLevel(intent: EngineeringIntent): SystemSupervisorAutonomyLevel {
     if (intent.kind === 'next_step') {
       return 1;
     }
@@ -595,7 +595,7 @@ export class EngineeringCoreService {
 
   private statusAfterHostAction(
     run: EngineeringRunSnapshot,
-    action: SystemOverlordActionRecord,
+    action: SystemSupervisorActionRecord,
   ): EngineeringRunSnapshot['status'] {
     if (action.status === 'completed' || action.status === 'dry_run') {
       return 'completed';
@@ -609,7 +609,7 @@ export class EngineeringCoreService {
     return run.status;
   }
 
-  private summarizeHostAction(action: SystemOverlordActionRecord): string {
+  private summarizeHostAction(action: SystemSupervisorActionRecord): string {
     if (action.status === 'completed') {
       return `Execution Gateway completed ${action.decision.capability} em ${action.decision.runtimeTarget}.`;
     }
@@ -650,3 +650,4 @@ export class EngineeringCoreService {
     return `${scope.platform}:${scope.chatId}:${scope.userId}`;
   }
 }
+

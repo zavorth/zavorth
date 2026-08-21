@@ -3,7 +3,10 @@ import {
   type ZavorthControlVisualApprovalBlock,
   type ZavorthControlVisualApprovalPack,
 } from '../contracts/ZavorthControlVisualApprovalPackContract.js';
-import type { ZavorthControlProviderCockpitProjection } from '../contracts/ZavorthControlProviderCockpitContract.js';
+import type {
+  ZavorthControlProviderCockpitProjection,
+  ZavorthControlProviderCockpitAction,
+} from '../contracts/ZavorthControlProviderCockpitContract.js';
 import {
   ZavorthControlProviderCockpitService,
   type ZavorthControlProviderCockpitInput,
@@ -134,7 +137,7 @@ function buildBlocks(
         'summary.liveFailed',
         'selectedProviderId',
       ],
-      interactionModel: cockpit.actions.map((action) => ({
+      interactionModel: cockpit.actions.map((action: ZavorthControlProviderCockpitAction) => ({
         id: action.id,
         label: action.label,
         command: action.command,
@@ -164,7 +167,7 @@ function buildBlocks(
         'cards.actions',
         'safety.zavorthControlCannotExecuteProviderCalls',
       ],
-      interactionModel: cockpit.actions.map((action) => ({
+      interactionModel: cockpit.actions.map((action: ZavorthControlProviderCockpitAction) => ({
         id: action.id,
         label: action.label,
         command: action.command,

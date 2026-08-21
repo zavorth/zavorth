@@ -1284,14 +1284,14 @@ private readonly audioTranscription = new AudioTranscriptionService({
       return;
     }
 
-    await outputStage.deliver({
+    await outputStage?.deliver?.({
       surface: 'web',
       text,
       rawInput,
       requestedBy: this.deps.runtime.webUserId,
       sessionId,
       sink: {
-        sendText: async (nextText) => {
+        sendText: async (nextText: string) => {
           this.deps.realtime.recordAssistantMessage(
             sessionId,
             String(nextText || '').trim() || '(empty message)',

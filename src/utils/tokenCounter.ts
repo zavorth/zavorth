@@ -1,6 +1,8 @@
-import { getEncoding } from 'js-tiktoken';let encodingInstance: unknown = null;
+import { getEncoding } from 'js-tiktoken';
 
-function getEncodingInstance() {
+let encodingInstance: ReturnType<typeof getEncoding> | null = null;
+
+function getEncodingInstance(): ReturnType<typeof getEncoding> {
   if (!encodingInstance) {
     encodingInstance = getEncoding('cl100k_base');
   }

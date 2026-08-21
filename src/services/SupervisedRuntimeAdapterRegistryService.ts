@@ -1,10 +1,10 @@
 import type {
-  SystemOverlordRuntimeAdapter,
-} from '../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorRuntimeAdapter,
+} from '../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRequest,
-  SystemOverlordCapabilityDecision,
-} from '../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapabilityDecision,
+} from '../contracts/SystemSupervisorContract.js';
 import { SupervisedBrowserControlAdapter } from '../adapters/supervisor/SupervisedBrowserControlAdapter.js';
 
 import { SupervisedComputerUseAdapter } from '../adapters/supervisor/SupervisedComputerUseAdapter.js';
@@ -18,15 +18,15 @@ import { ZavorthPublicTunnelService } from './ZavorthPublicTunnelService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 
 export class SupervisedRuntimeAdapterRegistryService {
-  private readonly adapters: SystemOverlordRuntimeAdapter[];
+  private readonly adapters: SystemSupervisorRuntimeAdapter[];
 
   constructor(options: {
-    adapters?: SystemOverlordRuntimeAdapter[];
+    adapters?: SystemSupervisorRuntimeAdapter[];
     computerUseAgent?: ConstructorParameters<typeof SupervisedComputerUseAdapter>[0];
     nodeInvokeService?: Pick<NodeInvokeService, 'invoke' | 'preview'>;
     publicTunnelService?: Pick<ZavorthPublicTunnelService, 'readStatus' | 'ensureStarted' | 'stop'>;
   } = {}) {
-    this.adapters = options.adapters || [
+    this.adapters = options.adapters || ([
       new SupervisedDockerExecAdapter(),
       new SupervisedWslExecAdapter(),
       new SupervisedNetworkTunnelAdapter({
@@ -39,14 +39,14 @@ export class SupervisedRuntimeAdapterRegistryService {
       new SupervisedBrowserControlAdapter(),
       new SupervisedDesktopAutomationAdapter(),
       new SupervisedComputerUseAdapter(options.computerUseAgent || null),
-    ];
+    ] as any);
   }
 
   public findAdapter(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
-  ): SystemOverlordRuntimeAdapter | null {
-    return this.adapters.find((adapter) => adapter.canHandle(request, decision)) || null;
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
+  ): SystemSupervisorRuntimeAdapter | null {
+    return this.adapters.find((adapter) => (adapter as any).canHandle(request, decision)) || null;
   }
 
   public listAdapters(): Array<{ id: string; label: string }> {
@@ -56,3 +56,4 @@ export class SupervisedRuntimeAdapterRegistryService {
     }));
   }
 }
+

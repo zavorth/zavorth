@@ -78,7 +78,7 @@ export type RuntimeAccessNodeMeshSmokeSnapshot = {
   maxAgeMs: number;
 };
 
-export type RuntimeAccessSystemOverlordSmokeSnapshot = {
+export type RuntimeAccessSystemSupervisorSmokeSnapshot = {
   available: boolean;
   status: 'passed' | 'failed' | 'running' | 'skipped' | 'missing';
   checkedAt: string | null;
@@ -217,7 +217,7 @@ export type RuntimeAccessReadinessInput = {
   tenants?: RuntimeAccessTenantSnapshot | null;
   zavorthControl?: RuntimeAccessZavorthControlSnapshot | null;
   nodeMeshSmoke?: RuntimeAccessNodeMeshSmokeSnapshot | null;
-  systemOverlordSmoke?: RuntimeAccessSystemOverlordSmokeSnapshot | null;
+  SystemSupervisorSmoke?: RuntimeAccessSystemSupervisorSmokeSnapshot | null;
   channelProviderDoctor?: RuntimeAccessChannelProviderDoctorSnapshot | null;
   remoteTransportDoctor?: RuntimeAccessRemoteTransportDoctorSnapshot | null;
   learning?: Partial<RuntimeAccessLearningSnapshot> | null;
@@ -238,7 +238,7 @@ export type RuntimeAccessReadinessReport = {
     tenants: RuntimeAccessTenantSnapshot;
     zavorthControl: RuntimeAccessZavorthControlSnapshot | null;
     nodeMeshSmoke: RuntimeAccessNodeMeshSmokeSnapshot;
-    systemOverlordSmoke: RuntimeAccessSystemOverlordSmokeSnapshot;
+    SystemSupervisorSmoke: RuntimeAccessSystemSupervisorSmokeSnapshot;
     channelProviderDoctor: RuntimeAccessChannelProviderDoctorSnapshot;
     remoteTransportDoctor: RuntimeAccessRemoteTransportDoctorSnapshot;
     learning: RuntimeAccessLearningSnapshot;
@@ -275,7 +275,7 @@ export type RuntimeAccessResolvedInput = {
   tenants: RuntimeAccessTenantSnapshot;
   zavorthControl: RuntimeAccessZavorthControlSnapshot | null;
   nodeMeshSmoke: RuntimeAccessNodeMeshSmokeSnapshot;
-  systemOverlordSmoke: RuntimeAccessSystemOverlordSmokeSnapshot;
+  SystemSupervisorSmoke: RuntimeAccessSystemSupervisorSmokeSnapshot;
   channelProviderDoctor: RuntimeAccessChannelProviderDoctorSnapshot;
   remoteTransportDoctor: RuntimeAccessRemoteTransportDoctorSnapshot;
   learning: RuntimeAccessLearningSnapshot;
@@ -284,3 +284,4 @@ export type RuntimeAccessResolvedInput = {
   auth: RuntimeAccessAuthStatus;
   hostIdentity: HostIdentityStatus | null;
 };
+

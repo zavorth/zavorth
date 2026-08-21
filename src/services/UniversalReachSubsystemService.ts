@@ -642,5 +642,6 @@ function asStringArray(value: unknown): string[] {
 }
 
 export const UniversalReachFabricService = UniversalReachSubsystemService;
+export type UniversalReachFabricService = UniversalReachSubsystemService;
 
 

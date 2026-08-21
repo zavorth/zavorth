@@ -302,4 +302,5 @@ export class ToolRuntimeHandsService {
 }
 
 export const EchoHandsService = ToolRuntimeHandsService;
+export type EchoHandsService = ToolRuntimeHandsService;
 

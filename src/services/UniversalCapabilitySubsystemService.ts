@@ -50,6 +50,8 @@ export type UniversalCapabilityFabricInput = {
   quarantineRoot?: string;
 };
 
+export type UniversalCapabilitySubsystemInput = UniversalCapabilityFabricInput;
+
 type Runtime = {
   projectRoot?: string;
   now?: () => Date;
@@ -733,5 +735,6 @@ export function defaultWorkspaceImportRoot(projectRoot = process.cwd()): string 
 }
 
 export const UniversalCapabilityFabricService = UniversalCapabilitySubsystemService;
+export type UniversalCapabilityFabricService = UniversalCapabilitySubsystemService;
 
 

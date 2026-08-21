@@ -257,4 +257,5 @@ export class ExecutionBoundaryService {
 }
 
 export const EchoExecutionBoundaryService = ExecutionBoundaryService;
+export type EchoExecutionBoundaryService = ExecutionBoundaryService;
 

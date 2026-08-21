@@ -7,10 +7,10 @@ import type {
   RepairProposal,
 } from '../contracts/EngineeringCoreContract.js';
 import type {
-  SystemOverlordActionRecord,
-  SystemOverlordAutonomyLevel,
-  SystemOverlordCapability,
-} from '../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRecord,
+  SystemSupervisorAutonomyLevel,
+  SystemSupervisorCapability,
+} from '../contracts/SystemSupervisorContract.js';
 import { RepairPlannerService } from './RepairPlannerService.js';
 
 import type { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';
@@ -32,7 +32,7 @@ export type EngineeringRunLoopInput = {
 export type EngineeringRunLoopResult = {
   status: EngineeringRunStatus;
   loop: EngineeringRunLoopSnapshot;
-  hostActions: SystemOverlordActionRecord[];
+  hostActions: SystemSupervisorActionRecord[];
   repairProposal: RepairProposal | null;
   replySummary: string;
 };
@@ -73,7 +73,7 @@ export class EngineeringRunLoopService {
       };
     }
 
-    const hostActions: SystemOverlordActionRecord[] = [];
+    const hostActions: SystemSupervisorActionRecord[] = [];
     const commandsExecuted: string[] = [];
     let repairProposal: RepairProposal | null = null;
 
@@ -205,7 +205,7 @@ export class EngineeringRunLoopService {
 
   private resolveProfile(
     currentProfile: EngineeringExecutionProfile,
-    capability: SystemOverlordCapability,
+    capability: SystemSupervisorCapability,
     approved: boolean,
   ): EngineeringExecutionProfile {
     if (!approved) {
@@ -226,7 +226,7 @@ export class EngineeringRunLoopService {
     return currentProfile;
   }
 
-  private resolveAutonomyLevel(intent: EngineeringIntent): SystemOverlordAutonomyLevel {
+  private resolveAutonomyLevel(intent: EngineeringIntent): SystemSupervisorAutonomyLevel {
     if (intent.preferredAutonomyLevel) {
       return intent.preferredAutonomyLevel;
     }
@@ -243,3 +243,4 @@ export class EngineeringRunLoopService {
     return loop;
   }
 }
+

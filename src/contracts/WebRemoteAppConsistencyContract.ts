@@ -1,4 +1,4 @@
-export * from './external/SatelliteAppConsistencyContract.js';
+export * from './SatelliteAppConsistencyContract.js';
 
 // Release-gate markers mirrored from the external contract:
 // ZAVORTH_SATELLITE_APP_CONSISTENCY_CONTRACT_VERSION

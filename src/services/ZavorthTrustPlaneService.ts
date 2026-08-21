@@ -13,8 +13,13 @@ import {
   type SkillTrustPolicyDefault,
   type SkillTrustPolicyDocument,
 } from './SkillTrustPolicyService.js';
-import type { SystemSupervisorControlService, SystemOverlordControlService } from './SystemSupervisorControlService.js';
-import type { SystemOverlordRiskLevel, SystemOverlordControlSnapshot, SystemOverlordProfileDescriptor, SystemOverlordCapabilityDescriptor } from '../contracts/SystemOverlordContract.js';
+import type { SystemSupervisorControlService } from './SystemSupervisorControlService.js';
+import type {
+  SystemSupervisorRiskLevel,
+  SystemSupervisorControlSnapshot,
+  SystemSupervisorProfileDescriptor,
+  SystemSupervisorCapabilityDescriptor,
+} from '../contracts/SystemSupervisorContract.js';
 import type { WorkspaceExtensionRegistryService } from './WorkspaceExtensionRegistryService.js';
 import {
   TrustPlanePolicyLedgerService,
@@ -26,7 +31,7 @@ import { tService } from '../i18n/services.js';
 type TrustPlaneSeverity = 'info' | 'warn' | 'critical';
 
 type SecurityMeshLike = Pick<ZavorthSecurityMeshService, 'buildSnapshot'>;
-type SystemOverlordLike = Pick<SystemOverlordControlService, 'buildSnapshot'>;
+type SystemSupervisorLike = Pick<SystemSupervisorControlService, 'buildSnapshot'>;
 type McpCapabilityPlaneLike = Pick<McpCapabilityControlPlaneService, 'buildSnapshot'>;
 type SkillTrustLike = Pick<SkillTrustPolicyService, 'readPolicy'>;
 type PluginRegistryLike = Pick<ZavorthPluginRegistryService, 'buildSnapshot'>;
@@ -37,7 +42,7 @@ type PolicyLedgerLike = Pick<TrustPlanePolicyLedgerService, 'summarize'>;
 type ZavorthTrustPlaneRuntime = {
   now?: () => Date;
   securityMeshService?: SecurityMeshLike | null;
-  systemOverlordControlService?: SystemOverlordLike | null;
+  SystemSupervisorControlService?: SystemSupervisorLike | null;
   mcpToolPolicy?: McpToolPolicy | null;
   mcpCapabilityControlPlaneService?: McpCapabilityPlaneLike | null;
   skillTrustPolicyService?: SkillTrustLike | null;
@@ -69,14 +74,14 @@ export type ZavorthTrustPlaneSnapshot = {
     rollbackablePolicyEntries: number;
   };
   surfaces: {
-    systemOverlord: {
+    SystemSupervisor: {
       profiles: string[];
       autonomyLevels: number;
       pendingApprovals: number;
       highRiskCapabilities: number;
       killSwitchActive: boolean;
       adapters: number;
-      highestRiskLevel: SystemOverlordRiskLevel | null;
+      highestRiskLevel: SystemSupervisorRiskLevel | null;
       operatorSummary: string;
     };
     mcp: {
@@ -155,7 +160,7 @@ export type ZavorthTrustPlaneSnapshot = {
 export class ZavorthTrustPlaneService {
   private readonly now: () => Date;
   private readonly securityMesh: SecurityMeshLike | null;
-  private readonly systemOverlord: SystemOverlordLike | null;
+  private readonly SystemSupervisor: SystemSupervisorLike | null;
   private readonly mcpToolPolicy: McpToolPolicy;
   private readonly mcpCapabilityPlane: McpCapabilityPlaneLike | null;
   private readonly skillTrust: SkillTrustLike;
@@ -167,7 +172,7 @@ export class ZavorthTrustPlaneService {
   constructor(runtime: ZavorthTrustPlaneRuntime = {}) {
     this.now = runtime.now || (() => new Date());
     this.securityMesh = runtime.securityMeshService || null;
-    this.systemOverlord = runtime.systemOverlordControlService || null;
+    this.SystemSupervisor = runtime.SystemSupervisorControlService || null;
     this.mcpToolPolicy = runtime.mcpToolPolicy || McpToolPolicy.fromEnv();
     this.mcpCapabilityPlane = runtime.mcpCapabilityControlPlaneService || null;
     this.skillTrust = runtime.skillTrustPolicyService || new SkillTrustPolicyService();
@@ -179,7 +184,7 @@ export class ZavorthTrustPlaneService {
 
   public buildSnapshot(): ZavorthTrustPlaneSnapshot {
     const securityMesh = this.securityMesh?.buildSnapshot() || null;
-    const systemOverlord = this.systemOverlord?.buildSnapshot(20) || null;
+    const SystemSupervisor = this.SystemSupervisor?.buildSnapshot(20) || null;
     const mcpServers = this.mcpCapabilityPlane?.buildSnapshot() || null;
     const skillPolicy = this.skillTrust.readPolicy();
     const pluginSnapshot = this.pluginRegistry?.buildSnapshot() || null;
@@ -189,7 +194,7 @@ export class ZavorthTrustPlaneService {
     const policyDomains = this.buildPolicyDomains();
     const mcpProfile = this.mcpToolPolicy.describe();
     const riskHighlights = this.buildRiskHighlights({
-      systemOverlord,
+      SystemSupervisor,
       mcpProfile,
       skillPolicy,
       securityMesh,
@@ -208,9 +213,9 @@ export class ZavorthTrustPlaneService {
       generatedAt: this.now().toISOString(),
       summary: {
         posture: securityMesh?.posture?.level || 'unknown',
-        pendingApprovals: Number(systemOverlord?.summary?.pendingApprovals || 0),
-        highRiskCapabilities: this.countHighRiskCapabilities(systemOverlord),
-        killSwitchActive: systemOverlord?.killSwitch?.active === true,
+        pendingApprovals: Number(SystemSupervisor?.summary?.pendingApprovals || 0),
+        highRiskCapabilities: this.countHighRiskCapabilities(SystemSupervisor),
+        killSwitchActive: SystemSupervisor?.killSwitch?.active === true,
         mcpProfile: mcpProfile.profile,
         mcpAllowedTools: mcpProfile.allowedTools.length,
         mcpDangerousToolsBlocked: mcpProfile.blockedDangerousTools.length,
@@ -226,18 +231,18 @@ export class ZavorthTrustPlaneService {
         rollbackablePolicyEntries: policyLedger.rollbackableEntries,
       },
       surfaces: {
-        systemOverlord: {
-          profiles: Array.isArray(systemOverlord?.profiles)
-            ? systemOverlord!.profiles.map((entry: SystemOverlordProfileDescriptor) => String(entry?.profile || '').trim()).filter(Boolean)
+        SystemSupervisor: {
+          profiles: Array.isArray(SystemSupervisor?.profiles)
+            ? SystemSupervisor!.profiles.map((entry: SystemSupervisorProfileDescriptor) => String(entry?.profile || '').trim()).filter(Boolean)
             : [],
-          autonomyLevels: Array.isArray(systemOverlord?.autonomyLevels) ? systemOverlord!.autonomyLevels.length : 0,
-          pendingApprovals: Number(systemOverlord?.summary?.pendingApprovals || 0),
-          highRiskCapabilities: this.countHighRiskCapabilities(systemOverlord),
-          killSwitchActive: systemOverlord?.killSwitch?.active === true,
-          adapters: Number(systemOverlord?.summary?.adapters || 0),
-          highestRiskLevel: (systemOverlord?.summary?.highestRiskLevel || null) as SystemOverlordRiskLevel | null,
+          autonomyLevels: Array.isArray(SystemSupervisor?.autonomyLevels) ? SystemSupervisor!.autonomyLevels.length : 0,
+          pendingApprovals: Number(SystemSupervisor?.summary?.pendingApprovals || 0),
+          highRiskCapabilities: this.countHighRiskCapabilities(SystemSupervisor),
+          killSwitchActive: SystemSupervisor?.killSwitch?.active === true,
+          adapters: Number(SystemSupervisor?.summary?.adapters || 0),
+          highestRiskLevel: (SystemSupervisor?.summary?.highestRiskLevel || null) as SystemSupervisorRiskLevel | null,
           operatorSummary:
-            String(systemOverlord?.narrative?.operatorSummary || '').trim()
+            String(SystemSupervisor?.narrative?.operatorSummary || '').trim()
             || 'System Overlord unavailable in this runtime.',
         },
         mcp: {
@@ -306,7 +311,7 @@ export class ZavorthTrustPlaneService {
         headline: 'Trust Plane do Zavorth',
         operatorSummary: this.buildOperatorSummary({
           securityMesh,
-          systemOverlord,
+          SystemSupervisor,
           mcpProfile,
           skillPolicy,
           pluginSnapshot,
@@ -363,7 +368,7 @@ export class ZavorthTrustPlaneService {
 
   private buildOperatorSummary(input: {
     securityMesh: ZavorthSecurityMeshSnapshot | null;
-    systemOverlord: SystemOverlordControlSnapshot | null;
+    SystemSupervisor: SystemSupervisorControlSnapshot | null;
     mcpProfile: ReturnType<McpToolPolicy['describe']>;
     skillPolicy: SkillTrustPolicyDocument;
     pluginSnapshot: ZavorthPluginRegistrySnapshot | null;
@@ -374,11 +379,11 @@ export class ZavorthTrustPlaneService {
     if (input.securityMesh?.posture?.label) {
       parts.push(`Postura ${input.securityMesh.posture.label.toLowerCase()}.`);
     }
-    if (input.systemOverlord) {
+    if (input.SystemSupervisor) {
       parts.push(
         tService('trust.operator_summary', {
-          approvals: String(Number(input.systemOverlord.summary?.pendingApprovals || 0)),
-          highRisk: String(this.countHighRiskCapabilities(input.systemOverlord)),
+          approvals: String(Number(input.SystemSupervisor.summary?.pendingApprovals || 0)),
+          highRisk: String(this.countHighRiskCapabilities(input.SystemSupervisor)),
         }),
       );
     }
@@ -403,7 +408,7 @@ export class ZavorthTrustPlaneService {
   }
 
   private buildRiskHighlights(input: {
-    systemOverlord: SystemOverlordControlSnapshot | null;
+    SystemSupervisor: SystemSupervisorControlSnapshot | null;
     mcpProfile: ReturnType<McpToolPolicy['describe']>;
     skillPolicy: SkillTrustPolicyDocument;
     securityMesh: ZavorthSecurityMeshSnapshot | null;
@@ -411,15 +416,15 @@ export class ZavorthTrustPlaneService {
     nodeSnapshot: NodeMeshSnapshot | null;
   }): ZavorthTrustPlaneSnapshot['riskHighlights'] {
     const highlights: ZavorthTrustPlaneSnapshot['riskHighlights'] = [];
-    const pendingApprovals = Number(input.systemOverlord?.summary?.pendingApprovals || 0);
-    const highRiskCapabilities = this.countHighRiskCapabilities(input.systemOverlord);
+    const pendingApprovals = Number(input.SystemSupervisor?.summary?.pendingApprovals || 0);
+    const highRiskCapabilities = this.countHighRiskCapabilities(input.SystemSupervisor);
     const restrictedNodes = this.countRestrictedNodes(input.nodeSnapshot);
     const untrustedInstalledPlugins = Math.max(
       Number(input.pluginSnapshot?.summary?.installed || 0) - Number(input.pluginSnapshot?.summary?.trusted || 0),
       0,
     );
 
-    if (input.systemOverlord?.killSwitch?.active === true) {
+    if (input.SystemSupervisor?.killSwitch?.active === true) {
       highlights.push({
         id: 'kill-switch-active',
         label: tService('trust.kill_switch_active'),
@@ -674,9 +679,9 @@ export class ZavorthTrustPlaneService {
     });
   }
 
-  private countHighRiskCapabilities(systemOverlord: SystemOverlordControlSnapshot | null): number {
-    const capabilities = Array.isArray(systemOverlord?.capabilities) ? systemOverlord.capabilities : [];
-    return capabilities.filter((entry: SystemOverlordCapabilityDescriptor) => {
+  private countHighRiskCapabilities(SystemSupervisor: SystemSupervisorControlSnapshot | null): number {
+    const capabilities = Array.isArray(SystemSupervisor?.capabilities) ? SystemSupervisor.capabilities : [];
+    return capabilities.filter((entry: SystemSupervisorCapabilityDescriptor) => {
       const riskLevel = String(entry?.riskLevel || '').trim().toLowerCase();
       return riskLevel === 'high' || riskLevel === 'critical';
     }).length;
@@ -691,3 +696,4 @@ export class ZavorthTrustPlaneService {
     }).length;
   }
 }
+

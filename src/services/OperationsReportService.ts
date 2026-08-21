@@ -122,13 +122,13 @@ export class OperationsReportService {
       automationLabel: this.narrativeSupport.buildMaintenanceAutomationLabel(cockpit),
     };
 
-    const alerts = cockpit.alerts.slice(0, 4).map((alert) => ({
+    const alerts = cockpit.alerts.slice(0, 4).map((alert: any) => ({
       source: alert.source,
       title: alert.title,
       detail: alert.detail,
     }));
 
-    const actions = cockpit.actions.slice(0, 4).map((action) => ({
+    const actions = cockpit.actions.slice(0, 4).map((action: any) => ({
       label: action.label,
       command: action.command,
       reason: action.reason,

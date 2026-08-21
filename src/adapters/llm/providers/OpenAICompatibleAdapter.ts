@@ -88,14 +88,17 @@ export class OpenAICompatibleAdapter implements LLMAdapter {
 
       let content = message.content || '';
       const reasoningContent = message.reasoning_content || message.thought || undefined;
-      let toolCalls: ToolCall[] = (message.tool_calls || []).map((tc: unknown) => ({
-        id: tc.id || `call_${Date.now()}`,
-        type: 'function',
-        function: {
-          name: tc.function?.name || '',
-          arguments: tc.function?.arguments || '{}',
-        },
-      }));
+      let toolCalls: ToolCall[] = (message.tool_calls || []).map((tcItem: unknown) => {
+        const tc = tcItem as { id?: string; function?: { name?: string; arguments?: string } };
+        return {
+          id: tc.id || `call_${Date.now()}`,
+          type: 'function',
+          function: {
+            name: tc.function?.name || '',
+            arguments: tc.function?.arguments || '{}',
+          },
+        };
+      });
 
       // If no native tool calls returned but content has plain-text/XML tool invocation, auto-repair
       if (toolCalls.length === 0 && content) {
@@ -209,12 +212,15 @@ export class OpenAICompatibleAdapter implements LLMAdapter {
               };
 
               if (delta.tool_calls) {
-                chunk.toolCallDeltas = delta.tool_calls.map((tc: unknown) => ({
-                  index: tc.index || 0,
-                  id: tc.id,
-                  name: tc.function?.name,
-                  arguments: tc.function?.arguments,
-                }));
+                chunk.toolCallDeltas = delta.tool_calls.map((tcItem: unknown) => {
+                  const tc = tcItem as { index?: number; id?: string; function?: { name?: string; arguments?: string } };
+                  return {
+                    index: tc.index || 0,
+                    id: tc.id,
+                    name: tc.function?.name,
+                    arguments: tc.function?.arguments,
+                  };
+                });
               }
 
               if (json.usage) {

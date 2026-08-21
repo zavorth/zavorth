@@ -71,4 +71,5 @@ export class OperationsDashboardService {
 }
 
 export const OperationsCockpitService = OperationsDashboardService;
+export type OperationsCockpitService = OperationsDashboardService;
 

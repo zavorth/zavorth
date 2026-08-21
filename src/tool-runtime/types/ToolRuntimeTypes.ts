@@ -167,3 +167,12 @@ export interface EchoSnapshot {
     recentPhysicalEvents: EchoPhysicalSignalRecord[];
   };
 }
+
+export type ToolRuntimeExecutionEntry = EchoExecutionEntry;
+export type ToolRuntimeToolCall = EchoToolCall;
+export type ToolRuntimePhysicalSignalRecord = EchoPhysicalSignalRecord;
+export type ToolRuntimePermissionResolutionResult = EchoPermissionResolutionResult;
+export type ToolRuntimePermissionResolverContext = EchoPermissionResolverContext;
+export type ToolRuntimeResult = EchoResult;
+export type ToolRuntimeSnapshot = EchoSnapshot;
+export type ToolRuntimeWatchModeSurfaceSnapshot = EchoWatchModeSurfaceSnapshot;

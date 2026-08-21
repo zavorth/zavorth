@@ -8,18 +8,18 @@ import {
   resolveCockpitStatus,
 } from './index.js';
 import type {
-  OperationsCockpitSnapshot,
+  OperationsDashboardSnapshot,
   RuntimeStats,
-} from './OperationsCockpitTypes.js';
-import { formatUptime } from './OperationsCockpitTextHelpers.js';
+} from './OperationsDashboardTypes.js';
+import { formatUptime } from './OperationsDashboardTextHelpers.js';
 
-export class OperationsCockpitSnapshotComposer {
+export class OperationsDashboardSnapshotComposer {
   public constructor(private readonly deps: { now: () => Date }) {}
 
   public composeSnapshot(
     operations: OperationsHealthSnapshot,
     stats: RuntimeStats,
-  ): OperationsCockpitSnapshot {
+  ): OperationsDashboardSnapshot {
     const alerts = buildCockpitAlerts(operations);
     const actions = buildCockpitActions(operations);
     const summary = buildCockpitSummary(this.deps.now, operations);

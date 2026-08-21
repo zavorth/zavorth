@@ -11,8 +11,8 @@ export type RuntimeAccessReadinessSnapshotReaderOptions = {
   zavorthControlRuntimeFile: string;
   nodeMeshSmokeReportFile: string;
   nodeMeshSmokeMaxAgeMs: number;
-  systemOverlordSmokeReportFile: string;
-  systemOverlordSmokeMaxAgeMs: number;
+  SystemSupervisorSmokeReportFile: string;
+  SystemSupervisorSmokeMaxAgeMs: number;
   channelProviderDoctorReportFile: string;
   channelProviderDoctorMaxAgeMs: number;
   remoteTransportDoctorReportFile: string;
@@ -28,3 +28,4 @@ export type RuntimeAccessReadinessSnapshotReaderOptions = {
     "buildSnapshot"
   >;
 };
+

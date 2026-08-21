@@ -75,7 +75,7 @@ import type { ComputerUseWatchModeStateFileService } from '../../../../services/
 import type { ComputerUseWatchModeService } from '../../../../services/ComputerUseWatchModeService.js';
 import type { ChannelSetupAssistantService } from '../../../../services/ChannelSetupAssistantService.js';
 import type { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
-import type { SystemSupervisorControlService, SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
+import type { SystemSupervisorControlService } from '../../../../services/SystemSupervisorControlService.js';
 import type { EngineeringCoreService } from '../../../../services/EngineeringCoreService.js';
 import type { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';
 
@@ -146,7 +146,7 @@ export type WebAppSharedSurfaceFactorySource = {
   skillInstallPlanPresentation: SkillInstallPlanPresentationService;
   skillBridgeActivation: UniversalSkillBridgeActivationService;
   selfModificationCommandService: SelfModificationCommandService;
-  systemOverlordControl: SystemOverlordControlService;
+  SystemSupervisorControl: SystemSupervisorControlService;
   engineeringCore: EngineeringCoreService;
 };
 
@@ -392,7 +392,7 @@ export class WebAppSharedSurfaceFactoryService {
   private buildTrustPlane(source: WebAppSharedSurfaceFactorySource): ZavorthTrustPlaneService {
     return new ZavorthTrustPlaneService({
       securityMeshService: source.operations.securityMesh || undefined,
-      systemOverlordControlService: source.systemOverlordControl,
+      SystemSupervisorControlService: source.SystemSupervisorControl,
       mcpToolPolicy: McpToolPolicy.fromEnv(),
       mcpCapabilityControlPlaneService: source.operations.mcpCapabilityControlPlane || undefined,
       skillTrustPolicyService: new SkillTrustPolicyService(),
@@ -426,4 +426,5 @@ export class WebAppSharedSurfaceFactoryService {
     return null;
   }
 }
+
 

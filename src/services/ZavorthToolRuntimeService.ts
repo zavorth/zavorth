@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { ExecutionBoundaryService, EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
-import { EchoCapabilityCatalogService } from '../domain/platform-ecosystem/infrastructure/EchoCapabilityCatalogService.js';
+import { CapabilityCatalogService } from '../domain/platform-ecosystem/infrastructure/CapabilityCatalogService.js';
 import {
   ZavorthWatchModeControlPlaneService,
   type ZavorthWatchModeControlPlaneSnapshot,
@@ -15,30 +15,33 @@ import {
   type ZavorthBoundaryCorrelation,
 } from '../contracts/InternalBoundaryContract.js';
 
-import { DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../config/sections/providerConfig.js';
+import { DEFAULT_TOOL_RUNTIME_LLM_FALLBACK_ORDER } from '../config/sections/providerConfig.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import { InternalControlPlaneApiService } from '../api/internal/InternalControlPlaneApiService.js';
-import { ZavorthEchoOrchestrator } from '../tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
+import { ZavorthEchoOrchestrator, ZavorthToolRuntimeOrchestrator } from '../tool-runtime/orchestrator/ZavorthEchoOrchestrator.js';
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
 import {
   ZavorthProactivePermissionService,
   type PermissionRequest,
 } from './ZavorthProactivePermissionService.js';
 
-import { EchoExecutionLedgerService } from '../domain/execution/infrastructure/EchoExecutionLedgerService.js';
-import { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
+import { EchoExecutionLedgerService, ExecutionLedgerService } from '../domain/execution/infrastructure/ExecutionLedgerService.js';
+import { EchoPendingExecutionStoreService, PendingExecutionStoreService } from '../domain/execution/infrastructure/PendingExecutionStoreService.js';
 import {
   estimateGeminiTtsCostUsd,
   EchoVoiceTelemetryService,
+  VoiceTelemetryService,
   type EchoVoiceMetricsSnapshot,
-} from '../domain/observability/infrastructure/EchoVoiceTelemetryService.js';
+  type VoiceMetricsSnapshot,
+} from '../domain/observability/infrastructure/VoiceTelemetryService.js';
 
-import { EchoCapabilitySurfaceStateService } from '../domain/platform-ecosystem/application/EchoCapabilitySurfaceStateService.js';
+import { EchoCapabilitySurfaceStateService, CapabilitySurfaceStateService } from '../domain/platform-ecosystem/application/CapabilitySurfaceStateService.js';
 import {
   EchoSpeechSynthesisService,
-} from '../domain/surface/application/EchoSpeechSynthesisService.js';
+  SpeechSynthesisService,
+} from '../domain/surface/application/SpeechSynthesisService.js';
 
-import { EchoExecutionLoop } from './EchoExecutionLoop.js';
+import { EchoExecutionLoop, ExecutionLoop } from './ExecutionLoop.js';
 import { safeFetch } from '../security/SafeFetchService.js';
 
 import type { ToolDefinition } from '../providers/ILlmProvider.js';
@@ -52,14 +55,24 @@ import type {
   EchoSnapshot,
   EchoToolCall,
   EchoWatchModeSurfaceSnapshot,
+  ToolRuntimeExecutionEntry,
+  ToolRuntimePhysicalSignalRecord,
+  ToolRuntimePermissionResolutionResult,
+  ToolRuntimePermissionResolverContext,
+  ToolRuntimeResult,
+  ToolRuntimeSnapshot,
+  ToolRuntimeToolCall,
+  ToolRuntimeWatchModeSurfaceSnapshot,
 } from '../tool-runtime/types/EchoTypes.js';
 import type {
   ZavorthEchoRuntime,
   EchoSurfaceOptions,
+  ZavorthToolRuntimeRuntime,
+  ToolRuntimeSurfaceOptions,
 } from './ZavorthEchoServiceTypes.js';
 
 import {
-asSpeechFailure,
+  asSpeechFailure,
   asSpeechSuccess,
   extractCorrelation,
   normalizeResolverContext,
@@ -70,74 +83,74 @@ asSpeechFailure,
 import { asErrorLike } from '../utils/errorLike.js';
 
 /**
- * High-level Echo pipeline service used by the zavorthControl and the voice agent.
+ * High-level ToolRuntime pipeline service used by the zavorthControl and the voice agent.
  * The public API remains stable while execution, permissions and snapshots
  * are re-anchored in the canonical internal boundaries.
  */
-export class ZavorthEchoService {
-  private readonly orchestrator: ZavorthEchoOrchestrator;
+export class ZavorthToolRuntimeService {
+  private readonly orchestrator: ZavorthToolRuntimeOrchestrator;
   private readonly llmRuntime: LlmRuntimeService;
   private readonly permissions: ZavorthProactivePermissionService;
-  private readonly pendingExecutions: EchoPendingExecutionStoreService;
-  private readonly executionBoundary: EchoExecutionBoundaryService;
-  private readonly executionLedger: EchoExecutionLedgerService;
-  private readonly voiceTelemetry: EchoVoiceTelemetryService;
-  private readonly speechSynthesisService: Pick<EchoSpeechSynthesisService, 'synthesize'>;
+  private readonly pendingExecutions: PendingExecutionStoreService;
+  private readonly executionBoundary: ExecutionBoundaryService;
+  private readonly executionLedger: ExecutionLedgerService;
+  private readonly voiceTelemetry: VoiceTelemetryService;
+  private readonly speechSynthesisService: Pick<SpeechSynthesisService, 'synthesize'>;
   private readonly capabilityRegistry: CapabilityRegistry;
-  private readonly capabilityCatalog: EchoCapabilityCatalogService;
-  private readonly capabilitySurfaceState: EchoCapabilitySurfaceStateService;
+  private readonly capabilityCatalog: CapabilityCatalogService;
+  private readonly capabilitySurfaceState: CapabilitySurfaceStateService;
   private readonly controlPlanes: InternalControlPlaneApiService;
   private readonly watchModeControlPlane: Pick<ZavorthWatchModeControlPlaneService, 'buildSnapshot'> | null;
   private readonly llmFallbackOrder: string[];
-  private readonly executionLoop: EchoExecutionLoop;
+  private readonly executionLoop: ExecutionLoop;
 
-  constructor(runtime: ZavorthEchoRuntime = {}) {
-    this.orchestrator = new ZavorthEchoOrchestrator({
+  constructor(runtime: ZavorthToolRuntimeRuntime = {}) {
+    this.orchestrator = new ZavorthToolRuntimeOrchestrator({
       capturePipelineHistory: false,
       startBackgroundBridges: false,
     });
     this.llmRuntime = new LlmRuntimeService(runtime.llmProvider);
-    this.llmFallbackOrder = this.normalizeLlmFallbackOrder(runtime.llmFallbackOrder || config.echoLlmFallbackOrder);
+    this.llmFallbackOrder = this.normalizeLlmFallbackOrder(runtime.llmFallbackOrder || (config as any).toolRuntimeLlmFallbackOrder || (config as any).echoLlmFallbackOrder);
     this.permissions = runtime.permissionService || new ZavorthProactivePermissionService({
-      filePath: this.resolveDefaultRuntimeFile('echo-permissions.json'),
+      filePath: this.resolveDefaultRuntimeFile('tool-runtime-permissions.json'),
     });
-    this.pendingExecutions = runtime.pendingExecutionStore || new EchoPendingExecutionStoreService({
-      filePath: this.resolveDefaultRuntimeFile('echo-pending-executions.json'),
+    this.pendingExecutions = runtime.pendingExecutionStore || new PendingExecutionStoreService({
+      filePath: this.resolveDefaultRuntimeFile('tool-runtime-pending-executions.json'),
     });
-    this.executionBoundary = runtime.executionBoundary || new EchoExecutionBoundaryService();
-    this.executionLedger = runtime.executionLedger || new EchoExecutionLedgerService({
-      filePath: this.resolveDefaultRuntimeFile('echo-execution-ledger.json'),
+    this.executionBoundary = runtime.executionBoundary || new ExecutionBoundaryService();
+    this.executionLedger = runtime.executionLedger || new ExecutionLedgerService({
+      filePath: this.resolveDefaultRuntimeFile('tool-runtime-execution-ledger.json'),
     });
-    this.voiceTelemetry = runtime.voiceTelemetry || new EchoVoiceTelemetryService();
-    this.speechSynthesisService = runtime.speechSynthesisService || new EchoSpeechSynthesisService({
+    this.voiceTelemetry = runtime.voiceTelemetry || new VoiceTelemetryService();
+    this.speechSynthesisService = runtime.speechSynthesisService || new SpeechSynthesisService({
       voiceTelemetry: this.voiceTelemetry,
       geminiVoiceService: runtime.geminiVoiceService || new GeminiVoiceService(),
       costEstimator: estimateGeminiTtsCostUsd,
     });
     this.capabilityRegistry = runtime.capabilityRegistry || getDefaultCapabilityRegistry();
-    this.capabilityCatalog = new EchoCapabilityCatalogService();
-    this.capabilitySurfaceState = runtime.capabilitySurfaceState || new EchoCapabilitySurfaceStateService();
+    this.capabilityCatalog = new CapabilityCatalogService();
+    this.capabilitySurfaceState = runtime.capabilitySurfaceState || new CapabilitySurfaceStateService();
     this.capabilityCatalog.registerTools(this.orchestrator.listAllTools(), this.capabilityRegistry);
     this.watchModeControlPlane = runtime.watchModeControlPlane || new ZavorthWatchModeControlPlaneService();
-    this.executionLoop = new EchoExecutionLoop({
+    this.executionLoop = new ExecutionLoop({
       orchestrator: this.orchestrator,
       llmRuntime: this.llmRuntime,
       permissions: this.permissions,
       pendingExecutions: this.pendingExecutions,
       executionBoundary: this.executionBoundary,
-      decorateToolCall: (toolCall) => this.buildToolCallRecord(toolCall),
+      decorateToolCall: (toolCall: any) => this.buildToolCallRecord(toolCall),
       buildLlmRunOptions: () => this.buildLlmRunOptions(),
     });
     this.controlPlanes = runtime.controlPlaneApi || new InternalControlPlaneApiService({
       planes: [{
-        id: 'echo',
+        id: 'tool-runtime',
         label: 'Echo',
         buildSnapshot: async () => this.buildRawSnapshot(),
       }],
     });
   }
 
-  public async processIntent(prompt: string, options: EchoSurfaceOptions = {}): Promise<EchoResult> {
+  public async processIntent(prompt: string, options: ToolRuntimeSurfaceOptions = {}): Promise<ToolRuntimeResult> {
     const startTime = Date.now();
     const normalizedPrompt = String(prompt || '').trim();
     const normalizedOptions = normalizeSurfaceOptions(options);
@@ -205,7 +218,7 @@ export class ZavorthEchoService {
       });
       this.executionLedger.append(entry);
       return {
-        response: `Error in Echo pipeline: ${err.message}`,
+        response: `Error in ToolRuntime pipeline: ${err.message}`,
         toolsExecuted: [],
         permissionsRequested: [],
         executionEntry: entry,
@@ -220,7 +233,7 @@ export class ZavorthEchoService {
     return this.orchestrator.listAllTools();
   }
 
-  public getHistory(limit?: number): EchoExecutionEntry[] {
+  public getHistory(limit?: number): ToolRuntimeExecutionEntry[] {
     return this.executionLedger.list(limit);
   }
 
@@ -231,8 +244,8 @@ export class ZavorthEchoService {
   public async resolvePermission(
     id: string,
     approved: boolean,
-    resolvedByInput?: Partial<EchoPermissionResolverContext> | null,
-  ): Promise<EchoPermissionResolutionResult> {
+    resolvedByInput?: Partial<ToolRuntimePermissionResolverContext> | null,
+  ): Promise<ToolRuntimePermissionResolutionResult> {
     const resolvedBy = normalizeResolverContext(resolvedByInput);
     const request = this.permissions.check(id);
     if (!request) {
@@ -263,8 +276,8 @@ export class ZavorthEchoService {
     const runContext = buildCanonicalRunContext({
       correlation,
       sessionId: context?.sessionId || correlation.sessionId || null,
-      surface: text(context?.metadata?.surface, 'echo'),
-      requestedBy: text(context?.metadata?.requestedBy, 'echo'),
+      surface: text(context?.metadata?.surface, 'tool-runtime'),
+      requestedBy: text(context?.metadata?.requestedBy, 'tool-runtime'),
       profile: context?.category || null,
     });
 
@@ -311,7 +324,7 @@ export class ZavorthEchoService {
         ok: true,
         id,
         status: 'approved',
-        response: `Permission "${id}" approved, but there is no linked Echo execution.`,
+        response: `Permission "${id}" approved, but there is no linked ToolRuntime execution.`,
         toolsExecuted: [],
         correlation,
         resolvedBy,
@@ -327,8 +340,8 @@ export class ZavorthEchoService {
         category: context.category,
         sessionId: context.sessionId || null,
         approved: true,
-      requestedBy: text(context.metadata?.requestedBy, 'echo'),
-      surface: text(context.metadata?.surface, 'echo'),
+      requestedBy: text(context.metadata?.requestedBy, 'tool-runtime'),
+      surface: text(context.metadata?.surface, 'tool-runtime'),
         correlation,
       })),
       approved: true,
@@ -337,7 +350,7 @@ export class ZavorthEchoService {
     const outcome = await this.executionBoundary.execute(approvedIntent);
     let response = outcome.summary;
     const toolsExecuted: string[] = [];
-    const toolCalls: EchoToolCall[] = [];
+    const toolCalls: ToolRuntimeToolCall[] = [];
 
     if (context.toolName) {
       const toolStart = Date.now();
@@ -398,11 +411,11 @@ export class ZavorthEchoService {
     };
   }
 
-  public approvePermission(id: string): Promise<EchoPermissionResolutionResult> {
+  public approvePermission(id: string): Promise<ToolRuntimePermissionResolutionResult> {
     return this.resolvePermission(id, true);
   }
 
-  public denyPermission(id: string): Promise<EchoPermissionResolutionResult> {
+  public denyPermission(id: string): Promise<ToolRuntimePermissionResolutionResult> {
     return this.resolvePermission(id, false);
   }
 
@@ -445,18 +458,18 @@ export class ZavorthEchoService {
   }
   }
 
-  public async buildSnapshot(): Promise<EchoSnapshot> {
-    const snapshot = await this.controlPlanes.readSnapshot<EchoSnapshot>({
-      planeId: 'echo',
-      surface: 'echo',
-      requestedBy: 'echo',
+  public async buildSnapshot(): Promise<ToolRuntimeSnapshot> {
+    const snapshot = await this.controlPlanes.readSnapshot<ToolRuntimeSnapshot>({
+      planeId: 'tool-runtime',
+      surface: 'tool-runtime',
+      requestedBy: 'tool-runtime',
       profile: null,
       correlation: null,
     });
     return snapshot.data || await this.buildRawSnapshot();
   }
 
-  public buildVoiceMetricsSnapshot(): EchoVoiceMetricsSnapshot {
+  public buildVoiceMetricsSnapshot(): VoiceMetricsSnapshot {
     return this.voiceTelemetry.buildSnapshot();
   }
 
@@ -491,7 +504,7 @@ export class ZavorthEchoService {
     return asSpeechSuccess(result);
   }
 
-  private async buildRawSnapshot(): Promise<EchoSnapshot> {
+  private async buildRawSnapshot(): Promise<ToolRuntimeSnapshot> {
     const allTools = this.orchestrator.listAllTools();
     const history = this.executionLedger.list(20);
     const categoryCounts: Record<string, number> = {};
@@ -531,7 +544,7 @@ export class ZavorthEchoService {
 
   private buildWatchModeSurfaceSnapshot(
     snapshot: ZavorthWatchModeControlPlaneSnapshot,
-  ): EchoWatchModeSurfaceSnapshot {
+  ): ToolRuntimeWatchModeSurfaceSnapshot {
     return {
       generatedAt: snapshot.generatedAt,
       posture: snapshot.summary.posture,
@@ -572,14 +585,14 @@ export class ZavorthEchoService {
   private buildExecutionEntry(input: {
     prompt: string;
     startTime: number;
-    status: EchoExecutionEntry['status'];
-    toolCalls: EchoToolCall[];
+    status: ToolRuntimeExecutionEntry['status'];
+    toolCalls: ToolRuntimeToolCall[];
     finalResponse: string;
     llmRaw: string | null;
     correlation: ZavorthBoundaryCorrelation;
     runContext: ReturnType<typeof buildCanonicalRunContext>;
     metadata?: Record<string, unknown>;
-  }): EchoExecutionEntry {
+  }): ToolRuntimeExecutionEntry {
     return {
       id: `exec_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
       timestamp: new Date().toISOString(),
@@ -595,7 +608,7 @@ export class ZavorthEchoService {
     };
   }
 
-  private buildToolCallRecord(input: EchoToolCall): EchoToolCall {
+  private buildToolCallRecord(input: ToolRuntimeToolCall): ToolRuntimeToolCall {
     const projected = this.capabilitySurfaceState.projectExecutionData(input.data);
     return {
       ...input,
@@ -624,7 +637,7 @@ export class ZavorthEchoService {
         seen.add(provider);
         return true;
       });
-    return normalized.length > 0 ? normalized : [...DEFAULT_ECHO_LLM_FALLBACK_ORDER];
+    return normalized.length > 0 ? normalized : [...DEFAULT_TOOL_RUNTIME_LLM_FALLBACK_ORDER];
   }
 
   private resolveDefaultRuntimeFile(name: string): string | null {
@@ -678,5 +691,7 @@ export class ZavorthEchoService {
       severity: severity === 'critical' || severity === 'warn' ? severity : 'info',
     };
   }
-
 }
+
+export const ZavorthEchoService = ZavorthToolRuntimeService;
+export type ZavorthEchoService = ZavorthToolRuntimeService;

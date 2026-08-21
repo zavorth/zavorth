@@ -1,4 +1,4 @@
-import type { SmokeGatewayLike, TunnelServiceLike, ExecuteSmokeAction, SystemOverlordSmokeItem } from './smokeTypes.js';
+import type { SmokeGatewayLike, TunnelServiceLike, ExecuteSmokeAction, SystemSupervisorSmokeItem } from './smokeTypes.js';
 import { failFromSmokeAction } from './smokeActions.js';
 
 export async function runTunnelSmoke(
@@ -9,7 +9,7 @@ export async function runTunnelSmoke(
     existsSync: (target: string) => boolean;
     executeSmokeAction: ExecuteSmokeAction;
   },
-): Promise<{ item: SystemOverlordSmokeItem; startedBySmoke: boolean }> {
+): Promise<{ item: SystemSupervisorSmokeItem; startedBySmoke: boolean }> {
   const initial = input.publicTunnelService.readStatus();
   if (!initial.enabled) {
     return {
@@ -139,3 +139,4 @@ export async function runTunnelSmoke(
     startedBySmoke: false,
   };
 }
+

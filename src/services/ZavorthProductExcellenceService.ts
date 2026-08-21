@@ -6,7 +6,7 @@ import { buildZavorthCliRuntimeTuiSnapshot } from '../cli/hud/ZavorthCliRuntimeT
 import { VoiceWakeDetectorSetupService } from './VoiceWakeDetectorSetupService.js';
 import { VoiceWakeRuntimeService } from './VoiceWakeRuntimeService.js';
 import { ZavorthA2UIService } from './ZavorthA2UIService.js';
-import { ZavorthAppsSatelliteNodesService } from './ZavorthAppsSatelliteNodesService.js';
+import { ZavorthAppsWebRemoteNodesService } from './ZavorthAppsWebRemoteNodesService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { ZavorthProductHardeningService } from './ZavorthProductHardeningService.js';
 import { logger } from '../logger.js';
@@ -357,7 +357,7 @@ export class ZavorthProductExcellenceService {
   }
 
   private satelliteGate(): ZavorthProductExcellenceGate {
-    const snapshot = new ZavorthAppsSatelliteNodesService({
+    const snapshot = new ZavorthAppsWebRemoteNodesService({
       now: this.now,
       cwd: this.projectRoot,
       env: this.env,
@@ -367,7 +367,7 @@ export class ZavorthProductExcellenceService {
       label: 'Mobile approval companion',
       ttlSeconds: 120,
     });
-    const surfaces = new Set(snapshot.surfaces.map((surface) => surface.id));
+    const surfaces = new Set((snapshot.surfaces as Array<{ id: string }>).map((surface: { id: string }) => surface.id));
     const ready = snapshot.health.satellitePwaReady
       && snapshot.health.nodeHostReady
       && snapshot.offlineQueue.available

@@ -284,7 +284,7 @@ export class WebRemoteDeviceLivePlaneService {
   }
 
   private hasGate(entry: SatelliteDeviceLiveEntry, kind: SatelliteDeviceLiveGate['kind']): boolean {
-    return entry.gates.some((gate) => gate.kind === kind && gate.status !== 'missing' && gate.status !== 'blocked');
+    return entry.gates.some((gate: { kind: string; status: string }) => gate.kind === kind && gate.status !== 'missing' && gate.status !== 'blocked');
   }
 
   private toReadinessStatus(status: LiveReadinessStatus | undefined) {
@@ -337,4 +337,5 @@ function target(
 }
 
 export const SatelliteDeviceLivePlaneService = WebRemoteDeviceLivePlaneService;
+export type SatelliteDeviceLivePlaneService = WebRemoteDeviceLivePlaneService;
 

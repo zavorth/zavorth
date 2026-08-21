@@ -1,11 +1,11 @@
 import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
-import type { OperationsCockpitSnapshot } from './OperationsCockpitTypes.js';
-import { formatAge, formatShortHash, getTenantSummary } from './OperationsCockpitTextHelpers.js';
+import type { OperationsDashboardSnapshot } from './OperationsDashboardTypes.js';
+import { formatAge, formatShortHash, getTenantSummary } from './OperationsDashboardTextHelpers.js';
 
 export function buildCockpitHighlights(
   now: () => Date,
   operations: OperationsHealthSnapshot,
-  summary: OperationsCockpitSnapshot['summary'],
+  summary: OperationsDashboardSnapshot['summary'],
 ): string[] {
   const discordBridge = operations.channels?.discordBridge;
   const whatsAppChannel = operations.channels?.whatsapp;

@@ -47,7 +47,7 @@ import type {
   SatelliteCapabilityInvokePayload,
   SatelliteChatSendPayload,
   SatelliteHeartbeatPingPayload,
-} from '../../../../contracts/SatelliteContract.js';
+} from '../../../../contracts/external/WebRemoteContract.js';
 
 import { SelfModificationCommandService } from '../../../../services/SelfModificationCommandService.js';
 import { SharedSurfaceConsistencyService } from '../../../../services/SharedSurfaceConsistencyService.js';
@@ -61,7 +61,7 @@ import { SupervisedRuntimeAdapterRegistryService } from '../../../../services/Su
 import { SwarmV2Service } from '../../../../agents/SwarmV2Service.js';
 import { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePlaneRuntimeService.js';
 import type { SharedSurfaceRuntime } from '../../../../services/SurfaceRuntime.js';
-import { SystemSupervisorControlService, SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
+import { SystemSupervisorControlService } from '../../../../services/SystemSupervisorControlService.js';
 import { TaskResourcePlannerService } from '../../../../services/TaskResourcePlannerService.js';
 import { TrustDecisionService } from '../../../../services/TrustDecisionService.js';
 import { WebAppConversationService } from '../../../../services/WebAppConversationService.js';
@@ -332,8 +332,8 @@ export type WebAppServiceComposition = {
   computerUseWatchModeState: ComputerUseWatchModeStateFileService;
   computerUseWatchMode: ComputerUseWatchModeService;
   publicTunnelService: ZavorthPublicTunnelService;
-  systemOverlordGateway: SupervisedExecutionGatewayService;
-  systemOverlordControl: SystemOverlordControlService;
+  SystemSupervisorGateway: SupervisedExecutionGatewayService;
+  SystemSupervisorControl: SystemSupervisorControlService;
   engineeringCore: EngineeringCoreService;
   swarmV2: SwarmV2Service;
   swarmScalePlane: SwarmScalePlaneRuntimeService;
@@ -480,21 +480,21 @@ export function createWebAppServiceComposition(
   });
   agentGateway.attachWatchModeService(computerUseWatchMode);
   const publicTunnelService = new ZavorthPublicTunnelService();
-  const systemOverlordGateway = new SupervisedExecutionGatewayService({
+  const SystemSupervisorGateway = new SupervisedExecutionGatewayService({
     adapterRegistry: new SupervisedRuntimeAdapterRegistryService({
       computerUseAgent,
       publicTunnelService,
     }),
   });
-  const systemOverlordControl = new SystemOverlordControlService({
-    executionGatewayService: systemOverlordGateway,
+  const SystemSupervisorControl = new SystemSupervisorControlService({
+    executionGatewayService: SystemSupervisorGateway,
   });
   const engineeringCore = new EngineeringCoreService({
     sessionService: new EngineeringSessionService({
       sessionV2,
     }),
     selfModificationCommandService,
-    executionGatewayService: systemOverlordGateway,
+    executionGatewayService: SystemSupervisorGateway,
   });
   const swarmV2 = new SwarmV2Service();
   const sessionV2Sockets = new PtyWebSocketServer();
@@ -544,7 +544,7 @@ export function createWebAppServiceComposition(
     },
     getRealtime: () => options.getRealtime(),
     getChannelActions: () => options.operations.channelActions,
-    getSupervisedExecutionGateway: () => systemOverlordGateway,
+    getSupervisedExecutionGateway: () => SystemSupervisorGateway,
   });
   const operationsAttachment = new WebAppOperationsAttachmentService();
   const sharedSurfaceFactory = new WebAppSharedSurfaceFactoryService();
@@ -601,7 +601,7 @@ export function createWebAppServiceComposition(
     computerUseAgent,
     watchMode: computerUseWatchMode,
     engineeringCore,
-    systemOverlordControl,
+    SystemSupervisorControl,
     workspaceRoot: process.cwd(),
     runtimeContext: runtimeContextBridge,
     publicApi,
@@ -640,8 +640,8 @@ export function createWebAppServiceComposition(
     computerUseWatchModeState,
     computerUseWatchMode,
     publicTunnelService,
-    systemOverlordGateway,
-    systemOverlordControl,
+    SystemSupervisorGateway,
+    SystemSupervisorControl,
     engineeringCore,
     swarmV2,
     swarmScalePlane,
@@ -667,3 +667,4 @@ export function createWebAppServiceComposition(
     routeDepsFactory,
   };
 }
+

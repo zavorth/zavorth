@@ -47,7 +47,7 @@ export { WorkspaceExtensionRegistryService } from '../../../../../services/Works
 export { AutomaticBrowserDoctorService } from '../../../../../mcp/AutomaticBrowserDoctorService.js';
 export { ZavorthA2UIService } from '../../../../../services/ZavorthA2UIService.js';
 export { ZavorthProactivePermissionService } from '../../../../../services/ZavorthProactivePermissionService.js';
-export { ZavorthEchoService } from '../../../../../services/ZavorthEchoService.js';
+export { ZavorthToolRuntimeService, ZavorthEchoService } from '../../../../../services/ZavorthToolRuntimeService.js';
 export { WebAppOperationsDepsBridgeService } from '../../../../../services/WebAppOperationsDepsBridgeService.js';
 export { ZavorthPackagePublisher } from '../../../../../platform/publish/ZavorthPackagePublisher.js';
 export { ZavorthChannelActionService } from '../../../../../services/ZavorthChannelActionService.js';

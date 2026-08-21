@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import type { SystemOverlordActionRecord } from '../contracts/SystemOverlordContract.js';
+import type { SystemSupervisorActionRecord } from '../contracts/SystemSupervisorContract.js';
 import { logger } from '../logger.js';
 
 export class HostActionLedgerService {
@@ -11,13 +11,13 @@ export class HostActionLedgerService {
     this.ledgerFile = options.ledgerFile || path.join(config.projectRoot, 'data', 'runtime', 'host-actions-ledger.jsonl');
   }
 
-  public record(record: SystemOverlordActionRecord): SystemOverlordActionRecord {
+  public record(record: SystemSupervisorActionRecord): SystemSupervisorActionRecord {
     fs.mkdirSync(path.dirname(this.ledgerFile), { recursive: true });
     fs.appendFileSync(this.ledgerFile, `${JSON.stringify(record)}\n`, 'utf8');
     return record;
   }
 
-  public list(limit: number = 50): SystemOverlordActionRecord[] {
+  public list(limit: number = 50): SystemSupervisorActionRecord[] {
     if (!fs.existsSync(this.ledgerFile)) {
       return [];
     }
@@ -28,11 +28,11 @@ export class HostActionLedgerService {
     return lines
       .slice(-Math.max(1, limit))
       .map((line) => this.safeParse(line))
-      .filter((entry): entry is SystemOverlordActionRecord => Boolean(entry))
+      .filter((entry): entry is SystemSupervisorActionRecord => Boolean(entry))
       .reverse();
   }
 
-  public find(actionId: string): SystemOverlordActionRecord | null {
+  public find(actionId: string): SystemSupervisorActionRecord | null {
     const normalized = String(actionId || '').trim();
     if (!normalized) {
       return null;
@@ -40,9 +40,10 @@ export class HostActionLedgerService {
     return this.list(500).find((entry) => entry.actionId === normalized) || null;
   }
 
-  private safeParse(line: string): SystemOverlordActionRecord | null {
+  private safeParse(line: string): SystemSupervisorActionRecord | null {
     try {
-      return JSON.parse(line) as SystemOverlordActionRecord;
+      return JSON.parse(line) as SystemSupervisorActionRecord;
     } catch (error: unknown) {logger.warn('[Host Action Ledger] JSON parse failed', error); return null; }
   }
 }
+

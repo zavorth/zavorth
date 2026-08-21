@@ -16,7 +16,7 @@ const toolCategorySchema = z.preprocess(
 const requestedToolsSchema = z.array(z.string().trim().min(1)).optional().default([]);
 const metadataSchema = z.record(z.string(), z.unknown()).optional();
 
-export const EchoExecuteRequestSchema = z.object({
+export const ToolRuntimeExecuteRequestSchema = z.object({
   prompt: requiredPromptText,
   category: toolCategorySchema,
   sessionId: optionalText,
@@ -24,7 +24,7 @@ export const EchoExecuteRequestSchema = z.object({
   surface: optionalText,
 }).passthrough();
 
-export const NexusExecuteRequestSchema = EchoExecuteRequestSchema.extend({
+export const NexusExecuteRequestSchema = ToolRuntimeExecuteRequestSchema.extend({
   requestId: optionalText,
   traceId: optionalText,
   userId: optionalText,
@@ -33,7 +33,7 @@ export const NexusExecuteRequestSchema = EchoExecuteRequestSchema.extend({
   metadata: metadataSchema,
 }).passthrough();
 
-export const EchoSpeechRequestSchema = z.object({
+export const ToolRuntimeSpeechRequestSchema = z.object({
   input: requiredPromptText,
   surface: optionalText,
   requestedBy: optionalText,
@@ -44,7 +44,7 @@ export const EchoSpeechRequestSchema = z.object({
   languageCode: optionalText,
 }).passthrough();
 
-export const EchoPermissionResolveRequestSchema = z.object({
+export const ToolRuntimePermissionResolveRequestSchema = z.object({
   id: requiredPromptText,
   approved: z.boolean(),
   sessionId: optionalText,
@@ -56,7 +56,7 @@ export const EchoPermissionResolveRequestSchema = z.object({
   userId: optionalText,
 }).passthrough();
 
-export type EchoExecuteRequestDto = z.output<typeof EchoExecuteRequestSchema> & {
+export type ToolRuntimeExecuteRequestDto = z.output<typeof ToolRuntimeExecuteRequestSchema> & {
   category?: ToolCategory;
 };
 
@@ -64,8 +64,16 @@ export type NexusExecuteRequestDto = z.output<typeof NexusExecuteRequestSchema> 
   category?: ToolCategory;
 };
 
-export type EchoSpeechRequestDto = z.output<typeof EchoSpeechRequestSchema>;
-export type EchoPermissionResolveRequestDto = z.output<typeof EchoPermissionResolveRequestSchema>;
+export type ToolRuntimeSpeechRequestDto = z.output<typeof ToolRuntimeSpeechRequestSchema>;
+export type ToolRuntimePermissionResolveRequestDto = z.output<typeof ToolRuntimePermissionResolveRequestSchema>;
+
+export const EchoExecuteRequestSchema = ToolRuntimeExecuteRequestSchema;
+export const EchoSpeechRequestSchema = ToolRuntimeSpeechRequestSchema;
+export const EchoPermissionResolveRequestSchema = ToolRuntimePermissionResolveRequestSchema;
+
+export type EchoExecuteRequestDto = ToolRuntimeExecuteRequestDto;
+export type EchoSpeechRequestDto = ToolRuntimeSpeechRequestDto;
+export type EchoPermissionResolveRequestDto = ToolRuntimePermissionResolveRequestDto;
 
 export type ZavorthControlRouteParseResult<T> =
   | { ok: true; data: T }

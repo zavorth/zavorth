@@ -39,6 +39,8 @@ function getEnvUrl(key: string, fallback = ''): string {
 
 /** Empty by default — fallbacks only when the user configures them. */
 export const DEFAULT_ECHO_LLM_FALLBACK_ORDER = [] as const;
+export const DEFAULT_TOOL_RUNTIME_LLM_FALLBACK_ORDER = DEFAULT_ECHO_LLM_FALLBACK_ORDER;
+export const parseToolRuntimeLlmFallbackOrder = parseEchoLlmFallbackOrder;
 
 export function parseEchoLlmFallbackOrder(rawValue: string | undefined): string[] {
   const seen = new Set<string>();

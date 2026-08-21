@@ -14,7 +14,7 @@ const SCRIPTISH =
  * Blocks javascript:, data:, vbscript:, and other schemes.
  */
 const SAFE_URI_REGEXP =
-  /^(?:(?:https...|mailto):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i;
+  /^(?:(?:https?|mailto):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i;
 
 const MARKDOWN_ALLOWED_TAGS = [
   'a',

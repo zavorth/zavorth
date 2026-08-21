@@ -1,13 +1,13 @@
 import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
-import type { CockpitAlert } from './OperationsCockpitTypes.js';
+import type { DashboardAlert } from './OperationsDashboardTypes.js';
 import {
   describeLocalChannelAttention,
   getTenantSummary,
   localChannelNeedsAttention,
-} from './OperationsCockpitTextHelpers.js';
+} from './OperationsDashboardTextHelpers.js';
 
-export function buildCockpitAlerts(operations: OperationsHealthSnapshot): CockpitAlert[] {
-  const alerts: CockpitAlert[] = [];
+export function buildCockpitAlerts(operations: OperationsHealthSnapshot): DashboardAlert[] {
+  const alerts: DashboardAlert[] = [];
   const discordBridge = operations.channels?.discordBridge;
   const whatsAppChannel = operations.channels?.whatsapp;
   const slackChannel = operations.channels?.slack;

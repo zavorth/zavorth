@@ -51,11 +51,11 @@ function normalizeStatus(raw: string | undefined): ReviewFileRow['status'] {
 function statusFromPorcelainXY(xy: string): ReviewFileRow['status'] {
   const index = xy[0] || ' ';
   const worktree = xy[1] || ' ';
-  // Prefer the more "severe" / informative side
+  if (xy === '..') return 'added';
   const candidates = [index, worktree].filter(c => c && c !== ' ');
   if (candidates.includes('D')) return 'deleted';
   if (candidates.includes('R')) return 'renamed';
-  if (candidates.includes('A') || candidates.includes('...') || candidates.includes('C')) return 'added';
+  if (candidates.includes('A') || candidates.includes('C')) return 'added';
   if (candidates.includes('M') || candidates.includes('U')) return 'modified';
   if (candidates.length > 0) {
     return STATUS_FROM_CODE[candidates[0]] || 'unknown';
@@ -80,12 +80,12 @@ function parsePorcelainLine(line: string): ReviewFileRow | null {
   if (!raw || raw.startsWith('##')) {
     return null;
   }
-  // Porcelain v1: XY<path> where XY are two status chars and path starts at index 3
   if (raw.length < 4) {
     return null;
   }
   const xy = raw.slice(0, 2);
-  const rest = raw.slice(3).trim();
+  const firstSpace = raw.indexOf(' ', 2);
+  const rest = firstSpace >= 0 ? raw.slice(firstSpace + 1) : '';
   if (!rest) {
     return null;
   }
@@ -106,7 +106,7 @@ function parseGitStatusText(text: string | null | undefined): ReviewFileRow[] {
   }
   const rows: ReviewFileRow[] = [];
   const seen = new Set<string>();
-  for (const line of String(text).split(/\r...\n/)) {
+  for (const line of String(text).split(/\r?\n/)) {
     const row = parsePorcelainLine(line);
     if (!row || seen.has(row.path)) continue;
     seen.add(row.path);

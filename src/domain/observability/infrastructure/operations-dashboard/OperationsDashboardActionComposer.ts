@@ -1,12 +1,12 @@
 import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
-import type { CockpitAction } from './OperationsCockpitTypes.js';
+import type { DashboardAction } from './OperationsDashboardTypes.js';
 import {
   describeLocalChannelAttention,
   localChannelNeedsAttention,
-} from './OperationsCockpitTextHelpers.js';
+} from './OperationsDashboardTextHelpers.js';
 
-export function buildCockpitActions(operations: OperationsHealthSnapshot): CockpitAction[] {
-  const actions: CockpitAction[] = [];
+export function buildCockpitActions(operations: OperationsHealthSnapshot): DashboardAction[] {
+  const actions: DashboardAction[] = [];
   const sidecars = [operations.sidecars.AIGateway, operations.sidecars.ZavorthTerminal].filter(Boolean);
   const discordBridge = operations.channels?.discordBridge;
   const whatsAppChannel = operations.channels?.whatsapp;

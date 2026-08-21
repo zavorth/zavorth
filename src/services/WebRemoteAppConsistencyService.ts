@@ -103,7 +103,7 @@ const SPECS: SurfaceSpec[] = [
     nodeCapabilityId: null,
     summary: 'Heartbeat sync and completed invocation reporting.',
     targetFiles: {
-      contract: 'src/contracts/SatelliteContract.ts',
+      contract: 'src/contracts/external/WebRemoteContract.ts',
       service: 'src/services/NodeHeartbeatService.ts',
       client: 'src/satellite/satellite.js',
       policy: 'src/security',
@@ -487,7 +487,7 @@ export class WebRemoteAppConsistencyService {
         intent: this.intentFor(entry.primitiveId),
         label: this.labelFor(entry.primitiveId),
         summary: entry.summary,
-        artifactKinds: [entry.dryRun.receiptKind],
+        artifactKinds: [String(entry.dryRun?.receiptKind || 'satellite-app')],
         command: entry.primitiveId === 'satellite.connect'
           ? {
               name: 'satellite',
@@ -514,8 +514,8 @@ export class WebRemoteAppConsistencyService {
         allowProcessSpawnByDefault: false,
         sandboxProfile: 'restricted',
       },
-      artifactKinds: entries.flatMap((entry) => [entry.dryRun.receiptKind]),
-      receiptKinds: entries.map((entry) => entry.dryRun.receiptKind),
+      artifactKinds: entries.flatMap((entry) => [String(entry.dryRun?.receiptKind || 'satellite-app')]),
+      receiptKinds: entries.map((entry) => String(entry.dryRun?.receiptKind || 'satellite-app')),
     };
   }
 
@@ -549,7 +549,7 @@ export class WebRemoteAppConsistencyService {
   private labelFor(primitiveId: SatelliteAppCapabilityPrimitive): string {
     return primitiveId
       .split('.')
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .map((part: string) => part.charAt(0).toUpperCase() + part.slice(1))
       .join(' ');
   }
 
@@ -567,7 +567,7 @@ export class WebRemoteAppConsistencyService {
 
 function baseTargets(client: string): SatelliteAppConsistencyEntry['targetFiles'] {
   return {
-    contract: 'src/contracts/SatelliteContract.ts',
+    contract: 'src/contracts/external/WebRemoteContract.ts',
     service: 'src/services/SatelliteTransportService.ts',
     client,
     policy: 'src/security',
@@ -575,4 +575,5 @@ function baseTargets(client: string): SatelliteAppConsistencyEntry['targetFiles'
 }
 
 export const SatelliteAppConsistencyService = WebRemoteAppConsistencyService;
+export type SatelliteAppConsistencyService = WebRemoteAppConsistencyService;
 

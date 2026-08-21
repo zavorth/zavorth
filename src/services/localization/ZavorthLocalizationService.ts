@@ -120,8 +120,12 @@ export class ZavorthLocalizationService {
 
   public detectSystemLocale(): SupportedLocale {
     try {
-      if (typeof process !== 'undefined' && process.env) {
-        const envLocale = process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || process.env.LANGUAGE;
+      const proc = typeof globalThis !== 'undefined' && 'process' in globalThis
+        ? (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+        : undefined;
+
+      if (proc?.env) {
+        const envLocale = proc.env.LC_ALL || proc.env.LC_MESSAGES || proc.env.LANG || proc.env.LANGUAGE;
         if (envLocale) {
           const matched = this.normalizeLocaleTag(envLocale);
           if (matched) return matched;

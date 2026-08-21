@@ -147,11 +147,11 @@ export class ZavorthWebRemoteApprovalCompanionService {
       `status=${snapshot.status} route=${snapshot.route} pending=${snapshot.summary.pending} cards=${snapshot.summary.totalCards}`,
       `transport=${snapshot.transport.websocketUrl} decision=${snapshot.transport.websocketDecisionEnvelopeType}`,
       '',
-      ...snapshot.cards.map((card) => [
+      ...snapshot.cards.map((card: ZavorthSatelliteApprovalCard) => [
         `[${card.approvalId}] ${card.title}`,
         `risk=${card.risk} status=${card.status} scope=${card.scope.target}`,
         `receipt=${card.receiptPreview?.headline || 'none'}`,
-        `buttons=${card.buttons.map((button) => `${button.label}:${button.decision}`).join(', ')}`,
+        `buttons=${card.buttons.map((btn: ZavorthSatelliteApprovalButton) => `${btn.label}:${btn.decision}`).join(', ')}`,
       ].join('\n')),
       '',
       `next=${snapshot.nextAction}`,
@@ -249,4 +249,5 @@ function sanitizeText(value: unknown): string {
 }
 
 export const ZavorthSatelliteApprovalCompanionService = ZavorthWebRemoteApprovalCompanionService;
+export type ZavorthSatelliteApprovalCompanionService = ZavorthWebRemoteApprovalCompanionService;
 

@@ -162,7 +162,7 @@ export class ZavorthOperatorFacadeService {
     const capabilityLifecycle = Array.isArray(echoSnapshot.capabilityLifecycle) ? echoSnapshot.capabilityLifecycle : [];
     const history = input.echo.getHistory(10);
     const categoryCounts = this.toRecord(summary.categoryCounts);
-    const firstNonStableCapability = maturitySnapshot.consoleRows.find((row) => row.status !== 'stable') || null;
+    const firstNonStableCapability = maturitySnapshot.consoleRows.find((row: { status: string; nextStep?: string }) => row.status !== 'stable') || null;
     const provisionedEdges = this.buildProvisionedEdgeReadiness(maturitySnapshot);
     const operatorExperience = this.buildOperatorExperiencePayload({
       agentGatewayAvailable: input.agentGatewayAvailable,
@@ -186,19 +186,19 @@ export class ZavorthOperatorFacadeService {
       },
       execution: {
         recentCount: history.length,
-        recent: history.map((entry) => ({
+        recent: history.map((entry: { id?: string; timestamp?: string; prompt?: string; status?: string; durationMs?: number; toolCalls?: Array<{ toolName: string }>; finalResponse?: string }) => ({
           id: entry.id,
           timestamp: entry.timestamp,
           prompt: entry.prompt,
           status: entry.status,
           durationMs: entry.durationMs,
-          tools: Array.isArray(entry.toolCalls) ? entry.toolCalls.map((toolCall) => toolCall.toolName) : [],
+          tools: Array.isArray(entry.toolCalls) ? entry.toolCalls.map((toolCall: { toolName: string }) => toolCall.toolName) : [],
           finalResponse: entry.finalResponse,
         })),
       },
       approvals: {
         pendingCount: pendingPermissions.length,
-        pending: pendingPermissions.map((permission) => ({
+        pending: pendingPermissions.map((permission: { id?: string; action?: string; reason?: string; requestedAt?: string; status?: string }) => ({
           id: permission.id,
           action: permission.action,
           reason: permission.reason,
@@ -648,4 +648,5 @@ export class ZavorthOperatorFacadeService {
 }
 
 export const NexusFacadeService = ZavorthOperatorFacadeService;
+export type NexusFacadeService = ZavorthOperatorFacadeService;
 

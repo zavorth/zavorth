@@ -7,6 +7,7 @@ import { HostPowerModeService } from '../../services/HostPowerModeService.js';
 import { HostCommandApprovalService } from '../../services/HostCommandApprovalService.js';
 import { HostCommandRunnerService } from '../../services/HostCommandRunnerService.js';
 import { HostCommandPayloadCache } from '../../services/HostCommandPayloadCache.js';
+import { TokenEfficientOutputFilterService } from '../../services/terminal/TokenEfficientOutputFilterService.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
@@ -176,11 +177,15 @@ export class HostCommandRunTool extends BaseTool {
       // 4. Clean up transit cache
       this.payloadCache.delete(operationId);
 
+      const filter = new TokenEfficientOutputFilterService();
+      const filteredStdout = runResult.stdout ? filter.filter(runResult.stdout) : runResult.stdout;
+      const filteredStderr = runResult.stderr ? filter.filter(runResult.stderr) : runResult.stderr;
+
       return JSON.stringify({
         success: true,
         exitCode: runResult.exitCode,
-        stdout: runResult.stdout,
-        stderr: runResult.stderr,
+        stdout: filteredStdout,
+        stderr: filteredStderr,
         durationMs: runResult.durationMs,
         timeoutFlag: runResult.timeoutFlag,
         truncatedFlag: runResult.truncatedFlag

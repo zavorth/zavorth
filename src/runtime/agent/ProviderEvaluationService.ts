@@ -31,6 +31,7 @@ export type ProviderArenaHealthStatus =
   | 'unhealthy'
   | 'unknown'
   | 'not_applicable';
+export type ProviderEvaluationHealthStatus = ProviderArenaHealthStatus;
 
 export type ProviderArenaCandidate = {
   id: string;

@@ -1,8 +1,8 @@
 import type { OperationsHealthSnapshot } from '../../../../observability/OperationsHealthService.js';
 
-export type CockpitStatus = 'healthy' | 'attention' | 'degraded';
+export type DashboardStatus = 'healthy' | 'attention' | 'degraded';
 
-export type CockpitAction = {
+export type DashboardAction = {
   id: string;
   label: string;
   command: string;
@@ -10,7 +10,7 @@ export type CockpitAction = {
   priority: 'high' | 'normal';
 };
 
-export type CockpitAlert = {
+export type DashboardAlert = {
   level: 'info' | 'warn' | 'error';
   source: string;
   title: string;
@@ -27,14 +27,14 @@ export type RuntimeStats = {
   timestamp: string;
 };
 
-export type OperationsCockpitRuntime = {
+export type OperationsDashboardRuntime = {
   now?: () => Date;
   statsProvider?: () => RuntimeStats;
 };
 
-export type OperationsCockpitSnapshot = {
+export type OperationsDashboardSnapshot = {
   generatedAt: string;
-  status: CockpitStatus;
+  status: DashboardStatus;
   headline: string;
   highlights: string[];
   runtime: {
@@ -51,7 +51,7 @@ export type OperationsCockpitSnapshot = {
     freeDiskPercent: number;
     publishAgeLabel: string;
   };
-  actions: CockpitAction[];
-  alerts: CockpitAlert[];
+  actions: DashboardAction[];
+  alerts: DashboardAlert[];
   operations: OperationsHealthSnapshot;
 };

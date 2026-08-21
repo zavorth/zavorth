@@ -25,7 +25,7 @@ type SatelliteDailyRuntime = {
   nodes?: Pick<ZavorthAppsSatelliteNodesService, 'execute'>;
 };
 
-export class ZavorthSatelliteApprovalDailyService {
+export class ZavorthWebRemoteApprovalDailyService {
   private readonly projectRoot: string;
   private readonly now: () => Date;
   private readonly companion: Pick<ZavorthSatelliteApprovalCompanionService, 'buildSnapshot'>;
@@ -101,3 +101,6 @@ export class ZavorthSatelliteApprovalDailyService {
     return path.join(this.projectRoot, '.zavorth', 'receipts', 'satellite-approvals.jsonl');
   }
 }
+
+export const ZavorthSatelliteApprovalDailyService = ZavorthWebRemoteApprovalDailyService;
+export type ZavorthSatelliteApprovalDailyService = ZavorthWebRemoteApprovalDailyService;

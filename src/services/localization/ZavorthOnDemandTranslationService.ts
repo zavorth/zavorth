@@ -42,6 +42,10 @@ export class ZavorthOnDemandTranslationService {
     }
   }
 
+  public async getOrTranslateCatalog(targetLocale: string): Promise<LocalizationCatalog> {
+    return this.getOrSynthesizeCatalog(targetLocale);
+  }
+
   public async getOrSynthesizeCatalog(targetLocale: string): Promise<LocalizationCatalog> {
     const normalized = targetLocale.toLowerCase().trim();
 

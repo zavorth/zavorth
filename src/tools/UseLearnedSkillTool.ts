@@ -4,6 +4,7 @@ import {
   ExperienceSkillLearningLoopService,
   type ExperienceSkillDraftSummary,
 } from '../services/ExperienceSkillLearningLoopService.js';
+import { SkillLifecycleCuratorService } from '../services/skills/SkillLifecycleCuratorService.js';
 
 const GOVERNED_PREFIX = 'Governed procedure only — does not execute tools.';
 const MAX_OUTPUT_CHARS = 6000;
@@ -105,6 +106,8 @@ export class UseLearnedSkillTool extends BaseTool {
       if (!run.ok) {
         return this.cap([GOVERNED_PREFIX, run.text].join('\n'));
       }
+      const curator = new SkillLifecycleCuratorService({ projectRoot: this.projectRoot });
+      curator.recordUsage(skillId);
       // runSkill already includes a similar line; keep the canonical prefix first.
       const body = run.text.startsWith(GOVERNED_PREFIX) ? run.text : [GOVERNED_PREFIX, '', run.text].join('\n');
       return this.cap(body);

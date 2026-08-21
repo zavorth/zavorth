@@ -1,4 +1,4 @@
-﻿import { extractFunctionBody } from './ZavorthControlClassicScriptUtils.js';
+import { extractFunctionBody } from './ZavorthControlClassicScriptUtils.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 declare function escapeHtml(value: unknown): string;
@@ -570,3 +570,6 @@ function zavorthControlClassicClientOverviewOperationsCockpit() {
 export function getZavorthControlClassicClientOverviewOperationsCockpitScript(): string {
   return extractFunctionBody(zavorthControlClassicClientOverviewOperationsCockpit);
 }
+
+export const getZavorthControlClassicClientOverviewOperationsDashboardScript =
+  getZavorthControlClassicClientOverviewOperationsCockpitScript;

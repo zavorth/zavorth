@@ -1,14 +1,15 @@
 import { AutomaticBrowserTool } from '../../mcp/tools/AutomaticBrowserTool.js';
 import type {
-  SystemOverlordAdapterResult,
-  SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorAdapterResult,
+  SystemSupervisorRuntimeAdapter,
+} from '../../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRequest,
-  SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapabilityDecision,
+} from '../../contracts/SystemSupervisorContract.js';
 import { readStructuredInput, stringField } from './SupervisedAdapterInput.js';
-type BrowserToolLike = Pick<AutomaticBrowserTool, 'handleToolCall'>;
+
+type BrowserToolLike = Pick<AutomaticBrowserTool, 'handleToolCall'>;
 
 const BROWSER_ACTION_TO_TOOL: Record<string, string> = {
   navigate: 'browser_navigate',
@@ -19,7 +20,7 @@ const BROWSER_ACTION_TO_TOOL: Record<string, string> = {
   evaluate: 'evaluate_js',
 };
 
-export class SupervisedBrowserControlAdapter implements SystemOverlordRuntimeAdapter {
+export class SupervisedBrowserControlAdapter implements SystemSupervisorRuntimeAdapter {
   public readonly id = 'browser-control-supervised';
   public readonly label = 'Browser Control Supervision Adapter';
   private readonly tool: BrowserToolLike;
@@ -29,16 +30,16 @@ export class SupervisedBrowserControlAdapter implements SystemOverlordRuntimeAda
   }
 
   public canHandle(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
   ): boolean {
     return request.capability === 'browser.control' && decision.runtimeTarget === 'browser';
   }
 
   public async execute(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
-  ): Promise<SystemOverlordAdapterResult> {
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
+  ): Promise<SystemSupervisorAdapterResult> {
     const input = readStructuredInput(request.command, request.metadata || null);
     const action = stringField(input, 'action', 'browserAction');
     const toolName = BROWSER_ACTION_TO_TOOL[action] || '';
@@ -89,10 +90,10 @@ export class SupervisedBrowserControlAdapter implements SystemOverlordRuntimeAda
   private async callTool(
     toolName: string,
     args: Record<string, unknown>,
-    decision: SystemOverlordCapabilityDecision,
-  ): Promise<SystemOverlordAdapterResult> {
+    decision: SystemSupervisorCapabilityDecision,
+  ): Promise<SystemSupervisorAdapterResult> {
     const response = await this.tool.handleToolCall(toolName, args);
-    const text = (response.content || []).map((entry: unknown) => entry.text).filter(Boolean).join('\n');
+    const text = (response.content || []).map((entry: any) => entry?.text).filter(Boolean).join('\n');
     const ok = response.isError !== true;
 
     return {
@@ -125,7 +126,7 @@ export class SupervisedBrowserControlAdapter implements SystemOverlordRuntimeAda
     }
   }
 
-  private canEvaluateJs(request: SystemOverlordActionRequest, script: string): boolean {
+  private canEvaluateJs(request: SystemSupervisorActionRequest, script: string): boolean {
     if (!script || script.length > 4000) {
       return false;
     }

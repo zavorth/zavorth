@@ -231,10 +231,10 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
       process.env.ZAVORTH_NODE_MESH_SMOKE_MAX_AGE_MS,
       43200000,
     ),
-    systemOverlordSmokeReportFile:
+    SystemSupervisorSmokeReportFile:
       process.env.ZAVORTH_SYSTEM_OVERLORD_SMOKE_REPORT_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'system-overlord-smoke-last.json'),
-    systemOverlordSmokeMaxAgeMs: parseEnvInt(
+    SystemSupervisorSmokeMaxAgeMs: parseEnvInt(
       process.env.ZAVORTH_SYSTEM_OVERLORD_SMOKE_MAX_AGE_MS,
       43200000,
     ),
@@ -471,3 +471,4 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
       '',
   };
 }
+

@@ -1,10 +1,10 @@
 import crypto from 'crypto';
 import type { IMessageContext } from '../../../../../contracts/core/IMessageBroker.js';
 import type {
-  SystemOverlordAutonomyLevel,
-  SystemOverlordCapability,
-  SystemOverlordExecutionProfile,
-} from '../../../../../contracts/SystemOverlordContract.js';
+  SystemSupervisorAutonomyLevel,
+  SystemSupervisorCapability,
+  SystemSupervisorExecutionProfile,
+} from '../../../../../contracts/SystemSupervisorContract.js';
 import type http from 'http';
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 import type { WebAppSupervisionRouteContext } from './types.js';
@@ -20,7 +20,7 @@ interface OperatorApprovalBody {
   approvalGranted?: boolean;
 }
 
-const SYSTEM_OVERLORD_CAPABILITIES: readonly SystemOverlordCapability[] = [
+const SYSTEM_OVERLORD_CAPABILITIES: readonly SystemSupervisorCapability[] = [
   'host.shell',
   'host.files.write',
   'host.install',
@@ -34,7 +34,7 @@ const SYSTEM_OVERLORD_CAPABILITIES: readonly SystemOverlordCapability[] = [
   'computer_use.visual_action',
 ];
 
-const SYSTEM_OVERLORD_PROFILES: readonly SystemOverlordExecutionProfile[] = [
+const SYSTEM_OVERLORD_PROFILES: readonly SystemSupervisorExecutionProfile[] = [
   'safe',
   'trusted',
   'dangerous',
@@ -54,27 +54,27 @@ export function asLooseRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-export function isSystemOverlordCapability(value: string): value is SystemOverlordCapability {
+export function isSystemSupervisorCapability(value: string): value is SystemSupervisorCapability {
   return SYSTEM_OVERLORD_CAPABILITIES.some((capability) => capability === value);
 }
 
-export function normalizeSystemOverlordCapability(value: unknown): SystemOverlordCapability | null {
+export function normalizeSystemSupervisorCapability(value: unknown): SystemSupervisorCapability | null {
   const capability = String(value || '').trim();
-  return isSystemOverlordCapability(capability) ? capability : null;
+  return isSystemSupervisorCapability(capability) ? capability : null;
 }
 
-export function normalizeSystemOverlordExecutionProfile(
+export function normalizeSystemSupervisorExecutionProfile(
   value: unknown,
-): SystemOverlordExecutionProfile | null {
+): SystemSupervisorExecutionProfile | null {
   const profile = String(value || '').trim();
   return SYSTEM_OVERLORD_PROFILES.some((candidate) => candidate === profile)
-    ? profile as SystemOverlordExecutionProfile
+    ? profile as SystemSupervisorExecutionProfile
     : null;
 }
 
-export function normalizeSystemOverlordAutonomyLevel(
+export function normalizeSystemSupervisorAutonomyLevel(
   value: unknown,
-): SystemOverlordAutonomyLevel | null {
+): SystemSupervisorAutonomyLevel | null {
   const numeric = Number(value || 0);
   if (numeric === 1 || numeric === 2 || numeric === 3 || numeric === 4 || numeric === 5 || numeric === 6) {
     return numeric;
@@ -220,3 +220,4 @@ function safeTokenEquals(provided: string, expected: string): boolean {
   const right = Buffer.from(String(expected || ''), 'utf8');
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
+

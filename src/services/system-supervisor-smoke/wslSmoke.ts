@@ -1,10 +1,10 @@
 import { failFromSmokeAction, readSmokeStringArrayMetadata, shouldSkipOptionalSmokeRuntime, skipFromSmokeAction } from './smokeActions.js';
-import type { ExecuteSmokeAction, SystemOverlordSmokeItem } from './smokeTypes.js';
+import type { ExecuteSmokeAction, SystemSupervisorSmokeItem } from './smokeTypes.js';
 
 export async function runWslSmoke(input: {
   platform: NodeJS.Platform;
   executeSmokeAction: ExecuteSmokeAction;
-}): Promise<SystemOverlordSmokeItem> {
+}): Promise<SystemSupervisorSmokeItem> {
   if (input.platform !== 'win32') {
     return {
       capability: 'wsl.exec',
@@ -92,3 +92,4 @@ export async function runWslSmoke(input: {
     operatorNextStep: null,
   };
 }
+

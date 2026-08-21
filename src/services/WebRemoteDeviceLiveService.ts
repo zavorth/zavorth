@@ -114,7 +114,7 @@ const PHONE_CAPABILITY_IDS: NodeMeshCapabilityId[] = [
   'haptics.vibrate',
 ];
 
-export class SatelliteDeviceLiveService {
+export class WebRemoteDeviceLiveService {
   private readonly now: () => Date;
   private readonly workspaceRoot: string;
   private readonly tempRoot: string;
@@ -443,3 +443,6 @@ export class SatelliteDeviceLiveService {
     });
   }
 }
+
+export const SatelliteDeviceLiveService = WebRemoteDeviceLiveService;
+export type SatelliteDeviceLiveService = WebRemoteDeviceLiveService;

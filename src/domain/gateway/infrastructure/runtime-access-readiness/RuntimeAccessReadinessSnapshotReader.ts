@@ -28,7 +28,7 @@ import type {
   RuntimeAccessPlatformSnapshot,
   RuntimeAccessProviderSnapshot,
   RuntimeAccessRemoteTransportDoctorSnapshot,
-  RuntimeAccessSystemOverlordSmokeSnapshot,
+  RuntimeAccessSystemSupervisorSmokeSnapshot,
   RuntimeAccessTenantSnapshot,
 } from "./RuntimeAccessReadinessTypes.js";
 import { asErrorLike } from '../../../../utils/errorLike.js';
@@ -275,8 +275,8 @@ export class RuntimeAccessReadinessSnapshotReader {
     return this.smokeSnapshotReader.readNodeMeshSmokeSnapshot();
   }
 
-  public readSystemOverlordSmokeSnapshot(): RuntimeAccessSystemOverlordSmokeSnapshot {
-    return this.smokeSnapshotReader.readSystemOverlordSmokeSnapshot();
+  public readSystemSupervisorSmokeSnapshot(): RuntimeAccessSystemSupervisorSmokeSnapshot {
+    return this.smokeSnapshotReader.readSystemSupervisorSmokeSnapshot();
   }
 
   public readChannelProviderDoctorSnapshot(): RuntimeAccessChannelProviderDoctorSnapshot {
@@ -396,3 +396,4 @@ export class RuntimeAccessReadinessSnapshotReader {
     } catch (error: unknown) {logger.warn('[Runtime Access Readiness Snapshot Reader] filesystem operation failed', error); return asErrorLike(error).code !== "ESRCH"; }
   }
 }
+

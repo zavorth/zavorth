@@ -209,7 +209,7 @@ export class AgentRunNativeToolLoopService {
     const runtimePolicy = this.resolveRuntimePolicyBundle(run);
     const exposureProfile = resolveExposureProfile({ run, request });
     const maxExposedTools = resolveMaxExposedTools(exposureProfile);
-    const allowedTools = definitions.filter((tool) => {
+    const allowedTools = (definitions as ToolDefinition[]).filter((tool: ToolDefinition) => {
       if (this.toolRuntime?.hasTool && !this.toolRuntime.hasTool(tool.name)) return false;
       const aliases = resolveToolAliases(tool.name);
       const isApproved = aliases.some((alias) => approved.has(alias));

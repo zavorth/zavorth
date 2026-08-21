@@ -2,7 +2,7 @@ import {
   asLooseRecord,
   buildEngineeringWebContext,
   buildWebOperatorApprovalSafety,
-  normalizeSystemOverlordCapability,
+  normalizeSystemSupervisorCapability,
 } from './helpers.js';
 import type { WebAppSupervisionRouteContext, WebAppSupervisionRouteHandler } from './types.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
@@ -142,7 +142,7 @@ export const handleEngineeringRoutes: WebAppSupervisionRouteHandler = async (ctx
               approved: approvalSafety.operatorApprovalAccepted,
               dryRun: body.dryRun === true || approvalSafety.bodyApprovalIgnored,
               requestedBy: String(body.requestedBy || deps.runtime.webUserId || '').trim() || null,
-              capability: normalizeSystemOverlordCapability(body.capability),
+              capability: normalizeSystemSupervisorCapability(body.capability),
               metadata: asLooseRecord(body.metadata),
             }),
             safety: approvalSafety,
@@ -193,3 +193,4 @@ export const handleEngineeringRoutes: WebAppSupervisionRouteHandler = async (ctx
 
   return false;
 };
+

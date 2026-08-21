@@ -18,7 +18,7 @@ import { TrustedDeviceAccessService } from '../../../../../services/TrustedDevic
 import { ZavorthControlHttpSupportService } from '../ZavorthControlHttpSupportService.js';
 import { ZavorthControlLegacyRouteService } from '../ZavorthControlLegacyRouteService.js';
 import { ZavorthControlOperationsRouteService } from '../ZavorthControlOperationsRouteService.js';
-import { ZavorthControlEchoRouteService } from '../ZavorthControlEchoRouteService.js';
+import { ZavorthControlToolRuntimeRouteService } from '../ZavorthControlToolRuntimeRouteService.js';
 import { ZavorthControlOperationalSnapshotService } from '../ZavorthControlOperationalSnapshotService.js';
 import { ZavorthControlOperationsOverviewReaderBridgeService } from '../ZavorthControlOperationsOverviewReaderBridgeService.js';
 import { ZavorthControlOperationsOverviewSnapshotService } from '../ZavorthControlOperationsOverviewSnapshotService.js';
@@ -63,7 +63,7 @@ import { WorkspaceExtensionRegistryService } from './ZavorthControlServiceDepend
 import { AutomaticBrowserDoctorService } from './ZavorthControlServiceDependencies.js';
 import { ZavorthA2UIService } from './ZavorthControlServiceDependencies.js';
 import { ZavorthProactivePermissionService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthEchoService } from './ZavorthControlServiceDependencies.js';
+import { ZavorthToolRuntimeService } from './ZavorthControlServiceDependencies.js';
 import type { ZavorthControlOperationsDepsBridgeSource } from '../ZavorthControlOperationsDepsBridgeService.js';
 import { WebAppOperationsDepsBridgeService } from './ZavorthControlServiceDependencies.js';
 import { ZavorthPackagePublisher } from './ZavorthControlServiceDependencies.js';
@@ -190,10 +190,10 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
   service.httpSupport = new ZavorthControlHttpSupportService();
   service.legacyRoutes = new ZavorthControlLegacyRouteService();
   service.operationsRoutes = new ZavorthControlOperationsRouteService();
-  service.echoService = new ZavorthEchoService({
+  service.echoService = new ZavorthToolRuntimeService({
     permissionService: service.proactivePermissions,
   });
-  service.echoRoutes = new ZavorthControlEchoRouteService();
+  service.echoRoutes = new ZavorthControlToolRuntimeRouteService();
   service.skillBridgeRegistry = new UniversalSkillBridgeRegistryService();
   service.skillCatalogApi = new SkillCatalogApiService({
     skillBridgeRegistryService: service.skillBridgeRegistry,

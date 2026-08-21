@@ -14,9 +14,9 @@ import {
 } from '@zavorth/services/OptionalCapabilityGuard.js';
 import { AudioHandler, type AudioTranscriptionResult } from '../../../../gateways/channels/telegram/AudioHandler.js';
 
-import { logEchoTrace } from '../../../../gateways/channels/telegram/EchoTrace.js';
+import { logEchoTrace } from '../ToolRuntimeTrace.js';
 import { VideoHandler } from '../../../../gateways/channels/telegram/VideoHandler.js';
-import { EchoOutputStageService } from '@zavorth/services/EchoOutputStageService.js';
+import { EchoOutputStageService } from '../../../../services/EchoOutputStageService.js';
 import { safeFetch } from '@zavorth/security/SafeFetchService.js';
 import { TelegramOpsInsightPresentationService } from '../../../../gateways/channels/telegram/controllers/TelegramOpsInsightPresentationService.js';
 import { wrapUntrustedContent } from '@zavorth/security/UntrustedContent.js';
@@ -835,13 +835,13 @@ export class TelegramMediaController {
         fallbackToText: false,
         sink: {
           sendText: async () => undefined,
-          sendChatAction: async (action) => {
+          sendChatAction: async (action: 'record_voice' | 'typing') => {
             if (!ctx.chat?.id) {
               return;
             }
             await ctx.api.sendChatAction(ctx.chat.id, action);
           },
-          sendVoice: async (audioPath) => {
+          sendVoice: async (audioPath: string) => {
             await ctx.replyWithVoice(new InputFile(audioPath));
           },
         },

@@ -49,7 +49,7 @@ export class ApprovalLeaseBetaStabilityRc {
     return sanitizeLeaseFeedback(text);
   }
 
-  private static verifyRecordSafety(record: Record<string, unknown>): void {
+  private static verifyRecordSafety(record: any): void {
     const forbiddenKeys = [
       'rawPrompt',
       'providerResponse',

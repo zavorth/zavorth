@@ -157,7 +157,7 @@ export class WebAppService {
       skillInstallPlanPresentation: this.composition.skillInstallPlanPresentation,
       skillBridgeActivation: this.composition.skillBridgeActivation,
       selfModificationCommandService: this.composition.selfModificationCommandService,
-      systemOverlordControl: this.composition.systemOverlordControl,
+      SystemSupervisorControl: this.composition.SystemSupervisorControl,
       engineeringCore: this.composition.engineeringCore,
     };
   }
@@ -521,3 +521,4 @@ export class WebAppService {
     return this.composition.webSecurity.applyCorsHeaders(req, res);
   }
 }
+

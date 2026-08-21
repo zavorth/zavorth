@@ -1,9 +1,9 @@
-import { getZavorthControlClassicClientOverviewOperationsCockpitScript } from './ZavorthControlClassicClientOverviewOperationsCockpitScript.js';
+import { getZavorthControlClassicClientOverviewOperationsDashboardScript } from './ZavorthControlClassicClientOverviewOperationsDashboardScript.js';
 import { getZavorthControlClassicClientOverviewOperationsHostScript } from './ZavorthControlClassicClientOverviewOperationsHostScript.js';
 
 export function getZavorthControlClassicClientOverviewOperationsScript(): string {
   return [
-    getZavorthControlClassicClientOverviewOperationsCockpitScript(),
+    getZavorthControlClassicClientOverviewOperationsDashboardScript(),
     getZavorthControlClassicClientOverviewOperationsHostScript(),
   ].join('\n\n');
 }

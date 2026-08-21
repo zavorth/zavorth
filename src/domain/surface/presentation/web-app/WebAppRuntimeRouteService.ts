@@ -16,7 +16,7 @@ import type { SessionV2Service } from '../../../../services/SessionV2Service.js'
 import type { SwarmV2Service } from '../../../../agents/SwarmV2Service.js';
 import type { SwarmScalePlaneRuntimeService } from '../../../../services/SwarmScalePlaneRuntimeService.js';
 import type { EngineeringCoreService } from '../../../../services/EngineeringCoreService.js';
-import type { SystemSupervisorControlService, SystemOverlordControlService } from '../../../../services/SystemSupervisorControlService.js';
+import type { SystemSupervisorControlService } from '../../../../services/SystemSupervisorControlService.js';
 import type { ComputerUseWatchModeService } from '../../../../services/ComputerUseWatchModeService.js';
 import type { GatewaySessionReadModelService } from '../../../../runtime/sessions/GatewaySessionReadModelService.js';
 import { GatewaySessionToolsService } from '../../../../runtime/sessions/GatewaySessionToolsService.js';
@@ -251,8 +251,8 @@ export type WebAppRuntimeRouteDeps = {
     EngineeringCoreService,
     'startRun' | 'listRuns' | 'getRun' | 'continueRun' | 'approveRun' | 'proposePatch' | 'applyPatch' | 'rollbackRun' | 'runCommand' | 'executeRun' | 'getReplay'
   > | null;
-  systemOverlordControl?: Pick<
-    SystemOverlordControlService,
+  SystemSupervisorControl?: Pick<
+    SystemSupervisorControlService,
     'buildSnapshot' | 'executeAction' | 'listApprovals' | 'decideApproval' | 'setKillSwitch' | 'cancelAction' | 'rollbackAction'
   > | null;
 };
@@ -505,3 +505,4 @@ export class WebAppRuntimeRouteService {
   }
 
 }
+

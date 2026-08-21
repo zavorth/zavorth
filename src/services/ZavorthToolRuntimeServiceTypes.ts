@@ -47,3 +47,7 @@ export type ToolExecutionTrace = {
   toolCall: EchoToolCall;
   inlineData?: ChatMessage['inlineData'];
 };
+
+export type ToolRuntimeSurfaceOptions = EchoSurfaceOptions;
+export type NormalizedToolRuntimeSurfaceOptions = NormalizedEchoSurfaceOptions;
+export type ZavorthToolRuntimeRuntime = ZavorthEchoRuntime;

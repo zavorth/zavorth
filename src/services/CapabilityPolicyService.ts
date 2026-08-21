@@ -1,25 +1,25 @@
 import { DangerousCommandBlocker } from '../security/DangerousCommandBlocker.js';
 import { logger } from '../logger.js';
 import type {
-SystemOverlordActionRequest,
-  SystemOverlordAutonomyLevel,
-  SystemOverlordCapability,
-  SystemOverlordCapabilityDecision,
-  SystemOverlordExecutionProfile,
-  SystemOverlordRuntimeTarget,
-} from '../contracts/SystemOverlordContract.js';
+SystemSupervisorActionRequest,
+  SystemSupervisorAutonomyLevel,
+  SystemSupervisorCapability,
+  SystemSupervisorCapabilityDecision,
+  SystemSupervisorExecutionProfile,
+  SystemSupervisorRuntimeTarget,
+} from '../contracts/SystemSupervisorContract.js';
 
-const PROFILE_RANK: Record<SystemOverlordExecutionProfile, number> = {
+const PROFILE_RANK: Record<SystemSupervisorExecutionProfile, number> = {
   safe: 1,
   trusted: 2,
   dangerous: 3,
   owner: 4,
 };
 
-const CAPABILITY_REQUIREMENTS: Record<SystemOverlordCapability, {
-  profile: SystemOverlordExecutionProfile;
-  autonomyLevel: SystemOverlordAutonomyLevel;
-  runtimeTarget: SystemOverlordRuntimeTarget;
+const CAPABILITY_REQUIREMENTS: Record<SystemSupervisorCapability, {
+  profile: SystemSupervisorExecutionProfile;
+  autonomyLevel: SystemSupervisorAutonomyLevel;
+  runtimeTarget: SystemSupervisorRuntimeTarget;
 }> = {
   'host.shell': { profile: 'trusted', autonomyLevel: 3, runtimeTarget: 'host' },
   'host.files.write': { profile: 'trusted', autonomyLevel: 2, runtimeTarget: 'host' },
@@ -35,7 +35,7 @@ const CAPABILITY_REQUIREMENTS: Record<SystemOverlordCapability, {
 };
 
 export class CapabilityPolicyService {
-  public evaluate(request: SystemOverlordActionRequest): SystemOverlordCapabilityDecision {
+  public evaluate(request: SystemSupervisorActionRequest): SystemSupervisorCapabilityDecision {
     const capability = request.capability;
     const profile = this.normalizeProfile(request.profile);
     const autonomyLevel = this.normalizeAutonomyLevel(request.autonomyLevel);
@@ -129,7 +129,7 @@ export class CapabilityPolicyService {
     };
   }
 
-  public inferCapabilityFromCommand(command: string): SystemOverlordCapability {
+  public inferCapabilityFromCommand(command: string): SystemSupervisorCapability {
     const normalized = String(command || '').trim().toLowerCase();
     if (/\b(npm|pnpm|yarn)\s+(install|add)\b|\bpip(?:3)?\s+install\b|\bapt(?:-get)?\s+install\b|\bwinget\s+install\b|\bchoco\s+install\b/.test(normalized)) {
       return 'host.install';
@@ -146,7 +146,7 @@ export class CapabilityPolicyService {
     return 'host.shell';
   }
 
-  private normalizeProfile(value: SystemOverlordExecutionProfile | null | undefined): SystemOverlordExecutionProfile {
+  private normalizeProfile(value: SystemSupervisorExecutionProfile | null | undefined): SystemSupervisorExecutionProfile {
     const normalized = String(value || '').trim().toLowerCase();
     if (normalized === 'trusted' || normalized === 'dangerous' || normalized === 'owner') {
       return normalized;
@@ -154,7 +154,7 @@ export class CapabilityPolicyService {
     return 'safe';
   }
 
-  private normalizeAutonomyLevel(value: SystemOverlordAutonomyLevel | null | undefined): SystemOverlordAutonomyLevel {
+  private normalizeAutonomyLevel(value: SystemSupervisorAutonomyLevel | null | undefined): SystemSupervisorAutonomyLevel {
     const numeric = Number(value || 1);
     if (numeric >= 6) {
       return 6;
@@ -174,7 +174,7 @@ export class CapabilityPolicyService {
     return 1;
   }
 
-  private isMutating(capability: SystemOverlordCapability, command: string): boolean {
+  private isMutating(capability: SystemSupervisorCapability, command: string): boolean {
     if (
       capability !== 'host.shell'
       && capability !== 'docker.exec'
@@ -199,7 +199,7 @@ export class CapabilityPolicyService {
     return /^(pwd|dir|ls|whoami|hostname|where\b|which\b|git\s+status\b|git\s+diff(?:\s+--stat)?\b|git\s+branch\b|node\s+-v\b|npm\s+-v\b|pnpm\s+-v\b|yarn\s+-v\b|python(?:3)?\s+--version\b|py\s+-v\b|type\b|cat\b)/i.test(normalized);
   }
 
-  private isStructuredSupervisedPayload(capability: SystemOverlordCapability, command: string): boolean {
+  private isStructuredSupervisedPayload(capability: SystemSupervisorCapability, command: string): boolean {
     if (capability === 'host.shell') {
       return false;
     }
@@ -215,7 +215,7 @@ export class CapabilityPolicyService {
     } catch (error: unknown) {logger.warn('[Capability] JSON parse failed', error); return false; }
   }
 
-  private requiresExplicitApproval(capability: SystemOverlordCapability, mutating: boolean): boolean {
+  private requiresExplicitApproval(capability: SystemSupervisorCapability, mutating: boolean): boolean {
     if (capability === 'host.shell') {
       return mutating;
     }
@@ -223,10 +223,10 @@ export class CapabilityPolicyService {
   }
 
   private resolveRuntimeTarget(
-    defaultTarget: SystemOverlordRuntimeTarget,
+    defaultTarget: SystemSupervisorRuntimeTarget,
     command: string,
     mutating: boolean,
-  ): SystemOverlordRuntimeTarget {
+  ): SystemSupervisorRuntimeTarget {
     const normalized = String(command || '').trim().toLowerCase();
     if (/\b(sudo|tcpdump|nmap|iptables|mount|umount|modprobe|gcc|g\+\+)\b/.test(normalized)) {
       return 'microvm';
@@ -237,3 +237,4 @@ export class CapabilityPolicyService {
     return defaultTarget;
   }
 }
+

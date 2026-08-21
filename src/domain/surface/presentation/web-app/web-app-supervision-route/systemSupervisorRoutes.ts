@@ -1,18 +1,18 @@
 import {
   asLooseRecord,
   buildWebOperatorApprovalSafety,
-  isSystemOverlordCapability,
-  normalizeSystemOverlordExecutionProfile,
-  normalizeSystemOverlordAutonomyLevel,
+  isSystemSupervisorCapability,
+  normalizeSystemSupervisorExecutionProfile,
+  normalizeSystemSupervisorAutonomyLevel,
 } from './helpers.js';
 import type { WebAppSupervisionRouteContext, WebAppSupervisionRouteHandler } from './types.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
-export const handleSystemOverlordRoutes: WebAppSupervisionRouteHandler = async (ctx) => {
+export const handleSystemSupervisorRoutes: WebAppSupervisionRouteHandler = async (ctx) => {
   const { req, res, url, pathname, deps } = ctx;
 
   if (pathname === '/api/web/system-overlord' && req.method === 'GET') {
-    const service = deps.systemOverlordControl;
+    const service = deps.SystemSupervisorControl;
     if (!service) {
       deps.writeJson(res, { ok: false, error: 'System Overlord control plane unavailable.' }, 503);
       return true;
@@ -23,7 +23,7 @@ export const handleSystemOverlordRoutes: WebAppSupervisionRouteHandler = async (
   }
 
   if (pathname === '/api/web/system-overlord/approvals' && req.method === 'GET') {
-    const service = deps.systemOverlordControl;
+    const service = deps.SystemSupervisorControl;
     if (!service) {
       deps.writeJson(res, { ok: false, error: 'System Overlord control plane unavailable.' }, 503);
       return true;
@@ -38,7 +38,7 @@ export const handleSystemOverlordRoutes: WebAppSupervisionRouteHandler = async (
   }
 
   if (pathname.startsWith('/api/web/system-overlord/approvals/') && req.method === 'POST') {
-    const service = deps.systemOverlordControl;
+    const service = deps.SystemSupervisorControl;
     if (!service) {
       deps.writeJson(res, { ok: false, error: 'System Overlord control plane unavailable.' }, 503);
       return true;
@@ -67,14 +67,14 @@ export const handleSystemOverlordRoutes: WebAppSupervisionRouteHandler = async (
   }
 
   if (pathname === '/api/web/system-overlord/actions' && req.method === 'POST') {
-    const service = deps.systemOverlordControl;
+    const service = deps.SystemSupervisorControl;
     if (!service) {
       deps.writeJson(res, { ok: false, error: 'System Overlord control plane unavailable.' }, 503);
       return true;
     }
     const body = await deps.readJsonBody(req);
     const capability = String(body.capability || '').trim();
-    if (!isSystemOverlordCapability(capability)) {
+    if (!isSystemSupervisorCapability(capability)) {
       deps.writeJson(res, { ok: false, error: 'capability invalid ou missing.' }, 400);
       return true;
     }
@@ -84,8 +84,8 @@ export const handleSystemOverlordRoutes: WebAppSupervisionRouteHandler = async (
       runId: String(body.runId || '').trim() || null,
       requestedBy: String(body.requestedBy || deps.runtime.webUserId || '').trim() || null,
       surface: String(body.surface || 'web-overlord').trim(),
-      profile: normalizeSystemOverlordExecutionProfile(body.profile),
-      autonomyLevel: normalizeSystemOverlordAutonomyLevel(body.autonomyLevel),
+      profile: normalizeSystemSupervisorExecutionProfile(body.profile),
+      autonomyLevel: normalizeSystemSupervisorAutonomyLevel(body.autonomyLevel),
       capability,
       command: String(body.command || '').trim() || null,
       workspace: String(body.workspace || '').trim() || null,
@@ -100,7 +100,7 @@ export const handleSystemOverlordRoutes: WebAppSupervisionRouteHandler = async (
   }
 
   if (pathname === '/api/web/system-overlord/kill-switch' && req.method === 'POST') {
-    const service = deps.systemOverlordControl;
+    const service = deps.SystemSupervisorControl;
     if (!service) {
       deps.writeJson(res, { ok: false, error: 'System Overlord control plane unavailable.' }, 503);
       return true;
@@ -117,7 +117,7 @@ export const handleSystemOverlordRoutes: WebAppSupervisionRouteHandler = async (
   }
 
   if (pathname.startsWith('/api/web/system-overlord/actions/') && req.method === 'POST') {
-    const service = deps.systemOverlordControl;
+    const service = deps.SystemSupervisorControl;
     if (!service) {
       deps.writeJson(res, { ok: false, error: 'System Overlord control plane unavailable.' }, 503);
       return true;
@@ -154,3 +154,6 @@ export const handleSystemOverlordRoutes: WebAppSupervisionRouteHandler = async (
 
   return false;
 };
+
+export const handleSystemOverlordRoutes = handleSystemSupervisorRoutes;
+

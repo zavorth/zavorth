@@ -2,7 +2,7 @@ import { failFromSmokeAction, parseSmokeJson } from './smokeActions.js';
 import type {
   BrowserToolLike,
   ExecuteSmokeAction,
-  SystemOverlordSmokeItem,
+  SystemSupervisorSmokeItem,
 } from './smokeTypes.js';
 
 export async function runBrowserSmoke(
@@ -11,7 +11,7 @@ export async function runBrowserSmoke(
     browserTool: BrowserToolLike;
     executeSmokeAction: ExecuteSmokeAction;
   },
-): Promise<SystemOverlordSmokeItem> {
+): Promise<SystemSupervisorSmokeItem> {
   const doctor = await input.browserTool.diagnose();
   if (!doctor.ok) {
     return {
@@ -74,3 +74,4 @@ export async function runBrowserSmoke(
     operatorNextStep: null,
   };
 }
+

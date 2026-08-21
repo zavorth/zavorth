@@ -18,7 +18,7 @@ RuntimeAccessZavorthControlSnapshot,
 } from '../../infrastructure/runtime-access-readiness/RuntimeAccessReadinessTypes.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
-export type { RuntimeAccessAuthStatus, RuntimeAccessChannelProviderDoctorSnapshot, RuntimeAccessZavorthControlSnapshot, RuntimeAccessDiscordBridgeSnapshot, RuntimeAccessLayeredMemorySnapshot, RuntimeAccessLearningSnapshot, RuntimeAccessLockSnapshot, RuntimeAccessMcpSnapshot, RuntimeAccessNodeMeshSmokeSnapshot, RuntimeAccessPlatformSnapshot, RuntimeAccessProviderSnapshot, RuntimeAccessReadinessInput, RuntimeAccessReadinessReport, RuntimeAccessReadinessStep, RuntimeAccessRemoteTransportDoctorSnapshot, RuntimeAccessResolvedInput, RuntimeAccessSystemOverlordSmokeSnapshot, RuntimeAccessTenantSnapshot } from '../../infrastructure/runtime-access-readiness/RuntimeAccessReadinessTypes.js';
+export type { RuntimeAccessAuthStatus, RuntimeAccessChannelProviderDoctorSnapshot, RuntimeAccessZavorthControlSnapshot, RuntimeAccessDiscordBridgeSnapshot, RuntimeAccessLayeredMemorySnapshot, RuntimeAccessLearningSnapshot, RuntimeAccessLockSnapshot, RuntimeAccessMcpSnapshot, RuntimeAccessNodeMeshSmokeSnapshot, RuntimeAccessPlatformSnapshot, RuntimeAccessProviderSnapshot, RuntimeAccessReadinessInput, RuntimeAccessReadinessReport, RuntimeAccessReadinessStep, RuntimeAccessRemoteTransportDoctorSnapshot, RuntimeAccessResolvedInput, RuntimeAccessSystemSupervisorSmokeSnapshot, RuntimeAccessTenantSnapshot } from '../../infrastructure/runtime-access-readiness/RuntimeAccessReadinessTypes.js';
 
 type RuntimeAccessSurfaceProbe = { ok: boolean; targetUrl: string; statusCode: number | null; error: string | null };
 
@@ -36,8 +36,8 @@ type RuntimeAccessReadinessOptions = {
   zavorthControlRuntimeFile?: string;
   nodeMeshSmokeReportFile?: string;
   nodeMeshSmokeMaxAgeMs?: number;
-  systemOverlordSmokeReportFile?: string;
-  systemOverlordSmokeMaxAgeMs?: number;
+  SystemSupervisorSmokeReportFile?: string;
+  SystemSupervisorSmokeMaxAgeMs?: number;
   channelProviderDoctorReportFile?: string;
   channelProviderDoctorMaxAgeMs?: number;
   remoteTransportDoctorReportFile?: string;
@@ -69,8 +69,8 @@ export class RuntimeAccessReadinessService {
   private readonly zavorthControlRuntimeFile: string;
   private readonly nodeMeshSmokeReportFile: string;
   private readonly nodeMeshSmokeMaxAgeMs: number;
-  private readonly systemOverlordSmokeReportFile: string;
-  private readonly systemOverlordSmokeMaxAgeMs: number;
+  private readonly SystemSupervisorSmokeReportFile: string;
+  private readonly SystemSupervisorSmokeMaxAgeMs: number;
   private readonly channelProviderDoctorReportFile: string;
   private readonly channelProviderDoctorMaxAgeMs: number;
   private readonly remoteTransportDoctorReportFile: string;
@@ -109,14 +109,14 @@ export class RuntimeAccessReadinessService {
       config.nodeMeshSmokeReportFile,
     );
     this.nodeMeshSmokeMaxAgeMs = Number(options.nodeMeshSmokeMaxAgeMs || config.nodeMeshSmokeMaxAgeMs) || 43_200_000;
-    this.systemOverlordSmokeReportFile =
+    this.SystemSupervisorSmokeReportFile =
       this.resolveRuntimeArtifactPath(
-        options.systemOverlordSmokeReportFile,
-        config.systemOverlordSmokeReportFile
+        options.SystemSupervisorSmokeReportFile,
+        config.SystemSupervisorSmokeReportFile
           || path.resolve(config.dataDir, 'runtime', 'system-overlord-smoke-last.json'),
       );
-    this.systemOverlordSmokeMaxAgeMs =
-      Number(options.systemOverlordSmokeMaxAgeMs || config.systemOverlordSmokeMaxAgeMs) || 43_200_000;
+    this.SystemSupervisorSmokeMaxAgeMs =
+      Number(options.SystemSupervisorSmokeMaxAgeMs || config.SystemSupervisorSmokeMaxAgeMs) || 43_200_000;
     this.channelProviderDoctorReportFile =
       this.resolveRuntimeArtifactPath(
         options.channelProviderDoctorReportFile,
@@ -161,8 +161,8 @@ export class RuntimeAccessReadinessService {
       zavorthControlRuntimeFile: this.zavorthControlRuntimeFile,
       nodeMeshSmokeReportFile: this.nodeMeshSmokeReportFile,
       nodeMeshSmokeMaxAgeMs: this.nodeMeshSmokeMaxAgeMs,
-      systemOverlordSmokeReportFile: this.systemOverlordSmokeReportFile,
-      systemOverlordSmokeMaxAgeMs: this.systemOverlordSmokeMaxAgeMs,
+      SystemSupervisorSmokeReportFile: this.SystemSupervisorSmokeReportFile,
+      SystemSupervisorSmokeMaxAgeMs: this.SystemSupervisorSmokeMaxAgeMs,
       channelProviderDoctorReportFile: this.channelProviderDoctorReportFile,
       channelProviderDoctorMaxAgeMs: this.channelProviderDoctorMaxAgeMs,
       remoteTransportDoctorReportFile: this.remoteTransportDoctorReportFile,
@@ -225,7 +225,7 @@ export class RuntimeAccessReadinessService {
         ? this.snapshotReader.readZavorthControlSnapshot(telegramWorker)
         : input.zavorthControl,
       nodeMeshSmoke: input.nodeMeshSmoke || this.snapshotReader.readNodeMeshSmokeSnapshot(),
-      systemOverlordSmoke: input.systemOverlordSmoke || this.snapshotReader.readSystemOverlordSmokeSnapshot(),
+      SystemSupervisorSmoke: input.SystemSupervisorSmoke || this.snapshotReader.readSystemSupervisorSmokeSnapshot(),
       channelProviderDoctor: input.channelProviderDoctor || this.snapshotReader.readChannelProviderDoctorSnapshot(),
       remoteTransportDoctor: input.remoteTransportDoctor || this.snapshotReader.readRemoteTransportDoctorSnapshot(),
       learning: this.snapshotReader.buildLearningSnapshot(input.learning),
@@ -333,4 +333,5 @@ export class RuntimeAccessReadinessService {
   }
 
 }
+
 

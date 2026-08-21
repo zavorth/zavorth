@@ -1,16 +1,16 @@
 import { config } from '../../config/index.js';
-import type { SystemOverlordActionRecord } from '../../contracts/SystemOverlordContract.js';
+import type { SystemSupervisorActionRecord } from '../../contracts/SystemSupervisorContract.js';
 import { logger } from '../../logger.js';
 import type {
 ExecuteSmokeAction,
   ExecuteSmokeActionInput,
   SmokeGatewayLike,
-  SystemOverlordSmokeCapability,
-  SystemOverlordSmokeItem,
+  SystemSupervisorSmokeCapability,
+  SystemSupervisorSmokeItem,
 } from './smokeTypes.js';
 
 export function createSmokeActionExecutor(gateway: SmokeGatewayLike): ExecuteSmokeAction {
-  return async (input: ExecuteSmokeActionInput): Promise<SystemOverlordActionRecord> => {
+  return async (input: ExecuteSmokeActionInput): Promise<SystemSupervisorActionRecord> => {
     return await gateway.execute({
       capability: input.capability,
       profile: input.profile,
@@ -31,10 +31,10 @@ export function createSmokeActionExecutor(gateway: SmokeGatewayLike): ExecuteSmo
 }
 
 export function failFromSmokeAction(
-  capability: SystemOverlordSmokeCapability,
-  action: SystemOverlordActionRecord,
+  capability: SystemSupervisorSmokeCapability,
+  action: SystemSupervisorActionRecord,
   summary: string,
-): SystemOverlordSmokeItem {
+): SystemSupervisorSmokeItem {
   return {
     capability,
     status: 'failed',
@@ -48,11 +48,11 @@ export function failFromSmokeAction(
 }
 
 export function skipFromSmokeAction(
-  capability: SystemOverlordSmokeCapability,
-  action: SystemOverlordActionRecord,
+  capability: SystemSupervisorSmokeCapability,
+  action: SystemSupervisorActionRecord,
   summary: string,
   operatorNextStep: string,
-): SystemOverlordSmokeItem {
+): SystemSupervisorSmokeItem {
   return {
     capability,
     status: 'skipped',
@@ -66,8 +66,8 @@ export function skipFromSmokeAction(
 }
 
 export function shouldSkipOptionalSmokeRuntime(
-  capability: SystemOverlordSmokeCapability,
-  action: SystemOverlordActionRecord,
+  capability: SystemSupervisorSmokeCapability,
+  action: SystemSupervisorActionRecord,
 ): boolean {
   const message = `${action.errorCode || ''} ${action.errorMessage || ''} ${action.stderr || ''}`.toLowerCase();
   if (capability === 'wsl.exec') {
@@ -89,7 +89,7 @@ export function shouldSkipOptionalSmokeRuntime(
 }
 
 export function readSmokeStringArrayMetadata(
-  action: SystemOverlordActionRecord,
+  action: SystemSupervisorActionRecord,
   field: string,
 ): string[] {
   const value = action.metadata?.[field];
@@ -110,3 +110,4 @@ export function parseSmokeJson(rawValue: string | null): Record<string, unknown>
     return JSON.parse(normalized) as Record<string, unknown>;
   } catch (error: unknown) {logger.warn('[smoke Actions] JSON parse failed', error); return null; }
 }
+

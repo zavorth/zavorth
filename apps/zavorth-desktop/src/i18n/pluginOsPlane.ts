@@ -7,6 +7,7 @@
 
 import { ZavorthLocalizationService } from '../../../../src/services/localization/ZavorthLocalizationService.js';
 import { type SupportedLocale } from '../../../../src/services/localization/localeContracts.js';
+import { BUILTIN_CATALOGS } from '../../../../src/services/localization/catalogs/index.js';
 
 const localizationService = new ZavorthLocalizationService();
 
@@ -28,7 +29,7 @@ export function getPluginOsPlaneLabels(locale: string): Record<string, string> {
 }
 
 export function pluginOsPlaneLabels(language?: string | null): Record<string, string> {
-  return {
+  const raw: Record<string, string> = {
     title: tPluginOs('pluginOs.title', language),
     eyebrow: tPluginOs('pluginOs.eyebrow', language),
     description: tPluginOs('pluginOs.description', language),
@@ -119,6 +120,36 @@ export function pluginOsPlaneLabels(language?: string | null): Record<string, st
     wizardSelectedOptionals: tPluginOs('pluginOs.wizardSelectedOptionals', language),
     wizardNoneSelected: tPluginOs('pluginOs.wizardNoneSelected', language),
   };
+  const prefixed: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    prefixed[key] = value;
+    prefixed[`pluginOs.${key}`] = value;
+  }
+  return prefixed;
 }
 
-export const PLUGIN_OS_PLANE_I18N: Record<string, Record<string, string>> = {};
+function buildPluginOsI18n(): Record<string, Record<string, string>> {
+  const result: Record<string, Record<string, string>> = {};
+  const enPluginOs = (BUILTIN_CATALOGS.en as unknown as { pluginOs?: Record<string, string> }).pluginOs || {};
+  const enKeys = Object.keys(enPluginOs);
+  for (const [locale, catalog] of Object.entries(BUILTIN_CATALOGS)) {
+    const entry: Record<string, string> = {};
+    const catPluginOs = (catalog as unknown as { pluginOs?: Record<string, string> }).pluginOs || enPluginOs;
+    for (const key of enKeys) {
+      entry[`pluginOs.${key}`] = catPluginOs[key] || enPluginOs[key] || '';
+    }
+    result[locale] = entry;
+  }
+  const extraLocales = [
+    'pt-BR', 'pt-PT', 'already', 'zh-CN', 'zh-Hans', 'zh-TW', 'zh-Hant',
+    'hi', 'nl', 'pl', 'vi', 'id', 'th', 'sv', 'cs', 'ro',
+    'el', 'he', 'fa', 'bn', 'ms', 'ga',
+  ];
+  const enEntry = result.en;
+  for (const locale of extraLocales) {
+    result[locale] = { ...enEntry };
+  }
+  return result;
+}
+
+export const PLUGIN_OS_PLANE_I18N: Record<string, Record<string, string>> = buildPluginOsI18n();

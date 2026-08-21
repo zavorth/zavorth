@@ -4,18 +4,18 @@ import {
   type ExecutionLifecycleRecord,
 } from '../../contracts/ExecutionLifecycleContract.js';
 import type {
-  SystemOverlordActionRecord,
-  SystemOverlordActionRequest,
-  SystemOverlordApprovalDecision,
-} from '../../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRecord,
+  SystemSupervisorActionRequest,
+  SystemSupervisorApprovalDecision,
+} from '../../contracts/SystemSupervisorContract.js';
 import { redactSensitiveData, redactSensitiveText } from '../../security/SensitiveDataGuard.js';
 
 type BuildRecordInput = {
   actionId: string;
   createdAt: string;
-  request: SystemOverlordActionRequest;
-  status: SystemOverlordActionRecord['status'];
-  decision: SystemOverlordActionRecord['decision'];
+  request: SystemSupervisorActionRequest;
+  status: SystemSupervisorActionRecord['status'];
+  decision: SystemSupervisorActionRecord['decision'];
   command: string | null;
   workspace: string | null;
   stdout?: string | null;
@@ -27,7 +27,7 @@ type BuildRecordInput = {
 };
 
 type BuildMutationRecordInput = {
-  status: SystemOverlordActionRecord['status'];
+  status: SystemSupervisorActionRecord['status'];
   requestedBy: string;
   reason: string;
   errorCode: string;
@@ -39,7 +39,7 @@ type BuildMutationRecordInput = {
 export class SupervisedExecutionGatewayRecordBuilder {
   public constructor(private readonly readExistingLifecycle: (actionId: string) => unknown) {}
 
-  public buildRecord(input: BuildRecordInput): SystemOverlordActionRecord {
+  public buildRecord(input: BuildRecordInput): SystemSupervisorActionRecord {
     const updatedAt = new Date().toISOString();
     const existingLifecycle = this.readExistingLifecycle(input.actionId);
     const request = this.sanitizeRequest(input.request);
@@ -84,9 +84,9 @@ export class SupervisedExecutionGatewayRecordBuilder {
   }
 
   public buildMutationRecord(
-    action: SystemOverlordActionRecord,
+    action: SystemSupervisorActionRecord,
     input: BuildMutationRecordInput,
-  ): SystemOverlordActionRecord {
+  ): SystemSupervisorActionRecord {
     const updatedAt = new Date().toISOString();
     return {
       ...action,
@@ -120,11 +120,11 @@ export class SupervisedExecutionGatewayRecordBuilder {
   }
 
   public buildApprovalDecisionRecord(input: {
-    action: SystemOverlordActionRecord;
-    decision: SystemOverlordApprovalDecision;
+    action: SystemSupervisorActionRecord;
+    decision: SystemSupervisorApprovalDecision;
     requestedBy?: string | null;
     reason?: string | null;
-  }): SystemOverlordActionRecord {
+  }): SystemSupervisorActionRecord {
     const decidedAt = new Date().toISOString();
     const reason = String(input.reason || '').trim() || (
       input.decision === 'approve'
@@ -177,9 +177,9 @@ export class SupervisedExecutionGatewayRecordBuilder {
 
   private buildActionLifecycleRecord(input: {
     actionId: string;
-    request: SystemOverlordActionRequest;
-    status: SystemOverlordActionRecord['status'];
-    decision: SystemOverlordActionRecord['decision'];
+    request: SystemSupervisorActionRequest;
+    status: SystemSupervisorActionRecord['status'];
+    decision: SystemSupervisorActionRecord['decision'];
     command: string | null;
     workspace: string | null;
     errorCode: string | null;
@@ -280,11 +280,11 @@ export class SupervisedExecutionGatewayRecordBuilder {
     return Array.from(deduped.values()).slice(-20);
   }
 
-  private isApprovalStatus(status: SystemOverlordActionRecord['status']): boolean {
+  private isApprovalStatus(status: SystemSupervisorActionRecord['status']): boolean {
     return status === 'pending_approval' || status === 'rejected';
   }
 
-  private mapActionStatusToLifecycle(status: SystemOverlordActionRecord['status']): ZavorthExecutionLifecycleStatus {
+  private mapActionStatusToLifecycle(status: SystemSupervisorActionRecord['status']): ZavorthExecutionLifecycleStatus {
     if (status === 'pending_approval') {
       return 'approval_required';
     }
@@ -324,11 +324,12 @@ export class SupervisedExecutionGatewayRecordBuilder {
     return redacted || null;
   }
 
-  private sanitizeRequest(request: SystemOverlordActionRequest): SystemOverlordActionRequest {
-    return redactSensitiveData(request) as SystemOverlordActionRequest;
+  private sanitizeRequest(request: SystemSupervisorActionRequest): SystemSupervisorActionRequest {
+    return redactSensitiveData(request) as SystemSupervisorActionRequest;
   }
 
   private sanitizeMetadata(metadata: Record<string, unknown> | undefined): Record<string, unknown> {
     return (redactSensitiveData(metadata || {}) || {}) as Record<string, unknown>;
   }
 }
+

@@ -39,7 +39,7 @@ type EchoEdgeHardeningOptions = {
   now?: () => number;
 };
 
-export class EchoEdgeHardeningService {
+export class EdgeHardeningService {
   private readonly authToken: string;
   private readonly allowLoopbackAuthBypass: boolean;
   private readonly trustProxyHeaders: boolean;

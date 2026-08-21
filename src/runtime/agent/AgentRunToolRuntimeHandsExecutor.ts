@@ -180,3 +180,5 @@ export class AgentRunToolRuntimeHandsExecutor {
     };
   }
 }
+
+export { AgentRunToolRuntimeHandsExecutor as AgentRunEchoHandsExecutor };

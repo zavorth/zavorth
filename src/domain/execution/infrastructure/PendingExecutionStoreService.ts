@@ -22,7 +22,7 @@ export type EchoPendingExecutionRecord = {
   metadata?: Record<string, unknown>;
 };
 
-export class EchoPendingExecutionStoreService {
+export class PendingExecutionStoreService {
   private readonly records = new Map<string, EchoPendingExecutionRecord>();
   private readonly filePath: string | null;
 
@@ -119,3 +119,6 @@ export class EchoPendingExecutionStoreService {
     }
   }
 }
+
+export const EchoPendingExecutionStoreService = PendingExecutionStoreService;
+export type EchoPendingExecutionStoreService = PendingExecutionStoreService;

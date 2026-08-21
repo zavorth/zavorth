@@ -4,7 +4,11 @@ import type { WebComposerMention } from '../contracts/WebComposer.js';
 import type { MessageTransportKind } from '../contracts/IMessageBroker.js';
 import type { TenantContext } from '../contracts/TenantContext.js';
 import type { LegacyUnifiedGatewayAdapter } from '../context-engine/LegacyUnifiedGatewayAdapter.js';
-import type { EchoOutputStageService } from './EchoOutputStageService.js';
+
+export type EchoOutputStageServiceLike = {
+  deliver?(output: unknown): Promise<unknown>;
+  [key: string]: unknown;
+};
 
 // Task object returned by the task manager
 export type SurfaceTask = {
@@ -135,7 +139,7 @@ export type SharedSurfaceRuntime = {
   workflowController?: WorkflowControllerLike;
   surfaceTaskDispatcher?: SurfaceTaskDispatcherLike;
   legacyUnifiedGateway?: Pick<LegacyUnifiedGatewayAdapter, 'handleEvent'> | null;
-  echoOutputStage?: Pick<EchoOutputStageService, 'deliver'> | null;
+  echoOutputStage?: EchoOutputStageServiceLike | null;
   hostIdentityService?: HostIdentityServiceLike | null;
   webUserId: string;
   projectRoot?: string;

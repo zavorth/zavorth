@@ -627,11 +627,15 @@ export class CoreOrchestrator implements IMessageBroker {
 
   private resolveComposerCapabilityIds(composerPayload?: Record<string, unknown> | null): string[] {
     const selectedSkills = Array.isArray(composerPayload?.selectedSkills) ? composerPayload!.selectedSkills : [];
-    return selectedSkills.map((skill: unknown) => String(skill?.id || skill?.capabilityId || '').trim()).filter(Boolean);
+    return selectedSkills.map((skill: unknown) => {
+      const s = skill as Record<string, unknown> | null | undefined;
+      return String(s?.id || s?.capabilityId || '').trim();
+    }).filter(Boolean);
   }
 
   private resolveDispatchedTaskId(task: unknown): string | null {
-    return String(task?.task_id || task?.taskId || task?.id || '').trim() || null;
+    const t = task as Record<string, unknown> | null | undefined;
+    return String(t?.task_id || t?.taskId || t?.id || '').trim() || null;
   }
 
   private resolveSurfaceIdentityHints(platform: PlatformKey | string): {

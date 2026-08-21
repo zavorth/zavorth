@@ -22,7 +22,7 @@ export class GatewayHealthRenewalService {
   public inspect(readiness: RuntimeAccessReadinessReport): GatewayHealthRenewalReport {
     const items: GatewayHealthRenewalItem[] = [];
     const nodeMeshSmoke = readiness.runtime?.nodeMeshSmoke;
-    const systemOverlordSmoke = readiness.runtime?.systemOverlordSmoke;
+    const SystemSupervisorSmoke = readiness.runtime?.SystemSupervisorSmoke;
     const channelProviderDoctor = readiness.runtime?.channelProviderDoctor;
     const remoteTransportDoctor = readiness.runtime?.remoteTransportDoctor;
 
@@ -35,7 +35,7 @@ export class GatewayHealthRenewalService {
       });
     }
 
-    if (systemOverlordSmoke?.status === 'passed' && systemOverlordSmoke.stale) {
+    if (SystemSupervisorSmoke?.status === 'passed' && SystemSupervisorSmoke.stale) {
       items.push({
         id: 'system-overlord-smoke',
         label: 'System Overlord smoke',
@@ -79,3 +79,4 @@ export class GatewayHealthRenewalService {
     };
   }
 }
+

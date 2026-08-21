@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as crypto from 'node:crypto';
 import { ShadowCheckpointStoreService } from './ShadowCheckpointStoreService.js';
+import { TerminalDiffViewerComponent } from '../../cli/components/TerminalDiffViewerComponent.js';
 
 export interface FileSnapshotEntry {
   readonly filePath: string;
@@ -134,5 +135,17 @@ export class ZavorthSnapshotRollbackService {
 
   public getPersistentStore(): ShadowCheckpointStoreService {
     return this.persistentStore;
+  }
+
+  public formatCheckpointDiff(checkpointId: string, _terminalWidth = 100): string {
+    const diffs = this.persistentStore.getDiff(checkpointId);
+    if (!diffs || diffs.length === 0) return 'No file diffs recorded for this checkpoint.';
+
+    const lines: string[] = [`Checkpoint Diffs for [${checkpointId}]:`];
+    for (const d of diffs) {
+      const tag = d.status === 'identical' ? '[=]' : d.status === 'deleted' ? '[-]' : '[*]';
+      lines.push(`  ${tag} ${d.filePath} (${d.status})`);
+    }
+    return lines.join('\n');
   }
 }

@@ -4,7 +4,7 @@ import type {
   ZavorthNativeCapabilityId,
   ZavorthSatelliteCapabilityBridgeProof,
 } from '../contracts/native/ZavorthNativeCompanionDeviceContract.js';
-import { SatelliteDeviceLiveService } from './SatelliteDeviceLiveService.js';
+import { SatelliteDeviceLiveService } from './WebRemoteDeviceLiveService.js';
 
 type Runtime = {
   now?: () => Date;
@@ -22,7 +22,7 @@ const REQUIRED_PWA_CAPABILITIES: ZavorthNativeCapabilityId[] = [
   'device.pairing',
 ];
 
-export class ZavorthSatelliteCapabilityBridgeService {
+export class ZavorthWebRemoteCapabilityBridgeService {
   private readonly now: () => Date;
   private readonly satelliteService: SatelliteDeviceLiveService;
 
@@ -91,3 +91,6 @@ export class ZavorthSatelliteCapabilityBridgeService {
     };
   }
 }
+
+export const ZavorthSatelliteCapabilityBridgeService = ZavorthWebRemoteCapabilityBridgeService;
+export type ZavorthSatelliteCapabilityBridgeService = ZavorthWebRemoteCapabilityBridgeService;

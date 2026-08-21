@@ -1,7 +1,7 @@
 import { logger } from '../logger.js';
 import { config } from '../config/index.js';
 import type { AudioSynthesisOptions } from '../gateways/channels/telegram/AudioHandler.js';
-import { logEchoTrace } from '../gateways/channels/telegram/EchoTrace.js';
+import { logEchoTrace } from '../gateways/channels/telegram/ToolRuntimeTrace.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { getVoicePreferenceService } from './voice/VoicePreferenceService.js';
 import { resolveVoiceTts, shouldAttemptPreferenceTts } from './voice/VoiceTtsPolicy.js';
@@ -60,7 +60,7 @@ type EchoOutputStageDeps = {
  * Surfaces provide delivery primitives (text, optional voice, optional action)
  * and this output stage decides whether a reply should become voice or remain text.
  */
-export class EchoOutputStageService {
+export class OutputStageService {
   constructor(private readonly deps: EchoOutputStageDeps = {}) {}
 
   public async deliver(request: EchoOutputStageRequest): Promise<EchoOutputStageResult> {

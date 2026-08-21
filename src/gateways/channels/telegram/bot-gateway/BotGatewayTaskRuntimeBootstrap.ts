@@ -186,10 +186,10 @@ export function buildTaskNaturalConversationIngress(
           preferredLanguageCode:
             typeof task.metadata?.preferredLanguageCode === 'string' ? task.metadata.preferredLanguageCode : null,
           sink: {
-            sendText: async (nextText) => {
+            sendText: async (nextText: string) => {
               await ctx.reply(nextText);
             },
-            sendChatAction: async (action) => {
+            sendChatAction: async (action: 'record_voice' | 'typing') => {
               if (!ctx.chat?.id) {
                 return;
               }
@@ -197,7 +197,7 @@ export function buildTaskNaturalConversationIngress(
             },
             sendVoice:
               typeof (ctx as VoiceReplyCapableContext).replyWithVoice === 'function'
-                ? async (audioPath) => {
+                ? async (audioPath: string) => {
                     await (ctx as VoiceReplyCapableContext).replyWithVoice(new InputFile(audioPath));
                   }
                 : undefined,

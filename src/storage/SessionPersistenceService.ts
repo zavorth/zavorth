@@ -39,7 +39,18 @@ export interface SessionRecord {
   messages?: Array<{ role: string; content: string; timestamp: string }>;
   timeCreated: string;
   timeUpdated: string;
+  createdAt?: number | string;
+  updatedAt?: number | string;
 }
+
+export type StoredSession = SessionRecord;
+export type StoredMessage = {
+  id?: string;
+  role: 'user' | 'assistant' | 'system' | 'tool' | string;
+  content: string;
+  timestamp?: string | number;
+  toolCalls?: unknown[];
+};
 
 export class SessionPersistenceService {
   private static storageDir: string | null = null;

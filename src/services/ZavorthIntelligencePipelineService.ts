@@ -646,4 +646,5 @@ function slugify(value: string): string {
 }
 
 export const ZavorthIntelligenceFabricService = ZavorthIntelligencePipelineService;
+export type ZavorthIntelligenceFabricService = ZavorthIntelligencePipelineService;
 

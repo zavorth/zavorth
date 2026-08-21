@@ -1,7 +1,7 @@
 import {
   validateSatelliteEnvelope,
   type SatelliteEnvelope,
-} from '../../src/contracts/SatelliteContract.js';
+} from '../../src/contracts/external/WebRemoteContract.js';
 import { WebRemoteTransportService as SatelliteTransportService } from '../../src/services/WebRemoteTransportService.js';
 
 function buildEnvelope(type: string, payload: unknown, messageId = `msg-${type}`): string {

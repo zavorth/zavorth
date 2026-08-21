@@ -101,7 +101,7 @@ type WebAppRouteDepsFactoryOptions = {
   computerUseAgent: SurfaceDependency;
   watchMode: SurfaceDependency;
   engineeringCore: SurfaceDependency;
-  systemOverlordControl: SurfaceDependency;
+  SystemSupervisorControl: SurfaceDependency;
   workspaceRoot: string;
   runtimeContext: WebAppRuntimeContextBridge;
   publicApi: CanonicalPublicApiService;
@@ -139,7 +139,7 @@ export class WebAppRouteDepsFactoryService {
     const skillTrustPolicyService = new SkillTrustPolicyService();
     const trustPlaneService = new ZavorthTrustPlaneService({
       securityMeshService: this.options.operations.securityMesh || undefined,
-      systemOverlordControlService: this.options.systemOverlordControl,
+      SystemSupervisorControlService: this.options.SystemSupervisorControl,
       mcpToolPolicy: McpToolPolicy.fromEnv(),
       mcpCapabilityControlPlaneService: this.options.operations.mcpCapabilityControlPlane || undefined,
       skillTrustPolicyService,
@@ -331,7 +331,7 @@ export class WebAppRouteDepsFactoryService {
       computerUseAgent: this.options.computerUseAgent,
       watchMode: this.options.watchMode,
       engineeringCore: this.options.engineeringCore,
-      systemOverlordControl: this.options.systemOverlordControl,
+      SystemSupervisorControl: this.options.SystemSupervisorControl,
     };
   }
 
@@ -474,5 +474,6 @@ export class WebAppRouteDepsFactoryService {
     };
   }
 }
+
 
 

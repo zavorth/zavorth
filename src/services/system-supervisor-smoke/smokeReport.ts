@@ -1,9 +1,9 @@
 import path from 'path';
 import { logger } from '../../logger.js';
 import type {
-  SystemOverlordSmokeItem,
-  SystemOverlordSmokeReport,
-  SystemOverlordSmokeStatus,
+  SystemSupervisorSmokeItem,
+  SystemSupervisorSmokeReport,
+  SystemSupervisorSmokeStatus,
 } from './smokeTypes.js';
 import { asErrorLike } from '../../utils/errorLike';
 
@@ -15,10 +15,10 @@ export function buildSmokeCommand(platform: NodeJS.Platform = process.platform):
 
 export function buildRunningSmokeReport(input: {
   startedAt: string;
-  items: SystemOverlordSmokeItem[];
+  items: SystemSupervisorSmokeItem[];
   reportFile: string;
   platform?: NodeJS.Platform;
-}): SystemOverlordSmokeReport {
+}): SystemSupervisorSmokeReport {
   return {
     startedAt: input.startedAt,
     finishedAt: null,
@@ -36,12 +36,12 @@ export function buildRunningSmokeReport(input: {
 export function buildUnexpectedFailureSmokeReport(input: {
   startedAt: string;
   probeUrl: string | null;
-  items: SystemOverlordSmokeItem[];
+  items: SystemSupervisorSmokeItem[];
   error: unknown;
   reportFile: string;
   now: () => Date;
   platform?: NodeJS.Platform;
-}): SystemOverlordSmokeReport {
+}): SystemSupervisorSmokeReport {
   return {
     startedAt: input.startedAt,
     finishedAt: input.now().toISOString(),
@@ -59,15 +59,15 @@ export function buildUnexpectedFailureSmokeReport(input: {
 export function buildFinalSmokeReport(input: {
   startedAt: string;
   probeUrl: string;
-  items: SystemOverlordSmokeItem[];
+  items: SystemSupervisorSmokeItem[];
   reportFile: string;
   now: () => Date;
   platform?: NodeJS.Platform;
-}): SystemOverlordSmokeReport {
+}): SystemSupervisorSmokeReport {
   const passed = input.items.filter((item) => item.status === 'passed').length;
   const failed = input.items.filter((item) => item.status === 'failed').length;
   const skipped = input.items.filter((item) => item.status === 'skipped').length;
-  const status: SystemOverlordSmokeStatus =
+  const status: SystemSupervisorSmokeStatus =
     failed > 0
       ? 'failed'
       : passed > 0
@@ -95,7 +95,7 @@ export function buildFinalSmokeReport(input: {
 }
 
 export function writeSmokeReport(
-  report: SystemOverlordSmokeReport,
+  report: SystemSupervisorSmokeReport,
   input: {
     reportFile: string;
     mkdirSync: (target: string, options?: { recursive?: boolean }) => void;
@@ -113,3 +113,4 @@ export function writeSmokeReport(
     const err = asErrorLike(error);
     logger.warn("[auto-fix] Empty catch block", err); }
 }
+

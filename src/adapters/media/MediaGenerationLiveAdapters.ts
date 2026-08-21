@@ -269,24 +269,26 @@ function normalizeMediaOutputs(payload: unknown, input: {
   modality: MediaGenerationModality;
   fallbackContentType: string;
 }): AdapterGenerationOutput[] {
+  const p = payload as Record<string, any> | null | undefined;
   const items = Array.isArray(payload)
     ? payload
-    : Array.isArray(payload?.data)
-      ? payload.data
-      : Array.isArray(payload?.outputs)
-        ? payload.outputs
-        : Array.isArray(payload?.images)
-          ? payload.images
-          : Array.isArray(payload?.videos)
-            ? payload.videos
-            : payload?.url || payload?.b64_json || payload?.base64 || payload?.output
-              ? [payload]
+    : Array.isArray(p?.data)
+      ? p.data
+      : Array.isArray(p?.outputs)
+        ? p.outputs
+        : Array.isArray(p?.images)
+          ? p.images
+          : Array.isArray(p?.videos)
+            ? p.videos
+            : p?.url || p?.b64_json || p?.base64 || p?.output
+              ? [p]
               : [];
 
   const outputs: Array<AdapterGenerationOutput | null> = items
     .map((item: unknown) => {
-      const base64 = stringOrNull(item?.b64_json || item?.base64 || item?.data_base64);
-      const sourceUrl = stringOrNull(item?.url || item?.sourceUrl || item?.video_url || item?.image_url || item?.output);
+      const it = item as Record<string, any> | null | undefined;
+      const base64 = stringOrNull(it?.b64_json || it?.base64 || it?.data_base64);
+      const sourceUrl = stringOrNull(it?.url || it?.sourceUrl || it?.video_url || it?.image_url || it?.output);
       if (!base64 && !sourceUrl) {
         return null;
       }
@@ -294,7 +296,7 @@ function normalizeMediaOutputs(payload: unknown, input: {
       return {
         data,
         sourceUrl,
-        contentType: stringOrNull(item?.contentType || item?.mime_type) || input.fallbackContentType,
+        contentType: stringOrNull(it?.contentType || it?.mime_type) || input.fallbackContentType,
         sizeBytes: data ? data.length : null,
         providerEvidence: {
           providerId: input.providerId,
@@ -302,7 +304,7 @@ function normalizeMediaOutputs(payload: unknown, input: {
           sourceUrl,
           metadata: {
             modality: input.modality,
-            jobId: item?.id || item?.job_id || null,
+            jobId: it?.id || it?.job_id || null,
           },
         },
       } satisfies AdapterGenerationOutput;

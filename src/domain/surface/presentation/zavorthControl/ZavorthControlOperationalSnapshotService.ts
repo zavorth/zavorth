@@ -5,7 +5,7 @@ import type { SessionReplaySnapshot } from '../../../../services/SessionReplaySe
 import type { SessionHandoffSnapshot } from '../../../../services/SessionHandoffService.js';
 import type { WorkflowRunSnapshot } from '../../../../services/WorkflowRunService.js';
 import type { Task } from '../../../../contracts/TaskContract.js';
-import type { SystemOverlordActionRecord } from '../../../../contracts/core/SystemOverlordContract.js';
+import type { SystemSupervisorActionRecord } from '../../../../contracts/core/SystemSupervisorContract.js';
 import { logger } from '../../../../logger';
 type SessionContinuityLike = {
   buildSnapshot: (sessionId: string, chatId: string, userId: string) => SessionContinuitySnapshot;
@@ -54,7 +54,7 @@ type TaskManagerLike = {
 };
 
 type HostActionSourceLike = {
-  listActions?: (limit?: number) => SystemOverlordActionRecord[];
+  listActions?: (limit?: number) => SystemSupervisorActionRecord[];
 };
 
 export type ZavorthControlOperationalSnapshotDeps = {
@@ -251,7 +251,7 @@ export class ZavorthControlOperationalSnapshotService {
     } catch (error: unknown) {logger.warn('[Zavorth Control Operational Snapshot] operation failed', error); return []; }
   }
 
-  private safeReadHostActions(deps: ZavorthControlOperationalSnapshotDeps): SystemOverlordActionRecord[] {
+  private safeReadHostActions(deps: ZavorthControlOperationalSnapshotDeps): SystemSupervisorActionRecord[] {
     try {
       const actions = deps.hostActions?.listActions?.(50);
       return Array.isArray(actions) ? actions : [];
@@ -264,3 +264,4 @@ export class ZavorthControlOperationalSnapshotService {
     return taskId || null;
   }
 }
+

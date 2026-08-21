@@ -1,23 +1,23 @@
 import type {
-  SystemOverlordActionRecord,
-  SystemOverlordActionMutationRequest,
-  SystemOverlordActionMutationResult,
-  SystemOverlordActionRequest,
-  SystemOverlordApprovalDecisionRequest,
-  SystemOverlordApprovalDecisionResult,
-  SystemOverlordApprovalQueueItem,
-  SystemOverlordAutonomyLevel,
-  SystemOverlordAutonomyLevelDescriptor,
-  SystemOverlordCapability,
-  SystemOverlordCapabilityDescriptor,
-  SystemOverlordControlActionResult,
-  SystemOverlordControlSnapshot,
-  SystemOverlordExecutionProfile,
-  SystemOverlordKillSwitchToggleRequest,
-  SystemOverlordKillSwitchToggleResult,
-  SystemOverlordProfileDescriptor,
-  SystemOverlordRiskLevel,
-} from '../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRecord,
+  SystemSupervisorActionMutationRequest,
+  SystemSupervisorActionMutationResult,
+  SystemSupervisorActionRequest,
+  SystemSupervisorApprovalDecisionRequest,
+  SystemSupervisorApprovalDecisionResult,
+  SystemSupervisorApprovalQueueItem,
+  SystemSupervisorAutonomyLevel,
+  SystemSupervisorAutonomyLevelDescriptor,
+  SystemSupervisorCapability,
+  SystemSupervisorCapabilityDescriptor,
+  SystemSupervisorControlActionResult,
+  SystemSupervisorControlSnapshot,
+  SystemSupervisorExecutionProfile,
+  SystemSupervisorKillSwitchToggleRequest,
+  SystemSupervisorKillSwitchToggleResult,
+  SystemSupervisorProfileDescriptor,
+  SystemSupervisorRiskLevel,
+} from '../contracts/SystemSupervisorContract.js';
 import { CapabilityPolicyService } from './CapabilityPolicyService.js';
 
 import { SupervisedExecutionGatewayService } from './SupervisedExecutionGatewayService.js';
@@ -27,7 +27,7 @@ type GatewayFacade = Pick<
   'execute' | 'listActions' | 'listAdapters' | 'recordApprovalDecision' | 'getKillSwitchState' | 'setKillSwitch' | 'cancelAction' | 'rollbackAction'
 >;
 
-const PROFILES: SystemOverlordProfileDescriptor[] = [
+const PROFILES: SystemSupervisorProfileDescriptor[] = [
   {
     profile: 'safe',
     label: 'Safe',
@@ -54,7 +54,7 @@ const PROFILES: SystemOverlordProfileDescriptor[] = [
   },
 ];
 
-const AUTONOMY_LEVELS: SystemOverlordAutonomyLevelDescriptor[] = [
+const AUTONOMY_LEVELS: SystemSupervisorAutonomyLevelDescriptor[] = [
   {
     level: 1,
     label: 'diagnostic',
@@ -105,10 +105,10 @@ const AUTONOMY_LEVELS: SystemOverlordAutonomyLevelDescriptor[] = [
   },
 ];
 
-const CAPABILITY_METADATA: Record<SystemOverlordCapability, {
+const CAPABILITY_METADATA: Record<SystemSupervisorCapability, {
   label: string;
   summary: string;
-  riskLevel: SystemOverlordRiskLevel;
+  riskLevel: SystemSupervisorRiskLevel;
   operatorNextStep: string;
 }> = {
   'host.shell': {
@@ -179,8 +179,8 @@ const CAPABILITY_METADATA: Record<SystemOverlordCapability, {
   },
 };
 
-const CAPABILITIES = Object.keys(CAPABILITY_METADATA) as SystemOverlordCapability[];
-const RISK_RANK: Record<SystemOverlordRiskLevel, number> = {
+const CAPABILITIES = Object.keys(CAPABILITY_METADATA) as SystemSupervisorCapability[];
+const RISK_RANK: Record<SystemSupervisorRiskLevel, number> = {
   low: 1,
   medium: 2,
   high: 3,
@@ -199,7 +199,7 @@ export class SystemSupervisorControlService {
     this.policy = options.policyService || new CapabilityPolicyService();
   }
 
-  public buildSnapshot(limit: number = 25): SystemOverlordControlSnapshot {
+  public buildSnapshot(limit: number = 25): SystemSupervisorControlSnapshot {
     const recentActions = this.collapseLatestActions(this.gateway.listActions(Math.max(limit * 4, 100))).slice(0, limit);
     const capabilities = this.buildCapabilities();
     const adapters = this.gateway.listAdapters();
@@ -251,7 +251,7 @@ export class SystemSupervisorControlService {
     };
   }
 
-  public async executeAction(input: SystemOverlordActionRequest): Promise<SystemOverlordControlActionResult> {
+  public async executeAction(input: SystemSupervisorActionRequest): Promise<SystemSupervisorControlActionResult> {
     const action = await this.gateway.execute({
       ...input,
       requestedBy: String(input.requestedBy || '').trim() || 'operator',
@@ -267,12 +267,12 @@ export class SystemSupervisorControlService {
     };
   }
 
-  public listApprovals(limit: number = 25): SystemOverlordApprovalQueueItem[] {
+  public listApprovals(limit: number = 25): SystemSupervisorApprovalQueueItem[] {
     const recentActions = this.collapseLatestActions(this.gateway.listActions(Math.max(limit * 4, 100)));
     return this.buildApprovalQueue(recentActions).slice(0, limit);
   }
 
-  public async decideApproval(input: SystemOverlordApprovalDecisionRequest): Promise<SystemOverlordApprovalDecisionResult> {
+  public async decideApproval(input: SystemSupervisorApprovalDecisionRequest): Promise<SystemSupervisorApprovalDecisionResult> {
     const actionId = String(input.actionId || '').trim();
     if (!actionId) {
       throw new Error('actionId required to decide approval.');
@@ -305,7 +305,7 @@ export class SystemSupervisorControlService {
       };
     }
 
-    const approvedRequest: SystemOverlordActionRequest = {
+    const approvedRequest: SystemSupervisorActionRequest = {
       ...latest.request,
       actionId: latest.actionId,
       requestedBy,
@@ -335,7 +335,7 @@ export class SystemSupervisorControlService {
     };
   }
 
-  public async setKillSwitch(input: SystemOverlordKillSwitchToggleRequest): Promise<SystemOverlordKillSwitchToggleResult> {
+  public async setKillSwitch(input: SystemSupervisorKillSwitchToggleRequest): Promise<SystemSupervisorKillSwitchToggleResult> {
     const result = await this.gateway.setKillSwitch({
       active: input.active === true,
       requestedBy: String(input.requestedBy || '').trim() || 'operator',
@@ -349,7 +349,7 @@ export class SystemSupervisorControlService {
     };
   }
 
-  public async cancelAction(input: SystemOverlordActionMutationRequest): Promise<SystemOverlordActionMutationResult> {
+  public async cancelAction(input: SystemSupervisorActionMutationRequest): Promise<SystemSupervisorActionMutationResult> {
     const action = await this.gateway.cancelAction({
       actionId: String(input.actionId || '').trim(),
       requestedBy: String(input.requestedBy || '').trim() || 'operator',
@@ -361,7 +361,7 @@ export class SystemSupervisorControlService {
     };
   }
 
-  public async rollbackAction(input: SystemOverlordActionMutationRequest): Promise<SystemOverlordActionMutationResult> {
+  public async rollbackAction(input: SystemSupervisorActionMutationRequest): Promise<SystemSupervisorActionMutationResult> {
     const action = await this.gateway.rollbackAction({
       actionId: String(input.actionId || '').trim(),
       requestedBy: String(input.requestedBy || '').trim() || 'operator',
@@ -373,7 +373,7 @@ export class SystemSupervisorControlService {
     };
   }
 
-  private buildCapabilities(): SystemOverlordCapabilityDescriptor[] {
+  private buildCapabilities(): SystemSupervisorCapabilityDescriptor[] {
     return CAPABILITIES.map((capability) => {
       const decision = this.policy.evaluate({
         capability,
@@ -404,7 +404,7 @@ export class SystemSupervisorControlService {
     });
   }
 
-  private buildApprovalQueue(actions: SystemOverlordActionRecord[]): SystemOverlordApprovalQueueItem[] {
+  private buildApprovalQueue(actions: SystemSupervisorActionRecord[]): SystemSupervisorApprovalQueueItem[] {
     return actions
       .filter((action) => action.status === 'pending_approval')
       .map((action) => {
@@ -440,7 +440,7 @@ export class SystemSupervisorControlService {
       });
   }
 
-  private findLatestAction(actionId: string): SystemOverlordActionRecord | null {
+  private findLatestAction(actionId: string): SystemSupervisorActionRecord | null {
     const normalized = String(actionId || '').trim();
     if (!normalized) {
       return null;
@@ -449,9 +449,9 @@ export class SystemSupervisorControlService {
       .find((action) => action.actionId === normalized) || null;
   }
 
-  private collapseLatestActions(actions: SystemOverlordActionRecord[]): SystemOverlordActionRecord[] {
+  private collapseLatestActions(actions: SystemSupervisorActionRecord[]): SystemSupervisorActionRecord[] {
     const seen = new Set<string>();
-    const latest: SystemOverlordActionRecord[] = [];
+    const latest: SystemSupervisorActionRecord[] = [];
     for (const action of actions) {
       if (!action?.actionId || seen.has(action.actionId)) {
         continue;
@@ -462,8 +462,8 @@ export class SystemSupervisorControlService {
     return latest;
   }
 
-  private findHighestRecentRisk(capabilities: SystemOverlordCapability[]): SystemOverlordRiskLevel | null {
-    return capabilities.reduce<SystemOverlordRiskLevel | null>((highest, capability) => {
+  private findHighestRecentRisk(capabilities: SystemSupervisorCapability[]): SystemSupervisorRiskLevel | null {
+    return capabilities.reduce<SystemSupervisorRiskLevel | null>((highest, capability) => {
       const risk = CAPABILITY_METADATA[capability]?.riskLevel || null;
       if (!risk) {
         return highest;
@@ -483,7 +483,7 @@ export class SystemSupervisorControlService {
     failedActions: number;
     timedOutActions: number;
     killSwitchActive: boolean;
-    highestRiskLevel: SystemOverlordRiskLevel | null;
+    highestRiskLevel: SystemSupervisorRiskLevel | null;
   }): string {
     if (input.killSwitchActive) {
       return 'Kill switch active; new actions stay blocked until manual release.';
@@ -506,4 +506,7 @@ export class SystemSupervisorControlService {
 }
 
 export const SystemOverlordControlService = SystemSupervisorControlService;
+export type SystemOverlordControlService = SystemSupervisorControlService;
+
+
 

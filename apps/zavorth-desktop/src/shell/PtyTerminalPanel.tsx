@@ -98,7 +98,7 @@ export function PtyTerminalPanel({
     term.writeln('\x1b[90m Ready. Waiting for PTY session...\x1b[0m');
     term.writeln('');
 
-    term.onData((data) => {
+    term.onData((data: string) => {
       if (activeSession) {
         sendPtyInput(workspaceId, activeSession.sessionId, data).catch((err) => {
           logger.warn('[pty] send input failed', err);

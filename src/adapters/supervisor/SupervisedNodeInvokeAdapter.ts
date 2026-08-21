@@ -1,11 +1,11 @@
 import type {
-  SystemOverlordAdapterResult,
-  SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorAdapterResult,
+  SystemSupervisorRuntimeAdapter,
+} from '../../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRequest,
-  SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapabilityDecision,
+} from '../../contracts/SystemSupervisorContract.js';
 import type { NodeInvocationRequest, NodeInvocationResult } from '../../contracts/NodeMeshContract.js';
 import { NodeInvokeService } from '../../services/NodeInvokeService.js';
 import {
@@ -16,7 +16,7 @@ import {
 
 type NodeInvokeServiceLike = Pick<NodeInvokeService, 'invoke' | 'preview'>;
 
-export class SupervisedNodeInvokeAdapter implements SystemOverlordRuntimeAdapter {
+export class SupervisedNodeInvokeAdapter implements SystemSupervisorRuntimeAdapter {
   public readonly id = 'node-invoke-supervised';
   public readonly label = 'Node Invoke Supervision Adapter';
   private readonly service: NodeInvokeServiceLike;
@@ -26,16 +26,16 @@ export class SupervisedNodeInvokeAdapter implements SystemOverlordRuntimeAdapter
   }
 
   public canHandle(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
   ): boolean {
     return request.capability === 'node.invoke' && decision.runtimeTarget === 'node';
   }
 
   public async execute(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
-  ): Promise<SystemOverlordAdapterResult> {
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
+  ): Promise<SystemSupervisorAdapterResult> {
     const input = readStructuredInput(request.command, request.metadata || null);
     const mode = stringField(input, 'mode', 'invokeMode') || 'invoke';
     const nodeId = stringField(input, 'nodeId');
@@ -67,9 +67,9 @@ export class SupervisedNodeInvokeAdapter implements SystemOverlordRuntimeAdapter
 
   private toAdapterResult(
     result: NodeInvocationResult,
-    decision: SystemOverlordCapabilityDecision,
+    decision: SystemSupervisorCapabilityDecision,
     mode: string,
-  ): SystemOverlordAdapterResult {
+  ): SystemSupervisorAdapterResult {
     return {
       ok: result.ok,
       stdout: JSON.stringify(result, null, 2),

@@ -1,12 +1,12 @@
 import type { ComputerUseConfig } from '../../agents/ComputerUseAgent.js';
 import type {
-  SystemOverlordAdapterResult,
-  SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorAdapterResult,
+  SystemSupervisorRuntimeAdapter,
+} from '../../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRequest,
-  SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapabilityDecision,
+} from '../../contracts/SystemSupervisorContract.js';
 import { numberField, readStructuredInput, stringField } from './SupervisedAdapterInput.js';
 
 type ComputerUseAgentLike = {
@@ -15,23 +15,23 @@ type ComputerUseAgentLike = {
   getSnapshot(): unknown;
 };
 
-export class SupervisedComputerUseAdapter implements SystemOverlordRuntimeAdapter {
+export class SupervisedComputerUseAdapter implements SystemSupervisorRuntimeAdapter {
   public readonly id = 'computer-use-supervised';
   public readonly label = 'Computer Use Visual Supervision Adapter';
 
   constructor(private readonly agent: ComputerUseAgentLike | null = null) {}
 
   public canHandle(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
   ): boolean {
     return request.capability === 'computer_use.visual_action' && decision.runtimeTarget === 'desktop';
   }
 
   public async execute(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
-  ): Promise<SystemOverlordAdapterResult> {
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
+  ): Promise<SystemSupervisorAdapterResult> {
     if (!this.agent) {
       return {
         ok: false,

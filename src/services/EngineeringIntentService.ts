@@ -34,7 +34,7 @@ export class EngineeringIntentService {
       };
     }
 
-    const overlordIntent = this.parseSystemOverlordIntent(request, rawText);
+    const overlordIntent = this.parseSystemSupervisorIntent(request, rawText);
     if (overlordIntent) {
       return overlordIntent;
     }
@@ -91,7 +91,7 @@ export class EngineeringIntentService {
     return null;
   }
 
-  private parseSystemOverlordIntent(
+  private parseSystemSupervisorIntent(
     request: EngineeringIntentRequest,
     rawText: string,
   ): EngineeringIntent | null {
@@ -199,3 +199,4 @@ export class EngineeringIntentService {
     return false;
   }
 }
+

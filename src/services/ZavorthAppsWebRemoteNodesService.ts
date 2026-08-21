@@ -128,7 +128,7 @@ export class ZavorthAppsSatelliteNodesService {
       `Push: ${snapshot.push.status}`,
       '',
       'Surfaces:',
-      ...snapshot.surfaces.map((surface) =>
+      ...snapshot.surfaces.map((surface: { id: string; status: string; liveClaim: string; capabilities: string[] }) =>
         `- ${surface.id}: ${surface.status} | ${surface.liveClaim} | ${surface.capabilities.join(', ')}`),
       '',
       `Next: ${snapshot.nextSafeAction}`,
@@ -326,8 +326,8 @@ export class ZavorthAppsSatelliteNodesService {
         liveSendPerformed: false,
       },
     ];
-    const anyConfigured = channels.some((channel) => channel.status !== 'needs-configuration');
-    const anyReady = channels.some((channel) => channel.status === 'ready');
+    const anyConfigured = channels.some((channel: { status: string }) => channel.status !== 'needs-configuration');
+    const anyReady = channels.some((channel: { status: string }) => channel.status === 'ready');
     return {
       status: anyReady ? 'ready' : anyConfigured ? 'approval-required' : 'needs-configuration',
       channels,
@@ -587,3 +587,6 @@ function nextSafeAction(status: ZavorthAppsSatelliteStatus, action: ZavorthAppsS
   }
   return 'Pair a companion, inspect health, or open ZavorthControl for cross-surface approvals.';
 }
+
+export const ZavorthAppsWebRemoteNodesService = ZavorthAppsSatelliteNodesService;
+export type ZavorthAppsWebRemoteNodesService = ZavorthAppsSatelliteNodesService;

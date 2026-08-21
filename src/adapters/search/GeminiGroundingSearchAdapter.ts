@@ -120,16 +120,17 @@ export class GeminiGroundingSearchAdapter implements ISearchAdapter {
   }
 
   private extractCitations(metadata: unknown): SearchCitation[] {
-    if (!metadata?.groundingChunks) {
+    const meta = metadata as { groundingChunks?: Array<{ web?: { title?: string; uri?: string } }> } | null | undefined;
+    if (!meta?.groundingChunks) {
       return [];
     }
 
-    return metadata.groundingChunks
-      .filter((chunk: unknown) => chunk.web?.uri)
+    return meta.groundingChunks
+      .filter((chunk) => chunk?.web?.uri)
       .slice(0, 8)
-      .map((chunk: unknown) => ({
-        title: chunk.web.title || chunk.web.uri,
-        url: chunk.web.uri,
+      .map((chunk) => ({
+        title: chunk.web?.title || chunk.web?.uri || '',
+        url: chunk.web?.uri || '',
       }));
   }
 }

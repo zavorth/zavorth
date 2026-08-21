@@ -1,11 +1,11 @@
 import type {
-  SystemOverlordAdapterResult,
-  SystemOverlordRuntimeAdapter,
-} from '../../contracts/SystemOverlordAdapterContract.js';
+  SystemSupervisorAdapterResult,
+  SystemSupervisorRuntimeAdapter,
+} from '../../contracts/SystemSupervisorAdapterContract.js';
 import type {
-  SystemOverlordActionRequest,
-  SystemOverlordCapabilityDecision,
-} from '../../contracts/SystemOverlordContract.js';
+  SystemSupervisorActionRequest,
+  SystemSupervisorCapabilityDecision,
+} from '../../contracts/SystemSupervisorContract.js';
 import {
   readStructuredInput,
   stringArrayField,
@@ -25,7 +25,7 @@ type ProcessRunner = (input: {
   onSpawn?: ((child: import('child_process').ChildProcess) => void) | null;
 }) => Promise<SupervisedProcessExecutionResult>;
 
-export class SupervisedDockerExecAdapter implements SystemOverlordRuntimeAdapter {
+export class SupervisedDockerExecAdapter implements SystemSupervisorRuntimeAdapter {
   public readonly id = 'docker-exec-supervised';
   public readonly label = 'Docker Exec Supervision Adapter';
   private readonly runner: ProcessRunner;
@@ -36,16 +36,16 @@ export class SupervisedDockerExecAdapter implements SystemOverlordRuntimeAdapter
   }
 
   public canHandle(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
   ): boolean {
     return request.capability === 'docker.exec' && decision.runtimeTarget === 'container';
   }
 
   public async execute(
-    request: SystemOverlordActionRequest,
-    decision: SystemOverlordCapabilityDecision,
-  ): Promise<SystemOverlordAdapterResult> {
+    request: SystemSupervisorActionRequest,
+    decision: SystemSupervisorCapabilityDecision,
+  ): Promise<SystemSupervisorAdapterResult> {
     const input = readStructuredInput(request.command, request.metadata || null);
     const action = stringField(input, 'action', 'dockerAction') || 'exec';
     const container = stringField(input, 'container', 'containerId', 'name');
@@ -231,7 +231,7 @@ export class SupervisedDockerExecAdapter implements SystemOverlordRuntimeAdapter
     };
   }
 
-  public async cancel(actionId: string, reason?: string | null): Promise<SystemOverlordAdapterResult> {
+  public async cancel(actionId: string, reason?: string | null): Promise<SystemSupervisorAdapterResult> {
     const normalized = String(actionId || '').trim();
     const child = this.activeProcesses.get(normalized);
     if (!child) {

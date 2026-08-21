@@ -399,7 +399,7 @@ export class SharedSurfacePresentationCommandPack {
       'Trust Plane',
       '',
       trustPlane.narrative?.operatorSummary || 'No trust plane summary available.',
-      `MCP: ${trustPlane.surfaces.mcp.profile} | Skills: ${trustPlane.surfaces.skills.defaultPolicy} | Approvals: ${trustPlane.surfaces.systemOverlord.pendingApprovals}.`,
+      `MCP: ${trustPlane.surfaces.mcp.profile} | Skills: ${trustPlane.surfaces.skills.defaultPolicy} | Approvals: ${trustPlane.surfaces.SystemSupervisor.pendingApprovals}.`,
     ];
 
     if (actions.length > 0) {
@@ -475,3 +475,4 @@ export class SharedSurfacePresentationCommandPack {
     return null;
   }
 }
+

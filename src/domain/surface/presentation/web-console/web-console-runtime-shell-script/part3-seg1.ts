@@ -350,7 +350,7 @@ export const runtimeShellScriptPart3Seg1: string = [
     "  );",
     "}",
     "",
-    "function buildSystemOverlordActionControls(action) {",
+    "function buildSystemSupervisorActionControls(action) {",
     "  const actionId = normalizeText(action?.actionId);",
     "  if (!actionId) {",
     "    return '';",
@@ -600,3 +600,4 @@ export const runtimeShellScriptPart3Seg1: string = [
     "",
     "  if (!snapshot || typeof snapshot !== 'object') {",
 ].join('\n');
+
