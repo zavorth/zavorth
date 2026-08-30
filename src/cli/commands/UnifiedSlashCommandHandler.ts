@@ -57,6 +57,27 @@ export function setActiveSessionId(id: string): void {
   globalActiveSessionId = id;
 }
 
+export function splitSlashCommandTokens(rawCommandBody: string): string[] {
+  const tokens: string[] = [];
+  let currentToken = '';
+  for (const character of rawCommandBody) {
+    const isWhitespace =
+      character === ' ' || character === '\t' || character === '\n' || character === '\r';
+    if (isWhitespace) {
+      if (currentToken.length > 0) {
+        tokens.push(currentToken);
+        currentToken = '';
+      }
+    } else {
+      currentToken += character;
+    }
+  }
+  if (currentToken.length > 0) {
+    tokens.push(currentToken);
+  }
+  return tokens;
+}
+
 export class UnifiedSlashCommandHandler {
   /**
    * Checks if input is a recognized unified slash command.
@@ -64,7 +85,7 @@ export class UnifiedSlashCommandHandler {
   static isSlashCommand(input: string): boolean {
     const trimmed = input.trim();
     if (!trimmed.startsWith('/')) return false;
-    const cmd = trimmed.slice(1).split(/\s+/)[0].toLowerCase();
+    const cmd = splitSlashCommandTokens(trimmed.slice(1))[0]?.toLowerCase() ?? '';
     if ([
       'models', 'model',
       'variants', 'variant',
@@ -107,8 +128,8 @@ export class UnifiedSlashCommandHandler {
     const trimmed = input.trim();
     if (!trimmed.startsWith('/')) return null;
 
-    const parts = trimmed.slice(1).split(/\s+/);
-    const command = parts[0].toLowerCase();
+    const parts = splitSlashCommandTokens(trimmed.slice(1));
+    const command = (parts[0] ?? '').toLowerCase();
     const args = parts.slice(1);
     const currentSessionId = flags.sessionId || globalActiveSessionId;
 

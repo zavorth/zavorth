@@ -486,13 +486,13 @@ export async function startRemoteRuntimeServices(
   }
 
   if (remoteBootEnabled) {
-    const gatewayHealthUrl = `${config.zavorthAIGatewayGatewayBaseUrl.replace(/\/+$/, '')}/health`;
+    const gatewayHealthUrl = `${trimTrailingSlashes(config.zavorthAIGatewayGatewayBaseUrl)}/health`;
     if (await supervisor.isHttpHealthy(gatewayHealthUrl)) {
       foundation.capabilityLifecycleService.markCapabilityState('remote', 'active', 'AIGateway detected as healthy.');
       foundation.logRepo.log(
         'info',
         'AIGatewayGateway',
-        'Gateway own do AIGateway already estava online em outro process.',
+        'AIGateway gateway already online in another process.',
       );
     } else {
       foundation.capabilityLifecycleService.markCapabilityState(
@@ -543,4 +543,12 @@ export async function startRemoteRuntimeServices(
     terminalSidecar,
     sysMonitor,
   };
+}
+
+export function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charAt(end - 1) === '/') {
+    end -= 1;
+  }
+  return value.slice(0, end);
 }

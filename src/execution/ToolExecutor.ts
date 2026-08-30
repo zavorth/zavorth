@@ -61,6 +61,51 @@ type ToolExecutorRuntime = {
 /**
  * ToolExecutor - Specialized executor for native TypeScript tools.
  */
+export function isSelfHealableErrorText(errorText: string): boolean {
+  const selfHealableErrorClassNames = ['SyntaxError', 'ReferenceError', 'TypeError', 'RangeError'];
+  return selfHealableErrorClassNames.some((className) => errorText.includes(className));
+}
+
+export function sanitizeClassNameForFileLookup(className: string): string {
+  let sanitized = '';
+  for (const character of className) {
+    const isAllowedCharacter =
+      (character >= 'a' && character <= 'z') ||
+      (character >= 'A' && character <= 'Z') ||
+      (character >= '0' && character <= '9') ||
+      character === '_';
+    sanitized += isAllowedCharacter ? character : '_';
+  }
+  return sanitized;
+}
+
+function isFenceOpenLine(line: string): boolean {
+  if (!line.startsWith('```')) return false;
+  const language = line.slice(3);
+  for (const character of language) {
+    const isLetter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
+    if (!isLetter) return false;
+  }
+  return true;
+}
+
+export function stripOpeningCodeFence(content: string): string {
+  const newlineIndex = content.indexOf('\n');
+  if (newlineIndex < 0) return content;
+  const fenceLine = content.slice(0, newlineIndex);
+  if (!isFenceOpenLine(fenceLine)) return content;
+  return content.slice(newlineIndex + 1);
+}
+
+export function stripClosingCodeFence(content: string): string {
+  const lastNewlineIndex = content.lastIndexOf('\n');
+  if (lastNewlineIndex < 0) return content;
+  const closingLine = content.slice(lastNewlineIndex + 1);
+  if (closingLine !== '```') return content;
+  const withoutClosingFence = content.slice(0, lastNewlineIndex);
+  return withoutClosingFence.endsWith('\r') ? withoutClosingFence.slice(0, -1) : withoutClosingFence;
+}
+
 export class ToolExecutor {
   private registry: ToolRegistry;
   private logRepo: LogRepository;
@@ -436,10 +481,10 @@ export class ToolExecutor {
             error instanceof ReferenceError ||
             error instanceof TypeError ||
             error instanceof RangeError ||
-            /SyntaxError|ReferenceError|TypeError|RangeError/.test(String(err.stack || err.message || ''));
+            isSelfHealableErrorText(String(err.stack || err.message || ''));
 
           if (isSelfHealable && tool) {
-            const className = tool.constructor.name.replace(/[^a-zA-Z0-9_]/g, '_');
+            const className = sanitizeClassNameForFileLookup(tool.constructor.name);
             if (className !== 'McpToolWrapper') {
               const toolFilePath = this.findToolSourceFile(className);
               if (toolFilePath) {
@@ -682,10 +727,10 @@ Return only the corrected TypeScript file content.`;
   private cleanCode(response: string): string {
     let cleaned = response.trim();
     if (cleaned.startsWith('```')) {
-      cleaned = cleaned.replace(/^```[a-zA-Z]*\r?\n/, '');
+      cleaned = stripOpeningCodeFence(cleaned);
     }
     if (cleaned.endsWith('```')) {
-      cleaned = cleaned.replace(/\r?\n```$/, '');
+      cleaned = stripClosingCodeFence(cleaned);
     }
     return cleaned.trim();
   }
