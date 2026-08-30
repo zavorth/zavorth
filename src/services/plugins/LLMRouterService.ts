@@ -1,4 +1,4 @@
-import { ZavorthPredictiveCostService } from '../ZavorthPredictiveCostService.js';
+﻿import { ZavorthPredictiveCostService } from '../ZavorthPredictiveCostService.js';
 
 export type RoutingStrategy = 'priority' | 'least-used' | 'cost-optimized' | 'round-robin';
 
@@ -143,7 +143,10 @@ export class LLMRouterService {
     const predictiveService = new ZavorthPredictiveCostService();
     const prediction = predictiveService.predictCost(taskType);
 
-    const rule = this.routingRules.get(taskType) || this.routingRules.get('chat')!;
+    const rule = this.routingRules.get(taskType) || this.routingRules.get('chat');
+    if (!rule) {
+      throw new Error(`No routing rule available for task "${taskType}" (no "chat" default either). Register one via addRoutingRule().`);
+    }
     const preferredModel = prediction.historyCount > 0 ? prediction.recommendedModelId : rule.preferred_model;
 
     const excludeSet = new Set(options?.exclude_providers || []);
@@ -182,7 +185,16 @@ export class LLMRouterService {
       });
     }
 
-    const selected = candidates[0] || preferredModel;
+    if (candidates.length === 0) {
+      throw new Error(
+        `No model satisfies the routing constraints for task "${taskType}" ` +
+        `(required capabilities: ${options?.required_capabilities?.join(', ') || 'none'}; ` +
+        `excluded providers: ${options?.exclude_providers?.join(', ') || 'none'}). ` +
+        'Register a matching profile via addModelProfile() or relax the constraints.',
+      );
+    }
+
+    const selected = candidates[0];
     const profile = this.modelProfiles.get(selected)!;
 
     const estimatedOutputTokens = prediction.historyCount > 0 ? prediction.avgOutputTokens : rule.max_tokens;
@@ -233,6 +245,58 @@ export class LLMRouterService {
 
   public addModelProfile(profile: ModelProfile): void {
     this.modelProfiles.set(profile.id, profile);
+  }
+
+  public importFromDynamicCatalog(
+    catalog: Map<string, import('../providers/catalog/DynamicModelCatalogService.js').ProviderDefinition>,
+  ): { imported: number; skipped: number } {
+    let imported = 0;
+    let skipped = 0;
+    for (const providerDef of catalog.values()) {
+      for (const [modelKey, rawModel] of Object.entries(providerDef.models)) {
+        const model: import('../providers/catalog/DynamicModelCatalogService.js').ModelDefinition = {
+          ...rawModel,
+          providerId: providerDef.id,
+          providerName: providerDef.name,
+        };
+        const profileId = `${providerDef.id}:${modelKey}`;
+        if (this.modelProfiles.has(profileId)) {
+          skipped++;
+          continue;
+        }
+        this.addModelProfile({
+          id: profileId,
+          provider: providerDef.id,
+          model: modelKey,
+          capabilities: this.capabilitiesFromModelDefinition(model),
+          cost_per_1k_input: model.cost?.input ?? 0,
+          cost_per_1k_output: model.cost?.output ?? 0,
+          max_context_tokens: model.limit?.context ?? 32768,
+          supports_streaming: true,
+          supports_vision: model.attachment === true,
+          supports_function_calling: model.tool_call === true,
+          reasoning_effort: model.reasoning ? 'high' : 'medium',
+          latency_tier: 'medium',
+          quality_tier: model.reasoning ? 'premium' : 'standard',
+        });
+        imported++;
+      }
+    }
+    return { imported, skipped };
+  }
+
+  private capabilitiesFromModelDefinition(
+    model: import('../providers/catalog/DynamicModelCatalogService.js').ModelDefinition,
+  ): string[] {
+    const capabilities = ['chat'];
+    if (model.tool_call === true) capabilities.push('code');
+    if (model.reasoning === true) capabilities.push('reasoning');
+    if (model.attachment === true) {
+      capabilities.push('vision');
+      capabilities.push('audio');
+    }
+    if (model.structured_output === true) capabilities.push('structured_output');
+    return capabilities;
   }
 
   public addRoutingRule(rule: TaskRoutingRule): void {

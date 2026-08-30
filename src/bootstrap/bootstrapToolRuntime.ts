@@ -10,6 +10,7 @@ import { ServiceTokens } from './ServiceTokens.js';
 import { initializeBuiltinCommands, globalCommandRegistry } from '../domain/commands/index.js';
 import { CommandBackedTool, buildCommandSecurityDefinition } from '../domain/commands/CommandBackedTool.js';
 import { logger } from '../logger.js';
+import { DynamicModelCatalogService } from '../services/providers/catalog/DynamicModelCatalogService.js';
 import { UserModelFactStore } from '../services/user-model/UserModelFactStore.js';
 import { UserModelMnemosProceduralBridgeService } from '../services/user-model/UserModelMnemosProceduralBridgeService.js';
 
@@ -577,6 +578,15 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   const exaSearch = new SearchExaService();
   const qdrantMemory = new MemoryQdrantService();
   const llmRouter = new LLMRouterService();
+  const importedFromCatalog = llmRouter.importFromDynamicCatalog(
+    DynamicModelCatalogService.loadCatalog(),
+  );
+  if (importedFromCatalog.imported > 0) {
+    logger.info(
+      `LLMRouter: imported ${importedFromCatalog.imported} model profile(s) from the dynamic catalog ` +
+      `(${importedFromCatalog.skipped} already present).`,
+    );
+  }
   const contextCompressor = new ContextCompressorService();
   const reasoningEffort = new ReasoningEffortService();
   const promptCache = new PromptCacheService();

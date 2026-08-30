@@ -15,6 +15,7 @@
 
 import { LLMRouterService, type RoutingDecision } from './plugins/LLMRouterService.js';
 import { ModelFallbackChain, type ModelCandidate, type FailureReason } from '../agents/ModelFallbackChain.js';
+import { logger } from '../logger.js';
 
 export interface FallbackRouterOptions {
   cooldownMs?: number;
@@ -77,7 +78,14 @@ export class LLMFallbackRouter {
     };
 
     const fallbacks: ModelCandidate[] = routing.fallback_chain.map((modelId) => {
-      const profile = this.getProfileById(modelId);
+      const profile = this.llmRouter.resolveModelProfile(modelId);
+      if (!profile) {
+        logger.warn(
+          `LLMFallbackRouter: model "${modelId}" from fallback chain has no registered profile; ` +
+          'passing raw model id with empty provider — candidate may fail downstream. ' +
+          'Register the profile via addModelProfile() to make it routable.',
+        );
+      }
       return {
         provider: profile?.provider ?? '',
         model: profile?.model ?? modelId,
@@ -131,16 +139,6 @@ export class LLMFallbackRouter {
         throw error;
       }
     }
-  }
-
-  private getProfileById(id: string): { provider: string; model: string } | null {
-    const models = this.llmRouter.listModels();
-    const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const match = models.match(new RegExp(`${escapedId}: ([^/]+)/([^\\s]+)`));
-    if (match) {
-      return { provider: match[1], model: match[2] };
-    }
-    return null;
   }
 
   private classifyError(error: unknown): FailureReason {
