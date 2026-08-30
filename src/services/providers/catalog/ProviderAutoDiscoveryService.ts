@@ -93,8 +93,39 @@ function inferModalities(models: ProviderAutoDiscoveryModelInfo[]): ModelModalit
   return Array.from(mods);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function classifyModelType(rawModel: any): 'chat' | 'embedding' | 'image' | 'audio' | 'video' {
+interface RawModelDiscoveryPayload {
+  id?: string;
+  name?: string;
+  type?: 'chat' | 'embedding' | 'image' | 'audio' | 'video';
+  modalities?: string[];
+  owned_by?: string;
+  architecture?: {
+    modality?: string;
+  };
+}
+
+function classifyModelType(rawModel: RawModelDiscoveryPayload): 'chat' | 'embedding' | 'image' | 'audio' | 'video' {
+  if (rawModel.type && ['chat', 'embedding', 'image', 'audio', 'video'].includes(rawModel.type)) {
+    return rawModel.type;
+  }
+
+  if (Array.isArray(rawModel.modalities)) {
+    const mods = rawModel.modalities.map((m) => String(m).toLowerCase());
+    if (mods.includes('embedding') || mods.includes('text->embedding')) return 'embedding';
+    if (mods.includes('image') || mods.includes('text->image') || mods.includes('image->image')) return 'image';
+    if (mods.includes('audio') || mods.includes('text->audio') || mods.includes('audio->text')) return 'audio';
+    if (mods.includes('video') || mods.includes('text->video')) return 'video';
+    if (mods.includes('text') || mods.includes('text->text')) return 'chat';
+  }
+
+  if (rawModel.architecture?.modality) {
+    const mod = String(rawModel.architecture.modality).toLowerCase();
+    if (mod.includes('embedding')) return 'embedding';
+    if (mod.includes('image')) return 'image';
+    if (mod.includes('audio')) return 'audio';
+    if (mod.includes('video')) return 'video';
+  }
+
   const id = sanitizeModelId(String(rawModel.id || rawModel.name || '')).toLowerCase();
   const ownedBy = String(rawModel.owned_by || '').toLowerCase();
 
