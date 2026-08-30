@@ -159,7 +159,6 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'AgentConsensusTool', toolName: 'agent_consensus_engine' },
   { className: 'BrowserCdpSupervisor', toolName: 'browser_cdp_supervisor' },
   { className: 'McpOAuthManager', toolName: 'mcp_oauth_manager' },
-  { className: 'LLMFallbackRouter', toolName: 'llm_fallback_router' },
   { className: 'PersistentMemoryBridge', toolName: 'persistent_memory_bridge' },
   { className: 'ConsensusWithFallback', toolName: 'consensus_with_fallback' },
   { className: 'ConsensusWithFallbackTool', toolName: 'consensus_with_fallback' },

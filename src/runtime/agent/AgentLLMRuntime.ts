@@ -35,7 +35,7 @@ export class AgentLLMRuntime {
 
   constructor(options: AgentLLMRuntimeOptions = {}) {
     this.registry = options.registry || this.buildDefaultRegistry();
-    this.circuitBreaker = options.circuitBreaker || new ProviderHotPathCircuitBreaker();
+    this.circuitBreaker = options.circuitBreaker || ProviderHotPathCircuitBreaker.getInstance();
     this.fallbackAdapters = options.fallbackAdapters || ['anthropic', 'openai', 'google', 'openai-compatible'];
   }
 
