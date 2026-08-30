@@ -20,23 +20,29 @@ import type {
   CompletionOptions,
   CompletionResult,
   StreamChunk,
+  ToolCall,
 } from '../../adapters/llm/LLMAdapterContract.js';
+
+import type { LlmRuntimeService } from '../../services/llm/LlmRuntimeService.js';
 
 export interface AgentLLMRuntimeOptions {
   registry?: AdapterRegistry;
   circuitBreaker?: ProviderHotPathCircuitBreaker;
   fallbackAdapters?: string[];
+  llmRuntimeService?: LlmRuntimeService;
 }
 
 export class AgentLLMRuntime {
   private readonly registry: AdapterRegistry;
   private readonly circuitBreaker: ProviderHotPathCircuitBreaker;
   private readonly fallbackAdapters: string[];
+  private readonly llmRuntimeService: LlmRuntimeService | null;
 
   constructor(options: AgentLLMRuntimeOptions = {}) {
     this.registry = options.registry || this.buildDefaultRegistry();
     this.circuitBreaker = options.circuitBreaker || ProviderHotPathCircuitBreaker.getInstance();
     this.fallbackAdapters = options.fallbackAdapters || ['anthropic', 'openai', 'google', 'openai-compatible'];
+    this.llmRuntimeService = options.llmRuntimeService || null;
   }
 
   private buildDefaultRegistry(): AdapterRegistry {
@@ -83,6 +89,70 @@ export class AgentLLMRuntime {
    */
   public async complete(messages: ChatMessage[], options: CompletionOptions): Promise<CompletionResult> {
     const preparedMessages = this.prepareMessages(messages);
+
+    if (this.llmRuntimeService) {
+      try {
+        const startTime = Date.now();
+        const runtimeResult = await this.llmRuntimeService.chatDetailed(
+          preparedMessages.map((m) => ({
+            role: m.role,
+            content: m.content,
+            toolCalls: m.toolCalls ? m.toolCalls.map((tc) => ({
+              id: tc.id,
+              name: tc.function.name,
+              arguments: typeof tc.function.arguments === 'string'
+                ? (() => { try { return JSON.parse(tc.function.arguments); } catch { return {}; } })()
+                : (tc.function.arguments || {}),
+            })) : undefined,
+            toolCallId: m.toolCallId,
+          })),
+          undefined,
+          {
+            modelName: options.model,
+            signal: options.signal,
+          },
+        );
+
+        const mappedToolCalls: ToolCall[] = (runtimeResult.response.toolCalls || []).map((tc) => ({
+          id: tc.id || 'call_' + Math.random().toString(36).substring(2, 9),
+          type: 'function' as const,
+          function: {
+            name: tc.name,
+            arguments: typeof tc.arguments === 'string' ? tc.arguments : JSON.stringify(tc.arguments || {}),
+          },
+        }));
+
+        const finishReason: CompletionResult['finishReason'] =
+          mappedToolCalls.length > 0
+            ? 'tool_calls'
+            : runtimeResult.response.finishReason === 'length'
+              ? 'length'
+              : runtimeResult.response.finishReason === 'content_filter'
+                ? 'content_filter'
+                : 'stop';
+
+        const inputTokens = runtimeResult.response.tokens?.input || 0;
+        const outputTokens = runtimeResult.response.tokens?.output || 0;
+
+        return {
+          content: runtimeResult.response.content || '',
+          toolCalls: mappedToolCalls.length > 0 ? mappedToolCalls : undefined,
+          finishReason,
+          usage: {
+            promptTokens: inputTokens,
+            completionTokens: outputTokens,
+            totalTokens: inputTokens + outputTokens,
+          },
+          model: options.model,
+          provider: runtimeResult.providerName,
+          latencyMs: Date.now() - startTime,
+          costUsd: (runtimeResult.metadata?.cost as any)?.estimatedUsd || 0, // eslint-disable-line @typescript-eslint/no-explicit-any
+        };
+      } catch (error: unknown) {
+        // Fall back to adapter execution if runtime service throws
+      }
+    }
+
     const primaryAdapter = this.registry.resolveAdapterForModel(options.model);
     const candidateAdapters: LLMAdapter[] = [];
 

@@ -31,6 +31,8 @@ import {
 import { ProviderHotPathCircuitBreaker } from './ProviderHotPathCircuitBreaker.js';
 import { runPluginOsHook } from '../PluginOsHookPipelineAccess.js';
 import { isProviderConfigured, resolveProviderDefaultModel } from '../providers/catalog/UniversalProviderCatalog.js';
+import { LLMRouterService, type RoutingDecision } from '../plugins/LLMRouterService.js';
+import { DynamicModelCatalogService } from '../providers/catalog/DynamicModelCatalogService.js';
 
 export type LlmRunOptions = {
   providerName?: string;
@@ -929,5 +931,40 @@ export class LlmRuntimeService {
 
   private normalizeUrl(url: string): string {
     return String(url || '').trim().replace(/\/+$/, '').toLowerCase();
+  }
+
+  private router: LLMRouterService | null = null;
+
+  /**
+   * Access the centralized tier-based intelligent LLM router.
+   */
+  public getRouter(): LLMRouterService {
+    if (!this.router) {
+      this.router = new LLMRouterService();
+      try {
+        const catalog = DynamicModelCatalogService.loadCatalog();
+        this.router.importFromDynamicCatalog(catalog);
+      } catch (error: unknown) {
+        logger.warn('[Llm Runtime] Dynamic catalog not loaded for router', error);
+      }
+    }
+    return this.router;
+  }
+
+  /**
+   * Route a task dynamically based on quality tier, latency, and cost prediction.
+   */
+  public routeTask(
+    taskType: string,
+    options?: {
+      required_capabilities?: string[];
+      max_cost?: number;
+      prefer_speed?: boolean;
+      prefer_quality?: boolean;
+      exclude_providers?: string[];
+      context_tokens_needed?: number;
+    },
+  ): RoutingDecision {
+    return this.getRouter().route(taskType, options);
   }
 }
