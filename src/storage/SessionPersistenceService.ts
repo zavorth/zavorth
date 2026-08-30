@@ -52,10 +52,37 @@ export type StoredMessage = {
   toolCalls?: readonly unknown[];
 };
 
+export type SessionLifecycleEvent = 'created' | 'updated' | 'closed';
+export type SessionLifecycleListener = (event: SessionLifecycleEvent, session: SessionRecord) => void | Promise<void>;
+
 export class SessionPersistenceService {
   private static storageDir: string | null = null;
   private static cache: Map<string, SessionRecord> = new Map();
+  private static lifecycleListeners: Set<SessionLifecycleListener> = new Set();
   private static initialized = false;
+
+  /**
+   * Registers a session lifecycle listener. Returns an unsubscribe function.
+   */
+  static onLifecycle(listener: SessionLifecycleListener): () => void {
+    this.lifecycleListeners.add(listener);
+    return () => {
+      this.lifecycleListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Emits a session lifecycle event safely.
+   */
+  private static emitLifecycle(event: SessionLifecycleEvent, session: SessionRecord): void {
+    for (const listener of this.lifecycleListeners) {
+      try {
+        void listener(event, session);
+      } catch {
+        // Never allow listener errors to bubble up
+      }
+    }
+  }
 
   /**
    * Resolves storage directory for sessions (~/.zavorth/sessions or .zavorth/sessions).
@@ -137,6 +164,7 @@ export class SessionPersistenceService {
 
     this.cache.set(id, record);
     this.saveToDisk(record);
+    this.emitLifecycle('created', record);
     return record;
   }
 
@@ -147,6 +175,7 @@ export class SessionPersistenceService {
     this.init();
     this.cache.set(record.id, record);
     this.saveToDisk(record);
+    this.emitLifecycle('updated', record);
     return record;
   }
 
@@ -185,7 +214,27 @@ export class SessionPersistenceService {
 
     this.cache.set(id, updated);
     this.saveToDisk(updated);
+    this.emitLifecycle('updated', updated);
     return updated;
+  }
+
+  /**
+   * Closes an active session, persists its state, and triggers lifecycle notifications.
+   */
+  static closeSession(id: string): SessionRecord | null {
+    this.init();
+    const existing = this.cache.get(id);
+    if (!existing) return null;
+
+    const closed: SessionRecord = {
+      ...existing,
+      timeUpdated: new Date().toISOString(),
+    };
+
+    this.cache.set(id, closed);
+    this.saveToDisk(closed);
+    this.emitLifecycle('closed', closed);
+    return closed;
   }
 
   /**
@@ -305,6 +354,7 @@ export class SessionPersistenceService {
       // Ignore
     }
     this.cache.clear();
+    this.lifecycleListeners.clear();
     this.initialized = false;
   }
 }
