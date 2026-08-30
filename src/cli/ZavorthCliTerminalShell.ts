@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   filterTerminalComposerOutput,
   formatTerminalComposerInlineCard,
@@ -814,9 +815,7 @@ function extractTerminalApprovalPlanId(card: TerminalShellCard): string | null {
 }
 
 function cleanTerminalCardPart(value: unknown): string {
-  return filterTerminalComposerOutput(String(value || ''))
-    .replace(/\s+/g, ' ')
-    .trim();
+  return filterTerminalComposerOutput(collapseWhitespace(String(value || ''))).trim();
 }
 
 export function formatTerminalShellScreen(shell: TerminalShellSnapshot): string {

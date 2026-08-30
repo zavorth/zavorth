@@ -9,6 +9,7 @@ import {
 import type { SurfaceResponse } from '../domain/surface/application/surface-response/index.js';
 import { ZavorthAgentSurfaceUxService } from './ZavorthAgentSurfaceUxService.js';
 import { ZavorthSubagentRuntimeService } from '../agents/ZavorthSubagentRuntimeService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   now?: () => Date;
@@ -180,10 +181,9 @@ function safeActions(response: SurfaceResponse): NonNullable<SurfaceResponse['ac
 }
 
 function normalizeCommand(command: string): string {
-  return command
+  return collapseWhitespace(command
     .replace(/\\n.*/g, '')
-    .replace(/\\"/g, '"')
-    .replace(/\s+/g, ' ')
+    .replace(/\\"/g, '"'))
     .replace(/[.。]+$/g, '')
     .trim();
 }

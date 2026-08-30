@@ -246,7 +246,7 @@ function mapDiscordButtonStyle(style: string): 1 | 2 | 3 | 4 {
 
 function escapeDiscordMentions(text: string): string {
   return text
-    .replace(/@everyone/g, '@\u200beveryone')
-    .replace(/@here/g, '@\u200bhere')
+    .replaceAll('@everyone', '@\u200beveryone')
+    .replaceAll('@here', '@\u200bhere')
     .replace(/<@/g, '<@\u200b');
 }

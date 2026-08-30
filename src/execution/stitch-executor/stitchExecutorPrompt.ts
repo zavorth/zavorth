@@ -1,7 +1,8 @@
 import { ExecutionRequest } from '../../contracts/ExecutionContract.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 export function buildStitchProjectTitle(prompt: string, taskId: string): string {
-  const safePrompt = prompt.replace(/\s+/g, ' ').trim().slice(0, 48);
+  const safePrompt = collapseWhitespace(prompt).trim().slice(0, 48);
   return `Zavorth ${taskId.substring(0, 8)} - ${safePrompt || 'UI generation'}`;
 }
 

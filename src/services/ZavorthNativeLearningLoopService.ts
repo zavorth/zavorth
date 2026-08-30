@@ -13,6 +13,7 @@ import { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopSer
 import { ZavorthMnemosProceduralMemoryService } from './ZavorthMnemosProceduralMemoryService.js';
 import { ZavorthReplayLearningService, type ZavorthReplayLearningSnapshot } from './ZavorthReplayLearningService.js';
 import { ZavorthSkillEvolutionService, type ZavorthSkillEvolutionSnapshot } from './ZavorthSkillEvolutionService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { ZavorthAdaptiveLearningOsService } from './ZavorthAdaptiveLearningOsService.js';
 import { TieredAutonomyClassifier } from './TieredAutonomyService.js';
 
@@ -659,9 +660,8 @@ export class ZavorthNativeLearningLoopService {
   }
 
   private clean(value: unknown, maxChars = 900): string {
-    return SECRET_PATTERNS
-      .reduce((text, pattern) => text.replace(pattern, '[REDACTED_SECRET]'), String(value || ''))
-      .replace(/\s+/g, ' ')
+    return collapseWhitespace(SECRET_PATTERNS
+      .reduce((text, pattern) => text.replace(pattern, '[REDACTED_SECRET]'), String(value || '')))
       .trim()
       .slice(0, maxChars);
   }

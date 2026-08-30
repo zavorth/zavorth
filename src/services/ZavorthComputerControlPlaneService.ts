@@ -10,6 +10,7 @@ import {
   type ZavorthComputerRiskKind,
 } from '../contracts/ZavorthComputerControlPlaneContract.js';
 
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import crypto from 'node:crypto';
 import {
   createSurfaceResponse,
@@ -705,7 +706,7 @@ function mapReceiptStatus(status: ZavorthComputerControlReceipt['status']): Surf
 }
 
 function sanitizeTargetWindow(value: unknown): string | null {
-  const normalized = String(value || '').replace(/\s+/g, ' ').trim();
+  const normalized = collapseWhitespace(String(value || '')).trim();
   return normalized ? safePreview(normalized, 120) : null;
 }
 
@@ -735,7 +736,7 @@ function hashShort(value: unknown): string {
 }
 
 function safePreview(value: unknown, maxLength: number): string {
-  const text = String(value || '').replace(/\s+/g, ' ').trim();
+  const text = collapseWhitespace(String(value || '')).trim();
   return text.length > maxLength ? `${text.slice(0, Math.max(1, maxLength - 3))}...` : text;
 }
 

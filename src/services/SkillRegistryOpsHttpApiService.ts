@@ -208,7 +208,7 @@ export class SkillRegistryOpsHttpApiService {
     workspaceRoot: string = this.projectRoot,
     env: NodeJS.ProcessEnv = process.env,
   ): { ok: boolean; snapshot: SkillRegistryHttpSnapshot; result: SkillRegistryHttpActionResult } {
-    const action = String(body.action || 'refresh').trim().toLowerCase().replace(/-/g, '_');
+    const action = String(body.action || 'refresh').trim().toLowerCase().replaceAll('-', '_');
     const skillsDir = this.resolveSkillsDir(workspaceRoot);
     const ops = new SkillRegistryOpsService({ projectRoot: workspaceRoot, skillsDir });
 

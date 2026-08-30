@@ -6,6 +6,7 @@ import { MemoryDraftStoreService } from './MemoryDraftStoreService.js';
 import { writeGovernedMemoryProvenance } from './AgentProvenanceMemoryBridge.js';
 import { stripMemoryScaffolding } from './memory/MemoryIngestionHygiene.js';
 import { logger } from '../logger.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 const VECTOR_DIMENSIONS = 768;
 
 export interface MemoryEntry {
@@ -652,8 +653,7 @@ export class MemoryService {
   }
 
   private extractCharacterGrams(text: string): string[] {
-    const compact = String(text || '')
-      .replace(/\s+/g, ' ')
+    const compact = collapseWhitespace(String(text || ''))
       .trim();
     const grams: string[] = [];
 

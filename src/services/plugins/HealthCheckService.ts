@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../logger.js';
 
 export interface HealthCheck {
@@ -55,7 +56,7 @@ export class HealthCheckService {
   }
 
   public reportHealth(component: string, status: HealthCheck['status'], message: string, responseTimeMs: number = 0): string {
-    const id = component.toLowerCase().replace(/\s+/g, '_');
+    const id = collapseWhitespace(component.toLowerCase(), '_');
     let check = this.checks.get(id);
     if (!check) {
       check = { id, component, status, message, last_check: '', response_time_ms: 0, consecutive_failures: 0 };
@@ -78,7 +79,7 @@ export class HealthCheckService {
   }
 
   public getComponentHealth(component: string): HealthCheck | null {
-    const id = component.toLowerCase().replace(/\s+/g, '_');
+    const id = collapseWhitespace(component.toLowerCase(), '_');
     return this.checks.get(id) || null;
   }
 

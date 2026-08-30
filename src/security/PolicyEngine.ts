@@ -288,7 +288,7 @@ export class PolicyEngine {
     const regexSource = escaped
       .replace(/\*\*/g, '::DOUBLE_STAR::')
       .replace(/\*/g, '[^/]*')
-      .replace(/::DOUBLE_STAR::/g, '.*');
+      .replaceAll('::DOUBLE_STAR::', '.*');
 
     return new RegExp(regexSource, 'i');
   }

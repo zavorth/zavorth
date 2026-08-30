@@ -531,8 +531,7 @@ export class FirstRunWorkspaceBootstrapProfileService {
 
   private buildProfileId(workspaceRoot: string, generatedAt: string): string {
     const slugCandidate = path.basename(workspaceRoot).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'workspace';
-    const legacyPattern = new RegExp(['bas', 'ilisk'].join(''), 'i');
-    const slug = legacyPattern.test(slugCandidate) ? 'workspace' : slugCandidate;
+    const slug = slugCandidate.toLowerCase().includes('basilisk') ? 'workspace' : slugCandidate;
     const time = generatedAt.replace(/[^0-9]/g, '').slice(0, 14);
     return `first-run-${slug}-${time}`;
   }

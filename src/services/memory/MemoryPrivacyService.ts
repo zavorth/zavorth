@@ -10,6 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+
 import {
   MEMORY_PRIVACY_CONTRACT_VERSION,
   type MemoryPrivacyConsentState,
@@ -667,7 +669,7 @@ export function redactSecretLikeText(text: string): string {
 
 function sanitizeDisplay(text: string): string {
   let cleaned = String(text || '');
-  cleaned = cleaned.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+  cleaned = collapseWhitespace(cleaned.replace(/[\r\n\t]+/g, ' ')).trim();
   if (cleaned.length > 240) {
     cleaned = `${cleaned.slice(0, 237)}...`;
   }

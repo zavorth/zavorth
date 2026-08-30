@@ -27,7 +27,7 @@ function readyBadge(ready: boolean): string {
  * to a hardcoded secondary language (e.g. PT-primary bilingual model).
  */
 function normalizeReportLocale(locale?: string | null): string {
-  const raw = String(locale || '').trim().replace(/_/g, '-');
+  const raw = String(locale || '').trim().replaceAll('_', '-');
   if (!raw) return 'en-US';
   return raw;
 }

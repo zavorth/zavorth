@@ -12,6 +12,7 @@ import type {
 } from '../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import type { ExperienceSnapshot } from './experience/ExperienceContracts.js';
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
 
 type ProjectionBody = Omit<
@@ -432,7 +433,7 @@ function isProviderIssue(issue: ZavorthSelfHealingIssueKind): boolean {
 }
 
 function firstSentence(text: string): string {
-  const normalized = sanitize(text).replace(/\s+/g, ' ').trim();
+  const normalized = collapseWhitespace(sanitize(text)).trim();
   if (!normalized) return 'The request did not complete cleanly.';
   return normalized.split(/(?<=[.!...])\s+/u)[0]?.slice(0, 220) || normalized.slice(0, 220);
 }

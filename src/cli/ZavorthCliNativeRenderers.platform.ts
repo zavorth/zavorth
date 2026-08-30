@@ -9,16 +9,17 @@ import type { ZavorthToolSurfaceSnapshot } from '../services/ZavorthToolSurfaceS
 import type { ZavorthHookPlaneSnapshot } from '../services/ZavorthHookPlaneService.js';
 import { formatCliValue, formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 import { renderCliScreen } from './ZavorthCliVisualSystem.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
 
 function compactPlatformLine(value: string | null | undefined, maxLength = 150): string {
-  const sanitized = sanitizeHumanCliText(value || '')
+  const raw = sanitizeHumanCliText(value || '')
     .replace(/^Zavorth exposes (\d+) tool families in the current plan\.?$/i, 'Zavorth exposes $1 available tool families.')
     .replace(/^Zavorth exposes (\d+) tool families in the current plan\.?$/i, 'Zavorth exposes $1 available tool families.')
     .replace(/\btask,\s*workflow\b/gi, 'tasks and workflows')
     .replace(/\bexposes\b/gi, 'exposes')
-    .replace(/\bexposesm\b/gi, 'expose')
-    .replace(/familias de tools/gi, 'tool families')
-    .replace(/\s+/g, ' ')
+    .replace(/\bexposesm\b/gi, 'expose');
+  const sanitized = replaceAllCaseInsensitive(raw, 'familias de tools', collapseWhitespace('tool families'))
     .trim();
   if (!sanitized || sanitized.length <= maxLength) {
     return sanitized;

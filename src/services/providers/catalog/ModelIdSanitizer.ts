@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../../logger.js';
 const MAX_MODEL_ID_LENGTH = 256;
 const MAX_PROVIDER_ID_LENGTH = 128;
@@ -35,7 +36,7 @@ export function sanitizeModelId(raw: string): string {
 
   let sanitized = stripControlCharacters(raw.trim());
 
-  sanitized = sanitized.replace(/\s+/g, '-');
+  sanitized = collapseWhitespace(sanitized, '-');
 
   sanitized = sanitized.replace(/[^a-zA-Z0-9\-_./:]/g, '');
 

@@ -5,6 +5,7 @@ import path from 'path';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export const TRUSTED_DEVICE_ACCESS_SCOPES = [
   'chat:send',
@@ -341,7 +342,7 @@ export class TrustedDeviceAccessService {
   }
 
   private normalizeDeviceName(value: string): string {
-    const normalized = String(value || '').trim().replace(/\s+/g, ' ');
+    const normalized = collapseWhitespace(String(value || '')).trim();
     return normalized.slice(0, 80) || 'Trusted device';
   }
 

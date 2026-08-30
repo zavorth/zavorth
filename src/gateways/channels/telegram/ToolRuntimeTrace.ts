@@ -1,6 +1,7 @@
 import { logger } from '../../../logger.js';
 import { randomUUID } from 'crypto';
 import type { Task } from '../../../contracts/TaskContract.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
 export function createEchoTraceId(prefix = 'voice'): string {
   return `${prefix}-${Date.now()}-${randomUUID().slice(0, 8)}`;
@@ -42,7 +43,7 @@ function formatEchoTraceValue(value: unknown): string {
   }
 
   if (typeof value === 'string') {
-    const normalized = value.replace(/\s+/g, ' ').trim();
+    const normalized = collapseWhitespace(value).trim();
     if (!normalized) {
       return '""';
     }

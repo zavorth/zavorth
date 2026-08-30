@@ -191,7 +191,7 @@ function mapProviderReasoningEffort(level: ZavorthEffortLevel): ZavorthProviderR
 }
 
 function normalizeEffortLevel(value: string | null): ZavorthEffortLevel {
-  const normalized = String(value || '').trim().toLowerCase().replace(/_/g, '-');
+  const normalized = String(value || '').trim().toLowerCase().replaceAll('_', '-');
   if (normalized === 'low' || normalized === 'light' || normalized === 'fast' || normalized === 'minimal' || normalized === 'none') {
     return 'low';
   }

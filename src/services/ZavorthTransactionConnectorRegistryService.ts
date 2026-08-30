@@ -285,7 +285,7 @@ function buildPayload(
   credentialRef: string | null,
 ): ZavorthTransactionConnectorPayload {
   return {
-    method: `SIMULATE_${preview.intent.actionKind.toUpperCase().replace(/-/g, '_')}`,
+    method: `SIMULATE_${preview.intent.actionKind.toUpperCase().replaceAll('-', '_')}`,
     operation: preview.intent.actionKind,
     target: {
       kind: preview.intent.target.kind,

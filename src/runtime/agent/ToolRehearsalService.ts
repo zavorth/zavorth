@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { ToolChainBudgetGuard } from './ToolChainBudgetGuard.js';
 import { ToolExecutionSemantics } from './ToolExecutionSemantics.js';
 import type {
@@ -167,9 +168,8 @@ function isTruthy(value: unknown): boolean {
 }
 
 function humanize(value: string): string {
-  return value
-    .replace(/[._:-]+/g, ' ')
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(value
+    .replace(/[._:-]+/g, ' '))
     .trim()
     .replace(/^./, (letter) => letter.toUpperCase()) || 'Tool';
 }

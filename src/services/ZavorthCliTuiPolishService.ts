@@ -10,6 +10,7 @@ import {
 
 import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessSnapshot } from './ZavorthRuntimeReadinessService.js';
 import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from './ZavorthRuntimeGuidedFixesService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
 
 export const ZAVORTH_CLI_TUI_POLISH_CONTRACT_VERSION = 'zavorth-cli-tui-polish/1' as const;
@@ -472,7 +473,7 @@ function pad(value: string, width: number): string {
 }
 
 function truncate(value: string, max: number): string {
-  const normalized = String(value || '').replace(/\s+/g, ' ').trim();
+  const normalized = collapseWhitespace(String(value || '')).trim();
   if (normalized.length <= max) return normalized;
   return `${normalized.slice(0, Math.max(0, max - 3))}...`;
 }

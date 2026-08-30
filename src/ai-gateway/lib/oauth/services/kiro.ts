@@ -280,7 +280,7 @@ export class KiroService {
         payload += "=";
       }
 
-      const decoded = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+      const decoded = JSON.parse(atob(payload.replaceAll('-', "+").replaceAll('_', "/")));
       return decoded.email || decoded.preferred_username || decoded.sub;
     } catch (error: unknown) {logger.warn('[kiro] JSON parse failed', error); return null; }
   }

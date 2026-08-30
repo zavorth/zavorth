@@ -24,7 +24,7 @@ const TIP_TAG_ALIASES: Record<string, string> = {
 
 function normalizeLocaleTag(value?: string | null): string | null {
   if (!value) return null;
-  let tag = String(value).trim().replace(/_/g, '-');
+  let tag = String(value).trim().replaceAll('_', '-');
   tag = tag.split('.')[0] || tag;
   tag = tag.split('@')[0] || tag;
   return tag.toLowerCase() || null;

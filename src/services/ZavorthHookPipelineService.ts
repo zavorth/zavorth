@@ -1,6 +1,7 @@
 import type { WorkspaceHook, WorkspaceProfile } from './WorkspaceProfileService.js';
 import { WorkspaceHookService } from './WorkspaceHookService.js';
 import { WorkspaceProfileService } from './WorkspaceProfileService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type HookPipelineRuntime = {
   now?: () => Date;
@@ -351,9 +352,8 @@ export class ZavorthHookPipelineService {
   }
 
   private normalizeEvent(value: string): string {
-    return String(value || '')
+    return collapseWhitespace(String(value || '')
       .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '-');
+      .toLowerCase(), '-');
   }
 }

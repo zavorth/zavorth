@@ -76,7 +76,7 @@ export class EchoVoiceAssetStoreService {
     this.pruneExpired();
 
     const id = `voice-${this.now()}-${randomUUID().slice(0, 8)}`;
-    const accessToken = randomUUID().replace(/-/g, '');
+    const accessToken = randomUUID().replaceAll('-', '');
     const createdAt = new Date(this.now()).toISOString();
     const ttlMs = sanitizeInteger(input.ttlMs, this.defaultTtlMs);
     const expiresAt = new Date(this.now() + ttlMs).toISOString();

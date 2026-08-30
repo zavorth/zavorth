@@ -2,6 +2,7 @@ import type {
   ZavorthSubagentRuntimeSnapshot,
 } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import type { ZavorthSubagentAutoInvocationTelemetry } from '../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export function buildAutoInvocationZavorthControlProjection(
   latest: ZavorthSubagentAutoInvocationTelemetry | null,
@@ -78,7 +79,7 @@ function normalizeText(value: unknown, fallback = ''): string {
 }
 
 function firstLine(value: string, maxLength = 240): string {
-  const text = normalizeText(value).replace(/\s+/g, ' ');
+  const text = collapseWhitespace(normalizeText(value));
   return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
 }
 

@@ -7,6 +7,7 @@
 import type { AgentPermissionChoice } from '../../../../../contracts/permission/AgentPermissionContract.js';
 import type { SurfaceProfile } from '../../surface-affordance/index.js';
 import { isSurfaceAffordanceEnabled } from '../../surface-affordance/index.js';
+import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
 import {
   SEMANTIC_INTERACTION_CONTRACT_VERSION,
   type SemanticInteractionEvent,
@@ -67,11 +68,10 @@ export type ParseReactionInput = {
 };
 
 function normalizeReactionToken(raw: string): string {
-  return String(raw || '')
+  return collapseWhitespace(String(raw || '')
     .trim()
     .toLowerCase()
-    .replace(/^:|:$/g, '')
-    .replace(/\s+/g, '');
+    .replace(/^:|:$/g, ''), '');
 }
 
 /** Strip variation selectors / skin tones for loose emoji match. */

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { resolveZavorthLocalStateFile } from '../../config/localStatePaths.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type {
   ChannelPolicyReloadReceipt,
   ChannelPolicySnapshot,
@@ -370,12 +371,11 @@ export class ChannelPolicyManager {
    * treated as hidden privileged shortcuts either — free text stays agent-owned.
    */
   public isHiddenPrivilegedInput(rawText: string): boolean {
-    const normalized = rawText
+    const normalized = collapseWhitespace(rawText
       .trim()
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, ' ');
+      .replace(/[\u0300-\u036f]/g, ''));
 
     if (!normalized || !normalized.startsWith('/')) {
       return false;

@@ -1,5 +1,6 @@
 import type { SearchEvidenceDomain } from '../../contracts/core/SearchQueryContract.js';
 import { getEvidenceDomainProfile } from '../../agents/EvidenceDomainProfiles.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 export type AugmentationResult = {
   effectiveQuery: string;
@@ -11,7 +12,7 @@ export function augmentSearchQuery(
   query: string,
   domain: SearchEvidenceDomain | 'auto' | null | undefined,
 ): AugmentationResult {
-  const base = String(query || '').replace(/\s+/g, ' ').trim();
+  const base = collapseWhitespace(String(query || '')).trim();
   if (!base) {
     return { effectiveQuery: base, augmentationApplied: false, augmentationKind: 'none' };
   }

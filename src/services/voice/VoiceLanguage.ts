@@ -61,7 +61,7 @@ export function normalizeVoiceLanguage(value: unknown): NormalizedVoiceLanguage 
     };
   }
 
-  const key = raw.toLowerCase().replace(/_/g, '-');
+  const key = raw.toLowerCase().replaceAll('_', '-');
   const aliased = ALIASES[key];
   if (aliased) {
     return {

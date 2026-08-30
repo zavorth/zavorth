@@ -24,7 +24,7 @@ const EVENT_TONE_META: Record<CliEventCardTone, { symbol: string; visualTone: Cl
 };
 
 function normalizeEventCardLine(value: string | null | undefined): string {
-  return sanitizeHumanCliText(filterTerminalComposerOutput(value || '')).replace(/\s+$/g, '').trim();
+  return sanitizeHumanCliText(filterTerminalComposerOutput(value || '')).trimEnd().trim();
 }
 
 function normalizeEventCardLines(value: string | string[] | null | undefined): string[] {

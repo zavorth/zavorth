@@ -6,6 +6,7 @@ import {
   type ZavorthSkillCuratorSnapshot,
 } from '../services/ZavorthSkillCuratorLiveLoopService.js';
 import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import { redactSensitiveText } from '../security/SensitiveDataGuard.js';
 import { Database } from '../storage/Database.js';
@@ -1047,7 +1048,7 @@ export class SkillCuratorPlaneService {
   }
 
   private safeForLlm(value: string): string {
-    return redactSensitiveText(String(value || '')).replace(/\s+/g, ' ').trim();
+    return collapseWhitespace(redactSensitiveText(String(value || ''))).trim();
   }
 }
 

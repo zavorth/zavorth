@@ -11,6 +11,7 @@ import type {
 } from './WebAppRuntimeSessionMutationService.js';
 
 import { ZavorthProviderModelCatalogService } from './ZavorthProviderModelCatalogService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type RuntimeRecord = Record<string, unknown>;
 
@@ -574,7 +575,7 @@ export class WebAppRuntimeSessionCommandService {
   }
 
   private normalizeCommand(value: string): string {
-    const normalized = String(value || '').trim().replace(/^\//, '').toLowerCase().replace(/_/g, '-');
+    const normalized = String(value || '').trim().replace(/^\//, '').toLowerCase().replaceAll('_', '-');
     const aliases: Record<string, string> = {
       model: 'model',
       models: 'models',
@@ -712,7 +713,7 @@ export class WebAppRuntimeSessionCommandService {
   }
 
   private cleanLabel(value: unknown): string {
-    return this.redactText(String(value || '').replace(/\s+/g, ' ').trim()).slice(0, 220);
+    return this.redactText(collapseWhitespace(String(value || '')).trim()).slice(0, 220);
   }
 
   private modelExamples(): string[] {

@@ -6,6 +6,7 @@ import {
   ProjectHookPolicy,
   type ProjectHookPolicyDecision,
 } from './ProjectHookPolicy.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import type {
   ProjectManifestHook,
@@ -659,9 +660,8 @@ function normalizeText(value: unknown): string {
 }
 
 function normalizeForDedupe(value: unknown): string {
-  return normalizeText(value)
-    .replace(/\d{2,}/g, '#')
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(normalizeText(value)
+    .replace(/\d{2,}/g, '#'))
     .toLowerCase();
 }
 

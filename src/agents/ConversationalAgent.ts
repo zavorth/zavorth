@@ -8,6 +8,7 @@ import { type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../services/W
 import { resolveWorkspaceLlmStrategy, type WorkspaceLlmStrategy } from '../services/WorkspaceLlmProfile.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../contracts/runtime/LlmRoleRoutingContract.js';
 import { LlmRoleRoutingService } from '../services/llm/LlmRoleRoutingService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { ToolUsageTracker } from '../cognitive-firewall/ToolUsageTracker.js';
 import {
   ExecutionEscalationPolicy,
@@ -735,8 +736,7 @@ export class ConversationalAgent {
     const coreLines = tools
       .filter((tool) => fullNames.has(tool.name))
       .map((tool) => {
-        const desc = String(tool.description || '')
-          .replace(/\s+/g, ' ')
+        const desc = collapseWhitespace(String(tool.description || ''))
           .trim()
           .slice(0, 100);
         return `- \`${tool.name}\`${desc ? `: ${desc}` : ''} (full schema)`;

@@ -366,9 +366,9 @@ const sortedByOldest = [...orderedConnections].sort((a: ConnectionWithRecency, b
         connection = orderedConnections[0];
       } else {
         const i =
-          parseInt(randomUUID().replace(/-/g, "").substring(0, 8), 16) % orderedConnections.length;
+          parseInt(randomUUID().replaceAll('-', "").substring(0, 8), 16) % orderedConnections.length;
         let j =
-          parseInt(randomUUID().replace(/-/g, "").substring(0, 8), 16) %
+          parseInt(randomUUID().replaceAll('-', "").substring(0, 8), 16) %
           (orderedConnections.length - 1);
         if (j >= i) j++;
         const a = orderedConnections[i];
@@ -379,7 +379,7 @@ const sortedByOldest = [...orderedConnections].sort((a: ConnectionWithRecency, b
       }
     } else if (strategy === "random") {
       const idx =
-        parseInt(randomUUID().replace(/-/g, "").substring(0, 8), 16) % orderedConnections.length;
+        parseInt(randomUUID().replaceAll('-', "").substring(0, 8), 16) % orderedConnections.length;
       connection = orderedConnections[idx];
     } else if (strategy === "least-used") {
       const sorted = [...orderedConnections].sort((a, b) => {

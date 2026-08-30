@@ -761,7 +761,7 @@ export class CapabilityAutopilotReadinessService {
       strippedCapabilityId,
       command,
       executorPreference,
-      executorPreference?.replace(/_/g, '-'),
+      executorPreference?.replaceAll('_', '-'),
       executorPreference?.replace(/_cli$/g, ''),
       capability.label,
       ...aliases,

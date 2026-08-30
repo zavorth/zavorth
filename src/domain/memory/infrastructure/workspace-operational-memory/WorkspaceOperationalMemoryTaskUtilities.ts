@@ -1,5 +1,6 @@
 import { Task } from '../../../../contracts/TaskContract.js';
 import { WorkspaceResolver } from '../../../../security/WorkspaceResolver.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {
   classifyWorkspaceTaskProfile,
   type WorkspaceTaskKind,
@@ -204,16 +205,14 @@ export function formatWorkspaceMemoryDurationMs(value: number): string {
 }
 
 export function normalizeWorkspaceMemoryFailure(value: string): string {
-  return String(value || '')
-    .trim()
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(String(value || '')
+    .trim())
     .slice(0, 180) || 'failure without summary';
 }
 
 export function normalizeWorkspaceMemoryOutcomeSummary(value: string): string {
-  return String(value || '')
-    .trim()
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(String(value || '')
+    .trim())
     .slice(0, 220) || 'ciclo autonomo without summary';
 }
 

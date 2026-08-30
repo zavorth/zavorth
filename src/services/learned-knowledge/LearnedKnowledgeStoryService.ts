@@ -5,6 +5,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { ExperienceSkillLearningLoopService } from '../ExperienceSkillLearningLoopService.js';
 import { AboutYouService } from './AboutYouService.js';
 import {
@@ -48,7 +49,7 @@ function withinWindow(atIso: string, cutoffMs: number): boolean {
 }
 
 function clip(text: string, max = 180): string {
- const clean = redactConversationText(String(text || '').replace(/\s+/g, ' ').trim());
+ const clean = redactConversationText(collapseWhitespace(String(text || '')).trim());
  if (clean.length <= max) return clean;
  return `${clean.slice(0, max - 1)}…`;
 }

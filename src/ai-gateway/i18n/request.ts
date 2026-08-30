@@ -19,7 +19,7 @@ import type { Locale } from "./config";
 import { loadGatewayMessages } from "./catalogBridge";
 import { logger } from '@/shared/utils/logger';function normalizeLocale(value: string): string {
   try {
-    return Intl.getCanonicalLocales(value.trim().replace(/_/g, "-"))[0] || value.trim();
+    return Intl.getCanonicalLocales(value.trim().replaceAll('_', "-"))[0] || value.trim();
   } catch (error: unknown) {logger.warn('[request] string operation failed', error);
     return value.trim();
   }

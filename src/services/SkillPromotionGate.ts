@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   OperatorContinuityKernel,
   type OperatorContinuityEnvelope,
@@ -1001,7 +1002,7 @@ export class SkillPromotionGate {
     }
     const summary = String(record.artifact?.subject?.summary || '').trim();
     if (summary) return summary;
-    return record.skillName.replace(/-/g, ' ');
+    return record.skillName.replaceAll('-', ' ');
   }
 
   private mergeNotes(existing: string[], incoming: string[]): string[] {
@@ -1046,15 +1047,14 @@ export class SkillPromotionGate {
   }
 
   private firstSentence(value: string): string {
-    return String(value || '')
-      .replace(/\s+/g, ' ')
+    return collapseWhitespace(String(value || ''))
       .split(/[.!...]/)[0]
       .slice(0, 140)
       .trim() || 'learned local procedure';
   }
 
   private compact(value: string, max: number): string {
-    const cleaned = value.replace(/\s+/g, ' ').trim();
+    const cleaned = collapseWhitespace(value).trim();
     if (cleaned.length <= max) return cleaned;
     return `${cleaned.slice(0, Math.max(0, max - 1))}…`;
   }

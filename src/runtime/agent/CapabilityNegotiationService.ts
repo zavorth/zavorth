@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
@@ -202,9 +203,8 @@ function permissionForCapability(input: {
 }
 
 function humanize(value: string): string {
-  return value
-    .replace(/[._:-]+/g, ' ')
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(value
+    .replace(/[._:-]+/g, ' '))
     .trim()
     .replace(/^./, (letter) => letter.toUpperCase()) || 'Capability';
 }

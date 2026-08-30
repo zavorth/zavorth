@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type ZavorthNativePowerPackRuntime = {
   projectRoot?: string;
@@ -503,7 +504,7 @@ function buildSnippet(raw: string, terms: string[]): string {
   const lower = normalizeSearch(raw);
   const index = terms.map((term) => lower.indexOf(term)).filter((entry) => entry >= 0).sort((a, b) => a - b)[0] ?? 0;
   const start = Math.max(0, index - 120);
-  return redactSensitiveText(raw.slice(start, start + 320)).replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(redactSensitiveText(raw.slice(start, start + 320))).trim();
 }
 
 function detectImageMime(bytes: Buffer, file: string): string {

@@ -603,7 +603,7 @@ export class ComposerCatalogService {
   private buildSkillAliases(skill: SkillMetadata): string[] {
     const aliases = new Set<string>();
     aliases.add(skill.name);
-    aliases.add(skill.name.replace(/-/g, ' '));
+    aliases.add(skill.name.replaceAll('-', ' '));
 
     return Array.from(aliases).filter(Boolean);
   }

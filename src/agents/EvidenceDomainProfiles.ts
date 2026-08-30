@@ -1,4 +1,5 @@
 import { logger } from '../logger.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 export type EvidenceSearchDomain =
   | 'ai_news'
   | 'medical'
@@ -312,8 +313,7 @@ export function getEvidenceDomainProfile(
 
 export function buildEvidenceProfileQueries(query: string, domain: EvidenceSearchDomain): string[] {
   const profile = getEvidenceDomainProfile(domain);
-  const base = String(query || '')
-    .replace(/\s+/g, ' ')
+  const base = collapseWhitespace(String(query || ''))
     .trim();
   const candidates = [base];
 
@@ -388,12 +388,10 @@ export function scoreEvidenceSource(input: EvidenceScoreInput, domain: EvidenceS
 }
 
 export function normalizeEvidenceText(value: string): string {
-  return String(value || '')
+  return collapseWhitespace(String(value || '')
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/[\u0300-\u036f]/g, '')).trim();
 }
 
 export function normalizeHost(url: string): string {

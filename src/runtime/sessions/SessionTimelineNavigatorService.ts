@@ -1,5 +1,6 @@
 import * as crypto from 'node:crypto';
 import { SessionPersistenceService, type StoredSession, type StoredMessage } from '../../storage/SessionPersistenceService.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 export interface SessionTurnSummary {
   readonly turnIndex: number;
@@ -41,7 +42,7 @@ export class SessionTimelineNavigatorService {
         : 0;
 
       const text = typeof msg.content === 'string' ? msg.content : JSON.stringify(msg.content);
-      const cleanText = text.replace(/\s+/g, ' ').trim();
+      const cleanText = collapseWhitespace(text).trim();
       const preview = cleanText.length > 80 ? `${cleanText.slice(0, 77)}...` : cleanText;
 
       return {

@@ -11,6 +11,7 @@ import type {
 } from '../contracts/ZavorthMutationPlaneContract.js';
 import { SkillContentScannerService, type SkillContentScanResult } from '../skills/SkillContentScannerService.js';
 import { ZavorthSandboxControlPlaneService } from './ZavorthSandboxControlPlaneService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import { ZavorthMutationPlaneService } from './ZavorthMutationPlaneService.js';
 import {
@@ -1092,8 +1093,7 @@ export class ZavorthSkillEvolutionService {
   }
 
   private firstSentence(value: string): string {
-    return String(value || '')
-      .replace(/\s+/g, ' ')
+    return collapseWhitespace(String(value || ''))
       .split(/[.!...]/)[0]
       .slice(0, 140)
       .trim() || 'learned local procedure';

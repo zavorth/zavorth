@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import {
   ContextCompactionService,
@@ -177,7 +178,7 @@ export class SessionContinuumService {
 
   public formatHits(hits: ZavorthSessionRecallHit[], maxSnippet = 200): string[] {
     return hits.map((hit) => {
-      const snippet = String(hit.snippet || '').replace(/\s+/g, ' ').trim().slice(0, maxSnippet);
+      const snippet = collapseWhitespace(String(hit.snippet || '')).trim().slice(0, maxSnippet);
       return `${hit.sessionId}: ${hit.title} | score=${hit.score} | ${snippet}`;
     });
   }

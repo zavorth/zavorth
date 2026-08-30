@@ -151,7 +151,7 @@ function normalizeLearningActionId(value: unknown):
   | 'promoteProcedure'
   | 'promoteSkill'
   | null {
-  const normalized = String(value || '').trim().replace(/_/g, '-').toLowerCase();
+  const normalized = String(value || '').trim().replaceAll('_', '-').toLowerCase();
   if (normalized === 'approve' || normalized === 'reject' || normalized === 'promote' || normalized === 'forget') {
     return normalized;
   }

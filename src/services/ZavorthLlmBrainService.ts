@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   UniversalAgentEvent,
   UniversalAgentExecutorResult,
@@ -490,7 +491,7 @@ function normalizeBackendId(value: unknown): ZavorthLlmBrainHarnessRuntime['conn
 }
 
 function compact(value: unknown, max = 120): string {
-  const text = normalizeText(value).replace(/\s+/g, ' ');
+  const text = collapseWhitespace(normalizeText(value));
   return text.length <= max ? text : `${text.slice(0, max - 3).trim()}...`;
 }
 

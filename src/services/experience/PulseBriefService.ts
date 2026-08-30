@@ -13,6 +13,7 @@ import {
   type ExperienceTrustLens,
 } from './ExperienceContracts.js';
 import type { UniversalAgentRun, UniversalApprovalRequest } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { tService } from '../../i18n/services.js';
 
 export type PulseBriefBuildInput = {
@@ -38,8 +39,7 @@ export type PulseBriefBuildInput = {
 };
 
 function clean(value: unknown, fallback = ''): string {
-  const text = String(value || '')
-    .replace(/\s+/g, ' ')
+  const text = collapseWhitespace(String(value || ''))
     .trim();
   return text || fallback;
 }

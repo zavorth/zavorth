@@ -1,4 +1,5 @@
 import { asErrorLike } from '../../utils/errorLike';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 /**
  * SkillWebScraper - Scrapes skill listings from any website.
  *
@@ -471,11 +472,10 @@ export class SkillWebScraper {
    * Clean text by removing HTML tags and extra whitespace.
    */
   private cleanText(text: string): string {
-    return text
+    return collapseWhitespace(text
       .replace(/<[^>]+>/g, '') // Remove HTML tags
       .replace(/&[a-z]+;/gi, ' ') // Remove HTML entities
       .replace(/["']/g, '') // Remove quotes
-      .replace(/\s+/g, ' ') // Normalize whitespace
-      .trim();
+    ).trim(); // Normalize whitespace
   }
 }

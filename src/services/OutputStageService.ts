@@ -5,6 +5,7 @@ import { asErrorLike } from '../utils/errorLike.js';
 import { getVoicePreferenceService } from './voice/VoicePreferenceService.js';
 import { resolveVoiceTts, shouldAttemptPreferenceTts } from './voice/VoiceTtsPolicy.js';
 import { recordVoiceMetric } from './voice/VoiceMetricsService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type EchoOutputStageAudioHandler = {
   synthesize: (text: string, voiceIdOrOptions?: string | AudioSynthesisOptions) => Promise<string | null>;
@@ -258,8 +259,7 @@ export class EchoOutputStageService {
   }
 
   private prepareSpokenText(text: string, policyHint: AudioSynthesisOptions['policyHint'] = 'default'): string {
-    const normalized = String(text || '')
-      .replace(/\s+/g, ' ')
+    const normalized = collapseWhitespace(String(text || ''))
       .trim();
     const configuredMaxChars = Math.max(120, config.tools.media.audio.ttsMaxChars);
     const maxChars =
@@ -343,7 +343,7 @@ function formatTraceValue(value: unknown): string {
     return String(value);
   }
   if (typeof value === 'string') {
-    const normalized = value.replace(/\s+/g, ' ').trim();
+    const normalized = collapseWhitespace(value).trim();
     if (!normalized) {
       return '""';
     }

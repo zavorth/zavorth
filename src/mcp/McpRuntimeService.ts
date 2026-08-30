@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { BaseTool } from '../tools/BaseTool.js';
 import { ToolRegistry } from '../tools/ToolRegistry.js';
@@ -571,10 +572,9 @@ ${getErrorMessage(error)}`,
   }
 
   private normalizeToolDescription(description: unknown): string {
-    return String(description || '')
+    return collapseWhitespace(String(description || '')
   // eslint-disable-next-line no-control-regex
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-      .replace(/\s+/g, ' ')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ''))
       .trim()
       .slice(0, 4_000);
   }

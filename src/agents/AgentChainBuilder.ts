@@ -475,7 +475,7 @@ export class AgentChainBuilder {
   public resolveInputReferences(template: string, outputs: Map<string, string>): string {
     let resolved = template;
     for (const [stepId, output] of Array.from(outputs.entries())) {
-      resolved = resolved.replace(new RegExp(`\\$\\{${stepId}\\.output\\}`, 'g'), output);
+      resolved = resolved.replaceAll(`\${${stepId}.output}`, output);
     }
     resolved = resolved.replace(/\$\{previous\.output\}/g, outputs.size > 0 ? Array.from(outputs.values()).pop() || '' : '');
     return resolved;

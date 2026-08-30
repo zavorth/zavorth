@@ -135,7 +135,7 @@ function buildManifest(
     routeKind: 'custom_compatible',
     mode: 'cloud',
     authKind: 'api_key',
-    credentialRefs: [`${id.toUpperCase().replace(/-/g, '_')}_API_KEY`],
+    credentialRefs: [`${id.toUpperCase().replaceAll('-', '_')}_API_KEY`],
     capabilities,
     modalities,
     defaultModelName: defaultModel,

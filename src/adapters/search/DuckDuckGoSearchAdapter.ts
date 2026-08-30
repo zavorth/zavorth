@@ -1,6 +1,7 @@
 import { asErrorLike } from '../../utils/errorLike.js';
 import { logger } from '../../logger.js';
 import { search, SafeSearchType } from 'duck-duck-scrape';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type {
   ISearchAdapter,
   SearchAdapterCapability,
@@ -180,7 +181,7 @@ export class DuckDuckGoSearchAdapter implements ISearchAdapter {
         return raw;
       }
       const base64 = encoded.startsWith('a1') ? encoded.slice(2) : encoded;
-      const decoded = Buffer.from(base64.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+      const decoded = Buffer.from(base64.replaceAll('-', '+').replaceAll('_', '/'), 'base64').toString('utf8');
       return /^https?:\/\//i.test(decoded) ? decoded : raw;
     } catch (error: unknown) {
       return raw;
@@ -188,16 +189,14 @@ export class DuckDuckGoSearchAdapter implements ISearchAdapter {
   }
 
   private stripHtml(text: string): string {
-    return String(text || '')
+    return collapseWhitespace(String(text || '')
       .replace(/<[^>]+>/g, '')
       .replace(/&/g, '&')
       .replace(/</g, '<')
       .replace(/>/g, '>')
       .replace(/"/g, '"')
       .replace(/'/g, "'")
-      .replace(/&nbsp;/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+      .replace(/&nbsp;/g, ' ')).trim();
   }
 
   private async delay(ms: number): Promise<void> {

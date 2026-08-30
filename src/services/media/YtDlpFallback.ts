@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { CapabilityUnavailableError, buildCapabilityProvisionHint } from '../OptionalCapabilityGuard.js';
 import { logger } from '../../logger.js';
 const YTDLP_TMP_DIR = path.join(os.tmpdir(), 'zavorth-ytdlp');
@@ -211,10 +212,9 @@ export class YtDlpFallback {
 
       for (const event of events) {
         const segs = Array.isArray(event?.segs) ? event.segs : [];
-        const text = segs
+        const text = collapseWhitespace(segs
           .map((segment: { utf8?: string }) => String(segment?.utf8 || ''))
-          .join('')
-          .replace(/\s+/g, ' ')
+          .join(''))
           .trim();
 
         if (!text) {
@@ -241,11 +241,10 @@ export class YtDlpFallback {
       }
 
       const start = timeRow.split('-->')[0]?.trim() || '00:00:00.000';
-      const text = rows
+      const text = collapseWhitespace(rows
         .filter((row) => row !== timeRow && !/^\d+$/.test(row) && !/^WEBVTT/i.test(row))
         .join(' ')
-        .replace(/<[^>]+>/g, '')
-        .replace(/\s+/g, ' ')
+        .replace(/<[^>]+>/g, ''))
         .trim();
 
       if (!text) {
@@ -270,11 +269,10 @@ export class YtDlpFallback {
       }
 
       const start = timeRow.split('-->')[0]?.trim() || '00:00:00,000';
-      const text = rows
+      const text = collapseWhitespace(rows
         .filter((row) => row !== timeRow && !/^\d+$/.test(row))
         .join(' ')
-        .replace(/<[^>]+>/g, '')
-        .replace(/\s+/g, ' ')
+        .replace(/<[^>]+>/g, ''))
         .trim();
 
       if (!text) {

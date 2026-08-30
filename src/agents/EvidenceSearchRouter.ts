@@ -1,6 +1,7 @@
 import { type EvidenceSearchDomain, getEvidenceDomainProfile } from './EvidenceDomainProfiles.js';
 import { EvidenceIntentPlanner, type EvidenceIntentPlan } from './EvidenceIntentPlanner.js';
 import { EvidenceSearchPlanBuilder, type EvidenceSearchPlan } from './EvidenceSearchPlan.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type EvidenceSearchReason = 'current' | 'research' | 'evidence' | 'high_stakes';
 export type { EvidenceSearchDomain } from './EvidenceDomainProfiles.js';
@@ -89,8 +90,7 @@ export class EvidenceSearchRouter {
 
   public buildQuery(message: string, need?: EvidenceSearchNeed | null): string {
     const date = new Date().toISOString().slice(0, 10);
-    const normalizedMessage = String(message || '')
-      .replace(/\s+/g, ' ')
+    const normalizedMessage = collapseWhitespace(String(message || ''))
       .trim();
     // Never auto-detect from free text; only use an explicit need when provided.
     const searchNeed = need || null;

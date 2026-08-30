@@ -685,7 +685,7 @@
   }
 
   function decodeBase64Url(value) {
-    const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+    const normalized = value.replaceAll('-', '+').replaceAll('_', '/');
     const padded = normalized.padEnd(normalized.length + ((4 - normalized.length % 4) % 4), '=');
     const binary = window.atob(padded);
     const bytes = new Uint8Array(binary.length);

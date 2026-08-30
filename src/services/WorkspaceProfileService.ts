@@ -3,6 +3,7 @@ import path from 'path';
 import { config } from '../config/index.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 import { logger } from '../logger.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export interface WorkspaceProfile {
   workspace: string;
@@ -604,10 +605,7 @@ export class WorkspaceProfileService {
       return null;
     }
 
-    const event = String(match[1] || '')
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '-');
+    const event = collapseWhitespace(String(match[1] || '').trim().toLowerCase(), '-');
     const command = String(match[2] || '').trim();
     if (!event || !command) {
       return null;
@@ -639,12 +637,11 @@ export class WorkspaceProfileService {
   }
 
   private normalizeInstructionLine(line: string): string {
-    return String(line || '')
+    return collapseWhitespace(String(line || '')
       .replace(/^#+\s*/, '')
       .replace(/^(?:[-*+]|\d+\.)\s+/, '')
       .replace(/`+/g, '')
-      .replace(/\[(.*?)\]\((.*?)\)/g, '$1')
-      .replace(/\s+/g, ' ')
+      .replace(/\[(.*?)\]\((.*?)\)/g, '$1'))
       .trim();
   }
 

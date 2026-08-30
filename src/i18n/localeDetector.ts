@@ -69,7 +69,7 @@ export function normalizeLocale(input: string | null | undefined): string {
   const raw = String(input || '')
     .trim()
     .toLowerCase()
-    .replace(/_/g, '-');
+    .replaceAll('_', '-');
   if (!raw) return DEFAULT_LOCALE;
 
   const direct = LOCALE_MAP[raw];

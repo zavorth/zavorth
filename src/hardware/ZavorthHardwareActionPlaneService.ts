@@ -856,7 +856,7 @@ export class ZavorthHardwareActionPlaneService {
   }
 
   private isProviderBlocked(providerId: HardwareProviderId): boolean {
-    const value = this.cleanText(this.env[`ZAVORTH_HARDWARE_${providerId.replace(/-/g, '_').toUpperCase()}_DISABLED`], '');
+    const value = this.cleanText(this.env[`ZAVORTH_HARDWARE_${providerId.replaceAll('-', '_').toUpperCase()}_DISABLED`], '');
     return value === '1' || value.toLowerCase() === 'true';
   }
 

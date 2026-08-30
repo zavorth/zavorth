@@ -458,7 +458,7 @@ function planFutureChannel(
   target: string,
   cfg: typeof config,
 ): ChannelLiveTransportPlan {
-  const envPrefix = id.replace(/-/g, '_').toUpperCase();
+  const envPrefix = id.replaceAll('-', '_').toUpperCase();
   const record = cfg as Record<string, unknown>;
   const camel = (suffix: string) => {
     // try common camelCase keys on config object

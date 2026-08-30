@@ -3,6 +3,7 @@ import type {
   ZavorthAdaptiveMultilingualRecallResult,
 } from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
 import type { ZavorthMemoryLearningLoopService } from './ZavorthMemoryLearningLoopService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type AdaptiveRecallRuntime = {
   now?: () => Date;
@@ -117,19 +118,17 @@ export class ZavorthAdaptiveMultilingualRecallService {
   }
 
   private normalize(value: unknown): string {
-    return String(value ?? '')
+    return collapseWhitespace(String(value ?? '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[_-]+/g, ' ')
-      .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
-      .replace(/\s+/g, ' ')
+      .replace(/[^\p{L}\p{N}\s]+/gu, ' '))
       .trim()
       .toLowerCase();
   }
 
   private clean(value: unknown, maxChars = 600): string {
-    return String(value ?? '')
-      .replace(/\s+/g, ' ')
+    return collapseWhitespace(String(value ?? ''))
       .trim()
       .slice(0, maxChars);
   }

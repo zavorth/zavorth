@@ -1,5 +1,6 @@
 import { redactSecretValue, detectSecretKinds } from './SecretRedactionService.js';
 import type { AgentToolCapability } from './AgentSecurityPolicyEngine.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type SensitiveDataFinding = {
   path: string;
@@ -129,6 +130,6 @@ function isAllowedSecretReference(value: string): boolean {
 }
 
 function preview(value: unknown): string {
-  const text = redactSensitiveText(String(value || '').replace(/\s+/g, ' ').trim());
+  const text = redactSensitiveText(collapseWhitespace(String(value || '')).trim());
   return text.length <= 100 ? text : `${text.slice(0, 97)}...`;
 }

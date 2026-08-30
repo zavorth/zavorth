@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 export interface KanbanBoard {
   id: string;
@@ -153,7 +154,7 @@ export class KanbanSQLiteDispatcherService {
   }
 
   public createBoard(name: string, columns?: string[]): string {
-    const id = name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+    const id = collapseWhitespace(name.toLowerCase(), '_').replace(/[^a-z0-9_]/g, '');
     const existing = this.db.prepare('SELECT id FROM boards WHERE id = ?').get(id);
     if (existing) return `Error: board "${id}" already exists.`;
 

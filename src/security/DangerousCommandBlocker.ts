@@ -1,3 +1,5 @@
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+
 export type CommandSafetyDecision = {
   safe: boolean;
   reason: string;
@@ -110,10 +112,9 @@ export class DangerousCommandBlocker {
   }
 
   private static normalizeCommand(command: string): string {
-    return String(command || '')
+    return collapseWhitespace(String(command || '')
   // eslint-disable-next-line no-control-regex
-      .replace(/\u0000/g, '')
-      .replace(/\s+/g, ' ')
+      .replace(/\u0000/g, ''))
       .trim();
   }
 

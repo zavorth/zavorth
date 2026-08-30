@@ -4,6 +4,7 @@ import { MemoryService } from '../../../../services/MemoryService.js';
 import { SmartOutputService } from '../../../../services/SmartOutputService.js';
 import { SnippetService } from '../../../../services/SnippetService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
 type ChainArtifact = {
   index: number;
@@ -195,8 +196,7 @@ export class TelegramChainController {
   }
 
   private summarizeChainArtifact(output: string): string {
-    const normalized = String(output || '')
-      .replace(/\s+/g, ' ')
+    const normalized = collapseWhitespace(String(output || ''))
       .trim();
     if (!normalized) {
       return '';

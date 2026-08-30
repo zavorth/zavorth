@@ -7,6 +7,7 @@ import {
   type ZavorthMnemosQuerySnapshot,
 } from '../contracts/ZavorthMnemosQueryContract.js';
 import { ZavorthMnemosFtsIndexService } from './ZavorthMnemosFtsIndexService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type ZavorthMnemosQueryRuntime = {
   now?: () => Date;
@@ -42,7 +43,7 @@ function redact(value: string): string {
 }
 
 function compact(value: string): string {
-  return redact(value).replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(redact(value)).trim();
 }
 
 function stableId(input: string): string {

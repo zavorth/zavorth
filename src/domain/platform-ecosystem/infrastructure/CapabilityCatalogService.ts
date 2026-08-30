@@ -23,7 +23,7 @@ export class EchoCapabilityCatalogService {
     const artifactKinds = policy.artifactKinds || [];
     return {
       id: `echo-capability-${normalizedName}`,
-      label: `Echo ${normalizedName.replace(/_/g, ' ')}`,
+      label: `Echo ${normalizedName.replaceAll('_', ' ')}`,
       type: this.resolveType(normalizedCategory),
       description: String(tool.description || '').trim() || `Capability Echo para ${normalizedName}.`,
       intent: `echo_${normalizedCategory}`,

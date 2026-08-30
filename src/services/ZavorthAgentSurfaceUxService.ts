@@ -12,6 +12,7 @@ import type {
   ZavorthSubagentRuntimeStatus,
   ZavorthSubagentRuntimeTimelineEvent,
 } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export class ZavorthAgentSurfaceUxService {
   public buildSubagentRuntimeResponse(snapshot: ZavorthSubagentRuntimeSnapshot): SurfaceResponse {
@@ -330,8 +331,7 @@ function numberValue(value: unknown): number {
 }
 
 function firstLine(value: unknown, maxLength = 180): string {
-  const text = String(value || '')
-    .replace(/\s+/g, ' ')
+  const text = collapseWhitespace(String(value || ''))
     .trim();
   return text.length > maxLength ? `${text.slice(0, Math.max(1, maxLength - 3))}...` : text;
 }

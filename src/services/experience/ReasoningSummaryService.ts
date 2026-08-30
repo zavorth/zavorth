@@ -1,5 +1,6 @@
 import type { ExperienceReasoningSummary, ExperienceTimelineItem, ExperienceTrustLens } from './ExperienceContracts.js';
 import type { UniversalAgentRun, UniversalToolRiskLevel } from '../../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 export type ReasoningSummaryBuildInput = {
   activeRun?: UniversalAgentRun | null;
@@ -10,8 +11,7 @@ export type ReasoningSummaryBuildInput = {
 
 function summarize(text: string, fallback: string, limit = 220): string {
   const normalized =
-    String(text || '')
-      .replace(/\s+/g, ' ')
+    collapseWhitespace(String(text || ''))
       .trim() || fallback;
   return normalized.length > limit ? `${normalized.slice(0, limit - 3)}...` : normalized;
 }

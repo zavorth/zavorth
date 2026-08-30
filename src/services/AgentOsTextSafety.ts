@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { redactSecretText, detectSecretKinds } from '../security/SecretRedactionService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 const SENSITIVE_PATH_PATTERNS = [
   /\.env(?:\.|$|\/|\\)?/i,
@@ -14,7 +15,7 @@ export function redactAgentOsText(value: unknown, fallback = ''): string {
 }
 
 export function truncateAgentOsText(value: unknown, max = 240): string {
-  const text = redactAgentOsText(value).replace(/\s+/g, ' ').trim();
+  const text = collapseWhitespace(redactAgentOsText(value)).trim();
   return text.length > max ? `${text.slice(0, Math.max(0, max - 3))}...` : text;
 }
 

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../config/index.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type { ZavorthMutationPlan } from '../../contracts/ZavorthMutationPlaneContract.js';
 import { WorkspaceResolver } from '../../security/WorkspaceResolver.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
@@ -751,7 +752,7 @@ function sha256(value: string): string {
 }
 
 function previewText(value: string): string {
-  const normalized = value.replace(/\s+/g, ' ').trim();
+  const normalized = collapseWhitespace(value).trim();
   return normalized.length > 140 ? `${normalized.slice(0, 137)}...` : normalized;
 }
 

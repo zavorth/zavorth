@@ -33,6 +33,8 @@ const MAX_VALUE_CHARS = 1000;
 const MAX_KEY_CHARS = 96;
 const MAX_PENDING_PER_USER = 200;
 
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+
 export class MemoryDraftStoreService {
   private readonly storePath: string;
   private readonly now: () => Date;
@@ -179,10 +181,9 @@ export class MemoryDraftStoreService {
 }
 
 function sanitizeDraftValue(value: unknown): string {
-  return String(value || '')
+  return collapseWhitespace(String(value || '')
   // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' '))
     .trim()
     .slice(0, MAX_VALUE_CHARS);
 }

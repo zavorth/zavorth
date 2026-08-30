@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   createSurfaceResponse,
   type SurfaceReceiptStatus,
@@ -1313,8 +1314,7 @@ function hashShort(value: unknown): string {
 }
 
 function safePreview(value: unknown, maxLength: number): string {
-  const text = String(value || '')
-    .replace(/\s+/g, ' ')
+  const text = collapseWhitespace(String(value || ''))
     .trim();
   return text.length > maxLength ? `${text.slice(0, Math.max(1, maxLength - 3))}...` : text;
 }

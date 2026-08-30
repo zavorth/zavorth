@@ -1,5 +1,6 @@
 import { Context } from 'grammy';
 import { ZavorthBridgePreferenceStore } from '../../../../agents/ZavorthBridgePreferenceStore.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycleService.js';
 import { CapabilityUnavailableError, isCapabilityUnavailableError } from '@zavorth/services/OptionalCapabilityGuard.js';
 import {
@@ -34,11 +35,10 @@ export class TelegramZavorthBridgeControlService {
       return null;
     }
 
-    const normalized = trimmed
+    const normalized = collapseWhitespace(trimmed
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, ' ');
+      .replace(/[\u0300-\u036f]/g, ''));
 
     if (normalized === '/ag_open') {
       return { action: 'open' };

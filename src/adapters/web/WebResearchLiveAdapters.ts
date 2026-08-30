@@ -5,6 +5,7 @@ import type {
   SearchQueryMode,
   SearchQueryRequest,
 } from '../../contracts/SearchQueryContract.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type {
   WebExtractLiveAdapterInput,
   WebExtractLiveAdapterOutput,
@@ -478,16 +479,14 @@ function htmlToText(raw: string): string {
 }
 
 function stripHtml(text: string): string {
-  return String(text || '')
+  return collapseWhitespace(String(text || '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/&nbsp;/g, ' ')).trim();
 }
 
 function extractLinks(html: string, baseUrl: string): string[] {

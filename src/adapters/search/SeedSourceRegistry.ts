@@ -155,7 +155,7 @@ async function followBingRedirect(url: string): Promise<string | null> {
     if (uParam) {
       const base64 = uParam.startsWith('a1') ? uParam.slice(2) : uParam;
       try {
-        const decoded = Buffer.from(base64.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+        const decoded = Buffer.from(base64.replaceAll('-', '+').replaceAll('_', '/'), 'base64').toString('utf8');
         if (/^https?:\/\//i.test(decoded)) return decoded;
       } catch (error: unknown) {
         logger.warn('[SeedSourceRegistry] base64 decode failed', error);

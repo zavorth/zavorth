@@ -1,3 +1,5 @@
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+
 const CALLBACK_MAX_LENGTH = 100;
 
 const SAFE_ARG_TOKEN_PATTERN = /^[a-z0-9][a-z0-9._:-]{0,63}$/i;
@@ -194,5 +196,5 @@ function normalizeCallbackText(value: unknown): string {
   if (CONTROL_CHAR_PATTERN.test(raw)) {
     return '';
   }
-  return raw.replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(raw).trim();
 }

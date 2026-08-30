@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { sanitizeHumanCliText } from './ZavorthCliText.js';
 import { paintCliTone, type CliVisualTone } from './ZavorthCliVisualTheme.js';
 
@@ -73,7 +74,7 @@ function removeTaggedBlocks(value: string, tags: string[]): string {
 
 function normalizeComposerLine(value: string | null | undefined): string {
   return sanitizeHumanCliText(filterTerminalComposerOutput(value || ''))
-    .replace(/\s+$/g, '')
+    .trimEnd()
     .trim();
 }
 
@@ -113,7 +114,7 @@ export function filterTerminalComposerOutput(raw: string | null | undefined): st
 }
 
 export function normalizeTerminalComposerInput(raw: string | null | undefined): string {
-  const normalized = String(raw || '').trim().replace(/\s+/g, ' ');
+  const normalized = collapseWhitespace(String(raw || '').trim());
   if (!normalized.startsWith('/')) {
     return normalized;
   }

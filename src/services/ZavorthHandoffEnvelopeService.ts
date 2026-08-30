@@ -24,9 +24,10 @@ type BuildEnvelopeInput = ZavorthHandoffEnvelopeInput & {
 };
 
 import { redactSecrets as sanitizeSecretText } from './security/SecretSanitizer.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 function sanitize(value: unknown): string {
-  const raw = String(value || '').replace(/\s+/g, ' ').trim();
+  const raw = collapseWhitespace(String(value || '')).trim();
   const redacted = sanitizeSecretText(raw);
   return redacted || 'Not specified.';
 }

@@ -470,7 +470,7 @@ export class MemoryArtifactConsistencyService {
   private labelFor(primitiveId: MemoryArtifactPrimitive): string {
     return primitiveId
       .split('.')
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1).replace(/_/g, ' '))
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1).replaceAll('_', ' '))
       .join(' ');
   }
 

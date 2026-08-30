@@ -33,7 +33,7 @@ function base64Decode(str: string): string {
   }
 
   // Replace URL-safe characters with standard base64 characters
-  base64 = base64.replace(/-/g, "+").replace(/_/g, "/");
+  base64 = base64.replaceAll('-', "+").replaceAll('_', "/");
 
   // Decode using atob, then handle UTF-8
   const binary = atob(base64);

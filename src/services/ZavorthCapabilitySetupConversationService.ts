@@ -20,6 +20,7 @@ import {
   ZavorthCapabilityActivationFlowService,
   type ZavorthCapabilityActivationFlowRuntime,
 } from './ZavorthCapabilityActivationFlowService.js';
+import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
 
 export type ZavorthCapabilitySetupConversationRuntime =
   ZavorthCapabilityActivationFlowRuntime
@@ -350,7 +351,7 @@ export class ZavorthCapabilitySetupConversationService {
   }
 
   private humanizeSummary(summary: string): string {
-    return summary
+    const chained = summary
       .replace(/secret ref\(s\)/gi, 'secure entry/entries')
       .replace(/Manifest items were normalized into Capability Hub contract\./gi, 'The resource was prepared in the Zavorth catalog.')
       .replace(/Governance recipe is required before activation\./gi, 'Usage rules must be applied before activation.')
@@ -358,8 +359,8 @@ export class ZavorthCapabilitySetupConversationService {
       .replace(/No raw secret is serialized by the activation flow\./gi, 'No raw secret was written to text.')
       .replace(/Missing ([0-9]+) entrada\(s\) safe\(s\)\./gi, 'Missing $1 secure entry/entries.')
       .replace(/[a-z0-9-]+ planned with dry-run receipts\./gi, 'Usage rules were planned with audit records.')
-      .replace(/^(.+) selected\.$/gi, 'Resource selected: $1.')
-      .replace(/Pack readiness status is /gi, 'Verification status: ');
+      .replace(/^(.+) selected\.$/gi, 'Resource selected: $1.');
+    return replaceAllCaseInsensitive(chained, 'Pack readiness status is ', 'Verification status: ');
   }
 
   private statusLabel(status: CapabilitySetupTask['status']): string {

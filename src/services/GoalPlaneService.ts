@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 
 import { TaskPlaneService } from './TaskPlaneService.js';
 import { ZavorthOperationalStateDbService } from './ZavorthOperationalStateDbService.js';
@@ -203,7 +204,7 @@ export class GoalPlaneService {
   }
 
   private title(objective: string): string {
-    const text = objective.replace(/\s+/gu, ' ').trim();
+    const text = collapseWhitespaceUnicode(objective).trim();
     return text.length <= 72 ? text : `${text.slice(0, 69)}...`;
   }
 

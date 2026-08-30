@@ -1,3 +1,5 @@
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+
 export function escapeXmlText(value: string): string {
   return String(value || '')
     .replace(/&/g, '&amp;')
@@ -226,10 +228,9 @@ function detectPromptInjectionIndicatorsInternal(
   seen: WeakSet<object>,
 ): void {
   if (typeof value === 'string') {
-    const text = value
+    const text = collapseWhitespace(value
   // eslint-disable-next-line no-misleading-character-class
-      .replace(/[\u200B\u200C\u200D\u2060\uFEFF\u00AD]/g, '')
-      .replace(/\s+/g, ' ')
+      .replace(/[\u200B\u200C\u200D\u2060\uFEFF\u00AD]/g, ''))
       .trim();
     if (!text) {
       return;

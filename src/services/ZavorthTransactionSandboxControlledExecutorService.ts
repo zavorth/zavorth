@@ -307,7 +307,7 @@ function buildExecutionReceipt(input: {
     sandboxRunId: input.operatorGate.sandboxRunId,
     adapterId: input.packet.adapterId,
     idempotencyKey: input.packet.idempotencyKey,
-    method: `LOCAL_SANDBOX_SIMULATE_${envelope.actionKind.toUpperCase().replace(/-/g, '_')}`,
+    method: `LOCAL_SANDBOX_SIMULATE_${envelope.actionKind.toUpperCase().replaceAll('-', '_')}`,
   };
 
   return {
@@ -326,7 +326,7 @@ function buildExecutionReceipt(input: {
     ...(envelope.amount != null ? { amount: envelope.amount } : {}),
     ...(envelope.currency ? { currency: envelope.currency } : {}),
     endpointHost: input.packet.endpointHost,
-    method: `LOCAL_SANDBOX_SIMULATE_${envelope.actionKind.toUpperCase().replace(/-/g, '_')}`,
+    method: `LOCAL_SANDBOX_SIMULATE_${envelope.actionKind.toUpperCase().replaceAll('-', '_')}`,
     credentialRef: input.packet.credentialRef,
     idempotencyHeader: input.packet.idempotencyHeader,
     idempotencyKey: input.packet.idempotencyKey,

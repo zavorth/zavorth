@@ -4,6 +4,8 @@
  * plus transcript-level utterance assembly.
  */
 
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+
 export const VOICE_VAD_VERSION = 'voice-vad/v1' as const;
 
 export type VoiceEnergySample = {
@@ -108,7 +110,7 @@ export class VoiceUtteranceAssembler {
     if (!this.state) {
       return { ready: false, utterance: null, buffered: '' };
     }
-    const buffered = this.state.parts.join(' ').replace(/\s+/g, ' ').trim();
+    const buffered = collapseWhitespace(this.state.parts.join(' ')).trim();
     const silentFor = now - this.state.lastSpeechAt;
     const waited = now - this.state.startedAt;
     const longEnough = buffered.length >= this.minChars;
@@ -121,7 +123,7 @@ export class VoiceUtteranceAssembler {
 
   public forceFlush(): string | null {
     if (!this.state) return null;
-    const buffered = this.state.parts.join(' ').replace(/\s+/g, ' ').trim();
+    const buffered = collapseWhitespace(this.state.parts.join(' ')).trim();
     this.state = null;
     return buffered || null;
   }

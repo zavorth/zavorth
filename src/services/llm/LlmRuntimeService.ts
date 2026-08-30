@@ -770,7 +770,7 @@ export class LlmRuntimeService {
   }
 
   private isClaudeAgentSdkProvider(providerName: string): boolean {
-    const normalized = this.normalizeProviderName(providerName).replace(/_/g, '-');
+    const normalized = this.normalizeProviderName(providerName).replaceAll('_', '-');
     return normalized === 'claude-agent-sdk';
   }
 

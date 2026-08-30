@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   CapabilityMemoryOutcome,
   CapabilityMemoryRecord,
@@ -300,7 +301,7 @@ export class CapabilityAutopilotMemoryRecallService {
   }
 
   private normalizeIntent(value: string): string {
-    return value.trim().toLowerCase().replace(/\s+/g, ' ');
+    return collapseWhitespace(value.trim().toLowerCase());
   }
 
   private hashValue(namespace: string, value: string): string {

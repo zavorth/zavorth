@@ -4,6 +4,7 @@ import { spawnShellCommand } from '../core/CommandSpawn.js';
 import type { WorkspaceHook, WorkspaceProfile } from './WorkspaceProfileService.js';
 import { logger } from '../logger.js';
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 type WorkspaceHookSource = WorkspaceProfile | Record<string, unknown> | null | undefined;
 
 type WorkspaceHookRuntime = {
@@ -152,10 +153,7 @@ export class WorkspaceHookService {
   }
 
   private normalizeEvent(value: unknown): string {
-    return String(value || '')
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '-');
+    return collapseWhitespace(String(value || '').trim().toLowerCase(), '-');
   }
 
   private toRecord(value: unknown): Record<string, unknown> {

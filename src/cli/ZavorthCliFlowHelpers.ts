@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { stdout as output } from 'process';
 import { globalSpinner } from './presentation/TerminalSpinner.js';
 import { TerminalPanel } from './presentation/TerminalPanel.js';
@@ -221,7 +222,7 @@ export function requiresNodeDoctorRuntime(commandName: string | null, normalized
 }
 
 export function normalizeCliInput(raw: string): string {
-  return String(raw || '').trim().replace(/\s+/g, ' ');
+  return collapseWhitespace(String(raw || '').trim());
 }
 
 export function canonicalizeCliCommandInput(raw: string): string {

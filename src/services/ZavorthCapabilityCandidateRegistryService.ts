@@ -20,6 +20,7 @@ import type {
 } from '../contracts/native/ZavorthInnovationRadarContract.js';
 
 import { logger } from '../logger.js';
+import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;
@@ -441,7 +442,7 @@ function safeId(value: unknown): string {
 }
 
 function clean(value: unknown): string {
-  return redact(value).replace(/\s+/gu, ' ').trim();
+  return collapseWhitespaceUnicode(redact(value)).trim();
 }
 
 function clamp(value: unknown): number {

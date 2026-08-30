@@ -1,4 +1,5 @@
 import { logger } from '../logger.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 export type AttachmentIntelligenceInput = {
   name?: string | null;
   type?: string | null;
@@ -358,7 +359,7 @@ export class AttachmentIntelligenceService {
   }
 
   private hasRepeatedStructure(value: string): boolean {
-    const compact = value.replace(/\s+/g, '');
+    const compact = collapseWhitespace(value, '');
     if (compact.length < 96) {
       return false;
     }

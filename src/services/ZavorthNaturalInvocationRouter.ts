@@ -8,6 +8,7 @@ import {
 } from '../agents/ZavorthSubagentRuntimeService.js';
 import { ZavorthSubagentAutoInvocationPolicyService } from './ZavorthSubagentAutoInvocationPolicyService.js';
 import crypto from 'crypto';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   ZAVORTH_NATURAL_INVOCATION_CONTRACT_VERSION,
   type ZavorthNaturalInvocationAction,
@@ -721,7 +722,7 @@ function buildAvailableCapabilitiesCatalogue(skills: SkillMetadata[]): string {
 }
 
 function escapeCatalogueText(value: unknown, maxLength: number): string {
-  const normalized = normalizeText(value, 'n/d').replace(/\s+/g, ' ');
+  const normalized = collapseWhitespace(normalizeText(value, 'n/d'));
   const truncated = normalized.length > maxLength ? `${normalized.slice(0, maxLength - 3)}...`
     : normalized;
   return truncated
@@ -801,7 +802,7 @@ function normalizeChannel(value: unknown): string {
 }
 
 function firstLine(value: string, maxLength = 240): string {
-  const text = normalizeText(value).replace(/\s+/g, ' ');
+  const text = collapseWhitespace(normalizeText(value));
   return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
 }
 

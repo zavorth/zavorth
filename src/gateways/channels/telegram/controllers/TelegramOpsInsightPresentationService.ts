@@ -636,7 +636,7 @@ export class TelegramOpsInsightPresentationService {
       case 'approved':
         return 'approved';
       default:
-        return status.replace(/_/g, ' ');
+        return status.replaceAll('_', ' ');
     }
   }
 

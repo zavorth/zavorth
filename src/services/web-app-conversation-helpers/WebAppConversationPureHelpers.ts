@@ -40,7 +40,7 @@ export function resolveComposerEffortLevel(value: unknown): 'low' | 'standard' |
   const normalized = String(value || '')
     .trim()
     .toLowerCase()
-    .replace(/_/g, '-');
+    .replaceAll('_', '-');
   if (normalized === 'low' || normalized === 'fast' || normalized === 'light') return 'low';
   if (normalized === 'deep' || normalized === 'high' || normalized === 'heavy') return 'high';
   if (normalized === 'ultra' || normalized === 'ultra-code' || normalized === 'max') return 'ultra-code';

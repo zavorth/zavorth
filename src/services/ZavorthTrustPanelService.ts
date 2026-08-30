@@ -269,7 +269,7 @@ function toSetupRule(card: ZavorthCapabilityStoreCard): ZavorthTrustPanelRule {
     id: `setup-${card.id}`,
     title: `${card.title} is not ready`,
     bucket: 'needs_setup',
-    summary: `${card.title} is ${card.friendlyStatus.replace(/_/g, ' ')}. ${card.requirementsSummary[0] || 'Open the setup guide before live use.'}`,
+    summary: `${card.title} is ${card.friendlyStatus.replaceAll('_', ' ')}. ${card.requirementsSummary[0] || 'Open the setup guide before live use.'}`,
     examples: [card.primaryAction.command],
     source: 'capability-store',
     receiptExpected: false,

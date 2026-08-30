@@ -277,7 +277,6 @@ function stripReviewFlags(value: string): string {
     .replace(/^\s*github\b/i, '')
     .replace(/--(?:github|governed|kernel|security|policy|regression|live-agents|launch-live-agents|dry-live-agents|dry-live|live-llm|comment-pr|post-pr-comment|post-comment|apply-patch)\b/g, '')
     .replace(/--(?:mode|file|base|target|workspace|repo|review-id|approval-id|pr|github-pr|pr-target|patch-file|patch|live-mode|max-live-workers|max-tool-calls)=(?:"[^"]+"|'[^']+'|\S+)/g, '')
-    .replace(/\s+/g, ' ')
     .trim();
 }
 

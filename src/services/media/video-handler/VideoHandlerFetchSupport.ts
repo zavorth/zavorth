@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import type { Context } from "grammy";
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { config } from "../../../config/index.js";
 import type { InlineData } from "../../../providers/ILlmProvider.js";
 import { safeFetch } from "../../../security/SafeFetchService.js";
@@ -206,7 +207,7 @@ export class VideoHandlerFetchSupport {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const message = error instanceof Error ? err.message : String(error);
-      const preview = sanitized.slice(0, 180).replace(/\s+/g, " ");
+      const preview = collapseWhitespace(sanitized.slice(0, 180));
       throw new Error(
         `Failed to interpretar JSON de ${sourceLabel}: ${message}. Preview: ${preview}`,
       );

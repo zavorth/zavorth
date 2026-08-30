@@ -1,5 +1,6 @@
 import type { Task } from '../../../../contracts/TaskContract.js';
 import { resolveWorkspaceResponseStyle, type WorkspaceResponseStyle, type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../../../../services/WorkspaceTaskKind.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {
   classifyWorkspaceMemoryTaskProfile,
   getWorkspaceMemoryLlmExecutionProfile,
@@ -422,8 +423,7 @@ function confidenceFromTotal(total: number): MemoryConfidence {
 }
 
 function normalizeWorkspaceFailure(value: string): string {
-  return String(value || '')
-    .trim()
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(String(value || '')
+    .trim())
     .slice(0, 180) || 'failure without summary';
 }

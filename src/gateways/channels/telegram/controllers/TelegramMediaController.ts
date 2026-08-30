@@ -7,6 +7,7 @@ import path from 'path';
 import JSZip from 'jszip';
 import { config } from '@zavorth/config/index.js';
 import { t } from '../../../../gateways/channels/telegram/i18n.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { CapabilityLifecycleService } from '@zavorth/services/CapabilityLifecycleService.js';
 import {
   CapabilityUnavailableError,
@@ -696,13 +697,11 @@ export class TelegramMediaController {
   }
 
   private normalizeForIntent(value: string): string {
-    return String(value || '')
+    return collapseWhitespace(String(value || '')
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+      .replace(/[^\p{L}\p{N}\s]+/gu, ' ')).trim();
   }
 
   private normalizeVoiceTranscriptForDispatch(transcript: string): string {

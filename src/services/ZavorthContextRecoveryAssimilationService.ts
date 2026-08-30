@@ -13,6 +13,7 @@ import {
   type ZavorthContextRecoverySnapshot,
   type ZavorthContextRecoveryStatus,
 } from '../contracts/ZavorthContextRecoveryAssimilationContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthReasoningActionPatternInput,
   ZavorthReasoningActionPatternSnapshot,
@@ -545,7 +546,7 @@ function estimateTokens(text: string): number {
 }
 
 function normalizeText(value: unknown, fallback = ''): string {
-  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  const text = collapseWhitespace(String(value ?? '')).trim();
   return text || fallback;
 }
 

@@ -1,5 +1,6 @@
 import type { CanonicalChannelPlatform } from '../channels/contracts/ChannelMessageContract.js';
 import type { ChannelProgressEvent, ChannelProgressStage } from '../contracts/ChannelProgressContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   AgentRunRuntimeEventBus,
   AgentRunRuntimeEventType,
@@ -39,7 +40,7 @@ function recordOrNull(value: unknown): Record<string, unknown> | null {
 }
 
 function compactDetail(value: unknown, fallback: string): string {
-  const text = normalizeText(value, fallback).replace(/\s+/g, ' ');
+  const text = collapseWhitespace(normalizeText(value, fallback));
   return text.length > 240 ? `${text.slice(0, 237).trimEnd()}...` : text;
 }
 

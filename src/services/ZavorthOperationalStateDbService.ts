@@ -4,6 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
+import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 
 import type { TaskPlaneItem, TaskPlaneStatus } from '../contracts/TaskPlaneContract.js';
 import type { GoalPlaneItem, GoalPlaneStatus } from './GoalPlaneService.js';
@@ -1243,7 +1244,7 @@ export class ZavorthOperationalStateDbService {
   }
 
   private deriveTitle(content: string): string {
-    return trim(String(content || 'Session').replace(/\s+/gu, ' '), 72) || 'Session';
+    return trim(collapseWhitespaceUnicode(String(content || 'Session')), 72) || 'Session';
   }
 
   private timestamp(): string {

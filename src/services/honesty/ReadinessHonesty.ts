@@ -14,6 +14,8 @@
  * Browser-safe and Node-safe. No filesystem or DOM dependencies.
  */
 
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+
 export type HonestReadinessState = 'live' | 'needs_setup' | 'available' | 'blocked' | 'unknown';
 
 export type HonestReadinessTone = 'ready' | 'warning' | 'danger' | 'muted';
@@ -68,7 +70,7 @@ export function classifyHonestReadiness(input: ClassifyHonestReadinessInput): Ho
     return { state: 'live', label: 'Live ready', tone: 'ready', detail: input.reason || undefined };
   }
 
-  const status = String(input.status || '').trim().toLowerCase().replace(/\s+/g, '_');
+  const status = collapseWhitespace(String(input.status || '').trim().toLowerCase(), '_');
 
   if (BLOCKED.has(status)) {
     return { state: 'blocked', label: 'Blocked', tone: 'danger', detail: input.reason || undefined };

@@ -1,3 +1,5 @@
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+
 const LIVE_MULTI_STEP_TOKEN = 'ZAVORTH_LIVE_MS_OK';
 
 function escapeRegExp(value: string): string {
@@ -9,7 +11,7 @@ function escapeRegExp(value: string): string {
  * Rejects long prose that merely embeds the token string.
  */
 export function multiStepTextPasses(text: string, markerValue: string): boolean {
-  const normalized = String(text || '').replace(/\s+/g, ' ').trim();
+  const normalized = collapseWhitespace(String(text || '')).trim();
   if (!normalized) return false;
   const pattern = new RegExp(
     `^["'\`]*${escapeRegExp(LIVE_MULTI_STEP_TOKEN)}\\s+${escapeRegExp(markerValue)}["'\`.,!;:]*$`,

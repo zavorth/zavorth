@@ -4,6 +4,7 @@ import type {
   ZavorthSubagentRuntimeSnapshot,
 } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 import { getSubagentScientistName } from './ZavorthSubagentIdentityService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export const AUTO_SUBAGENT_DECISION_LABEL = 'Auto subagent decision';
 
@@ -100,7 +101,7 @@ export function formatSubagentRuntimeSnapshotText(snapshot: ZavorthSubagentRunti
 }
 
 function firstLine(value: string, maxLength = 240): string {
-  const text = String(value || '').trim().replace(/\s+/g, ' ');
+  const text = collapseWhitespace(String(value || '').trim());
   return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
 }
 

@@ -151,11 +151,11 @@ function normalizeToolName(value: string): string {
 
 function readProfileCandidate(value: unknown): string {
   if (typeof value !== 'string') return '';
-  return value.trim().toLowerCase().replace(/_/g, '-');
+  return value.trim().toLowerCase().replaceAll('_', '-');
 }
 
 function profileFromRaw(raw: string): ToolExposureProfileName | null {
-  const normalized = raw.trim().toLowerCase().replace(/_/g, '-');
+  const normalized = raw.trim().toLowerCase().replaceAll('_', '-');
   if (!normalized) return null;
   if (normalized === 'safe' || normalized === 'default' || normalized === 'safe-12') return 'safe';
   if (normalized === 'daily-ops' || normalized === 'dailyops' || normalized === 'daily') return 'daily-ops';
@@ -233,7 +233,7 @@ export function isDailyOpsPreferredTool(toolName: string): boolean {
   if (isSafePluginObservationTool(name)) return true;
   // Dotted aliases for underscore preferred names (memory.get ↔ memory_get).
   const underscored = name.replace(/\./g, '_');
-  const dotted = name.replace(/_/g, '.');
+  const dotted = name.replaceAll('_', '.');
   if (isHotPathDeferredBulkTool(underscored) || isHotPathDeferredBulkTool(dotted)) return false;
   return DAILY_OPS_PREFERRED_TOOLS.has(underscored) || DAILY_OPS_PREFERRED_TOOLS.has(dotted);
 }

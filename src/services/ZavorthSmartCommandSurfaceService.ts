@@ -523,7 +523,7 @@ function normalizeKey(value: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/_/g, '-');
+    .replaceAll('_', '-');
 }
 
 function escapeQuote(value: string): string {

@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   PROMPT_EVOLUTION_LAB_VERSION,
   type PromptEvolutionCandidate,
@@ -247,7 +248,7 @@ function hash(value: string): string {
 }
 
 function preview(value: string): string {
-  return redactPrompt(value).replace(/\s+/g, ' ').trim().slice(0, 240);
+  return collapseWhitespace(redactPrompt(value)).trim().slice(0, 240);
 }
 
 function redactPrompt(value: string): string {

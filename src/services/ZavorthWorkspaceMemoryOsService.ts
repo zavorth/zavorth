@@ -8,6 +8,7 @@ import type { ZavorthLearningPlaneService, LearningPlaneSnapshot } from './Zavor
 import type { ZavorthTaskOperatingSystemService, ZavorthTaskOsSnapshot } from './ZavorthTaskOperatingSystemService.js';
 import type { MemoryEntry, MemoryService } from './MemoryService.js';
 import { logger } from '../logger.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type ZavorthWorkspaceMemoryKind =
   | 'workspace_profile'
@@ -984,12 +985,11 @@ export class ZavorthWorkspaceMemoryOsService {
 
   private redactText(value: string | null | undefined, maxLength = 160): string {
     const original = String(value || '');
-    const redacted = original
+    const redacted = collapseWhitespace(original
       .replace(/\b(sk|pk|api|token|secret)[_-]?[A-Za-z0-9_-]{8,}\b/gi, '[redacted-secret]')
       .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[redacted-email]')
       .replace(/\b(?:password|senha|token|secret|api[_-]?key)\s*[:=]\s*\S+/gi, '$1=[redacted]')
-      .replace(/\b(?:\d[ -]*?){13,16}\b/g, '[redacted-number]')
-      .replace(/\s+/g, ' ')
+      .replace(/\b(?:\d[ -]*?){13,16}\b/g, '[redacted-number]'))
       .trim();
     return redacted.length <= maxLength
       ? redacted

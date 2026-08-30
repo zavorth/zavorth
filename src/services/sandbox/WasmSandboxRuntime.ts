@@ -1,5 +1,6 @@
 
 import { Worker } from 'worker_threads';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { config } from '../../config/index.js';
 import type { ISandboxRuntime, SandboxRequest, SandboxResult } from './ISandboxRuntime.js';
 
@@ -129,7 +130,7 @@ export class WasmSandboxRuntime implements ISandboxRuntime {
 
     const moduleBase64 = 'moduleBase64' in request ? request.moduleBase64 : request.code;
     const encoded = String(moduleBase64 || '').trim();
-    const normalizedBase64 = encoded.replace(/^data:application\/wasm;base64,/i, '').replace(/\s+/g, '');
+    const normalizedBase64 = collapseWhitespace(encoded.replace(/^data:application\/wasm;base64,/i, ''), '');
     if (!normalizedBase64) {
       return finish({
         stdout: '',

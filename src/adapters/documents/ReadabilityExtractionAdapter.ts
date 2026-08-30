@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import type {
   DocumentExtractionArtifact,
   DocumentExtractionReceipt,
-} from '../../contracts/SourceMemoryDocumentTerminalPackContract.js';type Runtime = {
+} from '../../contracts/SourceMemoryDocumentTerminalPackContract.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';type Runtime = {
   now?: () => Date;
 };
 
@@ -168,15 +169,13 @@ function stripHtml(value: string): string {
 }
 
 function cleanText(value: string): string {
-  return String(value || '')
+  return collapseWhitespace(String(value || '')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/&#39;/gi, "'")).trim();
 }
 
 function hashId(value: string): string {

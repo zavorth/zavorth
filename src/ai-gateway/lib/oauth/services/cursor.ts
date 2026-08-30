@@ -111,7 +111,7 @@ export class CursorService {
 
     // Machine ID format validation (should be UUID-like)
     const uuidRegex = /^[a-f0-9-]{32,}$/i;
-    if (!uuidRegex.test(machineId.replace(/-/g, ""))) {
+    if (!uuidRegex.test(machineId.replaceAll('-', ""))) {
       throw new Error("Invalid machine ID format. Expected UUID format.");
     }
 
@@ -140,7 +140,7 @@ export class CursorService {
           payload += "=";
         }
         const decoded = JSON.parse(
-          Buffer.from(payload.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString()
+          Buffer.from(payload.replaceAll('-', "+").replaceAll('_', "/"), "base64").toString()
         );
         return {
           email: decoded.email || decoded.sub,

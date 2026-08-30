@@ -1,4 +1,5 @@
 import { asErrorLike } from '../utils/errorLike';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   DuckDuckGoSearchAdapter,
   SearchAdapterError,
@@ -262,14 +263,13 @@ export class SearchQueryService {
   }
 
   private sanitizeQuery(query: string): string {
-    return String(query || '')
+    return collapseWhitespace(String(query || '')
       .replace(/\bopen\s+eye\b/gi, 'OpenAI')
       .replace(/\bopeneye\b/gi, 'OpenAI')
       .replace(/\banttropic\b/gi, 'Anthropic')
       .replace(/\banthropi[ck]\b/gi, 'Anthropic')
       .replace(/\bmeta\s+al\b/gi, 'Meta AI')
-      .replace(/\bgoogle\s+deep\s+mind\b/gi, 'Google DeepMind')
-      .replace(/\s+/g, ' ')
+      .replace(/\bgoogle\s+deep\s+mind\b/gi, 'Google DeepMind'))
       .trim();
   }
 
@@ -634,15 +634,14 @@ export class SearchQueryService {
   }
 
   private stripHtml(text: string): string {
-    return String(text || '')
+    return collapseWhitespace(String(text || '')
       .replace(/<[^>]+>/g, ' ')
       .replace(/&amp;/g, '&')
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'")
-      .replace(/&nbsp;/g, ' ')
-      .replace(/\s+/g, ' ')
+      .replace(/&nbsp;/g, ' '))
       .trim();
   }
 

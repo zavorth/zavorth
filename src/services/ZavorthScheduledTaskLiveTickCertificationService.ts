@@ -627,7 +627,7 @@ function findFixtureTask(
   scheduler: SchedulerLiveTickLike,
   scenario: ZavorthScheduledTaskLiveTickScenarioId,
 ): ScheduledTask | null {
-  const byScenario = scheduler.listTasks(true).find((task) => task.id === scenario.replace(/_/g, '-'));
+  const byScenario = scheduler.listTasks(true).find((task) => task.id === scenario.replaceAll('_', '-'));
   if (byScenario) return byScenario;
   if (scenario === 'valid_gateway_submit') return findTask(scheduler, 'valid');
   if (scenario === 'expired_approval_block') return findTask(scheduler, 'expired');

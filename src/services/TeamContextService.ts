@@ -81,8 +81,7 @@ export class TeamContextService {
     const members = this.listMembers();
     if (!members.find((m) => m.name === name)) return false;
     const sectionContent = this.readSection(content, 'Members');
-    const escaped = escapeRegExp(name);
-    const lines = sectionContent.split(/\r?\n/).filter((l) => !l.match(new RegExp(`\\*\\*${escaped}\\*\\*`)));
+    const lines = sectionContent.split(/\r?\n/).filter((l) => !l.includes(`**${name}**`));
     const updated = this.upsertSection(content, 'Members', lines.join('\n'));
     this.writeText(filePath, updated);
     return true;

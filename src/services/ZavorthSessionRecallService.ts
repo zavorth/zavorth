@@ -3,6 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import { ZavorthOperationalStateDbService } from './ZavorthOperationalStateDbService.js';
+import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
 
 export type ZavorthSessionRecallMessage = {
@@ -266,7 +267,7 @@ export class ZavorthSessionRecallService {
   }
 
   private deriveTitle(content: string): string {
-    return trim(String(content || 'Session').replace(/\s+/gu, ' '), 72) || 'Session';
+    return trim(collapseWhitespaceUnicode(String(content || 'Session')), 72) || 'Session';
   }
 
   private readStore(): Store {

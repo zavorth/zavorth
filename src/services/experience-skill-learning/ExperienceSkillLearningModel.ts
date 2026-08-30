@@ -14,6 +14,7 @@
  */
 
 import crypto from 'node:crypto';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type { ILlmProvider } from '../../providers/ILlmProvider.js';
 
 export type ExperienceSkillLearningTurnInput = {
@@ -290,7 +291,7 @@ export function slugify(value: string): string {
 }
 
 export function titleFromGoal(userMessage: string, tools: string[]): string {
-  const goal = redact(userMessage).replace(/\s+/g, ' ').slice(0, 80).trim();
+  const goal = collapseWhitespace(redact(userMessage)).slice(0, 80).trim();
   if (goal.length >= 12) {
     return goal.charAt(0).toUpperCase() + goal.slice(1);
   }

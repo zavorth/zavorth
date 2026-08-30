@@ -1,4 +1,5 @@
 import { DOCUMENT_EXTRACT_CONTRACT_VERSION } from '../contracts/DocumentExtractContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import type {
   DocumentExtractRequest,
@@ -332,15 +333,15 @@ export class DocumentExtractService {
   }
 
   private cleanText(value: string): string {
-    return value
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/&amp;/gi, '&')
-      .replace(/&lt;/gi, '<')
-      .replace(/&gt;/gi, '>')
-      .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'")
-      .replace(/\s+/g, ' ')
-      .trim();
+    return collapseWhitespace(
+      value
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'"),
+    ).trim();
   }
 
   private normalizeId(value: string): string {

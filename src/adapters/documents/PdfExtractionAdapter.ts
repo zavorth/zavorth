@@ -3,6 +3,7 @@ import type {
   DocumentExtractionArtifact,
   DocumentExtractionReceipt,
 } from '../../contracts/SourceMemoryDocumentTerminalPackContract.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   now?: () => Date;
@@ -104,11 +105,9 @@ function decodePdfString(value: string): string {
 }
 
 function cleanText(value: string): string {
-  return String(value || '')
+  return collapseWhitespace(String(value || '')
   // eslint-disable-next-line no-control-regex
-    .replace(/\u0000/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/\u0000/g, ' ')).trim();
 }
 
 function hashId(value: string): string {

@@ -1,6 +1,7 @@
 import { logger } from '../logger.js';
 import { ILlmProvider, ChatMessage } from '../providers/ILlmProvider.js';
 import { SkillMetadata } from './SkillLoader.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export interface SkillSelection {
   primarySkillName: string | null;
@@ -157,7 +158,7 @@ export class SkillRouter {
   private getExplicitAliases(skillName: string): string[] {
     const aliases = new Set<string>();
     aliases.add(skillName);
-    aliases.add(skillName.replace(/-/g, ' '));
+    aliases.add(skillName.replaceAll('-', ' '));
     for (const alias of EXPLICIT_SKILL_ALIASES[skillName] ?? []) {
       aliases.add(alias);
     }
@@ -165,23 +166,21 @@ export class SkillRouter {
   }
 
   private normalizeText(text: string): string {
-    const normalized = text
+    const normalized = collapseWhitespace(text
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9\s-]/g, ' ')
-      .replace(/\s+/g, ' ')
+      .replace(/[^a-z0-9\s-]/g, ' '))
       .trim();
     return ` ${normalized} `;
   }
 
   private normalizePhrase(text: string): string {
-    return text
+    return collapseWhitespace(text
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9\s-]/g, ' ')
-      .replace(/\s+/g, ' ')
+      .replace(/[^a-z0-9\s-]/g, ' '))
       .trim();
   }
 

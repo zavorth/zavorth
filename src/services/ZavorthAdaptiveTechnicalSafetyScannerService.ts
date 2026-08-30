@@ -4,6 +4,7 @@ import type {
   ZavorthAdaptiveTechnicalScan,
 } from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
 import type { ZavorthLearningMemoryRisk } from '../contracts/ZavorthMemoryLearningLoopContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 const SECRET_PATTERNS: RegExp[] = [
   /\b(token|secret|password|api[_ -]?key|private[_ -]?key|credential)\s*[:=]\s*\S+/i,
@@ -83,12 +84,11 @@ export class ZavorthAdaptiveTechnicalSafetyScannerService {
   }
 
   public normalizeForPolicy(value: unknown): string {
-    return String(value ?? '')
+    return collapseWhitespace(String(value ?? '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[_-]+/g, ' ')
-      .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
-      .replace(/\s+/g, ' ')
+      .replace(/[^\p{L}\p{N}\s]+/gu, ' '))
       .trim()
       .toLowerCase();
   }
@@ -110,8 +110,7 @@ export class ZavorthAdaptiveTechnicalSafetyScannerService {
   }
 
   private clean(value: unknown, maxChars = 1200): string {
-    return String(value ?? '')
-      .replace(/\s+/g, ' ')
+    return collapseWhitespace(String(value ?? ''))
       .trim()
       .slice(0, maxChars);
   }

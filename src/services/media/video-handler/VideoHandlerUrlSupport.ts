@@ -1,4 +1,5 @@
 import path from "path";
+import { collapseWhitespace } from "../../../i18n/caseInsensitiveReplace.js";
 import { buildCapabilityProvisionHint } from "../../../services/OptionalCapabilityGuard.js";
 import {
   DEFAULT_VIDEO_REQUEST,
@@ -10,7 +11,7 @@ import { VideoHandlerFetchSupport } from "./VideoHandlerFetchSupport.js";
 import { logger } from '../../../logger';
 export class VideoHandlerUrlSupport {
   public static extractInstructionFromText(text: string, url: string): string {
-    const stripped = text.replace(url, " ").replace(/\s+/g, " ").trim();
+    const stripped = collapseWhitespace(text.replace(url, " ")).trim();
     return stripped || DEFAULT_VIDEO_REQUEST;
   }
 

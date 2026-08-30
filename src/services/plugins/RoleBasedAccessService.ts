@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../logger.js';
 
 export interface Role {
@@ -87,7 +88,7 @@ export class RoleBasedAccessService {
   }
 
   public createRole(name: string, description: string, permissions: string[]): string {
-    const id = name.toLowerCase().replace(/\s+/g, '_');
+    const id = collapseWhitespace(name.toLowerCase(), '_');
     if (this.roles.has(id)) return `Error: role "${id}" already exists.`;
     this.roles.set(id, { id, name, description, permissions, created_at: new Date().toISOString() });
     this.scheduleFlush();

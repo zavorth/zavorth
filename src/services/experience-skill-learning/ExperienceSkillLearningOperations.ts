@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type { ChatMessage, ILlmProvider } from '../../providers/ILlmProvider.js';
 import { ExperienceSkillLearningCore } from './ExperienceSkillLearningCore.js';
 import {
@@ -390,10 +391,9 @@ export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCo
     const body = fs.existsSync(srcSkill)
       ? redact(fs.readFileSync(srcSkill, 'utf8'))
       : `# ${draft.title}\n\n> Promoted experience skill draft.\n`;
-    const description = redact(String(draft.title || 'Promoted experience skill')
-      .replace(/\s+/g, ' ')
+    const description = redact(collapseWhitespace(String(draft.title || 'Promoted experience skill')
       .trim()
-      .slice(0, 200) || 'Promoted experience skill');
+      .slice(0, 200)) || 'Promoted experience skill');
     return this.buildSkillLoaderMarkdown(skillName, description, body);
   }
 
@@ -465,11 +465,10 @@ export class ExperienceSkillLearningOperations extends ExperienceSkillLearningCo
       content = content.replace(/^---\s*\r?\n[\s\S]*?\r?\n---\s*\r?\n?/, '');
     }
     const safeName = String(skillName || 'skill').replace(/[^\w.-]+/g, '-').slice(0, 80) || 'skill';
-    const safeDesc = String(description || 'Promoted experience skill')
-      .replace(/\s+/g, ' ')
+    const safeDesc = collapseWhitespace(String(description || 'Promoted experience skill')
       .trim()
       .slice(0, 200)
-      .replace(/"/g, "'");
+      .replace(/"/g, "'"));
     return [
       '---',
       `name: ${safeName}`,

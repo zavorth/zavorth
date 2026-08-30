@@ -4,6 +4,7 @@ import {
   type SurfaceResponse,
   type SurfaceResponseAction,
 } from '../domain/surface/application/surface-response/index.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   ZAVORTH_PERCEPTION_INVOCATION_CONTRACT_VERSION,
   type ZavorthPerceptionInvocationInput,
@@ -721,8 +722,7 @@ function extractFirstUrl(value: string): string | null {
 }
 
 function firstLine(value: string, maxLength: number): string {
-  const text = String(value || '')
-    .replace(/\s+/g, ' ')
+  const text = collapseWhitespace(String(value || ''))
     .trim();
   return text.length > maxLength ? `${text.slice(0, Math.max(1, maxLength - 3))}...` : text;
 }

@@ -34,7 +34,7 @@ export function resolveToolAliases(toolName: string): string[] {
   };
   return Array.from(new Set([
     normalized,
-    normalized.replace(/_/g, '.'),
+    normalized.replaceAll('_', '.'),
     ...(aliases[normalized] || []),
   ].filter(Boolean)));
 }

@@ -1,4 +1,5 @@
 import { redactSensitiveText } from '../security/SensitiveDataGuard.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -299,7 +300,7 @@ function normalizeLimit(value: unknown): number {
 }
 
 function safe(value: string): string {
-  return redactSensitiveText(String(value || '')).replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(redactSensitiveText(String(value || ''))).trim();
 }
 
 function hash(value: string): string {

@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
@@ -1395,7 +1396,7 @@ async function handleScrape(rest: string[], writer: CliWriter): Promise<CliExecu
     writer.line('Install URLs found:');
     for (const installUrl of skill.installUrls) {
       const approval = autoApproval.evaluateApproval({
-        id: skill.name.toLowerCase().replace(/\s+/g, '-'),
+        id: collapseWhitespace(skill.name.toLowerCase(), '-'),
         sourceUrl: installUrl.url,
         publisher: skill.author,
       });

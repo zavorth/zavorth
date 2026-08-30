@@ -314,15 +314,15 @@ function surfaceStatus(surface: ExternalExecutorLiveReadOnlyBridgeSurface): Exte
 }
 
 function capabilityLabel(rowKind: ExternalAgentLiveReadinessCapabilityRowKind, index: number): string {
-  return `Capability surface ${index + 1}: ${rowKind.replace(/-/g, ' ')}`;
+  return `Capability surface ${index + 1}: ${rowKind.replaceAll('-', ' ')}`;
 }
 
 function eventTitle(kind: ExternalExecutorReadOnlySourceEventKind, index: number): string {
-  return `Read-only event ${index + 1}: ${kind.replace(/-/g, ' ')}`;
+  return `Read-only event ${index + 1}: ${kind.replaceAll('-', ' ')}`;
 }
 
 function surfaceLabel(kind: ExternalExecutorLiveReadOnlyBridgeSurfaceKind | 'gateway-lifecycle', index: number): string {
-  return `Read-only ${kind.replace(/-/g, ' ')} surface ${index + 1}`;
+  return `Read-only ${kind.replaceAll('-', ' ')} surface ${index + 1}`;
 }
 
 function buildRuntimeView(

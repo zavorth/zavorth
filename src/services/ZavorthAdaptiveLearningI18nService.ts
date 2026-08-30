@@ -87,7 +87,7 @@ export class ZavorthAdaptiveLearningI18nService {
   }
 
   private catalogFor(locale: string | null | undefined): Catalog {
-    const normalized = String(locale || 'en').trim().toLowerCase().replace(/_/g, '-');
+    const normalized = String(locale || 'en').trim().toLowerCase().replaceAll('_', '-');
     try {
       if (new Intl.Locale(normalized).language === 'pt') return PT;
     } catch {

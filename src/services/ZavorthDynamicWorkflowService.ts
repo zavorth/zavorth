@@ -13,6 +13,7 @@ import {
 } from '../contracts/ZavorthDynamicWorkflowContract.js';
 
 import { logger } from '../logger.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type SwarmLauncher = Pick<ZavorthEnsembleService, 'launchSwarm'>;
 
@@ -483,10 +484,9 @@ function clean(value: unknown): string {
 }
 
 function redactText(value: unknown): string {
-  return clean(value)
+  return collapseWhitespace(clean(value)
     .replace(/((?:api[_-]?key|token|secret|password)\s*[:=]\s*)\S+/gi, '$1[redacted]')
-    .replace(/\bsk-[A-Za-z0-9_-]+\b/g, '[redacted-key]')
-    .replace(/\s+/g, ' ')
+    .replace(/\bsk-[A-Za-z0-9_-]+\b/g, '[redacted-key]'))
     .slice(0, 600);
 }
 

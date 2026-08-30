@@ -5,6 +5,7 @@
 
 import path from 'node:path';
 import fs from 'node:fs';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import {
   ZavorthMnemosQueryService,
 } from '../ZavorthMnemosQueryService.js';
@@ -99,7 +100,7 @@ export function formatKnowledgeFactsLines(result: KnowledgeFactsQueryResult, max
     const sources = (hit.rankSources || []).join('+') || 'ranked';
     lines.push(
       `• ${hit.title} [${hit.pageId}] score=${hit.score.toFixed?.(2) ?? hit.score} (${sources})`,
-      `  ${String(hit.excerpt || '').replace(/\s+/g, ' ').trim().slice(0, 220)}`,
+      `  ${collapseWhitespace(String(hit.excerpt || '')).trim().slice(0, 220)}`,
       `  path: ${hit.path}`,
     );
   }

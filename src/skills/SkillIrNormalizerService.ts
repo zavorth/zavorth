@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   ZAVORTH_SKILL_IR_CONTRACT_VERSION,
   type ZavorthSkillIr,
@@ -548,7 +549,7 @@ function extractMarkdownTitle(text: string): string | null {
 function firstParagraph(text: string): string {
   const body = stripFrontmatter(text).replace(/^#.*$/m, '').trim();
   const para = body.split(/\n\s*\n/)[0] || body;
-  return para.replace(/\s+/g, ' ').trim().slice(0, 400);
+  return collapseWhitespace(para).trim().slice(0, 400);
 }
 
 function extractToolsFromUnknown(value: unknown): ZavorthSkillIrDeclaredTool[] {

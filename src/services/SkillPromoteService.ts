@@ -15,6 +15,7 @@ import {
   slugify,
   type ExperienceSkillDraftSummary,
 } from './experience-skill-learning/ExperienceSkillLearningModel.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type SkillPromoteKind = 'skill' | 'plugin' | 'both';
 
@@ -384,8 +385,7 @@ export class SkillPromoteService {
       body = body.replace(/^---\s*\r?\n[\s\S]*?\r?\n---\s*\r?\n?/, '');
     }
     const description = redact(
-      String(draft.title || 'Promoted experience skill')
-        .replace(/\s+/g, ' ')
+      collapseWhitespace(String(draft.title || 'Promoted experience skill'))
         .trim()
         .slice(0, 200) || 'Promoted experience skill',
     ).replace(/"/g, "'");

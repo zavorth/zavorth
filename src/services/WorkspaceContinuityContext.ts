@@ -1,4 +1,5 @@
 import path from 'path';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type { Task } from '../contracts/TaskContract.js';
 import type { WorkflowRunSnapshot } from '../runtime/workflows/WorkflowRunService.js';
 
@@ -340,9 +341,8 @@ function humanizeArtifactLabel(value: unknown): string | null {
 }
 
 function cleanTitleCandidate(value: string | null): string | null {
-  const cleaned = String(value || '')
-    .replace(/\bworkflow\b/gi, '')
-    .replace(/\s+/g, ' ')
+  const cleaned = collapseWhitespace(String(value || '')
+    .replace(/\bworkflow\b/gi, ''))
     .trim();
 
   return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : null;
@@ -456,7 +456,7 @@ function buildClosedWorkflowFollowupPrompt(input: {
     parts.push('Continue from the current context without automatically resuming the previous workflow.');
   }
 
-  const prompt = parts.join(' ').replace(/\s+/g, ' ').trim();
+  const prompt = collapseWhitespace(parts.join(' ')).trim();
   return prompt || asText(input.explicitPrompt) || null;
 }
 
@@ -559,7 +559,7 @@ function buildOperationalInsight(operationalMemory: Record<string, any>): string
 }
 
 function normalizeInsightText(value: string | null): string | null {
-  const normalized = String(value || '').replace(/\s+/g, ' ').trim();
+  const normalized = collapseWhitespace(String(value || '')).trim();
   return normalized || null;
 }
 
@@ -605,7 +605,7 @@ function buildFollowupPrompt(input: {
     parts.push(`Use ${input.recentArtifactName} as the basis for what comes next.`);
   }
 
-  const prompt = parts.join(' ').replace(/\s+/g, ' ').trim();
+  const prompt = collapseWhitespace(parts.join(' ')).trim();
   return prompt || null;
 }
 

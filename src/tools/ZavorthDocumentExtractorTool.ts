@@ -4,6 +4,7 @@ import os from 'os';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
 
 interface ExtractionResult {
@@ -507,7 +508,7 @@ for i, slide_path in enumerate(slides, 1):
   private extractHtml(filePath: string, base: ExtractionResult): ExtractionResult {
     const content = fs.readFileSync(filePath, 'utf-8');
 
-    const text = content
+    const text = collapseWhitespace(content
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/<style[\s\S]*?<\/style>/gi, '')
       .replace(/<[^>]+>/g, ' ')
@@ -516,8 +517,7 @@ for i, slide_path in enumerate(slides, 1):
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
       .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/\s+/g, ' ')
+      .replace(/&#39;/g, "'"))
       .trim();
 
     return {
@@ -547,9 +547,8 @@ for i, slide_path in enumerate(slides, 1):
 
   private extractXml(filePath: string, base: ExtractionResult): ExtractionResult {
     const content = fs.readFileSync(filePath, 'utf-8');
-    const text = content
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
+    const text = collapseWhitespace(content
+      .replace(/<[^>]+>/g, ' '))
       .trim();
 
     return {

@@ -8,6 +8,8 @@ export const EXTERNAL_AGENT_PUBLIC_PRODUCT_HARDENING_RULES = {
   zavorthControlMustBePrimaryZavorthSurface: true,
 } as const;
 
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+
 export type ExternalAgentPublicSurfaceKind =
   | 'canonical-zavorth-source'
   | 'adapter-detail'
@@ -160,7 +162,7 @@ function buildExcerpt(content: string, term: string): string {
   }
   const start = Math.max(0, index - 40);
   const end = Math.min(content.length, index + term.length + 40);
-  return content.slice(start, end).replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(content.slice(start, end)).trim();
 }
 
 function findSurfaceIdentityMentions(

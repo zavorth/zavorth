@@ -6,6 +6,7 @@ import {
 } from '../contracts/ZavorthMnemosMemoryOsContract.js';
 import { countTokens, countMessagesTokens } from '../utils/tokenCounter.js';
 import { redactSecrets as sanitizeSecretText } from './security/SecretSanitizer.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import type { ILlmProvider } from '../providers/ILlmProvider.js';
 export type ContextCompactionMessageRole = 'system' | 'user' | 'assistant' | 'tool';
@@ -80,7 +81,7 @@ function normalizeDate(value: string | Date | null | undefined): Date | null {
 }
 
 function compactWhitespace(value: string): string {
-  return String(value || '').replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(String(value || '')).trim();
 }
 
 function redactSecrets(value: string): string {

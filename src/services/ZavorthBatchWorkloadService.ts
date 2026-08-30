@@ -13,6 +13,7 @@ import {
   type ZavorthBatchWorkloadStatus,
 } from '../contracts/ZavorthBatchWorkloadContract.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;
@@ -213,7 +214,7 @@ function normalizeMax(value: unknown, fallback: number, hardMax: number): number
 }
 
 function clean(value: unknown): string {
-  return redactSensitiveText(String(value || '')).replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(redactSensitiveText(String(value || ''))).trim();
 }
 
 function hash(value: string): string {

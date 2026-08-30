@@ -34,6 +34,7 @@ import {
 
 import { ZavorthAdaptiveSemanticClassifierService } from './ZavorthAdaptiveSemanticClassifierService.js';
 import { ZavorthAdaptiveTechnicalSafetyScannerService } from './ZavorthAdaptiveTechnicalSafetyScannerService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type AdaptiveLearningRuntime = {
   now?: () => Date;
@@ -587,8 +588,7 @@ export class ZavorthAdaptiveLearningOsService {
   }
 
   private clean(value: unknown, maxChars = 1200): string {
-    return String(value ?? '')
-      .replace(/\s+/g, ' ')
+    return collapseWhitespace(String(value ?? ''))
       .trim()
       .slice(0, maxChars);
   }

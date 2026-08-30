@@ -12,6 +12,7 @@ import {
 
 import { ZavorthTrajectoryCaptureService } from '@zavorth/services/ZavorthTrajectoryCaptureService.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;
@@ -240,7 +241,7 @@ function normalizeConcurrency(value: unknown): number {
 }
 
 function cleanText(value: unknown): string {
-  return redactSensitiveText(String(value || '')).replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(redactSensitiveText(String(value || ''))).trim();
 }
 
 function hash(value: string): string {

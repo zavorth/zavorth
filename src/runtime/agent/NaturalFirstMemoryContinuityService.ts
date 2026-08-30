@@ -1,3 +1,5 @@
+
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type {
   MemoryWithReceiptsSnapshot,
 } from './MemoryWithReceiptsService.js';
@@ -86,7 +88,7 @@ function readMemoryWithReceipts(run: UniversalAgentRun): MemoryWithReceiptsSnaps
 }
 
 function compact(value: unknown, maxLength = 260): string {
-  const text = normalizeText(value).replace(/\s+/g, ' ');
+  const text = collapseWhitespace(normalizeText(value));
   if (text.length <= maxLength) {
     return text;
   }

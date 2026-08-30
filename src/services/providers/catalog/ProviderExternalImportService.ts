@@ -134,20 +134,20 @@ function parseEnvConfig(content: string): ExternalProviderConfig[] {
     const cleanValue = value.replace(/^["']|["']$/g, '');
 
     if (key.endsWith('_API_KEY')) {
-      const providerId = key.replace(/_API_KEY$/, '').toLowerCase().replace(/_/g, '-');
+      const providerId = key.replace(/_API_KEY$/, '').toLowerCase().replaceAll('_', '-');
       const existing = providerMap.get(providerId) || {};
       existing.id = providerId;
       existing.apiKeyEnv = key;
       existing.apiKey = cleanValue;
       providerMap.set(providerId, existing);
     } else if (key.endsWith('_BASE_URL')) {
-      const providerId = key.replace(/_BASE_URL$/, '').toLowerCase().replace(/_/g, '-');
+      const providerId = key.replace(/_BASE_URL$/, '').toLowerCase().replaceAll('_', '-');
       const existing = providerMap.get(providerId) || {};
       existing.id = providerId;
       existing.baseUrl = cleanValue;
       providerMap.set(providerId, existing);
     } else if (key.endsWith('_MODEL')) {
-      const providerId = key.replace(/_MODEL$/, '').toLowerCase().replace(/_/g, '-');
+      const providerId = key.replace(/_MODEL$/, '').toLowerCase().replaceAll('_', '-');
       const existing = providerMap.get(providerId) || {};
       existing.id = providerId;
       if (!existing.models) existing.models = [];
@@ -211,7 +211,7 @@ function configToManifest(config: ExternalProviderConfig): ProviderIntegrationMa
     routeKind: 'custom_compatible',
     mode: 'cloud',
     authKind: 'api_key',
-    credentialRefs: [config.apiKeyEnv || `${id.toUpperCase().replace(/-/g, '_')}_API_KEY`],
+    credentialRefs: [config.apiKeyEnv || `${id.toUpperCase().replaceAll('-', '_')}_API_KEY`],
     capabilities: config.capabilities || ['chat', 'streaming'],
     modalities: config.modalities || ['text'],
     defaultModelName: defaultModel,

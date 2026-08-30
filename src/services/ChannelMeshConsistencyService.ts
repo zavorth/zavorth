@@ -2,6 +2,7 @@ import type {
   ChannelAdapterStatus,
   ChannelFeatureSet,
 } from '../contracts/ChannelMeshContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   ChannelMeshAuthKind,
   ChannelMeshConnectorRoute,
@@ -223,7 +224,7 @@ export class ChannelMeshConsistencyService {
       authKind,
       credentialRefs: this.resolveCredentialRefs(sourceName, canonicalChannelId, authKind),
       transportStrategy,
-      adapterTarget: gatewayStatus ? `src/services/GatewayRuntimeChannelAdapters.ts#${gatewayStatus.label.replace(/\s+/g, '')}`
+      adapterTarget: gatewayStatus ? `src/services/GatewayRuntimeChannelAdapters.ts#${collapseWhitespace(gatewayStatus.label, '')}`
         : `src/channels/adapters/${this.toPascalCase(canonicalChannelId)}ChannelAdapter.ts`,
       webhookPath: gatewayStatus?.webhookPath || this.resolveWebhookPath(canonicalChannelId, transportStrategy),
       features: {

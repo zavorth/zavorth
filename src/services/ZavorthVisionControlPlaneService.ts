@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   ZAVORTH_VISION_CONTROL_PLANE_CONTRACT_VERSION,
   type ZavorthVisionArtifactRef,
@@ -514,9 +515,8 @@ function safeTargetLabel(targetRef: unknown, kind: ZavorthVisionTargetKind): str
   const raw = String(targetRef || '').trim();
   if (!raw) return `${kind}-target`;
   const redacted = redactText(raw).text;
-  return redacted
-    .replace(/[^\w .:@/\\-]+/g, ' ')
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(redacted
+    .replace(/[^\w .:@/\\-]+/g, ' '))
     .trim()
     .slice(0, 120) || `${kind}-target`;
 }
@@ -548,7 +548,7 @@ function commandAction(
 }
 
 function firstLine(value: unknown, maxLength = 160): string {
-  const text = String(value || '').replace(/\s+/g, ' ').trim();
+  const text = collapseWhitespace(String(value || '')).trim();
   return text.length > maxLength ? `${text.slice(0, Math.max(1, maxLength - 3))}...` : text;
 }
 

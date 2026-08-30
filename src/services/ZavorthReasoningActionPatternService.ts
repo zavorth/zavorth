@@ -13,6 +13,7 @@ import {
   type ZavorthReasoningActionPatternSnapshot,
   type ZavorthReasoningActionPatternStatus,
 } from '../contracts/ZavorthReasoningActionPatternContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthAgentCapabilityAssimilationMatrixItem,
   ZavorthAgentCapabilityAssimilationPolicyRequirement,
@@ -626,7 +627,7 @@ function hasAny(text: string, needles: string[]): boolean {
 }
 
 function normalizeText(value: unknown): string {
-  return String(value || '').replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(String(value || '')).trim();
 }
 
 function normalizeForMatch(value: string): string {

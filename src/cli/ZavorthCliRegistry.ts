@@ -266,8 +266,8 @@ async function executeZavorthCliCommandInner(params: {
     const isAuto = args.includes('--auto');
     const isGrill = args.includes('--grill');
     const taskDescription = args
-      .replace(/--auto/g, '')
-      .replace(/--grill/g, '')
+      .replaceAll('--auto', '')
+      .replaceAll('--grill', '')
       .trim()
       .replace(/^['"]|['"]$/g, '')
       .trim();

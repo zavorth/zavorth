@@ -1,6 +1,7 @@
 import {
   CapabilityLoopGovernanceService,
 } from './CapabilityLoopGovernanceService.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type { ToolExposurePolicyHintProfile } from './ToolExposurePolicy.js';
 import { inferUniversalAgentRequestedTools } from './UniversalAgentRequestHeuristics.js';
 import { assessSwarmWorkload } from './SwarmWorkloadAssessmentService.js';
@@ -166,9 +167,8 @@ function maxRisk(values: UniversalToolRiskLevel[]): UniversalToolRiskLevel {
 }
 
 function humanize(value: string): string {
-  return value
-    .replace(/[._:-]+/g, ' ')
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(value
+    .replace(/[._:-]+/g, ' '))
     .trim()
     .replace(/^./, (letter) => letter.toUpperCase()) || 'Capability';
 }

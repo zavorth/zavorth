@@ -65,7 +65,7 @@ function generateProvider(args: string, writer: CliWriter): CliExecutionResult {
   const baseUrl = extractFlag(args, 'base-url') || 'https://api.example.com/v1';
   const model = extractFlag(args, 'model') || 'default-model';
   const description = extractFlag(args, 'description') || toPascalCase(name);
-  const aliases = name.includes('-') ? `'${name.replace(/-/g, '_')}'` : '';
+  const aliases = name.includes('-') ? `'${name.replaceAll('-', '_')}'` : '';
 
   const pluginsDir = path.join(__dirname, '..', 'providers', 'plugins');
   const filePath = path.join(pluginsDir, `${name}.plugin.ts`);

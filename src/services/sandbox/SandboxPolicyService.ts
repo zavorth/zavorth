@@ -1,5 +1,6 @@
 import type { ExecutionRequest } from '../../contracts/ExecutionContract.js';
 import type { SandboxLanguage, SandboxSecurityLevel } from './ISandboxRuntime.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 
 
@@ -239,7 +240,7 @@ export class SandboxPolicyService {
   }
 
   private isStrictlySafeCommand(command: string): boolean {
-    const normalized = String(command || '').trim().replace(/\s+/g, ' ');
+    const normalized = collapseWhitespace(String(command || '').trim());
     if (!normalized) {
       return false;
     }

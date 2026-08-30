@@ -6,6 +6,7 @@ import type {
   IntegrationManifest,
 } from '../../../../contracts/IntegrationHubContract.js';
 import { config } from '../../../../config/index.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
 import { AIGatewaySidecarService } from '../../../../services/AIGatewaySidecarService.js';
 import { ZavorthBridgeRemoteUpstreamSyncService } from '../../../../services/ZavorthBridgeRemoteUpstreamSyncService.js';
@@ -336,7 +337,7 @@ export class IntegrationActionRecipeService {
   }
 
   public resolveCommand(commandText: string, integrationId: string): ResolvedIntegrationCommand | null {
-    const normalized = String(commandText || '').trim().replace(/\s+/g, ' ');
+    const normalized = collapseWhitespace(String(commandText || '').trim());
     const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
     if (normalized === `npm run integrations:doctor -- --id ${integrationId}`) {

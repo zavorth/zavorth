@@ -3,12 +3,13 @@ import type {
   ZavorthCapabilityOsRouteDecision,
   ZavorthCapabilityOsSnapshot,
 } from '../services/ZavorthCapabilityOsService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { formatCliValue, formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 
 import { renderCliScreen, type CliVisualPanel } from './ZavorthCliVisualSystem.js';
 
 function compact(value: string | null | undefined, maxLength = 96): string {
-  const normalized = sanitizeHumanCliText(value || '').replace(/\s+/g, ' ').trim();
+  const normalized = collapseWhitespace(sanitizeHumanCliText(value || '')).trim();
   if (!normalized) {
     return 'not provided';
   }

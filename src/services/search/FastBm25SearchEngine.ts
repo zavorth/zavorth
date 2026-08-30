@@ -5,6 +5,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { SessionPersistenceService } from '../../storage/SessionPersistenceService.js';
 import { ProjectEvolutionMemoryService } from '../../storage/ProjectEvolutionMemoryService.js';
 
@@ -172,12 +173,12 @@ export class FastBm25SearchEngine {
     }
 
     if (bestIdx === -1) {
-      return content.slice(0, maxLen).replace(/\s+/g, ' ').trim() + (content.length > maxLen ? '...' : '');
+      return collapseWhitespace(content.slice(0, maxLen)).trim() + (content.length > maxLen ? '...' : '');
     }
 
     const start = Math.max(0, bestIdx - 30);
     const end = Math.min(content.length, bestIdx + maxLen - 30);
-    const snip = content.slice(start, end).replace(/\s+/g, ' ').trim();
+    const snip = collapseWhitespace(content.slice(start, end)).trim();
     return (start > 0 ? '...' : '') + snip + (end < content.length ? '...' : '');
   }
 }

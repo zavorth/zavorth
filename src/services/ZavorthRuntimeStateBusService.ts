@@ -703,7 +703,7 @@ export class ZavorthRuntimeStateBusService {
       || input.type === 'workboard-sync'
     ) {
       return {
-        mutation: input.type.replace(/-/g, ' '),
+        mutation: input.type.replaceAll('-', ' '),
         requiresApproval: false,
         reason: input.type === 'workboard-sync'
           ? 'Desktop workboard mutations are local-first and mirrored as governed runtime tasks.'

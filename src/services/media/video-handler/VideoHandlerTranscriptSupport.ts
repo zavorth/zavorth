@@ -6,6 +6,7 @@ import {
 } from "./VideoHandlerTypes.js";
 import { VideoHandlerFetchSupport } from "./VideoHandlerFetchSupport.js";
 
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { VideoHandlerFormatSupport } from "./VideoHandlerFormatSupport.js";
 import { logger } from '../../../logger';
 export class VideoHandlerTranscriptSupport {
@@ -132,10 +133,9 @@ export class VideoHandlerTranscriptSupport {
 
     for (const event of events) {
       const segs = Array.isArray(event?.segs) ? event.segs : [];
-      const text = segs
+      const text = collapseWhitespace(segs
         .map((segment: { utf8?: string }) => String(segment?.utf8 || ""))
-        .join("")
-        .replace(/\s+/g, " ")
+        .join(""))
         .trim();
 
       if (!text) {
@@ -159,9 +159,8 @@ export class VideoHandlerTranscriptSupport {
 
     for (const match of matches) {
       const startSeconds = parseFloat(match[1]);
-      const rawText = this.decodeHtmlEntities(match[2])
-        .replace(/<br\s*\/?>/gi, " ")
-        .replace(/\s+/g, " ")
+      const rawText = collapseWhitespace(this.decodeHtmlEntities(match[2])
+        .replace(/<br\s*\/?>/gi, " "))
         .trim();
 
       if (!rawText) {

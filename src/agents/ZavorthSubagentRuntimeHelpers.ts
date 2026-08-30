@@ -22,6 +22,7 @@ import type {
 import type { ZavorthInvocationReceipt } from '../contracts/runtime/ZavorthInvocationReceiptContract.js';
 import type { ZavorthSubagentAutoInvocationTelemetry } from '../contracts/runtime/ZavorthSubagentAutoInvocationContract.js';
 import type { SecurityPolicyBrokerRequest } from '../security/SecurityPolicyBroker.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthSubagentBoardSnapshot,
   ZavorthSubagentBoardTask,
@@ -536,7 +537,7 @@ export function normalizeChannel(value: unknown): string {
 }
 
 export function firstLine(value: string, maxLength = 240): string {
-  const text = normalizeText(value).replace(/\s+/g, ' ');
+  const text = collapseWhitespace(normalizeText(value));
   return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
 }
 

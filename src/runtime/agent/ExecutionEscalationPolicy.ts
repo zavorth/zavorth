@@ -76,7 +76,7 @@ function normalizeText(value: unknown, fallback = ''): string {
 
 
 function normalizeTarget(value: unknown): ExecutionEscalationTarget | null {
-  const normalized = normalizeText(value).toLowerCase().replace(/-/g, '_');
+  const normalized = normalizeText(value).toLowerCase().replaceAll('-', '_');
   if (!normalized) {
     return null;
   }

@@ -2,6 +2,7 @@ import {
   ZAVORTH_CLI_BRAND_NAME,
   formatZavorthMascotBlock,
 } from './ZavorthCliMascot.js';
+import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 import { paintCliTone } from './ZavorthCliVisualTheme.js';
 import { redactSecretValue } from '../security/SecretRedactionService.js';
 
@@ -238,9 +239,7 @@ function debugDetailFromError(error: unknown): string | null {
 }
 
 function cleanLine(value: string | null | undefined): string {
-  return redactSensitiveText(String(value || ''))
-    .replace(/\s+/gu, ' ')
-    .trim();
+  return collapseWhitespaceUnicode(redactSensitiveText(String(value || ''))).trim();
 }
 
 function redactSensitiveText(value: string): string {

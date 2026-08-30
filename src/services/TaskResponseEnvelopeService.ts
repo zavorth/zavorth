@@ -1,4 +1,5 @@
 import { Task } from '../contracts/TaskContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type ResponseEnvelopeKind =
   | 'security_block'
@@ -179,7 +180,7 @@ export class TaskResponseEnvelopeService {
   }
 
   private static truncate(value: string, maxLength: number): string {
-    const normalized = String(value || '').replace(/\s+/g, ' ').trim();
+    const normalized = collapseWhitespace(String(value || '')).trim();
     if (!normalized) {
       return '';
     }

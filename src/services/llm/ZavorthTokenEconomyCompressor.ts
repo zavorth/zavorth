@@ -1,3 +1,5 @@
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+
 export type ZavorthTokenCompressionMode = 'aggressive' | 'standard' | 'default';
 
 export type ZavorthTokenCompressionResult = {
@@ -20,7 +22,7 @@ function compressTextContent(text: string, mode: ZavorthTokenCompressionMode): s
       .filter((line) => line.length > 0)
       .join('\n');
   }
-  return withoutComments.replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(withoutComments).trim();
 }
 
 export const ZavorthTokenEconomyCompressor = {

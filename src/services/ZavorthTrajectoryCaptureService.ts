@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { redactSensitiveText } from '@zavorth/security/SensitiveDataGuard.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import {
   ZAVORTH_TRAJECTORY_EXPORT_CONTRACT_VERSION,
@@ -204,7 +205,7 @@ function renderCapture(format: ZavorthTrajectoryExportFormat, snapshot: ZavorthT
 }
 
 function safe(value: string): string {
-  return redactSensitiveText(String(value || '')).replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(redactSensitiveText(String(value || ''))).trim();
 }
 
 function safeText(value: string): string {

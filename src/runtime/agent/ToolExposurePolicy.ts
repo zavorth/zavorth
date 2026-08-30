@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type {
   UniversalBlockedToolExposure,
   UniversalToolExposure,
@@ -100,9 +101,8 @@ function normalizeToolIds(values?: string[]): string[] {
 }
 
 function humanizeToolLabel(toolId: string): string {
-  return toolId
-    .replace(/[._:-]+/g, ' ')
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(toolId
+    .replace(/[._:-]+/g, ' '))
     .trim()
     .replace(/^./, (letter) => letter.toUpperCase()) || 'Tool';
 }

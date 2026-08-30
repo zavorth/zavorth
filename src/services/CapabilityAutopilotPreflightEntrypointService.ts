@@ -6,6 +6,7 @@
  * It does NOT execute capabilities or modify state — it prepares the context
  * needed by an executor to make informed execution decisions.
  */
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   CapabilityAutopilotAudience,
   CapabilityAutopilotSurface,
@@ -353,7 +354,7 @@ export class CapabilityAutopilotPreflightEntrypointService {
       sessionId: 'capability-autopilot-preflight-session',
       taskId: 'capability-autopilot-preflight-task',
       rawText,
-      normalizedText: rawText.trim().toLowerCase().replace(/\s+/g, ' '),
+      normalizedText: collapseWhitespace(rawText.trim().toLowerCase()),
       requestedCapabilityId: input.capabilityId,
       requestedExecutorName: input.capabilityId.replace(/^executor-/, ''),
       workspace: input.workspace,

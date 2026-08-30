@@ -1,6 +1,7 @@
 
 import type { AutoRepairReport, AutoRepairRunResult, AutoRepairService } from './AutoRepairService.js';
 import type { OperationsHealthSnapshot, OperationsHealthService } from './OperationsHealthService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -1177,7 +1178,7 @@ export class ZavorthSelfHealControlPlaneService {
   }
 
   private compact(value: string | null | undefined, maxLength = 120): string {
-    const normalized = String(value || '').replace(/\s+/g, ' ').trim();
+    const normalized = collapseWhitespace(String(value || '')).trim();
     if (normalized.length <= maxLength) {
       return normalized || 'not provided';
     }

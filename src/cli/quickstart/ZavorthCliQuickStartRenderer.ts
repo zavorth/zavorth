@@ -77,7 +77,7 @@ export function renderZavorthCliQuickStart(snapshot: ZavorthCliQuickStartSnapsho
 }
 
 function statusLabel(status: ZavorthCliQuickStartStatus): string {
-  return status.replace(/_/g, ' ');
+  return status.replaceAll('_', ' ');
 }
 
 function statusToPremium(status: ZavorthCliQuickStartStatus): 'ready' | 'warning' | 'blocked' | 'waiting' {

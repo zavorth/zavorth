@@ -205,7 +205,7 @@ export class PublicApiRouter {
         code: 'INTERNAL_ERROR',
         message: 'Internal server error'
       },
-      traceId: `api_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`,
+      traceId: `api_${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`,
     };
     let statusCode = 500;
 

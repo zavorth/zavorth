@@ -125,9 +125,11 @@ export class NonInteractiveSetupService {
       if (fs.existsSync(envPath)) {
         content = fs.readFileSync(envPath, 'utf-8');
         // Replace existing key if present
-        const regex = new RegExp(`^${envVar}=.*$`, 'm');
-        if (regex.test(content)) {
-          content = content.replace(regex, `${envVar}=${apiKey}`);
+        const lines = content.split('\n');
+        const idx = lines.findIndex(line => line.startsWith(envVar + '='));
+        if (idx >= 0) {
+          lines[idx] = `${envVar}=${apiKey}`;
+          content = lines.join('\n');
         } else {
           content += `\n${envVar}=${apiKey}`;
         }

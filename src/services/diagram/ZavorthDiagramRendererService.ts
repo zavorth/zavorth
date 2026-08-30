@@ -110,7 +110,7 @@ export class ZavorthDiagramRendererService {
     }
 
     const textOutput = grid
-      .map((row) => row.join('').replace(/\s+$/, ''))
+      .map((row) => row.join('').trimEnd())
       .filter((row, idx, arr) => row.length > 0 || idx < arr.length - 1)
       .join('\n');
 

@@ -1,6 +1,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -293,7 +294,7 @@ export class ZavorthPolicyEnforcerTool extends BaseTool {
     const policyName = String(args.policy_name || '');
     if (!policyName) return 'Error: "policy_name" is required.';
 
-    const policyId = `pol_custom_${policyName.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '').slice(0, 32)}`;
+    const policyId = `pol_custom_${collapseWhitespace(policyName.toLowerCase(), '_').replace(/[^a-z0-9_]/g, '').slice(0, 32)}`;
 
     const existing = this.builtinPolicies.find((p) => p.id === policyId);
     if (existing) return `Error: policy "${policyId}" already exists.`;

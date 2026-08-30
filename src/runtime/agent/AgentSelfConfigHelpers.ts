@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type { UniversalMemorySignal, UniversalToolRiskLevel } from './UniversalAgentRuntimeTypes.js';
 import type { AgentSelfConfigCard, AgentSelfConfigSectionId } from './AgentSelfConfigService.js';
 
@@ -52,10 +53,8 @@ export function clampConfidence(value: unknown, fallback = 0.72): number {
 }
 
 export function redactAndShorten(value: unknown, fallback: string, maxLength = 220): string {
-  const text = normalizeText(value, fallback)
-    .replace(/((?:api[_-]?key|token|secret|password)\s*[:=]\s*)\S+/gi, '$1[redacted]')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const text = collapseWhitespace(normalizeText(value, fallback)
+    .replace(/((?:api[_-]?key|token|secret|password)\s*[:=]\s*)\S+/gi, '$1[redacted]')).trim();
   return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
 }
 

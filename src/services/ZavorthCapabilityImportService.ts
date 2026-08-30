@@ -24,6 +24,7 @@ export type ZavorthCapabilityImportRuntime = {
   now?: () => Date;
   manifests?: CapabilityImportManifest[];
 };
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 const ALLOWED_KINDS: CapabilityHubItemKind[] = [
   'runtime-capability',
@@ -376,12 +377,11 @@ export class ZavorthCapabilityImportService {
   }
 
   private searchText(values: string[]): string {
-    return values.join(' ')
+    return collapseWhitespace(values.join(' ')
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9:._-]+/g, ' ')
-      .replace(/\s+/g, ' ')
+      .replace(/[^a-z0-9:._-]+/g, ' '))
       .trim();
   }
 }

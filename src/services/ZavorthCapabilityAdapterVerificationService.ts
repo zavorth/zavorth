@@ -19,6 +19,7 @@ import {
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   projectRoot?: string;
@@ -620,7 +621,7 @@ function safePathId(value: unknown): string {
 }
 
 function clean(value: unknown): string {
-  return redact(value).replace(/\s+/gu, ' ').trim();
+  return collapseWhitespaceUnicode(redact(value)).trim();
 }
 
 function clone<T>(value: T): T {

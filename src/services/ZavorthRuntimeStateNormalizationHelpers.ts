@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   type ZavorthRuntimeStateBusActionInput,
   type ZavorthRuntimeMcpTrustServer,
@@ -161,7 +162,7 @@ export function isLocalProviderId(providerId: string): boolean {
 }
 
 export function normalizeEffortLevel(value: unknown): string {
-  const normalized = clean(value)?.toLowerCase().replace(/_/g, '-');
+  const normalized = clean(value)?.toLowerCase().replaceAll('_', '-');
   if (normalized === 'medium') return 'standard';
   if (normalized === 'ultra' || normalized === 'altissimo' || normalized === 'altissima') return 'ultra-code';
   return normalized || 'standard';
@@ -340,7 +341,7 @@ export function labelFromModelId(value: unknown): string {
 export function formatModelLabel(value: string): string {
   const normalized = value.trim();
   if (/^gpt\b/i.test(normalized)) {
-    return normalized.replace(/^gpt\b/i, 'GPT').replace(/\s+/g, '-');
+    return collapseWhitespace(normalized.replace(/^gpt\b/i, 'GPT'), '-');
   }
   return normalized.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }

@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { queryUniversalAgentRuns } from './RunObservatory.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 
@@ -154,10 +155,8 @@ function numberOrNull(value: unknown): number | null {
 }
 
 function redactText(value: unknown, fallback = '', maxLength = 260): string {
-  const text = normalizeText(value, fallback)
-    .replace(/((?:api[_-]?key|token|secret|password)\s*[:=]\s*)\S+/gi, '$1[redacted]')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const text = collapseWhitespace(normalizeText(value, fallback)
+    .replace(/((?:api[_-]?key|token|secret|password)\s*[:=]\s*)\S+/gi, '$1[redacted]')).trim();
   return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
 }
 

@@ -11,6 +11,7 @@ import type {
   SurfaceTableCell,
 } from './SurfaceResponseContract.js';
 import { tSurface } from '../../../../i18n/surface.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 
   // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -30,7 +31,7 @@ export function normalizeSurfaceText(value: unknown): string {
 }
 
 export function compactSurfaceLine(value: unknown): string {
-  return normalizeSurfaceText(value).replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(normalizeSurfaceText(value)).trim();
 }
 
 export function truncateSurfaceText(value: unknown, maxLength: number): string {

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { BaseTool } from './BaseTool.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { ZavorthExternalAgentGatewayService } from '../services/ZavorthExternalAgentGatewayService.js';
 import type { ZavorthExternalAgentAdapterKind } from '../contracts/ZavorthExternalAgentGatewayContract.js';
 import { WorkerMeshService } from '../services/WorkerMeshService.js';
@@ -617,7 +618,7 @@ export class AgentManagerTool extends BaseTool {
 
     const variations = Array.from(
       new Set(
-        [lower, lower.replace(/\s+/g, '-'), lower.replace(/\s+/g, ''), lower.split(/\s+/)[0]].filter(
+        [lower, collapseWhitespace(lower, '-'), collapseWhitespace(lower, ''), lower.split(/\s+/)[0]].filter(
           (cmd) => Boolean(cmd) && !/\s/.test(cmd),
         ),
       ),

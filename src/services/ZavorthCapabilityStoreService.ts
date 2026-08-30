@@ -112,7 +112,7 @@ export class ZavorthCapabilityStoreService {
     const category = categorize(item);
     const friendlyStatus = readinessToFriendlyStatus(item.readiness);
     return {
-      id: item.id.replace(/:/g, '-'),
+      id: item.id.replaceAll(':', '-'),
       sourceCapabilityId: item.id,
       title: item.label,
       category,

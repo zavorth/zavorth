@@ -7,6 +7,7 @@ import {
   type ZavorthMnemosIngestSource,
   type ZavorthMnemosIngestTargetPage,
 } from '../contracts/ZavorthMnemosIngestContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type ZavorthMnemosIngestRuntime = {
   now?: () => Date;
@@ -43,7 +44,7 @@ function redact(value: string): string {
 }
 
 function compact(value: string): string {
-  return redact(value).replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(redact(value)).trim();
 }
 
 function stableId(input: string): string {
@@ -186,7 +187,7 @@ export class ZavorthMnemosIngestService {
       if (current.includes(patch.preview.trim())) {
         continue;
       }
-      this.writeFileSyncImpl(target, `${current.replace(/\s+$/g, '')}\n${patch.preview}\n`, 'utf8');
+      this.writeFileSyncImpl(target, `${current.trimEnd()}\n${patch.preview}\n`, 'utf8');
       mutated.add(patch.pagePath);
     }
     return Array.from(mutated);

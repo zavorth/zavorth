@@ -3,6 +3,7 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type CodexRemoteSessionStatus =
   | 'draft'
@@ -270,7 +271,7 @@ export class CodexRemoteSessionStoreService {
   }
 
   private deriveTitle(prompt: string): string {
-    const normalized = String(prompt || '').replace(/\s+/g, ' ').trim();
+    const normalized = collapseWhitespace(String(prompt || '')).trim();
     if (!normalized) {
       return 'Codex Remote session';
     }

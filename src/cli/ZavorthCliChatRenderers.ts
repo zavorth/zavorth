@@ -10,7 +10,7 @@ export type CliChatAssistantMessageOptions = {
 };
 
 function normalizeCliChatLine(value: string | null | undefined): string {
-  return sanitizeHumanCliText(filterTerminalComposerOutput(value || '')).replace(/\s+$/g, '').trim();
+  return sanitizeHumanCliText(filterTerminalComposerOutput(value || '')).trimEnd().trim();
 }
 
 function normalizeCliChatLines(value: string | string[] | null | undefined): string[] {

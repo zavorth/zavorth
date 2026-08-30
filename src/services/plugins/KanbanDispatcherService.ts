@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../logger.js';
 
 export interface KanbanBoard {
@@ -87,7 +88,7 @@ export class KanbanDispatcherService {
   }
 
   public createBoard(name: string, columns?: string[]): string {
-    const id = name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+    const id = collapseWhitespace(name.toLowerCase(), '_').replace(/[^a-z0-9_]/g, '');
     if (this.boards.has(id)) return `Error: board "${id}" already exists.`;
 
     const board: KanbanBoard = {

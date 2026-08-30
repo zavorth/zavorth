@@ -93,8 +93,7 @@ function getRelevanceScore(memory: Memory, query: string): number {
         continue;
       }
 
-      const matches = haystack.match(new RegExp(token.replace(/[.*+...^${}()|[\]\\]/g, "\\$&"), "g"));
-      score += (matches?.length || 0) * 3;
+      score += (haystack.split(token).length - 1) * 3;
     }
   }
 

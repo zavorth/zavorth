@@ -18,6 +18,7 @@ import type {
   ZavorthExternalSidecarAdapterStatus,
   ZavorthExternalSidecarRisk,
 } from '../contracts/ZavorthExternalSidecarAdapterContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type Runtime = {
   now?: () => Date;
@@ -523,7 +524,7 @@ function highestRisk(risks: ZavorthExternalSidecarRisk[]): ZavorthExternalSideca
 }
 
 function normalizeDisplayName(value: string): string {
-  return value.trim().replace(/\s+/g, ' ') || 'Unnamed capability';
+  return collapseWhitespace(value.trim()) || 'Unnamed capability';
 }
 
 function safeId(value: string): string {

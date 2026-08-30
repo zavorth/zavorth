@@ -279,7 +279,7 @@ export function renderPrompt(slug: string, vars: Record<string, string> = {}): s
 
   let content = prompt.content;
   for (const [key, value] of Object.entries(vars)) {
-    content = content.replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), value);
+    content = content.replaceAll(`{{${key}}}`, value);
   }
   return content;
 }

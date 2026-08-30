@@ -5,6 +5,7 @@ import { RemoteModeManager } from '@zavorth/services/RemoteModeManager.js';
 import type { RemoteModeCommand, RemoteModeResult } from '@zavorth/services/RemoteModeManager.js';
 import { RuntimeAccessManifestService } from '@zavorth/runtime/access/RuntimeAccessManifestService.js';
 import { RuntimeBootstrapService } from '@zavorth/runtime/access/RuntimeBootstrapService.js';
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {
   RuntimeOfficialRemoteAccessService,
   type RuntimeOfficialRemoteAccessReport,
@@ -61,12 +62,11 @@ export class TelegramOpsRuntimeCommandService {
    * Examples: /remote on|off|status
    */
   public parseRemoteModeCommand(rawText: string): RemoteModeCommand | null {
-    const normalized = rawText
+    const normalized = collapseWhitespace(rawText
       .trim()
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, ' ');
+      .replace(/[\u0300-\u036f]/g, ''));
 
     if (!normalized.startsWith('/')) {
       return null;
@@ -93,12 +93,11 @@ export class TelegramOpsRuntimeCommandService {
   public parseRuntimeMaintenanceCommand(
     rawText: string,
   ): TelegramOpsRuntimeMaintenanceCommand | null {
-    const normalized = String(rawText || '')
+    const normalized = collapseWhitespace(String(rawText || '')
       .trim()
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, ' ');
+      .replace(/[\u0300-\u036f]/g, ''));
 
     if (!normalized.startsWith('/')) {
       return null;

@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import type { ChatMessage, ToolDefinition } from '../providers/ILlmProvider.js';
+import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 import type { TaskPlaneItem } from '../contracts/TaskPlaneContract.js';
 import { GoalPlaneService, type GoalPlaneItem } from './GoalPlaneService.js';
 import { TaskPlaneService } from './TaskPlaneService.js';
@@ -403,7 +404,7 @@ function normalize(value: unknown, fallback = ''): string {
 }
 
 function title(value: string): string {
-  const text = value.replace(/\s+/gu, ' ').trim();
+  const text = collapseWhitespaceUnicode(value).trim();
   return text.length <= 72 ? text : `${text.slice(0, 69)}...`;
 }
 

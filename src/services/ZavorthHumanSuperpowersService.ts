@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ZavorthLearningRuntimeHubService } from './ZavorthLearningRuntimeHubService.js';
 import { resolveLearningRuntimePolicy } from './ZavorthLearningRuntimePolicy.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type SuperpowerTrust = 'always-available' | 'learned' | 'needs-setup' | 'experimental';
 
@@ -325,8 +326,7 @@ function shortTitle(text: string): string {
 }
 
 function humanize(value: string): string {
-  return String(value || '')
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(String(value || ''))
     .trim()
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }

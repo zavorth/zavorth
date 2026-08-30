@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 import type { TaskPlaneItem } from '../contracts/TaskPlaneContract.js';
 import {
@@ -246,7 +247,7 @@ export class AutonomySchedulePlane {
     }
 
     const name = String(input.name || `routine_${Date.now()}`).trim() || `routine_${Date.now()}`;
-    const routineId = name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '').slice(0, 48) || `routine_${randomUUID().slice(0, 8)}`;
+    const routineId = collapseWhitespace(name.toLowerCase(), '_').replace(/[^a-z0-9_]/g, '').slice(0, 48) || `routine_${randomUUID().slice(0, 8)}`;
     if (this.loadRoutine(routineId)) {
       return this.blockedMutation('create', null, `routine "${routineId}" already exists.`);
     }

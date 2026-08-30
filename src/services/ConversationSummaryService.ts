@@ -1,5 +1,6 @@
 import { config } from '../config/index.js';
 import { Database } from '../storage/Database.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type ConversationTurn = {
   id?: number;
@@ -177,8 +178,7 @@ export class ConversationSummaryService {
   }
 
   private normalizeSentence(value: string): string {
-    const normalized = String(value || '')
-      .replace(/\s+/g, ' ')
+    const normalized = collapseWhitespace(String(value || ''))
       .trim();
 
     if (!normalized) {

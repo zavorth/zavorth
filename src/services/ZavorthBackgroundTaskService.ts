@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { TaskPlaneItem, TaskPlaneSnapshot } from '../contracts/TaskPlaneContract.js';
 import { TaskPlaneService } from './TaskPlaneService.js';
 import { ZavorthHomePathService } from './ZavorthHomePathService.js';
+import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 
 type BackgroundOptions = {
   projectRoot: string;
@@ -120,7 +121,7 @@ export class ZavorthBackgroundTaskService {
   }
 
   private deriveTitle(prompt: string): string {
-    const cleaned = prompt.replace(/\s+/gu, ' ').trim();
+    const cleaned = collapseWhitespaceUnicode(prompt).trim();
     return cleaned.length <= 80 ? cleaned : `${cleaned.slice(0, 77)}...`;
   }
 

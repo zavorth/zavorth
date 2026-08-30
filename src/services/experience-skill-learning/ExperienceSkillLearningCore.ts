@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { tService } from '../../i18n/services.js';
 import { logger } from '../../logger.js';
 import { buildSearchSnippet, readDraftSkillBodyRedacted } from './ExperienceSkillLearningSearchUtils.js';
@@ -286,10 +287,10 @@ export class ExperienceSkillLearningCore {
     const weekPart =
       ` This week (${weekMetrics.weekKey}): drafts=${weekMetrics.draftsCreated},`
       + ` promotes=${weekMetrics.promotes}, reuses=${weekMetrics.reuses}.`;
-    const summary = redact(
+    const summary = collapseWhitespace(redact(
       `User ${uid} has ${drafts.length} experience-skill draft(s) and ${promoted.length} promoted.`
       + ` ${toolPart}${titlePart}${weekPart}`,
-    ).replace(/\s+/g, ' ').trim();
+    )).trim();
 
     return {
       userId: uid,

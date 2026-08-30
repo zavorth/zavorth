@@ -4,6 +4,8 @@
  * to preserve model token budgets without losing technical directives or recent results.
  */
 
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+
 import type { ChatMessage } from '../../adapters/llm/LLMAdapterContract.js';
 
 export interface CompactionMetrics {
@@ -74,8 +76,8 @@ export class IntraTurnCompactor {
       // Compact older tool output responses that exceed threshold
       if (msg.role === 'tool' && msg.content && msg.content.length > largeThreshold) {
         clearedCount++;
-        const preview = msg.content.slice(0, 300).replace(/\s+/g, ' ').trim();
-        const tail = msg.content.slice(-150).replace(/\s+/g, ' ').trim();
+        const preview = collapseWhitespace(msg.content.slice(0, 300)).trim();
+        const tail = collapseWhitespace(msg.content.slice(-150)).trim();
         const compactedText = `[COMPACTED_TOOL_OUTPUT tool="${msg.name || 'tool'}"]\n${preview}\n... [${msg.content.length - 450} characters compacted to conserve token budget] ...\n${tail}\n[/COMPACTED_TOOL_OUTPUT]`;
 
         return {
@@ -87,7 +89,7 @@ export class IntraTurnCompactor {
       // Compact older assistant tool-call outputs if excessively verbose
       if (msg.role === 'assistant' && msg.content && msg.content.length > largeThreshold && msg.toolCalls) {
         clearedCount++;
-        const preview = msg.content.slice(0, 200).replace(/\s+/g, ' ').trim();
+        const preview = collapseWhitespace(msg.content.slice(0, 200)).trim();
         return {
           ...msg,
           content: `${preview}... [Reasoning compacted]`,

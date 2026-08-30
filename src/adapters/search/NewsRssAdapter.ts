@@ -1,5 +1,6 @@
 import { logger } from '../../logger.js';
 import { wrapUntrustedContent } from '../../security/UntrustedContent.js';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type {
   ISearchAdapter,
   SearchAdapterCapability,
@@ -286,11 +287,9 @@ export class NewsRssAdapter implements ISearchAdapter {
   }
 
   private extractCdata(text: string): string {
-    return String(text || '')
+    return collapseWhitespace(String(text || '')
       .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+      .replace(/<[^>]+>/g, ' ')).trim();
   }
 
   private decodeEntities(text: string): string {

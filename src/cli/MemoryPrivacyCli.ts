@@ -13,6 +13,7 @@
  */
 
 import path from 'node:path';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   MEMORY_PRIVACY_CONTRACT_VERSION,
   type MemoryPrivacyItemView,
@@ -207,7 +208,7 @@ function runStatus(args: string[], json: boolean, markdown: boolean): number {
     console.log(`Dream candidates: ${snapshot.dreamCandidates.length}`);
     for (const c of snapshot.dreamCandidates.slice(0, 5)) {
       const review = c.needsReview ? 'needs-review' : 'ok';
-      console.log(`  - ${c.title} (${c.id}) ${c.lane || ''} ${review}`.replace(/\s+/g, ' ').trim());
+      console.log(collapseWhitespace(`  - ${c.title} (${c.id}) ${c.lane || ''} ${review}`).trim());
     }
   }
   return 0;

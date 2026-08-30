@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import * as path from 'path';
 import { CLI_COMMAND_HELP_PAGES_PART1 } from './help/ZavorthCliHelpContentPart1.js';
 import { CLI_COMMAND_HELP_PAGES_PART2 } from './help/ZavorthCliHelpContentPart2.js';
@@ -725,7 +726,7 @@ export function buildCliChatWelcomeSnapshot(): CliChatWelcomeSnapshot {
 }
 
 function clipCliChatText(value: string, maxWidth: number): string {
-  const normalized = stripCliAnsi(sanitizeHumanCliText(value)).replace(/\s+/g, ' ').trim();
+  const normalized = collapseWhitespace(stripCliAnsi(sanitizeHumanCliText(value))).trim();
   if (normalized.length <= maxWidth) {
     return normalized;
   }

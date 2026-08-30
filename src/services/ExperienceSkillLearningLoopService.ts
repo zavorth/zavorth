@@ -6,6 +6,7 @@
 
 import crypto from 'node:crypto';
 import type { ILlmProvider } from '../providers/ILlmProvider.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { ExperienceSkillLearningMutationOperations } from './experience-skill-learning/ExperienceSkillLearningMutationOperations.js';
 import {
   cleanUserId,
@@ -56,7 +57,7 @@ export class ExperienceSkillLearningLoopService extends ExperienceSkillLearningM
     if (!userMessage) {
       return emptyResult('empty_user_message', tools);
     }
-    if (PREFERENCE_ONLY.test(userMessage) || TRIVIAL_GOAL.test(userMessage.replace(/\s+/g, ' '))) {
+    if (PREFERENCE_ONLY.test(userMessage) || TRIVIAL_GOAL.test(collapseWhitespace(userMessage))) {
       return emptyResult('quality_gate_trivial_goal', tools);
     }
     if (tools.length < 2) {

@@ -149,7 +149,7 @@ export async function uninstallCert(sudoPassword, certPath) {
 }
 
 async function uninstallCertMac(sudoPassword, certPath) {
-  const fingerprint = getCertFingerprint(certPath).replace(/:/g, "");
+  const fingerprint = getCertFingerprint(certPath).replaceAll(':', "");
   try {
     await execWithPassword(
       "sudo",

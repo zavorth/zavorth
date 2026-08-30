@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { logger } from '../logger.js';
 
 export interface CachedDoc {
@@ -151,11 +152,10 @@ export class ZavorthDocProviderTool extends BaseTool {
         maxBuffer: 5 * 1024 * 1024,
       }).toString();
 
-      const textContent = result
+      const textContent = collapseWhitespace(result
         .replace(/<script[\s\S]*?<\/script>/gi, '')
         .replace(/<style[\s\S]*?<\/style>/gi, '')
-        .replace(/<[^>]+>/g, ' ')
-        .replace(/\s+/g, ' ')
+        .replace(/<[^>]+>/g, ' '))
         .trim()
         .slice(0, 5000);
 

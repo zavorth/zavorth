@@ -50,7 +50,7 @@ export function buildGatewayControlCliPayload(
   const mode = command.mode;
   const base = {
     ok: snapshot.ok,
-    mode: `gateway_control_${mode.replace(/-/g, '_')}`,
+    mode: `gateway_control_${mode.replaceAll('-', '_')}`,
     contractVersion: snapshot.contractVersion,
     generatedAt: snapshot.generatedAt,
     resource: mode,

@@ -1137,7 +1137,7 @@ export class ZavorthSpeculativeAutonomyService {
   }
 
   private normalizeSandboxIsolation(value: unknown): ZavorthSpeculativeSandboxIsolation {
-    const normalized = normalizeText(value, 'auto').toLowerCase().replace(/_/g, '-');
+    const normalized = normalizeText(value, 'auto').toLowerCase().replaceAll('_', '-');
     if (normalized === 'container' || normalized === 'docker' || normalized === 'gvisor' || normalized === 'runsc') {
       return 'container';
     }

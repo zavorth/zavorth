@@ -14,6 +14,7 @@ import {
   type ZavorthToolVerificationKind,
   type ZavorthToolVerificationStatus,
 } from '../contracts/ZavorthToolOrchestrationVerificationContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type {
   ZavorthContextRecoveryInput,
   ZavorthContextRecoverySnapshot,
@@ -543,5 +544,5 @@ function buildNarrative(
 }
 
 function normalizeText(value: unknown): string {
-  return String(value ?? '').replace(/\s+/g, ' ').trim();
+  return collapseWhitespace(String(value ?? '')).trim();
 }

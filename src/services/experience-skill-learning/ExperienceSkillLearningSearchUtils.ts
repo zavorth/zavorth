@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { redact } from './ExperienceSkillLearningModel.js';
 
 export function readDraftSkillBodyRedacted(draftPath: string): string {
@@ -15,7 +16,7 @@ export function readDraftSkillBodyRedacted(draftPath: string): string {
 }
 
 export function buildSearchSnippet(source: string, tokens: string[]): string {
-  const cleaned = redact(String(source || '').replace(/\s+/g, ' ').trim());
+  const cleaned = redact(collapseWhitespace(String(source || '')).trim());
   if (!cleaned) return '';
   const max = 200;
   if (tokens.length === 0) return cleaned.length <= max ? cleaned : `${cleaned.slice(0, max - 1)}…`;

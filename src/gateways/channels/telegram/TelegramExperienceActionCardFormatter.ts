@@ -3,6 +3,7 @@ import type {
   ExperienceActionCard,
   ExperienceSnapshot,
 } from '../../../services/experience/ExperienceContracts.js';
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import {
   defaultTelegramExperienceActionCardRegistry,
   type TelegramExperienceActionCardRegistry,
@@ -22,7 +23,7 @@ export type TelegramExperienceRenderOptions = {
 };
 
 function asText(value: unknown, fallback = ''): string {
-  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  const text = collapseWhitespace(String(value ?? '')).trim();
   return text || fallback;
 }
 

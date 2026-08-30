@@ -42,7 +42,7 @@ export class PtySessionApprovalService {
     riskLevel: 'LOW' | 'HIGH' | 'CRITICAL',
     reasonRaw: string
   ): Promise<PtySessionProposal> {
-    const sessionId = `pty_${uuidv4().replace(/-/g, '')}`;
+    const sessionId = `pty_${uuidv4().replaceAll('-', '')}`;
     const createdAt = new Date().toISOString();
     const expiresAt = new Date(Date.now() + this.PROPOSAL_TTL_MS).toISOString();
 

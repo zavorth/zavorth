@@ -244,7 +244,7 @@ function pluginSuggestion(
   const match: InstallSuggestion['match'] =
     ctx.missingTool &&
     (id.toLowerCase() === ctx.missingTool.toLowerCase() ||
-      id.toLowerCase().includes(ctx.missingTool.toLowerCase().replace(/_/g, '-'))) ? 'exact-tool'
+      id.toLowerCase().includes(ctx.missingTool.toLowerCase().replaceAll('_', '-'))) ? 'exact-tool'
       : ctx.missingCapability ? 'capability'
         : 'marketplace';
   const reasons: string[] = [];
@@ -307,8 +307,8 @@ function scorePluginEntry(
   let score = 0;
   if (ctx.missingTool) {
     const t = ctx.missingTool.toLowerCase();
-    const hyphen = t.replace(/_/g, '-');
-    const under = t.replace(/-/g, '_');
+    const hyphen = t.replaceAll('_', '-');
+    const under = t.replaceAll('-', '_');
     if (entry.id.toLowerCase() === t || entry.id.toLowerCase() === hyphen) score += 1;
     else if (blob.includes(t) || blob.includes(hyphen) || blob.includes(under)) score += 0.7;
     else if (t.split(/[_-]/).some((part) => part.length > 2 && blob.includes(part))) score += 0.35;

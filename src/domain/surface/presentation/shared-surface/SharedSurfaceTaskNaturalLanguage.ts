@@ -3,6 +3,8 @@
  * Free-text intent parsers were removed (agent-first).
  */
 
+import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+
 export function extractRecentTaskContextKeywords(rawText: string): string[] {
   const taskReferenceMatch = String(rawText || '').match(
     /^task:\s*(.+)$/i,
@@ -19,10 +21,9 @@ export function extractWorkflowSearchKeywords(text: string): string[] {
 }
 
 export function normalizeNaturalTaskText(value: string | null | undefined): string {
-  return String(value || '')
+  return collapseWhitespace(String(value || '')
     .trim()
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ');
+    .replace(/[\u0300-\u036f]/g, ''));
 }

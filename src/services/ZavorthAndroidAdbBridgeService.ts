@@ -28,6 +28,7 @@ import type { ZavorthVisionPolicyDecision } from '../contracts/ZavorthVisionCont
 import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type ZavorthAdbRunOptions = {
   binary?: string;
@@ -1021,7 +1022,7 @@ function hashShort(value: unknown): string {
 }
 
 function safePreview(value: unknown, maxLength: number): string {
-  const text = String(value || '').replace(/\s+/g, ' ').trim();
+  const text = collapseWhitespace(String(value || '')).trim();
   return text.length > maxLength ? `${text.slice(0, Math.max(1, maxLength - 3))}...` : text;
 }
 

@@ -1,5 +1,6 @@
 import { createTwoFilesPatch } from 'diff';
 import fs from 'node:fs';
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 export type FileTransferAdapterOperation = 'copy' | 'move';
 
@@ -99,15 +100,13 @@ export class LocalDocumentTextExtractionAdapter {
   }
 
   private cleanText(value: string): string {
-    return value
+    return collapseWhitespace(value
       .replace(/&nbsp;/gi, ' ')
       .replace(/&amp;/gi, '&')
       .replace(/&lt;/gi, '<')
       .replace(/&gt;/gi, '>')
       .replace(/&quot;/gi, '"')
-      .replace(/&#39;/gi, "'")
-      .replace(/\s+/g, ' ')
-      .trim();
+      .replace(/&#39;/gi, "'")).trim();
   }
 }
 

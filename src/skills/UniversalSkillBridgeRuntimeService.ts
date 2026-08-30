@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import {
   ZAVORTH_UNIVERSAL_SKILL_BRIDGE_RUNTIME_CONTRACT_VERSION,
   type ZavorthUniversalSkillBridgeDecision,
@@ -772,7 +773,7 @@ function uniqueStrings(values: string[]): string[] {
 }
 
 function firstLine(value: string): string {
-  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  return collapseWhitespace(String(value || '')).trim().slice(0, 300);
 }
 
 function safeId(value: string): string {

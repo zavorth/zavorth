@@ -6,6 +6,7 @@ import type { TaskPlaneItem, TaskPlaneStatus } from '../contracts/TaskPlaneContr
 import { TaskPlaneService } from './TaskPlaneService.js';
 import { ZavorthOperationalStateDbService } from './ZavorthOperationalStateDbService.js';
 import { logger } from '../logger.js';
+import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 
 export type TaskBoardLane = 'backlog' | 'ready' | 'running' | 'review' | 'done' | 'blocked';
 
@@ -239,7 +240,7 @@ export class TaskBoardPlaneService {
   }
 
   private defaultParts(objective: string, includeReview: boolean): string[] {
-    const title = String(objective || 'Task').replace(/\s+/gu, ' ').trim() || 'Task';
+    const title = collapseWhitespaceUnicode(String(objective || 'Task')).trim() || 'Task';
     const parts = [
       `Plan: ${title}`,
       `Implement: ${title}`,

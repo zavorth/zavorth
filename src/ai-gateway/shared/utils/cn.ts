@@ -1,6 +1,8 @@
 // Utility function to merge class names
 // Handles conditional classes and removes duplicates
 
+import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+
 export function cn(...classes) {
-  return classes.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  return collapseWhitespace(classes.filter(Boolean).join(" ")).trim();
 }

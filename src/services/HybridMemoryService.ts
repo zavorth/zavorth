@@ -24,6 +24,7 @@ import type {
 import { MemoryVectorStore } from '../storage/MemoryVectorStore.js';
 import type { MemoryChunk } from '../runtime/sessions/v2/InfiniteMemoryCompressor.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type LayeredMemoryLike = Pick<ZavorthLayeredMemoryService, 'search' | 'readProcedures'>;
 type MemoryPlaneLike = Pick<ZavorthMemoryPlaneService, 'buildSnapshot'>;
@@ -554,8 +555,8 @@ export class HybridMemoryService {
   }
 
   private dedupeKey(source: HybridMemoryRecallSource): string {
-    const summary = source.summary.toLowerCase().replace(/\s+/g, ' ').slice(0, 120);
-    const label = source.label.toLowerCase().replace(/\s+/g, ' ').slice(0, 80);
+    const summary = collapseWhitespace(source.summary.toLowerCase()).slice(0, 120);
+    const label = collapseWhitespace(source.label.toLowerCase()).slice(0, 80);
     return `${source.kind}:${label}:${summary}`;
   }
 

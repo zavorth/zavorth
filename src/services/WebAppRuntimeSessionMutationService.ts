@@ -1,6 +1,7 @@
 import * as http from 'http';
 import { randomUUID } from 'crypto';
 import type { GatewayCanonicalStatePayload } from '../contracts/GatewayContract.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type { WebAppRuntimeRouteDeps } from '../domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
 type RuntimeRecord = Record<string, unknown>;
@@ -321,7 +322,7 @@ export class WebAppRuntimeSessionMutationService {
   }
 
   private compactLine(value: unknown, maxLength: number): string {
-    const text = this.redactText(String(value || '').replace(/\s+/g, ' ').trim());
+    const text = this.redactText(collapseWhitespace(String(value || '')).trim());
     if (text.length <= maxLength) return text;
     return `${text.slice(0, Math.max(0, maxLength - 1)).trim()}…`;
   }

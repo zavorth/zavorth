@@ -39,7 +39,7 @@ export class PtyInputApprovalService {
     riskLevel: 'LOW' | 'HIGH' | 'CRITICAL',
     requiresStrongConfirmation: boolean
   ): Promise<PtyInputApprovalProposal> {
-    const operationId = `pty_in_${uuidv4().replace(/-/g, '')}`;
+    const operationId = `pty_in_${uuidv4().replaceAll('-', '')}`;
     const createdAt = new Date().toISOString();
     const expiresAt = new Date(Date.now() + this.PROPOSAL_TTL_MS).toISOString();
 

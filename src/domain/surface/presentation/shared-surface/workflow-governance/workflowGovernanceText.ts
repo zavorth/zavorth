@@ -1,10 +1,11 @@
+import { collapseWhitespace } from '../../../../../i18n/caseInsensitiveReplace.js';
+
 export function normalizeNaturalText(value: string | null | undefined): string {
-  return String(value || '')
+  return collapseWhitespace(String(value || '')
     .trim()
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ');
+    .replace(/[\u0300-\u036f]/g, ''));
 }
 
 export function extractWorkflowSearchKeywords(text: string): string[] {

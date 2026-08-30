@@ -323,7 +323,7 @@ export class ZavorthRuntimeSecureIntegrationService {
       phase: 'receipt',
       summary: `Runtime secure integration blocked ${input.type}: ${error}.`,
       preview: {
-        mutation: input.type.replace(/-/g, ' '),
+        mutation: input.type.replaceAll('-', ' '),
         requiresApproval: true,
         reason: error,
       },

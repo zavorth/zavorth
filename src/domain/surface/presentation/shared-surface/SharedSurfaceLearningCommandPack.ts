@@ -199,7 +199,7 @@ export class SharedSurfaceLearningCommandPack {
   ): 'approve' | 'reject' | 'promote' | 'forget' | 'promoteProcedure' | 'promoteSkill' | null {
     const normalized = String(value || '')
       .trim()
-      .replace(/_/g, '-')
+      .replaceAll('_', '-')
       .toLowerCase();
     if (normalized === 'list' || normalized === 'status' || normalized === 'candidates' || normalized === 'home') {
       return null;

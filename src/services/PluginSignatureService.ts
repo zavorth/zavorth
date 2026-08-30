@@ -9,6 +9,7 @@ import {
   verify as cryptoVerify,
   type KeyObject,
 } from 'node:crypto';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export type PluginVerifyStatus =
   | 'verified'
@@ -483,7 +484,7 @@ function resolvePrivateKey(privateKeyPemOrDer: string): KeyObject {
     return createPrivateKey(raw);
   }
   // Raw base64 PKCS8 or SPKI material
-  const der = Buffer.from(raw.replace(/\s+/g, ''), 'base64');
+  const der = Buffer.from(collapseWhitespace(raw, ''), 'base64');
   try {
     return createPrivateKey({ key: der, format: 'der', type: 'pkcs8' });
   } catch {
@@ -499,7 +500,7 @@ function resolvePublicKey(publicKeyPem: string): KeyObject {
   if (raw.includes('BEGIN')) {
     return createPublicKey(raw);
   }
-  const der = Buffer.from(raw.replace(/\s+/g, ''), 'base64');
+  const der = Buffer.from(collapseWhitespace(raw, ''), 'base64');
   try {
     return createPublicKey({ key: der, format: 'der', type: 'spki' });
   } catch {

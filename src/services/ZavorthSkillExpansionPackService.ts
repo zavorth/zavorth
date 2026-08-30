@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 export const ZAVORTH_SKILL_EXPANSION_PACK_CONTRACT_VERSION = 'zavorth-skill-expansion-pack/1' as const;
 
@@ -644,8 +645,7 @@ function isGeneratedExpansionDir(dir: string): boolean {
 }
 
 function normalizeDescription(value: string): string {
-  return String(value || '')
-    .replace(/\s+/g, ' ')
+  return collapseWhitespace(String(value || ''))
     .replace(/[^\x20-\x7E]/g, ' ')
     .trim()
     .slice(0, 220);

@@ -4,6 +4,7 @@ import type { NodeCapabilityService } from '../services/NodeCapabilityService.js
 import type { NodeDeviceProfileService } from '../services/NodeDeviceProfileService.js';
 import type { NodeInvokeService } from '../services/NodeInvokeService.js';
 import type { NodePairingService } from '../services/NodePairingService.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { formatAdditionalCount, formatCliValue, formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 import { renderCliScreen, type CliVisualPanel } from './ZavorthCliVisualSystem.js';
 import { logger } from '../logger.js';
@@ -50,9 +51,7 @@ function formatNodeActionPath(actionHint: string | null | undefined): string | n
 }
 
 function compactNodeLine(value: string | null | undefined, maxLength = 150): string {
-  const sanitized = sanitizeHumanCliText(value || '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const sanitized = collapseWhitespace(sanitizeHumanCliText(value || '')).trim();
   if (!sanitized || sanitized.length <= maxLength) {
     return sanitized;
   }

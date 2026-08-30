@@ -51,7 +51,7 @@ function readPathId(pathname: string, pattern: RegExp): string {
 }
 
 function createTraceId(): string {
-  return `api_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+  return `api_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
 }
 
 function sendEnvelope<T>(

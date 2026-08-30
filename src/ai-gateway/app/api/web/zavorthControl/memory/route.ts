@@ -5,6 +5,7 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { SecurityAuditLogger } from "../../../../../../services/SecurityAuditLogger.js";
 import { redactSecretText } from "../../../../../../security/SecretRedactionService.js";
 import { safeParseInt } from "../../../../../../ai-gateway/shared/utils/safeParseInt.js";
+import { collapseWhitespace } from '../../../../../../i18n/caseInsensitiveReplace.js';
 import { logger } from '@/shared/utils/logger';
 import {
 isUnsafeCrossSiteMutation,
@@ -240,9 +241,8 @@ function sanitizeMetadata(metadata: Record<string, unknown>): Record<string, unk
 }
 
 function redactSensitiveText(value: string, maxLength: number): string {
-  return redactSecretText(String(value || ''))
-    .replace(/[\r\n\t]+/g, " ")
-    .replace(/\s+/g, " ")
+  return collapseWhitespace(redactSecretText(String(value || ''))
+    .replace(/[\r\n\t]+/g, " "))
     .trim()
     .slice(0, maxLength);
 }

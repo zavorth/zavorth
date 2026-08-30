@@ -1,3 +1,4 @@
+import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import * as crypto from 'node:crypto';
 
 export type StagnationPatternType = 'edit_repeat' | 'command_retry' | 'action_streak' | 'doom_loop';
@@ -32,7 +33,7 @@ export class StagnationAndLoopBreakerService {
   private readonly maxToolHistory = 15;
 
   public static computeShingles(text: string, n = 3): Set<string> {
-    const normalized = text.toLowerCase().replace(/\s+/g, ' ').trim();
+    const normalized = collapseWhitespace(text.toLowerCase()).trim();
     const shingles = new Set<string>();
     if (normalized.length < n) {
       shingles.add(normalized);

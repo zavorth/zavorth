@@ -11,6 +11,7 @@ import type {
 } from '../contracts/native/ZavorthAdaptiveLearningOsContract.js';
 import type { ZavorthLearningMemoryRisk } from '../contracts/ZavorthMemoryLearningLoopContract.js';
 import { logger } from '../logger.js';
+import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
 type SemanticClassifierRuntime = {
   llmGate?: ZavorthAdaptiveSemanticLlmGate | null;
@@ -232,12 +233,11 @@ export class ZavorthAdaptiveSemanticClassifierService implements ZavorthAdaptive
 
   private cleanScalar(value: unknown, fallback: string, maxChars: number): string {
     const text = String(value ?? '').trim();
-    return (text || fallback).replace(/\s+/g, '-').slice(0, maxChars) || fallback;
+    return collapseWhitespace(text || fallback, '-').slice(0, maxChars) || fallback;
   }
 
   private redact(value: unknown, maxChars = 1200): string {
-    return String(value ?? '')
-      .replace(/\s+/g, ' ')
+    return collapseWhitespace(String(value ?? ''))
       .trim()
       .slice(0, maxChars)
       .replace(/\b(token|secret|password|api[_ -]?key|private[_ -]?key|credential)\s*[:=]\s*\S+/gi, '$1=[REDACTED]')

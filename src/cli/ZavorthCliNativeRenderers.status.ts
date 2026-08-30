@@ -7,6 +7,7 @@ import { formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 import { renderCliScreen } from './ZavorthCliVisualSystem.js';
 import { config } from '../config/index.js';
 import { getI18nService } from '../i18n/ZavorthI18nService.js';
+import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
 
 function buildCliDomainsSnapshot(
   runtime: ZavorthCliRuntime,
@@ -117,9 +118,11 @@ function normalizeStatusHeadline(headline: string | null | undefined): string {
     return 'Zavorth ready for use.';
   }
 
-  return sanitized
-    .replace(/action do operador/gi, 'your attention')
-    .replace(/runtime/gi, 'Zavorth');
+  return replaceAllCaseInsensitive(
+    replaceAllCaseInsensitive(sanitized, 'action do operador', 'your attention'),
+    'runtime',
+    'Zavorth',
+  );
 }
 
 function normalizeStatusAttentionItem(item: string): string {
