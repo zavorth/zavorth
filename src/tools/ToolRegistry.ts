@@ -5,15 +5,23 @@ import { normalizeAgentToolSecurityDefinition } from '../security/AgentSecurityP
 import { resolveDefaultAgentToolSecurityDefinition } from '../security/AgentToolSecurityCatalog.js';
 import { logger } from '../logger.js';
 
+export type ToolDisposer = () => void | Promise<void>;
+
 /** Registry for runtime tools. */
 export class ToolRegistry {
   private tools: Map<string, BaseTool> = new Map();
   private toolSecurityDefinitions: Map<string, AgentToolSecurityDefinition> = new Map();
+  private disposers: Map<string, ToolDisposer> = new Map();
 
-  /** Registers a tool. */
-  public register(tool: BaseTool, securityDefinition?: AgentToolSecurityDefinition): void {
+  /** Registers a tool with optional security definition and disposer hook. */
+  public register(
+    tool: BaseTool,
+    securityDefinition?: AgentToolSecurityDefinition,
+    disposer?: ToolDisposer,
+  ): void {
     if (this.tools.has(tool.name)) {
       logger.warn('Tool already registered, replacing', { toolName: tool.name });
+      void this.unregister(tool.name);
     }
     this.tools.set(tool.name, tool);
     this.toolSecurityDefinitions.set(
@@ -22,6 +30,13 @@ export class ToolRegistry {
         securityDefinition || resolveDefaultAgentToolSecurityDefinition(tool.name, tool.description),
       ),
     );
+
+    if (disposer) {
+      this.disposers.set(tool.name, disposer);
+    } else if (typeof tool.dispose === 'function') {
+      this.disposers.set(tool.name, () => tool.dispose!());
+    }
+
     logger.info('Tool registered', { toolName: tool.name });
   }
 
@@ -88,6 +103,54 @@ export class ToolRegistry {
 
   public getToolDefinitions(): ToolDefinition[] {
     return this.getAllTools().map((tool) => tool.getDefinition());
+  }
+
+  /**
+   * Unregisters a tool by name and executes its disposer or lifecycle teardown hook.
+   */
+  public async unregister(name: string): Promise<boolean> {
+    const existing = this.tools.get(name);
+    if (!existing) {
+      return false;
+    }
+
+    this.tools.delete(name);
+    this.toolSecurityDefinitions.delete(name.toLowerCase());
+
+    const disposer = this.disposers.get(name);
+    if (disposer) {
+      this.disposers.delete(name);
+      try {
+        await disposer();
+      } catch (err: unknown) {
+        logger.warn('Error during tool disposer execution', {
+          toolName: name,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    } else if (typeof existing.dispose === 'function') {
+      try {
+        await existing.dispose();
+      } catch (err: unknown) {
+        logger.warn('Error during tool dispose execution', {
+          toolName: name,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    logger.info('Tool unregistered', { toolName: name });
+    return true;
+  }
+
+  /**
+   * Unregisters and executes teardown for all registered tools.
+   */
+  public async clear(): Promise<void> {
+    const names = Array.from(this.tools.keys());
+    for (const name of names) {
+      await this.unregister(name);
+    }
   }
 
   /**

@@ -22,6 +22,9 @@ export abstract class BaseTool {
    */
   abstract execute(args: Record<string, unknown>): Promise<string>;
 
+  /** Optional lifecycle teardown hook executed on unregister or disposal. */
+  public dispose?(): void | Promise<void>;
+
   /**
    * Returns the tool definition in JSON Schema format for the LLM.
    */
