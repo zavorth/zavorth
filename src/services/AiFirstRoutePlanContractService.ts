@@ -21,6 +21,7 @@ import {
   type AiFirstRouteRiskNote,
   type AiFirstRouteTarget,
 } from '../contracts/AiFirstRoutePlanContract.js';
+import { redactSecretText } from '../security/SecretRedactionService.js';
 
 type AiFirstRoutePlanContractRuntime = {
   now?: () => Date;
@@ -502,19 +503,7 @@ function uniqueStrings(values: string[]): string[] {
 }
 
 export function redactSensitiveText(value: string): string {
-  return value
-    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, `Bearer ${REDACTED_SECRET}`)
-    .replace(/\bxox[pbarfs]-[A-Za-z0-9-]{6,}\b/gi, REDACTED_SECRET)
-    .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, REDACTED_SECRET)
-    .replace(/\bgh[pousr]_[A-Za-z0-9_]{12,}\b/g, REDACTED_SECRET)
-    .replace(
-      /\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|API_KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIAL)[A-Z0-9_]*)\s*[:=]\s*([^\s,;]+)/gi,
-      `$1=${REDACTED_SECRET}`,
-    )
-    .replace(
-      /\b(token|secret|password|api key)\s*(?:e|is|=|:)\s*([^\s,;]+)/gi,
-      `$1=${REDACTED_SECRET}`,
-    );
+  return redactSecretText(value);
 }
 
 function redactUnknown(value: unknown): unknown {

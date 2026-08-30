@@ -1,3 +1,5 @@
+import { redactSecretValue } from '../../../../../../security/SecretRedactionService.js';
+
 export const ZAVORTH_CONTROL_RUNTIME_PROJECTION_VERSION = 'zavorth-control-runtime-projection/v1' as const;
 
 type AnyRecord = Record<string, unknown>;
@@ -16,13 +18,11 @@ function text(value: unknown, fallback = ''): string {
 }
 
 function redactSensitiveText(value: string): string {
-  return value
-    .replace(/\b(sk-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9_]{8,}|AIza[A-Za-z0-9_-]{12,})\b/g, '[redacted-secret]')
-    .replace(/\b(token|secret|password|api[_-]?key)\s*[:=]\s*[^,\s]+/gi, '$1=[redacted]');
+  return redactSecretValue(value);
 }
 
 function isSensitiveKey(key: string): boolean {
-  const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const normalized = normalizeKeyName(key);
   return [
     'apikey',
     'token',
@@ -35,6 +35,15 @@ function isSensitiveKey(key: string): boolean {
     'privatekey',
     'key',
   ].includes(normalized);
+}
+
+function normalizeKeyName(key: string): string {
+  let normalized = '';
+  for (const character of String(key || '').toLowerCase()) {
+    const isAllowed = (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9');
+    if (isAllowed) normalized += character;
+  }
+  return normalized;
 }
 
 function sanitizeRuntimeSnapshot(value: unknown): unknown {

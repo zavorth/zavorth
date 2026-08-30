@@ -3,6 +3,7 @@ import {
   formatZavorthMascotBlock,
 } from './ZavorthCliMascot.js';
 import { paintCliTone } from './ZavorthCliVisualTheme.js';
+import { redactSecretValue } from '../security/SecretRedactionService.js';
 
 export type ZavorthFailureKind =
   | 'missing-config'
@@ -119,14 +120,6 @@ const FAILURE_DEFAULTS: Record<ZavorthFailureKind, FailureDefaults> = {
     tryCommand: 'zavorth doctor',
   },
 };
-
-const SECRET_PATTERNS = [
-  /sk-(?:proj|svcacct)-[A-Za-z0-9_-]{8,}/gu,
-  /sk-[A-Za-z0-9]{20,}/gu,
-  /ghp_[A-Za-z0-9_]{16,}/gu,
-  /xox[baprs]-[A-Za-z0-9-]{16,}/gu,
-  /(?:_authToken|authToken|api[_-]?key|token|secret)\s*[:=]\s*["']?[^"'\s]+/giu,
-];
 
 export function allZavorthFailureKinds(): ZavorthFailureKind[] {
   return Object.keys(FAILURE_DEFAULTS) as ZavorthFailureKind[];
@@ -251,9 +244,5 @@ function cleanLine(value: string | null | undefined): string {
 }
 
 function redactSensitiveText(value: string): string {
-  let output = String(value || '');
-  for (const pattern of SECRET_PATTERNS) {
-    output = output.replace(pattern, '[redacted]');
-  }
-  return output;
+  return redactSecretValue(value);
 }

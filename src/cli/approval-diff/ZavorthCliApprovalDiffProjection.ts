@@ -1,4 +1,5 @@
 import type { ZavorthMutationPlaneService } from '../../services/ZavorthMutationPlaneService.js';
+import { redactSecretValue } from '../../security/SecretRedactionService.js';
 import type { ZavorthMutationPlan } from '../../contracts/ZavorthMutationPlaneContract.js';
 import type {
   ZavorthCliApprovalCard,
@@ -267,7 +268,6 @@ function valuePreview(value: unknown): string | null {
 }
 
 function redact(value: string): string {
-  return String(value || '')
-    .replace(/(sk|pk|ghp|gho|xox[baprs]|bot|token)[-_a-z0-9]{8,}/giu, '[redacted]')
-    .replace(/([A-Z0-9._%+-]+)@([A-Z0-9.-]+\.[A-Z]{2,})/giu, '[redacted-email]');
+  const redacted = redactSecretValue(value);
+  return redacted.replace(/([A-Z0-9._%+-]+)@([A-Z0-9.-]+\.[A-Z]{2,})/giu, '[redacted-email]');
 }

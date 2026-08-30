@@ -7,6 +7,7 @@ import {
   PlatformKey,
 } from '../../../contracts/PlatformContract.js';
 import { logger } from '../../../logger.js';
+import { redactSecretValue } from '../../../security/SecretRedactionService.js';
 import {
   buildDiscordChatId,
 } from './DiscordGatewayMessageHelpers.js';
@@ -48,10 +49,7 @@ type DiscordGatewayLocalRuntime = {
 };
 
 function redactSecrets(text: string): string {
-  return String(text || '')
-    .replace(/((?:api[_-]?key|token|secret|password|bot)\s*[:=]\s*)\S+/gi, '$1[redacted]')
-    .replace(/\b(xox[baprs]-[A-Za-z0-9-]+)\b/g, '[redacted]')
-    .replace(/\b([A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27})\b/g, '[redacted]');
+  return redactSecretValue(text);
 }
 
 export class DiscordGateway implements LiveChannelBroadcastGatewayContract {

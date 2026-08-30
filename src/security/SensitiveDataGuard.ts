@@ -1,3 +1,4 @@
+import { redactSecretValue, detectSecretKinds } from './SecretRedactionService.js';
 import type { AgentToolCapability } from './AgentSecurityPolicyEngine.js';
 
 export type SensitiveDataFinding = {
@@ -16,22 +17,6 @@ export type SensitiveDataFinding = {
 
 const SENSITIVE_KEY_PATTERN =
   /(?:api[_-]?key|apiKey|access[_-]?token|accessToken|auth[_-]?token|authToken|authorization|client[_-]?secret|clientSecret|credential|password|private[_-]?key|privateKey|refresh[_-]?token|refreshToken|secret|token)/i;
-
-const SECRET_VALUE_PATTERNS: Array<{ kind: SensitiveDataFinding['kind']; pattern: RegExp }> = [
-  { kind: 'private-key', pattern: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/i },
-  { kind: 'provider-token', pattern: /\bsk-[A-Za-z0-9_-]{20,}\b/g },
-  { kind: 'provider-token', pattern: /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g },
-  { kind: 'provider-token', pattern: /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/g },
-  { kind: 'provider-token', pattern: /\bAIza[A-Za-z0-9_-]{30,}\b/g },
-  { kind: 'cloud-access-key', pattern: /\bA(?:KIA|SIA)[A-Z0-9]{16}\b/g },
-  { kind: 'bearer-token', pattern: /\bBearer\s+[A-Za-z0-9._~+/=-]{20,}\b/gi },
-  { kind: 'jwt-token', pattern: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
-  { kind: 'credential-url', pattern: /\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:[^@\s/]+@[^/\s]+/gi },
-  {
-    kind: 'secret-assignment',
-    pattern: /\b[A-Za-z0-9_.-]*(?:api[_ -]?key|token|secret|password|credential|client[_ -]?secret)\s*[:=]\s*['"]?[^,'"\s;]{8,}/gi,
-  },
-];
 
 const SECRET_REF_PATTERN = /^secret-ref:[a-z0-9_.:/-]+$/i;
 const REDACTED_PATTERN = /^\[?(?:redacted|redacted-secret|secret-redacted)\]?$/i;
@@ -60,11 +45,7 @@ export function detectSensitiveData(value: unknown): SensitiveDataFinding[] {
 }
 
 export function redactSensitiveText(value: unknown): string {
-  let text = String(value || '');
-  for (const { pattern } of SECRET_VALUE_PATTERNS) {
-    text = text.replace(pattern, '[redacted-secret]');
-  }
-  return text;
+  return redactSecretValue(value);
 }
 
 export function redactSensitiveData(value: unknown): unknown {
@@ -81,11 +62,8 @@ function detectSensitiveDataInternal(
     if (isAllowedSecretReference(value)) {
       return;
     }
-    for (const { kind, pattern } of SECRET_VALUE_PATTERNS) {
-      pattern.lastIndex = 0;
-      if (pattern.test(value)) {
-        findings.push({ path, kind, preview: preview(value) });
-      }
+    for (const kind of detectSecretKinds(value)) {
+      findings.push({ path, kind, preview: preview(value) });
     }
     return;
   }

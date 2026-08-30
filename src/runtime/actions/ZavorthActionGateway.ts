@@ -11,6 +11,7 @@ import {
   type ZavorthActionReceipt,
 } from './ZavorthActionContracts.js';
 import { ZavorthActionCatalog } from './ZavorthActionCatalog.js';
+import { redactSecretValue } from '../../security/SecretRedactionService.js';
 import {
   OperatorContinuityKernel,
   decisionFromActionResult,
@@ -56,6 +57,7 @@ function redactSecrets(value: unknown): unknown {
       ]),
     );
   }
+  if (typeof value === 'string') return redactSecretValue(value);
   return value;
 }
 

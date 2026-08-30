@@ -42,6 +42,7 @@ const SECURITY_FILES = [
   'SecurityPolicyBroker.ts',
   'SecurityProfile.ts',
   'SensitiveDataGuard.ts',
+  'SecretRedactionService.ts',
   'SupplyChainVerifier.ts',
   'ToolApprovalEnvelope.ts',
   'ToolOutputTrust.ts',
@@ -592,50 +593,6 @@ describe('SensitiveDataGuard structure', () => {
 
   it('has SENSITIVE_KEY_PATTERN', () => {
     expect(content).toMatch(/SENSITIVE_KEY_PATTERN/);
-  });
-
-  it('has SECRET_VALUE_PATTERNS array', () => {
-    expect(content).toMatch(/SECRET_VALUE_PATTERNS/);
-  });
-
-  it('detects private keys', () => {
-    expect(content).toMatch(/PRIVATE\s+KEY/);
-  });
-
-  it('detects OpenAI-style tokens (sk-)', () => {
-    expect(content).toMatch(/sk-\[A-Za-z0-9_-\]/);
-  });
-
-  it('detects GitHub tokens (ghp_, gho_, ghs_, ghu_, ghr_)', () => {
-    expect(content).toMatch(/gh\[pousr\]_/);
-  });
-
-  it('detects Slack tokens (xoxb-, xoxa-, etc.)', () => {
-    expect(content).toMatch(/xox\[baprs\]-/);
-  });
-
-  it('detects Google API keys (AIza)', () => {
-    expect(content).toMatch(/AIza\[A-Za-z0-9_-\]/);
-  });
-
-  it('detects AWS access keys (AKIA/ASIA)', () => {
-    expect(content).toMatch(/KIA\|SIA/);
-  });
-
-  it('detects Bearer tokens', () => {
-    expect(content).toMatch(/Bearer/);
-  });
-
-  it('detects JWT tokens (eyJ)', () => {
-    expect(content).toMatch(/eyJ\[A-Za-z0-9_-\]/);
-  });
-
-  it('detects credential URLs', () => {
-    expect(content).toMatch(/credential-url/);
-  });
-
-  it('detects secret assignments', () => {
-    expect(content).toMatch(/secret-assignment/);
   });
 
   it('has EXFILTRATION_CAPABILITIES set', () => {

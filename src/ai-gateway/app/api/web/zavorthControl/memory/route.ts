@@ -3,6 +3,7 @@ import { deleteMemory, getMemory, listMemories, updateMemory } from "@/lib/memor
 import { MemoryType } from "@/lib/memory/types";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { SecurityAuditLogger } from "../../../../../../services/SecurityAuditLogger.js";
+import { redactSecretText } from "../../../../../../security/SecretRedactionService.js";
 import { safeParseInt } from "../../../../../../ai-gateway/shared/utils/safeParseInt.js";
 import { logger } from '@/shared/utils/logger';
 import {
@@ -239,11 +240,7 @@ function sanitizeMetadata(metadata: Record<string, unknown>): Record<string, unk
 }
 
 function redactSensitiveText(value: string, maxLength: number): string {
-  return String(value || "")
-    .replace(/AIzaSy[A-Za-z0-9_-]{20,}/g, "[redacted-api-key]")
-    .replace(/\b(sk|xox[baprs]|gh[pousr])_[A-Za-z0-9_=-]{20,}\b/g, "[redacted-token]")
-    .replace(/\b[A-Fa-f0-9]{32,}\b/g, "[redacted-token]")
-    .replace(/-----BEGIN[ A-Z]+PRIVATE KEY-----[\s\S]+?-----END[ A-Z]+PRIVATE KEY-----/g, "[redacted-private-key]")
+  return redactSecretText(String(value || ''))
     .replace(/[\r\n\t]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()

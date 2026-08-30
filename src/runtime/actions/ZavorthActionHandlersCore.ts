@@ -9,6 +9,7 @@ import { ZavorthHomePathService } from '../../services/ZavorthHomePathService.js
 import { ZavorthOperationalStateDbService } from '../../services/ZavorthOperationalStateDbService.js';
 import { SessionContinuumService, resolveSessionContinuumStorePath } from '../../services/SessionContinuumService.js';
 import { bindAutonomySchedulePlane } from '../../services/AutonomySchedulePlane.js';
+import { redactSecretValue } from '../../security/SecretRedactionService.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
 const SKILL_GOVERNANCE_ENV_KEY = 'ZAVORTH_SKILLS_GOVERNANCE_MODE';
@@ -155,6 +156,7 @@ export function redactSecrets(value: unknown): unknown {
   if (value && typeof value === 'object') {
     return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, entry]) => [key, isSensitiveKey(key) ? '***' : redactSecrets(entry)]));
   }
+  if (typeof value === 'string') return redactSecretValue(value);
   return value;
 }
 

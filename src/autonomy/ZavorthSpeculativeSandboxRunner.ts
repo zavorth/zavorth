@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { redactSecretValue } from '../security/SecretRedactionService.js';
 import { config } from '../config/index.js';
 import { spawnCommand } from '../core/CommandSpawn.js';
 import type { DockerSandboxStatus, DockerSandboxRuntime } from '../services/sandbox/DockerSandboxRuntime.js';
@@ -47,16 +48,7 @@ function normalizeSandboxIsolation(value: unknown): 'container' | 'local-copy' |
 }
 
 function redactSensitiveText(value: unknown, maxChars = MAX_STDIO_CHARS): string {
-  let text = clampText(value, maxChars);
-  text = text.replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, '[redacted-secret]');
-  text = text.replace(/\b(?:ghp|github_pat|glpat|xox[baprs])-[A-Za-z0-9_-]{12,}\b/gi, '[redacted-secret]');
-  text = text.replace(/\bAKIA[0-9A-Z]{16}\b/g, '[redacted-secret]');
-  text = text.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{12,}\b/gi, 'Bearer [redacted-secret]');
-  text = text.replace(
-    /\b((?:api[_-]?key|token|secret|password|passwd|credential)\s*[:=]\s*["']?)([^"'\s]{6,})/gi,
-    '$1[redacted-secret]',
-  );
-  return text;
+  return clampText(redactSecretValue(value), maxChars);
 }
 
 function redactValidationResult(result: ZavorthSpeculativeValidationResult): ZavorthSpeculativeValidationResult {

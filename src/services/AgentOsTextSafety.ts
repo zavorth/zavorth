@@ -1,12 +1,5 @@
 import crypto from 'crypto';
-
-const SECRET_PATTERNS = [
-  /\b(?:token|secret|password|api[_ -]?key)\s*[:=]\s*[^\s,;]+/gi,
-  /\bsk-[A-Za-z0-9_-]{10,}\b/g,
-  /\bgh[pousr]_[A-Za-z0-9_]{10,}\b/g,
-  /\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g,
-  /\b[A-Za-z0-9_/-]{24,}\.[A-Za-z0-9_/-]{20,}\.[A-Za-z0-9_/-]{20,}\b/g,
-];
+import { redactSecretText, detectSecretKinds } from '../security/SecretRedactionService.js';
 
 const SENSITIVE_PATH_PATTERNS = [
   /\.env(?:\.|$|\/|\\)?/i,
@@ -17,11 +10,7 @@ const SENSITIVE_PATH_PATTERNS = [
 ];
 
 export function redactAgentOsText(value: unknown, fallback = ''): string {
-  let text = String(value ?? fallback);
-  for (const pattern of SECRET_PATTERNS) {
-    text = text.replace(pattern, '[redacted-secret]');
-  }
-  return text;
+  return redactSecretText(String(value ?? fallback));
 }
 
 export function truncateAgentOsText(value: unknown, max = 240): string {
@@ -47,11 +36,7 @@ export function agentOsHash(value: unknown): string {
 }
 
 export function looksLikeAgentOsSecret(value: unknown): boolean {
-  const text = String(value ?? '');
-  return SECRET_PATTERNS.some((pattern) => {
-    pattern.lastIndex = 0;
-    return pattern.test(text);
-  });
+  return detectSecretKinds(String(value ?? '')).length > 0;
 }
 
 export function isAgentOsSensitivePath(value: unknown): boolean {
