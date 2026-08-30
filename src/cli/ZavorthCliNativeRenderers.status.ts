@@ -471,10 +471,9 @@ function formatCliStatusSnapshot(snapshot: CliStatusSnapshot): string {
       vars: { provider: providerCapitalized, model: snapshot.llm.model }
     }));
   } else {
-    const fallbackModel = process.env.GEMINI_MODEL || process.env.GOOGLE_GENAI_MODEL || 'not configured (set GEMINI_MODEL)';
     generalLines.push(i18n.t('cli.status.provider', {
-      fallback: `- LLM Provider: Gemini (via ${fallbackModel})`,
-      vars: { provider: 'Gemini', model: fallbackModel }
+      fallback: `- LLM Provider: not configured (run zavorth setup or set LLM_PROVIDER + provider API key)`,
+      vars: { provider: 'not configured', model: 'none' }
     }));
   }
 
