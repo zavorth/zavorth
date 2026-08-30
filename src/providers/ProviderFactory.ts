@@ -115,7 +115,6 @@ export function providerFactoryInputName(input: string | ProviderFactoryCreateIn
 
 export class ProviderFactory {
   private static resolver = new ZavorthProviderFuzzyResolver(() => providerCatalogRegistry.getAll());
-  private static idToEntry = new Map<string, ProviderCatalogEntry>();
   private static cache: Map<string, ILlmProvider> = new Map<string, ILlmProvider>();
 
   private static readonly DEFAULT_PROVIDER_ENV_KEYS = [
@@ -124,27 +123,10 @@ export class ProviderFactory {
     'ZAVORTH_LLM_PROVIDER',
   ];
 
-  private static knownProviderKeys = new Set<string>();
-
-  static {
-    ProviderFactory.syncCatalogIndexes();
-  }
-
-  private static syncCatalogIndexes(): void {
-    ProviderFactory.idToEntry.clear();
-    ProviderFactory.knownProviderKeys.clear();
-    for (const entry of providerCatalogRegistry.getAll()) {
-      ProviderFactory.idToEntry.set(entry.id, entry);
-      ProviderFactory.knownProviderKeys.add(entry.id.toLowerCase());
-      ProviderFactory.knownProviderKeys.add(entry.name.toLowerCase());
-    }
-  }
-
   static registerCustomProvider(registration: ProviderFactoryCustomRegistration): void {
     const entry = providerCatalogRegistry.register(registration);
     if (entry) {
       ProviderFactory.resolver.reindex();
-      ProviderFactory.syncCatalogIndexes();
       ProviderFactory.clearCache();
     }
   }
@@ -155,17 +137,17 @@ export class ProviderFactory {
       return null;
     }
     ProviderFactory.resolver.reindex();
-    ProviderFactory.syncCatalogIndexes();
     ProviderFactory.clearCache();
     return ProviderFactory.toCustomRegistration(entry);
   }
 
-  static unregisterCustomProvider(id: string): void {
-    if (providerCatalogRegistry.unregister(id)) {
+  static unregisterCustomProvider(id: string): boolean {
+    const removed = providerCatalogRegistry.unregister(id);
+    if (removed) {
       ProviderFactory.resolver.reindex();
-      ProviderFactory.syncCatalogIndexes();
       ProviderFactory.clearCache();
     }
+    return removed;
   }
 
   static getCustomProviderReadiness(id: string): ProviderReadiness | null {
@@ -260,7 +242,7 @@ export class ProviderFactory {
     const hasCustomBaseUrl = inputObj?.baseUrl && typeof inputObj.baseUrl === 'string';
     const providerNameFromInput = inputObj?.providerName || inputObj?.providerId || inputObj?.routeId;
     const isCustomCompatible = hasCustomBaseUrl && providerNameFromInput &&
-      !this.knownProviderKeys.has(providerNameFromInput.toLowerCase());
+      !providerCatalogRegistry.knownKeys().has(providerNameFromInput.toLowerCase());
 
     if (inputObj && (inputObj.routeKind === 'custom_compatible' || isCustomCompatible)) {
       const providerName = inputObj.providerName || inputObj.providerId || inputObj.routeId || 'openai-compatible';
@@ -319,7 +301,7 @@ export class ProviderFactory {
 
   static buildSingleProvider(target: ProviderFactoryRuntimeTarget): ZavorthUniversalDynamicAdapter {
     if (target.genericCompatible && target.adapterKind === 'openai_compatible') {
-      const entry = this.idToEntry.get(target.providerName);
+      const entry = providerCatalogRegistry.get(target.providerName);
       if (entry && !entry.runtimeSupported) {
         throw new Error(`Provider ${target.providerName} cannot be used as a chat model`);
       }
@@ -338,7 +320,7 @@ export class ProviderFactory {
       });
     }
 
-    const entry = this.idToEntry.get(target.providerName);
+    const entry = providerCatalogRegistry.get(target.providerName);
     if (!entry) {
       throw new Error(`Provider ${target.providerName} not registered`);
     }
