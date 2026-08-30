@@ -6,6 +6,8 @@
 
 import { SessionPersistenceService } from '../../storage/SessionPersistenceService.js';
 import { AutonomousMemoryConsolidationService } from './AutonomousMemoryConsolidationService.js';
+import { ZavorthComposeParserService } from '../compose/ZavorthComposeParserService.js';
+import { logger } from '../../logger.js';
 
 export class AutonomousMemorySessionLifecycleBridge {
   private static activeUnsubscribe: (() => void) | null = null;
@@ -21,16 +23,32 @@ export class AutonomousMemorySessionLifecycleBridge {
 
     const consolidator = new AutonomousMemoryConsolidationService({ projectRoot });
 
-    this.activeUnsubscribe = SessionPersistenceService.onLifecycle((event, _session) => {
+    this.activeUnsubscribe = SessionPersistenceService.onLifecycle((event, session) => {
       if (event === 'closed') {
+        const composeConfig = ZavorthComposeParserService.getActiveConfig();
+        const autoOnSessionClose = composeConfig?.services.memory?.consolidation?.autoOnSessionClose ?? true;
+        if (!autoOnSessionClose) {
+          return;
+        }
+
         if (this.isConsolidating) return;
         this.isConsolidating = true;
 
+        const minConfidence = composeConfig?.services.memory?.consolidation?.minConfidence ?? 0.7;
+        const maxSessionsToScan = composeConfig?.services.memory?.consolidation?.intervalSessions ?? 5;
+
         setImmediate(() => {
           try {
-            consolidator.consolidate({ maxSessionsToScan: 5 });
-          } catch {
-            // Graceful degradation: never crash runtime on background consolidation
+            const report = consolidator.consolidate({ maxSessionsToScan, minConfidence });
+            logger.info('[AutonomousMemory] Background memory consolidation completed on session close', {
+              sessionId: session.id,
+              factsExtracted: report.factsExtracted.length,
+              newRulesPersisted: report.newRulesPersisted,
+            });
+          } catch (err: unknown) {
+            logger.warn('[AutonomousMemory] Background consolidation failed', {
+              error: err instanceof Error ? err.message : String(err),
+            });
           } finally {
             this.isConsolidating = false;
           }

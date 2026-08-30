@@ -119,6 +119,18 @@ export function registerShutdownHandlers(
       foundation.logRepo.log('warn', 'EmailGateway', `Failed to shut down prepared Email gateway: ${describeError(error)}`);
     });
 
+    try {
+      const { SessionPersistenceService } = await import('../storage/SessionPersistenceService.js');
+      const { AutonomousMemorySessionLifecycleBridge } = await import('../services/memory/AutonomousMemorySessionLifecycleBridge.js');
+      const sessions = SessionPersistenceService.listSessions(10);
+      for (const s of sessions) {
+        SessionPersistenceService.closeSession(s.id);
+      }
+      AutonomousMemorySessionLifecycleBridge.teardown();
+    } catch (error: unknown) {
+      foundation.logRepo.log('warn', 'SessionLifecycle', `Session consolidation on shutdown: ${error instanceof Error ? error.message : String(error)}`);
+    }
+
     await foundation.mcpRuntime.stop();
 
     foundation.processLock.release();

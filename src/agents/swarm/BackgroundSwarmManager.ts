@@ -7,6 +7,8 @@
 import { TerminalAudioNotifier } from '../../cli/presentation/TerminalAudioNotifier.js';
 import { SystemPowerWakeLockService } from '../../services/system/SystemPowerWakeLockService.js';
 import { GitWorktreeManager, type WorktreeInfo } from '../worktree/GitWorktreeManager.js';
+import { ZavorthComposeParserService } from '../../services/compose/ZavorthComposeParserService.js';
+import { logger } from '../../logger.js';
 import type { SwarmExecutionPlan } from '../DynamicSwarmPlanner.js';
 
 export interface BackgroundSwarmTaskOptions {
@@ -74,13 +76,17 @@ export class BackgroundSwarmManager {
     (async () => {
       let activeWorktree: WorktreeInfo | undefined;
       try {
-        const shouldIsolate = options.isolateInWorktree !== false && (await worktreeManager.isGitRepository());
+        const composeConfig = ZavorthComposeParserService.getActiveConfig();
+        const composeAllowsIsolation = composeConfig?.services.swarm?.isolation !== 'none';
+        const shouldIsolate = (options.isolateInWorktree ?? composeAllowsIsolation) && (await worktreeManager.isGitRepository());
         if (shouldIsolate) {
           try {
             activeWorktree = await worktreeManager.createWorktree(taskId, options.baseBranch);
             task.worktree = activeWorktree;
-          } catch {
-            // Graceful fallback to standard working tree if worktree cannot be created
+          } catch (err: unknown) {
+            logger.warn(`[BackgroundSwarm] Failed to create git worktree for task "${taskId}", falling back to root workspace`, {
+              error: err instanceof Error ? err.message : String(err),
+            });
           }
         }
 
@@ -110,8 +116,10 @@ export class BackgroundSwarmManager {
               if (options.cleanupWorktree !== false) {
                 await worktreeManager.cleanupWorktree(taskId);
               }
-            } catch {
-              // Ignore worktree teardown errors during completion
+            } catch (err: unknown) {
+              logger.warn(`[BackgroundSwarm] Failed to inspect or cleanup worktree for task "${taskId}"`, {
+                error: err instanceof Error ? err.message : String(err),
+              });
             }
           }
 

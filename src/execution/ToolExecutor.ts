@@ -7,6 +7,7 @@ import { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRun
 import { ToolRegistry } from '../tools/ToolRegistry.js';
 import { ExternalAiRelayService } from '../services/ExternalAiRelayService.js';
 import { ZavorthSandboxDebuggerService } from '../services/ZavorthSandboxDebuggerService.js';
+import { PluginSdkRegistry } from '../plugin-sdk/registry.js';
 import {
   AgentSecurityPolicyEngine,
   type AgentInputTrust,
@@ -370,14 +371,31 @@ export class ToolExecutor {
 
     try {
       const result = await tool.execute(effectiveInput);
+      let finalResult = result;
+      try {
+        finalResult = await PluginSdkRegistry.getInstance().executeWaterfall<string>(
+          async (hook, current) => {
+            if (typeof hook.onTransformToolResult === 'function') {
+              return await hook.onTransformToolResult(current, { toolName });
+            }
+            return current;
+          },
+          result,
+        );
+      } catch (waterfallErr: unknown) {
+        logger.warn(`[ToolExecutor] Plugin waterfall hook error on tool "${toolName}"`, {
+          error: waterfallErr instanceof Error ? waterfallErr.message : String(waterfallErr),
+        });
+      }
+
       continuity = this.continuityKernel.attachResult(continuity, resultFromToolOutcome({
         ok: true,
         status: 'applied',
         summary: `Tool ${toolName} executed successfully.`,
-        output: result,
+        output: finalResult,
         data: {
           policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
-          resultLength: String(result || '').length,
+          resultLength: String(finalResult || '').length,
         },
       }));
       continuity = this.continuityKernel.finalizeReceipt(continuity, {
@@ -386,7 +404,7 @@ export class ToolExecutor {
       this.lastContinuityEnvelope = continuity;
       await this.recordTelemetry(traceId, 'tool.completed', 'success', {
         toolName,
-        resultLength: String(result || '').length,
+        resultLength: String(finalResult || '').length,
         policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
         operatorContinuity: this.continuityKernel.toPublicView(continuity),
       });
@@ -396,10 +414,10 @@ export class ToolExecutor {
         context: {
           traceId,
           toolName,
-          resultLength: String(result || '').length,
+          resultLength: String(finalResult || '').length,
         },
       });
-      return result;
+      return finalResult;
     } catch (error: unknown) {
       const err = asErrorLike(error);
       try {

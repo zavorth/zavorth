@@ -128,6 +128,30 @@ export class ZavorthComposeParserService {
     };
   }
 
+  private static activeConfig: ZavorthComposeConfig | null = null;
+
+  public static getActiveConfig(): ZavorthComposeConfig | null {
+    return this.activeConfig;
+  }
+
+  public static setActiveConfig(config: ZavorthComposeConfig | null): void {
+    this.activeConfig = config;
+  }
+
+  public static initializeFromProjectRoot(projectRoot: string): ZavorthComposeConfig | null {
+    const defaultComposePath = path.join(path.resolve(projectRoot), 'zavorth.compose.yml');
+    if (!fs.existsSync(defaultComposePath)) {
+      return null;
+    }
+
+    const result = this.loadFromFile(defaultComposePath);
+    if (result.valid && result.config) {
+      this.activeConfig = result.config;
+      return result.config;
+    }
+    return null;
+  }
+
   public static loadFromFile(filePath: string): ComposeValidationResult {
     const resolved = path.resolve(filePath);
     if (!fs.existsSync(resolved)) {

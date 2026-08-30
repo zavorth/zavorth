@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import crypto from 'node:crypto';
+import { logger } from '../logger.js';
 
 export interface SessionTokensUsage {
   input: number;
@@ -78,8 +79,12 @@ export class SessionPersistenceService {
     for (const listener of this.lifecycleListeners) {
       try {
         void listener(event, session);
-      } catch {
-        // Never allow listener errors to bubble up
+      } catch (err: unknown) {
+        logger.warn('Session lifecycle listener error', {
+          event,
+          sessionId: session.id,
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
     }
   }

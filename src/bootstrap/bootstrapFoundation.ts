@@ -46,6 +46,8 @@ import { Monitor } from '../monitoring/Monitor.js';
 import { RecoveryManager } from '../orchestrator/RecoveryManager.js';
 
 import { createContextEngineRuntime, wireLegacyUnifiedGatewayAgentCallback } from './bootstrapContextEngine.js';
+import { ZavorthComposeParserService } from '../services/compose/ZavorthComposeParserService.js';
+import { AutonomousMemorySessionLifecycleBridge } from '../services/memory/AutonomousMemorySessionLifecycleBridge.js';
 import type {
   BootstrapFoundation,
   BootstrapPreflight,
@@ -401,6 +403,18 @@ export async function initializeBootstrapFoundation(
   });
   logRepo.log('info', 'UserModelCoreV2', 'User Model Core v2 active with real-time trajectory reflection.');
 
+  const composeConfig = ZavorthComposeParserService.initializeFromProjectRoot(config.projectRoot);
+  if (composeConfig) {
+    logRepo.log(
+      'info',
+      'ComposeStack',
+      `Loaded declarative compose stack "${composeConfig.name}" v${composeConfig.version}.`,
+    );
+  }
+
+  AutonomousMemorySessionLifecycleBridge.initialize(config.projectRoot);
+  logRepo.log('info', 'AutonomousMemory', 'Autonomous memory session lifecycle bridge active.');
+
   return {
     ...preflight,
     ...toolRuntimeServices,
@@ -415,6 +429,7 @@ export async function initializeBootstrapFoundation(
     maintenanceAutomation,
     skillCuratorPlaneService,
     stopRuntimeMaintenance() {
+      AutonomousMemorySessionLifecycleBridge.teardown();
       goalLoopDaemon?.stop({ daemonId: 'bootstrap-goal-loop-daemon' });
       if (!runtimeMaintenanceTimer) {
         return;

@@ -161,8 +161,33 @@ export class UnifiedSlashCommandHandler {
         return { ok: true, handled: true, output: [output], error: null };
       }
 
+      case 'close': {
+        const targetId = args[0] || currentSessionId;
+        const closed = SessionPersistenceService.closeSession(targetId);
+        if (!closed) {
+          const err = `Session '${targetId}' not found or already closed.`;
+          writer.error(err);
+          return { ok: false, handled: true, output: [err], error: err };
+        }
+        const output = `${TerminalTheme.symbols.check} Closed session: ${TerminalTheme.colors.bold(closed.title)} ${TerminalTheme.colors.dim(`(${closed.id})`)}`;
+        writer.line(output);
+        return { ok: true, handled: true, output: [output], error: null };
+      }
+
       case 'sessions':
       case 'session': {
+        if (args[0] === 'close') {
+          const targetId = args[1] || currentSessionId;
+          const closed = SessionPersistenceService.closeSession(targetId);
+          if (!closed) {
+            const err = `Session '${targetId}' not found or already closed.`;
+            writer.error(err);
+            return { ok: false, handled: true, output: [err], error: err };
+          }
+          const output = `${TerminalTheme.symbols.check} Closed session: ${TerminalTheme.colors.bold(closed.title)} ${TerminalTheme.colors.dim(`(${closed.id})`)}`;
+          writer.line(output);
+          return { ok: true, handled: true, output: [output], error: null };
+        }
         const output = SessionPickerModal.renderSessionTable(currentSessionId);
         writer.line(output);
         return { ok: true, handled: true, output: [output], error: null };
@@ -892,12 +917,19 @@ export class UnifiedSlashCommandHandler {
         return { ok: true, handled: true, output: [output], error: null };
       }
 
+      case 'new':
       case 'clear':
       case 'reset': {
+        if (currentSessionId) {
+          SessionPersistenceService.closeSession(currentSessionId);
+        }
+        const created = SessionPersistenceService.createSession({ title: 'New Conversation' });
+        globalActiveSessionId = created.id;
+        flags.sessionId = created.id;
         if (process.stdout.isTTY) {
           console.clear();
         }
-        const output = TerminalTheme.colors.dim('Conversation cleared and session reset.');
+        const output = TerminalTheme.colors.dim(`Conversation cleared. Started new session: ${created.id}`);
         writer.line(output);
         return { ok: true, handled: true, output: [output], error: null };
       }
