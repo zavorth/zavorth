@@ -88,27 +88,27 @@ export function resolveOpenAiLikeProvider(provider: string, args: string[]): { b
     return {
       baseUrl: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
       apiKey: process.env.OPENROUTER_API_KEY,
-      model: readFlag(args, 'model') || process.env.OPENROUTER_MODEL || 'openai/gpt-4o-mini',
+      model: readFlag(args, 'model') || process.env.OPENROUTER_MODEL || '',
     };
   }
   if (provider === 'groq') {
     return {
       baseUrl: process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
       apiKey: process.env.GROQ_API_KEY,
-      model: readFlag(args, 'model') || process.env.GROQ_MODEL || 'llama-3.1-8b-instant',
+      model: readFlag(args, 'model') || process.env.GROQ_MODEL || '',
     };
   }
   if (provider === 'deepseek') {
     return {
       baseUrl: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1',
       apiKey: process.env.DEEPSEEK_API_KEY,
-      model: readFlag(args, 'model') || process.env.DEEPSEEK_MODEL || 'deepseek-chat',
+      model: readFlag(args, 'model') || process.env.DEEPSEEK_MODEL || '',
     };
   }
   return {
     baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
     apiKey: process.env.OPENAI_API_KEY,
-    model: readFlag(args, 'model') || process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    model: readFlag(args, 'model') || process.env.OPENAI_MODEL || '',
   };
 }
 

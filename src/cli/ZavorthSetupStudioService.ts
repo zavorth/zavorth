@@ -130,7 +130,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'gemini',
     label: 'Google Gemini',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: process.env.GEMINI_MODEL || '',
     modelEnvKey: 'GEMINI_MODEL',
     secretEnvKeys: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
     needsSecret: true,
@@ -138,7 +138,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'openai',
     label: 'OpenAI',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: process.env.OPENAI_MODEL || '',
     modelEnvKey: 'OPENAI_MODEL',
     secretEnvKeys: ['OPENAI_API_KEY'],
     needsSecret: true,
