@@ -164,6 +164,57 @@ export class PluginSdkRegistry {
     return tools;
   }
 
+  /**
+   * Returns all active hooks registered across loaded plugins.
+   */
+  public getAllHooks(): PluginLifecycleHooks[] {
+    const allHooks: PluginLifecycleHooks[] = [];
+    for (const record of this.installed.values()) {
+      if (record.status === 'active') {
+        allHooks.push(...record.hooks);
+      }
+    }
+    return allHooks;
+  }
+
+  /**
+   * Executes a pipeline of transformation hooks in sequential waterfall mode.
+   * The output value of hook n is passed as the input to hook n+1.
+   */
+  public async executeWaterfall<T>(
+    hookFn: (hook: PluginLifecycleHooks, current: T) => Promise<T> | T,
+    initialValue: T,
+  ): Promise<T> {
+    let current = initialValue;
+    const hooks = this.getAllHooks();
+    for (const hook of hooks) {
+      try {
+        current = await hookFn(hook, current);
+      } catch (err: unknown) {
+        logger.warn(`[PluginRegistry] Waterfall hook execution error: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    return current;
+  }
+
+  /**
+   * Executes notification hooks in parallel (broadcast mode).
+   */
+  public async executeBroadcast(
+    hookFn: (hook: PluginLifecycleHooks) => Promise<void> | void,
+  ): Promise<void> {
+    const hooks = this.getAllHooks();
+    await Promise.allSettled(
+      hooks.map(async (hook) => {
+        try {
+          await hookFn(hook);
+        } catch (err: unknown) {
+          logger.warn(`[PluginRegistry] Broadcast hook error: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }),
+    );
+  }
+
   public clear(): void {
     this.installed.clear();
     this.eventListeners.clear();

@@ -1,0 +1,47 @@
+# Zavorth Declarative Multi-Agent Stack Compose Configuration
+# Specification: Zavorth Compose v2.0
+version: '2.0'
+name: zavorth-production-stack
+
+services:
+  agentRuntime:
+    model: claude-fable-5
+    provider: anthropic
+    fallback:
+      - provider: anthropic
+        model: claude-3-7-sonnet-20250219
+      - provider: openai
+        model: gpt-4o
+    temperature: 0.2
+    maxTokens: 8192
+
+  memory:
+    provider: mnemos-evolution
+    consolidation:
+      autoOnSessionClose: true
+      intervalSessions: 5
+      minConfidence: 0.7
+    storage:
+      path: .zavorth/memory
+
+  swarm:
+    isolation: worktree
+    maxConcurrency: 5
+    worktreeRoot: .zavorth/worktrees
+    autoCleanup: true
+
+  plugins:
+    autoload: true
+    directory: .zavorth/plugins
+    governance:
+      requireConfirmationOnMutation: true
+
+  tools:
+    builtin:
+      - filesystem
+      - shell
+      - web_search
+      - zavorth_memory_graph
+      - zavorth_worktree
+      - zavorth_plugin_sdk
+    disabled: []

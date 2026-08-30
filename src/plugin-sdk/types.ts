@@ -31,6 +31,8 @@ export interface PluginLifecycleHooks {
   onAfterExecute?(context: { toolName: string; result: string; durationMs: number }): Promise<void>;
   onTurnStart?(context: { sessionId: string; prompt: string }): Promise<void>;
   onTurnEnd?(context: { sessionId: string; output: string }): Promise<void>;
+  onTransformPrompt?(prompt: string, context?: { sessionId?: string }): Promise<string> | string;
+  onTransformToolResult?(result: string, context?: { toolName?: string }): Promise<string> | string;
 }
 
 export interface PluginContext {
