@@ -2,6 +2,7 @@ import { ModelPickerContractService } from '../domain/providers/index.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
+import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
 import type { ModelPickerContract, SelectedModelProfile } from '../contracts/ModelPickerContract.js';
 import type {
   ZavorthFirstRunBootstrapAnswers,
@@ -548,7 +549,6 @@ export class FirstRunWorkspaceBootstrapProfileService {
   }
 
   private redactLegacyName(value: string): string {
-    const legacyPattern = new RegExp(['bas', 'ilisk'].join(''), 'gi');
-    return value.replace(legacyPattern, 'workspace');
+    return replaceAllCaseInsensitive(value, 'basilisk', 'workspace');
   }
 }

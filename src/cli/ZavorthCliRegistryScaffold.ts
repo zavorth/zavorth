@@ -137,7 +137,8 @@ function generateSkill(args: string, writer: CliWriter): CliExecutionResult {
 }
 
 function extractFlag(args: string, name: string): string | null {
-  const match = args.match(new RegExp(`--${name}=(\\S+)`));
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = args.match(new RegExp(`--${escapedName}=(\\S+)`));
   return match ? match[1] : null;
 }
 

@@ -474,7 +474,8 @@ export class SharedSurfaceControlPlaneCommandPack {
   private readFlag(args: string, flagNames: string[]): string | null {
     const normalizedArgs = String(args || '').trim();
     for (const flag of flagNames) {
-      const match = normalizedArgs.match(new RegExp(`(?:^|\\s)${flag}\\s*=...\\s*([^\\s]+)`, 'i'));
+      const escapedFlag = flag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const match = normalizedArgs.match(new RegExp(`(?:^|\\s)${escapedFlag}\\s*=...\\s*([^\\s]+)`, 'i'));
       if (match?.[1]) {
         return String(match[1]).trim() || null;
       }
@@ -487,7 +488,7 @@ export class SharedSurfaceControlPlaneCommandPack {
       .trim()
       .toLowerCase();
     return flagNames.some((flag) => {
-      const normalizedFlag = flag.replace(/^--/, '').toLowerCase();
+      const normalizedFlag = flag.replace(/^--/, '').toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       return new RegExp(`(?:^|\\s)--...${normalizedFlag}(?:\\s|$|=true\\b)`, 'i').test(normalizedArgs);
     });
   }

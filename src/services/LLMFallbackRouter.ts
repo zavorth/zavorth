@@ -135,7 +135,8 @@ export class LLMFallbackRouter {
 
   private getProfileById(id: string): { provider: string; model: string } | null {
     const models = this.llmRouter.listModels();
-    const match = models.match(new RegExp(`${id}: ([^/]+)/([^\\s]+)`));
+    const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = models.match(new RegExp(`${escapedId}: ([^/]+)/([^\\s]+)`));
     if (match) {
       return { provider: match[1], model: match[2] };
     }

@@ -176,7 +176,7 @@ export class KnowledgeInjectionService {
     const labelMatch = trimmed.match(/^- \[([^\]]+)\]/);
     if (!labelMatch) return null;
     const getField = (key: string): string => {
-      const m = trimmed.match(new RegExp(`${key}:([^|]+)`));
+      const m = trimmed.match(new RegExp(`${escapeRegExp(key)}:([^|]+)`));
       return m ? m[1].trim() : '';
     };
     const id = getField('id');

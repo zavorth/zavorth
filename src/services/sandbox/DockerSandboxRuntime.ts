@@ -315,7 +315,7 @@ export class DockerSandboxRuntime implements ISandboxRuntime {
     return [
       dockerCli,
       ...invocation.args.map((arg) => {
-        if (!/[\s"]/g.test(arg)) {
+        if (!/[\s"]/.test(arg)) {
           return arg;
         }
         return `"${arg.replace(/"/g, '\\"')}"`;

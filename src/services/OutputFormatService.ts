@@ -105,7 +105,7 @@ export class OutputFormatService {
       return m ? parseInt(m[1], 10) : undefined;
     };
     const getBool = (key: string): boolean => {
-      const m = extras.match(new RegExp(`${key}:(yes|no)`));
+      const m = extras.match(new RegExp(`${escapeRegExp(key)}:(yes|no)`));
       return m ? m[1] === 'yes' : false;
     };
     return {

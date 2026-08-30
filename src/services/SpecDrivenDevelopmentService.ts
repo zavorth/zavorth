@@ -145,7 +145,8 @@ export class SpecDrivenDevelopmentService {
       if (exists) {
         const fileContent = this.readTemplate(fullPath);
         for (const cls of classesMentioned) {
-          const clsRegex = new RegExp(`\\b(?:class|type|interface)\\s+${cls}\\b`);
+          const escapedCls = cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const clsRegex = new RegExp(`\\b(?:class|type|interface)\\s+${escapedCls}\\b`);
           if (clsRegex.test(fileContent)) {
             const existing = signatureResults.find((r) => r.name === cls && r.type === 'class');
             if (existing) {

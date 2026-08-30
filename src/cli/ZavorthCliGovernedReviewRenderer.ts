@@ -342,11 +342,13 @@ function readIntegerFlag(args: string, name: string): number | null {
 }
 
 function hasFlag(args: string, name: string): boolean {
-  return new RegExp(`(?:^|\\s)--${name}\\b`, 'i').test(args);
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|\\s)--${escapedName}\\b`, 'i').test(args);
 }
 
 function readStringFlag(args: string, name: string): string | null {
-  const match = String(args || '').match(new RegExp(`--${name}=("[^"]+"|'[^']+'|\\S+)`, 'i'));
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = String(args || '').match(new RegExp(`--${escapedName}=("[^"]+"|'[^']+'|\\S+)`, 'i'));
   if (!match) {
     return null;
   }

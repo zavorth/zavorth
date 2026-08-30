@@ -49,9 +49,9 @@ interface MappingRow {
  */
 function globToRegex(pattern: string): RegExp {
   const escaped = pattern
-    .replace(/[.+^${}()|[\]\\]/g, "\\$&") // escape regex specials
-    .replace(/\*/g, ".*") // * → .*
-    .replace(/\.../g, "."); // - → .
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&") // escape all regex specials
+    .replace(/\\\*/g, ".*") // unescape * -> .*
+    .replace(/\\\?/g, "."); // unescape ? -> .
   return new RegExp(`^${escaped}$`, "i");
 }
 

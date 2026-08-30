@@ -1,5 +1,6 @@
 import type { IntelligenceFabricSnapshot } from '../contracts/native/IntelligenceFabricContract.js';
 import type { ConversationalAgencyMessage } from '../contracts/PracticalAgencyContract.js';
+import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
 
 const TERM_MAP = [
   { internal: 'Risk 3', human: 'change preview' },
@@ -68,7 +69,7 @@ export class ConversationalAgencyPresenter {
 
   public humanize(text: string): string {
     return TERM_MAP.reduce(
-      (current, entry) => current.replace(new RegExp(escapeRegExp(entry.internal), 'gi'), entry.human),
+      (current, entry) => replaceAllCaseInsensitive(current, entry.internal, entry.human),
       String(text || ''),
     );
   }
@@ -83,8 +84,4 @@ export class ConversationalAgencyPresenter {
       internalTermsSuppressed: TERM_MAP.map((entry) => entry.internal),
     };
   }
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+...^${}()|[\]\\]/g, '\\$&');
 }

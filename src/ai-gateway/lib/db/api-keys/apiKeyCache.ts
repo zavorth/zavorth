@@ -79,7 +79,10 @@ export function cacheModelPermission(
 export function getWildcardRegex(pattern: string): RegExp {
   let regex = regexCache.get(pattern);
   if (!regex) {
-    const regexStr = pattern.replace(/\*/g, ".*");
+    const regexStr = pattern
+      .split("*")
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join(".*");
     regex = new RegExp(`^${regexStr}$`);
     regexCache.set(pattern, regex);
     if (regexCache.size > 100) {

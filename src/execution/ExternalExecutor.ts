@@ -692,7 +692,7 @@ export class ExternalExecutor implements IExecutor {
   }
 
   private quoteForDisplay(value: string): string {
-    if (!/[\s"]/g.test(value)) {
+    if (!/[\s"]/.test(value)) {
       return value;
     }
 

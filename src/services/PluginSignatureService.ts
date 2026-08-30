@@ -463,7 +463,8 @@ export class PluginSignatureService {
 }
 
 function matchField(text: string, field: string): string | null {
-  const pattern = new RegExp(`(?:^|\\n)\\s*${field}\\s*[=:]\\s*(\\S+)`, 'i');
+  const escapedField = field.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`(?:^|\\n)\\s*${escapedField}\\s*[=:]\\s*(\\S+)`, 'i');
   const match = String(text || '').match(pattern);
   return match?.[1] ? String(match[1]).trim() : null;
 }

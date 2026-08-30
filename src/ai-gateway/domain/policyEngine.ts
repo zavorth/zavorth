@@ -103,7 +103,7 @@ export function evaluateFirstAllowed(models: string[], baseRequest: Omit<PolicyR
 // ─── Class-Based Policy Engine ───────────────────────────────────────────────
 
 function globMatch(pattern: string, value: string): boolean {
-  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+  const escaped = pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\\*/g, ".*");
   return new RegExp(`^${escaped}$`).test(value);
 }
 

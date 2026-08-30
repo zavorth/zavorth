@@ -138,7 +138,7 @@ export class ProactivityPolicyService {
     const trimmed = line.trim();
     if (!trimmed.startsWith('- id:')) return null;
     const get = (key: string): string => {
-      const m = trimmed.match(new RegExp(`${key}:([^|]+)`));
+      const m = trimmed.match(new RegExp(`${escapeRegExp(key)}:([^|]+)`));
       return m ? m[1].trim() : '';
     };
     const id = get('id');

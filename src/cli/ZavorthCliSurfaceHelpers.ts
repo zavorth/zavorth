@@ -1,4 +1,4 @@
-import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
+import { collapseWhitespace, replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
 import * as path from 'path';
 import { CLI_COMMAND_HELP_PAGES_PART1 } from './help/ZavorthCliHelpContentPart1.js';
 import { CLI_COMMAND_HELP_PAGES_PART2 } from './help/ZavorthCliHelpContentPart2.js';
@@ -735,10 +735,8 @@ function clipCliChatText(value: string, maxWidth: number): string {
 
 function formatCliChatWorkspaceLabel(): string {
   const workspace = String(config.defaultWorkspace || process.cwd()).trim() || process.cwd();
-  const legacyProductName = ['Bas', 'ilisk'].join('');
-  const legacyProductPattern = new RegExp(legacyProductName, 'gi');
-  const workspaceName = (path.basename(workspace) || workspace).replace(legacyProductPattern, 'workspace');
-  const normalizedPath = workspace.replace(/\\/g, '/').replace(legacyProductPattern, 'workspace');
+  const workspaceName = replaceAllCaseInsensitive(path.basename(workspace) || workspace, 'basilisk', 'workspace');
+  const normalizedPath = replaceAllCaseInsensitive(workspace.replace(/\\/g, '/'), 'basilisk', 'workspace');
   return `${workspaceName} - ${normalizedPath}`;
 }
 

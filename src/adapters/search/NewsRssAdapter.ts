@@ -282,7 +282,8 @@ export class NewsRssAdapter implements ISearchAdapter {
   }
 
   private extractTag(block: string, tag: string): string {
-    const match = block.match(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+    const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = block.match(new RegExp(`<${escapedTag}\\b[^>]*>([\\s\\S]*?)<\\/${escapedTag}>`, 'i'));
     return match?.[1] ? this.decodeEntities(match[1]).trim() : '';
   }
 
