@@ -481,10 +481,12 @@ export const NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition
   {
     toolName: 'zavorth_plugin_sdk',
     surface: 'native-tool',
-    capabilities: ['configuration', 'local-observation', 'skill'],
-    defaultRisk: 'safe',
-    requiresConfirmation: false,
-    description: 'Inspects loaded plugins, validates manifests, tests sandbox permissions, and lists dynamic tools.',
+    capabilities: ['configuration', 'local-observation', 'skill', 'plugin', 'shell'],
+    defaultRisk: 'review',
+    requiresConfirmation: true,
+    canExecuteCode: true,
+    canMutateHost: true,
+    description: 'Inspects loaded plugins, validates manifests, and mounts/unmounts dynamic plugins and MCP bridges behind operator confirmation.',
   },
   {
     toolName: 'zavorth_worktree',

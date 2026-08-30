@@ -74,9 +74,21 @@ describe('ZavorthPluginSdkTool', () => {
     expect(parsed.plugin.id).toBe('demo_tool_plugin');
   });
 
-  it('should import an MCP server candidate as a plugin', async () => {
+  it('should require confirmation for mutating actions when unconfirmed', async () => {
+    const raw = await ZavorthPluginSdkTool.execute({
+      action: 'unload',
+      pluginId: 'demo_tool_plugin',
+    });
+    const parsed = JSON.parse(raw);
+    expect(parsed.status).toBe('confirmation_required');
+    expect(parsed.requiresConfirmation).toBe(true);
+    expect(parsed.risk).toBe('sensitive_approval_required');
+  });
+
+  it('should import an MCP server candidate as a plugin when confirmed', async () => {
     const raw = await ZavorthPluginSdkTool.execute({
       action: 'import_mcp',
+      confirmed: true,
       mcpServerId: 'github_mcp',
       mcpCommand: 'npx',
       mcpArgs: ['-y', '@modelcontextprotocol/server-github'],
@@ -104,9 +116,10 @@ describe('ZavorthPluginSdkTool', () => {
     expect(parsed.action).toBe('verify_signature');
   });
 
-  it('should start hot-reload on a plugin directory', async () => {
+  it('should start hot-reload on a plugin directory when confirmed', async () => {
     const raw = await ZavorthPluginSdkTool.execute({
       action: 'hot_reload',
+      confirmed: true,
       pluginId: 'demo_tool_plugin',
       pluginDir: testWatchDir,
     });
@@ -115,9 +128,10 @@ describe('ZavorthPluginSdkTool', () => {
     expect(parsed.message).toContain('Hot-reload watcher active');
   });
 
-  it('should unload a loaded plugin', async () => {
+  it('should unload a loaded plugin when confirmed', async () => {
     const raw = await ZavorthPluginSdkTool.execute({
       action: 'unload',
+      confirmed: true,
       pluginId: 'demo_tool_plugin',
     });
     const parsed = JSON.parse(raw);

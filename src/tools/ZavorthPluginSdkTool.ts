@@ -17,6 +17,7 @@ import {
 
 export interface ZavorthPluginSdkInput {
   action: 'list' | 'validate_manifest' | 'inspect' | 'unload' | 'import_mcp' | 'install_url' | 'verify_signature' | 'hot_reload';
+  confirmed?: boolean;
   pluginId?: string;
   manifestJson?: Record<string, unknown>;
   url?: string;
@@ -31,7 +32,7 @@ export interface ZavorthPluginSdkInput {
 export class ZavorthPluginSdkTool extends BaseTool {
   public static readonly name = 'zavorth_plugin_sdk';
   public static readonly description =
-    'Inspects plugins, validates manifests, installs remote plugins from URL with Ed25519 signature checks, bridges MCP servers into plugins, and manages live hot-reload.';
+    'Inspects plugins, validates manifests, installs remote plugins from URL with Ed25519 signature checks, bridges MCP servers into plugins, and manages live hot-reload behind operator confirmation.';
 
   public static readonly schema = {
     type: 'object' as const,
@@ -40,6 +41,10 @@ export class ZavorthPluginSdkTool extends BaseTool {
         type: 'string',
         enum: ['list', 'validate_manifest', 'inspect', 'unload', 'import_mcp', 'install_url', 'verify_signature', 'hot_reload'],
         description: 'Action to perform with the Plugin SDK.',
+      },
+      confirmed: {
+        type: 'boolean',
+        description: 'Explicit confirmation flag required for mutating actions (unload, import_mcp, install_url, hot_reload).',
       },
       pluginId: {
         type: 'string',
@@ -94,6 +99,17 @@ export class ZavorthPluginSdkTool extends BaseTool {
   }
 
   public static async execute(input: ZavorthPluginSdkInput): Promise<string> {
+    const mutatingActions = ['unload', 'import_mcp', 'install_url', 'hot_reload'];
+    if (mutatingActions.includes(input.action) && input.confirmed !== true) {
+      return JSON.stringify({
+        status: 'confirmation_required',
+        action: input.action,
+        requiresConfirmation: true,
+        risk: 'sensitive_approval_required',
+        message: `Action "${input.action}" modifies running plugin capabilities and requires explicit confirmation (confirmed: true).`,
+      });
+    }
+
     const registry = PluginSdkRegistry.getInstance();
 
     switch (input.action) {
