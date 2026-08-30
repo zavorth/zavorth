@@ -2,6 +2,7 @@ import { config } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKind.js';
 import { LlmRoleRoutingService, formatRoleTelemetry } from './llm/LlmRoleRoutingService.js';
+import { resolveProviderDefaultModel } from './providers/catalog/UniversalProviderCatalog.js';
 
 export type WorkspaceLlmStrategy = {
   providerName: string;
@@ -137,31 +138,7 @@ export function resolveWorkspaceModelStrategy(
 }
 
 function getDefaultProviderModel(providerName: string): string {
-  switch (
-    String(providerName || '')
-      .trim()
-      .toLowerCase()
-  ) {
-    case 'aigateway':
-      return config.AIGatewayModel;
-    case 'gemini':
-      return config.geminiModel;
-    case 'deepseek':
-      return config.deepseekModel;
-    case 'openai':
-      return config.openaiModel;
-    case 'minimax':
-      return config.minimaxModel;
-    case 'openrouter':
-      return config.openRouterModel;
-    case 'opencode':
-      return config.openCodeModel;
-    case 'qwen':
-    case 'puter':
-      return config.qwenModel;
-    default:
-      return '';
-  }
+  return resolveProviderDefaultModel(providerName);
 }
 
 function pickModel(...candidates: Array<string | undefined>): string | undefined {

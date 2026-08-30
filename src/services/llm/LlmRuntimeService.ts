@@ -30,6 +30,7 @@ import {
 } from './UserStackProviderChain.js';
 import { ProviderHotPathCircuitBreaker } from './ProviderHotPathCircuitBreaker.js';
 import { runPluginOsHook } from '../PluginOsHookPipelineAccess.js';
+import { isProviderConfigured, resolveProviderDefaultModel } from '../providers/catalog/UniversalProviderCatalog.js';
 
 export type LlmRunOptions = {
   providerName?: string;
@@ -537,52 +538,13 @@ export class LlmRuntimeService {
 
   public isProviderAvailable(name: string): boolean {
     const normalized = this.normalizeProviderName(name);
-    switch (normalized) {
-      case 'aigateway':
-        return this.isAIGatewayAvailable();
-      case 'gemini':
-        return Boolean(config.geminiApiKey || config.geminiApiKeys.length > 0);
-      case 'gemini-interactions':
-        return Boolean(
-          (config.geminiInteractionsEnabled || process.env.ZAVORTH_GEMINI_INTERACTIONS_ENABLED === 'true')
-          && (config.geminiInteractionsApiKey || config.geminiApiKey || process.env.GEMINI_API_KEY)
-        );
-      case 'deepseek':
-        return Boolean(config.deepseekApiKey);
-      case 'openai':
-        return Boolean(config.openaiApiKey || config.openaiApiKeys?.length > 0);
-      case 'minimax':
-        return Boolean(config.minimaxApiKey);
-      case 'openrouter':
-        return Boolean(config.openRouterApiKey);
-      case 'groq':
-        return Boolean(config.groqApiKey || process.env.GROQ_API_KEY);
-      case 'qwen':
-      case 'puter':
-        return Boolean(config.puterAuthToken);
-      case 'opencode':
-        return Boolean(config.openCodeApiKey);
-      case 'claude-agent-sdk':
-      case 'claude_agent_sdk':
-        return createClaudeAgentSdkRuntimeFromEnv().isAvailable();
-      case 'anthropic-direct':
-        return Boolean(process.env.ANTHROPIC_API_KEY);
-      case 'anthropic-vertex':
-        return Boolean(process.env.ANTHROPIC_VERTEX_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT);
-      case 'bedrock-claude':
-        return Boolean(process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION);
-      case 'google-genai':
-        return Boolean(process.env.GOOGLE_GENAI_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_CLOUD_PROJECT);
-      case 'lmstudio':
-      case 'vllm':
-        return true;
-      case 'ollama':
-        // Ollama is local — always "available" (if the server is running)
-        // The real check happens at connection time via testConnection()
-        return true;
-      default:
-        return this.isProviderFactoryRouteAvailable(normalized);
+    if (normalized === 'aigateway') {
+      return this.isAIGatewayAvailable();
     }
+    if (isProviderConfigured(normalized)) {
+      return true;
+    }
+    return this.isProviderFactoryRouteAvailable(normalized);
   }
 
   private isProviderFactoryRouteAvailable(providerName: string): boolean {
@@ -809,41 +771,11 @@ export class LlmRuntimeService {
 
   private getDefaultProviderModel(providerName: string): string {
     const normalized = this.normalizeProviderName(providerName);
-    switch (normalized) {
-      case 'aigateway':
-        return config.AIGatewayModel;
-      case 'gemini':
-        return config.geminiModel;
-      case 'gemini-interactions':
-        return config.geminiInteractionsModel || process.env.GEMINI_INTERACTIONS_MODEL || config.geminiModel;
-      case 'deepseek':
-        return config.deepseekModel;
-      case 'openai':
-        return config.openaiModel;
-      case 'minimax':
-        return config.minimaxModel;
-      case 'openrouter':
-        return config.openRouterModel;
-      case 'opencode':
-        return config.openCodeModel;
-      case 'anthropic-direct':
-        return process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6';
-      case 'anthropic-vertex':
-        return process.env.ANTHROPIC_VERTEX_MODEL || 'claude-sonnet-4-6';
-      case 'bedrock-claude':
-        return process.env.BEDROCK_CLAUDE_MODEL || 'anthropic.claude-3-5-sonnet-latest-20250929-v1:0';
-      case 'google-genai':
-        return process.env.GOOGLE_GENAI_MODEL || config.geminiModel;
-      case 'lmstudio':
-        return process.env.LMSTUDIO_MODEL || 'local-model';
-      case 'vllm':
-        return process.env.VLLM_MODEL || 'local-model';
-      case 'qwen':
-      case 'puter':
-        return config.qwenModel;
-      default:
-        return this.getProviderFactoryDefaultModel(normalized);
+    const resolved = resolveProviderDefaultModel(normalized);
+    if (resolved) {
+      return resolved;
     }
+    return this.getProviderFactoryDefaultModel(normalized);
   }
 
   private getProviderFactoryDefaultModel(providerName: string): string {

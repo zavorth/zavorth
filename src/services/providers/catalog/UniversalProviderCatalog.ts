@@ -13,11 +13,16 @@
  * support AI workloads. They are categorized as `cloud` for convenience but
  * are not AI-native providers.
  */
+import { config } from '../../../config/index.js';
+import { DynamicModelCatalogService } from './DynamicModelCatalogService.js';
+import { createClaudeAgentSdkRuntimeFromEnv } from '../../../adapters/claude/ClaudeAgentSdkRuntimeAdapter.js';
+
 export interface ProviderCatalogEntry {
   id: string;
   name: string;
   category: 'cloud' | 'silicon' | 'asian_global' | 'search_rag' | 'local' | 'aggregator';
   envKey: string;
+  envKeys?: string[];
   defaultModel?: string;
   protocol: 'openai_compatible' | 'anthropic' | 'gemini_native' | 'claude_native' | 'ollama_native';
   runtimeSupported: boolean;
@@ -26,7 +31,11 @@ export interface ProviderCatalogEntry {
 export const UNIVERSAL_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   { id: 'openai', name: 'OpenAI', category: 'cloud', envKey: 'OPENAI_API_KEY', defaultModel: 'gpt-4o', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'anthropic', name: 'Anthropic', category: 'cloud', envKey: 'ANTHROPIC_API_KEY', defaultModel: 'claude-3-5-sonnet-latest', protocol: 'claude_native', runtimeSupported: true },
+  { id: 'anthropic-direct', name: 'Anthropic Direct', category: 'cloud', envKey: 'ANTHROPIC_API_KEY', defaultModel: 'claude-sonnet-4-6', protocol: 'claude_native', runtimeSupported: true },
+  { id: 'anthropic-vertex', name: 'Anthropic Vertex', category: 'cloud', envKey: 'ANTHROPIC_VERTEX_PROJECT_ID', envKeys: ['ANTHROPIC_VERTEX_PROJECT_ID', 'GOOGLE_CLOUD_PROJECT'], defaultModel: 'claude-sonnet-4-6', protocol: 'claude_native', runtimeSupported: true },
+  { id: 'bedrock-claude', name: 'Bedrock Claude', category: 'cloud', envKey: 'AWS_REGION', envKeys: ['AWS_REGION', 'AWS_DEFAULT_REGION', 'AWS_ACCESS_KEY_ID'], defaultModel: 'anthropic.claude-3-5-sonnet-latest-20250929-v1:0', protocol: 'claude_native', runtimeSupported: true },
   { id: 'gemini', name: 'Gemini', category: 'cloud', envKey: 'GEMINI_API_KEY', defaultModel: 'gemini-2.5-flash', protocol: 'gemini_native', runtimeSupported: true },
+  { id: 'google-genai', name: 'Google GenAI', category: 'cloud', envKey: 'GOOGLE_GENAI_API_KEY', envKeys: ['GOOGLE_GENAI_API_KEY', 'GEMINI_API_KEY', 'GOOGLE_CLOUD_PROJECT'], defaultModel: 'gemini-2.5-flash', protocol: 'gemini_native', runtimeSupported: true },
   { id: 'perplexity', name: 'Perplexity', category: 'cloud', envKey: 'PERPLEXITY_API_KEY', defaultModel: 'sonar-pro', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'together', name: 'Together AI', category: 'cloud', envKey: 'TOGETHER_API_KEY', defaultModel: 'meta-llama-3.1-70b', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'fireworks', name: 'Fireworks AI', category: 'cloud', envKey: 'FIREWORKS_API_KEY', defaultModel: 'accounts/fireworks/models/llama-v3p1-70b', protocol: 'openai_compatible', runtimeSupported: true },
@@ -35,6 +44,7 @@ export const UNIVERSAL_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   { id: 'cohere', name: 'Cohere', category: 'cloud', envKey: 'COHERE_API_KEY', defaultModel: 'command-r-plus', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'xai', name: 'xAI', category: 'cloud', envKey: 'XAI_API_KEY', defaultModel: 'grok-2-latest', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'openrouter', name: 'OpenRouter', category: 'aggregator', envKey: 'OPENROUTER_API_KEY', defaultModel: 'auto', protocol: 'openai_compatible', runtimeSupported: true },
+  { id: 'opencode', name: 'OpenCode', category: 'cloud', envKey: 'OPENCODE_API_KEY', defaultModel: 'opencode-default', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'portkey', name: 'Portkey', category: 'aggregator', envKey: 'PORTKEY_API_KEY', defaultModel: 'gpt-4o', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'liteLLM', name: 'liteLLM', category: 'aggregator', envKey: 'LITELLM_API_KEY', defaultModel: 'gpt-4o', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'cerebras', name: 'Cerebras', category: 'silicon', envKey: 'CEREBRAS_API_KEY', defaultModel: 'llama-3.1-8b', protocol: 'openai_compatible', runtimeSupported: true },
@@ -43,9 +53,11 @@ export const UNIVERSAL_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   { id: 'zhipu', name: 'Zhipu AI', category: 'asian_global', envKey: 'ZHIPU_API_KEY', defaultModel: 'glm-4-plus', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'baichuan', name: 'Baichuan', category: 'asian_global', envKey: 'BAICHUAN_API_KEY', defaultModel: 'baichuan-4', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'minimax', name: 'MiniMax', category: 'asian_global', envKey: 'MINIMAX_API_KEY', defaultModel: 'MiniMax-Text-01', protocol: 'openai_compatible', runtimeSupported: true },
-  { id: 'qwen', name: 'Qwen', category: 'asian_global', envKey: 'QWEN_API_KEY', defaultModel: 'qwen-max', protocol: 'openai_compatible', runtimeSupported: true },
+  { id: 'qwen', name: 'Qwen', category: 'asian_global', envKey: 'QWEN_API_KEY', envKeys: ['PUTER_AUTH_TOKEN', 'DASHSCOPE_API_KEY', 'QWEN_API_KEY'], defaultModel: 'qwen-max', protocol: 'openai_compatible', runtimeSupported: true },
+  { id: 'puter', name: 'Puter.js', category: 'asian_global', envKey: 'PUTER_AUTH_TOKEN', defaultModel: 'qwen-max', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'ollama', name: 'Ollama', category: 'local', envKey: 'OLLAMA_API_KEY', defaultModel: 'llama3.2', protocol: 'ollama_native', runtimeSupported: true },
-  { id: 'lmstudio', name: 'LM Studio', category: 'local', envKey: 'LMSTUDIO_API_KEY', defaultModel: 'qwen2.5-7b', protocol: 'openai_compatible', runtimeSupported: true },
+  { id: 'lmstudio', name: 'LM Studio', category: 'local', envKey: 'LMSTUDIO_API_KEY', defaultModel: 'local-model', protocol: 'openai_compatible', runtimeSupported: true },
+  { id: 'vllm', name: 'vLLM', category: 'local', envKey: 'VLLM_API_KEY', defaultModel: 'local-model', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'jan', name: 'Jan', category: 'local', envKey: 'JAN_API_KEY', defaultModel: 'llama3.2', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'gpt4all', name: 'GPT4All', category: 'local', envKey: 'GPT4ALL_API_KEY', defaultModel: 'gpt4all-j', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'llama.cpp', name: 'llama.cpp', category: 'local', envKey: 'LLAMACPP_API_KEY', defaultModel: 'llama-3.2-1b', protocol: 'openai_compatible', runtimeSupported: true },
@@ -85,7 +97,7 @@ export const UNIVERSAL_PROVIDER_CATALOG: ProviderCatalogEntry[] = [
   { id: 'phi', name: 'Microsoft Phi', category: 'cloud', envKey: 'PHI_API_KEY', defaultModel: 'phi-3-medium', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'gemma', name: 'Google Gemma', category: 'cloud', envKey: 'GEMMA_API_KEY', defaultModel: 'gemma-2-27b', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'command', name: 'Cohere Command', category: 'cloud', envKey: 'COMMAND_API_KEY', defaultModel: 'command-r-plus', protocol: 'openai_compatible', runtimeSupported: true },
-  { id: 'groq', name: 'Groq', category: 'silicon', envKey: 'GROQ_API_KEY', defaultModel: 'llama-3.3-70b', protocol: 'openai_compatible', runtimeSupported: true },
+  { id: 'groq', name: 'Groq', category: 'silicon', envKey: 'GROQ_API_KEY', defaultModel: 'llama-3.3-70b-versatile', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'aigateway', name: 'AIGateway', category: 'local', envKey: 'AIGATEWAY_API_KEY', defaultModel: 'gpt-4o', protocol: 'openai_compatible', runtimeSupported: true },
   { id: 'embedding3', name: 'OpenAI Embedding 3', category: 'search_rag', envKey: 'OPENAI_API_KEY', defaultModel: 'text-embedding-3-large', protocol: 'openai_compatible', runtimeSupported: false },
   { id: 'tts', name: 'OpenAI TTS', category: 'cloud', envKey: 'OPENAI_API_KEY', defaultModel: 'tts-1', protocol: 'openai_compatible', runtimeSupported: false },
@@ -101,4 +113,90 @@ export function findCatalogProvider(identifier: string): ProviderCatalogEntry | 
   return UNIVERSAL_PROVIDER_CATALOG.find(
     (entry) => entry.id.toLowerCase() === id || entry.name.toLowerCase() === id,
   ) ?? null;
+}
+
+/**
+ * Data-driven check if a provider is configured and available in runtime.
+ */
+export function isProviderConfigured(providerIdentifier: string): boolean {
+  const normalized = String(providerIdentifier || '').trim().toLowerCase();
+  if (!normalized) return false;
+
+  if (normalized === 'aigateway') {
+    return Boolean(config.AIGatewayModel || process.env.AIGATEWAY_API_KEY || process.env.AI_GATEWAY_API_KEY);
+  }
+  if (normalized === 'claude-agent-sdk' || normalized === 'claude_agent_sdk') {
+    return createClaudeAgentSdkRuntimeFromEnv().isAvailable();
+  }
+  if (normalized === 'gemini-interactions') {
+    return Boolean(
+      (config.geminiInteractionsEnabled || process.env.ZAVORTH_GEMINI_INTERACTIONS_ENABLED === 'true')
+      && (config.geminiInteractionsApiKey || config.geminiApiKey || process.env.GEMINI_API_KEY)
+    );
+  }
+
+  const entry = findCatalogProvider(normalized);
+  if (entry?.category === 'local' || normalized === 'lmstudio' || normalized === 'vllm' || normalized === 'ollama') {
+    return true;
+  }
+
+  if (normalized === 'gemini' && (config.geminiApiKey || (config.geminiApiKeys && config.geminiApiKeys.length > 0))) return true;
+  if (normalized === 'openai' && (config.openaiApiKey || (config.openaiApiKeys && config.openaiApiKeys.length > 0))) return true;
+  if (normalized === 'deepseek' && Boolean(config.deepseekApiKey)) return true;
+  if (normalized === 'minimax' && Boolean(config.minimaxApiKey)) return true;
+  if (normalized === 'openrouter' && Boolean(config.openRouterApiKey)) return true;
+  if (normalized === 'groq' && Boolean(config.groqApiKey || process.env.GROQ_API_KEY)) return true;
+  if ((normalized === 'qwen' || normalized === 'puter') && Boolean(config.puterAuthToken)) return true;
+  if (normalized === 'opencode' && Boolean(config.openCodeApiKey)) return true;
+
+  const candidateKeys = [
+    ...(entry?.envKeys || []),
+    ...(entry?.envKey ? [entry.envKey] : []),
+    ...(DynamicModelCatalogService.getProvider(normalized)?.env || []),
+    `${normalized.replace(/[^a-z0-9]+/g, '_').toUpperCase()}_API_KEY`,
+  ];
+
+  for (const key of candidateKeys) {
+    if (key && process.env[key]) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Data-driven resolution of the default model for any given provider.
+ */
+export function resolveProviderDefaultModel(providerIdentifier: string): string {
+  const normalized = String(providerIdentifier || '').trim().toLowerCase();
+  if (!normalized) return '';
+
+  if (normalized === 'aigateway' && config.AIGatewayModel) return config.AIGatewayModel;
+  if (normalized === 'gemini' && config.geminiModel) return config.geminiModel;
+  if (normalized === 'gemini-interactions') return config.geminiInteractionsModel || process.env.GEMINI_INTERACTIONS_MODEL || config.geminiModel;
+  if (normalized === 'deepseek' && config.deepseekModel) return config.deepseekModel;
+  if (normalized === 'openai' && config.openaiModel) return config.openaiModel;
+  if (normalized === 'minimax' && config.minimaxModel) return config.minimaxModel;
+  if (normalized === 'openrouter' && config.openRouterModel) return config.openRouterModel;
+  if (normalized === 'opencode' && config.openCodeModel) return config.openCodeModel;
+  if ((normalized === 'qwen' || normalized === 'puter') && config.qwenModel) return config.qwenModel;
+
+  const envModelKey = `${normalized.replace(/[^a-z0-9]+/g, '_').toUpperCase()}_MODEL`;
+  if (process.env[envModelKey]) {
+    return process.env[envModelKey]!;
+  }
+
+  const entry = findCatalogProvider(normalized);
+  if (entry?.defaultModel) {
+    return entry.defaultModel;
+  }
+
+  const dynamicProvider = DynamicModelCatalogService.getProvider(normalized);
+  if (dynamicProvider && dynamicProvider.models) {
+    const firstModel = Object.keys(dynamicProvider.models)[0];
+    if (firstModel) return firstModel;
+  }
+
+  return '';
 }

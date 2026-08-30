@@ -250,11 +250,14 @@ export class ProviderNativeCapabilityMatrixService {
   private resolveProviderFamily(providerName: string): string {
     const normalized = normalize(providerName);
     if (!normalized) return 'unknown';
+    if (PROVIDER_FAMILY_ALIASES[normalized]) {
+      return PROVIDER_FAMILY_ALIASES[normalized];
+    }
     const catalogEntry = providerCatalogRegistry.get(normalized);
     if (catalogEntry) {
-      return catalogEntry.id;
+      return PROVIDER_FAMILY_ALIASES[catalogEntry.id] || catalogEntry.id;
     }
-    return PROVIDER_FAMILY_ALIASES[normalized] || normalized;
+    return normalized;
   }
 }
 
