@@ -19,15 +19,17 @@ describe('BackgroundSwarmManager (Async Swarm Delegation)', () => {
       };
     };
 
-    const task = BackgroundSwarmManager.startTask('bg_test_1', 'Refactor auth module', mockExecutor);
+    const task = BackgroundSwarmManager.startTask('bg_test_1', 'Refactor auth module', mockExecutor, {
+      isolateInWorktree: false,
+    });
     expect(task.id).toBe('bg_test_1');
     expect(task.status).toBe('running');
 
     const listed = BackgroundSwarmManager.listTasks();
     expect(listed.some((t) => t.id === 'bg_test_1')).toBe(true);
 
-    // Wait for async task to complete
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    // Wait deterministically for async task to complete
+    await task.wait?.();
 
     const completedTask = BackgroundSwarmManager.getTask('bg_test_1');
     expect(completedTask?.status).toBe('completed');
@@ -40,7 +42,9 @@ describe('BackgroundSwarmManager (Async Swarm Delegation)', () => {
       return {} as SwarmExecutionReport;
     };
 
-    BackgroundSwarmManager.startTask('bg_test_cancel', 'Long running task', mockLongExecutor);
+    BackgroundSwarmManager.startTask('bg_test_cancel', 'Long running task', mockLongExecutor, {
+      isolateInWorktree: false,
+    });
     const cancelled = BackgroundSwarmManager.cancelTask('bg_test_cancel');
     expect(cancelled).toBe(true);
 

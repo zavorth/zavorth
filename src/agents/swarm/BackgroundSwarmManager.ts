@@ -6,7 +6,17 @@
 
 import { TerminalAudioNotifier } from '../../cli/presentation/TerminalAudioNotifier.js';
 import { SystemPowerWakeLockService } from '../../services/system/SystemPowerWakeLockService.js';
+import { GitWorktreeManager, type WorktreeInfo } from '../worktree/GitWorktreeManager.js';
 import type { SwarmExecutionPlan } from '../DynamicSwarmPlanner.js';
+
+export interface BackgroundSwarmTaskOptions {
+  isolateInWorktree?: boolean;
+  baseBranch?: string;
+  autoCommit?: boolean;
+  commitMessage?: string;
+  cleanupWorktree?: boolean;
+  projectRoot?: string;
+}
 
 export interface BackgroundSwarmTask {
   id: string;
@@ -16,26 +26,40 @@ export interface BackgroundSwarmTask {
   completedAt?: string;
   durationMs?: number;
   report?: SwarmExecutionPlan;
+  worktree?: WorktreeInfo;
+  diff?: string;
+  commitHash?: string;
   error?: string;
+  wait?: () => Promise<BackgroundSwarmTask>;
 }
 
 export class BackgroundSwarmManager {
   private static tasks = new Map<string, BackgroundSwarmTask>();
   private static abortControllers = new Map<string, AbortController>();
+  private static waitResolvers = new Map<string, (task: BackgroundSwarmTask) => void>();
 
   /**
    * Spawns a multi-agent swarm task asynchronously in the background.
+   * Isolates subagent file operations in a dedicated Git worktree when available.
    */
   static startTask(
     taskId: string,
     description: string,
-    executor: () => Promise<SwarmExecutionPlan>
+    executor: (worktreePath?: string) => Promise<SwarmExecutionPlan>,
+    options: BackgroundSwarmTaskOptions = {},
   ): BackgroundSwarmTask {
+    let resolveWait: (t: BackgroundSwarmTask) => void = () => {};
+    const waitPromise = new Promise<BackgroundSwarmTask>((res) => {
+      resolveWait = res;
+    });
+    this.waitResolvers.set(taskId, resolveWait);
+
     const task: BackgroundSwarmTask = {
       id: taskId,
       description,
       status: 'running',
       startedAt: new Date().toISOString(),
+      wait: () => waitPromise,
     };
 
     this.tasks.set(taskId, task);
@@ -45,15 +69,51 @@ export class BackgroundSwarmManager {
     // Launch background execution worker with OS power wake-lock
     const lockTicket = SystemPowerWakeLockService.acquireLock(`Background Swarm: ${description}`);
     const startTime = Date.now();
+    const worktreeManager = new GitWorktreeManager(options.projectRoot || process.cwd());
+
     (async () => {
+      let activeWorktree: WorktreeInfo | undefined;
       try {
-        const report = await executor();
+        const shouldIsolate = options.isolateInWorktree !== false && (await worktreeManager.isGitRepository());
+        if (shouldIsolate) {
+          try {
+            activeWorktree = await worktreeManager.createWorktree(taskId, options.baseBranch);
+            task.worktree = activeWorktree;
+          } catch {
+            // Graceful fallback to standard working tree if worktree cannot be created
+          }
+        }
+
+        const effectivePath = activeWorktree ? activeWorktree.path : (options.projectRoot || process.cwd());
+        const report = await executor(effectivePath);
+
         const existing = this.tasks.get(taskId);
         if (existing && existing.status !== 'cancelled') {
           existing.status = 'completed';
           existing.completedAt = new Date().toISOString();
           existing.durationMs = Date.now() - startTime;
           existing.report = report;
+
+          if (activeWorktree) {
+            try {
+              const diff = await worktreeManager.getWorktreeDiff(taskId);
+              existing.diff = diff;
+
+              if (options.autoCommit && diff) {
+                const commitResult = await worktreeManager.commitWorktree(
+                  taskId,
+                  options.commitMessage || `swarm(${taskId}): ${description}`,
+                );
+                existing.commitHash = commitResult.commitHash;
+              }
+
+              if (options.cleanupWorktree !== false) {
+                await worktreeManager.cleanupWorktree(taskId);
+              }
+            } catch {
+              // Ignore worktree teardown errors during completion
+            }
+          }
 
           // Play subtle notification chime upon async task completion
           TerminalAudioNotifier.playCompletionChime();
@@ -69,6 +129,12 @@ export class BackgroundSwarmManager {
       } finally {
         this.abortControllers.delete(taskId);
         SystemPowerWakeLockService.releaseLock(lockTicket.id);
+        const resolver = this.waitResolvers.get(taskId);
+        if (resolver) {
+          this.waitResolvers.delete(taskId);
+          const finalTask = this.tasks.get(taskId) || task;
+          resolver(finalTask);
+        }
       }
     })();
 
@@ -105,6 +171,15 @@ export class BackgroundSwarmManager {
       if (ctrl) {
         ctrl.abort();
         this.abortControllers.delete(taskId);
+      }
+      if (task.worktree) {
+        const manager = new GitWorktreeManager();
+        void manager.cleanupWorktree(taskId);
+      }
+      const resolver = this.waitResolvers.get(taskId);
+      if (resolver) {
+        this.waitResolvers.delete(taskId);
+        resolver(task);
       }
       return true;
     }
