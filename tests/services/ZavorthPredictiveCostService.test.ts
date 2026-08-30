@@ -26,7 +26,7 @@ describe('ZavorthPredictiveCostService', () => {
     expect(result.avgInputTokens).toBe(3000);
     expect(result.avgOutputTokens).toBe(1000);
     expect(result.avgCostUsd).toBe(0.05);
-    expect(result.recommendedModelId).toBe('claude-4');
+    expect(result.recommendedTier).toBe('frontier');
   });
 
   it('calculates average tokens and costs from SQLite records', async () => {
@@ -71,6 +71,6 @@ describe('ZavorthPredictiveCostService', () => {
     expect(result.avgInputTokens).toBe(500); // AVG(400, 600)
     expect(result.avgOutputTokens).toBe(200); // AVG(100, 300)
     expect(result.avgCostUsd).toBe(0.001); // AVG(0.0005, 0.0015)
-    expect(result.recommendedModelId).toBe('gpt-4o-mini'); // Cost < 0.005 -> cheap tier
+    expect(result.recommendedTier).toBe('basic'); // Cost < 0.005 -> basic tier
   });
 });

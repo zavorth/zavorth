@@ -78,7 +78,7 @@ export class GoogleGenAiAdapter implements LLMAdapter {
   constructor(config: GoogleGenAiAdapterConfig = {}) {
     this.baseUrl = (config.baseUrl || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
     this.apiKey = config.apiKey || process.env.GEMINI_API_KEY || '';
-    this.defaultModel = config.defaultModel || 'gemini-2.5-flash';
+    this.defaultModel = config.defaultModel || process.env.GEMINI_MODEL || '';
     this.customCostEstimator = config.costEstimator;
   }
 
@@ -260,28 +260,25 @@ export class GoogleGenAiAdapter implements LLMAdapter {
   }
 
   public async listModels(): Promise<ModelMetadata[]> {
-    return [
-      {
-        id: 'gemini-2.5-flash',
+    try {
+      const res = await safeFetch(`${this.baseUrl}/models`, {
+        headers: this.apiKey ? { 'x-goog-api-key': this.apiKey } : {},
+      });
+      if (!res.ok) return [];
+      const data = (await res.json()) as { models?: Array<{ name: string; displayName?: string }> };
+      return (data.models || []).map((m) => ({
+        id: m.name.replace(/^models\//, ''),
         provider: 'Google',
-        displayName: 'Gemini 2.5 Flash',
-        contextWindow: 1048576,
-        maxOutputTokens: 65536,
+        displayName: m.displayName || m.name.replace(/^models\//, ''),
+        contextWindow: 0,
+        maxOutputTokens: 0,
         supportsTools: true,
         supportsVision: true,
         supportsReasoning: true,
-      },
-      {
-        id: 'gemini-2.5-pro',
-        provider: 'Google',
-        displayName: 'Gemini 2.5 Pro',
-        contextWindow: 2097152,
-        maxOutputTokens: 65536,
-        supportsTools: true,
-        supportsVision: true,
-        supportsReasoning: true,
-      },
-    ];
+      }));
+    } catch {
+      return [];
+    }
   }
 
   public async validateConfig(): Promise<{ valid: boolean; reason?: string }> {

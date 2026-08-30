@@ -35,7 +35,7 @@ export async function validateProviderApiKey({
         apiKey,
         baseUrl: normalizeBaseUrl(providerSpecificData.baseUrl || ""),
         providerSpecificData: genericOpenAIProviderData,
-        modelId: providerSpecificData?.validationModelId || "gpt-4o-mini",
+        modelId: providerSpecificData?.validationModelId || process.env.ZAVORTH_VALIDATION_MODEL || "test",
       });
     } catch (error: unknown) {
       const err = asErrorLike(error);

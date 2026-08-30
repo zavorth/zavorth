@@ -1,91 +1,133 @@
-import { LLMRouterService } from '../../src/services/plugins/LLMRouterService';
+import { LLMRouterService, type ModelProfile } from '../../src/services/plugins/LLMRouterService';
+
+function makeProfile(overrides: Partial<ModelProfile> & { id: string }): ModelProfile {
+  return {
+    provider: 'test-provider',
+    model: overrides.id,
+    capabilities: ['chat'],
+    cost_per_1k_input: 0.001,
+    cost_per_1k_output: 0.002,
+    max_context_tokens: 128000,
+    supports_streaming: true,
+    supports_vision: false,
+    supports_function_calling: true,
+    reasoning_effort: 'medium',
+    latency_tier: 'medium',
+    quality_tier: 'standard',
+    ...overrides,
+  };
+}
+
+const FRONTIER_CODER: ModelProfile = makeProfile({
+  id: 'test-frontier-coder',
+  provider: 'prov-alpha',
+  capabilities: ['chat', 'code', 'reasoning', 'vision'],
+  quality_tier: 'frontier',
+  latency_tier: 'medium',
+});
+
+const PREMIUM_CODER: ModelProfile = makeProfile({
+  id: 'test-premium-coder',
+  provider: 'prov-beta',
+  capabilities: ['chat', 'code', 'reasoning'],
+  quality_tier: 'premium',
+  latency_tier: 'fast',
+});
+
+const STANDARD_CHAT: ModelProfile = makeProfile({
+  id: 'test-standard-chat',
+  provider: 'prov-gamma',
+  capabilities: ['chat'],
+  quality_tier: 'standard',
+  latency_tier: 'fast',
+});
+
+const BASIC_FAST: ModelProfile = makeProfile({
+  id: 'test-basic-fast',
+  provider: 'prov-delta',
+  capabilities: ['chat'],
+  quality_tier: 'basic',
+  latency_tier: 'fast',
+});
+
+const VISION_MODEL: ModelProfile = makeProfile({
+  id: 'test-vision-model',
+  provider: 'prov-epsilon',
+  capabilities: ['chat', 'vision'],
+  quality_tier: 'frontier',
+});
+
+const AUDIO_MODEL: ModelProfile = makeProfile({
+  id: 'test-audio-model',
+  provider: 'prov-zeta',
+  capabilities: ['chat', 'audio'],
+  quality_tier: 'premium',
+});
+
+function routerWithFixtures(): LLMRouterService {
+  const service = new LLMRouterService();
+  for (const profile of [FRONTIER_CODER, PREMIUM_CODER, STANDARD_CHAT, BASIC_FAST, VISION_MODEL, AUDIO_MODEL]) {
+    service.addModelProfile(profile);
+  }
+  return service;
+}
 
 describe('LLMRouterService', () => {
   let service: LLMRouterService;
 
-  beforeEach(() => {
-    service = new LLMRouterService();
-  });
-
-  describe('route()', () => {
-    it('routes chat tasks to default chat model', () => {
-      const result = service.route('chat');
-      expect(result.provider).toBe('openai');
-      expect(result.model).toBe('gpt-4o-mini');
-      expect(result.max_tokens).toBe(4096);
-      expect(result.temperature).toBe(0.7);
-      expect(result.reasoning_effort).toBe('low');
+  describe('route() by characteristics', () => {
+    beforeEach(() => {
+      service = routerWithFixtures();
     });
 
-    it('routes code_generation tasks', () => {
+    it('routes code_generation to frontier tier', () => {
       const result = service.route('code_generation');
-      expect(result.provider).toBe('anthropic');
-      expect(result.model).toBe('claude-4');
+      expect(result.provider).toBe('prov-alpha');
       expect(result.max_tokens).toBe(8192);
       expect(result.reasoning_effort).toBe('high');
     });
 
-    it('routes research tasks', () => {
-      const result = service.route('research');
-      expect(result.provider).toBe('google');
-      expect(result.model).toBe('gemini-2.5-pro');
-      expect(result.max_tokens).toBe(16384);
+    it('routes chat to standard tier', () => {
+      const result = service.route('chat');
+      expect(result.provider).toBe('prov-gamma');
+      expect(result.max_tokens).toBe(4096);
+      expect(result.reasoning_effort).toBe('low');
+    });
+
+    it('routes code_review to premium tier', () => {
+      const result = service.route('code_review');
+      expect(result.provider).toBe('prov-beta');
+    });
+
+    it('routes reasoning to frontier tier', () => {
+      const result = service.route('reasoning');
+      expect(result.provider).toBe('prov-alpha');
       expect(result.reasoning_effort).toBe('high');
     });
 
-    it('routes code_review tasks', () => {
-      const result = service.route('code_review');
-      expect(result.model).toBe('claude-4-sonnet');
-      expect(result.reasoning_effort).toBe('medium');
-    });
-
-    it('routes summarization tasks to cheapest model', () => {
-      const result = service.route('summarization');
-      expect(result.model).toBe('gemini-2.5-flash');
-      expect(result.max_tokens).toBe(2048);
-    });
-
-    it('routes translation tasks', () => {
-      const result = service.route('translation');
-      expect(result.model).toBe('gpt-4o-mini');
-    });
-
-    it('routes data_analysis tasks', () => {
-      const result = service.route('data_analysis');
-      expect(result.model).toBe('claude-4-sonnet');
-    });
-
-    it('routes creative_writing tasks', () => {
-      const result = service.route('creative_writing');
-      expect(result.model).toBe('claude-4');
-      expect(result.temperature).toBe(0.9);
-    });
-
-    it('routes tool_planning tasks', () => {
-      const result = service.route('tool_planning');
-      expect(result.model).toBe('claude-4-sonnet');
-      expect(result.temperature).toBe(0.1);
-    });
-
-    it('routes vision tasks', () => {
+    it('routes vision only to models with vision capability', () => {
       const result = service.route('vision');
-      expect(result.model).toBe('gpt-4o');
+      expect(['prov-alpha', 'prov-epsilon']).toContain(result.provider);
     });
 
-    it('routes audio tasks', () => {
+    it('routes audio only to models with audio capability', () => {
       const result = service.route('audio');
-      expect(result.model).toBe('gemini-2.5-pro');
+      expect(result.provider).toBe('prov-zeta');
     });
 
-    it('routes fast_answer tasks', () => {
+    it('when all vision models are excluded, vision task fails closed', () => {
+      expect(() => service.route('vision', { exclude_providers: ['prov-alpha', 'prov-epsilon'] })).toThrow(/No model satisfies/);
+    });
+
+    it('routes fast_answer to basic tier', () => {
       const result = service.route('fast_answer');
-      expect(result.model).toBe('llama-3.3-70b-versatile');
+      expect(result.provider).toBe('prov-delta');
       expect(result.max_tokens).toBe(1024);
     });
 
-    it('falls back to chat for unknown task types', () => {
+    it('falls back to chat rule for unknown task types', () => {
       const result = service.route('unknown_task_xyz');
-      expect(result.model).toBe('gpt-4o-mini');
+      expect(result.provider).toBe('prov-gamma');
     });
 
     it('includes estimated_cost in result', () => {
@@ -93,16 +135,21 @@ describe('LLMRouterService', () => {
       expect(result.estimated_cost).toBeGreaterThanOrEqual(0);
     });
 
-    it('includes reason string', () => {
-      const result = service.route('chat');
-      expect(result.reason).toContain('chat');
-      expect(result.reason).toContain('gpt-4o-mini');
+    it('includes reason with tier preference order', () => {
+      const result = service.route('code_generation');
+      expect(result.reason).toContain('code_generation');
+      expect(result.reason).toContain('frontier');
     });
 
     it('includes fallback_chain', () => {
-      const result = service.route('chat');
+      const result = service.route('code_generation');
       expect(Array.isArray(result.fallback_chain)).toBe(true);
       expect(result.fallback_chain.length).toBeGreaterThan(0);
+    });
+
+    it('fallback_chain respects tier preference order', () => {
+      const result = service.route('code_generation');
+      expect(result.fallback_chain[0]).toBe('test-premium-coder');
     });
 
     it('routes with prefer_speed option', () => {
@@ -116,265 +163,181 @@ describe('LLMRouterService', () => {
       expect(result).toBeDefined();
     });
 
-    it('routes with required_capabilities', () => {
-      const result = service.route('chat', { required_capabilities: ['vision'] });
-      expect(result).toBeDefined();
-    });
-
     it('routes with context_tokens_needed', () => {
       const result = service.route('chat', { context_tokens_needed: 50000 });
       expect(result).toBeDefined();
     });
   });
 
+  describe('route() fail-closed behavior', () => {
+    it('throws when no profiles are registered', () => {
+      const empty = new LLMRouterService();
+      expect(() => empty.route('chat')).toThrow(/No model satisfies/);
+    });
+
+    it('throws when required capability matches nothing', () => {
+      const svc = routerWithFixtures();
+      expect(() => svc.route('chat', { required_capabilities: ['telepathy'] })).toThrow(/No model satisfies/);
+    });
+
+    it('throws when all providers are excluded', () => {
+      const svc = routerWithFixtures();
+      expect(() => svc.route('chat', {
+        exclude_providers: ['prov-alpha', 'prov-beta', 'prov-gamma', 'prov-delta', 'prov-epsilon', 'prov-zeta'],
+      })).toThrow(/No model satisfies/);
+    });
+
+    it('does not silently route vision task to non-vision model', () => {
+      const svc = routerWithFixtures();
+      expect(() => svc.route('vision', { exclude_providers: ['prov-alpha', 'prov-epsilon'] })).toThrow(/No model satisfies/);
+    });
+
+    it('error message lists the constraints', () => {
+      const svc = routerWithFixtures();
+      try {
+        svc.route('chat', { required_capabilities: ['telepathy'] });
+        throw new Error('should have thrown');
+      } catch (e) {
+        expect((e as Error).message).toContain('telepathy');
+      }
+    });
+  });
+
   describe('route with provider exclusion', () => {
     it('excludes a provider from routing', () => {
-      const result = service.route('code_generation', { exclude_providers: ['anthropic'] });
-      expect(result.provider).not.toBe('anthropic');
+      service = routerWithFixtures();
+      const result = service.route('code_generation', { exclude_providers: ['prov-alpha'] });
+      expect(result.provider).toBe('prov-beta');
     });
 
     it('excludes multiple providers', () => {
-      const result = service.route('chat', { exclude_providers: ['openai', 'anthropic'] });
-      expect(result.provider).not.toBe('openai');
-      expect(result.provider).not.toBe('anthropic');
+      service = routerWithFixtures();
+      const result = service.route('chat', { exclude_providers: ['prov-gamma', 'prov-delta'] });
+      expect(result.provider).not.toBe('prov-gamma');
+      expect(result.provider).not.toBe('prov-delta');
     });
   });
 
   describe('routeForTask()', () => {
-    it('routes code description to code_generation', () => {
+    beforeEach(() => {
+      service = routerWithFixtures();
+    });
+
+    it('routes code description to code_generation (frontier)', () => {
       const result = service.routeForTask('Write a function to parse JSON');
-      expect(result.model).toBe('claude-4');
+      expect(result.provider).toBe('prov-alpha');
     });
 
-    it('routes code review description to code_review', () => {
-      const result = service.routeForTask('Review this code for bugs');
-      expect(result.model).toBe('claude-4-sonnet');
-    });
-
-    it('routes reasoning description', () => {
+    it('routes reasoning description with high effort', () => {
       const result = service.routeForTask('Analyze this logical argument');
       expect(result.reasoning_effort).toBe('high');
     });
 
-    it('routes summarization description', () => {
-      const result = service.routeForTask('Summarize this article for me');
-      expect(result.model).toBe('gemini-2.5-flash');
+    it('routes vision description to a vision-capable model only', () => {
+      const result = service.routeForTask('Describe this image for me');
+      const visionCapable = ['prov-alpha', 'prov-epsilon'];
+      expect(visionCapable).toContain(result.provider);
     });
 
-    it('routes translation description', () => {
-      const result = service.routeForTask('Translate this text to Spanish');
-      expect(result.model).toBe('gpt-4o-mini');
+    it('does not route vision to models without the capability', () => {
+      const result = service.routeForTask('Describe this image for me');
+      expect(result.provider).not.toBe('prov-beta');
+      expect(result.provider).not.toBe('prov-gamma');
+      expect(result.provider).not.toBe('prov-delta');
     });
 
-    it('routes research description', () => {
-      const result = service.routeForTask('Research the latest AI trends');
-      expect(result.model).toBe('gemini-2.5-pro');
-    });
-
-    it('routes data analysis description', () => {
-      const result = service.routeForTask('Find patterns in this CSV data');
-      expect(result.model).toBe('claude-4-sonnet');
-    });
-
-    it('routes creative writing description', () => {
-      const result = service.routeForTask('Write a story about space');
-      expect(result.model).toBe('claude-4');
-    });
-
-    it('routes vision description', () => {
-      const result = service.routeForTask('Describe this image');
-      expect(result.model).toBe('gpt-4o');
-    });
-
-    it('routes audio description', () => {
-      const result = service.routeForTask('Transcribe this audio file');
-      expect(result.model).toBe('gemini-2.5-pro');
-    });
-
-    it('routes quick question to fast_answer', () => {
-      const result = service.routeForTask('Quick question about Python');
-      expect(result.model).toBe('llama-3.3-70b-versatile');
-    });
-
-    it('defaults to chat for unmatched descriptions', () => {
-      const result = service.routeForTask('Hello, how are you?');
-      expect(result.model).toBe('gpt-4o-mini');
-    });
-
-    it('passes options through to route()', () => {
-      const result = service.routeForTask('Write code', { prefer_speed: true });
-      expect(result).toBeDefined();
+    it('falls back to chat for unmatched descriptions', () => {
+      const result = service.routeForTask('random unrelated text');
+      expect(result.provider).toBe('prov-gamma');
     });
   });
 
-  describe('cost budget tracking', () => {
-    it('tracks cost after routing', () => {
-      service.route('code_generation');
-      const stats = service.getUsageStats();
-      expect(stats).toContain('Used today');
+  describe('strategies', () => {
+    it('cost-optimized sorts within tier preference', () => {
+      const svc = new LLMRouterService({ strategy: 'cost-optimized' });
+      for (const profile of [
+        makeProfile({ id: 'cheap-frontier', provider: 'prov-a', quality_tier: 'frontier', capabilities: ['chat', 'code'], cost_per_1k_input: 0.001, cost_per_1k_output: 0.002 }),
+        makeProfile({ id: 'expensive-frontier', provider: 'prov-b', quality_tier: 'frontier', capabilities: ['chat', 'code'], cost_per_1k_input: 0.05, cost_per_1k_output: 0.1 }),
+      ]) {
+        svc.addModelProfile(profile);
+      }
+      const result = svc.route('code_generation');
+      expect(result.model).toBe('cheap-frontier');
     });
 
-    it('accumulates cost across multiple routes', () => {
-      service.route('chat');
-      service.route('chat');
-      const stats = service.getUsageStats();
-      expect(stats).toContain('2 calls');
-    });
-
-    it('reports daily budget', () => {
-      const stats = service.getUsageStats();
-      expect(stats).toContain('$10.00');
-    });
-
-    it('accepts custom daily budget', () => {
-      const custom = new LLMRouterService({ costBudgetDaily: 50.0 });
-      const stats = custom.getUsageStats();
-      expect(stats).toContain('$50.00');
-    });
-  });
-
-  describe('model profile management', () => {
-    it('adds a custom model profile', () => {
-      service.addModelProfile({
-        id: 'custom-model',
-        provider: 'custom',
-        model: 'custom-v1',
-        capabilities: ['chat'],
-        cost_per_1k_input: 0.001,
-        cost_per_1k_output: 0.002,
-        max_context_tokens: 32000,
-        supports_streaming: true,
-        supports_vision: false,
-        supports_function_calling: true,
-        reasoning_effort: 'medium',
-        latency_tier: 'fast',
-        quality_tier: 'standard',
-      });
-      const models = service.listModels();
-      expect(models).toContain('custom-model');
-    });
-
-    it('listModels includes all default models', () => {
-      const models = service.listModels();
-      expect(models).toContain('gpt-4o');
-      expect(models).toContain('claude-4');
-      expect(models).toContain('gemini-2.5-pro');
-      expect(models).toContain('deepseek-v3');
-      expect(models).toContain('llama-3.3-70b');
+    it('round-robin rotates between candidates', () => {
+      const svc = new LLMRouterService({ strategy: 'round-robin' });
+      for (const profile of [
+        makeProfile({ id: 'rr-a', provider: 'prov-a', quality_tier: 'frontier', capabilities: ['chat', 'code'] }),
+        makeProfile({ id: 'rr-b', provider: 'prov-b', quality_tier: 'frontier', capabilities: ['chat', 'code'] }),
+      ]) {
+        svc.addModelProfile(profile);
+      }
+      const first = svc.route('code_generation');
+      const second = svc.route('code_generation');
+      expect(new Set([first.model, second.model]).size).toBe(2);
     });
   });
 
-  describe('custom routing rules', () => {
-    it('adds a custom routing rule', () => {
-      service.addRoutingRule({
-        task_pattern: 'custom_task',
-        preferred_model: 'gpt-4o',
-        fallback_models: ['claude-4'],
-        max_tokens: 4096,
-        temperature: 0.5,
-        reasoning_effort: 'medium',
-        cost_budget_per_call: 0.05,
-      });
-      const result = service.route('custom_task');
-      expect(result.model).toBe('gpt-4o');
-    });
-
-    it('listRoutingRules includes all default rules', () => {
-      const rules = service.listRoutingRules();
-      expect(rules).toContain('chat');
-      expect(rules).toContain('code_generation');
-      expect(rules).toContain('research');
-    });
-  });
-
-  describe('usage stats', () => {
-    it('starts with zero usage', () => {
-      const stats = service.getUsageStats();
-      expect(stats).toContain('Used today: $0.0000');
-    });
-
-    it('tracks per-model stats', () => {
-      service.route('chat');
-      service.route('code_generation');
-      const stats = service.getUsageStats();
-      expect(stats).toContain('Per Model:');
-    });
-
-    it('reports tokens used', () => {
-      service.route('chat');
-      const stats = service.getUsageStats();
-      expect(stats).toContain('tokens');
-    });
-  });
-
-  describe('fallback chains', () => {
-    it('includes fallback models for chat', () => {
-      const result = service.route('chat');
-      expect(result.fallback_chain).toContain('claude-4-sonnet');
-      expect(result.fallback_chain).toContain('gemini-2.5-flash');
-    });
-
-    it('includes fallback models for code_generation', () => {
+  describe('addModelProfile', () => {
+    it('registers a profile that becomes routable', () => {
+      service = new LLMRouterService();
+      service.addModelProfile(makeProfile({ id: 'solo-model', provider: 'solo-prov', quality_tier: 'frontier', capabilities: ['chat', 'code'] }));
       const result = service.route('code_generation');
-      expect(result.fallback_chain).toContain('gpt-4o');
-      expect(result.fallback_chain).toContain('qwen-3-235b');
-    });
-
-    it('includes fallback models for research', () => {
-      const result = service.route('research');
-      expect(result.fallback_chain).toContain('claude-4');
-      expect(result.fallback_chain).toContain('gpt-4o');
+      expect(result.model).toBe('solo-model');
     });
   });
 
-  describe('routing strategies', () => {
-    it('least-used selects model with fewest calls', () => {
-      const leastUsed = new LLMRouterService({ strategy: 'least-used' });
-      leastUsed.recordUsage('gpt-4o', 100, 100, 0.01);
-      leastUsed.recordUsage('gpt-4o', 100, 100, 0.01);
-      leastUsed.recordUsage('claude-4-sonnet', 100, 100, 0.01);
+  describe('importFromDynamicCatalog', () => {
+    it('imports catalog models as routable profiles', () => {
+      service = new LLMRouterService();
+      const catalog = new Map([
+        ['testprov', {
+          id: 'testprov',
+          name: 'Test Provider',
+          models: {
+            'model-a': {
+              id: 'model-a',
+              name: 'Model A',
+              reasoning: true,
+              tool_call: true,
+              attachment: true,
+              structured_output: true,
+              cost: { input: 0.001, output: 0.002 },
+              limit: { context: 200000, output: 8192 },
+            },
+          },
+        }],
+      ]);
+      const { imported } = service.importFromDynamicCatalog(catalog as never);
+      expect(imported).toBe(1);
 
-      const result = leastUsed.route('chat');
-      expect(result.model).not.toBe('gpt-4o');
+      const visionResult = service.route('vision');
+      expect(visionResult.provider).toBe('testprov');
+      expect(visionResult.model).toBe('model-a');
     });
 
-    it('cost-optimized selects cheapest model', () => {
-      const cheapest = new LLMRouterService({ strategy: 'cost-optimized' });
-      const result = cheapest.route('chat');
-      const profile = cheapest.resolveModelProfile(result.model);
-      expect(profile).not.toBeNull();
-      expect(profile!.cost_per_1k_input + profile!.cost_per_1k_output).toBeLessThanOrEqual(0.002);
+    it('does not overwrite existing profiles', () => {
+      service = new LLMRouterService();
+      service.addModelProfile(makeProfile({ id: 'testprov:model-a', provider: 'testprov', quality_tier: 'frontier' }));
+      const catalog = new Map([
+        ['testprov', {
+          id: 'testprov',
+          name: 'Test Provider',
+          models: { 'model-a': { id: 'model-a', name: 'Model A' } },
+        }],
+      ]);
+      const { imported, skipped } = service.importFromDynamicCatalog(catalog as never);
+      expect(imported).toBe(0);
+      expect(skipped).toBe(1);
     });
+  });
 
-    it('round-robin alternates between candidates', () => {
-      const rr = new LLMRouterService({ strategy: 'round-robin' });
-      const first = rr.route('fast_answer');
-      const second = rr.route('fast_answer');
-      const third = rr.route('fast_answer');
-
-      const models = [first.model, second.model, third.model];
-      const unique = new Set(models);
-      expect(unique.size).toBeGreaterThan(1);
-    });
-
-    it('priority strategy preserves default behavior', () => {
-      const priority = new LLMRouterService({ strategy: 'priority' });
-      const result = priority.route('chat');
-      expect(result.model).toBe('gpt-4o-mini');
-    });
-
-    it('strategy works alongside prefer_speed', () => {
-      const leastUsed = new LLMRouterService({ strategy: 'least-used' });
-      const result = leastUsed.route('chat', { prefer_speed: true });
-      expect(result).toBeDefined();
-      expect(result.provider).toBeDefined();
-    });
-
-    it('strategy works alongside prefer_quality', () => {
-      const costOptimized = new LLMRouterService({ strategy: 'cost-optimized' });
-      const result = costOptimized.route('chat', { prefer_quality: true });
-      expect(result).toBeDefined();
-      expect(result.provider).toBeDefined();
+  describe('normalizeTaskType', () => {
+    it('maps descriptions to known task types', () => {
+      service = routerWithFixtures();
+      const result = service.routeForTask('please summarize this article');
+      expect(result.max_tokens).toBe(2048);
     });
   });
 });

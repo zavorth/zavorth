@@ -7,18 +7,25 @@ export interface CostPrediction {
   avgInputTokens: number;
   avgOutputTokens: number;
   avgCostUsd: number;
-  recommendedModelId: string;
+  recommendedTier: 'basic' | 'standard' | 'premium' | 'frontier';
   historyCount: number;
 }
 
-const DEFAULT_PREDICTIONS: Record<string, { input: number; output: number; cost: number; model: string }> = {
-  chat: { input: 500, output: 200, cost: 0.001, model: 'gpt-4o-mini' },
-  conversation: { input: 500, output: 200, cost: 0.001, model: 'gpt-4o-mini' },
-  code_generation: { input: 3000, output: 1000, cost: 0.05, model: 'claude-4' },
-  code_review: { input: 4000, output: 1000, cost: 0.03, model: 'claude-4-sonnet' },
-  reasoning: { input: 4000, output: 2000, cost: 0.10, model: 'gpt-4o' },
-  research: { input: 10000, output: 4000, cost: 0.15, model: 'gemini-2.5-pro' },
-  summarization: { input: 2000, output: 500, cost: 0.002, model: 'gemini-2.5-flash' },
+const DEFAULT_PREDICTIONS: Record<string, { input: number; output: number; cost: number; tier: CostPrediction['recommendedTier'] }> = {
+  chat: { input: 500, output: 200, cost: 0.001, tier: 'standard' },
+  conversation: { input: 500, output: 200, cost: 0.001, tier: 'standard' },
+  code_generation: { input: 3000, output: 1000, cost: 0.05, tier: 'frontier' },
+  code_review: { input: 4000, output: 1000, cost: 0.03, tier: 'premium' },
+  reasoning: { input: 4000, output: 2000, cost: 0.10, tier: 'frontier' },
+  research: { input: 10000, output: 4000, cost: 0.15, tier: 'frontier' },
+  summarization: { input: 2000, output: 500, cost: 0.002, tier: 'standard' },
+};
+
+const FALLBACK_PREDICTION: { input: number; output: number; cost: number; tier: CostPrediction['recommendedTier'] } = {
+  input: 2000,
+  output: 800,
+  cost: 0.01,
+  tier: 'standard',
 };
 
 export class ZavorthPredictiveCostService {
@@ -30,16 +37,18 @@ export class ZavorthPredictiveCostService {
 
   /**
    * Predicts the cost and token usage for a task based on historical database records.
+   * Recommendations are expressed as quality tiers, never model names: model names
+   * churn monthly, tiers are stable contracts the router understands.
    */
   public predictCost(taskType: string): CostPrediction {
-    const defaultVal = DEFAULT_PREDICTIONS[taskType] || { input: 2000, output: 800, cost: 0.01, model: 'gemini-2.5-flash' };
+    const defaultVal = DEFAULT_PREDICTIONS[taskType] || FALLBACK_PREDICTION;
 
     if (!fs.existsSync(this.dbPath)) {
       return {
         avgInputTokens: defaultVal.input,
         avgOutputTokens: defaultVal.output,
         avgCostUsd: defaultVal.cost,
-        recommendedModelId: defaultVal.model,
+        recommendedTier: defaultVal.tier,
         historyCount: 0,
       };
     }
@@ -62,21 +71,20 @@ export class ZavorthPredictiveCostService {
         const avgOutput = Math.round(row.avg_output || 0);
         const avgCost = row.avg_cost || 0.0;
 
-        // Smart model recommendation based on historical cost
-        let recommendedModelId = defaultVal.model;
+        let recommendedTier: CostPrediction['recommendedTier'];
         if (avgCost < 0.005) {
-          recommendedModelId = 'gpt-4o-mini';
+          recommendedTier = 'basic';
         } else if (avgCost > 0.05) {
-          recommendedModelId = taskType === 'research' ? 'gemini-2.5-pro' : 'claude-4';
+          recommendedTier = 'frontier';
         } else {
-          recommendedModelId = 'claude-4-sonnet';
+          recommendedTier = 'premium';
         }
 
         return {
           avgInputTokens: avgInput,
           avgOutputTokens: avgOutput,
           avgCostUsd: avgCost,
-          recommendedModelId,
+          recommendedTier,
           historyCount: row.count,
         };
       }
@@ -88,7 +96,7 @@ export class ZavorthPredictiveCostService {
       avgInputTokens: defaultVal.input,
       avgOutputTokens: defaultVal.output,
       avgCostUsd: defaultVal.cost,
-      recommendedModelId: defaultVal.model,
+      recommendedTier: defaultVal.tier,
       historyCount: 0,
     };
   }

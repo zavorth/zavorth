@@ -105,7 +105,7 @@ export class OpenAICompatibleAdapter implements LLMAdapter {
     this.name = config.name || 'OpenAI-Compatible Engine';
     this.baseUrl = (config.baseUrl || process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
     this.apiKey = config.apiKey || process.env.OPENAI_API_KEY || '';
-    this.defaultModel = config.defaultModel || 'gpt-4o';
+    this.defaultModel = config.defaultModel || process.env.OPENAI_MODEL || '';
     this.customHeaders = config.customHeaders || {};
     this.customCostEstimator = config.costEstimator;
     this.customToolCallRepair = config.toolCallRepair;

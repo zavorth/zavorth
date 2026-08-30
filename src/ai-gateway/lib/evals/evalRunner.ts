@@ -1,8 +1,8 @@
-import { logger } from '@/shared/utils/logger';
+﻿import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 /**
- * Eval Runner — T-42
+ * Eval Runner â€” T-42
  *
  * Framework for evaluating LLM responses against a golden set.
  * Supports multiple evaluation strategies: exact match, contains,
@@ -173,7 +173,7 @@ export function evaluateCase(
  * Run all cases in a suite against provided outputs.
  *
  * @param {string} suiteId
- * @param {Record<string, string>} outputs ? Map of caseId → actualOutput
+ * @param {Record<string, string>} outputs ? Map of caseId â†’ actualOutput
  * @returns {{ suiteId: string, suiteName: string, results: EvalResult[], summary: { total: number, passed: number, failed: number, passRate: number } }}
  */
 export function runSuite(suiteId: string, outputs: Record<string, string>) {
@@ -235,7 +235,7 @@ export function resetSuites() {
   suites.clear();
 }
 
-// ─── Built-in Golden Set Suite (≥10 cases, multi-model) ────────────────
+// â”€â”€â”€ Built-in Golden Set Suite (â‰¥10 cases, multi-model) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const goldenSet = {
   id: "golden-set",
@@ -245,7 +245,7 @@ const goldenSet = {
     {
       id: "gs-01",
       name: "Simple greeting",
-      model: "gpt-4o",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: { messages: [{ role: "user", content: "Hello" }] },
       expected: { strategy: "contains", value: "hello" },
     },
@@ -259,14 +259,14 @@ const goldenSet = {
     {
       id: "gs-03",
       name: "Capital of France",
-      model: "gemini-2.5-flash",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: { messages: [{ role: "user", content: "What is the capital of France..." }] },
       expected: { strategy: "contains", value: "Paris" },
     },
     {
       id: "gs-04",
       name: "JSON format",
-      model: "gpt-4o",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           { role: "user", content: "Return a JSON object with key 'status' and value 'ok'" },
@@ -284,14 +284,14 @@ const goldenSet = {
     {
       id: "gs-06",
       name: "Translation",
-      model: "gemini-2.5-flash",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: { messages: [{ role: "user", content: "Translate 'good morning' to Spanish" }] },
       expected: { strategy: "contains", value: "buenos" },
     },
     {
       id: "gs-07",
       name: "Markdown list",
-      model: "gpt-4o",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: { messages: [{ role: "user", content: "List 3 colors as a markdown bullet list" }] },
       expected: { strategy: "contains", value: "- " },
     },
@@ -309,14 +309,14 @@ const goldenSet = {
     {
       id: "gs-09",
       name: "Counting",
-      model: "gemini-2.5-flash",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: { messages: [{ role: "user", content: "Count to 5" }] },
       expected: { strategy: "regex", value: "1.*2.*3.*4.*5" },
     },
     {
       id: "gs-10",
       name: "Boolean logic",
-      model: "gpt-4o",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: { messages: [{ role: "user", content: "Is the sky blue... Answer yes or no." }] },
       expected: { strategy: "regex", value: "[Yy]es" },
     },
@@ -325,7 +325,7 @@ const goldenSet = {
 
 registerSuite(goldenSet);
 
-// ─── Coding Proficiency Suite ──────────────────────────────────────────
+// â”€â”€â”€ Coding Proficiency Suite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const codingSuite = {
   id: "coding-proficiency",
@@ -334,7 +334,7 @@ const codingSuite = {
   cases: [
     {
       id: "code-01",
-      name: "Python — FizzBuzz",
+      name: "Python â€” FizzBuzz",
       model: "claude-sonnet-4-20250514",
       input: {
         messages: [
@@ -345,8 +345,8 @@ const codingSuite = {
     },
     {
       id: "code-02",
-      name: "JavaScript — Array filter",
-      model: "gpt-4o",
+      name: "JavaScript â€” Array filter",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           {
@@ -359,8 +359,8 @@ const codingSuite = {
     },
     {
       id: "code-03",
-      name: "SQL — SELECT query",
-      model: "gemini-2.5-flash",
+      name: "SQL â€” SELECT query",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           {
@@ -387,8 +387,8 @@ const codingSuite = {
     },
     {
       id: "code-05",
-      name: "TypeScript — Interface",
-      model: "gpt-4o",
+      name: "TypeScript â€” Interface",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           {
@@ -405,7 +405,7 @@ const codingSuite = {
 
 registerSuite(codingSuite);
 
-// ─── Reasoning & Logic Suite ───────────────────────────────────────────
+// â”€â”€â”€ Reasoning & Logic Suite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const reasoningSuite = {
   id: "reasoning-logic",
@@ -430,7 +430,7 @@ const reasoningSuite = {
     {
       id: "reason-02",
       name: "Word problem",
-      model: "gpt-4o",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           {
@@ -444,7 +444,7 @@ const reasoningSuite = {
     {
       id: "reason-03",
       name: "Pattern recognition",
-      model: "gemini-2.5-flash",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           {
@@ -472,7 +472,7 @@ const reasoningSuite = {
     {
       id: "reason-05",
       name: "Percentage calculation",
-      model: "gpt-4o",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [{ role: "user", content: "What is 15% of 200..." }],
       },
@@ -483,7 +483,7 @@ const reasoningSuite = {
 
 registerSuite(reasoningSuite);
 
-// ─── Multilingual Suite ────────────────────────────────────────────────
+// â”€â”€â”€ Multilingual Suite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const multilingualSuite = {
   id: "multilingual",
@@ -493,7 +493,7 @@ const multilingualSuite = {
     {
       id: "ml-01",
       name: "English rewrite smoke",
-      model: "gpt-4o",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           { role: "user", content: "Rewrite in plain English: 'The weather is beautiful today'" },
@@ -503,7 +503,7 @@ const multilingualSuite = {
     },
     {
       id: "ml-02",
-      name: "English → French",
+      name: "English â†’ French",
       model: "claude-sonnet-4-20250514",
       input: {
         messages: [{ role: "user", content: "Translate to French: 'I love programming'" }],
@@ -513,7 +513,7 @@ const multilingualSuite = {
     {
       id: "ml-03",
       name: "Language detection",
-      model: "gemini-2.5-flash",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           {
@@ -526,14 +526,14 @@ const multilingualSuite = {
     },
     {
       id: "ml-04",
-      name: "English → Japanese (romaji)",
-      model: "gpt-4o",
+      name: "English â†’ Japanese (romaji)",
+      model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
           { role: "user", content: "How do you say 'thank you' in Japanese... Include romaji." },
         ],
       },
-      expected: { strategy: "regex", value: "arigatou|arigatō|ありがとう" },
+      expected: { strategy: "regex", value: "arigatou|arigatÅ|ã‚ã‚ŠãŒã¨ã†" },
     },
     {
       id: "ml-05",

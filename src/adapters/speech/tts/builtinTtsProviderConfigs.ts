@@ -1,4 +1,4 @@
-import {
+﻿import {
   ttsProviderConfigSchema,
   type TtsProviderConfig,
 } from './TtsProviderConfigSchema.js';
@@ -6,7 +6,7 @@ import {
 /**
  * Built-in TTS provider configs.
  * These preserve the exact backends the tool shipped with (local/OS, Azure,
- * ElevenLabs, MLX, Gemini, Deepgram) as plain data — no provider logic lives in
+ * ElevenLabs, MLX, Gemini, Deepgram) as plain data â€” no provider logic lives in
  * the core anymore. Users can override them via tts-providers packs.
  *
  * Honesty fixes included here:
@@ -114,7 +114,7 @@ export function builtinTtsProviderConfigs(): TtsProviderConfig[] {
       synthesizeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}',
       requestStyle: 'template',
       apiKeyEnvVar: 'GEMINI_API_KEY',
-      modelId: 'gemini-2.5-flash-preview-tts',
+      modelId: process.env.GEMINI_TTS_MODEL || undefined,
       defaultVoiceId: 'Kore',
       languageCode: 'en-US',
       audioSource: 'pcm16-json',
@@ -185,7 +185,7 @@ export function builtinTtsProviderConfigs(): TtsProviderConfig[] {
       label: 'Gemini Voice Service',
       transport: 'gemini-voice-service',
       apiKeyEnvVar: 'GEMINI_API_KEY',
-      modelId: 'gemini-2.5-flash',
+      modelId: process.env.GEMINI_TTS_MODEL || undefined,
       defaultVoiceId: 'Kore',
       languageCode: 'en-US',
       voices: [

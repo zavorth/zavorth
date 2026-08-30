@@ -13,7 +13,7 @@ export async function validateOpenAILikeProvider({
   apiKey,
   baseUrl,
   providerSpecificData = {},
-  modelId = "gpt-4o-mini",
+  modelId = process.env.ZAVORTH_VALIDATION_MODEL || "test",
   modelsUrl: customModelsUrl,
 }: unknown) {
   if (!baseUrl) {

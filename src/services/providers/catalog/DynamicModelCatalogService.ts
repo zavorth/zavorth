@@ -57,6 +57,33 @@ export interface ProviderDefinition {
   models: Record<string, Omit<ModelDefinition, 'providerId' | 'providerName'>>;
 }
 
+/**
+ * Empirical compression certifications — benchmark results, NOT a model catalog.
+ * Each entry records which model ids passed the 30/30 dense-render benchmark and
+ * their measured vision billing/geometry. Model availability comes exclusively
+ * from the catalog cache; this table only annotates certified models found there.
+ */
+const COMPRESSION_CERTIFICATIONS: Record<
+  string,
+  Pick<ModelDefinition, 'supportsImageCompression'> & Partial<Pick<ModelDefinition, 'visionBilling' | 'pageGeometry'>>
+> = {
+  'claude-fable-5': {
+    supportsImageCompression: true,
+    visionBilling: {
+      type: 'patch',
+      patchSize: 28,
+      longEdgeMax: 1568,
+      tokenCap: 1568,
+    },
+    pageGeometry: {
+      cols: 312,
+      widthPx: 1568,
+      heightPx: 728,
+      linesPerPage: 90,
+    },
+  },
+};
+
 export class DynamicModelCatalogService {
   private static cachedProviders: Map<string, ProviderDefinition> | null = null;
 
@@ -100,50 +127,33 @@ export class DynamicModelCatalogService {
       }
     }
 
-    // 2. Merge default standard catalog so certified models and capabilities are always guaranteed
-    const fallback = this.buildDefaultFallbackCatalog();
-    for (const [providerKey, providerDef] of fallback.entries()) {
-      const existing = providersMap.get(providerKey);
-      if (!existing) {
-        providersMap.set(providerKey, providerDef);
-      } else {
-        for (const [modelId, fallbackModel] of Object.entries(providerDef.models)) {
-          const cachedModel = existing.models[modelId];
-          if (cachedModel) {
-            if (cachedModel.supportsImageCompression === undefined && fallbackModel.supportsImageCompression !== undefined) {
-              cachedModel.supportsImageCompression = fallbackModel.supportsImageCompression;
-            }
-            if (!cachedModel.visionBilling && fallbackModel.visionBilling) {
-              cachedModel.visionBilling = fallbackModel.visionBilling;
-            }
-            if (!cachedModel.pageGeometry && fallbackModel.pageGeometry) {
-              cachedModel.pageGeometry = fallbackModel.pageGeometry;
-            }
-          } else {
-            existing.models[modelId] = fallbackModel;
-          }
+    // 2. Merge empirical compression certifications into cached models.
+    //    These are benchmark results (30/30 dense-render test), not a model catalog:
+    //    they certify capability/billing for specific model ids and must survive
+    //    regardless of catalog churn.
+    for (const [modelId, certification] of Object.entries(COMPRESSION_CERTIFICATIONS)) {
+      for (const provider of providersMap.values()) {
+        const matching = provider.models[modelId];
+        if (!matching) continue;
+        if (matching.supportsImageCompression === undefined) {
+          matching.supportsImageCompression = certification.supportsImageCompression;
+        }
+        if (!matching.visionBilling && certification.visionBilling) {
+          matching.visionBilling = certification.visionBilling;
+        }
+        if (!matching.pageGeometry && certification.pageGeometry) {
+          matching.pageGeometry = certification.pageGeometry;
         }
       }
+    }
 
-      // Propagate certified capability and billing to any identical model ID across all providers
-      for (const [modelId, fallbackModel] of Object.entries(providerDef.models)) {
-        if (fallbackModel.supportsImageCompression !== undefined) {
-          for (const provider of providersMap.values()) {
-            const matching = provider.models[modelId];
-            if (matching) {
-              if (matching.supportsImageCompression === undefined) {
-                matching.supportsImageCompression = fallbackModel.supportsImageCompression;
-              }
-              if (!matching.visionBilling && fallbackModel.visionBilling) {
-                matching.visionBilling = fallbackModel.visionBilling;
-              }
-              if (!matching.pageGeometry && fallbackModel.pageGeometry) {
-                matching.pageGeometry = fallbackModel.pageGeometry;
-              }
-            }
-          }
-        }
-      }
+    if (providersMap.size === 0) {
+      throw new Error(
+        'Model catalog is empty: no models.json cache found. ' +
+        'Run the catalog sync command (zavorth catalog sync) to populate it. ' +
+        'The catalog is the single source of truth for available models; ' +
+        'no built-in model list exists by design (models churn monthly).',
+      );
     }
 
     this.cachedProviders = providersMap;
@@ -269,120 +279,6 @@ export class DynamicModelCatalogService {
     }
 
     return results;
-  }
-
-  /**
-   * Builds default fallback catalog when cache file is unavailable.
-   */
-  private static buildDefaultFallbackCatalog(): Map<string, ProviderDefinition> {
-    const map = new Map<string, ProviderDefinition>();
-
-    map.set('anthropic', {
-      id: 'anthropic',
-      name: 'Anthropic',
-      models: {
-        'claude-3-7-sonnet-20250219': {
-          id: 'claude-3-7-sonnet-20250219',
-          name: 'Claude 3.7 Sonnet',
-          reasoning: true,
-          reasoning_options: [{ type: 'effort', values: ['low', 'medium', 'high', 'xhigh'] }],
-          supportsImageCompression: false,
-          cost: { input: 3.0, output: 15.0, cache_read: 0.3 },
-          limit: { context: 200000, output: 64000 },
-        },
-        'claude-3-5-sonnet-20241022': {
-          id: 'claude-3-5-sonnet-20241022',
-          name: 'Claude 3.5 Sonnet',
-          supportsImageCompression: false,
-          cost: { input: 3.0, output: 15.0, cache_read: 0.3 },
-          limit: { context: 200000, output: 8192 },
-        },
-        'claude-fable-5': {
-          id: 'claude-fable-5',
-          name: 'Claude Fable 5',
-          supportsImageCompression: true,
-          visionBilling: {
-            type: 'patch',
-            patchSize: 28,
-            longEdgeMax: 1568,
-            tokenCap: 1568,
-          },
-          pageGeometry: {
-            cols: 312,
-            widthPx: 1568,
-            heightPx: 728,
-            linesPerPage: 90,
-          },
-          limit: { context: 200000, output: 8192 },
-        },
-      },
-    });
-
-    map.set('openai', {
-      id: 'openai',
-      name: 'OpenAI',
-      models: {
-        'gpt-4o': {
-          id: 'gpt-4o',
-          name: 'GPT-4o',
-          supportsImageCompression: false,
-          cost: { input: 2.5, output: 10.0, cache_read: 1.25 },
-          limit: { context: 128000, output: 16384 },
-        },
-        'o3-mini': {
-          id: 'o3-mini',
-          name: 'o3-mini',
-          reasoning: true,
-          reasoning_options: [{ type: 'effort', values: ['low', 'medium', 'high'] }],
-          supportsImageCompression: false,
-          cost: { input: 1.1, output: 4.4, cache_read: 0.55 },
-          limit: { context: 200000, output: 100000 },
-        },
-      },
-    });
-
-    map.set('google', {
-      id: 'google',
-      name: 'Google',
-      models: {
-        'gemini-2.5-pro': {
-          id: 'gemini-2.5-pro',
-          name: 'Gemini 2.5 Pro',
-          supportsImageCompression: false,
-          cost: { input: 1.25, output: 10.0 },
-          limit: { context: 2000000, output: 65536 },
-        },
-        'gemini-2.5-flash': {
-          id: 'gemini-2.5-flash',
-          name: 'Gemini 2.5 Flash',
-          supportsImageCompression: false,
-          cost: { input: 0.15, output: 0.6 },
-          limit: { context: 1000000, output: 65536 },
-        },
-      },
-    });
-
-    map.set('ollama', {
-      id: 'ollama',
-      name: 'Ollama / Local',
-      models: {
-        'llama3.3:latest': {
-          id: 'llama3.3:latest',
-          name: 'Llama 3.3 70B',
-          open_weights: true,
-          limit: { context: 128000, output: 8192 },
-        },
-        'deepseek-r1:latest': {
-          id: 'deepseek-r1:latest',
-          name: 'DeepSeek R1',
-          reasoning: true,
-          open_weights: true,
-          limit: { context: 128000, output: 8192 },
-        },
-      },
-    });
-
-    return map;
   }
 
   static listProviders(_filter?: string): ProviderDefinition[] {

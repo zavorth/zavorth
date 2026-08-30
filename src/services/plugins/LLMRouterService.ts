@@ -2,6 +2,16 @@
 
 export type RoutingStrategy = 'priority' | 'least-used' | 'cost-optimized' | 'round-robin';
 
+export type QualityTier = 'basic' | 'standard' | 'premium' | 'frontier';
+export type LatencyTier = 'fast' | 'medium' | 'slow';
+
+const QUALITY_RANK: Record<QualityTier, number> = {
+  basic: 0,
+  standard: 1,
+  premium: 2,
+  frontier: 3,
+};
+
 export interface ModelProfile {
   id: string;
   provider: string;
@@ -14,14 +24,20 @@ export interface ModelProfile {
   supports_vision: boolean;
   supports_function_calling: boolean;
   reasoning_effort: 'low' | 'medium' | 'high';
-  latency_tier: 'fast' | 'medium' | 'slow';
-  quality_tier: 'basic' | 'standard' | 'premium' | 'frontier';
+  latency_tier: LatencyTier;
+  quality_tier: QualityTier;
 }
 
+/**
+ * Routing rules select models by characteristics (tiers/capabilities), never by
+ * model name. Model names churn monthly; tiers are stable contracts.
+ * Order within preferred/fallback tiers matters: earlier tiers are tried first.
+ */
 export interface TaskRoutingRule {
   task_pattern: string;
-  preferred_model: string;
-  fallback_models: string[];
+  preferred_tiers: QualityTier[];
+  fallback_tiers: QualityTier[];
+  required_capabilities?: string[];
   max_tokens: number;
   temperature: number;
   reasoning_effort: 'low' | 'medium' | 'high';
@@ -51,43 +67,30 @@ export class LLMRouterService {
   constructor(options?: { costBudgetDaily?: number; strategy?: RoutingStrategy }) {
     this.costBudgetDaily = options?.costBudgetDaily || 10.0;
     this.strategy = options?.strategy || 'priority';
-    this.initDefaultProfiles();
     this.initDefaultRoutingRules();
   }
 
-  private initDefaultProfiles(): void {
-    const profiles: ModelProfile[] = [
-      { id: 'gpt-4o', provider: 'openai', model: 'gpt-4o', capabilities: ['chat', 'code', 'reasoning', 'vision'], cost_per_1k_input: 0.01, cost_per_1k_output: 0.03, max_context_tokens: 128000, supports_streaming: true, supports_vision: true, supports_function_calling: true, reasoning_effort: 'high', latency_tier: 'medium', quality_tier: 'frontier' },
-      { id: 'gpt-4o-mini', provider: 'openai', model: 'gpt-4o-mini', capabilities: ['chat', 'code', 'reasoning'], cost_per_1k_input: 0.001, cost_per_1k_output: 0.004, max_context_tokens: 128000, supports_streaming: true, supports_vision: false, supports_function_calling: true, reasoning_effort: 'medium', latency_tier: 'fast', quality_tier: 'standard' },
-      { id: 'claude-4', provider: 'anthropic', model: 'claude-4', capabilities: ['chat', 'code', 'reasoning', 'vision'], cost_per_1k_input: 0.015, cost_per_1k_output: 0.075, max_context_tokens: 200000, supports_streaming: true, supports_vision: true, supports_function_calling: true, reasoning_effort: 'high', latency_tier: 'medium', quality_tier: 'frontier' },
-      { id: 'claude-4-sonnet', provider: 'anthropic', model: 'claude-4-sonnet', capabilities: ['chat', 'code', 'reasoning', 'vision'], cost_per_1k_input: 0.003, cost_per_1k_output: 0.015, max_context_tokens: 200000, supports_streaming: true, supports_vision: true, supports_function_calling: true, reasoning_effort: 'medium', latency_tier: 'fast', quality_tier: 'premium' },
-      { id: 'gemini-2.5-pro', provider: 'google', model: 'gemini-2.5-pro', capabilities: ['chat', 'code', 'reasoning', 'vision', 'audio'], cost_per_1k_input: 0.00125, cost_per_1k_output: 0.005, max_context_tokens: 1000000, supports_streaming: true, supports_vision: true, supports_function_calling: true, reasoning_effort: 'high', latency_tier: 'medium', quality_tier: 'premium' },
-      { id: 'gemini-2.5-flash', provider: 'google', model: 'gemini-2.5-flash', capabilities: ['chat', 'code', 'vision'], cost_per_1k_input: 0.000075, cost_per_1k_output: 0.0003, max_context_tokens: 1000000, supports_streaming: true, supports_vision: true, supports_function_calling: true, reasoning_effort: 'low', latency_tier: 'fast', quality_tier: 'standard' },
-      { id: 'deepseek-v3', provider: 'deepseek', model: 'deepseek-chat', capabilities: ['chat', 'code', 'reasoning'], cost_per_1k_input: 0.00014, cost_per_1k_output: 0.00028, max_context_tokens: 64000, supports_streaming: true, supports_vision: false, supports_function_calling: true, reasoning_effort: 'medium', latency_tier: 'fast', quality_tier: 'standard' },
-      { id: 'qwen-3-235b', provider: 'qwen', model: 'qwen-3-235b', capabilities: ['chat', 'code', 'reasoning'], cost_per_1k_input: 0.0005, cost_per_1k_output: 0.001, max_context_tokens: 131072, supports_streaming: true, supports_vision: false, supports_function_calling: true, reasoning_effort: 'high', latency_tier: 'medium', quality_tier: 'premium' },
-      { id: 'llama-3.3-70b', provider: 'groq', model: 'llama-3.3-70b-versatile', capabilities: ['chat', 'code'], cost_per_1k_input: 0.00005, cost_per_1k_output: 0.00008, max_context_tokens: 131072, supports_streaming: true, supports_vision: false, supports_function_calling: true, reasoning_effort: 'low', latency_tier: 'fast', quality_tier: 'basic' },
-      { id: 'mistral-large', provider: 'mistral', model: 'mistral-large-latest', capabilities: ['chat', 'code', 'reasoning'], cost_per_1k_input: 0.002, cost_per_1k_output: 0.006, max_context_tokens: 128000, supports_streaming: true, supports_vision: false, supports_function_calling: true, reasoning_effort: 'medium', latency_tier: 'medium', quality_tier: 'premium' },
-    ];
-
-    for (const p of profiles) this.modelProfiles.set(p.id, p);
-  }
-
+  /**
+   * No default model profiles: models come exclusively from the dynamic catalog
+   * (via importFromDynamicCatalog) or explicit addModelProfile calls. Model names
+   * churn monthly and must never live in code.
+   */
   private initDefaultRoutingRules(): void {
     const rules: TaskRoutingRule[] = [
-      { task_pattern: 'chat', preferred_model: 'gpt-4o-mini', fallback_models: ['claude-4-sonnet', 'gemini-2.5-flash'], max_tokens: 4096, temperature: 0.7, reasoning_effort: 'low', cost_budget_per_call: 0.01 },
-      { task_pattern: 'code_generation', preferred_model: 'claude-4', fallback_models: ['gpt-4o', 'qwen-3-235b'], max_tokens: 8192, temperature: 0.3, reasoning_effort: 'high', cost_budget_per_call: 0.10 },
-      { task_pattern: 'code_review', preferred_model: 'claude-4-sonnet', fallback_models: ['gpt-4o-mini', 'deepseek-v3'], max_tokens: 4096, temperature: 0.2, reasoning_effort: 'medium', cost_budget_per_call: 0.05 },
-      { task_pattern: 'reasoning', preferred_model: 'gpt-4o', fallback_models: ['claude-4', 'gemini-2.5-pro'], max_tokens: 8192, temperature: 0.1, reasoning_effort: 'high', cost_budget_per_call: 0.15 },
-      { task_pattern: 'summarization', preferred_model: 'gemini-2.5-flash', fallback_models: ['gpt-4o-mini', 'llama-3.3-70b'], max_tokens: 2048, temperature: 0.3, reasoning_effort: 'low', cost_budget_per_call: 0.005 },
-      { task_pattern: 'translation', preferred_model: 'gpt-4o-mini', fallback_models: ['claude-4-sonnet', 'gemini-2.5-flash'], max_tokens: 4096, temperature: 0.3, reasoning_effort: 'low', cost_budget_per_call: 0.01 },
-      { task_pattern: 'research', preferred_model: 'gemini-2.5-pro', fallback_models: ['claude-4', 'gpt-4o'], max_tokens: 16384, temperature: 0.5, reasoning_effort: 'high', cost_budget_per_call: 0.20 },
-      { task_pattern: 'data_analysis', preferred_model: 'claude-4-sonnet', fallback_models: ['gpt-4o-mini', 'deepseek-v3'], max_tokens: 8192, temperature: 0.2, reasoning_effort: 'medium', cost_budget_per_call: 0.05 },
-      { task_pattern: 'creative_writing', preferred_model: 'claude-4', fallback_models: ['gpt-4o', 'mistral-large'], max_tokens: 16384, temperature: 0.9, reasoning_effort: 'medium', cost_budget_per_call: 0.10 },
-      { task_pattern: 'tool_planning', preferred_model: 'claude-4-sonnet', fallback_models: ['gpt-4o-mini', 'gemini-2.5-flash'], max_tokens: 2048, temperature: 0.1, reasoning_effort: 'medium', cost_budget_per_call: 0.03 },
-      { task_pattern: 'embedding', preferred_model: 'gemini-2.5-flash', fallback_models: ['llama-3.3-70b'], max_tokens: 0, temperature: 0, reasoning_effort: 'low', cost_budget_per_call: 0.001 },
-      { task_pattern: 'vision', preferred_model: 'gpt-4o', fallback_models: ['claude-4', 'gemini-2.5-pro'], max_tokens: 4096, temperature: 0.5, reasoning_effort: 'medium', cost_budget_per_call: 0.05 },
-      { task_pattern: 'audio', preferred_model: 'gemini-2.5-pro', fallback_models: ['gpt-4o'], max_tokens: 4096, temperature: 0.5, reasoning_effort: 'medium', cost_budget_per_call: 0.05 },
-      { task_pattern: 'fast_answer', preferred_model: 'llama-3.3-70b', fallback_models: ['gemini-2.5-flash', 'deepseek-v3'], max_tokens: 1024, temperature: 0.5, reasoning_effort: 'low', cost_budget_per_call: 0.001 },
+      { task_pattern: 'chat', preferred_tiers: ['standard'], fallback_tiers: ['premium', 'basic'], max_tokens: 4096, temperature: 0.7, reasoning_effort: 'low', cost_budget_per_call: 0.01 },
+      { task_pattern: 'code_generation', preferred_tiers: ['frontier'], fallback_tiers: ['premium'], required_capabilities: ['code'], max_tokens: 8192, temperature: 0.3, reasoning_effort: 'high', cost_budget_per_call: 0.10 },
+      { task_pattern: 'code_review', preferred_tiers: ['premium'], fallback_tiers: ['standard'], required_capabilities: ['code'], max_tokens: 4096, temperature: 0.2, reasoning_effort: 'medium', cost_budget_per_call: 0.05 },
+      { task_pattern: 'reasoning', preferred_tiers: ['frontier'], fallback_tiers: ['premium'], required_capabilities: ['reasoning'], max_tokens: 8192, temperature: 0.1, reasoning_effort: 'high', cost_budget_per_call: 0.15 },
+      { task_pattern: 'summarization', preferred_tiers: ['standard', 'basic'], fallback_tiers: ['premium'], max_tokens: 2048, temperature: 0.3, reasoning_effort: 'low', cost_budget_per_call: 0.005 },
+      { task_pattern: 'translation', preferred_tiers: ['standard'], fallback_tiers: ['premium', 'basic'], max_tokens: 4096, temperature: 0.3, reasoning_effort: 'low', cost_budget_per_call: 0.01 },
+      { task_pattern: 'research', preferred_tiers: ['frontier'], fallback_tiers: ['premium'], max_tokens: 16384, temperature: 0.5, reasoning_effort: 'high', cost_budget_per_call: 0.20 },
+      { task_pattern: 'data_analysis', preferred_tiers: ['premium'], fallback_tiers: ['standard', 'frontier'], max_tokens: 8192, temperature: 0.2, reasoning_effort: 'medium', cost_budget_per_call: 0.05 },
+      { task_pattern: 'creative_writing', preferred_tiers: ['frontier', 'premium'], fallback_tiers: ['standard'], max_tokens: 16384, temperature: 0.9, reasoning_effort: 'medium', cost_budget_per_call: 0.10 },
+      { task_pattern: 'tool_planning', preferred_tiers: ['premium'], fallback_tiers: ['standard'], required_capabilities: ['code'], max_tokens: 2048, temperature: 0.1, reasoning_effort: 'medium', cost_budget_per_call: 0.03 },
+      { task_pattern: 'embedding', preferred_tiers: ['basic', 'standard'], fallback_tiers: ['premium'], max_tokens: 0, temperature: 0, reasoning_effort: 'low', cost_budget_per_call: 0.001 },
+      { task_pattern: 'vision', preferred_tiers: ['frontier', 'premium'], fallback_tiers: ['standard'], required_capabilities: ['vision'], max_tokens: 4096, temperature: 0.5, reasoning_effort: 'medium', cost_budget_per_call: 0.05 },
+      { task_pattern: 'audio', preferred_tiers: ['frontier', 'premium'], fallback_tiers: ['standard'], required_capabilities: ['audio'], max_tokens: 4096, temperature: 0.5, reasoning_effort: 'medium', cost_budget_per_call: 0.05 },
+      { task_pattern: 'fast_answer', preferred_tiers: ['basic', 'standard'], fallback_tiers: ['premium'], max_tokens: 1024, temperature: 0.5, reasoning_effort: 'low', cost_budget_per_call: 0.001 },
     ];
 
     for (const r of rules) this.routingRules.set(r.task_pattern, r);
@@ -147,23 +150,42 @@ export class LLMRouterService {
     if (!rule) {
       throw new Error(`No routing rule available for task "${taskType}" (no "chat" default either). Register one via addRoutingRule().`);
     }
-    const preferredModel = prediction.historyCount > 0 ? prediction.recommendedModelId : rule.preferred_model;
 
     const excludeSet = new Set(options?.exclude_providers || []);
+    const requiredCapabilities = options?.required_capabilities || rule.required_capabilities || [];
 
-    let candidates = [preferredModel, ...rule.fallback_models.filter(m => m !== preferredModel)]
-      .filter((id) => {
-        const profile = this.modelProfiles.get(id);
-        if (!profile) return false;
-        if (excludeSet.has(profile.provider)) return false;
-        if (options?.required_capabilities) {
-          for (const cap of options.required_capabilities) {
-            if (!profile.capabilities.includes(cap)) return false;
-          }
-        }
-        if (options?.context_tokens_needed && profile.max_context_tokens < options.context_tokens_needed) return false;
-        return true;
-      });
+    const satisfiesConstraints = (profile: ModelProfile): boolean => {
+      if (excludeSet.has(profile.provider)) return false;
+      for (const cap of requiredCapabilities) {
+        if (!profile.capabilities.includes(cap)) return false;
+      }
+      if (options?.context_tokens_needed && profile.max_context_tokens < options.context_tokens_needed) return false;
+      return true;
+    };
+
+    const eligible = Array.from(this.modelProfiles.values()).filter(satisfiesConstraints);
+    if (eligible.length === 0) {
+      throw new Error(
+        `No model satisfies the routing constraints for task "${taskType}" ` +
+        `(required capabilities: ${requiredCapabilities.join(', ') || 'none'}; ` +
+        `excluded providers: ${options?.exclude_providers?.join(', ') || 'none'}). ` +
+        'Import the dynamic catalog via importFromDynamicCatalog(), register a profile via addModelProfile(), or relax the constraints.',
+      );
+    }
+
+    const tierOrder = (tiers: QualityTier[]): number[] => tiers.map((t) => QUALITY_RANK[t]);
+    const tierPreference = prediction.historyCount > 0
+      ? [prediction.recommendedTier, ...rule.preferred_tiers, ...rule.fallback_tiers]
+      : [...rule.preferred_tiers, ...rule.fallback_tiers];
+    let candidates: string[] = [];
+    for (const tierRank of tierOrder(tierPreference)) {
+      const tierMatches = eligible
+        .filter((p) => QUALITY_RANK[p.quality_tier] === tierRank && !candidates.includes(p.id))
+        .map((p) => p.id);
+      candidates.push(...tierMatches);
+    }
+    const remaining = eligible.filter((p) => !candidates.includes(p.id)).map((p) => p.id);
+    candidates.push(...remaining);
 
     candidates = this.selectByStrategy(candidates);
 
@@ -183,15 +205,6 @@ export class LLMRouterService {
         const order: Record<string, number> = { frontier: 0, premium: 1, standard: 2, basic: 3 };
         return (order[pa.quality_tier] || 2) - (order[pb.quality_tier] || 2);
       });
-    }
-
-    if (candidates.length === 0) {
-      throw new Error(
-        `No model satisfies the routing constraints for task "${taskType}" ` +
-        `(required capabilities: ${options?.required_capabilities?.join(', ') || 'none'}; ` +
-        `excluded providers: ${options?.exclude_providers?.join(', ') || 'none'}). ` +
-        'Register a matching profile via addModelProfile() or relax the constraints.',
-      );
     }
 
     const selected = candidates[0];
@@ -214,7 +227,7 @@ export class LLMRouterService {
       temperature: rule.temperature,
       reasoning_effort: rule.reasoning_effort,
       estimated_cost: estimatedCost,
-      reason: `Task "${taskType}" routed to ${profile.model} (${profile.quality_tier}, ${profile.latency_tier} latency) based on predictive cost analysis`,
+      reason: `Task "${taskType}" routed to ${profile.model} (${profile.quality_tier} tier, ${profile.latency_tier} latency, preference order: ${[...rule.preferred_tiers, ...rule.fallback_tiers].join(' > ')})`,
       fallback_chain: candidates.slice(1),
     };
   }
@@ -404,7 +417,7 @@ export class LLMRouterService {
   public listRoutingRules(): string {
     const lines: string[] = ['Routing Rules:'];
     for (const [pattern, rule] of this.routingRules) {
-      lines.push(`  ${pattern}: ${rule.preferred_model} (fallback: ${rule.fallback_models.join(', ')}) tokens:${rule.max_tokens} temp:${rule.temperature} reasoning:${rule.reasoning_effort}`);
+      lines.push(`  ${pattern}: tiers ${rule.preferred_tiers.join(' > ')} (fallback: ${rule.fallback_tiers.join(', ')}) tokens:${rule.max_tokens} temp:${rule.temperature} reasoning:${rule.reasoning_effort}`);
     }
     return lines.join('\n');
   }

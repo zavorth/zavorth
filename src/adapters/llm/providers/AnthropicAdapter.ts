@@ -58,7 +58,7 @@ export class AnthropicAdapter implements LLMAdapter {
   constructor(config: AnthropicAdapterConfig = {}) {
     this.baseUrl = (config.baseUrl || process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1').replace(/\/+$/, '');
     this.apiKey = config.apiKey || process.env.ANTHROPIC_API_KEY || '';
-    this.defaultModel = config.defaultModel || 'claude-3-7-sonnet-20250219';
+    this.defaultModel = config.defaultModel || process.env.ANTHROPIC_MODEL || '';
     this.customCostEstimator = config.costEstimator;
   }
 
@@ -238,28 +238,28 @@ export class AnthropicAdapter implements LLMAdapter {
   }
 
   public async listModels(): Promise<ModelMetadata[]> {
-    return [
-      {
-        id: 'claude-3-7-sonnet-20250219',
+    try {
+      const res = await safeFetch(`${this.baseUrl}/models`, {
+        headers: {
+          'x-api-key': this.apiKey,
+          'anthropic-version': '2023-06-01',
+        },
+      });
+      if (!res.ok) return [];
+      const data = (await res.json()) as { data?: Array<{ id: string; display_name?: string }> };
+      return (data.data || []).map((m) => ({
+        id: m.id,
         provider: 'Anthropic',
-        displayName: 'Claude 3.7 Sonnet',
-        contextWindow: 200000,
-        maxOutputTokens: 64000,
+        displayName: m.display_name || m.id,
+        contextWindow: 0,
+        maxOutputTokens: 0,
         supportsTools: true,
         supportsVision: true,
         supportsReasoning: true,
-      },
-      {
-        id: 'claude-3-5-sonnet-20241022',
-        provider: 'Anthropic',
-        displayName: 'Claude 3.5 Sonnet',
-        contextWindow: 200000,
-        maxOutputTokens: 8192,
-        supportsTools: true,
-        supportsVision: true,
-        supportsReasoning: false,
-      },
-    ];
+      }));
+    } catch {
+      return [];
+    }
   }
 
   public async validateConfig(): Promise<{ valid: boolean; reason?: string }> {

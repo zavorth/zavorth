@@ -34,7 +34,7 @@ export class GoogleGenAiProviderAdapter implements ILlmProvider {
 
   constructor(options: GoogleGenAiProviderAdapterOptions = {}) {
     this.apiKey = String(options.apiKey || process.env.GOOGLE_GENAI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
-    this.defaultModelName = String(options.modelName || process.env.GOOGLE_GENAI_MODEL || process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+    this.defaultModelName = String(options.modelName || process.env.GOOGLE_GENAI_MODEL || process.env.GEMINI_MODEL || '').trim();
     this.vertexai = options.vertexai === true || process.env.GOOGLE_GENAI_VERTEXAI === 'true';
     this.project = String(options.project || process.env.GOOGLE_GENAI_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || '').trim();
     this.location = String(options.location || process.env.GOOGLE_GENAI_LOCATION || process.env.GOOGLE_CLOUD_LOCATION || 'us-central1').trim();
