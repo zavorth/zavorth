@@ -240,7 +240,7 @@ export class ActiveMemoryService {
     }
 
     this.scheduleFlush();
-    return `Consolidation: ${decayed} importancias reduzidas, ${expired} expiradas, ${forgotten} forgottens. Total: ${this.entries.size}`;
+    return `Consolidation: ${decayed} decayed importances, ${expired} expired, ${forgotten} forgotten. Total: ${this.entries.size}`;
   }
 
   public getStats(): string {
@@ -258,12 +258,12 @@ export class ActiveMemoryService {
     const avgAccess = this.entries.size > 0 ? totalAccess / this.entries.size : 0;
 
     const lines: string[] = [
-      'Statistics de Memory Ativa:',
+      'Active Memory Statistics:',
       `  Total: ${this.entries.size}/${this.MAX_ENTRIES}`,
-      `  Importancia media: ${avgImportance.toFixed(3)}`,
-      `  Acessos medio: ${avgAccess.toFixed(1)}`,
+      `  Average importance: ${avgImportance.toFixed(3)}`,
+      `  Average access: ${avgAccess.toFixed(1)}`,
       '',
-      'Por Categoria:',
+      'By Category:',
       ...Object.entries(byCategory).map(([cat, count]) => `  ${cat}: ${count}`),
     ];
 
