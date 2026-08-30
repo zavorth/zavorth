@@ -457,6 +457,10 @@ export class CoreOrchestrator implements IMessageBroker {
       return false;
     }
 
+    if (process.env.ZAVORTH_LEGACY_DISCORD_INGRESS === '0') {
+      return false;
+    }
+
     const platform = String(ctx.platform || '')
       .trim()
       .toLowerCase();
