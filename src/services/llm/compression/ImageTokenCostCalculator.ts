@@ -124,9 +124,9 @@ export function calculateImageTokens(width: number, height: number, rule: Vision
   return (rule.fixedTokens ?? 85) + tilesW * tilesH * (rule.multiplier ?? 170);
 }
 
-export function estimateTextTokens(text: string): number {
-  return Math.ceil(text.length / 4);
-}
+import { estimateTextTokens } from '../../pricing/DynamicCostEstimator.js';
+
+export { estimateTextTokens };
 
 export function estimateImageTokens(
   width: number,

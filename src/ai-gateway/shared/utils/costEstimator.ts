@@ -25,11 +25,10 @@ export interface CostEstimateResult {
 
 /**
  * Rough token estimation from text.
- * Uses ~4 chars per token approximation (GPT-family average).
+ * Uses ~4 chars per token canonical approximation.
  */
 export function estimateTokens(text?: string | null): number {
-  if (!text || typeof text !== 'string') return 0;
-  return Math.ceil(text.length / 4);
+  return DynamicCostEstimator.estimateTextTokens(text);
 }
 
 /**

@@ -110,4 +110,20 @@ export class DynamicCostEstimator {
     if (amount < 0.01) return `$${amount.toFixed(4)}`;
     return `$${amount.toFixed(2)}`;
   }
+
+  /**
+   * Canonical rough token estimation from text characters (~4 chars per token).
+   */
+  static estimateTextTokens(text?: string | null): number {
+    if (!text || typeof text !== 'string') return 0;
+    return Math.ceil(text.length / 4);
+  }
 }
+
+/**
+ * Standalone canonical token estimator function.
+ */
+export function estimateTextTokens(text?: string | null): number {
+  return DynamicCostEstimator.estimateTextTokens(text);
+}
+
