@@ -425,7 +425,7 @@ export const NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition
   {
     toolName: 'zavorth_tool_availability',
     surface: 'native-tool',
-    capabilities: ['configuration', 'governance'],
+    capabilities: ['configuration', 'audit'],
     defaultRisk: 'review',
     requiresConfirmation: true,
     description: 'Manages data-driven tool availability rules for all surfaces.',
@@ -433,7 +433,7 @@ export const NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition
   {
     toolName: 'zavorth_tool_policy',
     surface: 'native-tool',
-    capabilities: ['configuration', 'governance'],
+    capabilities: ['configuration', 'audit'],
     defaultRisk: 'review',
     requiresConfirmation: true,
     description: 'Manages the hierarchical tool policy pipeline across surfaces.',
