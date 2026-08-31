@@ -93,9 +93,8 @@ export class DynamicModelCatalogService {
   static getCachePaths(): string[] {
     const home = os.homedir();
     return [
-      path.join(home, '.cache', 'opencode', 'models.json'),
       path.join(home, '.cache', 'zavorth', 'models.json'),
-      path.join(home, '.config', 'opencode', 'models.json'),
+      path.join(home, '.config', 'zavorth', 'models.json'),
     ];
   }
 
