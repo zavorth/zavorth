@@ -4,6 +4,7 @@ import path from "path";
 import os from "os";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { getOpenCodeConfigPath } from "@/shared/services/cliRuntime";
+import { getCliToolDefinition } from "@/shared/services/cli-runtime/cliToolsRegistry";
 import { mergeOpenCodeConfig } from "@/shared/services/opencodeConfig";
 import { guideSettingsSaveSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -44,23 +45,38 @@ export async function POST(request, { params }) {
   const { baseUrl, apiKey, model } = validation.data;
 
   try {
-    switch (toolId) {
-      case "continue":
-        return await saveContinueConfig({ baseUrl, apiKey, model });
-      case "opencode":
-        // (#524) OpenCode config was never saved because only 'continue' was handled here.
-        // opencode reads ~/.config/opencode/config.toml — write the ZavorthGateway settings there.
-        return await saveOpenCodeConfig({ baseUrl, apiKey, model });
-      default:
-        return NextResponse.json(
-          { error: `Direct config save not supported for: ${toolId}` },
-          { status: 400 }
-        );
+    const handler = getGuideSettingsHandler(toolId);
+    if (!handler) {
+      return NextResponse.json(
+        { error: `Direct config save not supported for: ${toolId}` },
+        { status: 400 }
+      );
     }
+    return await handler({ baseUrl, apiKey, model });
   } catch (error: unknown) {
     logger.warn('[route] encoding failed', error);
     return NextResponse.json({ error: (error as unknown as Record<string, unknown>).message }, { status: 500 });
   }
+}
+
+const GUIDE_SETTINGS_HANDLERS: Record<string, (args: { baseUrl: string; apiKey: string; model: string }) => Promise<NextResponse>> = {
+  continue: saveContinueConfig,
+  opencode: saveOpenCodeConfig,
+};
+
+function getGuideSettingsHandler(toolId: string) {
+  if (GUIDE_SETTINGS_HANDLERS[toolId]) return GUIDE_SETTINGS_HANDLERS[toolId];
+  const registered = getCliToolDefinition(toolId);
+  if (!registered) return null;
+  if (registered.paths.config) return saveGenericConfig;
+  return null;
+}
+
+async function saveGenericConfig({ baseUrl, apiKey, model }: { baseUrl: string; apiKey: string; model: string }) {
+  return NextResponse.json(
+    { error: "Generic config save not yet implemented for this tool. Add a merge strategy to GUIDE_SETTINGS_HANDLERS." },
+    { status: 400 }
+  );
 }
 
 /**

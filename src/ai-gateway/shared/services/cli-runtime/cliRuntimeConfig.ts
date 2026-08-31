@@ -4,10 +4,8 @@ import {
   DANGEROUS_PATH_CHARS,
   isPathWithin,
 } from "./cliRuntimePathSecurity.ts";
-import {
-  CLI_TOOLS,
-  parseBoolean,
-} from "./cliRuntimeTools.ts";
+import { parseBoolean } from "./cliRuntimeTools.ts";
+import { getCliToolDefinition, getCliToolsRegistry } from "./cliToolsRegistry.ts";
 
 export const isCliConfigWriteAllowed = () =>
   parseBoolean(process.env.CLI_ALLOW_CONFIG_WRITES, true);
@@ -58,7 +56,7 @@ export const resolveOpencodeConfigPath = (
 export const getOpenCodeConfigPath = () => resolveOpencodeConfigPath();
 
 export const getCliConfigPaths = (toolId: string) => {
-  const tool = CLI_TOOLS[toolId];
+  const tool = getCliToolDefinition(toolId);
   if (!tool) return null;
 
   if (toolId === "opencode") {
