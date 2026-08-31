@@ -24,7 +24,7 @@ export class ZavorthToolAvailabilityTool extends BaseTool {
       },
       rule: {
         type: "string",
-        description: "JSON string with availability rule (enabled, requiresEnv, requiresAnyEnv, allowSenders, denySenders, requiresConfigPath). Required for set.",
+        description: "JSON string with availability rule (enabled, requiresEnv, requiresAnyEnv, allowSenders, denySenders, requiresConfigPath, availability {always|env|config|auth|pluginEnabled|context|allOf|anyOf|not}, ttlMs, dynamicSchema {descriptionSuffix, descriptionPrefix, replaceInDescription, setProperties, removeProperties}). Required for set.",
       },
     },
     required: ["action"],

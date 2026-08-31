@@ -66,6 +66,11 @@ import {
   type ToolExposureProfileName,
 } from './tools/ToolExposureProfile.js';
 import {
+  applyDynamicSchemaOverrides,
+  isToolAvailable,
+} from '../../services/ToolAvailabilityService.js';
+import { filterToolsByPolicy } from '../../services/ToolPolicyPipeline.js';
+import {
   buildDeferredToolEffectMessage,
   buildMutationPlanMetadata,
   buildProviderNativeFallbackToolCalls,
@@ -214,15 +219,20 @@ export class AgentRunNativeToolLoopService {
     const runtimePolicy = this.resolveRuntimePolicyBundle(run);
     const exposureProfile = resolveExposureProfile({ run, request });
     const maxExposedTools = resolveMaxExposedTools(exposureProfile);
+    const pipelineContext = this.resolveToolPipelineContext(run, request);
+    const dynamicToolResults: ToolDefinition[] = [];
     const allowedTools = definitions.filter((tool) => {
       if (this.toolRuntime?.hasTool && !this.toolRuntime.hasTool(tool.name)) return false;
       const aliases = resolveToolAliases(tool.name);
+      const availabilityDecision = isToolAvailable(tool.name, pipelineContext);
+      if (!availabilityDecision.available) return false;
+      const dynamicTool = applyDynamicSchemaOverrides(tool.name, tool);
       const isApproved = aliases.some((alias) => approved.has(alias));
       const profileDecision = runtimePolicy
         ? this.applyProfileToolPolicy({
             run,
             runtimePolicy,
-            toolName: tool.name,
+            toolName: dynamicTool.name,
             aliases,
           })
         : 'neutral';
@@ -238,7 +248,7 @@ export class AgentRunNativeToolLoopService {
       }
 
       // Destructive tools only when explicitly approved.
-      if (aliases.some((alias) => isDestructiveExposureTool(alias) || isDestructiveExposureTool(tool.name))) {
+      if (aliases.some((alias) => isDestructiveExposureTool(alias) || isDestructiveExposureTool(dynamicTool.name))) {
         return isApproved;
       }
 
@@ -247,29 +257,55 @@ export class AgentRunNativeToolLoopService {
       }
 
       if (aliases.some((alias) => isSafeObservationTool(alias, TOOL_EFFECT_REGISTRY))) {
+        dynamicToolResults.push(dynamicTool);
         return true;
       }
 
       if (aliases.some((alias) => isProfileAlwaysExpose(exposureProfile, alias))) {
         // memory_write (and similar) only when security risk allows.
         if (aliases.some((alias) => isWriteLikeExposureTool(alias))) {
-          return isApproved || this.securityAllowsWriteLikeExposure(tool.name);
+          if (isApproved || this.securityAllowsWriteLikeExposure(dynamicTool.name)) {
+            dynamicToolResults.push(dynamicTool);
+            return true;
+          }
+          return false;
         }
+        dynamicToolResults.push(dynamicTool);
         return true;
       }
 
-      if (exposureProfile === 'full' && this.isFullProfileExposableTool(tool.name, aliases)) {
+      if (exposureProfile === 'full' && this.isFullProfileExposableTool(dynamicTool.name, aliases)) {
+        dynamicToolResults.push(dynamicTool);
         return true;
       }
 
-      if (isApproved) return true;
-      return exposed.some((entry) => {
+      if (isApproved) {
+        dynamicToolResults.push(dynamicTool);
+        return true;
+      }
+      const exposureMatch = exposed.some((entry) => {
         const id = entry.id.toLowerCase();
         return aliases.includes(id) && entry.requiresApproval !== true && entry.risk === 'safe';
       });
+      if (exposureMatch) dynamicToolResults.push(dynamicTool);
+      return exposureMatch;
     });
 
-    const rankedTools = this.rankNativeTools(allowedTools, run, request, exposureProfile);
+    const policyAllowedNames = new Set(
+      filterToolsByPolicy(
+        dynamicToolResults.map((tool) => tool.name),
+        {
+          provider: pipelineContext.provider,
+          senderId: pipelineContext.senderId,
+          agentId: pipelineContext.agentId,
+          isSandbox: pipelineContext.isSandbox,
+          isOwner: pipelineContext.isOwner,
+        },
+      ).allowed.map((name) => name.toLowerCase()),
+    );
+    const policyFilteredTools = dynamicToolResults.filter((tool) => policyAllowedNames.has(tool.name.toLowerCase()));
+
+    const rankedTools = this.rankNativeTools(policyFilteredTools, run, request, exposureProfile);
     const syntheticTools = this.buildSyntheticToolDefinitions(rankedTools.length, maxExposedTools);
     const maxRealTools = Math.max(1, maxExposedTools - syntheticTools.length);
     const exposedTools =
@@ -672,6 +708,31 @@ export class AgentRunNativeToolLoopService {
     }
 
     return { result, evidenceTexts, toolReceiptCount: stats.executed, stats, events };
+  }
+
+  private resolveToolPipelineContext(run: UniversalAgentRun, request: UniversalAgentRequest) {
+    const metadata = run.metadata as Record<string, unknown>;
+    const channelFields = recordOrNull(metadata.channelFields) || {};
+    return {
+      senderId:
+        normalizeText(request.userId) ||
+        normalizeText(run.userId) ||
+        normalizeText(channelFields.senderId) ||
+        null,
+      provider:
+        normalizeText(metadata.providerName) ||
+        normalizeText(metadata.provider) ||
+        null,
+      agentId:
+        normalizeText(metadata.profileId) ||
+        normalizeText(metadata.runtimeProfileId) ||
+        normalizeText(run.modelProfile?.routeId) ||
+        null,
+      isSandbox: metadata.isSandbox === true,
+      isOwner: metadata.isOwner === true ? true : metadata.isOwner === false ? false : undefined,
+      config: recordOrNull(metadata.config) || recordOrNull(channelFields.config),
+      context: metadata,
+    };
   }
 
   private resolveRuntimePolicyBundle(run: UniversalAgentRun): RuntimePolicyBundle | null {

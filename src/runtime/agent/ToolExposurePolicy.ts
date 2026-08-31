@@ -441,15 +441,31 @@ export class ToolExposurePolicy {
 
     const pipelineFiltered = (() => {
       try {
+        const metadataRecord = input.metadata as Record<string, unknown>;
+        const channelFields = (metadataRecord?.channelFields as Record<string, unknown>) || {};
         const senderId =
-          (input.metadata?.senderId as string) ||
-          (input.metadata?.userId as string) ||
-          ((input.metadata?.channelFields as Record<string, unknown>)?.senderId as string) ||
+          (metadataRecord?.senderId as string) ||
+          (metadataRecord?.userId as string) ||
+          (channelFields.senderId as string) ||
           null;
-        const provider = (input.metadata?.provider as string) || null;
+        const provider = (metadataRecord?.provider as string) || null;
+        const agentId =
+          (metadataRecord?.profileId as string) ||
+          (metadataRecord?.runtimeProfileId as string) ||
+          null;
+        const isOwner = metadataRecord?.isOwner === true ? true : metadataRecord?.isOwner === false ? false : undefined;
         const result = filterToolsByPolicy(
           tools.map((t) => t.id),
-          { provider, senderId, isSandbox: Boolean((input.metadata as Record<string, unknown>)?.isSandbox) },
+          {
+            provider,
+            senderId,
+            agentId,
+            isSandbox: Boolean(metadataRecord?.isSandbox),
+            isOwner,
+            isInheritedFrom: Array.isArray(metadataRecord?.inheritedTools) ? metadataRecord.inheritedTools as string[] : null,
+            runtimeAllow: Array.isArray(metadataRecord?.runtimeAllow) ? metadataRecord.runtimeAllow as string[] : null,
+            runtimeDeny: Array.isArray(metadataRecord?.runtimeDeny) ? metadataRecord.runtimeDeny as string[] : null,
+          },
         );
         if (result.denied.length > 0) {
           const allowedSet = new Set(result.allowed.map((id) => id.toLowerCase()));
