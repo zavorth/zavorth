@@ -41,7 +41,11 @@ describe('PluginSdkRegistry', () => {
     const tools = registry.getAllTools();
     expect(tools.some((t) => t.name === 'mock_plugin_tool')).toBe(true);
 
-    const unloaded = await registry.unload('custom_calc_plugin');
+    const unconfirmed = await registry.unload('custom_calc_plugin');
+    expect(unconfirmed).toBe(false);
+    expect(registry.getPlugin('custom_calc_plugin')).toBeDefined();
+
+    const unloaded = await registry.unload('custom_calc_plugin', { confirmed: true });
     expect(unloaded).toBe(true);
     expect(registry.getPlugin('custom_calc_plugin')).toBeUndefined();
     expect(registry.getAllTools().some((t) => t.name === 'mock_plugin_tool')).toBe(false);

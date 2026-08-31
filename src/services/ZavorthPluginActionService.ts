@@ -212,7 +212,7 @@ export class ZavorthPluginActionService {
       const removed = this.integrationInstaller.removeInstalled(selected.id, { removeSecrets: false });
       details.push(
         removed
-          ? 'O draft do Integration Hub foi removido; stored secrets remain preserved.'
+          ? 'Integration Hub draft removed; stored secrets remain preserved.'
           : 'There was no persisted Integration Hub draft to remove.',
       );
     }

@@ -228,9 +228,9 @@ export class CodexRemoteActionService {
         action: {
           status: 'completed',
           actionId,
-          label: 'Remover profile',
-          note: deleted ? `Perfil ${deletedProfile.label} (${deletedProfile.id}) removido do Codex Remote.`
-            : `Perfil ${targetProfileId || 'n/d'} was not present in Codex Remote.`,
+          label: 'Remove profile',
+          note: deleted ? `Profile ${deletedProfile.label} (${deletedProfile.id}) removed from Codex Remote.`
+            : `Profile ${targetProfileId || 'n/a'} was not present in Codex Remote.`,
           targetPanel: 'codex-remote',
           selectedProfileId: codexRemote.activeProfile.id,
         },

@@ -188,7 +188,16 @@ export class ZavorthPluginSdkTool extends BaseTool {
           });
         }
 
-        const unloaded = await registry.unload(input.pluginId);
+        if (input.confirmed !== true) {
+          return JSON.stringify({
+            status: 'confirmation_required',
+            action: 'unload',
+            pluginId: input.pluginId,
+            message: `Plugin mutation blocked: explicit operator confirmation required to unload plugin "${input.pluginId}". Pass confirmed: true to execute.`,
+          });
+        }
+
+        const unloaded = await registry.unload(input.pluginId, { confirmed: true });
         return JSON.stringify({
           status: unloaded ? 'success' : 'not_found',
           action: 'unload',
@@ -216,7 +225,7 @@ export class ZavorthPluginSdkTool extends BaseTool {
 
         const record = await registry.registerAndInitialize(plugin);
         return JSON.stringify({
-          status: 'success',
+          status: record.status === 'active' ? 'success' : 'error',
           action: 'import_mcp',
           pluginId: plugin.id,
           toolsRegistered: Array.from(record.registeredTools.keys()),
@@ -232,9 +241,19 @@ export class ZavorthPluginSdkTool extends BaseTool {
           });
         }
 
+        if (input.confirmed !== true) {
+          return JSON.stringify({
+            status: 'confirmation_required',
+            action: 'install_url',
+            url: input.url,
+            message: `Remote plugin installation blocked: explicit operator confirmation required for "${input.url}". Pass confirmed: true to execute.`,
+          });
+        }
+
         const installResult = await this.installer.installFromUrl({
           url: input.url,
           requireSignature: false,
+          confirmed: true,
         });
 
         return JSON.stringify({

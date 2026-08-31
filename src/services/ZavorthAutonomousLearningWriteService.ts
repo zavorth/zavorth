@@ -260,7 +260,7 @@ export class ZavorthAutonomousLearningWriteService {
   public removeSkillDraft(id: string): { ok: boolean; summary: string; removedId: string | null } {
     const target = path.basename(String(id || '').trim());
     if (!target || target === '.' || target === '..') {
-      return { ok: false, summary: 'Id de rascunho missing ou invalid.', removedId: null };
+      return { ok: false, summary: 'Draft ID missing or invalid.', removedId: null };
     }
     if (!this.existsSync(this.skillDraftRoot)) {
       return { ok: false, summary: `Draft not found: ${target}`, removedId: null };
@@ -272,7 +272,7 @@ export class ZavorthAutonomousLearningWriteService {
       if (!resolved.startsWith(path.resolve(this.skillDraftRoot) + path.sep)) continue;
       if (dir.name === target) {
         fs.rmSync(resolved, { recursive: true, force: true });
-        return { ok: true, summary: `Draft removido: ${dir.name}`, removedId: dir.name };
+        return { ok: true, summary: `Draft removed: ${dir.name}`, removedId: dir.name };
       }
       try {
         const meta = JSON.parse(this.readFileSync(path.join(resolved, 'draft.meta.json'), 'utf8')) as {
@@ -281,7 +281,7 @@ export class ZavorthAutonomousLearningWriteService {
         };
         if (meta.candidateId === target || meta.draftId === target) {
           fs.rmSync(resolved, { recursive: true, force: true });
-          return { ok: true, summary: `Draft removido: ${dir.name}`, removedId: meta.candidateId || dir.name };
+          return { ok: true, summary: `Draft removed: ${dir.name}`, removedId: meta.candidateId || dir.name };
         }
       } catch { /* best-effort removal */ }
     }

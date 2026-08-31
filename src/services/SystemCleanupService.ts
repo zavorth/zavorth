@@ -88,7 +88,7 @@ export class SystemCleanupService {
       }
 
       const message = killed.length > 0 || artifactsCleaned > 0
-        ? `Cleanup completed. ${killed.length} process(es) closed. ${artifactsCleaned} artifact(s) removido(s).${wslShutdown ? ' WSL shut down.' : ''}`
+        ? `Cleanup completed. ${killed.length} process(es) closed. ${artifactsCleaned} artifact(s) removed.${wslShutdown ? ' WSL shut down.' : ''}`
         : `No non-essential process or artifact found.${wslShutdown ? ' WSL shut down.' : ''}`;
 
       return { ok: true, killed, skipped, wslShutdown, message, warnings };

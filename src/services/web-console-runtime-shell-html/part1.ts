@@ -315,13 +315,13 @@ export function buildRuntimeShellHtmlPart1(input: { externalWebClientUrl: string
           </ul>
         </article>
         <article class="handoff-card">
-          <h2>boundary of the produto</h2>
+          <h2>Product boundary</h2>
           <ul class="handoff-list">
-            <li><code>/zavorthControl</code> = entrada principal of the Zavorth web</li>
-            <li><code>/satellite</code> = surface movel/PWA when configured</li>
-            <li><code>/api/*</code> = runtime contract for CLI, web, and future clients</li>
-            <li><code>/app</code> and <code>/classic</code> = removidos; use <code>/zavorthControl</code></li>
-            <li><code>zavorth-web</code> = client external, when configured</li>
+            <li><code>/zavorthControl</code> = Main entry point for Zavorth web</li>
+            <li><code>/satellite</code> = Mobile/PWA surface when configured</li>
+            <li><code>/api/*</code> = Runtime contract for CLI, web, and future clients</li>
+            <li><code>/app</code> and <code>/classic</code> = Removed; use <code>/zavorthControl</code></li>
+            <li><code>zavorth-web</code> = External client, when configured</li>
             <li>Terminal and API remain at the center of the official repository</li>
           </ul>
         </article>
@@ -329,7 +329,7 @@ export function buildRuntimeShellHtmlPart1(input: { externalWebClientUrl: string
 
       <section class="handoff-grid">
         <article id="manifest-card" class="handoff-card">
-          <h2>Entradas and surfaces</h2>
+          <h2>Entry points and surfaces</h2>
           <p class="muted-copy section-note">Use this card to understand how each surface enters the product.</p>
           <ul id="manifest-launchers" class="handoff-list">
             <li>Validate token to see this host official entries and which surfaces are ready.</li>

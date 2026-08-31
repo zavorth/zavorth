@@ -49,7 +49,7 @@ export class PluginHotReloadController {
         logger.info(`[PluginHotReload] Detected file modification in "${pluginId}": ${info.path}. Reloading...`);
 
         try {
-          await this.registry.unload(pluginId);
+          await this.registry.unload(pluginId, { confirmed: true });
 
           if (pluginFactory) {
             const reloadedPlugin = await pluginFactory();

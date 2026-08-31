@@ -13,6 +13,7 @@ export interface RemoteInstallOptions {
   url: string;
   requireSignature?: boolean;
   publicKeyPem?: string;
+  confirmed?: boolean;
 }
 
 export interface RemoteInstallResult {
@@ -40,6 +41,15 @@ export class PluginRemoteInstaller {
    * Installs and verifies a remote plugin package from an HTTPS URL.
    */
   public async installFromUrl(options: RemoteInstallOptions): Promise<RemoteInstallResult> {
+    if (options.confirmed !== true) {
+      logger.warn(`[PluginInstaller] Installation blocked: explicit operator confirmation required for "${options.url}".`);
+      return {
+        ok: false,
+        error: 'Remote plugin installation blocked: explicit operator confirmation required.',
+        verified: false,
+      };
+    }
+
     logger.info(`[PluginInstaller] Starting remote plugin installation from "${options.url}".`);
 
     try {

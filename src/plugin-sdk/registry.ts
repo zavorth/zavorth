@@ -127,9 +127,14 @@ export class PluginSdkRegistry {
     }
   }
 
-  public async unload(pluginId: string): Promise<boolean> {
+  public async unload(pluginId: string, options?: { confirmed?: boolean }): Promise<boolean> {
     const record = this.installed.get(pluginId);
     if (!record) return false;
+
+    if (options?.confirmed !== true) {
+      logger.warn(`[PluginRegistry] Mutation blocked: explicit operator confirmation required to unload plugin "${pluginId}".`);
+      return false;
+    }
 
     try {
       if (typeof record.plugin.shutdown === 'function') {
