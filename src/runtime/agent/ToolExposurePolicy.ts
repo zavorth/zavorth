@@ -13,6 +13,7 @@ import { LogRepository } from '../../storage/LogRepository.js';
 import { capabilityTierFromExposureMode } from '../../contracts/runtime/CapabilityTierPresentation.js';
 import { isToolAvailable } from '../../services/ToolAvailabilityService.js';
 import { filterToolsByPolicy } from '../../services/ToolPolicyPipeline.js';
+import { logger } from '../../logger.js';
 
 export type ToolExposurePolicyInput = {
   requestedTools?: string[];
@@ -475,7 +476,11 @@ export class ToolExposurePolicy {
           }
           return tools.filter((t) => allowedSet.has(t.id.toLowerCase()));
         }
-      } catch {}
+      } catch (pipelineError: unknown) {
+        logger.warn('[ToolExposurePolicy] policy pipeline failed open to base profile', {
+          error: pipelineError instanceof Error ? pipelineError.message : String(pipelineError),
+        });
+      }
       return tools;
     })();
 

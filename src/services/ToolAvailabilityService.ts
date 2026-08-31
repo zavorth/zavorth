@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { logger } from "../logger.js";
 
 export type AvailabilityExpression =
   | { always: boolean }
@@ -74,7 +75,12 @@ function loadRegistry(): ToolAvailabilityRegistry {
     cachedRegistry = registry;
     cachedFingerprint = fingerprint;
     return registry;
-  } catch {
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      logger.warn("[ToolAvailability] availability registry unreadable, treating as empty", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
     cachedRegistry = {};
     cachedFingerprint = "";
     return {};
@@ -130,7 +136,11 @@ function isPluginEnabled(pluginId: string): boolean {
           return true;
         }
       }
-    } catch {
+    } catch (error: unknown) {
+      logger.warn("[ToolAvailability] plugin registry state unreadable at path", {
+        path: filePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
       continue;
     }
   }

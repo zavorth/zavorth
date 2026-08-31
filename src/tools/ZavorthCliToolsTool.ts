@@ -104,7 +104,11 @@ export class ZavorthCliToolsTool extends BaseTool {
         parsed = { paths: { config: shortcutPath }, guideMergeStrategy: shortcutStrategy || "generic" };
         if (rawDef && typeof rawDef === "object") Object.assign(parsed, rawDef as Record<string, unknown>);
         else if (typeof rawDef === "string" && rawDef.trim()) {
-          try { Object.assign(parsed, JSON.parse(rawDef.trim())); } catch {}
+          try {
+            Object.assign(parsed, JSON.parse(rawDef.trim()));
+          } catch {
+            return JSON.stringify({ status: "error", message: "definition must be valid JSON when provided alongside configPath." });
+          }
         }
       } else if (typeof rawDef === "string") {
         const trimmed = rawDef.trim();
