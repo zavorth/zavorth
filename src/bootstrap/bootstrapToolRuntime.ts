@@ -152,6 +152,7 @@ import { ZavorthSandboxCloudTool } from '../tools/ZavorthSandboxCloudTool.js';
 import { ZavorthWorkflowBuilderTool } from '../tools/ZavorthWorkflowBuilderTool.js';
 import { ZavorthEdgeComputingTool } from '../tools/ZavorthEdgeComputingTool.js';
 import { ZavorthBrowserAutomationTool } from '../tools/ZavorthBrowserAutomationTool.js';
+import { ZavorthCliToolsTool } from '../tools/ZavorthCliToolsTool.js';
 import { ZavorthCodeFormatterTool } from '../tools/ZavorthCodeFormatterTool.js';
 import { ZavorthDependencyAnalyzerTool } from '../tools/ZavorthDependencyAnalyzerTool.js';
 import { ZavorthGitAdvancedTool } from '../tools/ZavorthGitAdvancedTool.js';
@@ -357,6 +358,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   toolRegistry.register(new ZavorthSchedulerTool());
   toolRegistry.register(new ZavorthPluginSdkTool());
   toolRegistry.register(new ZavorthWorktreeTool());
+  toolRegistry.register(new ZavorthCliToolsTool());
   toolRegistry.register(new ZavorthMemoryGraphTool());
   toolRegistry.register(new ZavorthSelfRepairTool());
   {
