@@ -12,6 +12,7 @@ import { SecurityAuditLogger } from '../../services/SecurityAuditLogger.js';
 import { LogRepository } from '../../storage/LogRepository.js';
 import { capabilityTierFromExposureMode } from '../../contracts/runtime/CapabilityTierPresentation.js';
 import { isToolAvailable } from '../../services/ToolAvailabilityService.js';
+import { filterToolsByPolicy } from '../../services/ToolPolicyPipeline.js';
 
 export type ToolExposurePolicyInput = {
   requestedTools?: string[];
@@ -438,8 +439,32 @@ export class ToolExposurePolicy {
       tools = filteredTools;
     }
 
+    const pipelineFiltered = (() => {
+      try {
+        const senderId =
+          (input.metadata?.senderId as string) ||
+          (input.metadata?.userId as string) ||
+          ((input.metadata?.channelFields as Record<string, unknown>)?.senderId as string) ||
+          null;
+        const provider = (input.metadata?.provider as string) || null;
+        const result = filterToolsByPolicy(
+          tools.map((t) => t.id),
+          { provider, senderId, isSandbox: Boolean((input.metadata as Record<string, unknown>)?.isSandbox) },
+        );
+        if (result.denied.length > 0) {
+          const allowedSet = new Set(result.allowed.map((id) => id.toLowerCase()));
+          for (const denied of result.denied) {
+            if (!tools.some((t) => t.id.toLowerCase() === denied.toolId.toLowerCase())) continue;
+            blockedTools.push({ id: denied.toolId, label: humanizeToolLabel(denied.toolId), reason: "global-policy-block" as unknown as typeof blockedTools[number]["reason"] });
+          }
+          return tools.filter((t) => allowedSet.has(t.id.toLowerCase()));
+        }
+      } catch {}
+      return tools;
+    })();
+
     const availabilityFiltered: typeof tools = [];
-    for (const tool of tools) {
+    for (const tool of pipelineFiltered) {
       const senderId =
         (input.metadata?.senderId as string) ||
         (input.metadata?.userId as string) ||

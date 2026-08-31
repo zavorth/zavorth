@@ -153,6 +153,9 @@ import { ZavorthWorkflowBuilderTool } from '../tools/ZavorthWorkflowBuilderTool.
 import { ZavorthEdgeComputingTool } from '../tools/ZavorthEdgeComputingTool.js';
 import { ZavorthBrowserAutomationTool } from '../tools/ZavorthBrowserAutomationTool.js';
 import { ZavorthCliToolsTool } from '../tools/ZavorthCliToolsTool.js';
+import { ZavorthIntegrationsTool } from '../tools/ZavorthIntegrationsTool.js';
+import { ZavorthToolAvailabilityTool } from '../tools/ZavorthToolAvailabilityTool.js';
+import { ZavorthToolPolicyTool } from '../tools/ZavorthToolPolicyTool.js';
 import { ZavorthCodeFormatterTool } from '../tools/ZavorthCodeFormatterTool.js';
 import { ZavorthDependencyAnalyzerTool } from '../tools/ZavorthDependencyAnalyzerTool.js';
 import { ZavorthGitAdvancedTool } from '../tools/ZavorthGitAdvancedTool.js';
@@ -359,6 +362,9 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   toolRegistry.register(new ZavorthPluginSdkTool());
   toolRegistry.register(new ZavorthWorktreeTool());
   toolRegistry.register(new ZavorthCliToolsTool());
+  toolRegistry.register(new ZavorthIntegrationsTool());
+  toolRegistry.register(new ZavorthToolAvailabilityTool());
+  toolRegistry.register(new ZavorthToolPolicyTool());
   toolRegistry.register(new ZavorthMemoryGraphTool());
   toolRegistry.register(new ZavorthSelfRepairTool());
   {
