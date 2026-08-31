@@ -27,7 +27,16 @@ export class ZavorthCliToolsTool extends BaseTool {
       },
       definition: {
         type: "string",
-        description: "JSON string with CliToolDefinition fields (paths, defaultCommand, envBinKey, guideMergeStrategy, configFormat). Required for add/update.",
+        description: "JSON string with CliToolDefinition fields (paths, defaultCommand, envBinKey, guideMergeStrategy, configFormat). Required for add/update unless configPath is provided.",
+      },
+      configPath: {
+        type: "string",
+        description: "Shortcut: config file path relative to home (e.g., '.mytool/config.json'). Alternative to definition for simple add.",
+      },
+      guideMergeStrategy: {
+        type: "string",
+        enum: ["generic", "continue", "opencode"],
+        description: "Merge strategy for guide-settings. Use generic for new tools.",
       },
     },
     required: ["action"],
@@ -87,13 +96,28 @@ export class ZavorthCliToolsTool extends BaseTool {
     if (action === "add" || action === "update") {
       const toolId = String(args.toolId || "").trim();
       if (!toolId) return JSON.stringify({ status: "error", message: "toolId is required." });
-      const rawDef = String(args.definition || "").trim();
-      if (!rawDef) return JSON.stringify({ status: "error", message: "definition JSON is required." });
       let parsed: Record<string, unknown>;
-      try {
-        parsed = JSON.parse(rawDef) as Record<string, unknown>;
-      } catch {
-        return JSON.stringify({ status: "error", message: "definition must be valid JSON." });
+      const rawDef = args.definition;
+      const shortcutPath = typeof args.configPath === "string" ? String(args.configPath).trim() : "";
+      const shortcutStrategy = typeof args.guideMergeStrategy === "string" ? String(args.guideMergeStrategy).trim() : "";
+      if (shortcutPath) {
+        parsed = { paths: { config: shortcutPath }, guideMergeStrategy: shortcutStrategy || "generic" };
+        if (rawDef && typeof rawDef === "object") Object.assign(parsed, rawDef as Record<string, unknown>);
+        else if (typeof rawDef === "string" && rawDef.trim()) {
+          try { Object.assign(parsed, JSON.parse(rawDef.trim())); } catch {}
+        }
+      } else if (typeof rawDef === "string") {
+        const trimmed = rawDef.trim();
+        if (!trimmed) return JSON.stringify({ status: "error", message: "definition JSON is required." });
+        try {
+          parsed = JSON.parse(trimmed) as Record<string, unknown>;
+        } catch {
+          return JSON.stringify({ status: "error", message: "definition must be valid JSON." });
+        }
+      } else if (rawDef && typeof rawDef === "object") {
+        parsed = rawDef as Record<string, unknown>;
+      } else {
+        return JSON.stringify({ status: "error", message: "definition JSON is required (or provide configPath)." });
       }
       if (!parsed.paths || typeof parsed.paths !== "object") {
         return JSON.stringify({ status: "error", message: "definition.paths is required." });

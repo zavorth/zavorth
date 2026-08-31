@@ -11,6 +11,7 @@ import { resolveToolGroupCatalogEntry } from './tools/ToolGroupCatalog.js';
 import { SecurityAuditLogger } from '../../services/SecurityAuditLogger.js';
 import { LogRepository } from '../../storage/LogRepository.js';
 import { capabilityTierFromExposureMode } from '../../contracts/runtime/CapabilityTierPresentation.js';
+import { isToolAvailable } from '../../services/ToolAvailabilityService.js';
 
 export type ToolExposurePolicyInput = {
   requestedTools?: string[];
@@ -436,6 +437,38 @@ export class ToolExposurePolicy {
       }
       tools = filteredTools;
     }
+
+    const availabilityFiltered: typeof tools = [];
+    for (const tool of tools) {
+      const senderId =
+        (input.metadata?.senderId as string) ||
+        (input.metadata?.userId as string) ||
+        ((input.metadata?.channelFields as Record<string, unknown>)?.senderId as string) ||
+        null;
+      const configObj = (input.metadata?.config as Record<string, unknown>) || (input.metadata as Record<string, unknown>) || null;
+      const availability = isToolAvailable(tool.id, {
+        senderId,
+        config: configObj,
+      });
+      if (!availability.available) {
+        blockedTools.push({
+          id: tool.id,
+          label: tool.label,
+          reason: "global-policy-block" as unknown as typeof blockedTools[number]["reason"],
+        });
+        auditLogger.logToolExposureDecision({
+          event: "tool_exposure_decision",
+          decision: "blocked",
+          toolName: tool.id,
+          risk: tool.risk,
+          reason: (availability.reason || "availability-gated") as never,
+          channelUserIdAllowed: resolveChannelUserIdAllowed(input.metadata) !== false,
+        });
+      } else {
+        availabilityFiltered.push(tool);
+      }
+    }
+    tools = availabilityFiltered;
 
     const mode = resolveMode(tools);
     const exposureSummary = tools.length === 0
