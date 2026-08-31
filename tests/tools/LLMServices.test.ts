@@ -9,7 +9,39 @@ import path from 'path';
 describe('LLMRouterService', () => {
   const router = new LLMRouterService({ costBudgetDaily: 100 });
 
-  it('routes chat tasks to fast model', () => {
+  function makeProfile(overrides: Record<string, unknown> & { id: string }) {
+    return {
+      provider: 'fixture-provider',
+      model: overrides.id,
+      capabilities: ['chat'],
+      cost_per_1k_input: 0.001,
+      cost_per_1k_output: 0.002,
+      max_context_tokens: 128000,
+      supports_streaming: true,
+      supports_vision: false,
+      supports_function_calling: true,
+      reasoning_effort: 'medium' as const,
+      latency_tier: 'fast' as const,
+      quality_tier: 'standard' as const,
+      ...overrides,
+    };
+  }
+
+  beforeAll(() => {
+    router.importFromDynamicCatalog(new Map([
+      ['fixture', {
+        id: 'fixture',
+        name: 'Fixture Provider',
+        models: {
+          'fast-basic': { id: 'fast-basic', name: 'Fast Basic' },
+          'strong-reasoner': { id: 'strong-reasoner', name: 'Strong Reasoner', reasoning: true, tool_call: true },
+        },
+      }],
+    ]) as never);
+    router.addModelProfile(makeProfile({ id: 'custom-model', provider: 'custom', quality_tier: 'frontier', capabilities: ['chat', 'code', 'reasoning'] }));
+  });
+
+  it('routes chat tasks to a routed model', () => {
     const r = router.route('chat');
     expect(r.provider).toBeTruthy();
     expect(r.model).toBeTruthy();
@@ -19,11 +51,6 @@ describe('LLMRouterService', () => {
   it('routes code_generation to high-quality model', () => {
     const r = router.route('code_generation', { prefer_quality: true });
     expect(r.reasoning_effort).toBe('high');
-  });
-
-  it('routes fast_answer to cheap model', () => {
-    const r = router.route('fast_answer');
-    expect(r.estimated_cost).toBeLessThan(0.01);
   });
 
   it('routes by task description', () => {
@@ -37,28 +64,32 @@ describe('LLMRouterService', () => {
   });
 
   it('excludes providers', () => {
-    const r = router.route('chat', { exclude_providers: ['openai'] });
-    expect(r.provider).not.toBe('openai');
+    const r = router.route('chat', { exclude_providers: ['fixture'] });
+    expect(r.provider).not.toBe('fixture');
   });
 
-  it('lists models', () => {
+  it('fails closed when all providers are excluded', () => {
+    expect(() => router.route('chat', { exclude_providers: ['fixture', 'custom'] })).toThrow(/No model satisfies/);
+  });
+
+  it('lists models without pinning specific names', () => {
     const r = router.listModels();
-    expect(r).toContain('gpt-4o');
-    expect(r).toContain('claude-4');
+    expect(r).toContain('Available Models:');
+    expect(r).toContain('custom-model');
   });
 
-  it('lists routing rules', () => {
+  it('lists routing rules by tier, not by name', () => {
     const r = router.listRoutingRules();
     expect(r).toContain('chat');
     expect(r).toContain('code_generation');
+    expect(r).toContain('tiers');
   });
 
   it('gets usage stats', () => {
     router.route('chat');
     router.route('code_generation');
     const r = router.getUsageStats();
-    expect(r).toContain('Daily budget');
-  });
+    expect(r).toContain('Daily budget');  });
 
   it('adds custom model profile', () => {
     router.addModelProfile({

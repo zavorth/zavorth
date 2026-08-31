@@ -33,6 +33,10 @@ export class ZavorthToolAvailabilityTool extends BaseTool {
   private getRegistryPath(): string {
     const override = String(process.env.ZAVORTH_TOOL_AVAILABILITY_PATH || "").trim();
     if (override && path.isAbsolute(override)) return override;
+    const zavorthHome = String(process.env.ZAVORTH_HOME || "").trim();
+    if (zavorthHome && path.isAbsolute(zavorthHome)) {
+      return path.join(zavorthHome, "config", "tool-availability.json");
+    }
     return path.join(os.homedir(), ".config", "zavorth", "tool-availability.json");
   }
 

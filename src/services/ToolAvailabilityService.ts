@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -9,6 +10,7 @@ export type AvailabilityExpression =
   | { auth: { providerId: string; envKeys?: string[] } }
   | { pluginEnabled: { pluginId: string } }
   | { context: { key: string; equals?: string; exists?: boolean } }
+  | { profile: { id: string; orAncestor?: boolean } }
   | { allOf: AvailabilityExpression[] }
   | { anyOf: AvailabilityExpression[] }
   | { not: AvailabilityExpression };
@@ -36,12 +38,13 @@ export interface ToolAvailabilityEntry {
 export type ToolAvailabilityRegistry = Record<string, ToolAvailabilityEntry>;
 
 let cachedRegistry: ToolAvailabilityRegistry | null = null;
-let cachedMtimeMs: number | null = null;
+let cachedFingerprint = "";
 
 interface CheckCacheEntry {
   result: { available: boolean; reason?: string };
   expiresAt: number;
   everSucceeded: boolean;
+  generation?: number;
 }
 
 const checkCache = new Map<string, CheckCacheEntry>();
@@ -49,15 +52,19 @@ const checkCache = new Map<string, CheckCacheEntry>();
 function getAvailabilityRegistryPath(): string {
   const override = String(process.env.ZAVORTH_TOOL_AVAILABILITY_PATH || "").trim();
   if (override && path.isAbsolute(override)) return override;
+  const zavorthHome = String(process.env.ZAVORTH_HOME || "").trim();
+  if (zavorthHome && path.isAbsolute(zavorthHome)) {
+    return path.join(zavorthHome, "config", "tool-availability.json");
+  }
   return path.join(os.homedir(), ".config", "zavorth", "tool-availability.json");
 }
 
 function loadRegistry(): ToolAvailabilityRegistry {
   const registryPath = getAvailabilityRegistryPath();
   try {
-    const stat = fs.statSync(registryPath);
-    if (cachedRegistry && cachedMtimeMs === stat.mtimeMs) return cachedRegistry;
     const raw = fs.readFileSync(registryPath, "utf-8");
+    const fingerprint = createHash("sha256").update(raw).digest("hex").slice(0, 16);
+    if (cachedRegistry && cachedFingerprint === fingerprint) return cachedRegistry;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     const registry: ToolAvailabilityRegistry = {};
     for (const [toolId, entry] of Object.entries(parsed)) {
@@ -65,11 +72,11 @@ function loadRegistry(): ToolAvailabilityRegistry {
       registry[toolId] = entry as ToolAvailabilityEntry;
     }
     cachedRegistry = registry;
-    cachedMtimeMs = stat.mtimeMs;
+    cachedFingerprint = fingerprint;
     return registry;
   } catch {
     cachedRegistry = {};
-    cachedMtimeMs = null;
+    cachedFingerprint = "";
     return {};
   }
 }
@@ -135,6 +142,8 @@ export interface AvailabilityContext {
   config?: Record<string, unknown> | null;
   provider?: string | null;
   context?: Record<string, unknown> | null;
+  profileId?: string | null;
+  toolRegistryGeneration?: number | null;
 }
 
 function evaluateExpression(
@@ -168,6 +177,18 @@ function evaluateExpression(
     if (spec.exists === false) return value === undefined || value === null;
     return value !== undefined && value !== null;
   }
+  if ("profile" in expr) {
+    const profileSpec = expr.profile;
+    const currentProfile = String(context?.profileId || "").trim().toLowerCase();
+    if (!currentProfile) return false;
+    if (currentProfile === profileSpec.id.toLowerCase()) return true;
+    if (profileSpec.orAncestor) {
+      const separatorIndex = currentProfile.lastIndexOf(":");
+      const parent = separatorIndex > 0 ? currentProfile.slice(0, separatorIndex) : null;
+      return parent === profileSpec.id.toLowerCase();
+    }
+    return false;
+  }
   if ("allOf" in expr) return expr.allOf.every((sub) => evaluateExpression(sub, context));
   if ("anyOf" in expr) return expr.anyOf.some((sub) => evaluateExpression(sub, context));
   if ("not" in expr) return !evaluateExpression(expr.not, context);
@@ -189,6 +210,7 @@ export function isToolAvailable(
     provider: context?.provider || null,
     config: context?.config || null,
     context: context?.context || null,
+    profileId: context?.profileId || null,
   });
   const pluginStateFingerprint = entryUsesPluginState(entry)
     ? resolvePluginRegistryStatePaths()
@@ -205,10 +227,12 @@ export function isToolAvailable(
   const ttlMs = entry.ttlMs ?? 30_000;
   const cached = checkCache.get(cacheKey);
   const now = Date.now();
+  const generation = context?.toolRegistryGeneration;
 
   if (cached) {
-    if (now < cached.expiresAt) return cached.result;
-    if (!cached.result.available && cached.everSucceeded && now < cached.expiresAt + FAILURE_GRACE_MS) {
+    const generationValid = generation === null || generation === undefined || cached.generation === undefined || cached.generation === generation;
+    if (generationValid && now < cached.expiresAt) return cached.result;
+    if (generationValid && !cached.result.available && cached.everSucceeded && now < cached.expiresAt + FAILURE_GRACE_MS) {
       return { available: true, reason: "failure-grace-window" };
     }
   }
@@ -251,7 +275,12 @@ export function isToolAvailable(
   }
 
   const everSucceeded = cached?.everSucceeded || result.available;
-  checkCache.set(cacheKey, { result, expiresAt: now + ttlMs, everSucceeded });
+  checkCache.set(cacheKey, {
+    result,
+    expiresAt: now + ttlMs,
+    everSucceeded,
+    generation: generation ?? undefined,
+  });
   return result;
 }
 
@@ -292,7 +321,7 @@ export function applyDynamicSchemaOverrides<T extends { description?: string }>(
 
 export function resetToolAvailabilityCache(): void {
   cachedRegistry = null;
-  cachedMtimeMs = null;
+  cachedFingerprint = "";
   checkCache.clear();
 }
 

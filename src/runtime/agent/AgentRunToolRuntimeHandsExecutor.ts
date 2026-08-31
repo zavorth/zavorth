@@ -12,6 +12,7 @@ export type UniversalAgentToolRuntime = {
   getToolDefinitions?: () => ToolDefinition[];
   hasTool?: (toolName: string) => boolean;
   isAvailable?: () => boolean;
+  getToolRegistryGeneration?: () => number | null;
   getLastContinuityEnvelope?: () => OperatorContinuityEnvelope | null;
 };
 

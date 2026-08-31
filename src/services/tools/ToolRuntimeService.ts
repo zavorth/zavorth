@@ -51,6 +51,14 @@ export class ToolRuntimeService {
     return this.catalog.getToolDefinitions();
   }
 
+  public getToolRegistryGeneration(): number | null {
+    const candidate = this.registry as unknown as { generation?: unknown } | undefined;
+    if (candidate && typeof candidate.generation === 'number') {
+      return candidate.generation;
+    }
+    return null;
+  }
+
   public getRegisteredToolNames(): string[] {
     return this.catalog.getRegisteredToolNames();
   }

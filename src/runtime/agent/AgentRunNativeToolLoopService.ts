@@ -728,6 +728,11 @@ export class AgentRunNativeToolLoopService {
         normalizeText(metadata.runtimeProfileId) ||
         normalizeText(run.modelProfile?.routeId) ||
         null,
+      profileId:
+        normalizeText(metadata.profileId) ||
+        normalizeText(metadata.runtimeProfileId) ||
+        null,
+      toolRegistryGeneration: this.toolRuntime?.getToolRegistryGeneration?.() ?? null,
       isSandbox: metadata.isSandbox === true,
       isOwner: metadata.isOwner === true ? true : metadata.isOwner === false ? false : undefined,
       config: recordOrNull(metadata.config) || recordOrNull(channelFields.config),

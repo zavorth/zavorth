@@ -490,6 +490,10 @@ export class ToolExposurePolicy {
       const availability = isToolAvailable(tool.id, {
         senderId,
         config: configObj,
+        profileId:
+          ((input.metadata as Record<string, unknown>)?.profileId as string) ||
+          ((input.metadata as Record<string, unknown>)?.runtimeProfileId as string) ||
+          null,
       });
       if (!availability.available) {
         blockedTools.push({

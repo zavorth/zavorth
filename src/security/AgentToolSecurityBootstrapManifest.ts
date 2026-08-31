@@ -169,6 +169,10 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'AccessControlService', toolName: 'access_control' },
 
   { className: 'ZavorthMacroTool', toolName: 'zavorth_macro' },
+  { className: 'ZavorthCliToolsTool', toolName: 'zavorth_cli_tools' },
+  { className: 'ZavorthIntegrationsTool', toolName: 'zavorth_integrations' },
+  { className: 'ZavorthToolAvailabilityTool', toolName: 'zavorth_tool_availability' },
+  { className: 'ZavorthToolPolicyTool', toolName: 'zavorth_tool_policy' },
   { className: 'ZavorthCheckpointTool', toolName: 'zavorth_checkpoint' },
   { className: 'ZavorthBm25SearchTool', toolName: 'zavorth_bm25_search' },
   { className: 'ZavorthLspDiagnosticsTool', toolName: 'zavorth_lsp_diagnostics' },

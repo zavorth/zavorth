@@ -12,6 +12,15 @@ export class ToolRegistry {
   private tools: Map<string, BaseTool> = new Map();
   private toolSecurityDefinitions: Map<string, AgentToolSecurityDefinition> = new Map();
   private disposers: Map<string, ToolDisposer> = new Map();
+  private generationValue = 0;
+
+  /**
+   * Monotonic version of registry contents. Bumps on register/unregister/clear.
+   * Consumers caching tool definitions compare this to invalidate safely.
+   */
+  public get generation(): number {
+    return this.generationValue;
+  }
 
   /** Registers a tool with optional security definition and disposer hook. */
   public register(
@@ -37,6 +46,7 @@ export class ToolRegistry {
       this.disposers.set(tool.name, () => tool.dispose!());
     }
 
+    this.generationValue += 1;
     logger.info('Tool registered', { toolName: tool.name });
   }
 
@@ -140,6 +150,7 @@ export class ToolRegistry {
     }
 
     logger.info('Tool unregistered', { toolName: name });
+    this.generationValue += 1;
     return true;
   }
 
