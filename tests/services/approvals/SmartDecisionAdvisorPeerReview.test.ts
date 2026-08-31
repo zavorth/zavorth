@@ -32,7 +32,7 @@ describe('SmartDecisionAdvisor with PeerReviewAdvisoryService', () => {
     expect(advice.dissentingOpinions?.[0]).toContain('Destructive root');
   });
 
-  it('vetoes action when proposed code violates clean code typing invariant', async () => {
+  it('does not statically inspect proposed code — typing review belongs to the peer-review LLM', async () => {
     const advisor = new SmartDecisionAdvisor({
       permissionService: mockPermissionService,
       peerReviewService,
@@ -46,9 +46,8 @@ describe('SmartDecisionAdvisor with PeerReviewAdvisoryService', () => {
       risk: 'low',
     });
 
-    expect(advice.action).toBe('deny');
-    expect(advice.source).toBe('peer-review-veto');
-    expect(advice.dissentingOpinions?.[0]).toContain('untyped dynamic casting');
+    expect(advice.source).not.toBe('peer-review-veto');
+    expect(advice.dissentingOpinions?.some((opinion) => opinion.includes('untyped dynamic casting')) ?? false).toBe(false);
   });
 
   it('allows action when peer review approves and askModel approves', async () => {
