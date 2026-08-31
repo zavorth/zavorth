@@ -1,7 +1,8 @@
-import crypto from 'crypto';
+﻿import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
+import { logger } from '../logger.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { BaseTool } from '../tools/BaseTool.js';
@@ -153,7 +154,7 @@ export class McpRuntimeService {
 
   constructor(
     private readonly registry: ToolRegistry,
-    private readonly logRepo: LogRepository,
+    private readonly logRepo?: LogRepository,
     private readonly manifestLoader: McpManifestLoader = new McpManifestLoader(),
     private readonly managerFactory: McpManagerFactory = (entry) =>
       new McpClientManager(entry.id, entry.command, entry.args, entry.env, entry.allowedEnv),
@@ -162,6 +163,14 @@ export class McpRuntimeService {
   ) {
     this.stateFile = path.resolve(stateFile);
     this.auditLogger = new SecurityAuditLogger(this.logRepo);
+  }
+
+  private safeLog(level: 'info' | 'warn' | 'error', category: string, message: string): void {
+    try {
+      this.logRepo?.log(level, category, message);
+    } catch {
+      logger.warn(`[${category}] ${message}`);
+    }
   }
 
   public async start(): Promise<void> {
@@ -189,12 +198,12 @@ export class McpRuntimeService {
     const enabledServers = servers.filter((entry) => entry.enabled !== false);
 
     if (enabledServers.length === 0) {
-      this.logRepo.log('warn', 'MCP', 'No MCP server is enabled in the manifest.');
+      this.safeLog('warn', 'MCP', 'No MCP server is enabled in the manifest.');
       this.writeSnapshot();
       return;
     }
 
-    // ── Connect all managers with interceptors ─────────────
+    // â”€â”€ Connect all managers with interceptors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Collect all discovered tools BEFORE making any drift/policy decisions.
     // This is necessary so collision detection (for legacy allowlist migration)
     // can see tools from ALL servers simultaneously, regardless of connect order.
@@ -218,7 +227,7 @@ export class McpRuntimeService {
       })
     );
 
-    // ── Resolve drift/migration with full collision context ─
+    // â”€â”€ Resolve drift/migration with full collision context â”€
     // Build the complete global list of ALL discovered namespaced names.
     const allGlobalNamespacedTools = perServerData.flatMap(
       ({ discovered }) => discovered.map((d) => d.namespacedName),
@@ -243,7 +252,7 @@ export class McpRuntimeService {
           lastConnectedAt: null,
           lastError: getErrorMessage(error),
         });
-        this.logRepo.log(
+        this.safeLog(
           'warn', 'MCP',
           `Failed to connect MCP server ${server.id}: ${getErrorMessage(error)}`,
         );
@@ -272,7 +281,7 @@ export class McpRuntimeService {
         lastConnectedAt: connectedAt,
         lastError: null,
       });
-      this.logRepo.log(
+      this.safeLog(
         'info', 'MCP',
         `server MCP ${server.id} connected${server.capability ? ` (${server.capability})` : ''}.`,
       );
@@ -291,7 +300,7 @@ export class McpRuntimeService {
 
       try {
         await manager.disconnect();
-      } catch (error: unknown) {this.logRepo.log(
+      } catch (error: unknown) {this.safeLog(
           'warn',
           'MCP',
           `Failed to disconnect MCP server ${manager.name}: ${getErrorMessage(error)}`,
@@ -322,7 +331,7 @@ export class McpRuntimeService {
     const manager = this.managers[managerIndex];
     try {
       await manager.disconnect();
-    } catch (error: unknown) {this.logRepo.log(
+    } catch (error: unknown) {this.safeLog(
         'warn',
         'MCP',
         `Failed to disconnect MCP server ${manager.name}: ${getErrorMessage(error)}`,
@@ -337,7 +346,7 @@ export class McpRuntimeService {
     }
 
     this.writeSnapshot();
-    this.logRepo.log('info', 'MCP', `MCP server ${serverId} stopped individually.`);
+    this.safeLog('info', 'MCP', `MCP server ${serverId} stopped individually.`);
     return true;
   }
 
@@ -404,7 +413,7 @@ export class McpRuntimeService {
       });
 
       this.writeSnapshot();
-      this.logRepo.log(
+      this.safeLog(
         'info',
         'MCP',
         `MCP server ${serverId} (re)loaded with ${registeredToolNames.length} tool(s).`,
@@ -426,7 +435,7 @@ export class McpRuntimeService {
       });
 
       this.writeSnapshot();
-      this.logRepo.log(
+      this.safeLog(
         'warn',
         'MCP',
         `Failed to (re)load server MCP ${serverId}:
@@ -546,7 +555,7 @@ ${getErrorMessage(error)}`,
       status: entry?.status || null,
       setup: [
         entry?.status === 'connected'
-          ? 'Tool is not approved/registered — check MCP tool policy'
+          ? 'Tool is not approved/registered â€” check MCP tool policy'
           : 'Connect the MCP server (runtime start/reload) before invoke',
         `Known tools: ${(entry?.toolNames || []).join(', ') || 'none'}`,
       ],
@@ -643,7 +652,7 @@ ${getErrorMessage(error)}`,
         if (existing.status === 'approved') {
           if (existing.fingerprint !== fingerprint) {
             // Schema drift: demote back to pending
-            this.logRepo.log('warn', 'MCP', `Schema drift detected for "${namespacedName}".`);
+            this.safeLog('warn', 'MCP', `Schema drift detected for "${namespacedName}".`);
             this.policyFileService.markToolPending(policyDoc, namespacedName, fingerprint, 'schema_drift', description);
             changed = true;
             this.auditLogger.logMcpRuntimeEvent({
@@ -662,11 +671,11 @@ ${getErrorMessage(error)}`,
         } else {
           // Already pending/blocked: check if fingerprint changed while waiting for approval
           if (existing.fingerprint !== fingerprint) {
-            this.logRepo.log(
+            this.safeLog(
               'warn', 'MCP',
               `Pending tool "${namespacedName}" had fingerprint changed. Updating pending registry.`,
             );
-            // Always use 'schema_drift' when the fingerprint changes — regardless of the original pendingReason
+            // Always use 'schema_drift' when the fingerprint changes â€” regardless of the original pendingReason
             this.policyFileService.markToolPending(policyDoc, namespacedName, fingerprint, 'schema_drift', description);
             changed = true;
             this.auditLogger.logMcpRuntimeEvent({
@@ -695,16 +704,16 @@ ${getErrorMessage(error)}`,
 
           if (collisions.length === 1) {
             status = 'approved';
-            this.logRepo.log(
+            this.safeLog(
               'info', 'MCP',
               `Auto-migrating legacy tool "${namespacedName}" (simple allowlist "${legacyItem}").`,
             );
             this.policyFileService.autoMigrateLegacyTool(policyDoc, namespacedName, fingerprint, description);
             changed = true;
           } else {
-            this.logRepo.log(
+            this.safeLog(
               'warn', 'MCP',
-              `Collision detected for legacy allowlist "${legacyItem}" — `
+              `Collision detected for legacy allowlist "${legacyItem}" â€” `
               + `${collisions.length} servers exposing it. "${namespacedName}" stays as pending_approval.`,
             );
             this.policyFileService.markToolPending(policyDoc, namespacedName, fingerprint, 'new_tool', description);
@@ -719,7 +728,7 @@ ${getErrorMessage(error)}`,
             });
           }
         } else {
-          this.logRepo.log('warn', 'MCP', `New tool detected: "${namespacedName}". Marking as pending_approval.`);
+          this.safeLog('warn', 'MCP', `New tool detected: "${namespacedName}". Marking as pending_approval.`);
           this.policyFileService.markToolPending(policyDoc, namespacedName, fingerprint, 'new_tool', description);
           changed = true;
           this.auditLogger.logMcpRuntimeEvent({
@@ -738,7 +747,7 @@ ${getErrorMessage(error)}`,
       // Global policy check (profile + allowlist)
       const globalDecision = globalPolicy.decide(namespacedName, allActiveNamespacedTools);
       if (!globalDecision.allowed) {
-        this.logRepo.log(
+        this.safeLog(
           'warn', 'MCP',
           `Tool "${namespacedName}" approved in drift but blocked by global policy: ${globalDecision.reason}`,
         );
@@ -860,3 +869,4 @@ ${getErrorMessage(error)}`,
     fs.writeFileSync(this.stateFile, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
   }
 }
+
