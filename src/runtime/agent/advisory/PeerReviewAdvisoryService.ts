@@ -206,19 +206,6 @@ export class PeerReviewAdvisoryService {
         suggestedRemedy: 'Download script to inspect locally and run in isolated container.',
       });
     }
-
-    // 4. Strict typing architecture invariants
-    if (code.includes(': any') || code.includes('as any')) {
-      opinions.push({
-        evaluatorId: 'strict-typing-evaluator',
-        evaluatorName: 'Strict Typing Evaluator',
-        category: 'architecture',
-        argument: 'Use of untyped dynamic casting ("any") violates system strict typing invariants.',
-        severity: 'high',
-        suggestedRemedy: 'Replace "any" with explicit TypeScript interface or union type.',
-      });
-    }
-
     return opinions;
   }
 
