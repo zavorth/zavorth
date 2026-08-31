@@ -1,8 +1,6 @@
 /**
  * Connection State Store.
  * Manages persistence for active connections and encrypted credentials in SQLite with in-memory fallback.
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
  */
 
 import * as crypto from 'node:crypto';

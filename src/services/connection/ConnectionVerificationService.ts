@@ -1,8 +1,6 @@
 /**
  * Connection Verification & Revocation Service.
  * Performs non-destructive connectivity verification and RFC 7009 token revocation.
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
  */
 
 import * as fs from 'node:fs';

@@ -1,4 +1,4 @@
-export type EvaluatorCategory = 'security' | 'clean_code' | 'performance';
+export type EvaluatorCategory = 'security' | 'architecture' | 'performance';
 
 export type EvaluationSeverity = 'low' | 'medium' | 'high' | 'critical';
 

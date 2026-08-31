@@ -168,6 +168,9 @@ function redactToolDefinition(tool: ToolDefinition): ToolDefinition {
 
 function collectToolTextFindings(tools: ToolDefinition[]): SensitiveDataFinding[] {
   const findings: SensitiveDataFinding[] = [];
+  if (!Array.isArray(tools)) {
+    return findings;
+  }
   tools.forEach((tool, toolIndex) => {
     collectStringFindings(tool.description, `tools[${toolIndex}].description`, findings);
     if (tool.category) {

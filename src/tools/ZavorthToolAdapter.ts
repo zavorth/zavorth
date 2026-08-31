@@ -3,8 +3,6 @@
  * Bridges an IZavorthTool from the Echo tool ecosystem into the BaseTool
  * ecosystem consumed by the bootstrap ToolRegistry and the main
  * conversational agent runtime.
- *
- * Strict Clean Code: English-first, zero `any`, no regex, typed errors.
  */
 
 import { BaseTool } from './BaseTool.js';

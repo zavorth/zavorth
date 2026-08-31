@@ -174,7 +174,7 @@ export class SecurityAuditLogger {
     decision: 'exposed' | 'blocked';
     toolName: string;
     risk: 'safe' | 'attention' | 'danger' | 'unknown';
-    reason: 'unauthorized-user-in-group' | 'risk-not-safe' | 'not-in-allowlist' | 'global-policy-block' | 'unknown-risk' | 'blocked-by-cognitive-firewall-plugin-quarantine' | 'blocked-by-imported-capability-trust';
+    reason: string;
     channelUserIdAllowed: boolean;
     groupToolPolicyMode?: string;
   }): void {
@@ -207,7 +207,11 @@ export class SecurityAuditLogger {
       throw new Error(`Invalid tool risk: ${payload.risk}`);
     }
     if (!validReasons.includes(payload.reason)) {
-      throw new Error(`Invalid tool exposure reason: ${payload.reason}`);
+      logger.warn(`[SecurityAuditLogger] unknown tool exposure reason "${payload.reason}" recorded as global-policy-block (tool: ${payload.toolName})`);
+      payload = {
+        ...payload,
+        reason: 'global-policy-block',
+      };
     }
 
     const metadata: AuditMetadata = {

@@ -1,9 +1,6 @@
-﻿/**
+/**
  * Connection OAuth Handshake Service.
- * Coordinates OAuth 2.0 Authorization Code Flow with PKCE (RFC 7636)
- * and Device Authorization Grant (RFC 8628).
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
+ * Implements RFC 7636 (PKCE) compliant handshakes and state management.
  */
 
 import * as crypto from 'node:crypto';

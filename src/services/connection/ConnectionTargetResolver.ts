@@ -3,8 +3,6 @@
  * Deterministically resolves connection targets to their connection descriptors
  * and UI card descriptors across Plugin Manifests, Built-in OAuth providers,
  * Built-in Service Integrations, and Model Context Protocol (MCP) servers.
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
  */
 
 import type {

@@ -2,8 +2,6 @@
  * Shared Surface Connect Command Pack.
  * Handles user-facing slash commands for zero-friction target integrations:
  * `/connect <target>`, `/disconnect <target>`, and `/connections [list|catalog|status]`.
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
  */
 
 import type { IMessageContext } from '../../../../contracts/IMessageBroker.js';

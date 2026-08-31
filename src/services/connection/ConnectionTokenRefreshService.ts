@@ -1,9 +1,7 @@
-﻿/**
+/**
  * Connection Token Refresh Service.
  * Proactively checks and refreshes expiring OAuth2 access tokens in the background,
  * maintaining persistent health statuses (healthy, expiring, error).
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
  */
 
 import { ConnectionStateStore, type StoredConnection, type ConnectionHealthStatus } from './ConnectionStateStore.js';

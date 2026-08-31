@@ -2,8 +2,6 @@
  * Local OAuth Callback Server.
  * Spawns an ephemeral loopback HTTP server to safely receive OAuth2 authorization codes
  * with strict CSRF state validation and automatic server teardown.
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
  */
 
 import * as http from 'node:http';

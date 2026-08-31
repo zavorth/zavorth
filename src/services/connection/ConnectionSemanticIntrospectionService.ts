@@ -2,8 +2,6 @@
  * Connection Semantic Introspection Service.
  * Provides governed, privacy-preserving semantic classification and architectural guidance
  * for unknown/unvetted connection targets without requesting or handling credentials.
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
  */
 
 import { logger } from '../../logger.js';

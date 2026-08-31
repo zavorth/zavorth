@@ -4,8 +4,6 @@
  * backed by local-first per-user persistence.
  *
  * Precedence: stored preference > surface signal (learned) > system locale > en.
- *
- * Strict Clean Code: English-first, zero `any`, no regex, no silent catches.
  */
 
 import * as fs from 'node:fs';

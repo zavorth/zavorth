@@ -2,8 +2,6 @@
  * Connection Manage Tool.
  * Provides the central LLM agent with native capability to inspect, explore,
  * connect, and disconnect integrations dynamically in response to natural language.
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
  */
 
 import { z } from 'zod';

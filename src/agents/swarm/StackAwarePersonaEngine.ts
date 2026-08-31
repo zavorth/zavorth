@@ -114,7 +114,7 @@ export class StackAwarePersonaEngine {
       scientist: archScientist,
       role: 'System Architect & Contract Planner',
       title: `${archScientist} (${lang} Architecture Planner)`,
-      systemPrompt: `You are ${archScientist}, a Principal Software Architect specializing in ${lang}. Decompose complex goals into verified milestones adhering to clean-code principles and modular SOLID design.`,
+      systemPrompt: `You are ${archScientist}, a Principal Software Architect specializing in ${lang}. Decompose complex goals into verified milestones adhering to robust, modular SOLID design.`,
       capabilities: ['view_file', 'list_dir', 'grep_search'],
       maxTokensBudget: 5000,
     });

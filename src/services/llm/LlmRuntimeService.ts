@@ -145,10 +145,13 @@ export class LlmRuntimeService {
 
   public async chat(
     messages: ChatMessage[],
-    tools?: ToolDefinition[],
+    tools?: ToolDefinition[] | LlmRunOptions,
     options?: LlmRunOptions,
   ): Promise<LlmResponse> {
-    const result = await this.chatDetailed(messages, tools, options);
+    const toolsIsOptions = Array.isArray(tools) === false && tools !== null && tools !== undefined && typeof tools === 'object';
+    const effectiveTools = toolsIsOptions ? undefined : tools as ToolDefinition[] | undefined;
+    const effectiveOptions = toolsIsOptions ? tools as LlmRunOptions : options;
+    const result = await this.chatDetailed(messages, effectiveTools, effectiveOptions);
     return result.response;
   }
 

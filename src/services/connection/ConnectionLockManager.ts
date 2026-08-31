@@ -2,8 +2,6 @@
  * Connection Handshake Lock Manager.
  * Manages concurrency limits, idempotency locks, and in-flight handshake aborts
  * across all Zavorth surfaces and execution contexts.
- *
- * Strict Clean Code: English-first, zero `any`, no rigid heuristics, fully typed.
  */
 
 import * as crypto from 'node:crypto';

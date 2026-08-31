@@ -65,11 +65,11 @@ const SEMANTIC_DOMAIN_CATALOG: SemanticDomainProfile[] = [
   {
     id: 'system-architect',
     name: 'System Architect',
-    role: 'Architecture, Clean Code & Invariant Specialist',
+    role: 'System Architecture & Contract Specialist',
     avatar: 'blueprint',
     tools: ['read_file', 'write_patch', 'grep_search'],
     isolation: 'direct',
-    coreConcepts: ['architect', 'architecture', 'refactor', 'solid', 'clean', 'typing', 'pattern'],
+    coreConcepts: ['architect', 'architecture', 'refactor', 'solid', 'modular', 'typing', 'pattern'],
   },
 ];
 
@@ -243,7 +243,7 @@ export class DynamicPersonaCompilerService {
       `1. Focus strictly on tasks aligned with: "${rawIntent}".`,
       '2. Deliver precise, strictly typed, and directly actionable solutions.',
       '3. Refuse actions outside your designated specialized domain.',
-      '4. Preserve existing system invariants and follow clean-code standards.',
+      '4. Preserve existing system invariants and engineering contracts.',
     ].join('\n');
   }
 

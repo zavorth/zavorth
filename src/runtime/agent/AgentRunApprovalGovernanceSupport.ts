@@ -15,6 +15,7 @@ import type {   UniversalAgentRequest, UniversalAgentRun } from './UniversalAgen
 import { asErrorLike } from '../../utils/errorLike.js';
 import type {    AgentRunService } from './AgentRunService.js';
 import { normalizeText, recordOrNull } from './AgentRunValueHelpers.js';
+import { InMemoryApprovalLeaseStore } from '../../approval-leases/InMemoryApprovalLeaseStore.js';
 
 export class AgentRunApprovalGovernanceSupport {
   public constructor(private readonly owner: AgentRunService) {}
@@ -209,9 +210,22 @@ export class AgentRunApprovalGovernanceSupport {
       return;
     }
     const approvalId = normalizeText(existing.approvalId) || normalizeText(recordOrNull(existing.proposal)?.approvalId);
-    if (!approvalId || !run.approvals.some((approval) => approval.id === approvalId && approval.status === 'approved')) {
+    const hasManualApproval = Boolean(approvalId && run.approvals.some((approval) => approval.id === approvalId && approval.status === 'approved'));
+
+    const subjectId = normalizeText(run.userId) || 'default-user';
+    const workspaceId = normalizeText(run.workspace) || 'default-workspace';
+    const nowIso = approvedAt || new Date().toISOString();
+    const activeLeases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+      subjectId,
+      '*',
+      workspaceId,
+    );
+    const validLease = activeLeases.find((lease) => !lease.revokedAt && (!lease.expiresAt || lease.expiresAt > nowIso));
+
+    if (!hasManualApproval && !validLease) {
       return;
     }
+
     const scope = recordOrNull(existing.scope) || {};
     run.metadata = {
       ...run.metadata,
@@ -227,6 +241,7 @@ export class AgentRunApprovalGovernanceSupport {
         policy: {
           ...(recordOrNull(existing.policy) || {}),
           approvalsStillRequired: false,
+          approvedByLeaseId: validLease ? validLease.leaseId : undefined,
         },
         nextSafeAction: 'Execute only inside the approved scope.',
       },
@@ -261,9 +276,23 @@ export class AgentRunApprovalGovernanceSupport {
       return;
     }
     const approvalId = normalizeText(existing.approvalId) || normalizeText(recordOrNull(existing.approval)?.approvalId);
-    if (!approvalId || !run.approvals.some((approval) => approval.id === approvalId && approval.status === 'approved')) {
+    const hasManualApproval = Boolean(approvalId && run.approvals.some((approval) => approval.id === approvalId && approval.status === 'approved'));
+
+    const subjectId = normalizeText(run.userId) || 'default-user';
+    const workspaceId = normalizeText(run.workspace) || 'default-workspace';
+    const toolName = normalizeText(recordOrNull(existing.proposal)?.toolName) || normalizeText(recordOrNull(existing.approval)?.toolName) || '*';
+    const nowIso = approvedAt || new Date().toISOString();
+    const activeLeases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+      subjectId,
+      toolName,
+      workspaceId,
+    );
+    const validLease = activeLeases.find((lease) => !lease.revokedAt && (!lease.expiresAt || lease.expiresAt > nowIso));
+
+    if (!hasManualApproval && !validLease) {
       return;
     }
+
     run.metadata = {
       ...run.metadata,
       toolRehearsal: {
@@ -274,11 +303,12 @@ export class AgentRunApprovalGovernanceSupport {
         approval: {
           ...(recordOrNull(existing.approval) || {}),
           required: false,
-          approvalId,
+          approvalId: approvalId || (validLease ? validLease.leaseId : undefined),
         },
         policy: {
           ...(recordOrNull(existing.policy) || {}),
           approvalsStillRequired: false,
+          approvedByLeaseId: validLease ? validLease.leaseId : undefined,
         },
         nextSafeAction: 'Execute only rehearsed and approved calls.',
       },

@@ -84,7 +84,7 @@ export class PeerReviewAdvisoryService {
     }
 
     const consensusSummary = approved
-      ? 'Peer review council consensus: Proposed action conforms to security and clean-code invariants.'
+      ? 'Peer review council consensus: Proposed action conforms to security and architecture invariants.'
       : `Peer review council veto: ${dissentingOpinions.length} dissenting opinion(s) recorded against this action.`;
 
     return {
@@ -207,13 +207,13 @@ export class PeerReviewAdvisoryService {
       });
     }
 
-    // 4. Strict typing clean code invariants
+    // 4. Strict typing architecture invariants
     if (code.includes(': any') || code.includes('as any')) {
       opinions.push({
-        evaluatorId: 'clean-code-evaluator',
-        evaluatorName: 'Clean Code Evaluator',
-        category: 'clean_code',
-        argument: 'Use of untyped dynamic casting ("any") violates strict typing invariant (/clean-code Rule 5).',
+        evaluatorId: 'strict-typing-evaluator',
+        evaluatorName: 'Strict Typing Evaluator',
+        category: 'architecture',
+        argument: 'Use of untyped dynamic casting ("any") violates system strict typing invariants.',
         severity: 'high',
         suggestedRemedy: 'Replace "any" with explicit TypeScript interface or union type.',
       });
