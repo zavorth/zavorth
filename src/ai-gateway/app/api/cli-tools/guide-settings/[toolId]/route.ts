@@ -59,17 +59,18 @@ export async function POST(request, { params }) {
   }
 }
 
-const GUIDE_SETTINGS_HANDLERS: Record<string, (args: { baseUrl: string; apiKey: string; model: string }) => Promise<NextResponse>> = {
+const GUIDE_MERGE_STRATEGIES: Record<string, (args: { baseUrl: string; apiKey: string; model: string }) => Promise<NextResponse>> = {
   continue: saveContinueConfig,
   opencode: saveOpenCodeConfig,
+  generic: saveGenericConfig,
 };
 
 function getGuideSettingsHandler(toolId: string) {
-  if (GUIDE_SETTINGS_HANDLERS[toolId]) return GUIDE_SETTINGS_HANDLERS[toolId];
-  const registered = getCliToolDefinition(toolId);
-  if (!registered) return null;
-  if (registered.paths.config) return saveGenericConfig;
-  return null;
+  const tool = getCliToolDefinition(toolId);
+  if (!tool) return null;
+  const strategy = tool.guideMergeStrategy || (tool.paths.config ? "generic" : null);
+  if (!strategy) return null;
+  return GUIDE_MERGE_STRATEGIES[strategy] || null;
 }
 
 async function saveGenericConfig({ baseUrl, apiKey, model }: { baseUrl: string; apiKey: string; model: string }) {

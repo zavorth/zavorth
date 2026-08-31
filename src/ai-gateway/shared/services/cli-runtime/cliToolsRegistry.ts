@@ -2,6 +2,8 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 
+export type CliGuideMergeStrategy = "continue" | "opencode" | "generic";
+
 export interface CliToolDefinition {
   defaultCommand?: string | null;
   defaultCommands?: string[];
@@ -11,6 +13,7 @@ export interface CliToolDefinition {
   healthcheckTimeoutMs?: number;
   paths: Record<string, string>;
   configFormat?: "json" | "toml";
+  guideMergeStrategy?: CliGuideMergeStrategy;
 }
 
 export type CliToolsRegistry = Record<string, CliToolDefinition>;
@@ -88,6 +91,7 @@ const BUILTIN_CLI_TOOLS: CliToolsRegistry = {
     healthcheckTimeoutMs: 15000,
     paths: { settings: ".continue/config.json" },
     configFormat: "json",
+    guideMergeStrategy: "continue",
   },
   opencode: {
     defaultCommand: "opencode",
@@ -96,6 +100,7 @@ const BUILTIN_CLI_TOOLS: CliToolsRegistry = {
     healthcheckTimeoutMs: 15000,
     paths: { config: ".config/opencode/opencode.json" },
     configFormat: "json",
+    guideMergeStrategy: "opencode",
   },
   qoder: {
     defaultCommand: "qodercli",
