@@ -7708,3 +7708,307 @@ body.zavorth-chat-focus-mode .nexus-dock {
     padding-inline: 8px;
   }
 }
+
+/* ==========================================================================
+   Zavorth 2.0 Modern Codex-Grade UI & Widget Suite
+   ========================================================================== */
+
+@keyframes zv-pulse-glow {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(0.98);
+    box-shadow: 0 0 12px rgba(99, 102, 241, 0.25);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+    box-shadow: 0 0 24px rgba(99, 102, 241, 0.55);
+  }
+}
+
+@keyframes zv-progress-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes zv-scale-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* --- Goals Tracker --- */
+.zv-goals-tracker {
+  background: rgba(18, 20, 29, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 10px 16px;
+  backdrop-filter: blur(12px);
+  animation: zv-scale-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-goals-tracker--active {
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+.zv-goals-tracker__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.zv-goals-tracker__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zv-goals-tracker__status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6b7280;
+}
+
+.zv-goals-tracker__status-dot--executing {
+  background: #6366f1;
+  box-shadow: 0 0 8px #6366f1;
+}
+
+.zv-goals-tracker__title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #f3f4f6;
+  margin: 0;
+}
+
+.zv-goals-tracker__counter {
+  font-size: 11.5px;
+  color: #9ca3af;
+}
+
+.zv-goals-tracker__progress-track {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.zv-goals-tracker__progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6366f1, #a855f7);
+  border-radius: 2px;
+  transition: width 0.35s ease;
+}
+
+.zv-goals-tracker__progress-fill--animated {
+  background-size: 200% 100%;
+  animation: zv-progress-shimmer 2s linear infinite;
+}
+
+.zv-goals-tracker__subtask-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zv-goals-tracker__subtask-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #d1d5db;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.zv-goals-tracker__subtask-item--done {
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+
+/* --- Swarm Visualizer --- */
+.zv-swarm-visualizer {
+  background: rgba(15, 17, 26, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 10px 16px;
+}
+
+.zv-swarm-visualizer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.zv-swarm-visualizer__title-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zv-swarm-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: zv-pulse-glow 2s infinite ease-in-out;
+}
+
+.zv-swarm-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.zv-swarm-tab {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+  color: #9ca3af;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zv-swarm-tab--active {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: rgba(99, 102, 241, 0.4);
+  color: #f3f4f6;
+  font-weight: 600;
+}
+
+.zv-swarm-visualizer__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.zv-swarm-agent-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.zv-swarm-agent-card:hover,
+.zv-swarm-agent-card--selected {
+  background: rgba(99, 102, 241, 0.08);
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.zv-agent-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: #6366f1;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* --- Interactive Widgets --- */
+.zv-widget-card {
+  background: rgba(24, 27, 40, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 8px 0;
+  animation: zv-scale-in 0.2s ease;
+}
+
+.zv-widget-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(99, 102, 241, 0.2);
+  color: #818cf8;
+}
+
+.zv-widget-approval__controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* --- Animated Thinking Indicator --- */
+.zv-thinking-indicator {
+  position: relative;
+  background: rgba(18, 20, 30, 0.92);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: 10px;
+  padding: 8px 14px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+
+.zv-thinking-indicator__aura {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 10% 50%, rgba(99, 102, 241, 0.12), transparent 70%);
+  pointer-events: none;
+}
+
+.zv-thinking-indicator__pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #818cf8;
+  animation: zv-pulse-glow 1.4s infinite ease-in-out;
+}
+
+.zv-thinking-indicator__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.zv-thinking-indicator__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #e5e7eb;
+}
+
+.zv-action-btn--fork {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #9ca3af;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.zv-action-btn--fork:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3f4f6;
+  border-color: rgba(99, 102, 241, 0.35);
+}
+
