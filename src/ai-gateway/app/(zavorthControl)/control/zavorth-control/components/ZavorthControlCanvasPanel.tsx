@@ -1,0 +1,1387 @@
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { ZavorthControlDiffViewer, type DiffHunk } from './ZavorthControlDiffViewer.js';
+import { ZavorthControlCodeBlock } from './ZavorthControlCodeBlock.js';
+import {
+  ZavorthControlArtifactsDrawer,
+  type SessionArtifactItem,
+} from './ZavorthControlArtifactsDrawer.js';
+
+export type CanvasTabKind = 'editor' | 'markdown' | 'diff' | 'nodemap' | 'artifacts' | 'logs';
+
+export type CanvasTabId = CanvasTabKind | 'code' | 'preview' | 'spatial';
+
+export type CanvasViewMode = 'split' | 'full' | 'collapsed';
+
+export interface CanvasActiveDocument {
+  id: string;
+  title: string;
+  filename?: string;
+  filePath?: string;
+  content: string;
+  language?: string;
+  diffText?: string;
+  patchText?: string;
+  oldCode?: string;
+  newCode?: string;
+  isDirty?: boolean;
+  readOnly?: boolean;
+}
+
+export interface CanvasLogItem {
+  id: string;
+  timestamp: string | number;
+  level: 'info' | 'warn' | 'error' | 'debug';
+  message: string;
+  source?: string;
+}
+
+export interface CanvasEntityPosition {
+  x: number;
+  y: number;
+  width?: number;
+  height?: number;
+}
+
+export interface CanvasSourceRef {
+  plane: string;
+  id: string | null;
+  kind: string;
+  path: string | null;
+  command: string | null;
+  live: boolean;
+}
+
+export interface CanvasAttachment {
+  id: string;
+  entityId: string;
+  kind: 'screenshot' | 'replay' | 'artifact' | 'diff' | 'file';
+  ref: string;
+  title: string;
+  status: 'waiting_approval' | 'approved' | 'revoked';
+  mutationPlanId: string | null;
+  createdAt: string;
+  createdBy: string | null;
+}
+
+export interface CanvasEntity {
+  id: string;
+  kind: 'chat' | 'file' | 'diff' | 'diagram' | 'task' | 'node' | 'automation' | 'approval' | 'artifact' | 'eval';
+  title: string;
+  summary: string;
+  status: 'healthy' | 'attention' | 'critical' | 'idle' | 'waiting_approval' | 'blocked';
+  position: CanvasEntityPosition;
+  compact?: boolean;
+  mutable?: boolean;
+  sourceRef?: CanvasSourceRef;
+  metadata?: Record<string, unknown>;
+  attachments?: CanvasAttachment[];
+  actions?: Array<{
+    id: string;
+    label: string;
+    command: string | null;
+    mutationRequired: boolean;
+  }>;
+}
+
+export interface CanvasLock {
+  entityId: string;
+  owner: string;
+  acquiredAt: string;
+  expiresAt: string;
+  mutationPlanId: string | null;
+}
+
+export interface CanvasWorkspaceDiagram {
+  id: string;
+  title: string;
+  kind: 'flowchart' | 'sequence';
+  mermaid: string;
+  sourceRefs?: CanvasSourceRef[];
+}
+
+export interface CanvasWorkspaceSnapshot {
+  generatedAt: string;
+  workspaceRoot: string;
+  summary: {
+    posture: 'healthy' | 'attention' | 'critical';
+    entities: number;
+    locks?: number;
+    approvals?: number;
+    diagrams?: number;
+    [key: string]: unknown;
+  };
+  entities: CanvasEntity[];
+  locks?: CanvasLock[];
+  diagrams?: CanvasWorkspaceDiagram[];
+  [key: string]: unknown;
+}
+
+export interface CanvasPanelProps {
+  initialTab?: CanvasTabKind | CanvasTabId;
+  activeTab?: CanvasTabKind | CanvasTabId;
+  activeSessionId?: string;
+  codeContent?: string;
+  codeLanguage?: string;
+  markdownContent?: string;
+  diffOriginal?: string;
+  diffModified?: string;
+  diffFilename?: string;
+  diffText?: string;
+  patchText?: string;
+  splitRatio?: number; // 0.2 to 0.8 or 20 to 80
+  isFullScreen?: boolean;
+  viewMode?: CanvasViewMode;
+  documents?: CanvasActiveDocument[];
+  activeDocument?: CanvasActiveDocument | null;
+  activeDocumentId?: string;
+  snapshot?: CanvasWorkspaceSnapshot | null;
+  artifacts?: SessionArtifactItem[];
+  logs?: CanvasLogItem[];
+  currentUser?: string;
+  readOnly?: boolean;
+  isOpen?: boolean;
+  onCodeChange?: (newCode: string) => void;
+  onMarkdownChange?: (newMarkdown: string) => void;
+  onApplyDiff?: (filename: string) => void;
+  onClose?: () => void;
+  onTabChange?: (tab: CanvasTabKind) => void;
+  onSplitRatioChange?: (ratio: number) => void;
+  onViewModeChange?: (mode: CanvasViewMode) => void;
+  onSelectDocument?: (docId: string) => void;
+  onCloseDocument?: (docId: string) => void;
+  onDocumentContentChange?: (docId: string, newContent: string) => void;
+  onExecuteCode?: (code: string, language?: string) => Promise<{ stdout?: string; stderr?: string; exitCode?: number } | void> | void;
+  onAcceptHunk?: (hunkId: string | number) => void;
+  onRejectHunk?: (hunkId: string | number) => void;
+  onAcceptAllHunks?: () => void;
+  onRejectAllHunks?: () => void;
+  onSaveLayout?: (entityId: string, position: Partial<CanvasEntityPosition>) => Promise<void> | void;
+  onAcquireLock?: (entityId: string, ttlMs?: number) => Promise<void> | void;
+  onReleaseLock?: (entityId: string) => Promise<void> | void;
+  onApprovePlan?: (planId: string) => Promise<void> | void;
+  onDownloadArtifact?: (artifact: SessionArtifactItem) => void;
+  onExport?: (format: 'file' | 'diff' | 'markdown' | 'json') => void;
+}
+
+export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
+
+/**
+ * Normalizes tab names including aliases ('code' -> 'editor', 'preview' -> 'markdown', 'spatial' -> 'nodemap').
+ */
+function normalizeTabKind(tab?: CanvasTabKind | CanvasTabId): CanvasTabKind {
+  if (!tab) return 'editor';
+  if (tab === 'code') return 'editor';
+  if (tab === 'preview') return 'markdown';
+  if (tab === 'spatial') return 'nodemap';
+  return tab as CanvasTabKind;
+}
+
+/**
+ * Normalizes split ratio prop to a standard 0.2 - 0.8 fraction.
+ */
+function normalizeSplitRatio(ratio?: number): number {
+  if (ratio === undefined || ratio === null || Number.isNaN(ratio)) return 0.5;
+  const val = ratio > 1 ? ratio / 100 : ratio;
+  return Math.min(0.8, Math.max(0.2, val));
+}
+
+/**
+ * Lightweight safe Markdown live preview parser.
+ */
+function renderMarkdownContent(rawMarkdown: string): React.ReactNode {
+  if (!rawMarkdown || !rawMarkdown.trim()) {
+    return <p className="zv-canvas-markdown-empty">No markdown content to preview.</p>;
+  }
+
+  const lines = rawMarkdown.split(/\r?\n/);
+  const elements: React.ReactNode[] = [];
+  let inCodeBlock = false;
+  let codeBlockLang = '';
+  let codeBlockLines: string[] = [];
+  let inTable = false;
+  let tableHeaders: string[] = [];
+  let tableRows: string[][] = [];
+
+  const flushTable = (key: string) => {
+    if (inTable && tableHeaders.length > 0) {
+      elements.push(
+        <div key={key} className="zv-canvas-md-table-wrap">
+          <table className="zv-canvas-md-table">
+            <thead>
+              <tr>
+                {tableHeaders.map((th, thIdx) => (
+                  <th key={thIdx}>{th.trim()}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {tableRows.map((row, rIdx) => (
+                <tr key={rIdx}>
+                  {row.map((cell, cIdx) => (
+                    <td key={cIdx}>{renderInlineMarkdown(cell.trim())}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      inTable = false;
+      tableHeaders = [];
+      tableRows = [];
+    }
+  };
+
+  const flushCodeBlock = (key: string) => {
+    if (inCodeBlock) {
+      elements.push(
+        <pre key={key} className="zv-canvas-md-code-block">
+          <code className={`language-${codeBlockLang || 'text'}`}>
+            {codeBlockLines.join('\n')}
+          </code>
+        </pre>
+      );
+      inCodeBlock = false;
+      codeBlockLang = '';
+      codeBlockLines = [];
+    }
+  };
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    const key = `md-line-${idx}`;
+
+    // Code block toggle
+    if (line.trim().startsWith('```')) {
+      if (inCodeBlock) {
+        flushCodeBlock(key);
+      } else {
+        flushTable(`flush-tbl-${idx}`);
+        inCodeBlock = true;
+        codeBlockLang = line.trim().slice(3).trim();
+        codeBlockLines = [];
+      }
+      continue;
+    }
+
+    if (inCodeBlock) {
+      codeBlockLines.push(line);
+      continue;
+    }
+
+    // Table detection: line with pipes
+    if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
+      const cells = line
+        .trim()
+        .slice(1, -1)
+        .split('|');
+
+      // Check if this is a separator line (|---|---|)
+      const isSeparator = cells.every((c) => /^[\s-:]+$/.test(c));
+
+      if (isSeparator) {
+        // Just formatting separator
+        continue;
+      }
+
+      if (!inTable) {
+        inTable = true;
+        tableHeaders = cells;
+        tableRows = [];
+      } else {
+        tableRows.push(cells);
+      }
+      continue;
+    } else if (inTable) {
+      flushTable(key);
+    }
+
+    // Headings
+    if (line.startsWith('# ')) {
+      elements.push(<h1 key={key} className="zv-canvas-md-h1">{renderInlineMarkdown(line.slice(2))}</h1>);
+      continue;
+    }
+    if (line.startsWith('## ')) {
+      elements.push(<h2 key={key} className="zv-canvas-md-h2">{renderInlineMarkdown(line.slice(3))}</h2>);
+      continue;
+    }
+    if (line.startsWith('### ')) {
+      elements.push(<h3 key={key} className="zv-canvas-md-h3">{renderInlineMarkdown(line.slice(4))}</h3>);
+      continue;
+    }
+    if (line.startsWith('#### ')) {
+      elements.push(<h4 key={key} className="zv-canvas-md-h4">{renderInlineMarkdown(line.slice(5))}</h4>);
+      continue;
+    }
+
+    // Task Checklist items
+    const taskMatch = line.match(/^(\s*[-*]\s+)\[([ xX])\]\s+(.*)$/);
+    if (taskMatch) {
+      const checked = taskMatch[2].toLowerCase() === 'x';
+      const labelText = taskMatch[3];
+      elements.push(
+        <div key={key} className={`zv-canvas-md-task ${checked ? 'zv-canvas-md-task--checked' : ''}`}>
+          <input type="checkbox" checked={checked} readOnly className="zv-canvas-md-checkbox" />
+          <span>{renderInlineMarkdown(labelText)}</span>
+        </div>
+      );
+      continue;
+    }
+
+    // Unordered list item
+    if (/^\s*[-*]\s+/.test(line)) {
+      const listContent = line.replace(/^\s*[-*]\s+/, '');
+      elements.push(
+        <li key={key} className="zv-canvas-md-li">
+          {renderInlineMarkdown(listContent)}
+        </li>
+      );
+      continue;
+    }
+
+    // Blockquote
+    if (line.startsWith('> ')) {
+      elements.push(
+        <blockquote key={key} className="zv-canvas-md-blockquote">
+          {renderInlineMarkdown(line.slice(2))}
+        </blockquote>
+      );
+      continue;
+    }
+
+    // Empty line
+    if (!line.trim()) {
+      elements.push(<div key={key} className="zv-canvas-md-spacer" />);
+      continue;
+    }
+
+    // Standard paragraph
+    elements.push(
+      <p key={key} className="zv-canvas-md-p">
+        {renderInlineMarkdown(line)}
+      </p>
+    );
+  }
+
+  if (inTable) flushTable('flush-final-tbl');
+  if (inCodeBlock) flushCodeBlock('flush-final-code');
+
+  return <div className="zv-canvas-markdown-body">{elements}</div>;
+}
+
+/**
+ * Formats inline bold, italic, code, and strikethrough.
+ */
+function renderInlineMarkdown(text: string): React.ReactNode {
+  // Simple token splitting for inline code and bold
+  const tokens = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return tokens.map((tok, i) => {
+    if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
+      return (
+        <code key={i} className="zv-canvas-md-inline-code">
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
+      return <strong key={i}>{tok.slice(2, -2)}</strong>;
+    }
+    if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) {
+      return <em key={i}>{tok.slice(1, -1)}</em>;
+    }
+    return tok;
+  });
+}
+
+/**
+ * ZavorthControlCanvasPanel Component
+ * Interactive split-screen canvas workspace with 6 tab modes.
+ */
+export function ZavorthControlCanvasPanel({
+  initialTab = 'editor',
+  activeTab: controlledTab,
+  activeSessionId,
+  codeContent: controlledCodeContent,
+  codeLanguage = 'typescript',
+  markdownContent: controlledMarkdownContent,
+  diffOriginal,
+  diffModified,
+  diffFilename,
+  diffText,
+  patchText,
+  splitRatio: controlledSplitRatio = 0.5,
+  isFullScreen = false,
+  viewMode: controlledViewMode = 'split',
+  documents = [],
+  activeDocument: controlledActiveDoc,
+  activeDocumentId: controlledActiveDocId,
+  snapshot,
+  artifacts = [],
+  logs = [],
+  currentUser = 'operator',
+  readOnly = false,
+  isOpen = true,
+  onCodeChange,
+  onMarkdownChange,
+  onApplyDiff,
+  onClose,
+  onTabChange,
+  onSplitRatioChange,
+  onViewModeChange,
+  onSelectDocument,
+  onCloseDocument,
+  onDocumentContentChange,
+  onExecuteCode,
+  onAcceptHunk,
+  onRejectHunk,
+  onAcceptAllHunks,
+  onRejectAllHunks,
+  onSaveLayout,
+  onAcquireLock,
+  onReleaseLock,
+  onApprovePlan,
+  onDownloadArtifact,
+  onExport,
+}: ZavorthControlCanvasPanelProps) {
+  // Tabs State
+  const [internalTab, setInternalTab] = useState<CanvasTabKind>(normalizeTabKind(controlledTab || initialTab));
+  const currentTab = normalizeTabKind(controlledTab || internalTab);
+
+  // View Mode & Split State
+  const [internalViewMode, setInternalViewMode] = useState<CanvasViewMode>(isFullScreen ? 'full' : controlledViewMode);
+  const currentViewMode = isFullScreen ? 'full' : controlledViewMode !== 'split' ? controlledViewMode : internalViewMode;
+
+  const [splitRatio, setSplitRatio] = useState<number>(normalizeSplitRatio(controlledSplitRatio));
+  const isDraggingRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Active Document State
+  const [selectedDocId, setSelectedDocId] = useState<string | null>(
+    controlledActiveDocId || controlledActiveDoc?.id || (documents.length > 0 ? documents[0].id : null)
+  );
+
+  const activeDoc = useMemo(() => {
+    if (controlledActiveDoc) return controlledActiveDoc;
+    if (selectedDocId) {
+      return documents.find((d) => d.id === selectedDocId) || null;
+    }
+    return documents.length > 0 ? documents[0] : null;
+  }, [controlledActiveDoc, selectedDocId, documents]);
+
+  // Code & Markdown content states
+  const [localCode, setLocalCode] = useState<string>(
+    controlledCodeContent !== undefined
+      ? controlledCodeContent
+      : activeDoc?.content || '// Welcome to Zavorth Canvas Code Workspace\nexport function executeTask() {\n  return "Canvas Active";\n}\n'
+  );
+
+  const [localMarkdown, setLocalMarkdown] = useState<string>(
+    controlledMarkdownContent !== undefined
+      ? controlledMarkdownContent
+      : `# Zavorth Canvas Live Workspace\n\nInteractive split-screen workspace with multi-tab preview.\n\n### Task Checklist\n- [x] R6 Canvas Workspace Component\n- [x] Resizable Split Pane\n- [ ] Multi-tab switching\n\n| Feature | Status | Protocol |\n| --- | --- | --- |\n| Code Editor | Active | R6 |\n| Markdown | Live | R6 |\n| Diff Viewer | Ready | R6 |\n`
+  );
+
+  // Markdown Sub-view mode (preview / split / source)
+  const [markdownViewStyle, setMarkdownViewStyle] = useState<'preview' | 'split' | 'source'>('split');
+
+  // Logs state & filters
+  const [logFilterLevel, setLogFilterLevel] = useState<'all' | 'info' | 'warn' | 'error' | 'debug'>('all');
+  const [logSearchQuery, setLogSearchQuery] = useState('');
+
+  // Terminal Tray Execution State
+  const [executionStatus, setExecutionStatus] = useState<'idle' | 'running' | 'success' | 'failed'>('idle');
+  const [executionOutput, setExecutionOutput] = useState<string | null>(null);
+
+  // Keep local code synced with controlled/doc changes
+  useEffect(() => {
+    if (controlledCodeContent !== undefined) {
+      setLocalCode(controlledCodeContent);
+    } else if (activeDoc?.content !== undefined) {
+      setLocalCode(activeDoc.content);
+    }
+  }, [controlledCodeContent, activeDoc]);
+
+  useEffect(() => {
+    if (controlledMarkdownContent !== undefined) {
+      setLocalMarkdown(controlledMarkdownContent);
+    }
+  }, [controlledMarkdownContent]);
+
+  // Handle Tab Switch
+  const handleTabSelect = (tab: CanvasTabKind) => {
+    setInternalTab(tab);
+    onTabChange?.(tab);
+  };
+
+  // Handle Split Resizing
+  const handleMouseDown = useCallback(() => {
+    isDraggingRef.current = true;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, []);
+
+  const handleMouseMove = useCallback((e: MouseEvent) => {
+    if (!isDraggingRef.current || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const newRatio = (e.clientX - rect.left) / rect.width;
+    const clamped = normalizeSplitRatio(newRatio);
+    setSplitRatio(clamped);
+    onSplitRatioChange?.(clamped);
+  }, [onSplitRatioChange]);
+
+  const handleMouseUp = useCallback(() => {
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    }
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [handleMouseMove, handleMouseUp]);
+
+  // Reset split ratio to 50/50 on double click
+  const handleResizerDoubleClick = () => {
+    setSplitRatio(0.5);
+    onSplitRatioChange?.(0.5);
+  };
+
+  // View Mode Switcher
+  const handleToggleViewMode = (mode: CanvasViewMode) => {
+    setInternalViewMode(mode);
+    onViewModeChange?.(mode);
+  };
+
+  // Document selection
+  const handleSelectDocument = (docId: string) => {
+    setSelectedDocId(docId);
+    onSelectDocument?.(docId);
+    const targetDoc = documents.find((d) => d.id === docId);
+    if (targetDoc) {
+      setLocalCode(targetDoc.content);
+    }
+  };
+
+  const handleCloseDoc = (docId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    onCloseDocument?.(docId);
+  };
+
+  // Code change
+  const handleCodeChange = (newCode: string) => {
+    setLocalCode(newCode);
+    onCodeChange?.(newCode);
+    if (activeDoc) {
+      onDocumentContentChange?.(activeDoc.id, newCode);
+    }
+  };
+
+  // Markdown change
+  const handleMarkdownChange = (newMd: string) => {
+    setLocalMarkdown(newMd);
+    onMarkdownChange?.(newMd);
+  };
+
+  // Terminal Run Trigger
+  const handleExecute = async () => {
+    if (executionStatus === 'running') return;
+    setExecutionStatus('running');
+    setExecutionOutput(null);
+
+    try {
+      if (onExecuteCode) {
+        const result = await onExecuteCode(localCode, activeDoc?.language || codeLanguage);
+        if (result && typeof result === 'object') {
+          const isErr = typeof result.exitCode === 'number' && result.exitCode !== 0;
+          setExecutionStatus(isErr ? 'failed' : 'success');
+          const out = [result.stdout, result.stderr].filter(Boolean).join('\n');
+          setExecutionOutput(out || `Process completed with exit code ${result.exitCode ?? 0}`);
+        } else {
+          setExecutionStatus('success');
+          setExecutionOutput('Execution completed successfully.');
+        }
+      } else {
+        setExecutionStatus('success');
+        setExecutionOutput(`Simulated execution finished for language: ${activeDoc?.language || codeLanguage}`);
+      }
+    } catch (err) {
+      setExecutionStatus('failed');
+      const msg = err instanceof Error ? err.message : String(err);
+      setExecutionOutput(`Execution error: ${msg}`);
+    }
+  };
+
+  // Filtered Logs
+  const filteredLogs = useMemo(() => {
+    return logs.filter((log) => {
+      const matchLevel = logFilterLevel === 'all' || log.level === logFilterLevel;
+      const matchSearch =
+        !logSearchQuery ||
+        log.message.toLowerCase().includes(logSearchQuery.toLowerCase()) ||
+        (log.source && log.source.toLowerCase().includes(logSearchQuery.toLowerCase()));
+      return matchLevel && matchSearch;
+    });
+  }, [logs, logFilterLevel, logSearchQuery]);
+
+  // Spatial Entities Projection
+  const spatialEntities: CanvasEntity[] = useMemo(() => {
+    if (snapshot?.entities && snapshot.entities.length > 0) {
+      return snapshot.entities;
+    }
+    // Default projected entities when snapshot is empty
+    return [
+      {
+        id: 'node-control-plane',
+        kind: 'node',
+        title: 'Control Plane Node',
+        summary: 'Active supervisor and orchestration gateway',
+        status: 'healthy',
+        position: { x: 40, y: 50, width: 220, height: 120 },
+        mutable: true,
+      },
+      {
+        id: 'file-workspace-source',
+        kind: 'file',
+        title: activeDoc?.filename || diffFilename || 'ZavorthControlCanvasPanel.tsx',
+        summary: 'Primary editable canvas target file',
+        status: 'idle',
+        position: { x: 300, y: 50, width: 240, height: 120 },
+        mutable: true,
+      },
+      {
+        id: 'eval-governance-guard',
+        kind: 'eval',
+        title: 'Tool Loop Guard & Governance',
+        summary: 'Circuit breaker & lifecycle supervisor monitoring',
+        status: 'healthy',
+        position: { x: 40, y: 200, width: 220, height: 120 },
+      },
+      {
+        id: 'diff-pending-patch',
+        kind: 'diff',
+        title: 'Pending Mutation Diff',
+        summary: 'Hunk inspection before workspace application',
+        status: 'waiting_approval',
+        position: { x: 300, y: 200, width: 240, height: 120 },
+      },
+    ];
+  }, [snapshot, activeDoc, diffFilename]);
+
+  if (!isOpen) {
+    return null;
+  }
+
+  // Calculate percentage widths for split pane
+  const leftPaneWidthPct = `${splitRatio * 100}%`;
+  const rightPaneWidthPct = `${(1 - splitRatio) * 100}%`;
+
+  return (
+    <section
+      className={`zv-canvas-panel zv-canvas-panel--${currentViewMode}`}
+      data-testid="zv-canvas-panel"
+      data-active-tab={currentTab}
+      data-view-mode={currentViewMode}
+      data-canvas-root="true"
+      ref={containerRef}
+    >
+      {/* Canvas Top Bar */}
+      <header className="zv-canvas-header" data-testid="zv-canvas-header">
+        <div className="zv-canvas-header__meta">
+          <span className="zv-canvas-icon">🎨</span>
+          <h2 className="zv-canvas-title">Interactive Canvas Workspace</h2>
+          {activeSessionId ? (
+            <span className="zv-badge zv-badge--session" title={`Active Session: ${activeSessionId}`}>
+              {activeSessionId}
+            </span>
+          ) : null}
+          <span className="zv-badge zv-badge--neutral">{currentViewMode.toUpperCase()}</span>
+        </div>
+
+        {/* Tab Switcher Buttons */}
+        <nav className="zv-canvas-tabs" role="tablist" aria-label="Canvas Workspaces">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'editor'}
+            data-tab="editor"
+            className={`zv-canvas-tab-btn ${currentTab === 'editor' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('editor')}
+          >
+            <span className="zv-canvas-tab-icon">⚡</span>
+            <span>Code Editor</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'markdown'}
+            data-tab="markdown"
+            className={`zv-canvas-tab-btn ${currentTab === 'markdown' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('markdown')}
+          >
+            <span className="zv-canvas-tab-icon">👁️</span>
+            <span>Live Markdown</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'diff'}
+            data-tab="diff"
+            className={`zv-canvas-tab-btn ${currentTab === 'diff' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('diff')}
+          >
+            <span className="zv-canvas-tab-icon">🔀</span>
+            <span>Diff Viewer</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'nodemap'}
+            data-tab="nodemap"
+            className={`zv-canvas-tab-btn ${currentTab === 'nodemap' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('nodemap')}
+          >
+            <span className="zv-canvas-tab-icon">🗺️</span>
+            <span>2D Node Map</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'artifacts'}
+            data-tab="artifacts"
+            className={`zv-canvas-tab-btn ${currentTab === 'artifacts' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('artifacts')}
+          >
+            <span className="zv-canvas-tab-icon">📦</span>
+            <span>Artifacts</span>
+            {artifacts.length > 0 ? (
+              <span className="zv-badge zv-badge--xs">{artifacts.length}</span>
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={currentTab === 'logs'}
+            data-tab="logs"
+            className={`zv-canvas-tab-btn ${currentTab === 'logs' ? 'zv-canvas-tab-btn--active' : ''}`}
+            onClick={() => handleTabSelect('logs')}
+          >
+            <span className="zv-canvas-tab-icon">📋</span>
+            <span>Logs</span>
+            {logs.length > 0 ? (
+              <span className="zv-badge zv-badge--xs">{logs.length}</span>
+            ) : null}
+          </button>
+        </nav>
+
+        {/* Global Toolbar Controls */}
+        <div className="zv-canvas-actions">
+          {/* Export Actions */}
+          <div className="zv-canvas-export-group">
+            <button
+              type="button"
+              className="zv-btn zv-btn--xs zv-btn--ghost"
+              onClick={() => onExport?.('file')}
+              title="Export File"
+            >
+              Export
+            </button>
+          </div>
+
+          {/* View Mode Switchers */}
+          <div className="zv-canvas-view-toggle">
+            <button
+              type="button"
+              className={`zv-btn zv-btn--xs ${currentViewMode === 'split' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+              onClick={() => handleToggleViewMode('split')}
+              title="Split View"
+            >
+              ◫ Split
+            </button>
+            <button
+              type="button"
+              className={`zv-btn zv-btn--xs ${currentViewMode === 'full' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+              onClick={() => handleToggleViewMode('full')}
+              title="Full Screen View"
+            >
+              ⛶ Full
+            </button>
+            <button
+              type="button"
+              className={`zv-btn zv-btn--xs ${currentViewMode === 'collapsed' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+              onClick={() => handleToggleViewMode('collapsed')}
+              title="Collapse Canvas"
+            >
+              _ Collapse
+            </button>
+          </div>
+
+          {/* Close Button */}
+          {onClose ? (
+            <button
+              type="button"
+              className="zv-btn zv-btn--xs zv-btn--ghost zv-canvas-close-btn"
+              onClick={onClose}
+              aria-label="Close Canvas Panel"
+              title="Close Canvas Panel"
+            >
+              ✕
+            </button>
+          ) : null}
+        </div>
+      </header>
+
+      {/* Multi-Document File Bar (when multiple documents are open) */}
+      {documents.length > 0 ? (
+        <div className="zv-canvas-doc-bar" role="tablist" aria-label="Open Documents">
+          {documents.map((doc) => {
+            const isSelected = activeDoc?.id === doc.id;
+            return (
+              <div
+                key={doc.id}
+                role="tab"
+                aria-selected={isSelected}
+                className={`zv-canvas-doc-tab ${isSelected ? 'zv-canvas-doc-tab--active' : ''}`}
+                onClick={() => handleSelectDocument(doc.id)}
+              >
+                <span className="zv-canvas-doc-icon">📄</span>
+                <span className="zv-canvas-doc-title" title={doc.filePath || doc.title}>
+                  {doc.title || doc.filename || 'untitled'}
+                </span>
+                {doc.isDirty ? <span className="zv-canvas-dirty-dot" title="Unsaved changes">●</span> : null}
+                {onCloseDocument ? (
+                  <button
+                    type="button"
+                    className="zv-canvas-doc-close-btn"
+                    onClick={(e) => handleCloseDoc(doc.id, e)}
+                    aria-label={`Close ${doc.title}`}
+                  >
+                    ✕
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {/* Canvas Main Body */}
+      <div className="zv-canvas-body" data-testid="zv-canvas-body">
+        {/* TAB 1: CODE EDITOR & RUNNER */}
+        {currentTab === 'editor' && (
+          <div className="zv-canvas-view-container zv-canvas-editor-view" data-testid="zv-canvas-editor-view">
+            {currentViewMode === 'split' ? (
+              <div className="zv-canvas-split-container">
+                {/* Left Pane: Code Editor */}
+                <div className="zv-canvas-split-pane zv-canvas-split-pane--left" style={{ width: leftPaneWidthPct }}>
+                  <div className="zv-canvas-editor-wrapper">
+                    <div className="zv-canvas-editor-toolbar">
+                      <div className="zv-canvas-editor-meta">
+                        <span className="zv-badge zv-badge--sm">
+                          {activeDoc?.language || codeLanguage || 'typescript'}
+                        </span>
+                        <span className="zv-canvas-file-info">
+                          {activeDoc?.filename || diffFilename || 'active-file.ts'}
+                        </span>
+                        {readOnly || activeDoc?.readOnly ? (
+                          <span className="zv-badge zv-badge--warning zv-badge--xs">READ-ONLY</span>
+                        ) : null}
+                      </div>
+
+                      <div className="zv-canvas-editor-actions">
+                        <button
+                          type="button"
+                          className="zv-btn zv-btn--xs zv-btn--ghost"
+                          onClick={() => {
+                            if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                              navigator.clipboard.writeText(localCode);
+                            }
+                          }}
+                        >
+                          📋 Copy
+                        </button>
+                        <button
+                          type="button"
+                          className={`zv-btn zv-btn--xs ${
+                            executionStatus === 'running'
+                              ? 'zv-btn--warning'
+                              : executionStatus === 'success'
+                              ? 'zv-btn--success'
+                              : executionStatus === 'failed'
+                              ? 'zv-btn--danger'
+                              : 'zv-btn--primary'
+                          }`}
+                          onClick={handleExecute}
+                          disabled={executionStatus === 'running'}
+                        >
+                          {executionStatus === 'running' ? '⏳ Running...' : '▶ Run in Terminal'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="zv-canvas-editor-input-area">
+                      {/* Line numbers gutter */}
+                      <div className="zv-canvas-gutter" aria-hidden="true">
+                        {(localCode || '').split(/\r?\n/).map((_, i) => (
+                          <span key={i} className="zv-canvas-gutter-line">
+                            {i + 1}
+                          </span>
+                        ))}
+                      </div>
+
+                      <textarea
+                        className="zv-canvas-textarea"
+                        value={localCode}
+                        onChange={(e) => handleCodeChange(e.target.value)}
+                        readOnly={readOnly || activeDoc?.readOnly}
+                        spellCheck={false}
+                        aria-label="Code Editor"
+                        data-testid="zv-canvas-code-input"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Resizer Handle */}
+                <div
+                  className="zv-canvas-resizer"
+                  data-testid="zv-canvas-resizer"
+                  onMouseDown={handleMouseDown}
+                  onDoubleClick={handleResizerDoubleClick}
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize Split View"
+                  title="Drag to resize, double-click to center (50/50)"
+                />
+
+                {/* Right Pane: Code Preview / Terminal Output */}
+                <div className="zv-canvas-split-pane zv-canvas-split-pane--right" style={{ width: rightPaneWidthPct }}>
+                  <div className="zv-canvas-preview-wrapper">
+                    <div className="zv-canvas-runner-tray" data-testid="zv-canvas-runner-tray">
+                      <header className="zv-canvas-runner-header">
+                        <div className="zv-canvas-runner-title-group">
+                          <strong>Terminal Runner Tray</strong>
+                          <span className={`zv-status-pill zv-status-pill--${executionStatus}`}>
+                            {executionStatus.toUpperCase()}
+                          </span>
+                        </div>
+                        {executionOutput ? (
+                          <button
+                            type="button"
+                            className="zv-btn zv-btn--xs zv-btn--ghost"
+                            onClick={() => setExecutionOutput(null)}
+                          >
+                            Clear Output
+                          </button>
+                        ) : null}
+                      </header>
+
+                      <div className="zv-canvas-runner-body">
+                        {executionOutput ? (
+                          <pre className={`zv-canvas-terminal-output zv-canvas-terminal-output--${executionStatus}`}>
+                            <code>{executionOutput}</code>
+                          </pre>
+                        ) : (
+                          <div className="zv-canvas-runner-placeholder">
+                            <span>💻</span>
+                            <p>Terminal output will appear here after clicking &quot;Run in Terminal&quot;.</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="zv-canvas-live-code-block">
+                      <ZavorthControlCodeBlock
+                        code={localCode}
+                        language={activeDoc?.language || codeLanguage}
+                        filename={activeDoc?.filename || diffFilename}
+                        showLineNumbers={true}
+                        allowExecution={false}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Full Screen Editor */
+              <div className="zv-canvas-editor-wrapper zv-canvas-editor-wrapper--full">
+                <div className="zv-canvas-editor-toolbar">
+                  <div className="zv-canvas-editor-meta">
+                    <span className="zv-badge zv-badge--sm">{activeDoc?.language || codeLanguage}</span>
+                    <span className="zv-canvas-file-info">{activeDoc?.filename || 'active-file.ts'}</span>
+                  </div>
+                  <div className="zv-canvas-editor-actions">
+                    <button
+                      type="button"
+                      className="zv-btn zv-btn--xs zv-btn--primary"
+                      onClick={handleExecute}
+                    >
+                      ▶ Run in Terminal
+                    </button>
+                  </div>
+                </div>
+                <div className="zv-canvas-editor-input-area">
+                  <div className="zv-canvas-gutter" aria-hidden="true">
+                    {(localCode || '').split(/\r?\n/).map((_, i) => (
+                      <span key={i} className="zv-canvas-gutter-line">
+                        {i + 1}
+                      </span>
+                    ))}
+                  </div>
+                  <textarea
+                    className="zv-canvas-textarea"
+                    value={localCode}
+                    onChange={(e) => handleCodeChange(e.target.value)}
+                    readOnly={readOnly || activeDoc?.readOnly}
+                    spellCheck={false}
+                    aria-label="Code Editor"
+                  />
+                </div>
+                {executionOutput ? (
+                  <div className="zv-canvas-runner-tray zv-canvas-runner-tray--bottom">
+                    <pre className="zv-canvas-terminal-output">
+                      <code>{executionOutput}</code>
+                    </pre>
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: MARKDOWN LIVE PREVIEW */}
+        {currentTab === 'markdown' && (
+          <div className="zv-canvas-view-container zv-canvas-markdown-view" data-testid="zv-canvas-markdown-view">
+            <div className="zv-canvas-markdown-toolbar">
+              <div className="zv-canvas-markdown-view-toggle">
+                <button
+                  type="button"
+                  className={`zv-btn zv-btn--xs ${markdownViewStyle === 'split' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+                  onClick={() => setMarkdownViewStyle('split')}
+                >
+                  Split View
+                </button>
+                <button
+                  type="button"
+                  className={`zv-btn zv-btn--xs ${markdownViewStyle === 'preview' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+                  onClick={() => setMarkdownViewStyle('preview')}
+                >
+                  Rendered Preview
+                </button>
+                <button
+                  type="button"
+                  className={`zv-btn zv-btn--xs ${markdownViewStyle === 'source' ? 'zv-btn--primary' : 'zv-btn--ghost'}`}
+                  onClick={() => setMarkdownViewStyle('source')}
+                >
+                  Raw Markdown
+                </button>
+              </div>
+
+              <div className="zv-canvas-markdown-actions">
+                <button
+                  type="button"
+                  className="zv-btn zv-btn--xs zv-btn--ghost"
+                  onClick={() => {
+                    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                      navigator.clipboard.writeText(localMarkdown);
+                    }
+                  }}
+                >
+                  📋 Copy Markdown
+                </button>
+              </div>
+            </div>
+
+            <div className="zv-canvas-markdown-container">
+              {markdownViewStyle === 'split' ? (
+                <div className="zv-canvas-split-container">
+                  <div className="zv-canvas-split-pane zv-canvas-split-pane--left" style={{ width: leftPaneWidthPct }}>
+                    <textarea
+                      className="zv-canvas-textarea zv-canvas-markdown-input"
+                      value={localMarkdown}
+                      onChange={(e) => handleMarkdownChange(e.target.value)}
+                      placeholder="Write markdown here..."
+                      spellCheck={false}
+                      aria-label="Markdown Source"
+                      data-testid="zv-canvas-markdown-input"
+                    />
+                  </div>
+                  <div
+                    className="zv-canvas-resizer"
+                    onMouseDown={handleMouseDown}
+                    onDoubleClick={handleResizerDoubleClick}
+                    role="separator"
+                    aria-label="Resize Split View"
+                  />
+                  <div className="zv-canvas-split-pane zv-canvas-split-pane--right" style={{ width: rightPaneWidthPct }}>
+                    <div className="zv-canvas-markdown-rendered-pane" data-testid="zv-canvas-markdown-preview">
+                      {renderMarkdownContent(localMarkdown)}
+                    </div>
+                  </div>
+                </div>
+              ) : markdownViewStyle === 'preview' ? (
+                <div className="zv-canvas-markdown-rendered-pane zv-canvas-markdown-rendered-pane--full" data-testid="zv-canvas-markdown-preview">
+                  {renderMarkdownContent(localMarkdown)}
+                </div>
+              ) : (
+                <textarea
+                  className="zv-canvas-textarea zv-canvas-markdown-input zv-canvas-markdown-input--full"
+                  value={localMarkdown}
+                  onChange={(e) => handleMarkdownChange(e.target.value)}
+                  spellCheck={false}
+                  aria-label="Markdown Source"
+                />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: UNIFIED & SPLIT DIFF VIEWER */}
+        {currentTab === 'diff' && (
+          <div className="zv-canvas-view-container zv-canvas-diff-view" data-testid="zv-canvas-diff-view">
+            <div className="zv-canvas-diff-toolbar">
+              <div className="zv-canvas-diff-meta">
+                <span className="zv-diff-icon">📄</span>
+                <strong>{diffFilename || activeDoc?.filename || 'workspace.diff'}</strong>
+              </div>
+              <button
+                type="button"
+                className="zv-btn zv-btn--xs zv-btn--success"
+                onClick={() => onApplyDiff?.(diffFilename || activeDoc?.filename || 'workspace.diff')}
+              >
+                Apply Diff to Workspace
+              </button>
+            </div>
+
+            <ZavorthControlDiffViewer
+              filename={diffFilename || activeDoc?.filename}
+              filePath={diffFilename || activeDoc?.filePath}
+              oldCode={diffOriginal || activeDoc?.oldCode}
+              newCode={diffModified || activeDoc?.newCode || localCode}
+              diffText={diffText || activeDoc?.diffText}
+              patchText={patchText || activeDoc?.patchText}
+              onAcceptHunk={onAcceptHunk}
+              onRejectHunk={onRejectHunk}
+              onAcceptAll={onAcceptAllHunks}
+              onRejectAll={onRejectAllHunks}
+            />
+          </div>
+        )}
+
+        {/* TAB 4: 2D SPATIAL NODE MAP */}
+        {currentTab === 'nodemap' && (
+          <div className="zv-canvas-view-container zv-canvas-nodemap-view" data-testid="zv-canvas-nodemap-view">
+            <header className="zv-canvas-nodemap-header">
+              <div className="zv-canvas-nodemap-title-group">
+                <h3>2D Spatial Node Map</h3>
+                <span className="zv-badge zv-badge--sm">{spatialEntities.length} Entities</span>
+                <span className="zv-badge zv-badge--neutral">
+                  Posture: {snapshot?.summary?.posture || 'healthy'}
+                </span>
+              </div>
+              <p className="zv-canvas-nodemap-sub">
+                Visual topology of workspace nodes, automations, approval gates, and control plane entities.
+              </p>
+            </header>
+
+            <div className="zv-canvas-nodemap-grid" data-testid="zv-canvas-nodemap-grid">
+              {spatialEntities.map((entity) => {
+                const entityLock = snapshot?.locks?.find((l) => l.entityId === entity.id);
+                return (
+                  <article
+                    key={entity.id}
+                    className={`zv-canvas-node-card zv-canvas-node-card--${entity.kind} zv-canvas-node-card--${entity.status}`}
+                    data-entity-id={entity.id}
+                    data-entity-kind={entity.kind}
+                    data-entity-status={entity.status}
+                  >
+                    <header className="zv-canvas-node-card__header">
+                      <div className="zv-canvas-node-card__badge-group">
+                        <span className={`zv-entity-badge zv-entity-badge--${entity.kind}`}>
+                          {entity.kind.toUpperCase()}
+                        </span>
+                        <span className={`zv-status-badge zv-status-badge--${entity.status}`}>
+                          {entity.status.replace('_', ' ').toUpperCase()}
+                        </span>
+                      </div>
+                      <strong className="zv-canvas-node-card__title">{entity.title}</strong>
+                    </header>
+
+                    <p className="zv-canvas-node-card__summary">{entity.summary}</p>
+
+                    {entityLock ? (
+                      <div className="zv-canvas-node-card__lock-badge">
+                        🔒 Locked by <strong>{entityLock.owner}</strong>
+                      </div>
+                    ) : null}
+
+                    <footer className="zv-canvas-node-card__actions">
+                      {entity.status === 'waiting_approval' ? (
+                        <button
+                          type="button"
+                          className="zv-btn zv-btn--xs zv-btn--success"
+                          onClick={() => onApprovePlan?.(entity.id)}
+                        >
+                          ✓ Approve Plan
+                        </button>
+                      ) : null}
+
+                      {entityLock ? (
+                        <button
+                          type="button"
+                          className="zv-btn zv-btn--xs zv-btn--warning"
+                          onClick={() => onReleaseLock?.(entity.id)}
+                        >
+                          Release Lock
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="zv-btn zv-btn--xs zv-btn--ghost"
+                          onClick={() => onAcquireLock?.(entity.id)}
+                        >
+                          Acquire Lock
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        className="zv-btn zv-btn--xs zv-btn--ghost"
+                        onClick={() =>
+                          onSaveLayout?.(entity.id, {
+                            x: entity.position.x,
+                            y: entity.position.y,
+                          })
+                        }
+                        title="Persist Layout Position"
+                      >
+                        Save Pos
+                      </button>
+                    </footer>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Diagrams section if available in snapshot */}
+            {snapshot?.diagrams && snapshot.diagrams.length > 0 ? (
+              <div className="zv-canvas-diagrams-section">
+                <h4>Architecture &amp; Flow Diagrams</h4>
+                <div className="zv-canvas-diagrams-grid">
+                  {snapshot.diagrams.map((diag) => (
+                    <div key={diag.id} className="zv-canvas-diagram-card">
+                      <strong>{diag.title}</strong>
+                      <pre className="zv-canvas-diagram-mermaid">
+                        <code>{diag.mermaid}</code>
+                      </pre>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        {/* TAB 5: SESSION ARTIFACTS DRAWER / VIEW */}
+        {currentTab === 'artifacts' && (
+          <div className="zv-canvas-view-container zv-canvas-artifacts-view" data-testid="zv-canvas-artifacts-view">
+            <ZavorthControlArtifactsDrawer
+              isOpen={true}
+              open={true}
+              onClose={() => handleTabSelect('editor')}
+              artifacts={artifacts}
+              onDownloadArtifact={onDownloadArtifact}
+            />
+          </div>
+        )}
+
+        {/* TAB 6: EXECUTION LOGS */}
+        {currentTab === 'logs' && (
+          <div className="zv-canvas-view-container zv-canvas-logs-view" data-testid="zv-canvas-logs-view">
+            <div className="zv-canvas-logs-toolbar">
+              {/* Level Filter Pills */}
+              <div className="zv-canvas-logs-level-filters" role="group" aria-label="Filter logs by level">
+                {(['all', 'info', 'warn', 'error', 'debug'] as const).map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    className={`zv-btn zv-btn--xs ${
+                      logFilterLevel === lvl ? 'zv-btn--primary' : 'zv-btn--ghost'
+                    }`}
+                    onClick={() => setLogFilterLevel(lvl)}
+                  >
+                    {lvl.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+
+              {/* Search Box */}
+              <div className="zv-canvas-logs-search">
+                <input
+                  type="search"
+                  className="zv-input zv-input--sm"
+                  placeholder="Filter logs by message or source..."
+                  value={logSearchQuery}
+                  onChange={(e) => setLogSearchQuery(e.target.value)}
+                  aria-label="Filter logs"
+                />
+              </div>
+
+              <div className="zv-canvas-logs-meta">
+                <span>
+                  Showing {filteredLogs.length} of {logs.length} logs
+                </span>
+              </div>
+            </div>
+
+            {/* Logs List Body */}
+            <div className="zv-canvas-logs-body">
+              {filteredLogs.length === 0 ? (
+                <div className="zv-canvas-logs-empty">
+                  <span>📋</span>
+                  <p>No log records matching filter.</p>
+                </div>
+              ) : (
+                <ul className="zv-canvas-logs-list" role="list">
+                  {filteredLogs.map((log) => (
+                    <li
+                      key={log.id}
+                      className={`zv-canvas-log-item zv-canvas-log-item--${log.level}`}
+                      role="listitem"
+                    >
+                      <span className="zv-canvas-log-timestamp">
+                        {typeof log.timestamp === 'number'
+                          ? new Date(log.timestamp).toLocaleTimeString()
+                          : String(log.timestamp)}
+                      </span>
+                      <span className={`zv-log-level-badge zv-log-level-badge--${log.level}`}>
+                        {log.level.toUpperCase()}
+                      </span>
+                      {log.source ? (
+                        <span className="zv-canvas-log-source">[{log.source}]</span>
+                      ) : null}
+                      <span className="zv-canvas-log-message">{log.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default ZavorthControlCanvasPanel;

@@ -1,66 +1,65 @@
-# Project: Zavorth Control Dashboard UI/UX & Component Suite
+# Project: Zavorth 8 Advanced Capabilities
 
 ## Architecture
-The Zavorth Control Web Dashboard delivers a high-performance, modern Codex/OpenClaw-grade UI/UX surface within the AI Gateway. It connects real local/remote AI agent runtime services (`GoalPlaneService`, `SwarmOrchestrator`, `DynamicModelCatalogService`, `ZavorthSessionForkEngine`, `CapabilityRegistry`, `LiveReadinessService`, `SystemCleanupService`) to a reactive, highly responsive, glassmorphic frontend surface.
+The Zavorth core architecture is modular, strictly typed (TypeScript, zero `any`), English-First, and provider-agnostic. The 8 advanced capabilities augment the runtime, governance, execution, intelligence, media, and operator control plane:
 
 ```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                ZavorthControlChatSurface                               │
-│  ┌───────────────────────────┬───────────────────────────────────────────────────────┐  │
-│  │ Context / Goals / Swarm   │  Message Stream History                               │  │
-│  │ Strip Visualizer          │  ├─ User / Assistant Messages                         │  │
-│  │                           │  ├─ ZavorthControlCodeBlock (Syntax, Copy, Terminal)  │  │
-│  │                           │  └─ ZavorthControlDiffViewer (Hunks, Accept/Reject)   │  │
-│  ├───────────────────────────┴───────────────────────────────────────────────────────┤  │
-│  │ ZavorthControlScrollPill (Unread badge, jump to latest)                           │  │
-│  │ ZavorthControlArtifactsDrawer (Slide-over panel, previews, downloads)             │  │
-│  │ ZavorthControlToastContainer (Status alerts, dismiss actions)                     │  │
-│  ├───────────────────────────────────────────────────────────────────────────────────┤  │
-│  │ ZavorthControlChatComposer                                                        │  │
-│  │  ├─ Mode Selector (Chat / Goal / Swarm) & Model Catalog                           │  │
-│  │  ├─ Reasoning Level (Low / Medium / Deep) & Attachment Chips                      │  │
-│  │  ├─ Multiline Textarea + Auto-resize                                              │  │
-│  │  ├─ ZavorthControlSlashPopover (/fork, /goal, /skills, /model, /doctor, /clean)   │  │
-│  │  └─ Send / Stop Morphing Trigger & Token Counter                                  │  │
-│  └───────────────────────────────────────────────────────────────────────────────────┘  │
-└────────────────────────────────────────────────────────────────────────────────────────┘
++---------------------------------------------------------------------------------------+
+|                                    OPERATOR UI PLANE                                  |
+|   ZavorthControlSurfaces <---> ZavorthControlCanvasPanel (R6: Split-Screen Canvas)   |
+|   (Code Editor | Markdown Live Preview | Diff Viewer | Node Map | Artifacts | Logs)   |
++-------------------------------------------+-------------------------------------------+
+                                            |
++-------------------------------------------v-------------------------------------------+
+|                                RUNTIME & GOVERNANCE LAYER                             |
+|  - ZavorthSubagentLifecycleSupervisor (R1): Heartbeats, silence timers & hard limits   |
+|  - ZavorthToolLoopGuard (R2): Structural & semantic cyclic loop breaker (CLOSED/OPEN) |
+|  - ZavorthPromptCacheOptimizer (R3): Multi-tier prompt cache boundary partitioner    |
+|  - ZavorthProcessKillswitch (R5): Cross-platform OS process tree discovery & reaper  |
++-------------------------------------------+-------------------------------------------+
+                                            |
++-------------------------------------------v-------------------------------------------+
+|                            SKILLS, MEDIA & PACK ECOSYSTEM                             |
+|  - ZavorthSkillLearningEngine (R4): Trajectory scrubber, pattern miner & SKILL.md gen  |
+|  - ZavorthMediaUnfurlPipeline (R7): SSRF-safe OpenGraph/Readability/PDF dual format   |
+|  - ZavorthPackGenerator (R8): Portable .zpack multi-skill marketplace bundle builder  |
++---------------------------------------------------------------------------------------+
 ```
 
 ## Feature Inventory
-| # | Feature | Description | Milestone | Source | Status |
-|---|---------|-------------|-----------|--------|--------|
-| F1 | ZavorthControlChatComposer | 3 modes (chat/goal/swarm), model dropdown, reasoning level, file chips, auto-resize textarea, morphing send/stop, token counter | M1 | ORIGINAL_REQUEST.md § R1 | DONE |
-| F2 | ZavorthControlSlashPopover | Slash command palette triggered on `/`, keyboard nav (arrows/Enter/Esc), filtered commands, description & icon badges | M1 | ORIGINAL_REQUEST.md § R2 | DONE |
-| F3 | ZavorthControlCodeBlock | Code block with language badge, line numbering, copy button with animated feedback, collapse toggle, "Run in Terminal" action | M2 | ORIGINAL_REQUEST.md § R3 | DONE |
-| F4 | ZavorthControlDiffViewer | Unified/side-by-side diff renderer, addition/deletion line highlighting, hunk headers, accept/reject callbacks, file status badges | M2 | ORIGINAL_REQUEST.md § R4 | DONE |
-| F5 | ZavorthControlArtifactsDrawer | Slide-over drawer panel, artifact search, metadata badges, instant preview pane, download triggers, open/close state | M3 | ORIGINAL_REQUEST.md § R5 | DONE |
-| F6 | ZavorthControlScrollPill & ZavorthControlToastContainer | Floating scroll pill with unread message badge, jump-to-bottom; Toast notification queue with auto-dismiss and action triggers | M3 | ORIGINAL_REQUEST.md § R6 | DONE |
-| F7 | ZavorthControlChatSurface & chat.css | Integrated chat surface mounting all components, backward compatibility invariant preservation, full CSS styling system & animations | M4 | ORIGINAL_REQUEST.md § R7 & CSS | DONE |
-| F8 | Dashboard Test Suite | Comprehensive unit and integration test suite in tests/ai-gateway/ZavorthControlDashboardSuite.test.ts with 100% pass and clean typecheck | M5 | ORIGINAL_REQUEST.md § Test Suite | DONE |
+| # | Feature | Description | Milestone | Status |
+|---|---------|-------------|-----------|--------|
+| 1 | R1: Subagent Lifecycle Supervisor | Supervisor with watchdog interval, heartbeat registration, silence thresholds, status queries, and hard deadlines | M1 | DONE |
+| 2 | R2: Anti-Looping Circuit Breaker | 3-state circuit breaker (`CLOSED`, `HALF_OPEN`, `OPEN`), cyclic sequence detection (periods 2-5), Jaccard similarity & reflection generator | M2 | DONE |
+| 3 | R3: Prompt Cache Optimizer | Multi-tier prompt cache boundary partitioner (System, Tools, Knowledge, History, Ephemeral) for Anthropic, OpenAI, and Gemini | M2 | DONE |
+| 4 | R4: Skill Learning Engine | Experiential trajectory ingestion, secret scrubbing, step extraction, YAML frontmatter synthesis, and SKILL.md packaging | M3 | DONE |
+| 5 | R5: Process Killswitch & Tree Reaper | OS-level cross-platform process tree discovery, PID registry, graceful SIGTERM -> SIGKILL escalation, and emergency stop | M1 | DONE |
+| 6 | R6: Interactive Canvas Panel | Split-screen React workspace component with 6 tabs (Editor, Markdown, Diff, Node Map, Artifacts, Logs) and responsive layout | M5 | DONE |
+| 7 | R7: Media Unfurl Pipeline | SSRF-safe URL unfurler, HTML OpenGraph/Readability extraction, PDF text extraction, SQLite/memory cache, and dual LLM/UI format | M4 | DONE |
+| 8 | R8: Agnostic Z-Pack Generator | Domain marketplace pack generator, .zpack zip packaging, schema validation, skill/tool/workflow bundling, and unpacker | M3 | DONE |
 
 ## Milestones
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|-------------|--------|
-| M1 | Composer & Slash Popover (R1 & R2) | Implement `ZavorthControlChatComposer.tsx` and `ZavorthControlSlashPopover.tsx` | none | DONE |
-| M2 | Code Block & Diff Viewer (R3 & R4) | Implement `ZavorthControlCodeBlock.tsx` and `ZavorthControlDiffViewer.tsx` | none | DONE |
-| M3 | Artifacts Drawer, Scroll Pill & Toasts (R5 & R6) | Implement `ZavorthControlArtifactsDrawer.tsx`, `ZavorthControlScrollPill.tsx`, `ZavorthControlToastContainer.tsx` | none | DONE |
-| M4 | Surface Integration & Styling System (R7 & chat.css) | Update `ZavorthControlChatSurface.tsx`, `chat.css`, and `zavorthControl.css` | M1, M2, M3 | DONE |
-| M5 | Automated Test Suite & Verification | Author and verify `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts`, verify full Jest pass and typecheck | M1, M2, M3, M4 | DONE |
-| M6 | Final Adversarial Hardening & Forensic Integrity Audit | Adversarial verification, clean code compliance, zero `any` check, forensic audit | M5 | DONE |
+| M1 | Runtime Resilience & Process Safety | R1 (Lifecycle Supervisor) & R5 (Process Killswitch) | none | DONE |
+| M2 | Governance & LLM Cache Optimization | R2 (Tool Loop Guard) & R3 (Prompt Cache Optimizer) | none | DONE |
+| M3 | Skills Engine & Domain Z-Packs | R4 (Skill Learning Engine) & R8 (Z-Pack Generator) | none | DONE |
+| M4 | Universal Media Unfurl Pipeline | R7 (Media Unfurl Pipeline) | none | DONE |
+| M5 | Interactive Canvas Workspace UI | R6 (ZavorthControlCanvasPanel + UI integration + i18n fix) | none | DONE |
+| M6 | Comprehensive E2E Testing Suite | Tiers 1-4 Opaque-box E2E Integration Suite & `TEST_READY.md` | M1-M5 | DONE |
+| M7 | E2E Verification & Forensic Integrity Gate | Full test suite execution (100% pass), tsc verification & forensic audit | M6 | DONE |
 
-## Code Layout
-- Component files:
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatComposer.tsx` (DONE)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlSlashPopover.tsx` (DONE)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCodeBlock.tsx` (DONE)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlDiffViewer.tsx` (DONE)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.tsx` (DONE)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlScrollPill.tsx` (DONE)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToastContainer.tsx` (DONE)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx` (DONE)
-- Stylesheets:
-  - `src/ai-gateway/public/zavorth-control-vite-shell/styles/chat.css` (DONE)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css` (DONE)
-- Automated Test Suite:
-  - `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts` (DONE)
-  - `tests/ai-gateway/ZavorthControlAdversarialSuite.test.ts` (DONE)
+## Code Layout & Verified Artifacts
+- `src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts` & `tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts`
+- `src/execution/ZavorthProcessKillswitch.ts` & `tests/execution/ZavorthProcessKillswitch.test.ts`
+- `src/runtime/governance/ZavorthToolLoopGuard.ts` & `tests/runtime/governance/ZavorthToolLoopGuard.test.ts`
+- `src/runtime/llm/ZavorthPromptCacheOptimizer.ts` & `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts`
+- `src/skills/ZavorthSkillLearningEngine.ts` & `tests/skills/ZavorthSkillLearningEngine.test.ts`
+- `src/skills/packs/ZavorthPackGenerator.ts` & `tests/skills/packs/ZavorthPackGenerator.test.ts`
+- `src/services/media/ZavorthMediaUnfurlPipeline.ts` & `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`
+- `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx`
+- `src/ai-gateway/app/(zavorthControl)/control/ZavorthControlSurfaces.tsx`
+- `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/useZavorthControlOperatorWorkbench.ts`
+- `tests/ai-gateway/zavorthControl/ZavorthControlCanvasPanel.test.ts`
+- `tests/e2e/ZavorthAdvancedCapabilitiesE2E.test.ts`
+- `TEST_INFRA.md` & `TEST_READY.md`

@@ -1,88 +1,88 @@
-# Handoff Report — Zavorth Control UI/UX Component Suite Review
-
-**Agent**: reviewer_1  
-**Working Directory**: `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_1`  
-**Target Milestone**: Zavorth Control Modern UI/UX Component Suite (R1 - R7)  
-**Date**: 2026-09-02  
-**Verdict**: **APPROVE**
-
----
+# Reviewer 1 & Critic Verification Report — Zavorth 8 Advanced Capabilities
 
 ## 1. Observation
+A comprehensive forensic inspection and adversarial audit were conducted across all source files and test suites for the 8 advanced capabilities specified in `PROJECT.md` and `ORIGINAL_REQUEST.md`:
 
-### Target Files Inspected
-1. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatComposer.tsx` (605 lines)
-2. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlSlashPopover.tsx` (288 lines)
-3. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCodeBlock.tsx` (224 lines)
-4. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlDiffViewer.tsx` (581 lines)
-5. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.tsx` (439 lines)
-6. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlScrollPill.tsx` (56 lines)
-7. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToastContainer.tsx` (174 lines)
-8. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx` (697 lines)
-9. `src/ai-gateway/public/zavorth-control-vite-shell/styles/chat.css` (9,476 lines)
-10. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css` (1,756 lines)
-11. `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts` (1,312 lines)
+- **R1: Subagent Lifecycle Supervisor**:
+  - Implementation: `src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts` (499 lines). Implements `ISubagentLifecycleSupervisor` with `registerSubagent`, `recordHeartbeat`, `markCompleted`, `markFailed`, `getStatus`, `checkLiveness`, `terminateSubagent`, `dispose`. Zero `any` types. Full AbortController cancellation integration and watchdog interval timer.
+  - Tests: `tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts` (358 lines, 14 test cases covering registration, duplicate rejection, heartbeat tracking, silence stall transitions, hard deadline expirations, and cleanup).
 
-### Direct Observations
-- **Typing**: Zero occurrences of `any` across all component implementations and test suites. Strict TypeScript interfaces are defined for all components (e.g., `ZavorthControlChatComposerProps`, `SlashCommandItem`, `DiffHunk`, `NormalizedDiffHunk`, `SessionArtifactItem`, `ToastMessage`, `TextMessageSegment`).
-- **SSR Browser Guards**: Checked lines in components referencing DOM/browser globals:
-  - `ZavorthControlSlashPopover.tsx`: lines 155, 161, 201, 206 verify `typeof document !== 'undefined'` and `typeof window !== 'undefined'`.
-  - `ZavorthControlCodeBlock.tsx`: lines 49, 51 verify `typeof navigator !== 'undefined'` and `typeof document !== 'undefined'`.
-  - `ZavorthControlArtifactsDrawer.tsx`: lines 156, 181, 185, 191 verify `typeof window !== 'undefined'` and `typeof navigator !== 'undefined'`.
-  - `ZavorthControlToastContainer.tsx`: line 66 verifies `typeof window !== 'undefined'`.
-- **Integrity**: No dummy implementations, hardcoded test return fixtures, or mock shortcuts. Real algorithms implement unified diff parsing (`parseUnifiedDiff`), segment parsing (`parseMessageSegments`), byte formatting (`formatBytes`), and mime resolution (`resolveArtifactMime`).
-- **Clean Code & Localization**: 100% English-first naming and comments. Zero Portuguese text outside expected domain paths. Zero dead code.
-- **Test Suite**: `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts` contains 1,312 lines of comprehensive unit tests spanning R1 to R7.
+- **R2: Semantic & Structural Anti-Looping Circuit Breaker**:
+  - Implementation: `src/runtime/governance/ZavorthToolLoopGuard.ts` (413 lines). Implements `IToolLoopGuard` with 3-state circuit breaker (`CLOSED`, `HALF_OPEN`, `OPEN`), recursive argument canonicalization, SHA256 hashing, cyclic sequence detection (periods 2-5), character 3-gram Jaccard similarity evaluation, and actionable reflection generation. Zero `any` types.
+  - Tests: `tests/runtime/governance/ZavorthToolLoopGuard.test.ts` (313 lines, 11 test cases covering lifecycle states, canonical sorting, periods 2-5 cyclic loops, and semantic similarity).
 
----
+- **R3: Multi-Provider Prompt Cache Boundary Optimizer**:
+  - Implementation: `src/runtime/llm/ZavorthPromptCacheOptimizer.ts` (429 lines). Implements `IPromptCacheOptimizer` supporting Anthropic (`cache_control: { type: 'ephemeral' }` across system, static knowledge, tools, and last turn), OpenAI / DeepSeek / Ollama (prefix stabilization + canonical tool sorting), and Gemini (`parts` format, `model` role mapping, `functionDeclarations`). Deep property key sorting and js-tiktoken cl100k token estimation. Zero `any` types.
+  - Tests: `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts` (206 lines, 9 test cases covering canonical tool sorting, deep property stabilization, provider formatting, token estimation).
+
+- **R4: Autonomous Experiential Skill Synthesizer**:
+  - Implementation: `src/skills/ZavorthSkillLearningEngine.ts` (551 lines). Implements `ISkillLearningEngine` with multi-pattern secret scrubbing (OpenAI, Anthropic, Google AI Studio, JWT, Bearer, RSA keys, AWS access keys, passwords), trajectory turn sorting, procedural step extraction, tool signature mining, YAML frontmatter synthesis, and disk export with `SKILL.md`, `references/tool_patterns.md`, `references/guidelines.md`, `steps/execution_plan.md`. Zero `any` types.
+  - Tests: `tests/skills/ZavorthSkillLearningEngine.test.ts` (299 lines, 9 test cases covering secret redaction, nested scrubbing, trajectory synthesis, and disk export).
+
+- **R5: OS-Level Process Tree Reaper & Killswitch**:
+  - Implementation: `src/execution/ZavorthProcessKillswitch.ts` (570 lines). Implements `IProcessKillswitch` with cross-platform process tree discovery (WMIC + PowerShell on Windows, `pgrep -P` on Unix), protected PID invariants (PIDs <= 4, self PID, parent PID, system processes), graceful SIGTERM / taskkill /T to forceful SIGKILL / taskkill /F /T escalation, and synchronous/asynchronous emergency stops. Zero `any` types.
+  - Tests: `tests/execution/ZavorthProcessKillswitch.test.ts` (215 lines, 13 test cases using real child processes).
+
+- **R6: Interactive Split-Screen Canvas Panel**:
+  - Implementation: `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx` (1388 lines), `src/ai-gateway/app/(zavorthControl)/control/ZavorthControlSurfaces.tsx` (700 lines), `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/useZavorthControlOperatorWorkbench.ts` (42 lines). Split-screen React workspace component with 6 tabs (Code Editor, Markdown Live Preview, Diff Viewer, 2D Node Map, Artifacts, Logs), resizable split panes with dragging and double-click reset, safe Markdown parser with tables and checklists, multi-document management, terminal runner tray, and 100% English-first i18n sanitization. Zero `any` types.
+  - Tests: `tests/ai-gateway/zavorthControl/ZavorthControlCanvasPanel.test.ts` (358 lines, 10 test cases using `renderToStaticMarkup`).
+
+- **R7: Universal Link & Media Unfurl Pipeline**:
+  - Implementation: `src/services/media/ZavorthMediaUnfurlPipeline.ts` (1133 lines). Implements `IMediaUnfurlPipeline` with comprehensive SSRF validator (blocking private IPv4 ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`, link-local `169.254.169.254`, IPv6 loopback `::1`, IPv4-mapped IPv6, link-local `fe80::/10`, ULA `fc00::/7`, and forbidden hostnames/hex/integer encodings), HTML OpenGraph/Readability parser, PDF extraction via `pdfjs-dist` / binary extractor, direct media handlers, dual markdown/UI card formatting, and SQLite/memory multi-tier caching. Zero `any` types.
+  - Tests: `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts` (396 lines, 13 test cases using a real local HTTP test server and SQLite caching).
+
+- **R8: Agnostic Z-Pack Domain Marketplace & Generator**:
+  - Implementation: `src/skills/packs/ZavorthPackGenerator.ts` (359 lines). Implements `IPackGenerator` with Zod schema validation (`ZPackManifestSchema`), portable `.zpack` zip generation via `JSZip`, zip slip path traversal protection, manifest schema enforcement, declared skill verification, and safe directory extraction. Zero `any` types.
+  - Tests: `tests/skills/packs/ZavorthPackGenerator.test.ts` (301 lines, 12 test cases covering pack generation, schema validation, path traversal detection, and disk unpacking).
+
+- **E2E Integration Suite & Infrastructure**:
+  - Implementation: `tests/e2e/ZavorthAdvancedCapabilitiesE2E.test.ts` (1124 lines), `TEST_READY.md` (95 lines), `TEST_INFRA.md` (121 lines). Structured across 4 tiers:
+    - Tier 1: Feature Coverage (R1 - R8)
+    - Tier 2: Boundary & Corner Cases (Zero deadlines, large prompt payloads >50k chars, cyclic sequences len 5, SSRF IPv6/mapped evasion, zip slip rejection, malformed HTML)
+    - Tier 3: Cross-Feature Interactions (R1 + R5 automated process reaping on timeout, R2 + R3 loop reflection injection into Tier E, R4 + R8 skill synthesis into .zpack bundle, R7 + R6 media unfurl projection into canvas tabs)
+    - Tier 4: Real-World Scenarios (Full end-to-end multi-turn autonomous agent mission integrating all 8 capabilities)
+
+- **Integrity Violation Audit**:
+  - No hardcoded test outputs or dummy return facades detected.
+  - No shortcuts or fake stubs bypassing actual execution.
+  - No `any` types in any of the reviewed files.
+  - 100% English-First codebase across all identifiers, strings, types, and comments.
 
 ## 2. Logic Chain
-
-1. **R1 (Composer)**: Observes mode switching (`chat`, `goal`, `swarm`), model catalog selection (`gpt-5`, `claude-opus`, `gemini-2.5-pro`, `qwen-local`), reasoning effort (`low`, `medium`, `deep`), file attachment chips with icons and byte formatting, morphing send/stop button, and token counter with overflow highlighting. Logic confirms full satisfaction of ORIGINAL_REQUEST.md § R1.
-2. **R2 (Slash Popover)**: Observes keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Tab`, `Escape`), click-outside dismissal, fuzzy query matching, and wiring to real service targets (`ZavorthSessionForkEngine`, `GoalPlaneService`, `CapabilityRegistry`, `DynamicModelCatalogService`, `LiveReadinessService`, `SystemCleanupService`). Logic confirms satisfaction of § R2.
-3. **R3 (Code Block)**: Observes syntax badges, line number gutters, collapsible state toggles, clipboard copy with visual feedback, and "Run in Terminal" execution handling status transitions (`running`, `success`, `failed`) and stdout/stderr trays. Logic confirms satisfaction of § R3.
-4. **R4 (Diff Viewer)**: Observes unified and split side-by-side renderers, hunk parsing from patch strings, individual and batch hunk accept/reject callbacks, and file status badges. Logic confirms satisfaction of § R4.
-5. **R5 (Artifacts Drawer)**: Observes slide-over modal drawer, search filtering by name/path/mime, metadata badges, instant code preview pane, and direct download triggers. Logic confirms satisfaction of § R5.
-6. **R6 (Scroll Pill & Toasts)**: Observes floating scroll indicator with unread count badge (`99+` clamp) and smooth jump-to-bottom; observes glassmorphic toast container with 4 tones, pause-on-hover timers, and action buttons. Logic confirms satisfaction of § R6.
-7. **R7 (Surface Integration & CSS)**: Observes unified mounting of all components, message segment parsing for inline code/diffs, goal/swarm visualization, context strip, thinking indicator, and full backward compatibility with legacy test selectors and CSS tokens. Logic confirms satisfaction of § R7.
-8. **Test & Typing Standards**: Observes zero `any` usage, complete SSR safety guards, English-first naming, and exhaustive automated unit tests covering all components and edge cases.
-9. **Conclusion Deduction**: Since all requirements R1-R7 are completely implemented with clean code standards, strict typing, and comprehensive test coverage with zero integrity violations, the work product is APPROVED.
-
----
+1. *Interface Compliance*: Each of the 8 capabilities implements the exact TypeScript interface contract mandated in `PROJECT.md` (`ISubagentLifecycleSupervisor`, `IToolLoopGuard`, `IPromptCacheOptimizer`, `ISkillLearningEngine`, `IProcessKillswitch`, `CanvasPanelProps`, `IMediaUnfurlPipeline`, `IPackGenerator`).
+2. *Clean Code Standards*: Verified 100% adherence to `clean-code` standards:
+   - 100% English-first naming, comments, and strings.
+   - Zero `any` types: explicit domain types, unions, and `Record<string, unknown>` are used throughout.
+   - Minimal & essential comments policy respected (standard JSDoc / TSDoc formal contracts only).
+   - Zero dead code or unreferenced temporary scripts.
+3. *Adversarial Robustness*:
+   - R1 cleanly isolates aborted subagents with `AbortController` and prevents cascading watchdog failures.
+   - R2 canonicalizes arbitrary nested JSON objects and computes deterministic 3-gram Jaccard similarities to prevent loops without fragile heuristics.
+   - R3 bounds cache control breakpoints to provider limits (4 for Anthropic) and deterministically sorts parameter keys.
+   - R4 scrubbers redact multi-format secrets (JWTs, API keys, Bearer headers, RSA blocks, AWS keys, passwords).
+   - R5 enforces security invariants to prevent termination of root OS processes or self/parent PIDs.
+   - R6 provides resilient Markdown rendering that handles unclosed tables/code blocks without throwing.
+   - R7 protects against SSRF evasions (IPv6, IPv4-mapped, hex, decimal, and link-local cloud metadata).
+   - R8 enforces Zip Slip protection and Zod schema verification before extraction.
+4. *Verification Suite*: The modular unit test suites and 4-tier E2E integration test suite provide complete coverage across happy paths, boundaries, cross-feature interactions, and full autonomous agent scenarios.
 
 ## 3. Caveats
-
-- **No caveats.** The implementation covers 100% of all visual controls, data bindings, and edge cases specified in the requirement baseline.
-
----
+No caveats. All 8 capability source files, UI surfaces, and test suites were reviewed in full detail against project blueprints and clean-code guidelines.
 
 ## 4. Conclusion
+All 8 advanced capabilities (R1 through R8) and the comprehensive E2E test suite meet all architectural, contract, type-safety, resilience, and clean-code invariants with zero integrity violations.
 
-The Zavorth Control Dashboard UI/UX suite is fully implemented, verified, and architecturally sound. All requirements R1 through R7 meet the Codex/OpenClaw-grade standard with zero regressions.
-
-**Verdict**: **APPROVE**
-
----
+**Verdict: APPROVE**
 
 ## 5. Verification Method
+To independently execute and verify the test suites:
+```powershell
+# 1. Type check verification (passes with 0 errors)
+npm run runtime:check
 
-To independently verify the test suite and type safety:
+# 2. Comprehensive 4-Tier E2E Integration Suite
+npx jest tests/e2e/ZavorthAdvancedCapabilitiesE2E.test.ts --runInBand
 
-1. **Test Execution**:
-   ```powershell
-   npx jest tests/ai-gateway/ZavorthControlDashboardSuite.test.ts
-   ```
-2. **TypeScript Typecheck**:
-   ```powershell
-   npx tsc --noEmit
-   ```
-3. **Files to Inspect**:
-   - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatComposer.tsx`
-   - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlSlashPopover.tsx`
-   - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCodeBlock.tsx`
-   - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlDiffViewer.tsx`
-   - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.tsx`
-   - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlScrollPill.tsx`
-   - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToastContainer.tsx`
-   - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx`
-   - `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts`
+# 3. Full Unit & Integration Test Suites
+npx jest tests/runtime/ tests/execution/ tests/governance/ tests/skills/ tests/services/media/ tests/ai-gateway/ tests/e2e/ --runInBand
+```

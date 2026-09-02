@@ -1,18 +1,19 @@
-## 2026-09-02T03:58:40Z
+## 2026-09-02T05:48:20Z
+You are Challenger 2 for the Zavorth 8 Advanced Capabilities verification.
 
-You are challenger_2, an expert UI/UX and styling verification engineer.
-Your working directory is c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2.
+Working Directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/
+Project Root: c:/DEV WORKSPACE/Projetos/Zavorth
+Original Request: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md
+Project Blueprint: c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md
+Clean Code Standards: C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md
 
-Context & Inputs:
-- Read c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md
-- Read c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md
-- Inspect `src/ai-gateway/public/zavorth-control-vite-shell/styles/chat.css` and `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css`.
-
-Verification Tasks:
-1. Inspect all CSS classes, tokens, and rules for `.zv-composer`, `.zv-slash-popover`, `.zv-code-block`, `.zv-diff-viewer`, `.zv-artifacts-drawer`, `.zv-scroll-pill`, `.zv-toast-container`.
-2. Verify dark/light contrast variables (`--bcc-bg`, `--bcc-panel`, `--bcc-border`, `--bcc-text`, `--bcc-muted`, `--bcc-accent`, `--zv-code-bg`, etc.).
-3. Verify CSS keyframe animations (`@keyframes zv-pulse`, `@keyframes zv-slide-in`, `@keyframes zv-fade-in`, `@keyframes zv-spin`).
-4. Verify responsive layout rules (mobile drawers, collapsing toolbars, flex wrapping).
-5. Issue an explicit verdict: APPROVE or REQUEST_CHANGES.
-
-Write your report to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/report.md` and handoff to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/handoff.md`. Send message to parent (425d4756-89db-4bb1-b4ea-bdaeb60ccc9a) when done.
+Mission:
+Conduct adversarial stress testing and concurrency verification:
+1. Test concurrent execution across all 8 capabilities simultaneously.
+2. Verify that `ProcessKillswitch.emergencyStopAll()` does not kill protected system processes or the parent runtime.
+3. Verify that `ToolLoopGuard` does not trigger false positives on legitimate iterative programming workflows.
+4. Verify that `MediaUnfurlPipeline` cleanly handles network aborts, timeouts, and unparseable binary streams without leaking file descriptors or sockets.
+5. Verify that `ZavorthPackGenerator` strictly rejects zip-slip attacks and unverified archive formats.
+6. Run full test verification (`npx jest tests/e2e/ZavorthAdvancedCapabilitiesE2E.test.ts --runInBand`).
+7. Issue a definitive empirical verdict: `APPROVE` or `REQUEST_CHANGES`.
+8. Write your handoff report to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/handoff.md` and send a message to parent.

@@ -1,7 +1,7 @@
-# BRIEFING — 2026-09-02T04:06:00Z
+# BRIEFING — 2026-09-02T05:48:19Z
 
 ## Mission
-Perform comprehensive verification and adversarial review of `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts`, related AI Gateway test suites, type checking (`npm run runtime:check`), and ensure zero regressions, code integrity, and adherence to clean-code standards.
+Perform comprehensive independent verification, quality review, and adversarial review of the Zavorth 8 Advanced Capabilities (R1 Subagent Lifecycle Supervisor, R2 Anti-Looping Circuit Breaker, R3 Prompt Cache Optimizer, R4 Skill Learning Engine, R5 Process Killswitch, R6 Split-Screen Canvas Workspace UI, R7 Universal Media Unfurl Pipeline, R8 Z-Pack Domain Marketplace & Generator, and E2E Integration Suite).
 
 ## 🔒 My Identity
 - Archetype: reviewer_and_critic
@@ -10,6 +10,8 @@ Perform comprehensive verification and adversarial review of `tests/ai-gateway/Z
 - Original parent: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
 - Milestone: Zavorth Control Dashboard Verification
 - Instance: 2 of 2
+- Current Milestone: Zavorth 8 Advanced Capabilities Verification
+- Current Parent: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
 
 ## 🔒 Key Constraints
 - Review-only — do NOT modify implementation code
@@ -17,23 +19,31 @@ Perform comprehensive verification and adversarial review of `tests/ai-gateway/Z
 - Mandatory pre-completion automated verification gate (typecheck, tests)
 - 100% English-first, clean code compliance
 - Strictly output review report (`review.md`) and handoff report (`handoff.md`)
+- Zero `any` types, strict boundary validation, robust error handling
 
 ## Current Parent
-- Conversation ID: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
-- Updated: 2026-09-02T04:06:00Z
+- Conversation ID: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
+- Updated: 2026-09-02T05:48:19Z
 
 ## Review Scope
-- **Files to review**: `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts`, `tests/ai-gateway/ZavorthControlComponents.test.ts`, `tests/ai-gateway/zavorthControl/ZavorthControlChatFirstProductShell.test.ts`, and underlying Zavorth Control modules.
+- **Files to review**:
+  - R1: `src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts`, `tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts`
+  - R2: `src/runtime/governance/ZavorthToolLoopGuard.ts`, `tests/runtime/governance/ZavorthToolLoopGuard.test.ts`
+  - R3: `src/runtime/llm/ZavorthPromptCacheOptimizer.ts`, `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts`
+  - R4: `src/skills/ZavorthSkillLearningEngine.ts`, `tests/skills/ZavorthSkillLearningEngine.test.ts`
+  - R5: `src/execution/ZavorthProcessKillswitch.ts`, `tests/execution/ZavorthProcessKillswitch.test.ts`
+  - R6: `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx`, `tests/ai-gateway/zavorthControl/ZavorthControlCanvasPanel.test.ts`
+  - R7: `src/services/media/ZavorthMediaUnfurlPipeline.ts`, `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`
+  - R8: `src/skills/packs/ZavorthPackGenerator.ts`, `tests/skills/packs/ZavorthPackGenerator.test.ts`
+  - E2E: `tests/e2e/ZavorthAdvancedCapabilitiesE2E.test.ts`
 - **Interface contracts**: `c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md`, `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md`
-- **Review criteria**: Correctness, integrity, adversarial robustness, regression testing, type safety, clean code compliance.
+- **Review criteria**: Correctness, integrity (zero dummy facades / zero cheating), clean code adherence, strict typing, error resilience, performance / complexity.
 
 ## Key Decisions Made
-- Executed target test suite: 57 passed, 5 failed (0.98s).
-- Executed baseline regression suites: 2 passed, 10 tests passed (0.54s), 0 regressions.
-- Executed TypeScript check `npm run runtime:check`: Passed with 0 compilation errors.
-- Conducted forensic code audit: Confirmed zero `any` types, 100% English-first, real functional logic (no facade/dummy implementations).
-- Diagnosed all 5 test failures as test assertion discrepancies against real component rendering.
-- Issued verdict: REQUEST_CHANGES to resolve the 5 test failures in `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts`.
+- Completed static code audit, architectural review, clean code standard verification across all 8 capabilities and E2E suite.
+- Executed `npm run runtime:check` (`tsc --noEmit`): caught 6 TypeScript compiler errors in R7 and R8 modules.
+- Formulated precise root cause diagnostics and code fix directions for the implementer.
+- Issued verdict: `REQUEST_CHANGES` in compliance with Rule 6 Mandatory Pre-Completion Verification Gate.
 
 ## Artifact Index
 - `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_2/DISPATCH.md` — Dispatch log
@@ -43,11 +53,12 @@ Perform comprehensive verification and adversarial review of `tests/ai-gateway/Z
 - `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_2/handoff.md` — Handoff report
 
 ## Review Checklist
-- **Items reviewed**: `ZavorthControlChatComposer.tsx`, `ZavorthControlSlashPopover.tsx`, `ZavorthControlCodeBlock.tsx`, `ZavorthControlDiffViewer.tsx`, `ZavorthControlArtifactsDrawer.tsx`, `ZavorthControlScrollPill.tsx`, `ZavorthControlToastContainer.tsx`, `ZavorthControlChatSurface.tsx`, `ZavorthControlThinkingIndicator.tsx`, `ZavorthControlInteractiveWidget.tsx`, `ZavorthControlDashboardSuite.test.ts`
-- **Verdict**: REQUEST_CHANGES (5 failing tests in `ZavorthControlDashboardSuite.test.ts`)
-- **Unverified claims**: None. All claims physically executed and verified.
+- **Items reviewed**: R1-R8 implementations, unit tests, and E2E integration test suite.
+- **Verdict**: REQUEST_CHANGES
+- **Unverified claims**: Resolved. TypeScript check failed on 6 explicit compile errors in R7 & R8.
 
 ## Attack Surface
-- **Hypotheses tested**: Static HTML rendering, entity escaping, line counting off-by-one, button action labels, thinking drawer initial state, typecheck compilation.
-- **Vulnerabilities found**: 5 test-level assertion mismatches with real component HTML representations.
-- **Untested angles**: Large-scale streaming memory limits in browser environment (tested via static SSR simulation).
+- **Hypotheses tested**: SSRF hex/decimal IP evasion, zip slip path traversal in Z-Pack archives, protected OS PID termination attacks, period 2-5 tool looping sequences, secret credential extraction in learned skills.
+- **Vulnerabilities found**: 6 compile-time type errors in R7 and R8. Zero security/integrity breaches in logic.
+- **Untested angles**: Extreme heavy-load network stress tests on live external media URLs (validated via local HTTP mock server).
+

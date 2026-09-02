@@ -1,45 +1,31 @@
-## 2026-09-02T03:39:28Z
-You are worker_m4, an expert fullstack and design systems engineer.
-Your working directory is c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m4.
-Skill available: C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md
+## 2026-09-02T05:39:29Z
+
+You are Worker M4 for the Zavorth project (Milestone 4: Universal Media Unfurl Pipeline).
+
+Working Directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m4/
+Project Root: c:/DEV WORKSPACE/Projetos/Zavorth
+Original Request: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md
+Project Blueprint: c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md
+Survey Analysis: C:\Users\ermys\.gemini\antigravity\brain\c04bac7b-13cf-41a0-b404-c0b84d9cc5a5\analysis.md
+Clean Code Standards: C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md
 
 MANDATORY INTEGRITY WARNING:
-DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_preview_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
+DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
 
-Context & Inputs:
-- Read c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md
-- Read c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md
-- Read c:/DEV WORKSPACE/Projetos/Zavorth/.agents/survey_spec_miner_1/analysis.md
-- Read c:/DEV WORKSPACE/Projetos/Zavorth/.agents/survey_explorer_1/analysis.md
-- Inspect the newly created components:
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatComposer.tsx`
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlSlashPopover.tsx`
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCodeBlock.tsx`
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlDiffViewer.tsx`
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.tsx`
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlScrollPill.tsx`
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToastContainer.tsx`
+Exclusively Owned Files to Create/Modify:
+- `src/services/media/ZavorthMediaUnfurlPipeline.ts`
+- `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`
 
-Your Exclusive Write Boundaries:
-1. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx`
-2. `src/ai-gateway/public/zavorth-control-vite-shell/styles/chat.css`
-3. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css`
-
-Implementation Requirements:
-1. `ZavorthControlChatSurface.tsx` (R7):
-   - Mount and wire all components: `ZavorthControlChatComposer`, `ZavorthControlSlashPopover`, `ZavorthControlCodeBlock`, `ZavorthControlDiffViewer`, `ZavorthControlArtifactsDrawer`, `ZavorthControlScrollPill`, `ZavorthControlToastContainer`.
-   - Support rendering message history with formatted text, code blocks, diffs, interactive widgets, goals tracker, swarm visualizer, thinking indicator.
-   - CRITICAL INVARIANT PRESERVATION: Ensure existing tests (`tests/ai-gateway/ZavorthControlComponents.test.ts` and `tests/ai-gateway/zavorthControl/ZavorthControlChatFirstProductShell.test.ts`) continue to pass 100%! Preserve markers like `ZavorthControlEmptyChatGreeting`, `data-active-run-state`, `In progress`, `Stop`, `Queue`, `View receipt`, and existing prop interfaces (`ZavorthControlChatSurfaceProps`).
-   - Wire callbacks: mode changes, model selections, reasoning levels, slash commands, run terminal executions, accept/reject diff hunks, artifact previews/downloads, toasts dismiss/actions.
-2. `chat.css` and `zavorthControl.css`:
-   - Complete styling rules for all components: `.zv-composer`, `.zv-slash-popover`, `.zv-code-block`, `.zv-diff-viewer`, `.zv-artifacts-drawer`, `.zv-scroll-pill`, `.zv-toast-container`, and `.zv-*` modifiers.
-   - Refined design tokens: `--bcc-bg`, `--bcc-panel`, `--bcc-border`, `--bcc-text`, `--bcc-muted`, `--bcc-accent`, `--bcc-accent-glow`, `--zv-code-bg`, `--zv-diff-add-bg`, `--zv-diff-del-bg`, etc.
-   - Glassmorphism, backdrop-filters, subtle gradients, border glows, smooth keyframe animations (`@keyframes zv-pulse`, `@keyframes zv-slide-in`, `@keyframes zv-fade-in`, `@keyframes zv-spin`).
-   - Responsive layout for desktop and mobile screens.
-
-Strict Invariants:
-- 100% English-first naming and comments.
-- Strict TypeScript types, ZERO `any`.
-- Safe browser guards for SSR (`typeof window !== 'undefined'`, `typeof navigator !== 'undefined'`).
-- Test existing test suites (`npx jest tests/ai-gateway/ZavorthControlComponents.test.ts`) to ensure 0 regressions.
-- Verify TypeScript compilation (`npm run runtime:check` or `npm run surfaces:check`).
+Requirements:
+1. Implement R7 `ZavorthMediaUnfurlPipeline.ts` adhering strictly to the contract in PROJECT.md:
+   - SSRF-safe URL validation (blocking private/loopback/cloud metadata IPv4/IPv6 ranges: 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.169.254, ::1, fc00::/7, fe80::/10 unless `allowLocalFetch: true`).
+   - OpenGraph / Twitter card metadata extraction using `jsdom`.
+   - Article body and clean text extraction using `@mozilla/readability`.
+   - PDF document text and outline extraction using `pdfjs-dist`.
+   - Direct image, video, and audio MIME detection.
+   - In-memory / SQLite TTL caching.
+   - Dual projection outputs: compact markdown prompt context for LLMs + structured JSON card data for UI rendering.
+2. Write comprehensive unit test suites in `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts` (using test HTML/PDF mocks and `allowLocalFetch: true` to prevent external network calls).
+3. Ensure 100% English-First codebase, zero `any` types, strict typing, clean comments, zero dead code.
+4. Run your test suite via `npx jest tests/services/media/ZavorthMediaUnfurlPipeline.test.ts --runInBand` and verify typechecking via `npm run runtime:check`.
+5. Write your handoff report to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m4/handoff.md` and send a message to parent with the results.

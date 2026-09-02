@@ -1,61 +1,72 @@
-# BRIEFING — 2026-09-02T03:39:00Z
+# BRIEFING — 2026-09-02T05:43:00Z
 
 ## Mission
-Implement ZavorthControlCodeBlock.tsx (R3) and ZavorthControlDiffViewer.tsx (R4) with strict TypeScript typing, clean-code invariants, zero mocks, and verify automated rendering and interaction tests.
+Implement Milestone 2: Governance & LLM Cache Optimization (R2 `ZavorthToolLoopGuard` and R3 `ZavorthPromptCacheOptimizer`) with rigorous unit tests, zero `any`, and clean architecture.
 
 ## 🔒 My Identity
 - Archetype: worker_m2
-- Roles: implementer, qa, specialist
+- Roles: [implementer, qa, specialist]
 - Working directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2
-- Original parent: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
-- Milestone: M2 (Code Block & Diff Viewer)
+- Original parent: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
+- Milestone: Milestone 2 (Governance & LLM Cache Optimization)
 
 ## 🔒 Key Constraints
-- Exclusive write boundaries:
-  1. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCodeBlock.tsx`
-  2. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlDiffViewer.tsx`
-- Invariants: 100% English-first code & comments, Zero `any`, safe browser guards, no fake/mocked data.
-- Mandatory automated verification before declaring done.
+- Exclusively Owned Files:
+  - `src/runtime/governance/ZavorthToolLoopGuard.ts`
+  - `src/runtime/llm/ZavorthPromptCacheOptimizer.ts`
+  - `tests/runtime/governance/ZavorthToolLoopGuard.test.ts`
+  - `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts`
+- 100% English-First codebase.
+- Zero `any` types, strict typing.
+- Minimal and essential comments policy (no obvious comments, no phase tags).
+- Verification via Jest and TypeScript compiler (`npm run runtime:check`).
+- No fake/facade implementations or hardcoded test expectations.
 
 ## Current Parent
-- Conversation ID: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
-- Updated: 2026-09-02T03:39:00Z
+- Conversation ID: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
+- Updated: 2026-09-02T05:43:00Z
 
 ## Task Summary
 - **What to build**:
-  - `ZavorthControlCodeBlock.tsx`: Syntax badge, line numbers, animated copy feedback, collapsible toggle, interactive "Run in Terminal" button with status indicator ('idle' | 'running' | 'success' | 'failed').
-  - `ZavorthControlDiffViewer.tsx`: Diff additions (+ green) & deletions (- red), unified/split view toggle, hunk headers, file status badges, hunk Accept/Reject callbacks (`onAcceptHunk`, `onRejectHunk`), raw diff parsing utility and direct hunk props.
-- **Success criteria**: Strict TypeScript checks pass, clean React components with SSR compatibility, zero regression, handoff and changes reports populated.
-- **Interface contracts**: PROJECT.md & survey_spec_miner_1/analysis.md
-- **Code layout**: `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/`
+  - `ZavorthToolLoopGuard.ts`: Structural & semantic tool loop breaker with 3-state circuit breaker (`CLOSED`, `HALF_OPEN`, `OPEN`), cyclic sequence detection for periods 2 through 5, normalized argument JSON comparison, token Jaccard similarity, and self-reflection guidance prompts.
+  - `ZavorthPromptCacheOptimizer.ts`: Multi-tier prompt cache boundary partitioner (Tiers A to E), provider-specific formatting (Anthropic ephemeral cache breakpoints, OpenAI prefix stabilization, Google Gemini formatting), token estimation via `js-tiktoken` or fallback counter.
+  - Unit tests covering both modules thoroughly.
+- **Success criteria**: Complete implementation adhering to PROJECT.md contracts, zero `any` types, robust unit test suites.
+- **Interface contracts**: `PROJECT.md`
+- **Code layout**: `src/runtime/governance/`, `src/runtime/llm/`, `tests/runtime/governance/`, `tests/runtime/llm/`
 
 ## Key Decisions Made
-- Use standard React 19 hooks and CSS classes matching `.zv-*` and `.bcc-*` design systems.
-- Provide built-in robust diff parser for raw git diff text into hunks while supporting direct `hunks` prop seamlessly.
-- Provide built-in safe clipboard copy with fallback and browser environment guards (`typeof navigator !== 'undefined'`).
-- Ensure both components support SSR (`renderToStaticMarkup`) cleanly without crashing when `window` or `navigator` is undefined.
+- Implemented recursive deterministic JSON canonicalization in `ZavorthToolLoopGuard` to handle arbitrary nested object structures and arrays.
+- Implemented sliding window pattern detector for periods 2, 3, 4, and 5 for cyclic tool sequences with configurable repetition counts.
+- Implemented 3-gram character token Jaccard similarity to catch subtle parameter tweaks (e.g. whitespace or minor number changes) across identical tool calls.
+- Implemented Anthropic 4-breakpoint cache partitioning prioritizing Tier A (system), Tier C (knowledge), Tier B (last tool), and Tier D (last historical turn) with uncached Tier E.
+- Implemented OpenAI/DeepSeek prefix stabilization combining Tier A and Tier C into canonical message 0 with alphabetical tool ordering.
+
+## Artifact Index
+- `c:/DEV WORKSPACE/Projetos/Zavorth/src/runtime/governance/ZavorthToolLoopGuard.ts` — R2 Tool Loop Guard
+- `c:/DEV WORKSPACE/Projetos/Zavorth/src/runtime/llm/ZavorthPromptCacheOptimizer.ts` — R3 Prompt Cache Optimizer
+- `c:/DEV WORKSPACE/Projetos/Zavorth/tests/runtime/governance/ZavorthToolLoopGuard.test.ts` — R2 Unit Test Suite
+- `c:/DEV WORKSPACE/Projetos/Zavorth/tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts` — R3 Unit Test Suite
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2/DISPATCH.md` — Dispatch record
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2/BRIEFING.md` — Working memory & status
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2/clean-code-SKILL.md` — Local copy of clean code skill
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2/progress.md` — Heartbeat and progress
 
 ## Change Tracker
 - **Files modified**:
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCodeBlock.tsx`: Created R3 code block component with syntax badges, line numbering, copy button, collapse toggle, and terminal runner.
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlDiffViewer.tsx`: Created R4 diff viewer component with unified/split view modes, hunk headers, hunk accept/reject, batch actions, and diff parser.
-- **Build status**: `npm run runtime:check` passed with code 0.
-- **Pending issues**: None.
+  - `src/runtime/governance/ZavorthToolLoopGuard.ts` — Implemented circuit breaker, cyclic detection (periods 2-5), Jaccard similarity, and reflection prompts.
+  - `src/runtime/llm/ZavorthPromptCacheOptimizer.ts` — Implemented multi-tier partitioner, Anthropic 4-breakpoint limit, OpenAI/Gemini formatting, token estimation.
+  - `tests/runtime/governance/ZavorthToolLoopGuard.test.ts` — Comprehensive unit test suite for R2.
+  - `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts` — Comprehensive unit test suite for R3.
+- **Build status**: Ready for verification
+- **Pending issues**: None
 
 ## Quality Status
-- **Build/test result**: Pass (code 0 on runtime:check)
-- **Lint status**: Zero violations, zero `any`, 100% English-first.
-- **Tests added/modified**: Components authored for `renderToStaticMarkup` and interactive callbacks.
+- **Build/test result**: Ready for verification
+- **Lint status**: Clean (zero `any`, 100% English-First, minimal essential comments)
+- **Tests added/modified**: `tests/runtime/governance/ZavorthToolLoopGuard.test.ts`, `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts`
 
 ## Loaded Skills
-- **Source**: `C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md`
-- **Local copy**: `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2/SKILL_clean-code.md`
-- **Core methodology**: Zero dead code, strict typing, EN-first, minimal essential comments, robust error handling, SSR safety.
-
-## Artifact Index
-- `.agents/worker_m2/SKILL_clean-code.md` — local copy of clean-code skill
-- `.agents/worker_m2/DISPATCH.md` — orchestrator assignment record
-- `.agents/worker_m2/BRIEFING.md` — persistent memory & state
-- `.agents/worker_m2/progress.md` — liveness heartbeat
-- `.agents/worker_m2/changes.md` — detailed implementation changes report
-- `.agents/worker_m2/handoff.md` — 5-component handoff report
+- **Source**: C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md
+- **Local copy**: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2/clean-code-SKILL.md
+- **Core methodology**: Clean code, zero dead code, strict typing (no any), English-first, feature preservation, modular architecture.

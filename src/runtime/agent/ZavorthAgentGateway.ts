@@ -228,7 +228,7 @@ export class ZavorthAgentGateway {
   private readonly workflowMaxBackoffMs: number;
   private readonly workflowMaxAttempts: number;
   private readonly runtimePromotionGovernance: RuntimePromotionGovernanceService;
-  private readonly agentLLMRuntime: AgentLLMRuntime;
+  private readonly agentLLMRuntime: AgentLLMRuntime | null;
   private readonly approvalCoordinator: ApprovalCoordinator;
   private readonly trustedOperator: Pick<TrustedOperatorModeService, 'decide' | 'isEnabled'> | null;
   private channelMeshEventBus: ChannelMeshEventBusLike | null = null;
@@ -275,14 +275,18 @@ export class ZavorthAgentGateway {
       new RuntimePromotionGovernanceService({
         now: this.now,
       });
-    this.agentLLMRuntime = runtime.agentLLMRuntime || new AgentLLMRuntime();
+    this.agentLLMRuntime = runtime.agentLLMRuntime || null;
     this.approvalCoordinator = new ApprovalCoordinator(this);
     this.trustedOperator = runtime.trustedOperator || null;
     this.hydrateRuns();
     this.hydrateWorkflowJobs();
   }
 
-  public getAgentLLMRuntime(): AgentLLMRuntime {
+  /**
+   * Legacy adapter-registry runtime retained for surfaces that still build
+   * their own registry (cli/main.ts). The kernel chat path never uses it.
+   */
+  public getAgentLLMRuntime(): AgentLLMRuntime | null {
     return this.agentLLMRuntime;
   }
 

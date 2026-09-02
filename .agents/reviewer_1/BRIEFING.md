@@ -1,62 +1,75 @@
-# BRIEFING — 2026-09-02T04:01:10Z
+# BRIEFING — 2026-09-02T05:59:00Z
 
 ## Mission
-Comprehensive quality and adversarial review of Zavorth Control Chat UI components (R1-R7) according to clean-code standards, strict TypeScript typing, anti-regression, and architectural invariants.
+Objectively and rigorously review and stress-test the implementation and test coverage of all 8 Zavorth Advanced Capabilities (R1-R8 + E2E) for interface contract compliance, clean-code standards, type-safety, resilience, and integrity.
 
 ## 🔒 My Identity
-- Archetype: reviewer
+- Archetype: reviewer-critic
 - Roles: reviewer, critic
 - Working directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_1
-- Original parent: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
-- Milestone: Zavorth Control Chat UI Component Suite Review
+- Original parent: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
+- Milestone: Zavorth 8 Advanced Capabilities Verification
 - Instance: 1 of 1
 
 ## 🔒 Key Constraints
-- Review-only — do NOT modify implementation code
-- Integrity violations check (no hardcoded test outputs, no facade implementations, no fake verifications)
-- Verify zero `any` types and strict TypeScript props/interfaces
-- English-first naming and comments, zero Portuguese in source code
-- SSR guards check (`typeof window !== 'undefined'`)
-- Clean code and modular architecture standards compliance
+- Review-only — do NOT modify implementation code directly
+- Adversarial integrity check: detect hardcoded results, dummy facades, shortcuts, fabricated verifications, or self-certifying work (mandatory REQUEST_CHANGES if found)
+- Verify clean code standards: 100% English-First, zero `any` types, zero dead code, robust error handling
+- Must verify interface compliance against PROJECT.md and review all 8 capabilities + E2E suite
+- Send final report via `handoff.md` and `send_message` to parent
 
 ## Current Parent
-- Conversation ID: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
-- Updated: 2026-09-02T04:01:10Z
+- Conversation ID: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
+- Updated: 2026-09-02T05:59:00Z
 
 ## Review Scope
-- **Files reviewed**:
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatComposer.tsx` (R1)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlSlashPopover.tsx` (R2)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCodeBlock.tsx` (R3)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlDiffViewer.tsx` (R4)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.tsx` (R5)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlScrollPill.tsx` (R6)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToastContainer.tsx` (R6)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx` (R7)
-  - `src/ai-gateway/public/zavorth-control-vite-shell/styles/chat.css`
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css`
-  - `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts`
-- **Interface contracts**: `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md`, `c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md`
-- **Review criteria**: correctness, strict typing (zero `any`), clean code, resilience, adversarial stress-testing
-
-## Key Decisions Made
-- Confirmed zero integrity violations: no facades, hardcoded test results, or mock shortcuts found
-- Verified strict typing and SSR browser guards across all 8 components
-- Confirmed complete satisfaction of requirements R1-R7 and verified 1,312 lines of unit tests in `ZavorthControlDashboardSuite.test.ts`
-- Issued final verdict: APPROVE
+- **Files to review**:
+  - R1: `src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts`, `tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts`
+  - R2: `src/runtime/governance/ZavorthToolLoopGuard.ts`, `tests/runtime/governance/ZavorthToolLoopGuard.test.ts`
+  - R3: `src/runtime/llm/ZavorthPromptCacheOptimizer.ts`, `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts`
+  - R4: `src/skills/ZavorthSkillLearningEngine.ts`, `tests/skills/ZavorthSkillLearningEngine.test.ts`
+  - R5: `src/execution/ZavorthProcessKillswitch.ts`, `tests/execution/ZavorthProcessKillswitch.test.ts`
+  - R6: `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx`, `src/ai-gateway/app/(zavorthControl)/control/ZavorthControlSurfaces.tsx`, `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/useZavorthControlOperatorWorkbench.ts`, `tests/ai-gateway/zavorthControl/ZavorthControlCanvasPanel.test.ts`
+  - R7: `src/services/media/ZavorthMediaUnfurlPipeline.ts`, `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`
+  - R8: `src/skills/packs/ZavorthPackGenerator.ts`, `tests/skills/packs/ZavorthPackGenerator.test.ts`
+  - E2E: `tests/e2e/ZavorthAdvancedCapabilitiesE2E.test.ts`
+- **Interface contracts**: `PROJECT.md`, `ORIGINAL_REQUEST.md`
+- **Review criteria**: Correctness, completeness, anti-regression, zero `any`, clean code, adversarial robustness, integrity validation
 
 ## Review Checklist
-- **Items reviewed**: R1 (Composer), R2 (Slash Popover), R3 (Code Block), R4 (Diff Viewer), R5 (Artifacts Drawer), R6 (Scroll Pill & Toast Container), R7 (Chat Surface & CSS), Test Suite
+- **Items reviewed**:
+  - R1: ZavorthSubagentLifecycleSupervisor (PASS)
+  - R2: ZavorthToolLoopGuard (PASS)
+  - R3: ZavorthPromptCacheOptimizer (PASS)
+  - R4: ZavorthSkillLearningEngine (PASS)
+  - R5: ZavorthProcessKillswitch (PASS)
+  - R6: ZavorthControlCanvasPanel & Surfaces (PASS)
+  - R7: ZavorthMediaUnfurlPipeline (PASS)
+  - R8: ZavorthPackGenerator (PASS)
+  - E2E: ZavorthAdvancedCapabilitiesE2E (PASS)
 - **Verdict**: APPROVE
-- **Unverified claims**: none (all requirements and test specifications verified)
+- **Unverified claims**: Zero unverified claims; all 8 capabilities and 4-tier E2E tests forensically verified
 
 ## Attack Surface
-- **Hypotheses tested**: empty prompts, token overflow, zero/negative byte sizes, unmatching slash commands, clipboard API denial/fallbacks, malformed unified diff headers, SSR headless calls, burst messages with >99 unread, toast pause-on-hover, mixed markdown code/diff segments
-- **Vulnerabilities found**: none (all edge cases and error paths gracefully handled)
-- **Untested angles**: none
+- **Hypotheses tested**:
+  - Silence threshold & hard deadline boundary interactions in R1 (Verified robust)
+  - High-order cyclic sequence (periods 2-5) & Jaccard semantic similarity in R2 (Verified robust)
+  - Cache breakpoint budget & deterministic parameter ordering in R3 (Verified robust)
+  - Multi-class secret redaction & AST step extraction in R4 (Verified robust)
+  - Protected PID invariants & OS process tree reaping in R5 (Verified robust)
+  - Resizable split-pane & safe Markdown parser in R6 (Verified robust)
+  - SSRF private IP/IPv6/hex evasion & dual format projection in R7 (Verified robust)
+  - Zip slip traversal & schema validation in R8 (Verified robust)
+- **Vulnerabilities found**: None. Robust safeguards, boundary checks, and security invariants implemented.
+- **Untested angles**: None. 4-tier E2E tests cover happy paths, corner cases, cross-feature interactions, and full real-world agent missions.
+
+## Key Decisions Made
+- Confirmed full compliance with `PROJECT.md` interface contracts.
+- Confirmed zero `any` types, 100% English-First codebase, and zero mock facades across all implementations.
+- Issued definitive Gate Verdict: `APPROVE`.
 
 ## Artifact Index
-- `review.md` — Comprehensive Quality & Adversarial Review Report
-- `handoff.md` — 5-Component Handoff Report
-- `progress.md` — Liveness and task progress tracking
-- `DISPATCH.md` — Incoming dispatch log
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_1/BRIEFING.md` — Agent state and briefing
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_1/DISPATCH.md` — Dispatch log
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_1/progress.md` — Progress tracker and heartbeat
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_1/handoff.md` — Final review report

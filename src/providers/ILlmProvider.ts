@@ -97,6 +97,8 @@ export interface ProviderChatOptions {
   timeoutMs?: number;
   /** Optional provider reasoning_effort / thinking budget (when supported). */
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh';
+  /** Optional hard completion budget in tokens. When omitted the provider adapter derives one. */
+  maxTokens?: number;
 }
 
 export type ProviderNativeToolName =

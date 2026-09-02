@@ -158,6 +158,25 @@ export class AgentRunLlmRuntimeExecutor {
     return Boolean(this.llmRuntime);
   }
 
+  /**
+   * Honest diagnostics when a model turn produced no visible text. Never
+   * fabricates an answer and never leaks hidden chain-of-thought as one.
+   */
+  private emptyModelReplyText(
+    toolLoopResult: { response: { content: string | null; finishReason?: string; metadata?: unknown } },
+    initialResult: { response: { metadata?: unknown }; providerName: string; modelName: string | null },
+  ): string {
+    const metadata = recordOrNull(toolLoopResult.response.metadata) || recordOrNull(initialResult.response.metadata);
+    if (metadata?.truncated === true) {
+      return [
+        'The model hit its completion budget before producing visible text (finish_reason=length).',
+        `Provider ${initialResult.providerName} / model ${initialResult.modelName || 'unknown'} spent the budget on hidden reasoning.`,
+        'Retry with a shorter prompt, or raise the token budget for this model.',
+      ].join(' ');
+    }
+    return `The model call through provider ${initialResult.providerName} completed with finish reason ${toolLoopResult.response.finishReason || 'stop'}, but returned no visible text.`;
+  }
+
   public async executeIfAvailable(
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
@@ -248,7 +267,7 @@ export class AgentRunLlmRuntimeExecutor {
       : null;
     const zCanvasSync = await this.syncSpeculativeAutonomyToCanvas(run, request, speculativeAutonomy);
     const baseReplyText = this.appendSpeculativeAutonomySummary(
-      content || 'The model call completed, but it returned an empty response.',
+      content || this.emptyModelReplyText(result, initialResult),
       speculativeAutonomy,
     );
     pipeline.start('evidence', `toolReceipts=${toolLoop.toolReceiptCount}`);

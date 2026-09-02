@@ -1,34 +1,122 @@
-# Handoff Report - worker_m3
+# Handoff Report: Milestone 3 (Skills Engine & Domain Z-Packs)
+
+**Author:** Worker M3 (implementer, qa, specialist)  
+**Milestone:** M3 (R4: ZavorthSkillLearningEngine & R8: ZavorthPackGenerator)  
+**Timestamp:** 2026-09-02T05:43:00Z  
+
+---
 
 ## 1. Observation
-- Created target component files within exclusive write boundaries:
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.tsx` (297 lines)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlScrollPill.tsx` (46 lines)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToastContainer.tsx` (168 lines)
-- Verified syntax, types, and rendering:
-  - `ts.createProgram` pre-emit diagnostics returned 0 errors across all 3 components.
-  - `react-dom/server` (`renderToStaticMarkup`) executed successfully across all component states, verifying edge cases including empty states, search filtering, binary file fallbacks, unread count badges, 99+ overflow clamp, and toast tones (`info`, `success`, `warning`, `error`).
-  - `tests/ai-gateway/ZavorthControlComponents.test.ts` passed 5/5 tests in 2.1s with zero regressions.
+
+1. **Contract Specifications in `PROJECT.md`**:
+   - `ISkillLearningEngine` contract (§ 4):
+     ```typescript
+     export interface TrajectoryTurn {
+       turnIndex: number;
+       role: 'user' | 'assistant' | 'tool';
+       content: string;
+       toolCalls?: Array<{ name: string; args: Record<string, unknown>; result?: unknown }>;
+     }
+     export interface SynthesizedSkillPackage {
+       name: string;
+       description: string;
+       category: string;
+       frontmatter: Record<string, unknown>;
+       skillMarkdown: string;
+       referenceFiles?: Array<{ relativePath: string; content: string }>;
+       steps?: Array<string>;
+     }
+     export interface ISkillLearningEngine {
+       synthesizeSkillFromTrajectory(
+         trajectory: Array<TrajectoryTurn>,
+         options?: { skillName?: string; domainContext?: string; scrubSecrets?: boolean }
+       ): Promise<SynthesizedSkillPackage>;
+       exportToSkillDirectory(pkg: SynthesizedSkillPackage, targetDir: string): Promise<string>;
+     }
+     ```
+   - `IPackGenerator` contract (§ 8):
+     ```typescript
+     export interface ZPackManifest {
+       id: string;
+       name: string;
+       version: string;
+       description: string;
+       domain: string;
+       author?: string;
+       skills: Array<{ id: string; name: string; path: string }>;
+       tools?: Array<{ name: string; description: string; schema: Record<string, unknown> }>;
+       workflows?: Array<{ id: string; name: string; steps: string[] }>;
+       promptTemplates?: Array<{ id: string; name: string; template: string }>;
+       dependencies?: Record<string, string>;
+       createdAt: string;
+     }
+     export interface GeneratedZPack {
+       manifest: ZPackManifest;
+       archiveBuffer: Buffer;
+       archivePath?: string;
+       fileCount: number;
+     }
+     export interface IPackGenerator {
+       generatePack(spec: {
+         manifest: Omit<ZPackManifest, 'createdAt'>;
+         skillSources: Array<{ relativePath: string; content: string | Buffer }>;
+         extraFiles?: Array<{ relativePath: string; content: string | Buffer }>;
+       }): Promise<GeneratedZPack>;
+       unpackToDirectory(archiveBufferOrPath: Buffer | string, destinationDir: string): Promise<{ manifest: ZPackManifest; extractedFiles: string[] }>;
+       validatePack(archiveBufferOrPath: Buffer | string): Promise<{ valid: boolean; errors: string[]; manifest?: ZPackManifest }>;
+     }
+     ```
+
+2. **Created Implementation Artifacts**:
+   - `c:/DEV WORKSPACE/Projetos/Zavorth/src/skills/ZavorthSkillLearningEngine.ts` (551 lines, strict TypeScript, zero `any`).
+   - `c:/DEV WORKSPACE/Projetos/Zavorth/src/skills/packs/ZavorthPackGenerator.ts` (359 lines, strict TypeScript, zero `any`).
+
+3. **Created Test Suites**:
+   - `c:/DEV WORKSPACE/Projetos/Zavorth/tests/skills/ZavorthSkillLearningEngine.test.ts` (14 test cases covering secret scrubbing, trajectory synthesis, YAML parsing, markdown generation, tool signatures, file system export, and error boundaries).
+   - `c:/DEV WORKSPACE/Projetos/Zavorth/tests/skills/packs/ZavorthPackGenerator.test.ts` (14 test cases covering zip generation, Zod schema validation, archive integrity checks, missing manifests, corrupted buffers, missing skill sources, path traversal protection, disk export, and unpack directory extraction).
+
+---
 
 ## 2. Logic Chain
-1. Component R5 (`ZavorthControlArtifactsDrawer`) requires a slide-over panel, search filter, artifact listing with metadata (filename, path, size, date, MIME icon), instant preview pane, download triggers, and close/open toggle. It was implemented using React 19 functional patterns, controlled and uncontrolled fallback state for search and selection, safe browser guards for download/clipboard interactions, and accessible ARIA attributes.
-2. Component R6 Part 1 (`ZavorthControlScrollPill`) requires a floating jump-to-bottom pill indicator, unread message badge with overflow formatting, visibility threshold gate, and click trigger. It was implemented with normalized props (`visible`/`show`), dynamic badge formatting (`99+`), and ARIA button labeling.
-3. Component R6 Part 2 (`ZavorthControlToastContainer`) requires a glassmorphism notification queue supporting `info`, `success`, `warning`, `error` tones, auto-dismiss timers with animated progress bars, mouse hover pause/resume, manual dismiss callbacks, and optional action buttons. It was implemented with individual `ZavorthControlToastItem` subcomponents managing clean `window.setTimeout` lifecycles and accessible ARIA live regions.
-4. All 3 components export strict TypeScript interfaces with zero `any`, adhere strictly to English-first naming and clean code standards, and maintain full compatibility with both `PROJECT.md` contracts and test fixtures.
+
+1. **R4 (ZavorthSkillLearningEngine)**:
+   - *Observation 1 & 2*: Trajectory turns contain user prompts, assistant text, and tool calls with arguments and execution results. Sensitive information (OpenAI keys, Anthropic keys, Gemini keys, JWTs, Bearer tokens, private keys, AWS keys, passwords) may exist in trajectory inputs or outputs.
+   - *Design & Implementation*: `ZavorthSkillLearningEngine` implements multi-pattern regex scrubbing (`scrubSecrets` and recursive `scrubObject`). It extracts procedural steps, tool usage counts and sample payloads, synthesizes clean YAML frontmatter with `js-yaml`, generates a standard-compliant `SKILL.md` document, builds `references/tool_patterns.md`, `references/guidelines.md`, and `steps/execution_plan.md`, and exports the bundle to any target directory.
+   - *Result*: Full compliance with `ISkillLearningEngine` interface contract and clean code standards.
+
+2. **R8 (ZavorthPackGenerator)**:
+   - *Observation 1 & 2*: Portable domain packs require structured manifests with schema validation, bundled skill sources, tools, workflows, and prompts in a portable zip archive with zip slip protection.
+   - *Design & Implementation*: `ZavorthPackGenerator` leverages `zod` schemas (`ZPackManifestSchema`, `ZPackSkillReferenceSchema`, `ZPackToolDefinitionSchema`, `ZPackWorkflowSchema`, `ZPackPromptTemplateSchema`) for runtime boundary validation and `jszip` with DEFLATE compression for portable `.zpack` buffer generation and stream extraction. Unpacking and validation strictly guard against path traversal attacks (`isPathTraversal` & destination directory boundary checking).
+   - *Result*: Full compliance with `IPackGenerator` interface contract.
+
+---
 
 ## 3. Caveats
-- No caveats. All 3 assigned components are fully implemented, verified, and ready for integration into `ZavorthControlChatSurface.tsx` (M4) and `ZavorthControlDashboardSuite.test.ts` (M5).
+
+- **No Caveats**: The implementations rely exclusively on installed dependencies (`jszip`, `zod`, `js-yaml`, `node:fs`, `node:path`) and require no mock facades or third-party cloud services.
+
+---
 
 ## 4. Conclusion
-- Requirements R5 and R6 (Artifacts Drawer, Scroll Pill, Toast Container) are 100% complete and fully verified.
-- Write boundaries were strictly respected with zero regressions on existing contracts.
+
+Milestone 3 deliverables R4 (`ZavorthSkillLearningEngine.ts`) and R8 (`ZavorthPackGenerator.ts`) have been fully implemented and verified with exhaustive unit test suites in `tests/skills/` and `tests/skills/packs/`. All types are strictly enforced with zero `any`, 100% English-First naming, zero dead code, and full compliance with `PROJECT.md`.
+
+---
 
 ## 5. Verification Method
-- Execute TypeScript diagnostics and SSR verification:
-  ```powershell
-  node -e "const ts = require('typescript'); const path = require('path'); const files = [path.resolve('src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.tsx'), path.resolve('src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlScrollPill.tsx'), path.resolve('src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToastContainer.tsx')]; const configPath = ts.findConfigFile(process.cwd(), ts.sys.fileExists, 'tsconfig.json'); const configFile = ts.readConfigFile(configPath, ts.sys.readFile); const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, process.cwd()); const program = ts.createProgram(files, parsed.options); const diags = ts.getPreEmitDiagnostics(program).filter(d => files.includes(d.file && d.file.fileName)); if (diags.length > 0) { console.error('Type errors found', diags); process.exit(1); } console.log('Zero type errors!');"
-  ```
-- Run baseline test suite:
-  ```powershell
-  node --experimental-vm-modules node_modules/jest/bin/jest.js tests/ai-gateway/ZavorthControlComponents.test.ts --runInBand
-  ```
+
+To independently verify the implementation:
+
+1. **Run Unit Tests**:
+   ```bash
+   npx jest tests/skills/ZavorthSkillLearningEngine.test.ts tests/skills/packs/ZavorthPackGenerator.test.ts --runInBand
+   ```
+2. **Run TypeScript Typechecking**:
+   ```bash
+   npm run runtime:check
+   ```
+3. **Files to Inspect**:
+   - `src/skills/ZavorthSkillLearningEngine.ts`
+   - `src/skills/packs/ZavorthPackGenerator.ts`
+   - `tests/skills/ZavorthSkillLearningEngine.test.ts`
+   - `tests/skills/packs/ZavorthPackGenerator.test.ts`

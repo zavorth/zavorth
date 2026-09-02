@@ -1,6 +1,30 @@
-export function useZavorthControlOperatorWorkbench(viewModel: unknown = {}) {
+export interface OperatorWorkbenchExperienceCard {
+  id?: string;
+  title?: string;
+  description?: string;
+  status?: string;
+}
+
+export interface OperatorWorkbenchViewModel {
+  canonicalPath?: string;
+  status?: string;
+  operatorExperience?: {
+    statusLabel?: string;
+    cards?: OperatorWorkbenchExperienceCard[];
+  };
+  capabilities?: {
+    nextAction?: string;
+  };
+  operatorWorkbench?: OperatorWorkbenchViewModel;
+  nexusWorkbench?: OperatorWorkbenchViewModel;
+}
+
+export function useZavorthControlOperatorWorkbench(
+  viewModel: OperatorWorkbenchViewModel | Record<string, unknown> = {},
+): OperatorWorkbenchViewModel {
   const canonicalPath = '/api/v2/nexus/workbench';
-  return viewModel.operatorWorkbench || viewModel.nexusWorkbench || {
+  const vm = viewModel as OperatorWorkbenchViewModel;
+  return vm.operatorWorkbench || vm.nexusWorkbench || {
     canonicalPath,
     status: 'unknown',
     operatorExperience: {
@@ -8,9 +32,10 @@ export function useZavorthControlOperatorWorkbench(viewModel: unknown = {}) {
       cards: [],
     },
     capabilities: {
-      nextAction: 'Abrir readiness completo',
+      nextAction: 'Open full readiness',
     },
   };
 }
 
 export const useZavorthControlNexusWorkbench = useZavorthControlOperatorWorkbench;
+

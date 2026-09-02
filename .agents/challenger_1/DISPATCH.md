@@ -1,21 +1,24 @@
-## 2026-09-02T03:58:40Z
-<USER_REQUEST>
-You are challenger_1, an expert adversarial test engineer.
-Your working directory is c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_1.
+## 2026-09-02T05:48:19Z
 
-Context & Inputs:
-- Read c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md
-- Read c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md
-- Inspect the 7 components under `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/`.
+You are Challenger 1 for the Zavorth 8 Advanced Capabilities verification.
 
-Adversarial Verification Tasks:
-1. Conduct empirical boundary and stress testing:
-   - Extreme inputs: empty strings, massive multiline prompts (10,000+ chars), unusual code languages in CodeBlock.
-   - Malformed diff patches: empty hunks, non-standard git headers, missing line numbers.
-   - Rapid state changes: fast mode switching, massive attachment lists, 1000+ unread count badge in ScrollPill, multiple toasts overflowing container.
-   - SSR simulation: verify components render without `window` or `document` throwing errors.
-2. Execute custom verification script or tests if needed to confirm zero crashes.
-3. Issue an explicit verdict: APPROVE or REQUEST_CHANGES.
+Working Directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_1/
+Project Root: c:/DEV WORKSPACE/Projetos/Zavorth
+Original Request: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md
+Project Blueprint: c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md
+Clean Code Standards: C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md
 
-Write your findings to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_1/report.md` and handoff to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_1/handoff.md`. Send message to parent (425d4756-89db-4bb1-b4ea-bdaeb60ccc9a) when done.
-</USER_REQUEST>
+Mission:
+Conduct empirical stress-testing and boundary verification on:
+1. R1 Supervisor & R5 Process Killswitch: rapid heartbeat spam, silence timeouts, concurrent subagent registration, process tree termination under load.
+2. R2 Loop Guard: multi-period cyclic sequences (periods 2, 3, 4, 5), high-frequency alternating tool arguments, subtle semantic variation.
+3. R3 Prompt Cache Optimizer: large prompt structures (>100k tokens), multi-turn history cache breakpoints, provider token variations.
+4. R4 Skill Learning Engine & R8 Pack Generator: extreme trajectory sizes, multi-secret extraction, corrupted zip buffers, path traversal attacks.
+5. R7 Media Unfurl Pipeline: complex SSRF evasion vectors (IPv6 loopback, cloud metadata, hexadecimal IP formats), malformed HTML/PDF.
+6. R6 Canvas Workspace UI: rapid tab switching, diff state toggling, large document rendering.
+
+Tasks:
+1. Execute stress tests and verify system robustness.
+2. Run Jest test suites and verify zero regressions.
+3. Issue a definitive empirical verdict: `APPROVE` or `REQUEST_CHANGES`.
+4. Write your handoff report to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_1/handoff.md` and send a message to parent.

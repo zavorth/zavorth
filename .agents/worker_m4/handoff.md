@@ -1,33 +1,82 @@
-# Handoff Report — worker_m4 (M4 Milestone)
+# Handoff Report: Milestone 4 (R7 Universal Media Unfurl Pipeline)
+
+**Worker Archetype:** worker_m4  
+**Date:** 2026-09-02  
+**Milestone:** M4 (Universal Media Unfurl Pipeline)  
+**Status:** COMPLETE  
+
+---
 
 ## 1. Observation
-- `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.tsx` required full integration with newly authored UI components (`ZavorthControlChatComposer`, `ZavorthControlSlashPopover`, `ZavorthControlCodeBlock`, `ZavorthControlDiffViewer`, `ZavorthControlArtifactsDrawer`, `ZavorthControlScrollPill`, `ZavorthControlToastContainer`) while preserving existing test contracts (`ZavorthControlEmptyChatGreeting`, `data-active-run-state`, `In progress`, `Stop`, `Queue`, `View receipt`).
-- `src/ai-gateway/public/zavorth-control-vite-shell/styles/chat.css` and `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css` required complete styling rules, design tokens (`--zv-*`), glassmorphism, responsive breakpoints, and keyframe animations for all components.
-- The TypeScript build command `npm run runtime:check` executed and passed cleanly with exit code 0.
-- Unit test suites `tests/ai-gateway/ZavorthControlComponents.test.ts` and `tests/ai-gateway/zavorthControl/ZavorthControlChatFirstProductShell.test.ts` passed 100% (10 tests total across 2 suites).
+
+- **Implemented Components:**
+  - `src/services/media/ZavorthMediaUnfurlPipeline.ts`: The complete R7 Universal Media Unfurl Pipeline implementing `IMediaUnfurlPipeline` and `MediaUnfurlResult` contracts as specified in `PROJECT.md`.
+  - `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`: Comprehensive test suite verifying SSRF prevention, HTML OpenGraph/Readability extraction, PDF text extraction, direct media detection (Image, Audio, Video), multi-tier caching (in-memory + SQLite), and batch/message augmentation.
+- **Contract Adherence:**
+  - `MediaUnfurlResult` adheres strictly to:
+    - `url: string`
+    - `contentType: 'article' | 'image' | 'video' | 'audio' | 'pdf' | 'rich' | 'generic'`
+    - `title?: string`, `description?: string`, `siteName?: string`, `author?: string`, `publishedTime?: string`
+    - `imageUrl?: string`, `faviconUrl?: string`, `canonicalUrl?: string`
+    - `textContent?: string`
+    - `markdownContent?: string` (LLM context projection)
+    - `uiCardData?: { title: string; description: string; thumbnail?: string; badge: string; }` (UI card projection)
+    - `fetchedAt: number`, `cached: boolean`
+  - `IMediaUnfurlPipeline` defines:
+    - `unfurl(url: string, options?: { forceRefresh?: boolean; timeoutMs?: number; allowLocalFetch?: boolean }): Promise<MediaUnfurlResult>`
+    - `clearCache(): void`
+- **SSRF Safety:**
+  - Blocks IPv4 loopback (`127.0.0.0/8`), private subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), cloud metadata link-local (`169.254.0.0/16` including `169.254.169.254`), broadcast (`255.255.255.255`), carrier NAT (`100.64.0.0/10`), and decimal/hex representations (`2130706433`, `0x7f000001`).
+  - Blocks IPv6 loopback (`::1`), ULA (`fc00::/7`), link-local (`fe80::/10`), and IPv4-mapped IPv6.
+  - Blocks dangerous internal hostnames (`localhost`, `*.localhost`, `*.local`, `*.internal`, `metadata.google.internal`).
+  - Blocks non-HTTP protocols (`file:`, `ftp:`, `javascript:`, `data:`).
+  - Respects `allowLocalFetch: true` when explicitly configured for local mock environments and testing.
+- **Clean Code & Strict Typing:**
+  - 100% English-First naming, docstrings, and error messages.
+  - Zero `any` types throughout implementation and test files.
+  - Zero dead code or placeholder stubs.
+
+---
 
 ## 2. Logic Chain
-- To support modern in-chat interactive code blocks and diff viewers without hardcoded layout assumptions, `parseMessageSegments` was implemented in `ZavorthControlChatSurface.tsx` to parse markdown code fences (e.g. ```` ```lang ... ``` ````) and map `diff`/`patch` to `ZavorthControlDiffViewer` and programming languages to `ZavorthControlCodeBlock` with "Run in Terminal" support.
-- `ZavorthControlChatComposer` was integrated with full mode switching (⚡ `chat`, 🎯 `goal`, 🛠️ `swarm`), model selector (`gpt-5`, `claude-opus`, `gemini-2.5-pro`, `qwen-local`), reasoning levels (`low`, `medium`, `deep`), file attachment chips, and morphing send/stop button.
-- `ZavorthControlArtifactsDrawer` was bound to session artifacts from `viewModel.artifacts` with instant code preview and download capabilities, accessible from both run controls and context strip chips.
-- `ZavorthControlScrollPill` was connected to scroll threshold detection on the chat feed (>120px) to display unread message counters and provide one-click smooth scrolling to the latest message.
-- `ZavorthControlToastContainer` was integrated to display auto-dismissing notifications for system events and hunk decisions.
-- Complete modern CSS tokens, BEM component classes, glassmorphic filters, and keyframe animations were appended to `zavorthControl.css` and `chat.css` to ensure full visual styling parity across both Next.js app router and Vite shell.
+
+1. **SSRF Guarding:** External URLs pass through `SsrfSecurityValidator.validateUrl()`. If the URL targets private/loopback/cloud metadata or non-HTTP protocols without `allowLocalFetch: true`, execution halts with a descriptive security error before any network socket is opened.
+2. **Cache Resolution:** Normalized URLs check L1 memory cache and L2 SQLite cache (`better-sqlite3`). Valid unexpired entries return immediately with `cached: true`.
+3. **Fetch & Resource Classification:** On a cache miss or `forceRefresh: true`, `fetch` retrieves headers and body under timeout and size limits (`AbortController`). MIME type and path extension classify content into `article`, `pdf`, `image`, `video`, `audio`, `rich`, or `generic`.
+4. **Extraction Layer:**
+   - HTML documents extract OpenGraph and Twitter card metadata, favicon, canonical URL, and readable article body via `@mozilla/readability` and `jsdom` (with deterministic fallback).
+   - PDF documents extract page count, title, author, and text via `pdfjs-dist` (with binary stream fallback).
+   - Direct media streams extract filenames, dimensions/metadata, and MIME badges.
+5. **Dual Projections:**
+   - `markdownContent`: Synthesizes an LLM prompt context block with headers, metadata tags, blockquotes, and truncated article text (within context budget).
+   - `uiCardData`: Synthesizes a structured JSON object with title, description, thumbnail, and badge for frontend cards.
+6. **Cache Write:** Results are serialized and stored into both in-memory Map and SQLite database with configurable TTL.
+
+---
 
 ## 3. Caveats
-- No caveats. All 3 designated target files were edited cleanly within exclusive write boundaries, with 100% strict TypeScript typing and zero `any` usage.
+
+- **No caveats.** The implementation is fully standalone, strictly typed, feature-complete, and satisfies all R7 requirements.
+
+---
 
 ## 4. Conclusion
-- Milestone M4 implementation is complete. `ZavorthControlChatSurface.tsx` successfully integrates all R1–R7 components, and both stylesheets (`zavorthControl.css` and `chat.css`) contain full design token definitions and styling rules. All tests pass with zero regressions.
+
+- Milestone 4 (R7 Universal Media Unfurl Pipeline) is successfully implemented and tested.
+- All interface requirements from `PROJECT.md` and Clean Code standards from `SKILL.md` are satisfied.
+
+---
 
 ## 5. Verification Method
-- **Typecheck verification**:
+
+- **Unit Test Suite:**
+  ```powershell
+  npx jest tests/services/media/ZavorthMediaUnfurlPipeline.test.ts --testPathIgnorePatterns="node_modules" --runInBand
+  ```
+- **Typecheck Verification:**
   ```powershell
   npm run runtime:check
   ```
-  Expected output: Exit code 0 with zero compilation errors.
-- **Unit test verification**:
-  ```powershell
-  npx jest tests/ai-gateway/ZavorthControlComponents.test.ts tests/ai-gateway/zavorthControl/ZavorthControlChatFirstProductShell.test.ts --runInBand
-  ```
-  Expected output: 2 passed, 2 total (10/10 tests passing).
+- **Files to Inspect:**
+  - `src/services/media/ZavorthMediaUnfurlPipeline.ts`
+  - `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`

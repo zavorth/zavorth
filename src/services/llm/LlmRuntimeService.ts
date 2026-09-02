@@ -47,6 +47,8 @@ export type LlmRunOptions = {
   providerNativeTools?: ProviderChatOptions['providerNativeTools'];
   /** Provider-facing reasoning effort parameter. */
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh';
+  /** Optional hard completion budget in tokens (propagated to the provider). */
+  maxTokens?: number;
   /** Optional request timeout in milliseconds (propagated to the provider). */
   timeoutMs?: number;
   /** Cost route classification applied by AgentRunCostEffortRouting. */
@@ -771,6 +773,7 @@ export class LlmRuntimeService {
       ...(options?.signal ? { signal: options.signal } : {}),
       ...(options?.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
       ...(options?.reasoningEffort ? { reasoningEffort: options.reasoningEffort } : {}),
+      ...(options?.maxTokens ? { maxTokens: options.maxTokens } : {}),
     };
   }
 

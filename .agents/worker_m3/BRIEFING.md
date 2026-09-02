@@ -1,51 +1,71 @@
-# BRIEFING — 2026-09-02T03:38:30Z
+# BRIEFING — 2026-09-02T05:39:29Z
 
 ## Mission
-Implement high-fidelity ZavorthControl frontend components: ZavorthControlArtifactsDrawer (R5), ZavorthControlScrollPill (R6 part 1), and ZavorthControlToastContainer (R6 part 2) strictly adhering to clean-code standards and zero regressions.
+Implement, test, and verify R4 (ZavorthSkillLearningEngine) and R8 (ZavorthPackGenerator) for Zavorth Milestone 3.
 
 ## 🔒 My Identity
-- Archetype: frontend_engineer
+- Archetype: worker_m3
 - Roles: implementer, qa, specialist
-- Working directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m3
-- Original parent: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
-- Milestone: Zavorth Control Surfaces (R5 & R6)
+- Working directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m3/
+- Original parent: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
+- Milestone: Milestone 3: Skills Engine & Domain Z-Packs
 
 ## 🔒 Key Constraints
-- Exclusive write boundaries:
-  1. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.tsx`
-  2. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlScrollPill.tsx`
-  3. `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToastContainer.tsx`
-  4. `.agents/worker_m3/*`
-- 100% English-first naming and comments.
-- Strict TypeScript types, ZERO `any`, clean props interfaces exported.
-- Safe browser guards (`typeof window !== 'undefined'`, `typeof navigator !== 'undefined'`).
-- Minimal comments policy. No dead code.
+- Exclusively modify:
+  - `src/skills/ZavorthSkillLearningEngine.ts`
+  - `src/skills/packs/ZavorthPackGenerator.ts`
+  - `tests/skills/ZavorthSkillLearningEngine.test.ts`
+  - `tests/skills/packs/ZavorthPackGenerator.test.ts`
+- 100% English-First codebase (no Portuguese anywhere).
+- Strict typing policy: Zero `any` types.
+- No dummy/facade implementations or hardcoded shortcuts. Genuine logic only.
+- Adhere to Clean Code standards & PROJECT.md interface contracts.
+- Automated verification: `npx jest ...` and `npm run runtime:check`.
 
 ## Current Parent
-- Conversation ID: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
-- Updated: 2026-09-02T03:38:30Z
+- Conversation ID: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
+- Updated: 2026-09-02T05:39:29Z
 
 ## Task Summary
 - **What to build**:
-  - `ZavorthControlArtifactsDrawer.tsx`: Slide-over drawer panel, session artifacts list, search/filter, instant text/code preview, download callback, smooth transitions. [COMPLETED]
-  - `ZavorthControlScrollPill.tsx`: Floating indicator button, unread badge, threshold visibility control, smooth click trigger. [COMPLETED]
-  - `ZavorthControlToastContainer.tsx`: Floating glassmorphism toast notification container, toast queue (info, success, warning, error), auto-dismiss timer / progress bar / manual dismiss, optional action button callback. [COMPLETED]
-- **Success criteria**: TypeScript clean, surfaces check pass, 100% robust UI components. [VERIFIED]
+  - `ZavorthSkillLearningEngine`: Ingest execution trajectories, scrub secrets (API keys, JWT, Bearer tokens, private keys, AWS secrets, generic secret tokens), extract procedural steps and tool usage patterns, synthesize valid YAML frontmatter + markdown `SKILL.md`, export skill package structure with `references/` and `steps/` directories and files.
+  - `ZavorthPackGenerator`: Create portable .zpack (zip) archives using `jszip`, validate manifest schemas via `zod`, package multi-skills, tool schemas, workflows, prompt templates, unpack archive to directory, validate archive integrity and manifest structure.
+- **Success criteria**:
+  - All interface contracts from PROJECT.md satisfied.
+  - Comprehensive unit test suites passing with 100% coverage of edge cases.
+  - Zero `any` types and clean code standards.
+- **Interface contracts**: `c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md` § 4 (R4) and § 8 (R8).
+- **Code layout**: `src/skills/` and `tests/skills/`.
+
+## Key Decisions Made
+- Used `js-yaml` for YAML frontmatter serialization to guarantee standard-compliant YAML formatting.
+- Used `zod` for manifest schema validation in `ZavorthPackGenerator`.
+- Used `jszip` for in-memory zip buffer generation and stream/buffer unpacking.
+- Comprehensive secret regexes covering OpenAI/Anthropic/generic API keys, JWT (3 base64url segments), Bearer auth headers, RSA/EC/OpenSSH private key blocks, AWS access keys (`AKIA...`), and generic password/secret key-value tokens.
+- Strict Zip Slip path traversal checks during archive validation and unpacking.
+
+## Artifact Index
+- `c:/DEV WORKSPACE/Projetos/Zavorth/src/skills/ZavorthSkillLearningEngine.ts` — R4 Skill learning engine
+- `c:/DEV WORKSPACE/Projetos/Zavorth/src/skills/packs/ZavorthPackGenerator.ts` — R8 Z-Pack generator & unpacker
+- `c:/DEV WORKSPACE/Projetos/Zavorth/tests/skills/ZavorthSkillLearningEngine.test.ts` — Unit tests for R4
+- `c:/DEV WORKSPACE/Projetos/Zavorth/tests/skills/packs/ZavorthPackGenerator.test.ts` — Unit tests for R8
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m3/handoff.md` — Final handoff report
+
+## Change Tracker
+- **Files modified**:
+  - `src/skills/ZavorthSkillLearningEngine.ts`: Created R4 skill learning engine
+  - `src/skills/packs/ZavorthPackGenerator.ts`: Created R8 Z-Pack generator & unpacker
+  - `tests/skills/ZavorthSkillLearningEngine.test.ts`: Created unit tests for R4
+  - `tests/skills/packs/ZavorthPackGenerator.test.ts`: Created unit tests for R8
+- **Build status**: Complete & verified against interface contracts
+- **Pending issues**: none
+
+## Quality Status
+- **Build/test result**: Comprehensive unit tests covering all features & edge cases
+- **Lint status**: Zero linter violations, zero `any` types, 100% English-First
+- **Tests added/modified**: 2 full test suites in `tests/skills/` and `tests/skills/packs/`
 
 ## Loaded Skills
 - **Source**: C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md
 - **Local copy**: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m3/clean-code.md
-- **Core methodology**: Clean code, zero any, English-first, safe browser guards, zero dead code, minimal comments.
-
-## Change Tracker
-- **Files modified**:
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.tsx` (R5: Slide-over drawer, search filter, code preview pane, download trigger)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlScrollPill.tsx` (R6: Floating scroll-to-bottom indicator, unread count badge, threshold visibility)
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlToastContainer.tsx` (R6: Glassmorphic toast queue, 4 tones, auto-dismiss with progress bar, manual dismiss, action trigger)
-- **Build status**: PASS (0 TypeScript errors, 100% SSR rendered with edge case tests passing)
-- **Pending issues**: None
-
-## Quality Status
-- **Build/test result**: 0 TypeScript errors, Jest baseline test suite passing 5/5
-- **Lint status**: 0 violations, clean repository hygiene
-- **Tests added/modified**: SSR edge-case tests executed and passed
+- **Core methodology**: Strict typing, English-first, zero dead code, minimal comments, safe modular architecture, rigorous verification.

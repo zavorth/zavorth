@@ -1,61 +1,34 @@
 # Original User Request
 
-## Initial Request — 2026-09-02T03:22:08Z
+## Initial Request — 2026-09-02T05:31:59Z
 
-Implement and verify the complete modern Codex/OpenClaw-grade UI/UX suite for the Zavorth Web Dashboard, connecting 100% of all visual controls, buttons, and modes to real agent core services without mocks or simulated data.
+You are the Project Orchestrator for the Zavorth project.
 
-Working directory: c:/DEV WORKSPACE/Projetos/Zavorth
-Integrity mode: development
+Your Working Directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/orchestrator
+Project Root: c:/DEV WORKSPACE/Projetos/Zavorth
+Authoritative Request File: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md
 
-## Requirements
+Mission:
+Implement, wire, and rigorously verify the 8 advanced architectural, resilience, and UI capabilities for Zavorth:
+R1. Subagent Lifecycle Supervisor with Deadlines & Heartbeats (`src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts`)
+R2. Semantic & Structural Anti-Looping Circuit Breaker (`src/runtime/governance/ZavorthToolLoopGuard.ts`)
+R3. Multi-Provider Prompt Cache Boundary Optimizer (`src/runtime/llm/ZavorthPromptCacheOptimizer.ts`)
+R4. Autonomous Experiential Skill Synthesizer (`src/skills/ZavorthSkillLearningEngine.ts`)
+R5. OS-Level E-Stop Process Tree Reaper (`src/execution/ZavorthProcessKillswitch.ts`)
+R6. Interactive Split-Screen Canvas Workspace (`src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx`)
+R7. Universal Link & Media Unfurl Pipeline (`src/services/media/ZavorthMediaUnfurlPipeline.ts`)
+R8. Agnostic "Z-Pack" Domain Marketplace & Generator (`src/skills/packs/ZavorthPackGenerator.ts`)
 
-### R1. Modern Chat Composer with 3 Real Modes & Model/Reasoning Selector
-Implement `ZavorthControlChatComposer.tsx` in `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/`:
-- Mode Switcher connected to real execution paths:
-  - ⚡ `chat`: Direct LLM streaming inference.
-  - 🎯 `goal`: Decomposes mission via `GoalPlaneService` into subtasks.
-  - 🛠️ `swarm`: Dispatches multi-agent workload to `SwarmOrchestrator`.
-- Model & Reasoning selector connected to `DynamicModelCatalogService` (`gpt-5`, `claude-opus`, `gemini-2.5-pro`, `qwen-local`) and reasoning levels (`low`, `medium`, `deep`).
-- Drag-and-drop file attachment chips with file-type icons and remove triggers.
-- Morphing Send/Stop button with smooth state transition and cancellation feedback.
+Mandatory Clean Code & Quality Standards:
+- Read and adhere to the Clean Code Skill at C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md and user global rules in AGENTS.md.
+- 100% English-First codebase (types, identifiers, comments, tests, commits).
+- Strict typing policy: ZERO `any` types.
+- Zero mock facades: all modules must wire into real underlying file systems, execution runtimes, and APIs.
+- Comprehensive test suites in `tests/` for all 8 modules.
+- 100% test pass rate across new and baseline test suites via `npx jest`.
+- Full TypeScript compilation passes with zero errors (`npx tsc --noEmit`).
 
-### R2. Interactive Slash Commands (`/`) Popover
-Implement `ZavorthControlSlashPopover.tsx`:
-- Triggered on `/` input with keyboard navigation (Up/Down, Enter, Esc).
-- Wires directly into real services: `/fork` (ZavorthSessionForkEngine), `/goal` (GoalPlaneService), `/skills` (CapabilityRegistry), `/model` (DynamicModelCatalogService), `/doctor` (ReadinessMatrix), and `/clean` (SystemCleanupService).
-
-### R3. In-Chat Code Blocks with Real Execution
-Implement `ZavorthControlCodeBlock.tsx`:
-- Language syntax badge, line numbers, and instant copy button with feedback animation.
-- Interactive "Run in Terminal" button dispatching real shell commands to the local agent execution engine.
-
-### R4. Real Git Diff & Hunk Viewer
-Implement `ZavorthControlDiffViewer.tsx`:
-- Visualizes code additions (+) and removals (-) with Accept/Reject hunk action callbacks.
-
-### R5. Real Artifacts Slide-Over Drawer
-Implement `ZavorthControlArtifactsDrawer.tsx`:
-- Slide-over panel listing real files created/edited in the current session with metadata (size, timestamp, download trigger, text preview).
-
-### R6. Floating Scroll-to-Bottom Pill & Toast Notification System
-Implement:
-- `ZavorthControlScrollPill.tsx`: Floating indicator showing `↓ Jump to latest` and unread count when scrolled up.
-- `ZavorthControlToastContainer.tsx`: Glassmorphism toast notifications for real system actions.
-
-### R7. Full Chat Surface Integration & Modern Stylesheet
-Update `ZavorthControlChatSurface.tsx` and `src/ai-gateway/public/zavorth-control-vite-shell/styles/chat.css`:
-- Mount all components with real data bindings from `viewModel` and runtime adapters.
-- Apply modern dark/light contrast styling, glassmorphic touches, and smooth CSS keyframe animations.
-
-## Acceptance Criteria
-
-### Automated Test Verification
-- [ ] All new components are covered by unit tests in `tests/ai-gateway/ZavorthControlDashboardSuite.test.ts`.
-- [ ] Test suite executes and passes 100% via `npx jest tests/ai-gateway/ZavorthControlDashboardSuite.test.ts`.
-- [ ] TypeScript typecheck passes cleanly with zero compilation errors (`npx tsc --noEmit`).
-
-### Clean Code & Invariant Verification
-- [ ] 100% English-first code, variables, comments, and tests.
-- [ ] Strict typing policy: Zero `any` types.
-- [ ] No fake or mocked responses: all buttons and modes trigger real agent capabilities.
-- [ ] Preserves all existing test contracts and baseline capabilities without regressions.
+Operational Instructions:
+- Maintain your `plan.md`, `progress.md`, and `BRIEFING.md` inside `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/orchestrator/`.
+- Decompose, dispatch to specialist subagents (implementers, reviewers, testers), monitor progress, and coordinate until completion.
+- When done, ensure all tests pass and `npx tsc --noEmit` succeeds, then deliver your completion report and handoff.md.

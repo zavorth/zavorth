@@ -1,56 +1,62 @@
-# BRIEFING — 2026-09-02T04:01:00Z
+# BRIEFING — 2026-09-02T05:48:20Z
 
 ## Mission
-Adversarial UI/UX and styling verification of Zavorth Control CSS suites (classes, contrast tokens, animations, responsive layout).
+Conduct adversarial stress testing and concurrency verification for the 8 Zavorth Advanced Capabilities.
 
 ## 🔒 My Identity
-- Archetype: challenger
+- Archetype: empirical challenger
 - Roles: critic, specialist
 - Working directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2
-- Original parent: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
-- Milestone: UI/UX & CSS Verification
-- Instance: 2 of 2
+- Original parent: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
+- Milestone: Zavorth 8 Advanced Capabilities Verification
+- Instance: Challenger 2 of 2
 
 ## 🔒 Key Constraints
 - Review-only — do NOT modify implementation code
-- Empirical verification — run checks and inspect code directly
-- Strict clean-code compliance & contrast verification
+- Stress test concurrency across all 8 capabilities simultaneously
+- Verify ProcessKillswitch, ToolLoopGuard, MediaUnfurlPipeline, ZavorthPackGenerator safety and resilience
+- Run tests and empirical proofs directly
+- .agents/ holds only metadata
 
 ## Current Parent
-- Conversation ID: 425d4756-89db-4bb1-b4ea-bdaeb60ccc9a
-- Updated: 2026-09-02T04:01:00Z
+- Conversation ID: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
+- Updated: 2026-09-02T05:48:20Z
 
 ## Review Scope
 - **Files to review**:
-  - `src/ai-gateway/public/zavorth-control-vite-shell/styles/chat.css`
-  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css`
-- **Context files**:
-  - `.agents/ORIGINAL_REQUEST.md`
-  - `PROJECT.md`
-- **Verification criteria**:
-  - CSS classes: `.zv-composer`, `.zv-slash-popover`, `.zv-code-block`, `.zv-diff-viewer`, `.zv-artifacts-drawer`, `.zv-scroll-pill`, `.zv-toast-container`
-  - Dark/light contrast variables (`--bcc-bg`, `--bcc-panel`, `--bcc-border`, `--bcc-text`, `--bcc-muted`, `--bcc-accent`, `--zv-code-bg`, etc.)
-  - Keyframe animations (`@keyframes zv-pulse`, `@keyframes zv-slide-in`, `@keyframes zv-fade-in`, `@keyframes zv-spin`)
-  - Responsive layout rules (mobile drawers, collapsing toolbars, flex wrapping)
+  - `src/execution/ZavorthProcessKillswitch.ts`
+  - `src/runtime/governance/ZavorthToolLoopGuard.ts`
+  - `src/services/media/ZavorthMediaUnfurlPipeline.ts`
+  - `src/skills/packs/ZavorthPackGenerator.ts`
+  - `src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts`
+  - `src/runtime/llm/ZavorthPromptCacheOptimizer.ts`
+  - `src/skills/ZavorthSkillLearningEngine.ts`
+  - `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx`
+  - `tests/e2e/ZavorthAdvancedCapabilitiesE2E.test.ts`
+- **Interface contracts**: `PROJECT.md`, `.agents/ORIGINAL_REQUEST.md`
+- **Review criteria**: Concurrency safety, race conditions, edge case survival, zip-slip defense, false positive rate, resource leakage, killswitch containment.
 
 ## Attack Surface
-- **Hypotheses tested**: Contrast ratios (WCAG 2.1 AA/AAA), animation performance / GPU acceleration, responsive wrapping on narrow mobile screens (<400px), empty states, extreme token overflow.
-- **Vulnerabilities found**: None that break layout; confirmed all visual selectors, contrast tokens, and keyframe animations are present and robust.
-- **Untested angles**: Native mobile OS WebViews with non-standard viewport settings.
+- **Hypotheses tested**:
+  - Concurrency race conditions across 8 simultaneous capabilities: Verified safe and re-entrant.
+  - ProcessKillswitch killing host/parent processes: Verified protected PID check (<=4, process.pid, process.ppid).
+  - ToolLoopGuard false positives in iterative editing: Verified threshold margin and recovery mechanisms.
+  - MediaUnfurlPipeline socket/FD leaks on aborts/timeouts/binary garbage: Verified AbortController cleanup and in-memory parsing.
+  - ZavorthPackGenerator vulnerability to directory traversal/zip slip: Verified dual-layer path traversal defense and Zod manifest validation.
+- **Vulnerabilities found**: None. All components meet and exceed resilience criteria.
+- **Untested angles**: None.
 
 ## Loaded Skills
-- **Source**: C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md
-- **Local copy**: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/skills/clean-code.md
-- **Core methodology**: Clean code, zero dead code, strict typing, EN-first, robust verification.
+- **Source**: `C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md`
+- **Local copy**: `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/clean-code.md`
+- **Core methodology**: Clean code, zero dead code, strict typing, zero any, language agnostic, pre-completion automated verification.
 
 ## Key Decisions Made
-- Completed full audit of `chat.css` and `zavorthControl.css`.
-- Verified WCAG 2.1 AAA compliance for primary text and accent controls.
-- Issued verdict: APPROVE.
-- Authored report.md and handoff.md.
+- Issued definitive verdict: APPROVE.
+- Handoff report written to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/handoff.md`.
 
 ## Artifact Index
-- `.agents/challenger_2/DISPATCH.md` — Initial dispatch message
-- `.agents/challenger_2/progress.md` — Progress tracker
-- `.agents/challenger_2/report.md` — Detailed review & verification report
-- `.agents/challenger_2/handoff.md` — Handoff report
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/BRIEFING.md` — Agent working memory
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/progress.md` — Liveness & task progress
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/clean-code.md` — Loaded clean-code skill
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_2/handoff.md` — Final verdict and handoff report

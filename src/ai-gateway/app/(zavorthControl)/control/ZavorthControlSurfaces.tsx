@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import {
+  ZavorthControlCanvasPanel,
+  type ZavorthControlCanvasPanelProps,
+} from "./zavorth-control/components/ZavorthControlCanvasPanel.js";
 
 type MetricProps = {
   label: string;
@@ -472,17 +476,29 @@ export function DocsSurface() {
   );
 }
 
-export function CanvasSurface() {
+export interface CanvasSurfaceProps {
+  panelProps?: ZavorthControlCanvasPanelProps;
+}
+
+export function CanvasSurface({ panelProps }: CanvasSurfaceProps = {}) {
   return (
     <Surface
       id="sector-canvas"
       eyebrow="Canvas"
       title="Sandbox preview first."
       subtitle="Review attempts, diffs and blocked network calls before anything is applied to your workspace."
-      actions={<button className="operator-primary-action" type="button" data-zavorthControl-prompt="Open Z-Canvas for the current request and show preview, diff, logs and risks before applying anything.">Use Canvas</button>}
+      actions={
+        <button
+          className="operator-primary-action"
+          type="button"
+          data-zavorthControl-prompt="Open Z-Canvas for the current request and show preview, diff, logs and risks before applying anything."
+        >
+          Use Canvas
+        </button>
+      }
     >
       <section className="z-canvas-shell" data-canvas-root>
-        <div className="z-canvas-loading">Starting sandbox preview...</div>
+        <ZavorthControlCanvasPanel {...panelProps} />
       </section>
     </Surface>
   );

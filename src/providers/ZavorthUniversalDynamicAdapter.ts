@@ -28,7 +28,38 @@ interface ClaudeMessage {
   content: string;
 }
 
-const DEFAULT_OPENAI_COMPATIBLE_MAX_TOKENS = 4096;
+const BASE_COMPLETION_BUDGET_TOKENS = 4096;
+const REASONING_EFFORT_BUDGET_MULTIPLIER: Record<NonNullable<ProviderChatOptions['reasoningEffort']>, number> = {
+  none: 1,
+  low: 1.5,
+  medium: 2,
+  high: 3,
+  xhigh: 4,
+};
+const TRUNCATED_EMPTY_RETRY_BUDGET_MULTIPLIER = 3;
+
+type OpenAiCompatibleChoice = {
+  message?: { content?: string; reasoning_content?: string; tool_calls?: unknown[] };
+  finish_reason?: string;
+};
+
+type OpenAiCompatibleResponse = {
+  choices?: OpenAiCompatibleChoice[];
+  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number } };
+};
+
+/**
+ * Derives a provider-agnostic completion budget. Reasoning-capable endpoints
+ * spend part of the budget on hidden reasoning before any visible text, so the
+ * budget scales with the requested effort instead of a single magic number.
+ */
+export function resolveCompletionBudgetTokens(options?: Pick<ProviderChatOptions, 'maxTokens' | 'reasoningEffort'>): number {
+  if (options?.maxTokens && Number.isFinite(options.maxTokens) && options.maxTokens > 0) {
+    return Math.floor(options.maxTokens);
+  }
+  const effort = options?.reasoningEffort ?? 'none';
+  return Math.floor(BASE_COMPLETION_BUDGET_TOKENS * (REASONING_EFFORT_BUDGET_MULTIPLIER[effort] ?? 1));
+}
 
 export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
   public readonly name: string;
@@ -71,13 +102,13 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
     switch (this.config.protocol) {
       case 'openai_compatible':
       case 'ollama_native':
-        return this.chatOpenAiCompatible(normalized, model, timeoutMs);
+        return this.chatOpenAiCompatible(normalized, model, timeoutMs, options);
       case 'gemini_native':
         return this.chatGeminiNative(normalized, model, timeoutMs);
       case 'claude_native':
         return this.chatClaudeNative(normalized, model, timeoutMs);
       default:
-        return this.chatOpenAiCompatible(normalized, model, timeoutMs);
+        return this.chatOpenAiCompatible(normalized, model, timeoutMs, options);
     }
   }
 
@@ -85,19 +116,43 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
     messages: ChatMessage[],
     model: string,
     timeoutMs: number,
+    options?: Pick<ProviderChatOptions, 'maxTokens' | 'reasoningEffort'>,
   ): Promise<LlmResponse> {
     const endpoint = this.config.protocol === 'ollama_native'
       ? `${this.config.baseUrl}/api/chat`
       : `${this.config.baseUrl}/chat/completions`;
+    const messagePayload = messages.map((m) => ({ role: m.role, content: m.content ?? '' }));
 
+    const initialBudget = resolveCompletionBudgetTokens(options);
+    const first = await this.requestOpenAiCompatible(endpoint, model, messagePayload, initialBudget, timeoutMs);
+    if (first.content || first.finishReason !== 'length') {
+      return first;
+    }
+    // Hidden reasoning consumed the whole budget before any visible text: one
+    // retry with a scaled budget keeps the answer reachable without silently
+    // returning an empty response to the caller.
+    const retried = await this.requestOpenAiCompatible(
+      endpoint,
+      model,
+      messagePayload,
+      initialBudget * TRUNCATED_EMPTY_RETRY_BUDGET_MULTIPLIER,
+      timeoutMs,
+    );
+    return retried.content || retried.finishReason !== 'length' ? retried : first;
+  }
+
+  private async requestOpenAiCompatible(
+    endpoint: string,
+    model: string,
+    messagePayload: Array<{ role: string; content: string }>,
+    maxTokens: number,
+    timeoutMs: number,
+  ): Promise<LlmResponse> {
     const body: OpenAiChatRequest = {
       model,
-      messages: messages.map((m) => ({ role: m.role, content: m.content ?? '' })),
+      messages: messagePayload,
       stream: false,
-      // Reasoning-capable endpoints burn a small provider-side default budget
-      // on hidden reasoning first, returning finish_reason=length with empty
-      // content. An explicit budget keeps the answer text reachable.
-      max_tokens: DEFAULT_OPENAI_COMPATIBLE_MAX_TOKENS,
+      max_tokens: maxTokens,
     };
 
     const controller = new AbortController();
@@ -119,14 +174,12 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
         throw new Error(`HTTP ${res.status}: ${errorText}`);
       }
 
-      const data = await res.json() as {
-        choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
-        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
-      };
-
+      const data = await res.json() as OpenAiCompatibleResponse;
       const choice = data.choices?.[0];
       const content = choice?.message?.content ?? '';
+      const reasoningContent = choice?.message?.reasoning_content ?? '';
       const finishReason = choice?.finish_reason ?? 'stop';
+      const reasoningTokens = data.usage?.completion_tokens_details?.reasoning_tokens ?? null;
 
       return {
         content,
@@ -135,6 +188,11 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
         tokens: {
           input: data.usage?.prompt_tokens ?? 0,
           output: data.usage?.completion_tokens ?? 0,
+        },
+        metadata: {
+          ...(reasoningContent ? { reasoningContent } : {}),
+          ...(reasoningTokens !== null ? { reasoningTokens } : {}),
+          ...(!content && finishReason === 'length' ? { truncated: true } : {}),
         },
       };
     } finally {
