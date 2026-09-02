@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import {
+  StitchArtifact,
   StitchAuthConfig,
   StitchDownloadResult,
   StitchGeneratedScreen,
@@ -9,22 +10,28 @@ import {
 } from './stitchExecutorTypes.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
 
-export function resolveStitchProjectId(project: any): string { // eslint-disable-line @typescript-eslint/no-explicit-any
-  return String(project?.projectId || project?.id || project?.name || '')
+export function resolveStitchProjectId(project: unknown): string {
+  const data = project && typeof project === 'object' ? (project as Record<string, unknown>) : {};
+  return String(data.projectId || data.id || data.name || '')
     .replace(/^projects\//, '')
     .trim();
 }
 
-export function extractStitchGeneratedScreen(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  raw: any): StitchGeneratedScreen | null {
-  const directScreens = Array.isArray(raw?.design?.screens) ? raw.design.screens : [];
+export function extractStitchGeneratedScreen(
+  raw: unknown,
+): StitchGeneratedScreen | null {
+  const data = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const design = data.design && typeof data.design === 'object' ? (data.design as Record<string, unknown>) : null;
+  const directScreens: unknown[] = design ? (Array.isArray(design.screens) ? design.screens : []) : [];
   if (directScreens[0]) {
     return directScreens[0] as StitchGeneratedScreen;
   }
 
-  const outputComponents = Array.isArray(raw?.outputComponents) ? raw.outputComponents : [];
+  const outputComponents = Array.isArray(data.outputComponents) ? data.outputComponents : [];
   for (const component of outputComponents) {
-    const screens = Array.isArray(component?.design?.screens) ? component.design.screens : [];
+    const comp = component && typeof component === 'object' ? (component as Record<string, unknown>) : {};
+    const compDesign = comp.design && typeof comp.design === 'object' ? (comp.design as Record<string, unknown>) : null;
+    const screens: unknown[] = compDesign ? (Array.isArray(compDesign.screens) ? compDesign.screens : []) : [];
     if (screens[0]) {
       return screens[0] as StitchGeneratedScreen;
     }
@@ -47,9 +54,11 @@ export function resolveStitchScreenId(screen: StitchGeneratedScreen | null): str
   return '';
 }
 
-export function extractStitchDownloadUrl(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  value: any): string | null {
-  const url = String(value?.downloadUrl || value || '').trim();
+export function extractStitchDownloadUrl(
+  value: unknown,
+): string | null {
+  const data = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const url = String(data.downloadUrl || value || '').trim();
   return url || null;
 }
 
@@ -86,7 +95,7 @@ export async function downloadStitchArtifact(
 export async function persistStitchArtifacts(
   input: StitchPersistArtifactsInput,
 ): Promise<StitchPersistArtifactsResult> {
-  const metadata: Record<string, any> = { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const metadata: Record<string, unknown> = {
     stitch_project_id: input.projectId,
     stitch_screen_id: input.screenId,
     stitch_device_type: input.deviceType,
@@ -95,7 +104,7 @@ export async function persistStitchArtifacts(
     stitch_html_url: input.htmlUrl,
   };
 
-  const artifacts: any[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const artifacts: StitchArtifact[] = [];
   if (input.imageUrl) {
     artifacts.push({
       type: 'link',

@@ -25,48 +25,80 @@ export function ZavorthControlOverviewSector({
     refresh: async () => {},
     seedDemo: async () => {},
   },
-}: any) {
-  const nexusWorkbench = viewModel.operatorWorkbench || viewModel.nexusWorkbench || {
+}: {
+  viewModel?: Record<string, unknown>;
+  nexusWorkbench?: Record<string, unknown>;
+  onRunObservatoryQueryChange?: (query: Record<string, unknown>) => void;
+  onResolveNexusApproval?: (id: unknown) => void;
+  onRunNexusWorkbenchAction?: (action: unknown) => void;
+  onApplyDiffPreview?: (preview: Record<string, unknown>) => void;
+  onDemoteIntelligenceFabric?: (health: Record<string, unknown>) => void;
+  salesPackBusinessMode?: {
+    effectiveEnabled: boolean;
+    activationReason: string;
+    loading: boolean;
+    busyActionId: string | null;
+    message: string | null;
+    snapshot: { narrative?: { nextAction?: string } } | null;
+    enable: () => Promise<void>;
+    disable: () => Promise<void>;
+    refresh: () => Promise<void>;
+    seedDemo: () => Promise<void>;
+  };
+}) {
+  const record = (value: unknown): Record<string, unknown> =>
+    value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  const nexusWorkbench = record(viewModel.operatorWorkbench || viewModel.nexusWorkbench) || {
     operatorExperience: { statusLabel: 'Operator Workbench', cards: [] },
     capabilities: { nextAction: 'Open full readiness' },
   };
-  const observedRun = viewModel.runObservatory?.runs?.[0] || {
+  const runObservatory = record(viewModel.runObservatory);
+  const runs = Array.isArray(runObservatory.runs) ? runObservatory.runs : [];
+  const observedRun = runs[0] || {
     id: 'run',
     traceId: 'trace',
     sessionId: 'session',
   };
-  const diffPreviews = (Array.isArray(viewModel.runObservatory?.diffPreviews)
-    ? viewModel.runObservatory.diffPreviews
-    : []).filter((preview: unknown) => preview && typeof preview === 'object');
-  const fabricHealth = viewModel.runObservatory?.zavorthControlIntelligenceFabricHealth || null;
+  const diffPreviews = Array.isArray(runObservatory.diffPreviews)
+    ? runObservatory.diffPreviews
+    : [];
+  const fabricHealthRaw = (runObservatory.zavorthControlIntelligenceFabricHealth || runObservatory.intelligenceFabricHealth) as Record<string, unknown> | undefined;
+  const fabricHealth = fabricHealthRaw && typeof fabricHealthRaw === 'object'
+    ? (fabricHealthRaw as Record<string, unknown>)
+    : null;
 
   return (
     <section className="bcc-overview-hero">
       <h2>Operator Workbench</h2>
-      <p>{humanOperatorWorkbenchStatus(nexusWorkbench.status)}</p>
-      <p>{nexusWorkbench.operatorExperience.statusLabel}</p>
-      <div>{nexusWorkbench.operatorExperience.cards?.length || 0}</div>
-      <p>Next step: {nexusWorkbench.capabilities.nextAction}</p>
+      <p>{humanOperatorWorkbenchStatus(String(nexusWorkbench.status || ''))}</p>
+      <p>{String(record(nexusWorkbench.operatorExperience).statusLabel || '')}</p>
+      <div>{(record(nexusWorkbench.operatorExperience).cards as unknown[])?.length || 0}</div>
+      <p>Next step: {String(record(nexusWorkbench.capabilities).nextAction || '')}</p>
       <button onClick={() => onResolveNexusApproval(null)}>Resolve approval</button>
       <button onClick={() => onRunNexusWorkbenchAction(null)}>Open full readiness</button>
       <button onClick={() => onRunObservatoryQueryChange({ runId: observedRun.id })}>Run</button>
       <button onClick={() => onRunObservatoryQueryChange({ traceId: observedRun.traceId })}>Trace</button>
       <button onClick={() => onRunObservatoryQueryChange({ sessionId: observedRun.sessionId })}>Session</button>
       {/* Draft {preview.observability.draftReady} Gate {preview.observability.riskGateDecision} preview.actions.approveApplyLabel sem impacto live */}
-      {diffPreviews.map((preview: any, index: number) => (
-        <article key={preview.id || preview.planId || `diff-preview-${index}`} className="bcc-run-observatory-draft-preview">
-          <h3>{preview.title || 'Change preview'}</h3>
-          <p>{preview.summary || preview.text || 'Reversible draft awaiting decision.'}</p>
-          <p>Draft {String(preview.observability?.draftReady)} - Gate {preview.observability?.riskGateDecision || 'unknown'} - no live impact</p>
-          <button onClick={() => onApplyDiffPreview(preview)}>
-            {preview.actions?.approveApplyLabel || 'Approve/apply'}
-          </button>
-        </article>
-      ))}
+      {diffPreviews.map((preview: Record<string, unknown>, index: number) => {
+        const previewRecord = record(preview);
+        const observability = record(previewRecord.observability);
+        const actions = record(previewRecord.actions);
+        return (
+          <article key={String(previewRecord.id ?? previewRecord.planId ?? `diff-preview-${index}`)} className="bcc-run-observatory-draft-preview">
+            <h3>{String(previewRecord.title ?? 'Change preview')}</h3>
+            <p>{String(previewRecord.summary ?? previewRecord.text ?? 'Reversible draft awaiting decision.')}</p>
+            <p>Draft {String(observability.draftReady)} - Gate {String(observability.riskGateDecision ?? 'unknown')} - no live impact</p>
+            <button onClick={() => onApplyDiffPreview(previewRecord)}>
+              {String(actions.approveApplyLabel ?? 'Approve/apply')}
+            </button>
+          </article>
+        );
+      })}
       {fabricHealth ? (
         <aside className="bcc-run-observatory-fabric-health">
-          <strong>Fabric {fabricHealth.status}: {fabricHealth.recommendation}</strong>
-          <p>p95 {fabricHealth.p95LatencyMs ?? 'n/a'}ms. {fabricHealth.rollbackInstruction}</p>
+          <strong>Fabric {String(fabricHealth.status || '')}: {String(fabricHealth.recommendation || '')}</strong>
+          <p>p95 {String(fabricHealth.p95LatencyMs ?? 'n/a')}ms. {String(fabricHealth.rollbackInstruction || '')}</p>
           <button onClick={() => onDemoteIntelligenceFabric(fabricHealth)}>Disable Fabric</button>
         </aside>
       ) : null}

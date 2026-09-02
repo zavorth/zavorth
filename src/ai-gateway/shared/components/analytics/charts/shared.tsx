@@ -1,4 +1,5 @@
 import { fmtCompact as fmt, fmtCost } from "@/shared/utils/formatting";
+import type { ReactNode } from "react";
 "use client";
 
 
@@ -33,7 +34,7 @@ export const MONTH_NAMES = [
 type TooltipEntry = {
   color?: string;
   name?: string;
-  value?: any;
+  value?: number | string;
 };
 
 export function DarkTooltip({
@@ -44,8 +45,8 @@ export function DarkTooltip({
 }: {
   active?: boolean;
   payload?: TooltipEntry[];
-  label?: any;
-  formatter?: (value: any) => any;
+  label?: ReactNode;
+  formatter?: (value: number | string) => ReactNode;
 }) {
   if (!active || !payload?.length) return null;
   return (
@@ -75,8 +76,8 @@ export function CostTooltip({
 }: {
   active?: boolean;
   payload?: TooltipEntry[];
-  label?: any;
-  formatter?: (value: any) => any;
+  label?: ReactNode;
+  formatter?: (value: number | string) => ReactNode;
 }) {
   if (!active || !payload?.length) return null;
   return (

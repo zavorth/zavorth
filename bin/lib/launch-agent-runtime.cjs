@@ -28,7 +28,12 @@ function launchAgentRuntime(userArgs, options) {
   const projectRoot = opts.projectRoot || path.resolve(__dirname, '..', '..');
   const mainJsPath = path.join(projectRoot, 'dist', 'cli', 'main.js');
   const legacyCliPath = path.join(projectRoot, 'dist', 'zavorth-cli.js');
-  const cliPath = fs.existsSync(mainJsPath) ? mainJsPath : legacyCliPath;
+  // Prefer the public product CLI (dist/zavorth-cli.js) — it is the
+  // ZAVORTH_PUBLIC_CLI entry with the full builtin command surface
+  // (ready, status, providers, doctor, capabilities, ...). The modern
+  // dist/cli/main.js bootstrap is the legacy full-runtime entry and
+  // does not route those builtin commands.
+  const cliPath = fs.existsSync(legacyCliPath) ? legacyCliPath : mainJsPath;
   const cwd = opts.cwd || process.cwd();
   const baseEnv = opts.env || process.env;
   const shouldExit = opts.exit !== false;
@@ -53,7 +58,7 @@ function launchAgentRuntime(userArgs, options) {
     return;
   }
 
-  const result = spawnSync(process.execPath, [cliPath, ...args], {
+  const result = spawnSync(process.execPath, ['-r', path.join(projectRoot, 'scripts', 'register-zavorth-paths.cjs'), cliPath, ...args], {
     cwd,
     env: {
       ...baseEnv,

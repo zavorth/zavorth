@@ -8,7 +8,7 @@ export default function ThemeToggle({
   className,
   variant = "default",
 }: {
-  className?: any;
+  className?: string;
   variant?: string;
 }) {
   const { theme, toggleTheme, isDark } = useTheme();

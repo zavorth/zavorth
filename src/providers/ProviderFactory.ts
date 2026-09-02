@@ -39,6 +39,11 @@ export const DEDICATED_OPENAI_COMPATIBLE_PROVIDERS: Record<string, DedicatedOpen
     defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
     baseUrl: 'https://api.together.xyz/v1',
   },
+  nvidia: {
+    modelEnv: 'NVIDIA_API_KEY',
+    defaultModel: 'meta/llama-3.3-70b-instruct',
+    baseUrl: 'https://integrate.api.nvidia.com/v1',
+  },
 };
 
 class DynamicAdapterProvider implements ILlmProvider {
@@ -129,6 +134,16 @@ export class ProviderFactory {
       ProviderFactory.resolver.reindex();
       ProviderFactory.clearCache();
     }
+  }
+
+  static registerEphemeralCustomProvider(registration: ProviderFactoryCustomRegistration): boolean {
+    const entry = providerCatalogRegistry.registerEphemeralCustom(registration);
+    if (!entry) {
+      return false;
+    }
+    ProviderFactory.resolver.reindex();
+    ProviderFactory.clearCache();
+    return true;
   }
 
   static updateCustomProvider(id: string, patch: ProviderCatalogUpdate): ProviderFactoryCustomRegistration | null {

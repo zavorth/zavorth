@@ -117,6 +117,39 @@ export class ProviderCatalogRegistry {
     return entry;
   }
 
+  /**
+   * Registers an official (non-custom) provider entry derived from the remote
+   * model catalog. Official entries are in-process only and are never persisted
+   * to the operator providers file: their source of truth is the synced remote
+   * catalog, re-derived on every sync. Curated and custom entries always win.
+   */
+  registerOfficial(input: ProviderCatalogRegistration): RegisteredProvider | null {
+    const id = normalizeId(input.id);
+    if (!id || !input.name?.trim()) {
+      return null;
+    }
+    const apiKeyEnv = input.apiKeyEnv ? normalizeEnvKey(input.apiKeyEnv) : null;
+    const entry: RegisteredProvider = {
+      id,
+      name: input.name.trim(),
+      category: input.category || DEFAULT_CATEGORY,
+      envKey: apiKeyEnv || normalizeEnvKey(input.envKey || `${id}_API_KEY`),
+      defaultModel: input.defaultModel || undefined,
+      models: normalizeModels(input.models),
+      protocol: input.protocol || DEFAULT_PROTOCOL,
+      runtimeSupported: input.runtimeSupported ?? true,
+      baseUrl: input.baseUrl?.trim() || null,
+      apiKeyEnv,
+      custom: false,
+    };
+    const existing = this.entries.get(id);
+    if (existing) {
+      return null;
+    }
+    this.entries.set(id, entry);
+    return entry;
+  }
+
   update(id: string, patch: ProviderCatalogUpdate): RegisteredProvider | null {
     const existing = this.get(id);
     if (!existing) {
@@ -135,6 +168,35 @@ export class ProviderCatalogRegistry {
       runtimeSupported: patch.runtimeSupported ?? existing.runtimeSupported,
     };
     return this.register(merged);
+  }
+
+  /**
+   * Registers a config-driven custom provider for the current process only.
+   * Ephemeral entries are never persisted: their source of truth is the
+   * declaring config file, re-read on every bootstrap (inline credentials
+   * would otherwise dangle across processes).
+   */
+  registerEphemeralCustom(input: ProviderCatalogRegistration): RegisteredProvider | null {
+    const id = normalizeId(input.id);
+    if (!id || !input.name?.trim()) {
+      return null;
+    }
+    const apiKeyEnv = input.apiKeyEnv ? normalizeEnvKey(input.apiKeyEnv) : null;
+    const entry: RegisteredProvider = {
+      id,
+      name: input.name.trim(),
+      category: input.category || DEFAULT_CATEGORY,
+      envKey: apiKeyEnv || normalizeEnvKey(input.envKey || `${id}_API_KEY`),
+      defaultModel: input.defaultModel || undefined,
+      models: normalizeModels(input.models),
+      protocol: input.protocol || DEFAULT_PROTOCOL,
+      runtimeSupported: input.runtimeSupported ?? true,
+      baseUrl: input.baseUrl?.trim() || null,
+      apiKeyEnv,
+      custom: true,
+    };
+    this.entries.set(id, entry);
+    return entry;
   }
 
   unregister(id: string): boolean {
@@ -259,6 +321,50 @@ export class ProviderCatalogRegistry {
 
   private loadPersisted(): void {
     const filePath = this.getProvidersFilePath();
+    if (fs.existsSync(filePath)) {
+      try {
+        const raw = fs.readFileSync(filePath, 'utf8');
+        const data = JSON.parse(raw) as Partial<PersistedProvidersFile>;
+        const providers = Array.isArray(data?.providers) ? data.providers : [];
+        for (const provider of providers) {
+          const id = normalizeId(provider.id);
+          if (!id || !provider.name?.trim()) {
+            continue;
+          }
+          const apiKeyEnv = provider.apiKeyEnv ? normalizeEnvKey(provider.apiKeyEnv) : null;
+          this.entries.set(id, {
+            id,
+            name: provider.name.trim(),
+            category: provider.category || DEFAULT_CATEGORY,
+            envKey: provider.envKey || apiKeyEnv || normalizeEnvKey(`${id}_API_KEY`),
+            defaultModel: provider.defaultModel || undefined,
+            models: normalizeModels(provider.models),
+            protocol: provider.protocol || DEFAULT_PROTOCOL,
+            runtimeSupported: provider.runtimeSupported ?? true,
+            baseUrl: provider.baseUrl || null,
+            apiKeyEnv,
+            custom: true,
+          });
+        }
+      } catch (error: unknown) {
+        const err = asErrorLike(error);
+        logger.warn('[ProviderCatalogRegistry] Failed to load persisted providers; using curated catalog only.', {
+          filePath,
+          error: err.message,
+        });
+      }
+    }
+
+    this.loadRemoteOfficials();
+  }
+
+  private getRemoteOfficialsFilePath(): string {
+    const providersFile = this.getProvidersFilePath();
+    return path.join(path.dirname(providersFile), 'remote-official-providers.json');
+  }
+
+  private loadRemoteOfficials(): void {
+    const filePath = this.getRemoteOfficialsFilePath();
     if (!fs.existsSync(filePath)) {
       return;
     }
@@ -268,7 +374,7 @@ export class ProviderCatalogRegistry {
       const providers = Array.isArray(data?.providers) ? data.providers : [];
       for (const provider of providers) {
         const id = normalizeId(provider.id);
-        if (!id || !provider.name?.trim()) {
+        if (!id || !provider.name?.trim() || this.entries.has(id)) {
           continue;
         }
         const apiKeyEnv = provider.apiKeyEnv ? normalizeEnvKey(provider.apiKeyEnv) : null;
@@ -283,12 +389,12 @@ export class ProviderCatalogRegistry {
           runtimeSupported: provider.runtimeSupported ?? true,
           baseUrl: provider.baseUrl || null,
           apiKeyEnv,
-          custom: true,
+          custom: false,
         });
       }
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      logger.warn('[ProviderCatalogRegistry] Failed to load persisted providers; using curated catalog only.', {
+      logger.warn('[ProviderCatalogRegistry] Failed to load remote official providers; keeping curated only.', {
         filePath,
         error: err.message,
       });

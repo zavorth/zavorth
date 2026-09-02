@@ -35,7 +35,7 @@ export class TelegramZavorthBridgeTaskExecutionService {
     try {
       const result = await adapter.executePrompt(task, prompt, task.workspace);
       if (bridge && (await bridge.isOnline()) && result.metadata?.delivery_mode !== 'companion-reuse') {
-        await bridge.openHandoff(result.metadata.handoff_file, task.task_id).catch(() => undefined);
+        await bridge.openHandoff(result.metadata.handoff_file as string, task.task_id).catch(() => undefined);
         await bridge.syncPendingHandoffs(task.task_id).catch(() => undefined);
       }
       const status = bridge ? await bridge.readStatus().catch(() => null) : null;
@@ -52,10 +52,10 @@ export class TelegramZavorthBridgeTaskExecutionService {
       };
       this.deps.persistTask(task);
 
-      if (companionInstanceId && result.metadata?.tracking_file && fs.existsSync(result.metadata.tracking_file)) {
-        const tracking = JSON.parse(fs.readFileSync(result.metadata.tracking_file, 'utf8'));
+      if (companionInstanceId && result.metadata?.tracking_file && fs.existsSync(result.metadata.tracking_file as string)) {
+        const tracking = JSON.parse(fs.readFileSync(result.metadata.tracking_file as string, 'utf8'));
         tracking.companionInstanceId = companionInstanceId;
-        fs.writeFileSync(result.metadata.tracking_file, JSON.stringify(tracking, null, 2), 'utf8');
+        fs.writeFileSync(result.metadata.tracking_file as string, JSON.stringify(tracking, null, 2), 'utf8');
       }
       await ctx.reply(
         [

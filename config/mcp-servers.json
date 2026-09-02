@@ -1,7 +1,7 @@
 [
   {
     "id": "filesystem",
-    "enabled": false,
+    "enabled": true,
     "command": "${npxCommand}",
     "args": [
       "-y",
@@ -18,7 +18,7 @@
   },
   {
     "id": "reasoning",
-    "enabled": false,
+    "enabled": true,
     "command": "${npxCommand}",
     "args": [
       "-y",
@@ -32,7 +32,7 @@
   },
   {
     "id": "playwright",
-    "enabled": false,
+    "enabled": true,
     "command": "${npxCommand}",
     "args": [
       "-y",

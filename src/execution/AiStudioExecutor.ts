@@ -338,8 +338,8 @@ export class AiStudioExecutor implements IExecutor {
   private resolveModelName(inlineModel: string | null, request: ExecutionRequest): string {
     return String(
       inlineModel ||
-        request.metadata?.aistudio_model ||
-        request.metadata?.task_metadata?.aistudio_model ||
+        (request.metadata?.aistudio_model as string) ||
+        ((request.metadata?.task_metadata as Record<string, unknown> | undefined)?.aistudio_model as string) ||
         config.aiStudioModel ||
         config.geminiModel,
     ).trim();
@@ -380,9 +380,11 @@ export class AiStudioExecutor implements IExecutor {
   }
 
   private resolveApprovedList(request: ExecutionRequest, key: string): string[] {
+    const mdVal = request.metadata?.[key];
+    const taskMdVal = (request.metadata?.task_metadata as Record<string, unknown> | undefined)?.[key];
     const fromMetadata = [
-      ...(Array.isArray(request.metadata?.[key]) ? request.metadata[key] : []),
-      ...(Array.isArray(request.metadata?.task_metadata?.[key]) ? request.metadata.task_metadata[key] : []),
+      ...(Array.isArray(mdVal) ? mdVal : []),
+      ...(Array.isArray(taskMdVal) ? taskMdVal : []),
     ];
 
     return Array.from(
@@ -419,8 +421,8 @@ export class AiStudioExecutor implements IExecutor {
     approvedServices: string[],
   ): string {
     const forceFinalPlainResponse = Boolean(
-      request.metadata?.aistudio_force_final_plain_response ||
-        request.metadata?.task_metadata?.aistudio_force_final_plain_response,
+      (request.metadata?.aistudio_force_final_plain_response as string) ||
+        ((request.metadata?.task_metadata as Record<string, unknown> | undefined)?.aistudio_force_final_plain_response as string),
     );
     const lines = [
       'You are Zavorth Google AI Studio executor.',

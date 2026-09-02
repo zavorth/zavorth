@@ -1,4 +1,5 @@
 import { ExecutionRequest, ExecutionResult } from '../../contracts/ExecutionContract.js';
+import { ArtifactInput } from '../../contracts/core/ArtifactContract.js';
 import {
   StitchAuthConfig,
   StitchClassifiedError,
@@ -73,7 +74,7 @@ type GenerateStitchScreenWithRetryInput = {
 };
 
 export async function loadStitchSdkModule(): Promise<StitchSdkModule> {
-  return (await import('@google/stitch-sdk')) as StitchSdkModule;
+  return (await import('@google/stitch-sdk')) as unknown as StitchSdkModule;
 }
 
 export async function executeStitchSdkRoute(
@@ -147,7 +148,7 @@ export async function executeStitchSdkRoute(
     input.result.files_written.push(persisted.manifestPath);
 
     input.result.success = true;
-    input.result.artifacts = persisted.artifacts;
+    input.result.artifacts = persisted.artifacts as unknown as ArtifactInput[];
     input.result.metadata = persisted.metadata;
     input.result.metadata.stitch_prompt_length = input.prompt.length;
     input.result.metadata.stitch_generation_prompt_length = input.generationPrompt.length;
@@ -258,13 +259,13 @@ async function resolveStitchRemoteArtifacts(input: {
   let htmlUrl = input.extractDownloadUrl(input.generatedScreen.htmlCode);
 
   if (!imageUrl || !htmlUrl) {
-    const screenDetails = await input.client
+    const screenDetails = (await input.client
       .callTool('get_screen', {
         projectId: input.projectId,
         screenId: input.screenId,
         name: `projects/${input.projectId}/screens/${input.screenId}`,
       })
-      .catch(() => null);
+      .catch(() => null)) as { screenshot?: unknown; htmlCode?: unknown } | null;
     imageUrl = imageUrl || input.extractDownloadUrl(screenDetails?.screenshot);
     htmlUrl = htmlUrl || input.extractDownloadUrl(screenDetails?.htmlCode);
   }

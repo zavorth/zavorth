@@ -316,7 +316,7 @@ export class SafetyNarrativeService {
         id: `safety:blocked-tool:${blockedTool.id}`,
         kind: 'imported-capability-quarantine',
         title: 'Tool blocked by policy or quarantine',
-        detail: `${blockedTool.label} ficou blocked por ${blockedTool.reason}.`,
+        detail: `${blockedTool.label} was blocked because of ${blockedTool.reason}.`,
         risk: 'danger',
         source: 'ToolExposurePolicy',
         toolIds: [blockedTool.id],
@@ -468,7 +468,7 @@ export class SafetyNarrativeService {
       addAlternative({
         id: 'safety:alternative:quarantine',
         label: 'Use safe tool or review quarantine',
-        detail: 'Escolha uma capability already trusted ou revise o trust report before enable a tool importada.',
+        detail: 'Choose a capability that is already trusted, or review the trust report before enabling an imported tool.',
         safe: true,
         requiresApproval: true,
       });
@@ -476,8 +476,8 @@ export class SafetyNarrativeService {
     if (reasons.some((reason) => reason.kind === 'watch-mode-policy')) {
       addAlternative({
         id: 'safety:alternative:watch-mode-scope',
-        label: 'Declarar alvo visual e allowlist',
-        detail: 'Informe targetWindow e policy allowlisted before pedir approval para Computer Use.',
+        label: 'Declare the visual target and allowlist',
+        detail: 'Provide targetWindow and the allowlisted policy before requesting Computer Use approval.',
         safe: true,
         requiresApproval: true,
       });
@@ -485,7 +485,7 @@ export class SafetyNarrativeService {
     if (alternatives.length === 0) {
       addAlternative({
         id: 'safety:alternative:read-only',
-        label: 'Continuar em modo read',
+        label: 'Continue in read-only mode',
         detail: 'Answer, summarize, or plan without running mutable tools.',
         safe: true,
         requiresApproval: false,
@@ -494,7 +494,7 @@ export class SafetyNarrativeService {
     if (run.status === 'failed') {
       addAlternative({
         id: 'safety:alternative:retry-small',
-        label: 'Repetir with escopo smallest',
+        label: 'Retry with the smallest scope',
         detail: 'Separate reading, planning, and execution into smaller steps to preserve auditability.',
         safe: true,
         requiresApproval: false,
@@ -545,7 +545,7 @@ export class SafetyNarrativeService {
     if (input.reasons.length === 0) {
       return [
         input.summary,
-        `next passo seguro: ${input.nextSafeAction}`,
+        `next safe step: ${input.nextSafeAction}`,
       ].join('\n');
     }
     const primary = input.reasons[0];
@@ -556,7 +556,7 @@ export class SafetyNarrativeService {
       'Safe alternatives:',
       ...input.alternatives.slice(0, 4).map((alternative) => `- ${alternative.label}: ${alternative.detail}`),
       '',
-      `next passo seguro: ${input.nextSafeAction}`,
+      `next safe step: ${input.nextSafeAction}`,
       'Natural language does not disable approvals, preview, workspace policy, or quarantine.',
     ];
     return lines.join('\n');

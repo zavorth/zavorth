@@ -8,10 +8,13 @@ import type {
 } from './ProviderCatalogContracts.js';
 import type {
   ProviderIntegrationFamilyManifest,
+  ProviderIntegrationManifest,
   ProviderIntegrationRouteManifest,
 } from './ProviderIntegrationManifest.js';
+import { createMinimalProviderIntegrationManifest } from './ProviderIntegrationManifest.js';
 import type { ProviderIntegrationRegistry } from './ProviderIntegrationRegistry.js';
 import { getDefaultProviderIntegrationRegistry } from './ProviderIntegrationRegistry.js';
+import { providerCatalogRegistry, type RegisteredProvider } from './ProviderCatalogRegistry.js';
 
 export type AccessRouteHealthInput = {
   ready?: boolean | null;
@@ -297,9 +300,11 @@ export class AccessRouteResolutionService {
     const generatedAt = options.generatedAt || new Date().toISOString();
     const registry = options.registry || this.registry;
     const requireProbeForRouteIds = new Set((options.requireProbeForRouteIds || []).map(normalizeId));
-    const routes = registry.listRoutes()
+    const staticRoutes = registry.listRoutes()
       .filter((route) => options.includeAdvanced === true || route.visibility !== 'advanced')
       .map((route) => this.resolveRoute(route, registry, options, requireProbeForRouteIds));
+    const customRoutes = this.resolveCustomProviderRoutes(registry, options, requireProbeForRouteIds);
+    const routes = this.dedupeRoutesById([...staticRoutes, ...customRoutes]);
 
     return {
       schemaVersion: 1,
@@ -308,6 +313,89 @@ export class AccessRouteResolutionService {
       byFamily: this.resolveFamilies(registry.listFamilies(), routes),
       summary: this.summarize(routes),
     };
+  }
+
+  private dedupeRoutesById(routes: AccessRouteCatalogEntry[]): AccessRouteCatalogEntry[] {
+    const seen = new Set<string>();
+    const uniqueRoutes: AccessRouteCatalogEntry[] = [];
+    for (const route of routes) {
+      const id = normalizeId(route.id);
+      if (seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+      uniqueRoutes.push(route);
+    }
+    return uniqueRoutes;
+  }
+
+  private resolveCustomProviderRoutes(
+    registry: ProviderIntegrationRegistry,
+    options: AccessRouteResolutionOptions,
+    requireProbeForRouteIds: Set<string>,
+  ): AccessRouteCatalogEntry[] {
+    const existingProviderIds = new Set(registry.listRoutes().map((r) => normalizeId(r.providerId)));
+    const entries: AccessRouteCatalogEntry[] = [];
+
+    for (const provider of providerCatalogRegistry.getAll()) {
+      const id = normalizeId(provider.id);
+      if (existingProviderIds.has(id)) {
+        continue;
+      }
+
+      const manifest = this.buildCustomProviderManifest(provider);
+      if (!manifest) {
+        continue;
+      }
+
+      entries.push(this.resolveRoute(manifest.routes[0], registry, options, requireProbeForRouteIds));
+    }
+
+    return entries;
+  }
+
+  private buildCustomProviderManifest(provider: RegisteredProvider): ProviderIntegrationManifest | null {
+    const id = normalizeId(provider.id);
+    if (!id || !provider.baseUrl) {
+      return null;
+    }
+
+    const envPrefix = provider.apiKeyEnv
+      ? provider.apiKeyEnv.replace(/_API_KEY$/, '')
+      : id.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+    const apiKeyRef = provider.apiKeyEnv || `${envPrefix}_API_KEY`;
+    const baseUrlRef = `${envPrefix}_BASE_URL`;
+    const models = (provider.models || [])
+      .filter((m: string) => typeof m === 'string' && m.trim())
+      .map((m: string) => ({ modelId: m, label: m }));
+
+    const manifest = createMinimalProviderIntegrationManifest({
+      id,
+      label: provider.name || id,
+      providerId: id,
+      providerName: id,
+      routeKind: 'custom_compatible',
+      mode: 'cloud',
+      authKind: 'api_key',
+      credentialRefs: [apiKeyRef, baseUrlRef],
+      capabilities: ['chat', 'coding', 'reasoning', 'streaming', 'tool_use'],
+      modalities: ['text', 'tool'],
+      defaultModelName: provider.defaultModel || null,
+      source: 'custom',
+    });
+
+    if (models.length > 0) {
+      manifest.routes = manifest.routes.map((route) => ({
+        ...route,
+        models: models.length > 0 ? models : route.models,
+      }));
+      manifest.families = manifest.families.map((family) => ({
+        ...family,
+        defaultModelName: provider.defaultModel || null,
+      }));
+    }
+
+    return manifest;
   }
 
   private resolveRoute(
@@ -415,15 +503,29 @@ export class AccessRouteResolutionService {
       ...(options.credentials || {}),
       ...(mergedConfigured?.credentials || {}),
     };
-    const credentialReady = mergedConfigured?.credentialReady === true || (route.credentialRefs || [])
-      .filter((ref) => !isBaseUrlRef(ref))
-      .some((ref) => hasConfiguredValue(lookupRecordValue(credentials, [ref, ...keys])));
+    const credentialRefs = route.credentialRefs || [];
+    const secretRefs = credentialRefs.filter((ref) => !isBaseUrlRef(ref));
+    const baseUrlRefs = credentialRefs.filter(isBaseUrlRef);
+
+    // Check static credentials map, then fallback to process.env for custom providers
+    const credentialReady = mergedConfigured?.credentialReady === true || secretRefs
+      .some((ref) => hasConfiguredValue(lookupRecordValue(credentials, [ref, ...keys]))
+        || hasConfiguredValue(process.env[ref]));
+
+    // Resolve baseUrl: 1) configured provider 2) baseUrl map 3) process.env 4) catalog default 5) route default
     const configuredBaseUrl = asStringOrNull(mergedConfigured?.baseUrl);
-    const baseUrl = (route.credentialRefs || [])
-      .filter(isBaseUrlRef)
+    const envBaseUrl = baseUrlRefs
+      .map((ref) => asStringOrNull(process.env[ref]))
+      .find(Boolean);
+    const catalogBaseUrl = asStringOrNull(
+      providerCatalogRegistry.get(normalizeId(route.providerId))?.baseUrl
+    );
+    const baseUrl = baseUrlRefs
       .map((ref) => asStringOrNull(lookupRecordValue(baseUrls, [ref, ...keys])))
       .find(Boolean)
       || configuredBaseUrl
+      || envBaseUrl
+      || catalogBaseUrl
       || asStringOrNull(lookupRecordValue(baseUrls, keys))
       || defaultBaseUrlForRoute(route);
     const health = this.lookupHealth(route, options.health, mergedConfigured);

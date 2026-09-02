@@ -4,7 +4,7 @@ import Card from "../../Card";
 
 export type CompactStatSection = {
   title: string;
-  items: Array<{ icon: string; label: string; value: any; color?: string }>;
+  items: Array<{ icon: string; label: string; value: string | number; color?: string }>;
   /** On mobile use 1 column instead of 2 - useful when values can be long (model names, etc.) */
   wideValues?: boolean;
 };
@@ -16,10 +16,10 @@ export function StatCard({
   subValue,
   color = "text-text-main",
 }: {
-  icon: any;
-  label: any;
-  value: any;
-  subValue?: any;
+  icon: string;
+  label: string;
+  value: string | number;
+  subValue?: string | number;
   color?: string;
 }) {
   return (

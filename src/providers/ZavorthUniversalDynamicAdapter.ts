@@ -1,5 +1,6 @@
 import { sanitizedProviderFetch } from '../security/SanitizedProviderFetch.js';
 import type { ChatMessage, ILlmProvider, LlmResponse, ProviderChatOptions, ToolDefinition } from './ILlmProvider.js';
+import { applyProviderTransforms } from './transform/ProviderTransform.js';
 
 export interface DynamicAdapterConfig {
   providerId: string;
@@ -26,6 +27,8 @@ interface ClaudeMessage {
   role: 'user' | 'assistant';
   content: string;
 }
+
+const DEFAULT_OPENAI_COMPATIBLE_MAX_TOKENS = 4096;
 
 export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
   public readonly name: string;
@@ -63,17 +66,18 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
   ): Promise<LlmResponse> {
     const model = options?.modelName || this.config.defaultModel;
     const timeoutMs = options?.timeoutMs ?? 60_000;
+    const normalized = applyProviderTransforms(this.config.providerId, messages);
 
     switch (this.config.protocol) {
       case 'openai_compatible':
       case 'ollama_native':
-        return this.chatOpenAiCompatible(messages, model, timeoutMs);
+        return this.chatOpenAiCompatible(normalized, model, timeoutMs);
       case 'gemini_native':
-        return this.chatGeminiNative(messages, model, timeoutMs);
+        return this.chatGeminiNative(normalized, model, timeoutMs);
       case 'claude_native':
-        return this.chatClaudeNative(messages, model, timeoutMs);
+        return this.chatClaudeNative(normalized, model, timeoutMs);
       default:
-        return this.chatOpenAiCompatible(messages, model, timeoutMs);
+        return this.chatOpenAiCompatible(normalized, model, timeoutMs);
     }
   }
 
@@ -90,6 +94,10 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
       model,
       messages: messages.map((m) => ({ role: m.role, content: m.content ?? '' })),
       stream: false,
+      // Reasoning-capable endpoints burn a small provider-side default budget
+      // on hidden reasoning first, returning finish_reason=length with empty
+      // content. An explicit budget keeps the answer text reachable.
+      max_tokens: DEFAULT_OPENAI_COMPATIBLE_MAX_TOKENS,
     };
 
     const controller = new AbortController();

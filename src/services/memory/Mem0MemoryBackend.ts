@@ -11,15 +11,28 @@ import {
   type MemoryWriteOptions,
 } from './IMemoryBackend.js';
 
+type Mem0Entity = {
+  id?: string;
+  memory_id?: string;
+  memory?: string;
+  content?: string;
+  score?: number;
+  metadata?: Record<string, unknown>;
+  created_at?: string;
+  updated_at?: string;
+};
+
 type Mem0ClientLike = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  add(content: string, params?: { user_id?: string; metadata?: Record<string, unknown>; [key: string]: any }): Promise<any>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  search(query: string, params?: { user_id?: string; limit?: number; [key: string]: any }): Promise<any[]>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  delete?(memoryId: string): Promise<any>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  update?(memoryId: string, params?: Record<string, unknown>): Promise<any>;
+  add(
+    content: string,
+    params?: { user_id?: string; metadata?: Record<string, unknown>; [key: string]: unknown },
+  ): Promise<Mem0Entity | Mem0Entity[]>;
+  search(
+    query: string,
+    params?: { user_id?: string; limit?: number; [key: string]: unknown },
+  ): Promise<Mem0Entity[]>;
+  delete?(memoryId: string): Promise<void>;
+  update?(memoryId: string, params?: Record<string, unknown>): Promise<void>;
 };
 
 type Mem0Module = {
@@ -120,11 +133,11 @@ export class Mem0MemoryBackend implements IMemoryBackend {
       metadata: meta as Record<string, unknown>,
     });
 
+    const entity = Array.isArray(result) ? result[0] : result;
     const now = new Date().toISOString();
     const remoteId = String(
-      result?.id
-      || result?.memory_id
-      || (Array.isArray(result) && result[0]?.id)
+      entity?.id
+      || entity?.memory_id
       || options?.id
       || meta.key
       || `mem0_${Date.now()}`,

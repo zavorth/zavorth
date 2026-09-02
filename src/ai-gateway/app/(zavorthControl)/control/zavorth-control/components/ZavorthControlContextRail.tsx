@@ -3,8 +3,12 @@ import {
   ZavorthControlOverviewSector as ZavorthControlNexusContext,
 } from './ZavorthControlOverviewSector';
 
-type AnyRecord = Record<string, any>;
+type AnyRecord = Record<string, unknown>;
 type ActionCallback = (payload: AnyRecord) => void;
+
+function record(value: unknown): AnyRecord {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as AnyRecord : {};
+}
 
 function array(value: unknown): AnyRecord[] {
   return Array.isArray(value) ? value as AnyRecord[] : [];
@@ -15,6 +19,10 @@ function label(value: unknown, fallback: string): string {
   return normalized || fallback;
 }
 
+function truthy(value: unknown): boolean {
+  return Boolean(value);
+}
+
 function confidenceLabel(value: unknown): string {
   if (typeof value === 'number') {
     return `${Math.round(value * 100)}%`;
@@ -23,11 +31,11 @@ function confidenceLabel(value: unknown): string {
 }
 
 function capabilityStatus(capability: AnyRecord): string {
-  if (capability.status) return label(capability.status, 'available');
-  if (capability.requiresApproval) return 'Needs review';
-  if (capability.installed || capability.enabled) return 'Installed';
-  if (capability.archived) return 'Archived';
-  if (capability.draft) return 'Draft';
+  if (truthy(capability.status)) return label(capability.status, 'available');
+  if (truthy(capability.requiresApproval)) return 'Needs review';
+  if (truthy(capability.installed) || truthy(capability.enabled)) return 'Installed';
+  if (truthy(capability.archived)) return 'Archived';
+  if (truthy(capability.draft)) return 'Draft';
   return 'available';
 }
 
@@ -59,13 +67,13 @@ export function ZavorthControlTaskTimeline({
   viewModel?: AnyRecord;
   onViewReceipt?: ActionCallback;
 }) {
-  const run = viewModel.agentRun || {};
+  const run = record(viewModel.agentRun);
   const events = array(viewModel.events);
   const approvals = array(viewModel.approvals).filter((approval) => approval.status === 'pending');
   const artifacts = array(viewModel.artifacts);
   const memorySignals = array(viewModel.memorySignals);
   const steps = [
-    { id: 'ask', title: 'Ask', detail: label(run.input || viewModel.messages?.[0]?.text, 'direct conversation with the agent.'), status: 'done' },
+    { id: 'ask', title: 'Ask', detail: label(run.input || array(viewModel.messages)[0]?.text, 'direct conversation with the agent.'), status: 'done' },
     { id: 'understand', title: 'Understand', detail: `${events.length} context event(s)`, status: events.length ? 'done' : 'idle' },
     { id: 'act', title: 'Act', detail: approvals.length ? 'Waiting for your review' : 'Execution is quiet when risk is low', status: approvals.length ? 'attention' : 'idle' },
     { id: 'deliver', title: 'Deliver', detail: artifacts.length ? `${artifacts.length} delivery item(s)` : 'Result appears in the conversation', status: artifacts.length ? 'done' : 'idle' },
@@ -184,10 +192,10 @@ export function ZavorthControlSetupGuides({
   viewModel?: AnyRecord;
   onOpenConfig?: ActionCallback;
 }) {
-  const runtime = viewModel.runtime || {};
+  const runtime = record(viewModel.runtime);
   const integrations = array(viewModel.integrations);
-  const providerStatus = label(viewModel.providerCockpit?.status || runtime.currentProviderLabel, 'provider');
-  const channelStatus = integrations.some((integration) => integration.liveReady) ? 'Live verified'
+  const providerStatus = label(record(viewModel.providerCockpit).status || runtime.currentProviderLabel, 'provider');
+  const channelStatus = integrations.some((integration) => truthy(integration.liveReady)) ? 'Live verified'
     : 'Built-in verified';
 
   return (

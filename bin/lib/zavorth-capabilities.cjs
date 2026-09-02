@@ -86,6 +86,20 @@ const PROVIDER_CATALOG = [
     defaultModel: 'deepseek-chat',
   },
   {
+    id: 'nvidia',
+    label: 'NVIDIA NIM',
+    secretEnvKeys: ['NVIDIA_API_KEY', 'NVIDIA_NIM_API_KEY'],
+    modelEnvKeys: ['NVIDIA_MODEL'],
+    defaultModel: 'meta/llama-3.1-70b-instruct',
+  },
+  {
+    id: 'bai',
+    label: 'B.AI',
+    secretEnvKeys: ['BAI_API_KEY'],
+    modelEnvKeys: ['BAI_MODEL'],
+    defaultModel: 'deepseek-v4-flash',
+  },
+  {
     id: 'huggingface',
     label: 'Hugging Face',
     secretEnvKeys: ['HF_TOKEN', 'HUGGINGFACE_API_KEY'],
@@ -125,6 +139,7 @@ const CAPABILITY_DEFS = [
   { command: 'onboard', cluster: 'setup-health', strategy: 'hybrid', summary: 'Onboard status/interactive/apply (native); guided wizard via agent when dist present' },
   { command: 'quickstart', cluster: 'setup-health', strategy: 'hybrid', summary: 'Quickstart summary/interactive/apply (native); full flow via agent when dist present' },
   { command: 'doctor', aliases: ['check', 'diagnose'], cluster: 'setup-health', strategy: 'native', summary: 'Diagnose product terminal + runtime readiness' },
+  { command: 'ready', aliases: ['readiness', 'stay-online'], cluster: 'setup-health', strategy: 'delegated', summary: 'Runtime readiness gate — provider, memory, gateway, channels, approvals' },
   { command: 'status', aliases: ['health'], cluster: 'setup-health', strategy: 'native', summary: 'Runtime readiness snapshot' },
   { command: 'home', cluster: 'setup-health', strategy: 'native', summary: 'Short status and next step' },
   { command: 'diagnostics', cluster: 'setup-health', strategy: 'hybrid', summary: 'Native health+inspect snapshot; deep export via agent when dist present' },

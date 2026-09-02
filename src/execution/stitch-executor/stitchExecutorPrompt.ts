@@ -10,7 +10,8 @@ export function buildStitchGenerationPrompt(prompt: string, request: ExecutionRe
   const stripped = stripStitchCommandPrefix(prompt);
   const normalized = stripped.replace(/\r/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const forceCompact = Boolean(
-    request.metadata?.stitch_force_compact_prompt || request.metadata?.task_metadata?.stitch_force_compact_prompt,
+    (request.metadata?.stitch_force_compact_prompt as string) ||
+      ((request.metadata?.task_metadata as Record<string, unknown> | undefined)?.stitch_force_compact_prompt as string),
   );
 
   if (!forceCompact && normalized.length <= 900) {
@@ -55,8 +56,11 @@ export function buildStructuredStitchBrief(
   const uniqueBullets = Array.from(new Set(bullets)).slice(0, compact ? 4 : 6);
   const aesthetic = compact ? 'Premium, readable, modern style.'
     : 'Premium modern style, strong identity, clean layout, and clear visual hierarchy.';
+  const deviceType =
+    (request.metadata?.stitch_device_type as string) ||
+    ((request.metadata?.task_metadata as Record<string, unknown> | undefined)?.stitch_device_type as string);
   const deviceHint =
-    request.metadata?.stitch_device_type || request.metadata?.task_metadata?.stitch_device_type ? `Target device: ${String(request.metadata?.stitch_device_type || request.metadata?.task_metadata?.stitch_device_type).toUpperCase()}.`
+    deviceType ? `Target device: ${deviceType.toUpperCase()}.`
       : '';
 
   const lines = [

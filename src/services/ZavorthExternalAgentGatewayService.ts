@@ -15,6 +15,13 @@ import {
   type ZavorthExternalAgentNetworkMode,
   type ZavorthExternalAgentProfile,
 } from '../contracts/ZavorthExternalAgentGatewayContract.js';
+import { sanitizeTransportChain, type TransportChainEntry } from '../domain/external-agents/TransportChain.js';
+import type { UnifiedToolObservation } from '../domain/external-agents/UnifiedExternalReceipt.js';
+import type { SessionResumeProfileConfig } from '../domain/external-agents/ExternalAgentSessionBinding.js';
+import { UnifiedReceiptMapper } from '../infrastructure/external-agents/UnifiedReceiptMapper.js';
+import { ExternalAgentSessionStore } from '../infrastructure/external-agents/ExternalAgentSessionStore.js';
+import { SessionResumeService } from '../application/external-agents/SessionResumeService.js';
+import { resolveInvocationChain } from '../application/external-agents/TransportChainResolverService.js';
 
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
@@ -28,6 +35,8 @@ export type ZavorthExternalAgentRegisterInput = {
   id?: string | null;
   label?: string | null;
   adapter?: ZavorthExternalAgentAdapterKind | null;
+  transports?: TransportChainEntry[] | null;
+  sessionResume?: SessionResumeProfileConfig | null;
   root?: string | null;
   command?: string | null;
   args?: string[];
@@ -103,6 +112,7 @@ export class ZavorthExternalAgentGatewayService {
   private readonly spawnSyncImpl: typeof spawnSync;
   private readonly fetchImpl?: typeof globalThis.fetch;
   private readonly acpSessionService: Pick<AcpLiveSessionService, 'run' | 'renderText'>;
+  private readonly receiptMapper: UnifiedReceiptMapper;
 
   public constructor(runtime: ZavorthExternalAgentGatewayRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -118,6 +128,7 @@ export class ZavorthExternalAgentGatewayService {
     this.spawnSyncImpl = runtime.spawnSync || spawnSync;
     this.fetchImpl = runtime.fetch || globalThis.fetch?.bind(globalThis);
     this.acpSessionService = runtime.acpSessionService || new AcpLiveSessionService({ now: this.now });
+    this.receiptMapper = new UnifiedReceiptMapper();
   }
 
   public get registryFile(): string {
@@ -172,6 +183,7 @@ export class ZavorthExternalAgentGatewayService {
         acp: profiles.filter((profile) => profile.adapter === 'acp').length,
         mcp: profiles.filter((profile) => profile.adapter === 'mcp').length,
         stronglyIsolated: profiles.filter((profile) => profile.isolation.strongBoundary).length,
+        withTransportChain: profiles.filter((profile) => (profile.transports?.length ?? 0) > 1).length,
       },
       safety: {
         noAgentUsedDuringRegistryRead: true,
@@ -326,13 +338,131 @@ export class ZavorthExternalAgentGatewayService {
       );
     }
 
-    let receipt: ZavorthExternalAgentGatewayReceipt;
-    if (profile.adapter === 'cli') {
-      receipt = this.invokeCli(profile, prompt, input, started);
-    } else if (profile.adapter === 'http' || profile.adapter === 'mcp') {
-      receipt = await this.invokeHttp(profile, prompt, input, started);
-    } else {
-      receipt = await this.invokeAcp(profile, prompt, input, started);
+    const chain = resolveInvocationChain(profile);
+    if (chain.length === 0) {
+      return this.blockedInvocation(
+        profile,
+        input,
+        prompt,
+        'No usable transport in the chain: cli/acp entries need a command and http/mcp entries need an endpoint.',
+      );
+    }
+
+    const sessionStore = new ExternalAgentSessionStore({ projectRoot: this.projectRoot, now: this.now });
+    const resumeService = new SessionResumeService({ now: this.now });
+    const sessionBinding = sessionStore.load(profile.id);
+
+    let receipt: ZavorthExternalAgentGatewayReceipt | null = null;
+    let degradation: { from: ZavorthExternalAgentAdapterKind; to: ZavorthExternalAgentAdapterKind | null; reason: string } | null = null;
+    let resumeSessionId: string | null = null;
+    let sessionResumeAudit: { attempted: boolean; applied: boolean; sessionIdUsed: string | null; reason: string | null } | null = null;
+
+    for (let index = 0; index < chain.length; index += 1) {
+      const entry = chain[index];
+      const resume = resumeService.resolve({
+        profileId: profile.id,
+        config: profile.sessionResume,
+        binding: sessionBinding,
+        transportKind: entry.kind,
+      });
+
+      const entryView: ZavorthExternalAgentProfile = {
+        ...profile,
+        adapter: entry.kind,
+        command: entry.command ?? profile.command,
+        args: entry.args.length > 0 ? entry.args : profile.args,
+        endpoint: entry.endpoint ?? profile.endpoint,
+        promptMode: entry.promptMode,
+      };
+      if (resume.applied && resume.resumeArgs.length > 0 && (entry.kind === 'cli' || entry.kind === 'acp')) {
+        entryView.args = [...entryView.args, ...resume.resumeArgs];
+        resumeSessionId = resume.sessionId;
+      }
+      sessionResumeAudit = {
+        attempted: resume.attempted,
+        applied: resume.applied,
+        sessionIdUsed: resume.applied ? resume.sessionId : null,
+        reason: resume.reason,
+      };
+
+      let attempt: ZavorthExternalAgentGatewayReceipt;
+      try {
+        if (entry.kind === 'cli') {
+          attempt = this.invokeCli(entryView, prompt, input, started);
+        } else if (entry.kind === 'http' || entry.kind === 'mcp') {
+          attempt = await this.invokeHttp(entryView, prompt, input, started);
+        } else {
+          attempt = await this.invokeAcp(entryView, prompt, input, started);
+        }
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        attempt = this.buildReceipt({
+          kind: 'agent-invocation',
+          status: 'failed',
+          profile: entryView,
+          requestedBy: input.requestedBy,
+          prompt,
+          approvalProvided: true,
+          dryRun: false,
+          outputText: message,
+          stderr: message,
+          adapterInvoked: true,
+          transportUsed: entry.kind,
+          transportFailed: true,
+          durationMs: Date.now() - started,
+          nextLabel: 'Inspect transport failure',
+          nextCommand: null,
+        });
+      }
+
+      if (!attempt.execution.transportFailed) {
+        let usedSessionId: string | null = resumeSessionId;
+        if (profile.sessionResume?.mode === 'flag') {
+          if (!usedSessionId) {
+            usedSessionId = `cli-${Date.now().toString(36)}`;
+          }
+          sessionStore.save(profile.id, entry.kind, usedSessionId, 'flag');
+        }
+        receipt = {
+          ...attempt,
+          execution: { ...attempt.execution, transportUsed: entry.kind },
+          degradation,
+          sessionResume: sessionResumeAudit,
+          unified: attempt.unified
+            ? { ...attempt.unified, sessionId: usedSessionId ?? attempt.unified.sessionId }
+            : attempt.unified,
+          output: degradation
+            ? { ...attempt.output, text: truncate(`[transport degraded: ${degradation.from} -> ${entry.kind} (${degradation.reason})]\n${attempt.output.text}`) }
+            : attempt.output,
+        };
+        break;
+      }
+
+      const reason = attempt.output.stderr || attempt.output.text || 'transport failure';
+      degradation = {
+        from: entry.kind,
+        to: chain[index + 1]?.kind ?? null,
+        reason,
+      };
+      receipt = attempt;
+    }
+
+    if (!receipt) {
+      receipt = this.blockedInvocation(profile, input, prompt, 'Transport chain exhausted without an attempt.');
+      sessionStore.clear(profile.id);
+    } else if (receipt.execution.transportFailed) {
+      sessionStore.clear(profile.id);
+      receipt = {
+        ...receipt,
+        execution: { ...receipt.execution, transportUsed: chain[chain.length - 1].kind },
+        degradation,
+        output: {
+          ...receipt.output,
+          text: truncate(`[transport chain exhausted: ${degradation?.from ?? 'unknown'} -> none (${degradation?.reason ?? 'unknown'})]\n${receipt.output.text}`),
+        },
+      };
+    } else if (receipt.execution.sessionInvalidated === true) {
+      sessionStore.clear(profile.id);
     }
     this.writeReceipt(receipt, input.receiptPath);
     return receipt;
@@ -353,9 +483,11 @@ export class ZavorthExternalAgentGatewayService {
     } else {
       lines.push('Profiles');
       for (const profile of snapshot.profiles) {
+        const chainKinds = (profile.transports ?? []).map((entry) => entry.kind);
+        const chainText = chainKinds.length > 0 ? ` chain=${chainKinds.join('>')}` : '';
         lines.push(
           `- ${profile.id}: ${profile.label}`,
-          `  adapter=${profile.adapter} status=${profile.status} live=${profile.liveExecutionEnabled ? 'enabled' : 'disabled'}`,
+          `  adapter=${profile.adapter}${chainText} status=${profile.status} live=${profile.liveExecutionEnabled ? 'enabled' : 'disabled'}`,
           `  isolation=${profile.isolation.kind}${profile.isolation.strongBoundary ? ' (strong)' : ' (supervised only)'}`,
           `  sees=${profile.root || profile.endpoint || profile.command || 'declared profile only'}`,
         );
@@ -366,6 +498,15 @@ export class ZavorthExternalAgentGatewayService {
   }
 
   public renderReceiptText(receipt: ZavorthExternalAgentGatewayReceipt): string {
+    const transportLine = receipt.execution.transportUsed
+      ? `Transport used: ${receipt.execution.transportUsed}`
+      : null;
+    const degradationLine = receipt.degradation
+      ? `Degraded: ${receipt.degradation.from} -> ${receipt.degradation.to ?? 'none'} (${receipt.degradation.reason})`
+      : null;
+    const unifiedLine = receipt.unified
+      ? `Unified: ${receipt.unified.toolObservations.length} tool observation(s), ${receipt.unified.sessionId ? `session ${receipt.unified.sessionId.slice(0, 12)}` : 'no session'}, ${receipt.unified.eventCount} event(s).`
+      : null;
     return [
       'External Agent Gateway Receipt',
       `Status: ${receipt.status}`,
@@ -374,12 +515,15 @@ export class ZavorthExternalAgentGatewayService {
       `Adapter invoked: ${receipt.execution.adapterInvoked ? 'yes' : 'no'}`,
       `Live execution: ${receipt.execution.liveExecutionPerformed ? 'yes' : 'no'}`,
       `Live network: ${receipt.execution.liveNetworkPerformed ? 'yes' : 'no'}`,
+      transportLine,
+      degradationLine,
+      unifiedLine,
       `Isolation: ${receipt.execution.isolationKind || 'none'}${receipt.execution.isolationStrongBoundary ? ' (strong)' : ''}`,
       '',
       receipt.output.text,
       '',
       `Next: ${receipt.nextAction.label}${receipt.nextAction.command ? ` | ${receipt.nextAction.command}` : ''}`,
-    ].join('\n');
+    ].filter(Boolean).join('\n');
   }
 
   private invokeCli(
@@ -403,18 +547,51 @@ export class ZavorthExternalAgentGatewayService {
     if (plan.blockedReason) {
       return this.blockedInvocation(profile, input, prompt, plan.blockedReason);
     }
-    const result = this.spawnSyncImpl(plan.command, plan.args, {
+    const safeEnv = buildSafeEnv();
+    if (!isCommandResolvable(plan.command, safeEnv, process.platform, this.existsSyncImpl)) {
+      return this.transportFailureReceipt({
+        profile,
+        input,
+        prompt,
+        started,
+        plan,
+        reason: `Executable not found for profile command: ${plan.command}`,
+      });
+    }
+    const useShell = process.platform === 'win32';
+    let shellCommand = plan.command;
+    let shellArgs = plan.args;
+    if (useShell) {
+      // With shell:true on Windows cmd.exe assembles the full line by plain
+      // concatenation (Node DEP0190): both the command path and every arg
+      // (including the multi-word prompt) must be quoted explicitly or the
+      // agent's parser splits them into positional tokens.
+      shellCommand = [quoteWindowsShellToken(plan.command), ...plan.args.map(quoteWindowsShellToken)].join(' ');
+      shellArgs = [];
+    }
+    const result = this.spawnSyncImpl(shellCommand, shellArgs, {
       cwd: plan.cwd,
       input: plan.inputText,
       encoding: 'utf8',
-      shell: process.platform === 'win32',
+      shell: useShell,
       windowsHide: true,
       timeout: positiveInt(input.timeoutMs) || DEFAULT_TIMEOUT_MS,
-      env: buildSafeEnv(),
+      env: safeEnv,
       maxBuffer: 1024 * 1024 * 5,
     }) as SpawnSyncReturns<string>;
     const stdout = truncate(String(result.stdout || ''));
     const stderr = truncate(String(result.stderr || result.error?.message || ''));
+    const spawnBroken = Boolean(result.error) && !String(result.error?.message || '').includes('timed out');
+    // Transport failure = the process could not run (spawn error/timeout).
+    // A non-zero exit is the agent reporting its own failure: the transport
+    // still worked, but the persisted session must not be reused.
+    const transportFailed = spawnBroken
+      || Boolean(result.error?.message?.includes('timed out'));
+    const unified = this.receiptMapper.fromCli({
+      stdout,
+      stderr: stderr || null,
+      exitCode: result.status ?? null,
+    });
     return this.buildReceipt({
       kind: 'agent-invocation',
       status:
@@ -430,6 +607,14 @@ export class ZavorthExternalAgentGatewayService {
       stdout,
       stderr,
       adapterInvoked: true,
+      transportUsed: 'cli',
+      transportFailed,
+      sessionInvalidated: transportFailed || (result.status !== null && result.status !== 0),
+      unified: {
+        sessionId: unified.sessionId,
+        toolObservations: unified.toolObservations,
+        eventCount: unified.eventCount,
+      },
       command: plan.command,
       args: plan.args,
       cwd: plan.cwd,
@@ -590,6 +775,13 @@ export class ZavorthExternalAgentGatewayService {
         durationMs: Date.now() - started,
         liveExecutionPerformed: true,
         liveNetworkPerformed: true,
+        transportUsed: profile.adapter,
+        transportFailed: response.status >= 500,
+        unified: {
+          sessionId: null,
+          toolObservations: [],
+          eventCount: 0,
+        },
         nextLabel: response.ok ? 'Review external agent output' : 'Inspect HTTP response before retrying',
         nextCommand: null,
       });
@@ -607,6 +799,13 @@ export class ZavorthExternalAgentGatewayService {
         outputText: error instanceof Error ? err.message : String(error),
         stderr: error instanceof Error ? err.message : String(error),
         adapterInvoked: true,
+        transportUsed: profile.adapter,
+        transportFailed: true,
+        unified: {
+          sessionId: null,
+          toolObservations: [],
+          eventCount: 0,
+        },
         endpoint: profile.endpoint,
         durationMs: Date.now() - started,
         timedOut: error instanceof Error && err.name === 'AbortError',
@@ -626,7 +825,7 @@ export class ZavorthExternalAgentGatewayService {
     input: ZavorthExternalAgentInvokeInput,
     started: number,
   ): Promise<ZavorthExternalAgentGatewayReceipt> {
-    const receipt = await this.acpSessionService.run({
+    const acpReceipt = await this.acpSessionService.run({
       prompt,
       serverId: profile.acp.serverId || profile.id,
       transport: profile.acp.transport || 'local-jsonrpc',
@@ -634,6 +833,8 @@ export class ZavorthExternalAgentGatewayService {
       stdioArgs: profile.args,
       timeoutMs: positiveInt(input.timeoutMs) || DEFAULT_TIMEOUT_MS,
     });
+    const unified = this.receiptMapper.fromAcp(acpReceipt);
+    const receipt = acpReceipt;
     const rendered =
       typeof this.acpSessionService.renderText === 'function'
         ? this.acpSessionService.renderText(receipt)
@@ -661,6 +862,14 @@ export class ZavorthExternalAgentGatewayService {
       durationMs: Date.now() - started,
       liveExecutionPerformed: receipt.session.liveExecutionPerformed,
       liveNetworkPerformed: false,
+      transportUsed: 'acp',
+      transportFailed: receipt.status === 'failed',
+      sessionInvalidated: receipt.status === 'failed',
+      unified: {
+        sessionId: unified.sessionId,
+        toolObservations: unified.toolObservations,
+        eventCount: unified.eventCount,
+      },
       nextLabel: receipt.status === 'completed' ? 'Review ACP output' : 'Review ACP governance status',
       nextCommand: null,
     });
@@ -686,26 +895,76 @@ export class ZavorthExternalAgentGatewayService {
     });
   }
 
+  /** Marks a cli chain entry as a failed transport so the chain degrades. */
+  private transportFailureReceipt(input: {
+    profile: ZavorthExternalAgentProfile;
+    input: ZavorthExternalAgentInvokeInput;
+    prompt: string;
+    started: number;
+    plan: CliExecutionPlan;
+    reason: string;
+  }): ZavorthExternalAgentGatewayReceipt {
+    return this.buildReceipt({
+      kind: 'agent-invocation',
+      status: 'failed',
+      profile: input.profile,
+      requestedBy: input.input.requestedBy,
+      prompt: input.prompt,
+      approvalProvided: true,
+      dryRun: false,
+      outputText: input.reason,
+      stdout: '',
+      stderr: input.reason,
+      adapterInvoked: true,
+      transportUsed: 'cli',
+      transportFailed: true,
+      sessionInvalidated: true,
+      unified: { sessionId: null, toolObservations: [], eventCount: 0 },
+      command: input.plan.command,
+      args: input.plan.args,
+      cwd: input.plan.cwd,
+      exitCode: null,
+      durationMs: Date.now() - input.started,
+      isolationKind: input.plan.isolationKind,
+      isolationStrongBoundary: input.plan.isolationStrongBoundary,
+      sandboxCommand: input.plan.sandboxCommand,
+      liveExecutionPerformed: true,
+      liveNetworkPerformed: input.plan.liveNetworkPerformed,
+      nextLabel: 'Inspect transport failure',
+      nextCommand: null,
+    });
+  }
+
   private normalizeProfile(input: ZavorthExternalAgentRegisterInput): ZavorthExternalAgentProfile {
     const now = this.now().toISOString();
     const adapter = input.adapter || inferAdapter(input);
     const id = normalizeId(input.id || input.label || input.command || input.endpoint || 'external-agent');
     const root = input.root ? resolveHostWorkspaceMount(String(input.root)) : null;
     const isolation = normalizeIsolation(input, adapter, root, this.projectRoot);
+    const args = Array.isArray(input.args) ? input.args.map((entry) => String(entry)) : [];
+    const promptMode = input.promptMode || 'stdin';
+    const command = cleanCommand(input.command);
+    const endpoint = clean(input.endpoint);
+    const transports = sanitizeTransportChain(
+      { transports: input.transports },
+      { kind: adapter, command, args, endpoint, promptMode },
+    ).transports;
     return {
       id,
       label: String(input.label || id).trim(),
       adapter,
+      transports,
       status: 'enabled',
       root,
-      command: cleanCommand(input.command),
-      args: Array.isArray(input.args) ? input.args.map((entry) => String(entry)) : [],
-      endpoint: clean(input.endpoint),
+      command,
+      args,
+      endpoint,
       acp: {
         serverId: clean(input.acpServerId),
         transport: input.acpTransport || (adapter === 'acp' ? 'local-jsonrpc' : null),
       },
-      promptMode: input.promptMode || 'stdin',
+      promptMode,
+      sessionResume: sanitizeSessionResume(input.sessionResume),
       allowedCapabilities: (input.allowedCapabilities || ['chat', 'analyze', 'review'])
         .map((entry) => String(entry).trim())
         .filter(Boolean),
@@ -804,6 +1063,15 @@ export class ZavorthExternalAgentGatewayService {
     sandboxCommand?: string | null;
     liveExecutionPerformed?: boolean;
     liveNetworkPerformed?: boolean;
+    transportUsed?: ZavorthExternalAgentAdapterKind | null;
+    transportFailed?: boolean;
+    sessionInvalidated?: boolean;
+    degradation?: { from: ZavorthExternalAgentAdapterKind; to: ZavorthExternalAgentAdapterKind | null; reason: string } | null;
+    unified?: {
+      sessionId: string | null;
+      toolObservations: UnifiedToolObservation[];
+      eventCount: number;
+    } | null;
     nextLabel?: string;
     nextCommand?: string | null;
   }): ZavorthExternalAgentGatewayReceipt {
@@ -824,6 +1092,9 @@ export class ZavorthExternalAgentGatewayService {
       execution: {
         adapterInvoked: input.adapterInvoked === true,
         adapter: input.profile?.adapter || null,
+        transportUsed: input.transportUsed ?? null,
+        transportFailed: input.transportFailed === true,
+        sessionInvalidated: input.sessionInvalidated === true,
         command: input.command || null,
         args: (input.args || []).map((arg) => redactSensitiveText(arg)),
         cwd: input.cwd || null,
@@ -837,6 +1108,8 @@ export class ZavorthExternalAgentGatewayService {
         liveExecutionPerformed: input.liveExecutionPerformed === true,
         liveNetworkPerformed: input.liveNetworkPerformed === true,
       },
+      degradation: input.degradation ?? null,
+      unified: input.unified ?? null,
       output: {
         text: truncate(redactSensitiveText(input.outputText || '')),
         stdout: input.stdout === undefined ? null : truncate(redactSensitiveText(String(input.stdout || ''))),
@@ -869,12 +1142,23 @@ function sanitizeProfile(value: unknown): ZavorthExternalAgentProfile | null {
   const id = normalizeId(entry.id || '');
   if (!adapter || !id) return null;
   const isolation = sanitizeIsolation(entry.isolation, adapter, entry.root || null);
+  const args = Array.isArray(entry.args) ? entry.args.map((arg) => String(arg)) : [];
+  const endpoint = typeof entry.endpoint === 'string' ? entry.endpoint : null;
+  const promptMode = entry.promptMode === 'arg' || entry.promptMode === 'json' ? entry.promptMode : 'stdin';
+  const command = typeof entry.command === 'string' ? entry.command : null;
+  const transports = sanitizeTransportChain(
+    { transports: entry.transports },
+    { kind: adapter, command, args, endpoint, promptMode },
+  ).transports;
+  const sessionResume = sanitizeSessionResume(entry.sessionResume);
   return {
     ...entry,
     id,
     adapter,
+    transports,
+    sessionResume,
     status: entry.status === 'disabled' ? 'disabled' : 'enabled',
-    args: Array.isArray(entry.args) ? entry.args.map((arg) => String(arg)) : [],
+    args,
     allowedCapabilities: Array.isArray(entry.allowedCapabilities)
       ? entry.allowedCapabilities.map((cap) => String(cap))
       : [],
@@ -899,6 +1183,16 @@ function sanitizeReceipt(value: unknown): ZavorthExternalAgentGatewayReceipt | n
   return {
     ...receipt,
     profile: sanitizeProfileForReceipt(sanitizeProfile(receipt.profile)),
+    unified: receipt.unified
+      ? {
+        sessionId: receipt.unified.sessionId,
+        toolObservations: receipt.unified.toolObservations.map((observation) => ({
+          ...observation,
+          summary: redactSensitiveText(observation.summary),
+        })),
+        eventCount: receipt.unified.eventCount,
+      }
+      : receipt.unified,
     request: {
       ...receipt.request,
       promptPreview: receipt.request?.promptPreview ? redactSensitiveText(receipt.request.promptPreview) : null,
@@ -1139,6 +1433,54 @@ function isMissingFileError(error: unknown): boolean {
   return Boolean(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT');
 }
 
+function sanitizeSessionResume(value: unknown): SessionResumeProfileConfig | null {
+  if (!value || typeof value !== 'object') return null;
+  const candidate = value as Partial<SessionResumeProfileConfig>;
+  if (candidate.mode !== 'flag' && candidate.mode !== 'none') return null;
+  if (candidate.mode === 'none') return { mode: 'none', flagTemplate: null };
+  const template = typeof candidate.flagTemplate === 'string' && candidate.flagTemplate.includes('{sessionId}')
+    ? candidate.flagTemplate
+    : null;
+  return { mode: 'flag', flagTemplate: template };
+}
+
+/**
+ * Quote one token for a cmd.exe-assembled command line (shell:true on
+ * Windows). Doubles embedded quotes so cmd passes them through; the token is
+ * wrapped only when quoting is needed at all.
+ */
+function quoteWindowsShellToken(token: string): string {
+  const escaped = token.replace(/"/gu, '""');
+  return /\s|"/u.test(token) ? `"${escaped}"` : escaped;
+}
+
+/**
+ * Resolves a CLI command the way the host shell would, before any spawn:
+ * a command naming a location is checked directly, a bare name is searched
+ * along PATH (with PATHEXT candidates on Windows). Deterministic and
+ * locale-independent, unlike matching the shell's localized stderr.
+ */
+export function isCommandResolvable(
+  command: string,
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+  exists: (filePath: string) => boolean,
+): boolean {
+  if (/[\\/]/u.test(command)) {
+    return exists(command);
+  }
+  const pathValue = env.PATH ?? env.Path ?? '';
+  if (!pathValue) return false;
+  const pathSeparator = platform === 'win32' ? ';' : ':';
+  const extensions = platform === 'win32'
+    ? ['', ...(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';')]
+    : [''];
+  return pathValue
+    .split(pathSeparator)
+    .filter(Boolean)
+    .some((directory) => extensions.some((extension) => exists(path.join(directory, `${command}${extension}`))));
+}
+
 function buildSafeEnv(): NodeJS.ProcessEnv {
   const allowed = [
     'PATH',
@@ -1152,6 +1494,14 @@ function buildSafeEnv(): NodeJS.ProcessEnv {
     'TEMP',
     'LANG',
     'LC_ALL',
+    'APPDATA',
+    'LOCALAPPDATA',
+    'PROGRAMDATA',
+    'USERDOMAIN',
+    'USERNAME',
+    'PROCESSOR_ARCHITECTURE',
+    'NUMBER_OF_PROCESSORS',
+    'OS',
   ];
   const env: NodeJS.ProcessEnv = {};
   for (const key of allowed) {

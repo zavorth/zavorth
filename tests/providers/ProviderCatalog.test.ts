@@ -77,15 +77,18 @@ const BESPOKE_PROVIDERS = [
 
 const CATALOG_SERVICE_FILES = [
   'AccessRouteResolutionService.ts',
+  'CatalogProviderIngestionService.ts',
   'CustomCompatibleProviderOnboardingService.ts',
   'DiscoveryCache.ts',
   'DiscoveryRateLimiter.ts',
   'DynamicModelCatalogService.ts',
+  'ExternalProviderConfigLoader.ts',
   'ModelCatalogAggregationService.ts',
   'ModelIdSanitizer.ts',
   'ModelPickerExplainabilityService.ts',
   'ModelPickerService.ts',
   'ModelProviderExperienceService.ts',
+  'ModelReasoningVariantService.ts',
   'ModelSelectionService.ts',
   'ProviderAutoDiscoveryService.ts',
   'ProviderCatalogCompat.ts',
@@ -97,6 +100,7 @@ const CATALOG_SERVICE_FILES = [
   'ProviderMeshOnboardingProductService.ts',
   'ProviderOnboardingService.ts',
   'ProviderCatalogRegistry.ts',
+  'RemoteModelCatalogSyncService.ts',
   'UniversalProviderCatalog.ts',
   'ZavorthProviderFuzzyResolver.ts',
   'zavorthProviderCapabilityInventory.ts'

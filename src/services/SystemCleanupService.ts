@@ -145,18 +145,18 @@ export class SystemCleanupService {
     `;
 
     const stdout = await this.runPowershell(script);
-    const parsed = JSON.parse(stdout.trim() || '[]');
+    const parsed = JSON.parse(stdout.trim() || '[]') as
+      | Array<{ ProcessName: string; Id: number }>
+      | { ProcessName: string; Id: number };
     const items = Array.isArray(parsed) ? parsed : [parsed];
 
     return items
-      /* eslint-disable @typescript-eslint/no-explicit-any */
-      .filter((p: any) => p && p.ProcessName)
-      .map((p: any) => ({
+      .filter((p) => p && p.ProcessName)
+      .map((p) => ({
         name: `${p.ProcessName}.exe`.toLowerCase() === p.ProcessName.toLowerCase()
           ? p.ProcessName
           : `${p.ProcessName}.exe`,
         pid: p.Id,
-        /* eslint-enable @typescript-eslint/no-explicit-any */
       }));
   }
 

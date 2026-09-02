@@ -1,0 +1,44 @@
+{
+  "provider": {
+    "nivida-2": {
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://integrate.api.nvidia.com/v1"
+      },
+      "models": {
+        "nvidia/nemotron-3.5-lightning-30b-a3b": { "name": "Nemotron 3.5 Lightning 30B", "reasoning": true, "tool_call": true },
+        "meta/muse-glimmer-30b": { "name": "Muse Glimmer 30B", "reasoning": true, "tool_call": true }
+      }
+    },
+    "bai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://api.b.ai/v1"
+      },
+      "models": {
+        "deepseek-v4-flash": { "name": "DeepSeek V4 Flash", "reasoning": true, "tool_call": true },
+        "deepseek-v4-pro": { "name": "DeepSeek V4 Pro", "reasoning": true, "tool_call": true }
+      }
+    },
+    "impero": {
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://free.impero.org/v1"
+      },
+      "models": {
+        "glm-5.3-flash": { "name": "GLM 5.3 Flash", "reasoning": true, "tool_call": true },
+        "deepseek-v4-flash": { "name": "DeepSeek V4 Flash", "reasoning": true, "tool_call": true }
+      }
+    },
+    "agnes-ai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://apihub.agnes-ai.com/v1"
+      },
+      "models": {
+        "agnes-2.5-pro": { "name": "Agnes 2.5 Pro", "reasoning": true, "tool_call": true },
+        "agnes-2.5-flash": { "name": "Agnes 2.5 Flash", "reasoning": false, "tool_call": true }
+      }
+    }
+  }
+}

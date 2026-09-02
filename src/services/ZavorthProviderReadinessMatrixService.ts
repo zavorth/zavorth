@@ -719,6 +719,8 @@ function defaultOpenAiCompatibleBaseUrl(providerKey: string): string {
   const defaults: Record<string, string> = {
     aigateway: 'http://127.0.0.1:20128/v1',
     alibaba: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    bai: 'https://api.b.ai/v1',
+    bai2: 'https://api.b.ai/v1',
     byteplus: 'https://ark.ap-southeast.bytepluses.com/api/v3',
     cerebras: 'https://api.cerebras.ai/v1',
     chutes: 'https://llm.chutes.ai/v1',

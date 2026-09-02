@@ -9,6 +9,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import type { VisionBillingRule, PageGeometry } from '../../llm/compression/ImageTokenCostCalculator.js';
+import type { ModelReasoningVariant } from './ModelReasoningVariantService.js';
 
 export interface ModelCost {
   input: number;
@@ -53,6 +54,7 @@ export interface ProviderDefinition {
   name: string;
   api?: string;
   env?: string[];
+  npm?: string;
   doc?: string;
   models: Record<string, Omit<ModelDefinition, 'providerId' | 'providerName'>>;
 }
@@ -86,6 +88,15 @@ const COMPRESSION_CERTIFICATIONS: Record<
 
 export class DynamicModelCatalogService {
   private static cachedProviders: Map<string, ProviderDefinition> | null = null;
+
+  /**
+   * Invalidates the in-memory catalog cache so the next loadCatalog() call
+   * re-reads the on-disk cache file. Used after a remote catalog sync replaces
+   * the cache file.
+   */
+  static invalidateCache(): void {
+    this.cachedProviders = null;
+  }
 
   /**
    * Resolves the path to the models.json cache file.
@@ -157,6 +168,24 @@ export class DynamicModelCatalogService {
 
     this.cachedProviders = providersMap;
     return this.cachedProviders;
+  }
+
+  /**
+   * Ensures the on-disk catalog cache is present and fresh by syncing the
+   * remote models.dev catalog when needed. Safe to call on every bootstrap:
+   * a fresh cache short-circuits without network I/O and a failed sync keeps
+   * any existing cache intact.
+   */
+  static async ensureFreshCatalog(): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+    const { RemoteModelCatalogSyncService } = await import('./RemoteModelCatalogSyncService.js');
+    const sync = new RemoteModelCatalogSyncService();
+    const result = await sync.sync();
+    return {
+      status: result.status,
+      providerCount: result.providerCount,
+      modelCount: result.modelCount,
+      error: result.error,
+    };
   }
 
   /**
@@ -286,5 +315,24 @@ export class DynamicModelCatalogService {
 
   static findModel(modelId: string, providerId?: string): ModelDefinition | null {
     return this.getModel(modelId, providerId);
+  }
+
+  /**
+   * Computes the reasoning-effort variants exposed by a model, resolving the
+   * model definition from the catalog and delegating to the shared variant
+   * computation rules.
+   */
+  static getModelVariants(modelId: string, providerId?: string): ModelReasoningVariant[] {
+    const model = this.getModel(modelId, providerId);
+    if (!model) {
+      return [];
+    }
+    const { ModelReasoningVariantService } = require('./ModelReasoningVariantService.js') as
+      typeof import('./ModelReasoningVariantService.js');
+    return new ModelReasoningVariantService().computeVariants({
+      modelId: model.id,
+      reasoning: model.reasoning,
+      reasoningOptions: model.reasoning_options ?? null,
+    });
   }
 }

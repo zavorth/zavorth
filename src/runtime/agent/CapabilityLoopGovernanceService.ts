@@ -732,9 +732,9 @@ export class CapabilityLoopGovernanceService {
     degraded: StrongCapabilityId[],
   ): string {
     return [
-      `${requested.length} capability forte solicitada(s).`,
-      `${blocked.length} blocked(s).`,
-      `${degraded.length} degradada(s)/unavailable(is).`,
+      `${requested.length} strong capability request(s).`,
+      `${blocked.length} blocked.`,
+      `${degraded.length} degraded/unavailable.`,
     ].join(' ');
   }
 

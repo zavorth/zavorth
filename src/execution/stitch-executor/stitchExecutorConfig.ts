@@ -31,8 +31,8 @@ export function resolveStitchDeviceType(
 ): StitchDeviceType {
   // Free text never selects device type — only explicit metadata / config defaults.
   const explicit = String(
-    request.metadata?.stitch_device_type ||
-      request.metadata?.task_metadata?.stitch_device_type ||
+    (request.metadata?.stitch_device_type as string) ||
+      ((request.metadata?.task_metadata as Record<string, unknown> | undefined)?.stitch_device_type as string) ||
       config.stitchDefaultDeviceType ||
       '',
   )
@@ -48,8 +48,8 @@ export function resolveStitchDeviceType(
 
 export function resolveStitchModelId(request: ExecutionRequest, config: StitchConfigShape): StitchModelId | null {
   const explicit = String(
-    request.metadata?.stitch_model_id ||
-      request.metadata?.task_metadata?.stitch_model_id ||
+    (request.metadata?.stitch_model_id as string) ||
+      ((request.metadata?.task_metadata as Record<string, unknown> | undefined)?.stitch_model_id as string) ||
       config.stitchDefaultModelId ||
       '',
   )

@@ -129,6 +129,19 @@ import {
   runInstanceCommand,
 } from './cli/ZavorthCliRuntimeCommands.js';
 async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
+  try {
+    const { ExternalProviderConfigLoader } = await import('./services/providers/catalog/ExternalProviderConfigLoader.js');
+    const loadResult = new ExternalProviderConfigLoader().load(process.cwd());
+    if (loadResult.errors.length > 0) {
+      for (const message of loadResult.errors) {
+        process.stderr.write(`[providers-config] ${message}\n`);
+      }
+    }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`[providers-config] Failed to load config-driven providers: ${message}\n`);
+  }
+
   const command = String(rawArgs[0] || '').trim().toLowerCase();
   const restArgs = rawArgs.slice(1);
   if (!command) {
@@ -961,6 +974,38 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
 
   if (command === 'preview' || command === 'sensitive-flow' || command === 'sensitive-action') {
     return runSensitiveActionFlow(restArgs);
+  }
+
+  if (command === 'catalog') {
+    const catalogAction = String(restArgs[0] || 'status').trim().toLowerCase();
+    if (catalogAction === 'sync' || restArgs.includes('--sync')) {
+      const { DynamicModelCatalogService } = await import('./services/providers/catalog/DynamicModelCatalogService.js');
+      const { CatalogProviderIngestionService } = await import('./services/providers/catalog/CatalogProviderIngestionService.js');
+      const syncResult = await DynamicModelCatalogService.ensureFreshCatalog();
+      const ingestion = new CatalogProviderIngestionService().ingestFromRemoteCatalog();
+      if (restArgs.includes('--json')) {
+        process.stdout.write(`${JSON.stringify({ sync: syncResult, ingestion }, null, 2)}\n`);
+      } else {
+        process.stdout.write(`[catalog] sync: status=${syncResult.status} providers=${syncResult.providerCount} models=${syncResult.modelCount}${syncResult.error ? ` error=${syncResult.error}` : ''}\n`);
+        process.stdout.write(`[catalog] official providers promoted: ${ingestion.promoted} (existing kept: ${ingestion.skippedExisting})\n`);
+      }
+      return syncResult.status === 'failed' ? 1 : 0;
+    }
+    if (catalogAction === 'status' || restArgs.includes('--json')) {
+      const { DynamicModelCatalogService } = await import('./services/providers/catalog/DynamicModelCatalogService.js');
+      const providers = DynamicModelCatalogService.listProviders();
+      const summary = {
+        providers: providers.length,
+        models: providers.reduce((total, provider) => total + Object.keys(provider.models ?? {}).length, 0),
+      };
+      if (restArgs.includes('--json')) {
+        process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+      } else {
+        process.stdout.write(`[catalog] providers=${summary.providers} models=${summary.models}\n`);
+      }
+      return 0;
+    }
+    return printBuiltinHelp('catalog');
   }
 
   if (command === 'providers' || command === 'models') {

@@ -10,14 +10,14 @@ type BotApiLike = {
 };
 
 type JulesClientLike = {
-  inspectSession: (sessionId: string) => Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  inspectSession: (sessionId: string) => Promise<unknown>;
 };
 
 type WorkerDeps = {
   taskManager: TaskManager;
   botApi: BotApiLike;
-  log: (level: 'info' | 'warn' | 'error', category: string, message: string, // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    metadata?: Record<string, any>) => void;
+  log: (level: 'info' | 'warn' | 'error', category: string, message: string,
+    metadata?: Record<string, unknown>) => void;
   julesClient?: JulesClientLike;
 };
 
@@ -91,7 +91,10 @@ export class JulesQueueWorker {
     }
 
     const session = await this.client.inspectSession(sessionId);
-    const state = String(session?.state || session?.status || '').trim().toUpperCase();
+    const sessionData =
+      session && typeof session === 'object' ? (session as Record<string, unknown>) : {};
+    const sessionState = sessionData.state ?? sessionData.status;
+    const state = String(sessionState || '').trim().toUpperCase();
 
     task.metadata = {
       ...this.withQueueUnlocked(task.metadata),
@@ -103,8 +106,14 @@ export class JulesQueueWorker {
     };
 
     if (state === 'COMPLETED' || state === 'SUCCEEDED') {
-      task.result_summary = String(session?.result?.summary || session?.summary || 'Jules session completed.').trim();
-      task.diff_summary = String(session?.result?.diffUrl || session?.diffUrl || '').trim() || null;
+      const sessionResult =
+        sessionData.result && typeof sessionData.result === 'object'
+          ? (sessionData.result as Record<string, unknown>)
+          : {};
+      task.result_summary = String(
+        sessionResult.summary || sessionData.summary || 'Jules session completed.',
+      ).trim();
+      task.diff_summary = String(sessionResult.diffUrl || sessionData.diffUrl || '').trim() || null;
 
       if (task.status === 'waiting_approval') {
         this.deps.taskManager.advanceState(task, 'running');
@@ -118,7 +127,13 @@ export class JulesQueueWorker {
     }
 
     if (state === 'FAILED' || state === 'CANCELLED') {
-      task.error_summary = String(session?.error?.message || `Jules session ${state.toLowerCase()}.`).trim();
+      const sessionError =
+        sessionData.error && typeof sessionData.error === 'object'
+          ? (sessionData.error as Record<string, unknown>)
+          : {};
+      task.error_summary = String(
+        sessionError.message || `Jules session ${state.toLowerCase()}.`,
+      ).trim();
       this.deps.taskManager.saveTask(task);
       this.deps.taskManager.advanceState(task, 'failed');
       await this.deliverFailure(task);
@@ -220,7 +235,7 @@ export class JulesQueueWorker {
     }
   }
 
-  private withQueueUnlocked(metadata: Record<string, any> | undefined): Record<string, any> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  private withQueueUnlocked(metadata: Record<string, unknown> | undefined): Record<string, unknown> {
     return {
       ...(metadata || {}),
       queue_lock: null,

@@ -1,6 +1,10 @@
 export const ZAVORTH_EXTERNAL_AGENT_GATEWAY_CONTRACT_VERSION =
   'zavorth-external-agent-gateway/1' as const;
 
+import type { TransportChainEntry } from '../../domain/external-agents/TransportChain.js';
+import type { UnifiedToolObservation } from '../../domain/external-agents/UnifiedExternalReceipt.js';
+import type { SessionResumeProfileConfig } from '../../domain/external-agents/ExternalAgentSessionBinding.js';
+
 export type ZavorthExternalAgentAdapterKind = 'cli' | 'http' | 'acp' | 'mcp';
 export type ZavorthExternalAgentIsolationKind = 'local-supervised' | 'wsl' | 'docker';
 export type ZavorthExternalAgentNetworkMode = 'disabled' | 'local-only' | 'profile';
@@ -17,6 +21,11 @@ export type ZavorthExternalAgentProfile = {
   id: string;
   label: string;
   adapter: ZavorthExternalAgentAdapterKind;
+  /**
+   * Ordered transport chain (richest first). When absent, consumers must fall
+   * back to a one-element chain derived from the legacy `adapter` field.
+   */
+  transports?: TransportChainEntry[];
   status: ZavorthExternalAgentProfileStatus;
   root: string | null;
   command: string | null;
@@ -27,6 +36,8 @@ export type ZavorthExternalAgentProfile = {
     transport: 'local-jsonrpc' | 'stdio-jsonrpc' | 'acp-sdk-stdio' | null;
   };
   promptMode: 'stdin' | 'arg' | 'json';
+  /** Session resume configuration; absent/none means every invocation is fresh. */
+  sessionResume?: SessionResumeProfileConfig | null;
   allowedCapabilities: string[];
   liveExecutionEnabled: boolean;
   allowRemoteNetwork: boolean;
@@ -74,6 +85,7 @@ export type ZavorthExternalAgentGatewayRegistrySnapshot = {
     acp: number;
     mcp: number;
     stronglyIsolated: number;
+    withTransportChain: number;
   };
   safety: {
     noAgentUsedDuringRegistryRead: true;
@@ -122,6 +134,12 @@ export type ZavorthExternalAgentGatewayReceipt = {
   execution: {
     adapterInvoked: boolean;
     adapter: ZavorthExternalAgentAdapterKind | null;
+    /** Transport kind actually used for this invocation (chain entry). */
+    transportUsed?: ZavorthExternalAgentAdapterKind | null;
+    /** True when the transport itself failed (spawn error, timeout, network, 5xx). */
+    transportFailed?: boolean;
+    /** True when the persisted session must not be reused (transport failure or agent error exit). */
+    sessionInvalidated?: boolean;
     command: string | null;
     args: string[];
     cwd: string | null;
@@ -135,6 +153,28 @@ export type ZavorthExternalAgentGatewayReceipt = {
     liveExecutionPerformed: boolean;
     liveNetworkPerformed: boolean;
   };
+  /** Present when a richer transport in the chain failed and the invocation fell back. */
+  degradation?: {
+    from: ZavorthExternalAgentAdapterKind;
+    to: ZavorthExternalAgentAdapterKind | null;
+    reason: string;
+  } | null;
+  /**
+   * Transport-agnostic observation fields: the same shape exists for ACP
+   * (sessionId + tool observations) and CLI (stdout only, no session).
+   */
+  unified?: {
+    sessionId: string | null;
+    toolObservations: UnifiedToolObservation[];
+    eventCount: number;
+  } | null;
+  /** Session resume audit for this invocation. */
+  sessionResume?: {
+    attempted: boolean;
+    applied: boolean;
+    sessionIdUsed: string | null;
+    reason: string | null;
+  } | null;
   output: {
     text: string;
     stdout: string | null;

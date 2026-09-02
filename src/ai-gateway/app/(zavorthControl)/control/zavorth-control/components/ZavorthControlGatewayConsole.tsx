@@ -1,15 +1,24 @@
 import React from 'react';
 
-export function ZavorthControlGatewayConsole({ model = {} }: any) {
-  const snapshot = model.gatewayControl || {};
-  const productization = model.runtime?.productization || model.state?.runtime?.productization || snapshot.productization || {};
-  const productizationItems = productization.items || productization.control?.items || [
-    { id: 'experience-mode', label: 'Modo', status: productization.mode || 'ready' },
-    { id: 'trust-posture', label: 'Confianca', status: productization.trust || 'ready' },
-    { id: 'pending-approvals', label: 'Revisoes', status: productization.pendingApprovals ? 'attention' : 'ready' },
-    { id: 'run-receipts', label: 'Receipts', status: productization.receipts || 'ready' },
-  ];
-  const productizationAreas = productization.areas || [
+export function ZavorthControlGatewayConsole({ model = {} }: { model?: Record<string, unknown> }) {
+  const record = (value: unknown): Record<string, unknown> =>
+    value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  const snapshot = record(model.gatewayControl);
+  const runtime = record(model.runtime);
+  const state = record(model.state);
+  const productizationRaw = record(
+    runtime.productization || record(state.runtime).productization || snapshot.productization,
+  );
+  const productization = record(productizationRaw);
+  const productizationItemsRaw =
+    productization.items || record(productization.control).items || [
+      { id: 'experience-mode', label: 'Modo', status: productization.mode || 'ready' },
+      { id: 'trust-posture', label: 'Confianca', status: productization.trust || 'ready' },
+      { id: 'pending-approvals', label: 'Revisoes', status: productization.pendingApprovals ? 'attention' : 'ready' },
+      { id: 'run-receipts', label: 'Receipts', status: productization.receipts || 'ready' },
+    ];
+  const productizationItems = Array.isArray(productizationItemsRaw) ? productizationItemsRaw : [];
+  const productizationAreasRaw = productization.areas || [
     'mode',
     'trust',
     'permissions',
@@ -19,10 +28,12 @@ export function ZavorthControlGatewayConsole({ model = {} }: any) {
     'provider route',
     'capabilities',
   ];
-  const modelPickerSelected = snapshot?.modelPicker?.selected;
-  const modelPickerRoutes = snapshot?.modelPicker?.routes || [];
-  const resilience = snapshot?.resilience || {};
-  const resiliencePolicy = resilience.policy || {};
+  const productizationAreas = Array.isArray(productizationAreasRaw) ? productizationAreasRaw : [];
+  const modelPicker = record(snapshot.modelPicker);
+  const modelPickerSelected = modelPicker.selected;
+  const modelPickerRoutes = Array.isArray(modelPicker.routes) ? modelPicker.routes : [];
+  const resilience = record(snapshot.resilience);
+  const resiliencePolicy = record(resilience.policy);
   const fallbackOrder = Array.isArray(resiliencePolicy.fallbackOrder) ? resiliencePolicy.fallbackOrder : [];
   const receipts = Array.isArray(resilience.receipts) ? resilience.receipts : [];
 
@@ -34,15 +45,15 @@ export function ZavorthControlGatewayConsole({ model = {} }: any) {
         <h3>Resilient AI Gateway</h3>
         <article>
           <strong>Primary route</strong>
-          <small>{resiliencePolicy.primaryProviderId || 'auto'}{resiliencePolicy.primaryModelId ? ` / ${resiliencePolicy.primaryModelId}` : ''}</small>
+          <small>{String(resiliencePolicy.primaryProviderId || 'auto')}{resiliencePolicy.primaryModelId ? ` / ${String(resiliencePolicy.primaryModelId)}` : ''}</small>
         </article>
         <article>
           <strong>Fallback order</strong>
-          <small>{fallbackOrder.length > 0 ? fallbackOrder.map((target: any) => target.modelId ? `${target.providerId}:${target.modelId}` : target.providerId).join(' -> ') : 'not configured'}</small>
+          <small>{fallbackOrder.length > 0 ? fallbackOrder.map((target: Record<string, unknown>) => target.modelId ? `${String(target.providerId)}:${String(target.modelId)}` : String(target.providerId)).join(' -> ') : 'not configured'}</small>
         </article>
         <article>
           <strong>Budget</strong>
-          <small>{resilience.budget?.decision || 'allowed'}</small>
+          <small>{String(record(resilience.budget).decision || 'allowed')}</small>
         </article>
         <article>
           <strong>Last fallback</strong>
@@ -55,7 +66,7 @@ export function ZavorthControlGatewayConsole({ model = {} }: any) {
               headers: { 'content-type': 'application/json' },
               body: JSON.stringify({ action: 'testRoute', workspaceId: 'control-ui' }),
             });
-            await model.reloadGatewayControl?.();
+            await ((model.reloadGatewayControl as (() => void) | undefined)?.());
           }}
         >
           Test Route
@@ -69,15 +80,15 @@ export function ZavorthControlGatewayConsole({ model = {} }: any) {
           ))}
         </div>
         <div className="bcc-gateway-console__items">
-          {productizationItems.map((item: any) => (
-            <article key={item.id || item.label}>
-              <strong>{item.label || item.id}</strong>
-              <small>{item.status || 'ready'}</small>
+          {productizationItems.map((item: Record<string, unknown>) => (
+            <article key={String(item.id ?? item.label ?? '')}>
+              <strong>{String(item.label ?? item.id ?? '')}</strong>
+              <small>{String(item.status ?? 'ready')}</small>
             </article>
           ))}
         </div>
       </section>
-      <button onClick={() => model.reloadGatewayControl?.()}>Reload</button>
+      <button onClick={() => ((model.reloadGatewayControl as (() => void) | undefined)?.())}>Reload</button>
       <div style={{ display: 'none' }}>
         /api/gateway-control/providers/test
         /api/gateway-control/combos/validate

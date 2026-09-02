@@ -617,32 +617,32 @@ export class ExternalExecutor implements IExecutor {
   private resolveAgentId(request: ExecutionRequest): string {
     const role = this.resolveAgentRole(request);
     const metadata = request.metadata || {};
-    const taskMetadata = metadata.task_metadata || {};
+    const taskMetadata = (metadata.task_metadata as Record<string, unknown> | undefined) || {};
     const bindingMap =
-      metadata.external_executor_bindings ||
-      metadata.external_executor_agent_bindings ||
-      taskMetadata.external_executor_bindings ||
-      taskMetadata.external_executor_agent_bindings;
+      (metadata.external_executor_bindings as Record<string, unknown> | undefined) ||
+      (metadata.external_executor_agent_bindings as Record<string, unknown> | undefined) ||
+      (taskMetadata.external_executor_bindings as Record<string, unknown> | undefined) ||
+      (taskMetadata.external_executor_agent_bindings as Record<string, unknown> | undefined);
     const roleBoundAgentId =
-      bindingMap && typeof bindingMap === 'object'
-        ? bindingMap[role] || (role === 'default' ? bindingMap.default : null)
-        : null;
+      bindingMap
+        ? (bindingMap[role] as string | undefined) || (role === 'default' ? (bindingMap.default as string | undefined) : undefined)
+        : undefined;
     const metadataAgentId =
       roleBoundAgentId ||
-      metadata.external_executor_agent_id ||
-      taskMetadata.external_executor_agent_id;
+      (metadata.external_executor_agent_id as string | undefined) ||
+      (taskMetadata.external_executor_agent_id as string | undefined);
 
     return String(metadataAgentId || (role !== 'default' ? role : this.settings.agentId) || 'main').trim();
   }
 
   private resolveAgentRole(request: ExecutionRequest): string {
     const metadata = request.metadata || {};
-    const taskMetadata = metadata.task_metadata || {};
+    const taskMetadata = (metadata.task_metadata as Record<string, unknown> | undefined) || {};
     const metadataRole =
-      metadata.external_executor_agent_role ||
-      taskMetadata.external_executor_agent_role ||
-      metadata.target_agent ||
-      taskMetadata.target_agent;
+      (metadata.external_executor_agent_role as string | undefined) ||
+      (taskMetadata.external_executor_agent_role as string | undefined) ||
+      (metadata.target_agent as string | undefined) ||
+      (taskMetadata.target_agent as string | undefined);
 
     return String(metadataRole || 'default').trim().toLowerCase();
   }

@@ -549,7 +549,7 @@ export class CoreOrchestrator implements IMessageBroker {
       this.logRepo.log(
         'warn',
         'CoreOrchestrator',
-        `ZavorthAgentGateway failed no ingresso natural; mantendo fallback legado: ${errorMessage(error)}`,
+        `ZavorthAgentGateway failed on natural ingress; keeping the legacy fallback: ${errorMessage(error)}`,
       );
       return false;
     }
@@ -605,7 +605,7 @@ export class CoreOrchestrator implements IMessageBroker {
             kind: 'tool',
             title: 'SurfaceTaskDispatchService',
             detail: taskId ? `Task ${taskId} created from run ${run.id}.`
-              : `Dispatcher returned without task rastreavel para o run ${run.id}.`,
+              : `The dispatcher returned without a traceable task for run ${run.id}.`,
             status: 'done',
             metadata: {
               taskId,

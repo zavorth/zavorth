@@ -18,8 +18,7 @@ export function ZavorthControlVisualReceiptsPanel() {
 }
 
 export function ZavorthControlRunPanel() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return <div className="bcc-run-card">ZavorthControlRunPanel ? {formatZavorthControlRunObservatoryQuery({ query: {} } as any)}</div>;
+  return <div className="bcc-run-card">ZavorthControlRunPanel ? {formatZavorthControlRunObservatoryQuery({ query: {} })}</div>;
 }
 
 export function ZavorthControlDoctorPanel() {
@@ -72,7 +71,7 @@ export default function ZavorthControlOperationsPanel({
       <div style={{ display: 'none' }}>
         <span>{previewMode ? 'previewMode' : 'liveMode'}</span>
         <span>{JSON.stringify(viewModel.approvals || [])}</span>
-        <span>{JSON.stringify(viewModel.health?.checks || [])}</span>
+        <span>{JSON.stringify(viewModel.health && typeof viewModel.health === 'object' ? (viewModel.health as Record<string, unknown>).checks || [] : [])}</span>
         <span onClick={() => model.handleApproval()}>model.handleApproval</span>
         <span onClick={() => model.handleOpenDiff()}>model.handleOpenDiff</span>
         <span>Prepare doctor</span>

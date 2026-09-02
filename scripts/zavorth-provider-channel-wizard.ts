@@ -103,6 +103,38 @@ async function runProvider(action: 'add' | 'switch'): Promise<void> {
   printResult(result);
 }
 
+function autoDetectApiKey(providerId: string): string | null {
+  const envKeys = [
+    `${providerId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_API_KEY`,
+    `${providerId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_TOKEN`,
+    `${providerId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}_KEY`,
+  ];
+  for (const key of envKeys) {
+    const value = process.env[key]?.trim();
+    if (value) return value;
+  }
+  return null;
+}
+
+function renderModelTable(models: Array<{ id: string; name: string; type: string }>): void {
+  if (models.length === 0) {
+    p.log.info('Nenhum modelo descoberto.');
+    return;
+  }
+  const header = `${'Modelo'.padEnd(50)} ${'Nome'.padEnd(50)} Tipo`;
+  const sep = '-'.repeat(header.length);
+  p.log.info(sep);
+  p.log.info(header);
+  p.log.info(sep);
+  for (const m of models) {
+    const id = (m.id || '').slice(0, 48);
+    const name = (m.name || '').slice(0, 48);
+    const type = (m.type || '').slice(0, 10);
+    p.log.info(`${id.padEnd(50)} ${name.padEnd(50)} ${type}`);
+  }
+  p.log.info(sep);
+}
+
 async function runAutoDiscovery(action: 'add' | 'switch', interactive: boolean): Promise<void> {
   const { ProviderAutoDiscoveryService } = await import('../src/services/providers/catalog/ProviderAutoDiscoveryService.js');
 
@@ -118,7 +150,7 @@ async function runAutoDiscovery(action: 'add' | 'switch', interactive: boolean):
     return;
   }
 
-  const apiKey = flags.apiKey || readSecretFromEnv(flags.secretEnv) || (interactive ? await optionalSecret(`API key for ${providerId}`) : null);
+  const apiKey = flags.apiKey || readSecretFromEnv(flags.secretEnv) || autoDetectApiKey(providerId) || (interactive ? await optionalSecret(`API key for ${providerId}`) : null);
   const kind = (flags.discoverKind as 'openai_compatible' | 'anthropic_compatible') || 'openai_compatible';
 
   p.log.info(`Descobrindo modelos de ${providerId} em ${baseUrl}...`);
@@ -150,20 +182,7 @@ async function runAutoDiscovery(action: 'add' | 'switch', interactive: boolean):
   }
 
   p.log.success(`Descobertos ${result.models.length} modelos de ${result.label}:`);
-
-  const modelTable = result.models.map((m) => ({
-    ID: m.id,
-    Nome: m.name,
-    Tipo: m.type,
-  }));
-
-  p.table(modelTable, {
-    columns: [
-      { key: 'ID', header: 'Modelo' },
-      { key: 'Nome', header: 'Nome' },
-      { key: 'Tipo', header: 'Tipo' },
-    ],
-  });
+  renderModelTable(result.models.map((m) => ({ id: m.id, name: m.name, type: m.type })));
 
   if (interactive) {
     const apply = await confirmApply();

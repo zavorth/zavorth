@@ -1,13 +1,17 @@
 import React from 'react';
 
-export function ZavorthControlDeveloperWorkspace({ model = {} }: any) {
-  function handleDeveloperWorkspaceAction(action: any) {
+export function ZavorthControlDeveloperWorkspace({ model = {} }: { model?: Record<string, unknown> }) {
+  function handleDeveloperWorkspaceAction(action: Record<string, unknown> | null | undefined) {
     return action?.risk === 'mutation' ? 'approval_required' : 'preview';
   }
 
-  const ptyProfiles = model.developerWorkspace?.ptyProfiles || [];
-  const processes = model.developerWorkspace?.processes || [];
-  const hooks = model.developerWorkspace?.hooks || [];
+  const workspace =
+    model.developerWorkspace && typeof model.developerWorkspace === 'object'
+      ? (model.developerWorkspace as Record<string, unknown>)
+      : {};
+  const ptyProfiles = Array.isArray(workspace.ptyProfiles) ? workspace.ptyProfiles : [];
+  const processes = Array.isArray(workspace.processes) ? workspace.processes : [];
+  const hooks = Array.isArray(workspace.hooks) ? workspace.hooks : [];
 
   return (
     <section className="bcc-developer-workspace">

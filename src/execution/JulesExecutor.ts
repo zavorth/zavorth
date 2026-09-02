@@ -22,8 +22,7 @@ export class JulesExecutor implements IExecutor {
   private readonly pollIntervalMs = 5000;
 
   private get apiKey(): string {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (config as any).julesApiKey || process.env.JULES_API_KEY || '';
+    return (config as Record<string, unknown>).julesApiKey as string || process.env.JULES_API_KEY || '';
   }
 
   public async execute(request: ExecutionRequest): Promise<ExecutionResult> {
@@ -57,13 +56,15 @@ export class JulesExecutor implements IExecutor {
       return result;
     }
 
-    const repoSource = request.metadata?.jules_repo_source || request.metadata?.task_metadata?.jules_repo_source || '';
+    const repoSource =
+      (request.metadata?.jules_repo_source as string) ||
+      ((request.metadata?.task_metadata as Record<string, unknown> | undefined)?.jules_repo_source as string) || '';
 
     try {
       // 1. Create session.
       result.actions_executed.push('[Jules] Creating session...');
       const session = await this.createSession(prompt, repoSource);
-      const sessionId = session.name;
+      const sessionId = (session as { name: string }).name;
       result.metadata.jules_session_id = sessionId;
       result.actions_executed.push(`[Jules] Session created: ${sessionId}`);
 
@@ -140,15 +141,16 @@ export class JulesExecutor implements IExecutor {
     }
   }
 
-  public async inspectSession(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sessionId: string): Promise<any> {
+  public async inspectSession(
+    sessionId: string,
+  ): Promise<unknown> {
     return this.getSession(sessionId);
   }
 
-  private async createSession(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    prompt: string, repoSource: string): Promise<any> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const body: any = {
+  private async createSession(
+    prompt: string, repoSource: string,
+  ): Promise<unknown> {
+    const body: Record<string, unknown> = {
       prompt,
       requirePlanApproval: true,
     };
@@ -178,8 +180,9 @@ export class JulesExecutor implements IExecutor {
     return res.json();
   }
 
-  private async getSession(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sessionId: string): Promise<any> {
+  private async getSession(
+    sessionId: string,
+  ): Promise<unknown> {
     const res = await safeFetch(`${this.baseUrl}/${sessionId}`, {
       headers: { 'X-Goog-Api-Key': this.apiKey },
     }, {

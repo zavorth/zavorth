@@ -11,6 +11,25 @@ import { logger } from '../../logger.js';
  */
 export class ToolSchemaHelper {
   /**
+   * Narrow view of Zod's internal `_def` fields this helper relies on.
+   * Zod does not expose these fields on the public types; the cast is
+   * contained here so wrapper unwrapping stays in a single boundary.
+   */
+  private static readDef(schema: z.ZodTypeAny): {
+    innerType?: z.ZodTypeAny;
+    schema?: z.ZodTypeAny;
+    entries?: Record<string, unknown>;
+    values?: readonly string[];
+  } {
+    return schema._def as unknown as {
+      innerType?: z.ZodTypeAny;
+      schema?: z.ZodTypeAny;
+      entries?: Record<string, unknown>;
+      values?: readonly string[];
+    };
+  }
+
+  /**
    * Converts a full IZavorthTool into an OpenAI-style ToolDefinition.
    */
   public static toToolDefinition(tool: IZavorthTool): ToolDefinition {
@@ -62,17 +81,14 @@ export class ToolSchemaHelper {
       if (current instanceof z.ZodObject) {
         return current.shape;
       }
-      if ('_def' in current) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const def = (current as any)._def;
-        if (def.innerType) {
-          current = def.innerType;
-          continue;
-        }
-        if (def.schema) {
-          current = def.schema;
-          continue;
-        }
+      const def = this.readDef(current);
+      if (def.innerType) {
+        current = def.innerType;
+        continue;
+      }
+      if (def.schema) {
+        current = def.schema;
+        continue;
       }
       break;
     }
@@ -88,11 +104,10 @@ export class ToolSchemaHelper {
     const unwrapped = this.unwrapField(field);
 
     if (unwrapped instanceof z.ZodEnum) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const def = (unwrapped as any)._def;
+      const def = this.readDef(unwrapped);
       const enumValues = def.entries
         ? Object.keys(def.entries)
-        : (def.values as string[] | undefined) || [];
+        : [...((def.values as readonly string[] | undefined) || [])];
       return {
         type: 'string',
         description,
@@ -141,14 +156,18 @@ export class ToolSchemaHelper {
     let current = field;
     while (current) {
       if (current instanceof z.ZodOptional || current instanceof z.ZodNullable) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        current = (current as any)._def.innerType;
-        continue;
+        const innerType = this.readDef(current).innerType;
+        if (innerType) {
+          current = innerType;
+          continue;
+        }
       }
       if (current instanceof z.ZodDefault) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        current = (current as any)._def.innerType;
-        continue;
+        const innerType = this.readDef(current).innerType;
+        if (innerType) {
+          current = innerType;
+          continue;
+        }
       }
       break;
     }
@@ -161,10 +180,9 @@ export class ToolSchemaHelper {
   private static isOptionalField(field: z.ZodTypeAny): boolean {
     if (field instanceof z.ZodOptional) return true;
     if (field instanceof z.ZodDefault) return true;
-    if ('_def' in field && // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (field as any)._def.innerType) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return this.isOptionalField((field as any)._def.innerType);
+    const innerType = this.readDef(field).innerType;
+    if (innerType) {
+      return this.isOptionalField(innerType);
     }
     return false;
   }

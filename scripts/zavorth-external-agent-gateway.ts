@@ -53,6 +53,7 @@ function parseArgs(argv: string[]): CliOptions {
     'import-capabilities',
     'import-caps',
     'import',
+    'connect',
   ]);
   const args = knownActions.has(action) ? argv.slice(1) : argv;
   return {
@@ -102,6 +103,7 @@ async function main(): Promise<void> {
         '',
         'Usage:',
         '  zavorth external-agent list',
+        '  zavorth external-agent connect <name> --command <cli> --consent [--approve-registration --enable-live]',
         '  zavorth external-agent register --id my-agent --adapter cli|http|acp|mcp --command … --approve-registration --enable-live',
         '  zavorth external-agent register --id safe-agent --adapter cli --command agent --isolation docker --docker-image my-agent:latest --approve-registration --enable-live',
         '  zavorth external-agent register --id local-acp --adapter acp --approve-registration --enable-live',
@@ -153,6 +155,59 @@ async function main(): Promise<void> {
     process.stdout.write(
       options.json ? `${JSON.stringify(receipt, null, 2)}\n` : `${service.renderReceiptText(receipt)}\n`,
     );
+    return;
+  }
+
+  if (options.action === 'connect') {
+    const { ExternalAgentConnectService } = await import('../src/application/external-agents/ExternalAgentConnectService.js');
+    const connectService = new ExternalAgentConnectService({ projectRoot: process.cwd() });
+    const result = await connectService.connect({
+      id: options.id || '',
+      label: options.label,
+      command: options.command,
+      args: options.args,
+      endpoint: options.endpoint,
+      root: options.root,
+      promptMode: options.promptMode,
+      isolation: options.isolation,
+      dockerImage: options.dockerImage,
+      wslDistro: options.wslDistro,
+      allowRemoteNetwork: options.allowRemoteNetwork,
+      requireStrongIsolation: options.requireStrongIsolation,
+      timeoutMs: options.timeoutMs ?? undefined,
+      consent: options.consent,
+      approvalGranted: options.approvalRegistration,
+      enableLive: options.enableLive,
+    });
+
+    if (options.json) {
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      if (result.status === 'failed' || result.status === 'consent-required') process.exitCode = 1;
+      return;
+    }
+
+    const chainLine = result.chain
+      ? result.chain.transports.map((entry) => entry.kind).join('>')
+      : 'none';
+    process.stdout.write(`External Agent Connect\n`);
+    process.stdout.write(`Status: ${result.status}\n`);
+    process.stdout.write(`Agent: ${options.id || '(missing id)'}\n`);
+    process.stdout.write(`Negotiated chain: ${chainLine}\n`);
+    if (result.rejected.length > 0) {
+      process.stdout.write(`Rejected transports:\n`);
+      for (const detail of result.rejected) {
+        process.stdout.write(`  - ${detail.kind}: ${detail.error ?? detail.status}\n`);
+      }
+    }
+    if (result.error) {
+      process.stdout.write(`\n${result.error}\n`);
+    }
+    if (result.status === 'preview') {
+      process.stdout.write(`\nNext: re-run with --approve-registration --enable-live to register this chain.\n`);
+    } else if (result.status === 'registered') {
+      process.stdout.write(`\nNext: zavorth external-agent run --id ${options.id} --prompt "<task>" --approve-external-execution\n`);
+    }
+    if (result.status === 'failed' || result.status === 'consent-required') process.exitCode = 1;
     return;
   }
 

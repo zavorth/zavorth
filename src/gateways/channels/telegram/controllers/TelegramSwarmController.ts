@@ -1,4 +1,4 @@
-import type { Context } from 'grammy';
+import type { Api, Context } from 'grammy';
 import { SwarmOrchestrator, type SwarmRole } from '@zavorth/runtime/sessions/v2/SwarmOrchestrator.js';
 import { LlmRuntimeService } from '@zavorth/services/llm/LlmRuntimeService.js';
 import path from 'path';
@@ -6,11 +6,7 @@ import { logger } from '../../../../logger';
 import { asErrorLike } from '../../../../utils/errorLike';
 
 type TelegramSwarmDeps = {
-  botApi: {
-    sendMessage(chatId: string | number, text: string, options?: Record<string, any>): Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    editMessageText(chatId: string | number, messageId: number, text: string, options?: Record<string, any>): Promise<any>;
-  };
+  botApi: Api;
   getLlmRuntime: () => LlmRuntimeService;
   createSwarm?: (objective: string, roles: SwarmRole[], options: { llmRuntime: LlmRuntimeService; roleTimeoutMs: number }) => SwarmOrchestrator;
 };

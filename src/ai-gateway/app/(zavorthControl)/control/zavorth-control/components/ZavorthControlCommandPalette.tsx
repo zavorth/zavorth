@@ -1,6 +1,6 @@
 import React from 'react';
 
-export function ZavorthControlCommandPalette({ onAction = () => {} }: any) {
+export function ZavorthControlCommandPalette({ onAction = () => {} }: { onAction?: (action: { id: string; label: string; safe: boolean }) => void }) {
   const action = { id: 'open-review', label: 'Revisar', safe: true };
   return (
     <div className="bcc-command-palette">

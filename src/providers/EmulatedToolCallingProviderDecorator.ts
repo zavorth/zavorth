@@ -73,9 +73,27 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
     const modelName = options?.modelName || null;
     const injectedMessages = this.maybeInjectEmulationPrompt(messages, tools, providerName, modelName);
     const finalMessages = await this.maybeCompressContext(injectedMessages, options);
-    const stream = this.inner.streamChat
-      ? this.inner.streamChat(finalMessages, tools, options)
-      : [];
+    if (!this.inner.streamChat) {
+      // The wrapped provider only supports request/response chat. Emulating an
+      // empty stream here would surface as a silent empty model answer, so the
+      // non-streaming call is projected into the terminal stream events.
+      const response = this.processResponse(
+        await this.inner.chat(finalMessages, tools, options),
+        providerName,
+        modelName,
+      );
+      yield {
+        type: 'done',
+        done: true,
+        response,
+        metadata: {
+          ...(response.metadata || {}),
+          emulatedToolCallingStreamFallback: true,
+        },
+      };
+      return;
+    }
+    const stream = this.inner.streamChat(finalMessages, tools, options);
     let terminalDoneEmitted = false;
     let fallbackResponse: LlmResponse | null = null;
     for await (const event of stream) {

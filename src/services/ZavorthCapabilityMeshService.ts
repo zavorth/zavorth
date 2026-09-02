@@ -529,6 +529,7 @@ function emptyExternalRegistry(generatedAt: string): ZavorthExternalAgentGateway
       acp: 0,
       mcp: 0,
       stronglyIsolated: 0,
+      withTransportChain: 0,
     },
     safety: {
       noAgentUsedDuringRegistryRead: true,

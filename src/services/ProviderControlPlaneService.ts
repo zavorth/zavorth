@@ -821,6 +821,8 @@ export class ProviderControlPlaneService {
       CUSTOM_OPENAI_COMPATIBLE_API_KEY: Boolean(process.env.CUSTOM_OPENAI_COMPATIBLE_API_KEY),
       KILO_GATEWAY_API_KEY: Boolean(process.env.KILO_GATEWAY_API_KEY),
       NANOBANANA_API_KEY: Boolean(process.env.NANOBANANA_API_KEY),
+      NVIDIA_API_KEY: Boolean(process.env.NVIDIA_API_KEY || process.env.NVIDIA_NIM_API_KEY),
+      BAI_API_KEY: Boolean(process.env.BAI_API_KEY),
     };
   }
 
@@ -849,6 +851,8 @@ export class ProviderControlPlaneService {
       ELEVENLABS_BASE_URL: String(process.env.ELEVENLABS_BASE_URL || '').trim(),
       CUSTOM_OPENAI_COMPATIBLE_BASE_URL: String(process.env.CUSTOM_OPENAI_COMPATIBLE_BASE_URL || '').trim(),
       OLLAMA_BASE_URL: String(process.env.OLLAMA_BASE_URL || '').trim(),
+      NVIDIA_BASE_URL: String(process.env.NVIDIA_BASE_URL || 'https://integrate.api.nvidia.com/v1').trim(),
+      BAI_BASE_URL: String(process.env.BAI_BASE_URL || 'https://api.b.ai/v1').trim(),
     };
   }
 

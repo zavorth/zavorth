@@ -28,9 +28,9 @@ export default function Sidebar({
   onToggleCollapse,
   isMacElectron = false,
 }: {
-  onClose?: any;
+  onClose?: () => void;
   collapsed?: boolean;
-  onToggleCollapse?: any;
+  onToggleCollapse?: () => void;
   isMacElectron?: boolean;
 }) {
   const pathname = usePathname();

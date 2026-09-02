@@ -115,6 +115,32 @@ If `--require-strong-isolation` is set, a `local-supervised` profile is blocked
 before live invocation. This prevents Zavorth from treating plain process
 supervision as a real filesystem/process sandbox.
 
+## Session continuity
+
+A profile can persist the session identity of its last successful invocation
+under `data/runtime/external-agent-sessions/<profileId>.json` and reuse it on
+the next run when the transport supports it:
+
+```json
+{
+  "sessionResume": { "mode": "flag", "flagTemplate": "--session {sessionId}" }
+}
+```
+
+Resume only happens when the profile declares a safe flag template, a binding
+exists, and the binding's transport matches the invocation transport. The
+session id pattern allows `A-Za-z0-9._:@/-`; anything else is rejected and the
+run starts fresh. A failed transport clears the binding (dead session = new
+conversation next time).
+
+ACP sessions are tracked for audit only: the ACP runtime creates a fresh
+session per invocation today, so real resume applies to flag-based CLI agents.
+
+Live proof (T7): the same session id was reused across three Zavorth-governed
+invocations of a real external gateway agent, with the agent recalling context
+from earlier turns; a broken first chain entry degraded to the next transport
+and cleared the binding as designed.
+
 ## Invocations
 
 Every live invocation requires explicit per-run approval:
