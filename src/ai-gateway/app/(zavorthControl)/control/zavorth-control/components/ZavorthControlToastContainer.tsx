@@ -1,0 +1,173 @@
+import React, { useEffect, useState } from 'react';
+
+export type ToastType = 'info' | 'success' | 'warning' | 'error';
+export type ZavorthToastTone = ToastType | 'action';
+
+export interface ToastAction {
+  label: string;
+  onClick?: () => void;
+}
+
+export interface ToastMessage {
+  id: string;
+  title: string;
+  description?: string;
+  message?: string;
+  type?: ToastType;
+  tone?: ZavorthToastTone;
+  timestamp?: number;
+  durationMs?: number;
+  actionLabel?: string;
+  onAction?: () => void;
+  action?: ToastAction;
+}
+
+export type ZavorthToastMessage = ToastMessage;
+
+export interface ZavorthControlToastContainerProps {
+  toasts?: ToastMessage[];
+  onDismiss: (id: string) => void;
+  position?: 'bottom-right' | 'top-right' | 'bottom-center' | 'top-left' | 'bottom-left';
+}
+
+function resolveToastTone(toast: ToastMessage): ToastType {
+  const tone = toast.tone ?? toast.type ?? 'info';
+  if (tone === 'action') return 'info';
+  return tone;
+}
+
+function resolveToastIcon(tone: ToastType): string {
+  switch (tone) {
+    case 'success':
+      return '✓';
+    case 'warning':
+      return '⚠';
+    case 'error':
+      return '✕';
+    case 'info':
+    default:
+      return 'ℹ';
+  }
+}
+
+interface ToastItemProps {
+  toast: ToastMessage;
+  onDismiss: (id: string) => void;
+}
+
+function ZavorthControlToastItem({ toast, onDismiss }: ToastItemProps) {
+  const tone = resolveToastTone(toast);
+  const icon = resolveToastIcon(tone);
+  const description = toast.description || toast.message;
+  const durationMs = toast.durationMs ?? 5000;
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (durationMs <= 0 || isPaused || typeof window === 'undefined') {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      onDismiss(toast.id);
+    }, durationMs);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [toast.id, durationMs, isPaused, onDismiss]);
+
+  const handleAction = () => {
+    if (toast.onAction) {
+      toast.onAction();
+    } else if (toast.action?.onClick) {
+      toast.action.onClick();
+    }
+  };
+
+  const actionLabel = toast.actionLabel || toast.action?.label;
+
+  return (
+    <article
+      className={`zv-toast zv-toast--${tone} bcc-toast`}
+      data-testid={`zv-toast-${toast.id}`}
+      data-tone={tone}
+      role={tone === 'error' ? 'alert' : 'status'}
+      aria-live={tone === 'error' ? 'assertive' : 'polite'}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <div className="zv-toast__header">
+        <span className={`zv-toast__icon zv-toast__icon--${tone}`} aria-hidden="true">
+          {icon}
+        </span>
+        <strong className="zv-toast__title">{toast.title}</strong>
+        <button
+          type="button"
+          className="zv-toast__dismiss-btn"
+          onClick={() => onDismiss(toast.id)}
+          aria-label={`Dismiss notification: ${toast.title}`}
+        >
+          ✕
+        </button>
+      </div>
+
+      {description ? (
+        <p className="zv-toast__description">{description}</p>
+      ) : null}
+
+      {actionLabel ? (
+        <div className="zv-toast__actions">
+          <button
+            type="button"
+            className="zv-btn zv-btn--xs zv-btn--secondary zv-toast__action-btn"
+            onClick={handleAction}
+          >
+            {actionLabel}
+          </button>
+        </div>
+      ) : null}
+
+      {durationMs > 0 ? (
+        <div className="zv-toast__progress-track" aria-hidden="true">
+          <div
+            className={`zv-toast__progress-bar zv-toast__progress-bar--${tone} ${
+              isPaused ? 'zv-toast__progress-bar--paused' : ''
+            }`}
+            style={{
+              animationDuration: `${durationMs}ms`,
+            }}
+          />
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+export function ZavorthControlToastContainer({
+  toasts = [],
+  onDismiss,
+  position = 'bottom-right',
+}: ZavorthControlToastContainerProps) {
+  if (!toasts || toasts.length === 0) {
+    return null;
+  }
+
+  return (
+    <aside
+      className={`zv-toast-container zv-toast-container--${position} bcc-toast-container`}
+      data-testid="zv-toast-container"
+      role="region"
+      aria-label="System notifications"
+    >
+      <div className="zv-toast-stack" role="list">
+        {toasts.map((toast) => (
+          <ZavorthControlToastItem
+            key={toast.id}
+            toast={toast}
+            onDismiss={onDismiss}
+          />
+        ))}
+      </div>
+    </aside>
+  );
+}

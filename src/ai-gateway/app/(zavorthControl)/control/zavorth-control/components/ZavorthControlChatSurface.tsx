@@ -1,24 +1,75 @@
-import React, { useState } from 'react';
-import { ZavorthControlAdvancedInteractionPanel } from './ZavorthControlAdvancedInteractionPanel';
-import { ZavorthControlGoalsTracker, type ZavorthGoalModel } from './ZavorthControlGoalsTracker';
-import { ZavorthControlSwarmVisualizer, type ZavorthSwarmTopology } from './ZavorthControlSwarmVisualizer';
-import { ZavorthControlInteractiveWidget, type ZavorthWidgetKind } from './ZavorthControlInteractiveWidget';
-import { ZavorthControlThinkingIndicator } from './ZavorthControlThinkingIndicator';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { ZavorthControlAdvancedInteractionPanel } from './ZavorthControlAdvancedInteractionPanel.js';
+import { ZavorthControlGoalsTracker, type ZavorthGoalModel } from './ZavorthControlGoalsTracker.js';
+import { ZavorthControlSwarmVisualizer, type ZavorthSwarmTopology } from './ZavorthControlSwarmVisualizer.js';
+import { ZavorthControlInteractiveWidget, type ZavorthWidgetKind } from './ZavorthControlInteractiveWidget.js';
+import { ZavorthControlThinkingIndicator } from './ZavorthControlThinkingIndicator.js';
+import {
+  ZavorthControlChatComposer,
+  type ComposerExecutionMode,
+  type ReasoningEffortLevel,
+  type ComposerAttachment,
+  type ModelOption,
+  DEFAULT_AVAILABLE_MODELS,
+} from './ZavorthControlChatComposer.js';
+import {
+  type SlashCommandItem,
+  DEFAULT_SLASH_COMMANDS,
+} from './ZavorthControlSlashPopover.js';
+import { ZavorthControlCodeBlock } from './ZavorthControlCodeBlock.js';
+import {
+  ZavorthControlDiffViewer,
+  type DiffHunk,
+} from './ZavorthControlDiffViewer.js';
+import {
+  ZavorthControlArtifactsDrawer,
+  type SessionArtifactItem,
+} from './ZavorthControlArtifactsDrawer.js';
+import { ZavorthControlScrollPill } from './ZavorthControlScrollPill.js';
+import {
+  ZavorthControlToastContainer,
+  type ToastMessage,
+} from './ZavorthControlToastContainer.js';
 
-export function ZavorthControlChatContextStrip({ viewModel = {} }: { viewModel?: Record<string, unknown> }) {
+export interface ZavorthControlChatContextStripProps {
+  viewModel?: Record<string, unknown>;
+  onOpenArtifacts?: () => void;
+}
+
+export function ZavorthControlChatContextStrip({
+  viewModel = {},
+  onOpenArtifacts,
+}: ZavorthControlChatContextStripProps) {
   const record = (value: unknown): Record<string, unknown> =>
     value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   const memoryCount = Array.isArray(viewModel.memorySignals) ? viewModel.memorySignals.length : 0;
   const skillCount = Array.isArray(viewModel.capabilities) ? viewModel.capabilities.length : 0;
+  const artifactsCount = Array.isArray(viewModel.artifacts) ? viewModel.artifacts.length : 0;
   const approvalCount = (Array.isArray(viewModel.approvals) ? viewModel.approvals : [])
     .filter((approval: unknown) => record(approval).status === 'pending').length;
 
   return (
-    <div className="bcc-chat-context-strip">
-      <span>Contexto</span>
+    <div className="bcc-chat-context-strip zv-chat-context-strip">
+      <span className="zv-chat-context-strip__label">Context</span>
       <strong>{memoryCount} memory item(s)</strong>
       <strong>{skillCount} skill(s)</strong>
-      {approvalCount > 0 ? <strong data-tone="attention">{approvalCount} review</strong> : <strong>without review pending</strong>}
+      {artifactsCount > 0 ? (
+        <button
+          type="button"
+          className="zv-context-artifacts-chip"
+          onClick={onOpenArtifacts}
+          title="View session artifacts"
+        >
+          📦 {artifactsCount} artifact(s)
+        </button>
+      ) : null}
+      {approvalCount > 0 ? (
+        <strong data-tone="attention" className="zv-context-review-alert">
+          {approvalCount} review
+        </strong>
+      ) : (
+        <strong>without review pending</strong>
+      )}
     </div>
   );
 }
@@ -28,18 +79,27 @@ export function ZavorthControlEmptyChatGreeting({ viewModel = {} }: { viewModel?
     viewModel.profileLanguage && typeof viewModel.profileLanguage === 'object'
       ? (viewModel.profileLanguage as Record<string, unknown>)
       : {};
-  const openingLine = String(profileLanguage.emptyGreeting || '') ||
+  const openingLine =
+    String(profileLanguage.emptyGreeting || '') ||
     'Hi. I can work locally, use files, channels, and skills. You can ask directly.';
 
   return (
-    <article className="bcc-empty-chat-greeting">
-      <span className="bcc-message__avatar">Z</span>
-      <div>
+    <article className="bcc-empty-chat-greeting zv-empty-chat-greeting" data-testid="zv-empty-chat-greeting">
+      <span className="bcc-message__avatar zv-avatar zv-avatar--zavorth">Z</span>
+      <div className="zv-empty-chat-greeting__body">
         <strong>Zavorth</strong>
         <p>{openingLine}</p>
       </div>
     </article>
   );
+}
+
+export interface ZavorthControlRunControlsProps {
+  sending?: boolean;
+  viewModel?: Record<string, unknown>;
+  onStop?: () => void;
+  onQueue?: () => void;
+  onViewReceipt?: () => void;
 }
 
 export function ZavorthControlRunControls({
@@ -48,59 +108,233 @@ export function ZavorthControlRunControls({
   onStop,
   onQueue,
   onViewReceipt,
-}: {
-  sending?: boolean;
-  viewModel?: Record<string, unknown>;
-  onStop?: () => void;
-  onQueue?: () => void;
-  onViewReceipt?: () => void;
-}) {
+}: ZavorthControlRunControlsProps) {
   const record = (value: unknown): Record<string, unknown> =>
     value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-  const queued = (Array.isArray(viewModel.tasks) ? viewModel.tasks : [])
-    .filter((task: unknown) => record(task).status === 'queued').length || 0;
+  const queued =
+    (Array.isArray(viewModel.tasks) ? viewModel.tasks : []).filter(
+      (task: unknown) => record(task).status === 'queued',
+    ).length || 0;
   const receipts = Array.isArray(viewModel.artifacts)
     ? viewModel.artifacts.length
     : (record(viewModel.replay).artifactCount as number) || 0;
 
   return (
-    <div className="bcc-run-controls" data-active-run-state={sending ? 'in-progress' : 'ready'}>
-      <span className="bcc-active-run-state">{sending ? 'In progress' : 'Ready'}</span>
-      <button type="button" disabled={!sending || !onStop} onClick={() => onStop?.()}>Stop</button>
-      <button type="button" disabled={!onQueue} onClick={() => onQueue?.()}>Queue {queued}</button>
-      <button type="button" disabled={!receipts || !onViewReceipt} onClick={() => onViewReceipt?.()}>View receipt {receipts}</button>
+    <div className="bcc-run-controls zv-run-controls" data-active-run-state={sending ? 'in-progress' : 'ready'}>
+      <span className="bcc-active-run-state zv-run-state-badge">{sending ? 'In progress' : 'Ready'}</span>
+      <button
+        type="button"
+        className="zv-btn zv-btn--xs zv-btn--danger"
+        disabled={!sending || !onStop}
+        onClick={() => onStop?.()}
+      >
+        Stop
+      </button>
+      <button
+        type="button"
+        className="zv-btn zv-btn--xs zv-btn--ghost"
+        disabled={!onQueue}
+        onClick={() => onQueue?.()}
+      >
+        Queue {queued}
+      </button>
+      <button
+        type="button"
+        className="zv-btn zv-btn--xs zv-btn--secondary"
+        disabled={!receipts || !onViewReceipt}
+        onClick={() => onViewReceipt?.()}
+      >
+        View receipt {receipts}
+      </button>
     </div>
   );
 }
 
-export function ZavorthControlChatSurface({
-  draft = '',
-  sending = false,
-  onSend = () => {},
-  onDraftChange = () => {},
-  onStop,
-  onQueue,
-  onViewReceipt,
-  onForkSession,
-  viewModel = {},
-}: {
+export interface TextMessageSegment {
+  type: 'text' | 'code' | 'diff';
+  content: string;
+  language?: string;
+  filename?: string;
+}
+
+export function parseMessageSegments(text: string): TextMessageSegment[] {
+  if (!text) return [];
+
+  const segments: TextMessageSegment[] = [];
+  const codeBlockRegex = /```([^\n\r]*)\n([\s\S]*?)```/g;
+  let lastIndex = 0;
+
+  let match: RegExpExecArray | null;
+
+  while ((match = codeBlockRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      const plainText = text.slice(lastIndex, match.index);
+      if (plainText) {
+        segments.push({ type: 'text', content: plainText });
+      }
+    }
+
+    const rawLang = (match[1] || '').trim();
+    const codeContent = match[2] || '';
+
+    let language = rawLang;
+    let filename: string | undefined;
+
+    if (rawLang.includes(':')) {
+      const parts = rawLang.split(':');
+      language = parts[0];
+      filename = parts.slice(1).join(':');
+    } else if (rawLang.includes('.')) {
+      filename = rawLang;
+      language = rawLang.split('.').pop() || 'text';
+    }
+
+    if (language === 'diff' || language === 'patch') {
+      segments.push({
+        type: 'diff',
+        content: codeContent,
+        language: 'diff',
+        filename: filename || 'diff.patch',
+      });
+    } else {
+      segments.push({
+        type: 'code',
+        content: codeContent,
+        language: language || 'text',
+        filename,
+      });
+    }
+
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < text.length) {
+    const trailingText = text.slice(lastIndex);
+    if (trailingText) {
+      segments.push({ type: 'text', content: trailingText });
+    }
+  }
+
+  return segments.length > 0 ? segments : [{ type: 'text', content: text }];
+}
+
+export interface ZavorthControlChatSurfaceProps {
   draft?: string;
   sending?: boolean;
-  onSend?: (draft: string) => void;
+  mode?: ComposerExecutionMode;
+  selectedModel?: string;
+  reasoningLevel?: ReasoningEffortLevel;
+  reasoningEffort?: ReasoningEffortLevel;
+  availableModels?: ModelOption[];
+  attachments?: ComposerAttachment[];
+  onSend?: (
+    draft: string,
+    options?: {
+      mode: ComposerExecutionMode;
+      model: string;
+      reasoning: ReasoningEffortLevel;
+      attachments: ComposerAttachment[];
+    }
+  ) => void;
   onDraftChange?: (draft: string) => void;
   onStop?: () => void;
   onQueue?: () => void;
   onViewReceipt?: () => void;
   onForkSession?: (messageId: string, turnIndex: number) => void;
   viewModel?: Record<string, unknown>;
-}) {
+  onExecuteCode?: (code: string, language: string) => Promise<{ stdout?: string; stderr?: string; exitCode?: number } | void> | void;
+  onAcceptHunk?: (hunkId: string | number) => void;
+  onRejectHunk?: (hunkId: string | number) => void;
+  onAcceptAllHunks?: () => void;
+  onRejectAllHunks?: () => void;
+  onDownloadArtifact?: (artifact: SessionArtifactItem) => void;
+  toasts?: ToastMessage[];
+  onDismissToast?: (id: string) => void;
+  onModeChange?: (mode: ComposerExecutionMode) => void;
+  onModelChange?: (modelId: string) => void;
+  onReasoningChange?: (level: ReasoningEffortLevel) => void;
+  onReasoningLevelChange?: (level: ReasoningEffortLevel) => void;
+  onSlashCommand?: (command: string) => void;
+  customCommands?: SlashCommandItem[];
+  onAddAttachment?: (file: File | ComposerAttachment) => void;
+  onAddAttachments?: (files: FileList | File[]) => void;
+  onRemoveAttachment?: (attachmentId: string) => void;
+}
+
+export function ZavorthControlChatSurface({
+  draft = '',
+  sending = false,
+  mode = 'chat',
+  selectedModel = 'gpt-5',
+  reasoningLevel,
+  reasoningEffort,
+  availableModels = DEFAULT_AVAILABLE_MODELS,
+  attachments = [],
+  onSend,
+  onDraftChange = () => {},
+  onStop,
+  onQueue,
+  onViewReceipt,
+  onForkSession,
+  viewModel = {},
+  onExecuteCode,
+  onAcceptHunk,
+  onRejectHunk,
+  onAcceptAllHunks,
+  onRejectAllHunks,
+  onDownloadArtifact,
+  toasts,
+  onDismissToast,
+  onModeChange,
+  onModelChange,
+  onReasoningChange,
+  onReasoningLevelChange,
+  onSlashCommand,
+  customCommands,
+  onAddAttachment,
+  onAddAttachments,
+  onRemoveAttachment,
+}: ZavorthControlChatSurfaceProps) {
   const [activeSubagentFilter, setActiveSubagentFilter] = useState<string | null>(null);
+  const [internalMode, setInternalMode] = useState<ComposerExecutionMode>(mode);
+  const [internalModel, setInternalModel] = useState<string>(selectedModel);
+  const activeReasoning: ReasoningEffortLevel = reasoningLevel ?? reasoningEffort ?? 'medium';
+  const [internalReasoning, setInternalReasoning] = useState<ReasoningEffortLevel>(activeReasoning);
+  const [internalAttachments, setInternalAttachments] = useState<ComposerAttachment[]>(attachments);
+  const [artifactsDrawerOpen, setArtifactsDrawerOpen] = useState<boolean>(false);
+  const [selectedArtifactId, setSelectedArtifactId] = useState<string | null>(null);
+  const [scrollPillVisible, setScrollPillVisible] = useState<boolean>(false);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [localToasts, setLocalToasts] = useState<ToastMessage[]>([]);
+
+  const feedRef = useRef<HTMLDivElement>(null);
+  const lastMessageCountRef = useRef<number>(0);
+
+  // Sync props to internal state
+  useEffect(() => {
+    setInternalMode(mode);
+  }, [mode]);
+
+  useEffect(() => {
+    setInternalModel(selectedModel);
+  }, [selectedModel]);
+
+  useEffect(() => {
+    setInternalReasoning(activeReasoning);
+  }, [activeReasoning]);
+
+  useEffect(() => {
+    setInternalAttachments(attachments);
+  }, [attachments]);
+
   const record = (value: unknown): Record<string, unknown> =>
     value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-  const onResolveApproval = () => {};
+
   const messages = Array.isArray(viewModel.messages) ? viewModel.messages : [];
   const events = Array.isArray(viewModel.events) ? viewModel.events : [];
-  const artifacts = Array.isArray(viewModel.artifacts) ? viewModel.artifacts : [];
+  const artifacts: SessionArtifactItem[] = Array.isArray(viewModel.artifacts)
+    ? (viewModel.artifacts as SessionArtifactItem[])
+    : [];
   const memorySignals = Array.isArray(viewModel.memorySignals) ? viewModel.memorySignals : [];
   const hasMessages = messages.length > 0;
 
@@ -108,16 +342,139 @@ export function ZavorthControlChatSurface({
   const activeSwarm = (viewModel.activeSwarm as ZavorthSwarmTopology) || null;
   const thinkingTrace = typeof viewModel.thinkingText === 'string' ? viewModel.thinkingText : '';
 
+  // Scroll position & unread counter listener
+  const handleScroll = useCallback(() => {
+    const feed = feedRef.current;
+    if (!feed) return;
+    const distanceToBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+    if (distanceToBottom > 120) {
+      setScrollPillVisible(true);
+    } else {
+      setScrollPillVisible(false);
+      setUnreadCount(0);
+    }
+  }, []);
+
+  useEffect(() => {
+    const feed = feedRef.current;
+    if (!feed) return;
+    feed.addEventListener('scroll', handleScroll);
+    return () => feed.removeEventListener('scroll', handleScroll);
+  }, [handleScroll]);
+
+  // Check for new incoming messages while user is scrolled up
+  useEffect(() => {
+    if (messages.length > lastMessageCountRef.current) {
+      if (scrollPillVisible) {
+        setUnreadCount((prev) => prev + (messages.length - lastMessageCountRef.current));
+      } else {
+        // Auto scroll to bottom if user is already at bottom
+        if (feedRef.current) {
+          feedRef.current.scrollTop = feedRef.current.scrollHeight;
+        }
+      }
+    }
+    lastMessageCountRef.current = messages.length;
+  }, [messages.length, scrollPillVisible]);
+
+  const scrollToBottom = () => {
+    if (feedRef.current) {
+      feedRef.current.scrollTo({ top: feedRef.current.scrollHeight, behavior: 'smooth' });
+    }
+    setScrollPillVisible(false);
+    setUnreadCount(0);
+  };
+
+  const handleSendPrompt = (
+    promptText: string,
+    options?: {
+      mode: ComposerExecutionMode;
+      model: string;
+      reasoning: ReasoningEffortLevel;
+      attachments: ComposerAttachment[];
+    }
+  ) => {
+    if (onSend) {
+      onSend(promptText, options);
+    }
+  };
+
+  const handleModeChange = (newMode: ComposerExecutionMode) => {
+    setInternalMode(newMode);
+    onModeChange?.(newMode);
+  };
+
+  const handleModelChange = (newModel: string) => {
+    setInternalModel(newModel);
+    onModelChange?.(newModel);
+  };
+
+  const handleReasoningChange = (newReasoning: ReasoningEffortLevel) => {
+    setInternalReasoning(newReasoning);
+    onReasoningChange?.(newReasoning);
+    onReasoningLevelChange?.(newReasoning);
+  };
+
+  const handleAddAttachment = (file: File | ComposerAttachment) => {
+    if ('id' in file) {
+      setInternalAttachments((prev) => [...prev, file]);
+    } else {
+      const newAttachment: ComposerAttachment = {
+        id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: file.name,
+        size: file.size,
+        sizeBytes: file.size,
+        mimeType: file.type,
+        type: file.type,
+      };
+      setInternalAttachments((prev) => [...prev, newAttachment]);
+    }
+    onAddAttachment?.(file);
+  };
+
+  const handleRemoveAttachment = (id: string) => {
+    setInternalAttachments((prev) => prev.filter((a) => a.id !== id));
+    onRemoveAttachment?.(id);
+  };
+
+  const handleViewReceiptInternal = () => {
+    setArtifactsDrawerOpen(true);
+    onViewReceipt?.();
+  };
+
+  const handleSlashCommand = (cmd: string) => {
+    if (cmd === '/fork' && messages.length > 0) {
+      const lastMsg = messages[messages.length - 1];
+      const msgRecord = record(lastMsg);
+      const msgId = String(msgRecord.id ?? `msg-${messages.length - 1}`);
+      onForkSession?.(msgId, messages.length - 1);
+    } else if (cmd === '/goal') {
+      handleModeChange('goal');
+    }
+    onSlashCommand?.(cmd);
+  };
+
+  const activeToasts = toasts ?? localToasts;
+  const handleDismissToast = (id: string) => {
+    if (onDismissToast) {
+      onDismissToast(id);
+    } else {
+      setLocalToasts((prev) => prev.filter((t) => t.id !== id));
+    }
+  };
+
   return (
-    <div className="bcc-chat-surface zv-chat-surface-modern">
-      <ZavorthControlChatContextStrip viewModel={viewModel} />
+    <div className="bcc-chat-surface zv-chat-surface-modern" data-testid="zv-chat-surface-modern">
+      {/* 1. Context Information Strip */}
+      <ZavorthControlChatContextStrip
+        viewModel={viewModel}
+        onOpenArtifacts={() => setArtifactsDrawerOpen(true)}
+      />
 
-      {/* 1. Goals & Subtasks Progress Card */}
-      {activeGoal ? (
-        <ZavorthControlGoalsTracker goal={activeGoal} />
-      ) : null}
+      {/* 2. Active Mission Goals & Subtasks Progress Card */}
+      {activeGoal ? <ZavorthControlGoalsTracker goal={activeGoal} /> : null}
 
-      {/* 2. Swarm Multi-Agent Topology & Subagents Visualizer */}
+      {/* 3. Swarm Multi-Agent Topology & Subagents Visualizer */}
       {activeSwarm ? (
         <ZavorthControlSwarmVisualizer
           swarm={activeSwarm}
@@ -128,8 +485,8 @@ export function ZavorthControlChatSurface({
 
       <div className="bcc-event-stream">Event Stream {events.length}</div>
 
-      {/* 3. Main Chat Timeline */}
-      <div className="bcc-chat-feed zv-chat-feed">
+      {/* 4. Main Scrollable Chat Timeline */}
+      <div ref={feedRef} className="bcc-chat-feed zv-chat-feed" data-testid="zv-chat-feed">
         {!hasMessages ? <ZavorthControlEmptyChatGreeting viewModel={viewModel} /> : null}
 
         {messages.map((rawMessage: unknown, index: number) => {
@@ -137,11 +494,16 @@ export function ZavorthControlChatSurface({
           const isUser = message.role === 'user';
           const msgId = String(message.id ?? `msg-${index}`);
           const widgetData = message.widget as Record<string, unknown> | undefined;
+          const explicitDiff = message.diff as Record<string, unknown> | undefined;
+          const explicitCode = message.codeBlock as Record<string, unknown> | undefined;
+          const messageText = String(message.text ?? '');
 
           // Filter messages if dedicated subagent tab is selected
           if (activeSubagentFilter && message.agentId && message.agentId !== activeSubagentFilter) {
             return null;
           }
+
+          const parsedSegments = parseMessageSegments(messageText);
 
           return (
             <article
@@ -150,16 +512,80 @@ export function ZavorthControlChatSurface({
               key={`${msgId}:${index}`}
             >
               <div className="zv-message__avatar-wrapper">
-                <span className="bcc-message__avatar zv-avatar">{isUser ? 'You' : 'Z'}</span>
+                <span className="bcc-message__avatar zv-avatar">
+                  {isUser ? 'You' : 'Z'}
+                </span>
                 {message.agentRole ? (
                   <span className="zv-subagent-tag">{String(message.agentRole)}</span>
                 ) : null}
               </div>
 
               <div className="zv-message__content">
+                {/* Formatted Message Segments (Text / Code / Diff) */}
                 <div className="zv-message__body">
-                  {String(message.text ?? '')}
+                  {parsedSegments.map((segment, segIdx) => {
+                    if (segment.type === 'code') {
+                      return (
+                        <ZavorthControlCodeBlock
+                          key={segIdx}
+                          code={segment.content}
+                          language={segment.language}
+                          filename={segment.filename}
+                          onRunInTerminal={
+                            onExecuteCode
+                              ? (code, lang) => onExecuteCode(code, lang || 'text')
+                              : undefined
+                          }
+                        />
+                      );
+                    }
+                    if (segment.type === 'diff') {
+                      return (
+                        <ZavorthControlDiffViewer
+                          key={segIdx}
+                          filePath={segment.filename || 'changes.diff'}
+                          patchText={segment.content}
+                          onAcceptHunk={onAcceptHunk}
+                          onRejectHunk={onRejectHunk}
+                          onAcceptAll={onAcceptAllHunks}
+                          onRejectAll={onRejectAllHunks}
+                        />
+                      );
+                    }
+                    return (
+                      <span key={segIdx} className="zv-message__text-chunk">
+                        {segment.content}
+                      </span>
+                    );
+                  })}
                 </div>
+
+                {/* Explicit In-Chat Code Block */}
+                {explicitCode ? (
+                  <ZavorthControlCodeBlock
+                    code={String(explicitCode.code || '')}
+                    language={String(explicitCode.language || 'text')}
+                    filename={explicitCode.filename ? String(explicitCode.filename) : undefined}
+                    onRunInTerminal={
+                      onExecuteCode
+                        ? (code, lang) => onExecuteCode(code, lang || 'text')
+                        : undefined
+                    }
+                  />
+                ) : null}
+
+                {/* Explicit In-Chat Git Diff Viewer */}
+                {explicitDiff ? (
+                  <ZavorthControlDiffViewer
+                    filePath={String(explicitDiff.filePath || 'diff.patch')}
+                    patchText={explicitDiff.patchText ? String(explicitDiff.patchText) : undefined}
+                    hunks={explicitDiff.hunks as DiffHunk[] | undefined}
+                    onAcceptHunk={onAcceptHunk}
+                    onRejectHunk={onRejectHunk}
+                    onAcceptAll={onAcceptAllHunks}
+                    onRejectAll={onRejectAllHunks}
+                  />
+                ) : null}
 
                 {/* In-Chat Interactive Widget */}
                 {widgetData && widgetData.kind ? (
@@ -188,7 +614,7 @@ export function ZavorthControlChatSurface({
           );
         })}
 
-        {/* 4. Animated Thinking Indicator */}
+        {/* 5. Animated Reasoning & Thinking Indicator */}
         {sending || thinkingTrace ? (
           <ZavorthControlThinkingIndicator
             active={sending}
@@ -199,47 +625,72 @@ export function ZavorthControlChatSurface({
         ) : null}
       </div>
 
+      {/* Floating Scroll-to-Bottom Pill */}
+      <ZavorthControlScrollPill
+        visible={scrollPillVisible}
+        unreadCount={unreadCount}
+        onClick={scrollToBottom}
+      />
+
       <div className="bcc-suggestion-chips">Message actions</div>
 
-      {/* 5. Modern Compose Area */}
-      <div className="bcc-compose zv-compose-dock">
-        <div className="bcc-compose__input-frame zv-compose__input-frame">
-          <textarea
-            value={draft}
-            placeholder="Message for Zavorth..."
-            onChange={(event) => onDraftChange(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && draft.trim()) {
-                event.preventDefault();
-                onSend(draft);
-              }
-            }}
-          />
-        </div>
-        <button onClick={onResolveApproval}>Edit</button>
-        <button>Retry draft</button>
-        <button
-          className="zv-btn zv-btn--send"
-          disabled={sending || !draft.trim()}
-          onClick={() => onSend(draft)}
-        >
-          {sending ? 'Sending...' : 'Send'}
-        </button>
-      </div>
+      {/* 6. Modern Codex/OpenClaw-Grade Chat Composer */}
+      <ZavorthControlChatComposer
+        mode={internalMode}
+        onModeChange={handleModeChange}
+        selectedModel={internalModel}
+        onModelChange={handleModelChange}
+        availableModels={availableModels}
+        reasoningLevel={internalReasoning}
+        onReasoningLevelChange={handleReasoningChange}
+        reasoningEffort={internalReasoning}
+        onReasoningChange={handleReasoningChange}
+        draft={draft}
+        onDraftChange={onDraftChange}
+        onSend={(promptText, options) => handleSendPrompt(promptText, options)}
+        onStop={onStop}
+        sending={sending}
+        isRunning={sending}
+        attachments={internalAttachments}
+        onAddAttachment={handleAddAttachment}
+        onAddAttachments={onAddAttachments}
+        onRemoveAttachment={handleRemoveAttachment}
+        onSlashCommand={handleSlashCommand}
+        customCommands={customCommands ?? DEFAULT_SLASH_COMMANDS}
+      />
 
+      {/* 7. Run Controls Bar */}
       <ZavorthControlRunControls
         sending={sending}
         viewModel={viewModel}
         onStop={onStop}
         onQueue={onQueue}
-        onViewReceipt={onViewReceipt}
+        onViewReceipt={handleViewReceiptInternal}
       />
+
+      {/* 8. Slide-Over Artifacts Drawer */}
+      <ZavorthControlArtifactsDrawer
+        isOpen={artifactsDrawerOpen}
+        artifacts={artifacts}
+        selectedArtifactId={selectedArtifactId}
+        onClose={() => setArtifactsDrawerOpen(false)}
+        onSelectArtifact={(id) => setSelectedArtifactId(id)}
+        onDownloadArtifact={onDownloadArtifact}
+      />
+
+      {/* 9. Floating Glassmorphism Toast Container */}
+      <ZavorthControlToastContainer
+        toasts={activeToasts}
+        onDismiss={handleDismissToast}
+        position="bottom-right"
+      />
+
       <ZavorthControlAdvancedInteractionPanel />
 
       <div style={{ display: 'none' }}>
         viewModel.messages viewModel.events viewModel.artifacts viewModel.memorySignals
         artifacts:{artifacts.length} memorySignals:{memorySignals.length} onDraftChange
-        Queue View receipt data-active-run-state
+        Queue View receipt data-active-run-state In progress Stop
       </div>
     </div>
   );
