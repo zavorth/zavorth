@@ -10,6 +10,7 @@ import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../contracts/runtim
 import { LlmRoleRoutingService } from '../services/llm/LlmRoleRoutingService.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { ToolUsageTracker } from '../cognitive-firewall/ToolUsageTracker.js';
+import { isPrefixStable, planCacheBreakpoints } from '../providers/cache/PromptCachePlanner.js';
 import {
   ExecutionEscalationPolicy,
   type ExecutionEscalationDecision,
@@ -189,6 +190,7 @@ export class ConversationalAgent {
 
   // Cognitive Firewall improvements
   private readonly usageTracker = new ToolUsageTracker();
+  private readonly lastCachePrefixBySession = new Map<string, string>();
   private readonly toolCache = new ToolResultCache();
   private readonly toolInjector = new ContextAwareInjector();
   private readonly toolPruner = new ToolResultPruningService();
@@ -314,10 +316,11 @@ export class ConversationalAgent {
       messages = this.appendProductRuntimeContextToMessages(withCatalog, options, userMessage);
     } else {
       messages = [
-        { role: 'system', content: finalSystemPrompt },
+        { role: 'system', content: finalSystemPrompt, cacheBreakpoint: true },
         { role: 'user', content: userMessage, inlineData },
       ];
     }
+    this.notePromptCacheStability(messages);
 
     const groundingEvidenceTexts: string[] = [];
     let toolReceiptCount = 0;
@@ -777,18 +780,44 @@ export class ConversationalAgent {
     catalogNames: string[] = [],
   ): ChatMessage[] {
     if (!messages.length) {
-      return [{ role: 'system', content: this.appendToolCatalogBrain('', tools, catalogNames) }];
+      return [{ role: 'system', content: this.appendToolCatalogBrain('', tools, catalogNames), cacheBreakpoint: true }];
     }
     const cloned = messages.map((entry) => ({ ...entry }));
     const firstSystem = cloned.findIndex((entry) => entry.role === 'system');
     if (firstSystem >= 0) {
       cloned[firstSystem] = {
         ...cloned[firstSystem],
+        cacheBreakpoint: true,
         content: this.appendToolCatalogBrain(String(cloned[firstSystem].content || ''), tools, catalogNames),
       };
       return cloned;
     }
-    return [{ role: 'system', content: this.appendToolCatalogBrain('', tools, catalogNames) }, ...cloned];
+    return [{ role: 'system', content: this.appendToolCatalogBrain('', tools, catalogNames), cacheBreakpoint: true }, ...cloned];
+  }
+
+  /**
+   * Observability for prompt-cache stability (Hermes strategy): identical
+   * static prefixes across turns are served from provider cache. The
+   * firewall-varying tool exposure is logged, never force-frozen — cost
+   * strategy (lazy exposure) wins over cache hits by design.
+   */
+  private notePromptCacheStability(messages: ChatMessage[]): void {
+    try {
+      const plan = planCacheBreakpoints(messages);
+      const sessionKey = this.sessionId || 'default';
+      const previous = this.lastCachePrefixBySession.get(sessionKey) || null;
+      const stable = isPrefixStable(previous ? { marked: [], effective: [], prefixHash: previous } : null, plan);
+      this.lastCachePrefixBySession.set(sessionKey, plan.prefixHash);
+      if (this.lastCachePrefixBySession.size > 200) {
+        const oldest = this.lastCachePrefixBySession.keys().next().value;
+        if (oldest) this.lastCachePrefixBySession.delete(oldest);
+      }
+      logger.info(
+        `[ConversationalAgent] prompt-cache prefix=${plan.prefixHash.slice(0, 12)} stable=${stable ? 'hit' : 'miss'}`,
+      );
+    } catch {
+      return;
+    }
   }
 
   private appendProductRuntimeContextToMessages(

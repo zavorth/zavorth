@@ -123,7 +123,7 @@ export function escapeHtml(value: unknown) {
 }
 
 export function renderMarkdown(text: unknown) {
-  if (window.marked) return sanitizeRenderedHtml(marked.parse(String(text ?? '')));
+  if (window.marked) return sanitizeRenderedHtml(window.marked.parse(String(text ?? '')));
   return sanitizeRenderedHtml(String(text ?? '')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

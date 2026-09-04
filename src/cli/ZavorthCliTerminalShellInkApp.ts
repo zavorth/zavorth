@@ -21,6 +21,16 @@ import {
   type TerminalShellQueuedItem,
 } from './ZavorthCliTerminalShell.js';
 import { normalizeTerminalComposerInput } from './ZavorthCliTerminalComposer.js';
+import { renderEditorWithCursor } from './components/TerminalMultilineEditor.js';
+import { formatTokenBadge, TerminalTokenMeter } from './components/TerminalTokenTelemetry.js';
+import {
+  buildWorkspaceTree,
+  createProcessGitStatusReader,
+  flattenWorkspaceTree,
+  type WorkspaceTreeSnapshot,
+} from './components/TerminalWorkspaceTree.js';
+import { TerminalWorkspaceTreePanel } from './components/TerminalWorkspaceTreeComponent.js';
+import { ZavorthEditorBridgeService } from '../services/editor/ZavorthEditorBridgeService.js';
 
 import { logger } from '../logger.js';
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
@@ -224,6 +234,13 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
   const [cardSelection, setCardSelection] = useState<TerminalShellCardSelectionState>({ selectedIndex: null });
   const [queue, setQueue] = useState<TerminalShellQueuedItem[]>([]);
   const [notice, setNotice] = useState('Enter sends. Shift+Enter adds a line. / opens commands.');
+  const tokenMeter = useMemo(() => new TerminalTokenMeter(), []);
+  const [, setTelemetryTick] = useState(0);
+  const [treeOpen, setTreeOpen] = useState(false);
+  const [treeSnapshot, setTreeSnapshot] = useState<WorkspaceTreeSnapshot | null>(null);
+  const [treeLoading, setTreeLoading] = useState(false);
+  const [treeIndex, setTreeIndex] = useState(0);
+  const editorBridge = useMemo(() => new ZavorthEditorBridgeService(), []);
   const activeAbortRef = useRef<AbortController | null>(null);
   const streamRenderBuffer = useMemo(() => createTerminalShellStreamRenderBuffer({
     intervalMs: 120,
@@ -343,7 +360,7 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
     try {
       const abortController = new AbortController();
       activeAbortRef.current = abortController;
-
+      const startedAt = Date.now();
       const terminalStream = {
         onEvent: async (event: CliTerminalStreamEvent) => {
           if (abortController.signal.aborted) {
@@ -406,6 +423,8 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
       }
       const output = result.output.map((entry) => String(entry || '').trim()).filter(Boolean).join('\n\n')
         || (result.ok ? 'Done.' : result.error || 'Needs attention.');
+      tokenMeter.recordSample({ inputChars: raw.length, outputChars: output.length, latencyMs: Date.now() - startedAt });
+      setTelemetryTick((tick) => tick + 1);
       setMessages((current) => [...current.slice(-6), {
         role: result.ok ? 'assistant' : 'system',
         text: output,
@@ -514,6 +533,71 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
       app.exit();
       return;
     }
+    if (key.ctrl && input === 't') {
+      if (treeOpen) {
+        setTreeOpen(false);
+        setTreeSnapshot(null);
+        setNotice('Workspace tree closed.');
+      } else {
+        setTreeOpen(true);
+        setTreeLoading(true);
+        setTreeIndex(0);
+        try {
+          const snapshot = buildWorkspaceTree(process.cwd(), { git: createProcessGitStatusReader() });
+          setTreeSnapshot(snapshot);
+          setNotice(`Workspace tree: ${snapshot.totalFiles} entries. Up/Down move. Enter inserts path. o editor command. Esc closes.`);
+        } catch {
+          setTreeSnapshot(null);
+          setNotice('Workspace scan failed safely.');
+        } finally {
+          setTreeLoading(false);
+        }
+      }
+      return;
+    }
+    const treeActive = treeOpen && focusState.target === 'composer' && !inputState.value;
+    if (treeActive) {
+      const flat = treeSnapshot ? flattenWorkspaceTree(treeSnapshot.nodes) : [];
+      if (key.escape) {
+        setTreeOpen(false);
+        setTreeSnapshot(null);
+        setNotice('Workspace tree closed. Back to composer.');
+        return;
+      }
+      if (key.upArrow) {
+        setTreeIndex((index) => Math.max(0, index - 1));
+        return;
+      }
+      if (key.downArrow) {
+        setTreeIndex((index) => Math.min(Math.max(0, flat.length - 1), index + 1));
+        return;
+      }
+      if (key.return) {
+        const selected = flat[treeIndex];
+        if (selected && !selected.directory) {
+          setInputState((state) => reduceTerminalShellInput(state, { type: 'insertText', text: selected.relativePath }));
+          setNotice(`Inserted ${selected.relativePath}.`);
+        } else if (selected) {
+          setNotice(`${selected.relativePath} is a directory.`);
+        }
+        return;
+      }
+      if (input === 'o') {
+        const selected = flat[treeIndex];
+        if (selected) {
+          try {
+            const launch = editorBridge.generateLaunchCommand(
+              { absoluteFilePath: `${process.cwd()}/${selected.relativePath}`, lineNumber: 1 },
+              'vscode',
+            );
+            setNotice(`Editor: ${launch.cliExecutable} ${launch.cliArgs.join(' ')}`);
+          } catch {
+            setNotice('Editor command unavailable.');
+          }
+        }
+        return;
+      }
+    }
     if (key.tab) {
       const nextFocus = reduceTerminalShellFocus(focusState, { type: key.shift ? 'shiftTab' : 'tab' });
       setFocusState(nextFocus);
@@ -557,7 +641,15 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
       return;
     }
     if (key.backspace || key.delete) {
-      setInputState((state) => reduceTerminalShellInput(state, { type: 'key', key: 'backspace' }));
+      setInputState((state) => reduceTerminalShellInput(state, { type: 'key', key: key.delete && !key.backspace ? 'delete' : 'backspace' }));
+      return;
+    }
+    if (key.leftArrow) {
+      setInputState((state) => reduceTerminalShellInput(state, { type: 'key', key: key.ctrl ? 'ctrl+arrowleft' : 'arrowleft' }));
+      return;
+    }
+    if (key.rightArrow) {
+      setInputState((state) => reduceTerminalShellInput(state, { type: 'key', key: key.ctrl ? 'ctrl+arrowright' : 'arrowright' }));
       return;
     }
     if (key.upArrow) {
@@ -667,9 +759,20 @@ function TerminalShellInkApp(props: ZavorthTerminalShellRunnerParams & {
       ]),
     ] : []),
     createElement(Box, { key: 'composer', flexDirection: 'column', borderStyle: 'round', borderColor: focusState.target === 'composer' ? COLORS.brand : COLORS.panel, paddingX: 1, marginTop: 1 }, [
-      createElement(Text, { key: 'input', color: inputState.value ? COLORS.text : COLORS.muted }, `> ${inputState.value || shell.composer.placeholder}`),
+      createElement(Text, { key: 'input', color: inputState.value ? COLORS.text : COLORS.muted }, `> ${renderEditorWithCursor(inputState.value, inputState.cursor, shell.composer.placeholder)}`),
       createElement(Text, { key: 'hint', color: COLORS.muted }, `${notice} ${shell.composer.voiceArmed ? 'voice: armed' : 'voice: off'} history:${inputState.history?.length || 0}`),
     ]),
-    createElement(Text, { key: 'footer', color: COLORS.dim }, canUseInput ? 'Tab focus. 1-7 sections. o daily/ops. Enter send. Ctrl+C interrupt/exit.' : props.initialText || formatTerminalShellScreen(shell)),
+    ...(treeOpen ? [
+      createElement(TerminalWorkspaceTreePanel, {
+        key: 'tree',
+        ink,
+        snapshot: treeSnapshot,
+        selectedIndex: treeIndex,
+        focused: focusState.target === 'composer',
+        loading: treeLoading,
+      }),
+    ] : []),
+    createElement(Text, { key: 'telemetry', color: COLORS.dim }, `tokens ${formatTokenBadge(tokenMeter.snapshot())}`),
+    createElement(Text, { key: 'footer', color: COLORS.dim }, canUseInput ? 'Tab focus. 1-7 sections. o daily/ops. Ctrl+T tree. ←/→/Home/End edit. Enter send. Ctrl+C interrupt/exit.' : props.initialText || formatTerminalShellScreen(shell)),
   ]);
 }

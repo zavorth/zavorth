@@ -51,8 +51,30 @@ export class TerminalDiffViewerComponent {
     let oldLineCounter = 1;
     let newLineCounter = 1;
 
+    const flushPendingHunk = (): void => {
+      if (currentHunkLines.length > 0) {
+        currentHunks.push({ header: currentHunkHeader, lines: currentHunkLines });
+        currentHunkLines = [];
+      }
+    };
+
+    const flushCurrentFile = (): void => {
+      flushPendingHunk();
+      if (currentHunks.length === 0) return;
+      fileDiffs.push({
+        oldPath: currentOldPath || 'unknown',
+        newPath: currentNewPath || 'unknown',
+        hunks: [...currentHunks],
+      });
+      currentHunks.length = 0;
+      currentOldPath = '';
+      currentNewPath = '';
+      currentHunkHeader = '';
+    };
+
     for (const line of lines) {
       if (line.startsWith('--- ')) {
+        flushCurrentFile();
         currentOldPath = line.slice(4).replace(/^[ab]\//, '');
         continue;
       }
@@ -61,10 +83,7 @@ export class TerminalDiffViewerComponent {
         continue;
       }
       if (line.startsWith('@@ ')) {
-        if (currentHunkLines.length > 0) {
-          currentHunks.push({ header: currentHunkHeader, lines: currentHunkLines });
-          currentHunkLines = [];
-        }
+        flushPendingHunk();
         currentHunkHeader = line;
 
         const match = line.match(/@@\s*-(\d+)(?:,\d+)?\s*\+(\d+)(?:,\d+)?\s*@@/);
@@ -101,9 +120,7 @@ export class TerminalDiffViewerComponent {
       }
     }
 
-    if (currentHunkLines.length > 0) {
-      currentHunks.push({ header: currentHunkHeader, lines: currentHunkLines });
-    }
+    flushPendingHunk();
 
     if (currentOldPath || currentNewPath || currentHunks.length > 0) {
       fileDiffs.push({
@@ -211,5 +228,156 @@ export class TerminalDiffViewerComponent {
     const padded = (prefix + truncatedContent).padEnd(width);
 
     return colorCode ? `${colorCode}${padded}${TerminalDiffViewerComponent.RESET}` : padded;
+  }
+}
+
+export type HunkDecision = 'accept' | 'reject';
+
+export interface FocusedHunk {
+  readonly fileIndex: number;
+  readonly hunkIndex: number;
+  readonly oldPath: string;
+  readonly newPath: string;
+  readonly hunk: DiffHunk;
+  readonly decision: HunkDecision | null;
+}
+
+export interface HunkPagerSummary {
+  readonly total: number;
+  readonly decided: number;
+  readonly accepted: number;
+  readonly rejected: number;
+  readonly pending: number;
+}
+
+/**
+ * DiffHunkPager — interactive hunk review state (concept: xai-grok-pager-diff).
+ *
+ * Pure navigation over parsed hunks with per-hunk accept/reject decisions.
+ * Rendering stays with TerminalDiffViewerComponent; governed apply/reject
+ * remains with the approval pipeline — this class never touches the
+ * filesystem.
+ */
+export class DiffHunkPager {
+  private readonly files: readonly ParsedFileDiff[];
+  private readonly flat: Array<{ fileIndex: number; hunkIndex: number }> = [];
+  private focus = 0;
+  private readonly decisions = new Map<string, HunkDecision>();
+
+  public constructor(diffText: string) {
+    const viewer = new TerminalDiffViewerComponent();
+    this.files = viewer.parseUnifiedDiff(diffText);
+    this.files.forEach((file, fileIndex) => {
+      file.hunks.forEach((_, hunkIndex) => {
+        this.flat.push({ fileIndex, hunkIndex });
+      });
+    });
+  }
+
+  public get total(): number {
+    return this.flat.length;
+  }
+
+  public current(): FocusedHunk | null {
+    const position = this.flat[this.focus];
+    if (!position) return null;
+    const file = this.files[position.fileIndex];
+    if (!file) return null;
+    const hunk = file.hunks[position.hunkIndex];
+    if (!hunk) return null;
+    const key = DiffHunkPager.key(position.fileIndex, position.hunkIndex);
+    return {
+      fileIndex: position.fileIndex,
+      hunkIndex: position.hunkIndex,
+      oldPath: file.oldPath,
+      newPath: file.newPath,
+      hunk,
+      decision: this.decisions.get(key) ?? null,
+    };
+  }
+
+  public next(): FocusedHunk | null {
+    if (this.flat.length === 0) return null;
+    this.focus = Math.min(this.flat.length - 1, this.focus + 1);
+    return this.current();
+  }
+
+  public previous(): FocusedHunk | null {
+    if (this.flat.length === 0) return null;
+    this.focus = Math.max(0, this.focus - 1);
+    return this.current();
+  }
+
+  public first(): FocusedHunk | null {
+    this.focus = 0;
+    return this.current();
+  }
+
+  public last(): FocusedHunk | null {
+    this.focus = Math.max(0, this.flat.length - 1);
+    return this.current();
+  }
+
+  public nextPending(): FocusedHunk | null {
+    for (let offset = 1; offset <= this.flat.length; offset += 1) {
+      const index = (this.focus + offset) % this.flat.length;
+      const position = this.flat[index];
+      if (position && !this.decisions.has(DiffHunkPager.key(position.fileIndex, position.hunkIndex))) {
+        this.focus = index;
+        return this.current();
+      }
+    }
+    return this.current();
+  }
+
+  public decide(decision: HunkDecision): FocusedHunk | null {
+    const position = this.flat[this.focus];
+    if (!position) return null;
+    this.decisions.set(DiffHunkPager.key(position.fileIndex, position.hunkIndex), decision);
+    return this.current();
+  }
+
+  public clearDecision(): FocusedHunk | null {
+    const position = this.flat[this.focus];
+    if (!position) return null;
+    this.decisions.delete(DiffHunkPager.key(position.fileIndex, position.hunkIndex));
+    return this.current();
+  }
+
+  public summary(): HunkPagerSummary {
+    let accepted = 0;
+    let rejected = 0;
+    for (const decision of this.decisions.values()) {
+      if (decision === 'accept') accepted += 1;
+      else rejected += 1;
+    }
+    return {
+      total: this.flat.length,
+      decided: this.decisions.size,
+      accepted,
+      rejected,
+      pending: this.flat.length - this.decisions.size,
+    };
+  }
+
+  public renderFocused(terminalWidth = 100): string {
+    const focused = this.current();
+    if (!focused) return 'No hunks to review.';
+    const viewer = new TerminalDiffViewerComponent();
+    const single: ParsedFileDiff = {
+      oldPath: focused.oldPath,
+      newPath: focused.newPath,
+      hunks: [focused.hunk],
+    };
+    const body = terminalWidth >= 120
+      ? viewer.renderSplitDiff([single], terminalWidth)
+      : viewer.renderUnifiedDiff([single]);
+    const summary = this.summary();
+    const decision = focused.decision ? ` [${focused.decision.toUpperCase()}]` : '';
+    return `Hunk ${this.focus + 1}/${this.flat.length}${decision} — accepted ${summary.accepted}, rejected ${summary.rejected}, pending ${summary.pending}\n${body}`;
+  }
+
+  private static key(fileIndex: number, hunkIndex: number): string {
+    return `${fileIndex}:${hunkIndex}`;
   }
 }

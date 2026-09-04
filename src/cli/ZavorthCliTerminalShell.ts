@@ -6,6 +6,14 @@ import {
   type TerminalComposerInlineCardKind,
 } from './ZavorthCliTerminalComposer.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import {
+  isFirstLine,
+  isLastLine,
+  lineEndOffset,
+  lineStartOffset,
+  moveCursorVertically,
+  moveCursorWord,
+} from './components/TerminalMultilineEditor.js';
 
 import { homedir } from 'os';
 import { dirname, join } from 'path';
@@ -561,7 +569,35 @@ export function reduceTerminalShellInput(
       historyIndex: null,
     };
   }
+  if (key === 'delete' && current.cursor < current.value.length) {
+    return {
+      ...current,
+      value: `${current.value.slice(0, current.cursor)}${current.value.slice(current.cursor + 1)}`,
+      historyIndex: null,
+    };
+  }
+  if (key === 'arrowleft' && current.cursor > 0) {
+    return { ...current, cursor: current.cursor - 1 };
+  }
+  if (key === 'arrowright' && current.cursor < current.value.length) {
+    return { ...current, cursor: current.cursor + 1 };
+  }
+  if (key === 'ctrl+arrowleft') {
+    return { ...current, cursor: moveCursorWord(current.value, current.cursor, -1) };
+  }
+  if (key === 'ctrl+arrowright') {
+    return { ...current, cursor: moveCursorWord(current.value, current.cursor, 1) };
+  }
+  if (key === 'home') {
+    return { ...current, cursor: lineStartOffset(current.value, current.cursor) };
+  }
+  if (key === 'end') {
+    return { ...current, cursor: lineEndOffset(current.value, current.cursor) };
+  }
   if (key === 'arrowup') {
+    if (current.value.includes('\n') && !isFirstLine(current.value, current.cursor)) {
+      return { ...current, cursor: moveCursorVertically(current.value, current.cursor, -1) };
+    }
     const history = current.history || [];
     if (!history.length) {
       return current;
@@ -577,6 +613,9 @@ export function reduceTerminalShellInput(
     };
   }
   if (key === 'arrowdown') {
+    if (current.value.includes('\n') && !isLastLine(current.value, current.cursor)) {
+      return { ...current, cursor: moveCursorVertically(current.value, current.cursor, 1) };
+    }
     const history = current.history || [];
     if (!history.length || current.historyIndex === null || current.historyIndex === undefined) {
       return current;

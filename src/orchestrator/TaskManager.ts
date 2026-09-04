@@ -118,10 +118,23 @@ interface WorkspaceRouteOutcome {
   [key: string]: unknown;
 }
 
+export type TaskCompletionNotice = {
+  taskId: string;
+  fromStatus: string;
+  toStatus: string;
+};
+
 type AdvanceStateOptions = {
   reason?: string;
   actor?: string;
   metadataPatch?: MetadataPatch;
+  /**
+   * Opt-in completion hook (Hermes procedural-learning strategy). Invoked
+   * best-effort exactly once when a transition lands on 'completed'.
+   * Never throws into the state machine; the machine owns tasks, the
+   * listener owns what it learns from them.
+   */
+  onCompleted?: (notice: TaskCompletionNotice) => void;
 };
 
 export class TaskManager {
@@ -201,6 +214,13 @@ export class TaskManager {
     this.saveTask(task);
     const reasonSuffix = options.reason ? ` | reason: ${options.reason}` : '';
     this.logRepo.log('info', 'StateMachine', `Task ${task.task_id} transitioned: ${oldStatus} -> ${task.status}${reasonSuffix}`);
+    if (task.status === 'completed' && typeof options.onCompleted === 'function') {
+      try {
+        options.onCompleted({ taskId: task.task_id, fromStatus: oldStatus, toStatus: task.status });
+      } catch {
+        return;
+      }
+    }
   }
 
   public processStatusQuery(): TelegramResponse {

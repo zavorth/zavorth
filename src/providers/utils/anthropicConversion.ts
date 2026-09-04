@@ -8,6 +8,35 @@ export function extractSystemPrompt(messages: ChatMessage[]): string {
     .join('\n');
 }
 
+export type AnthropicSystemBlock = {
+  type: 'text';
+  text: string;
+  cache_control?: { type: 'ephemeral' };
+};
+
+/**
+ * System prompt as Anthropic content blocks. When any system message carries
+ * cacheBreakpoint (or by default on the first system block), the breakpoint
+ * pins the immutable head for prompt caching. Falls back to plain string
+ * when caching is disabled so payloads stay byte-identical to before.
+ */
+export function toAnthropicSystemBlocks(
+  messages: ChatMessage[],
+  enableCache: boolean,
+): string | AnthropicSystemBlock[] {
+  const prompt = extractSystemPrompt(messages);
+  if (!prompt || !enableCache) return prompt;
+  return [{ type: 'text', text: prompt, cache_control: { type: 'ephemeral' } }];
+}
+
+/** Pins the last tool definition so the static tool catalog caches as one block. */
+export function withAnthropicToolCacheBreakpoint(tools: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
+  if (tools.length === 0) return tools;
+  return tools.map((tool, index) =>
+    index === tools.length - 1 ? { ...tool, cache_control: { type: 'ephemeral' } } : tool,
+  );
+}
+
 export function toAnthropicMessages(messages: ChatMessage[]): Array<Record<string, unknown>> {
   const systemImages: Array<Record<string, unknown>> = [];
   for (const msg of messages) {

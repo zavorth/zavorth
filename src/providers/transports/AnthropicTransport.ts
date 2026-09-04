@@ -11,7 +11,9 @@ import type { TransportAdapter } from './TransportAdapter.js';
 import {
   extractSystemPrompt,
   toAnthropicMessages,
+  toAnthropicSystemBlocks,
   toAnthropicTool,
+  withAnthropicToolCacheBreakpoint,
   asRecord,
 } from '../utils/anthropicConversion.js';
 import { buildAnthropicThinkingHint } from '../reasoningEffortPayload.js';
@@ -50,13 +52,19 @@ export class AnthropicTransport implements TransportAdapter {
     return this.keyRotation.run(async (client) => {
       const systemPrompt = extractSystemPrompt(messages);
       const thinkingHint = buildAnthropicThinkingHint(options);
+      const enableCache = options?.enablePromptCache !== false;
+      const convertedTools = tools && tools.length > 0 ? tools.map(toAnthropicTool) : [];
 
       const requestParams: Record<string, unknown> = {
         model: options?.modelName || this.defaultModel,
         max_tokens: 8192,
         messages: toAnthropicMessages(messages),
-        ...(systemPrompt ? { system: systemPrompt } : {}),
-        ...(tools && tools.length > 0 ? { tools: tools.map(toAnthropicTool) } : {}),
+        ...(systemPrompt
+          ? { system: enableCache ? toAnthropicSystemBlocks(messages, true) : systemPrompt }
+          : {}),
+        ...(convertedTools.length > 0
+          ? { tools: enableCache ? withAnthropicToolCacheBreakpoint(convertedTools) : convertedTools }
+          : {}),
       };
 
       if (thinkingHint) {
@@ -89,14 +97,20 @@ export class AnthropicTransport implements TransportAdapter {
   ): AsyncIterable<LlmStreamEvent> {
     const systemPrompt = extractSystemPrompt(messages);
     const thinkingHint = buildAnthropicThinkingHint(options);
+    const enableCache = options?.enablePromptCache !== false;
+    const convertedTools = tools && tools.length > 0 ? tools.map(toAnthropicTool) : [];
 
     const requestParams: Record<string, unknown> = {
       model: options?.modelName || this.defaultModel,
       max_tokens: 8192,
       messages: toAnthropicMessages(messages),
       stream: true,
-      ...(systemPrompt ? { system: systemPrompt } : {}),
-      ...(tools && tools.length > 0 ? { tools: tools.map(toAnthropicTool) } : {}),
+      ...(systemPrompt
+        ? { system: enableCache ? toAnthropicSystemBlocks(messages, true) : systemPrompt }
+        : {}),
+      ...(convertedTools.length > 0
+        ? { tools: enableCache ? withAnthropicToolCacheBreakpoint(convertedTools) : convertedTools }
+        : {}),
     };
 
     if (thinkingHint) {

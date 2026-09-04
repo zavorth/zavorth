@@ -546,7 +546,7 @@ function normalizeRecord(value: Partial<MemoryKnowledgeRecord> | null): MemoryKn
   };
 }
 
-function normalizeNamespace(value: unknown): string {
+export function normalizeNamespace(value: unknown): string {
   return String(value || 'credential-vault')
     .trim()
     .toLowerCase()
@@ -555,7 +555,7 @@ function normalizeNamespace(value: unknown): string {
     .replace(/^-|-$/g, '') || 'credential-vault';
 }
 
-function normalizeId(value: string): string {
+export function normalizeId(value: string): string {
   return String(value || '')
     .trim()
     .toLowerCase()
@@ -564,7 +564,7 @@ function normalizeId(value: string): string {
     .replace(/^-|-$/g, '') || hashId('credential-vault-memory-record');
 }
 
-function sanitizeMetadata(value: Record<string, unknown>): Record<string, unknown> {
+export function sanitizeMetadata(value: Record<string, unknown>): Record<string, unknown> {
   const output: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value)) {
     if (/secret|token|password|api[_-]?key/i.test(key)) {
@@ -578,7 +578,7 @@ function sanitizeMetadata(value: Record<string, unknown>): Record<string, unknow
   return output;
 }
 
-function extractKeywords(text: string): string[] {
+export function extractKeywords(text: string): string[] {
   const stop = new Set(['the', 'and', 'for', 'with', 'this', 'that', 'uma', 'com', 'para', 'por', 'que', 'dos', 'das']);
   return [...new Set(
     String(text || '')
@@ -623,7 +623,7 @@ function keywordOverlap(queryKeywords: string[], recordKeywords: string[]): numb
   return matches / Math.max(1, queryKeywords.length);
 }
 
-function hashId(value: string): string {
+export function hashId(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex').slice(0, 16);
 }
 
@@ -654,7 +654,7 @@ function parseNumberArray(value: string): number[] {
   }
 }
 
-function resolveAtRestEncryptionKey(input: {
+export function resolveAtRestEncryptionKey(input: {
   dbPath: string;
   keyPath?: string;
   key?: string | Buffer;
@@ -946,7 +946,7 @@ function normalizeAtRestKey(value: string | Buffer): Buffer {
   return crypto.createHash('sha256').update(raw).digest();
 }
 
-function encryptAtRest(value: string, key: Buffer): string {
+export function encryptAtRest(value: string, key: Buffer): string {
   const text = String(value ?? '');
   if (isEncryptedAtRest(text)) {
     return text;
@@ -965,7 +965,7 @@ function encryptAtRest(value: string, key: Buffer): string {
   ].join(':');
 }
 
-function decryptAtRestIfNeeded(value: string, key: Buffer): string {
+export function decryptAtRestIfNeeded(value: string, key: Buffer): string {
   const text = String(value ?? '');
   if (!isEncryptedAtRest(text)) {
     return text;

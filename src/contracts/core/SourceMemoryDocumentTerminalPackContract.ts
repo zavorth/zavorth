@@ -30,6 +30,7 @@ export type SourceStage5Decision =
 export type MemoryKnowledgeBackendId =
   | 'sqlite-vec-memory-backend'
   | 'sqlite-vector-concept-backend'
+  | 'sqlite-fts-memory-backend'
   | 'json-fallback-memory-backend';
 
 export type MemoryKnowledgeRecord = {

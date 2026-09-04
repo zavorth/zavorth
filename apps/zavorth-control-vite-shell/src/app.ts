@@ -94,6 +94,7 @@ import {
   serializePromptQueueItem,
   writePromptQueueForSession,
 } from './prompt-queue';
+import { installZavorthShellIntegrations } from './shell/wiring';
 
 const CHAT_EFFORT_LABELS = {
   low: 'Low',
@@ -125,6 +126,16 @@ export function initControlApp() {
     onOverviewActivated: updateDashboardGlass,
   });
   initSidebarCollapse();
+  installZavorthShellIntegrations({
+    readPendingApprovals: () => getPendingDashboardApprovals(),
+    decideApproval: (input) => {
+      const bridge = window.ZavorthRuntimeBridge as unknown as
+        | { decideApproval?: (decision: Record<string, string>, ui?: Record<string, unknown>) => Promise<unknown> }
+        | undefined;
+      if (typeof bridge?.decideApproval !== 'function') return Promise.reject(new Error('Runtime unavailable'));
+      return bridge.decideApproval({ id: input.id, kind: input.kind, decision: input.decision, scope: input.scope }, {});
+    },
+  });
 
   const composeInput = document.getElementById('compose-input');
   const composeDock = document.querySelector('.compose-dock');

@@ -14,6 +14,12 @@ export interface ChatMessage {
   toolCallId?: string;
   toolName?: string;
   toolCalls?: ToolCall[];
+  /**
+   * Provider-agnostic cache breakpoint marker (Hermes/Anthropic strategy).
+   * "Everything up to and including this message is cache-stable."
+   * Providers without prompt caching ignore it.
+   */
+  cacheBreakpoint?: boolean;
 }
 
 export interface ToolParameter {
@@ -99,6 +105,11 @@ export interface ProviderChatOptions {
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh';
   /** Optional hard completion budget in tokens. When omitted the provider adapter derives one. */
   maxTokens?: number;
+  /**
+   * Opt out of provider prompt caching for this call. Defaults to enabled
+   * wherever the transport supports cache breakpoints (Anthropic).
+   */
+  enablePromptCache?: boolean;
 }
 
 export type ProviderNativeToolName =
