@@ -1,4 +1,4 @@
-import { createShellI18nPort, translateShellKey } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
+import { createShellI18nPort, registerShellDictionary, translateShellKey } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
 import { renderDynamicForm } from '../../../apps/zavorth-control-vite-shell/src/components/dynamic-form/dynamic-form.render.js';
 import { renderInboxPanel } from '../../../apps/zavorth-control-vite-shell/src/components/inbox/inbox-panel.view.js';
 
@@ -11,6 +11,15 @@ describe('shell locales', () => {
   it('falls back for unknown keys', () => {
     const i18n = createShellI18nPort('en-US');
     expect(i18n.translate('missing.key', 'Fallback')).toBe('Fallback');
+  });
+
+  it('accepts any present or future language with per-key english fallback', () => {
+    registerShellDictionary('es', { 'inbox.title': 'Necesita tu atención' });
+    expect(translateShellKey('inbox.title', 'es-MX')).toBe('Necesita tu atención');
+    expect(translateShellKey('inbox.refresh', 'es-MX')).toBe('Refresh');
+    registerShellDictionary('ja', { 'inbox.title': '注意が必要です' });
+    expect(translateShellKey('inbox.title', 'ja-JP')).toBe('注意が必要です');
+    expect(translateShellKey('inbox.title', 'xx-unknown')).toBe('Needs your attention');
   });
 });
 

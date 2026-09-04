@@ -137,8 +137,15 @@ export class ZavorthJsonSchemaRepairService {
       }
 
       if (char === '\\' && inString) {
-        outputChars.push(char);
-        isEscaped = true;
+        const next = text[i + 1] ?? '';
+        if ('"\\/bfnrtu'.includes(next)) {
+          outputChars.push(char);
+          isEscaped = true;
+        } else {
+          // Lone backslash (e.g. Windows paths C:\Users\... in model output):
+          // escape it so the string stays valid JSON.
+          outputChars.push('\\\\');
+        }
         continue;
       }
 

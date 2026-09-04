@@ -57,4 +57,22 @@ Hope this helps!
     expect(res.success).toBe(false);
     expect(res.data).toEqual({ defaultAction: 'none' });
   });
+
+  it('should escape lone backslashes from model output (Windows paths)', () => {
+    const windowsJson = '{"tool": "read_file", "arguments": {"path": "C:\\Users\\e2e\\seed\\alpha.txt"}}';
+    const res = service.parseSafe<{ tool: string; arguments: { path: string } }>(windowsJson);
+
+    expect(res.success).toBe(true);
+    expect(res.data?.tool).toBe('read_file');
+    expect(res.data?.arguments.path).toBe('C:\\Users\\e2e\\seed\\alpha.txt');
+  });
+
+  it('should preserve valid escape sequences while repairing lone backslashes', () => {
+    const mixed = '{"a": "tab\\there", "b": "C:\\x"}';
+    const res = service.parseSafe<{ a: string; b: string }>(mixed);
+
+    expect(res.success).toBe(true);
+    expect(res.data?.a).toBe('tab\there');
+    expect(res.data?.b).toBe('C:\\x');
+  });
 });
