@@ -1,6 +1,6 @@
 import type { ShellDictionaryKey } from './en.js';
 
-export const shellDictionaryPtBr: Record<ShellDictionaryKey, string> = {
+export const shellDictionaryPt: Record<ShellDictionaryKey, string> = {
   'inbox.title': 'Precisa da sua atenção',
   'inbox.empty': 'Nada pendente. Aprovações, riscos e erros aparecem aqui.',
   'inbox.refresh': 'Atualizar',

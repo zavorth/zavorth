@@ -3,9 +3,10 @@ import { renderDynamicForm } from '../../../apps/zavorth-control-vite-shell/src/
 import { renderInboxPanel } from '../../../apps/zavorth-control-vite-shell/src/components/inbox/inbox-panel.view.js';
 
 describe('shell locales', () => {
-  it('translates inbox title in en and pt-BR', () => {
+  it('translates inbox title in en and pt (any region)', () => {
     expect(translateShellKey('inbox.title', 'en-US')).toBe('Needs your attention');
-    expect(translateShellKey('inbox.title', 'pt-BR')).toBe('Precisa da sua atenção');
+    expect(translateShellKey('inbox.title', 'pt')).toBe('Precisa da sua atenção');
+    expect(translateShellKey('inbox.title', 'pt-PT')).toBe('Precisa da sua atenção');
   });
 
   it('falls back for unknown keys', () => {
@@ -24,7 +25,7 @@ describe('shell locales', () => {
 
   it('resolves core catalog keys through the central service', () => {
     expect(translateShellKey('common.save', 'es')).toBe('Guardar');
-    expect(translateShellKey('common.save', 'pt-BR')).toBe('Salvar');
+    expect(translateShellKey('common.save', 'pt')).toBe('Salvar');
   });
 });
 

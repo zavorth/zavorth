@@ -1,5 +1,5 @@
 import { shellDictionaryEn, type ShellDictionaryKey } from './en.js';
-import { shellDictionaryPtBr } from './pt-BR.js';
+import { shellDictionaryPt } from './pt.js';
 import type { I18nPort } from '../ports.js';
 import { BUILTIN_CATALOGS, ENGLISH_CATALOG } from '../../../../../src/services/localization/catalogs/index.js';
 import type { LocalizationCatalog } from '../../../../../src/services/localization/localeContracts.js';
@@ -33,12 +33,8 @@ function shellCatalogOver(base: LocalizationCatalog, flat: ShellDictionary): Loc
 
 localization.registerDynamicCatalog('en', shellCatalogOver(ENGLISH_CATALOG, shellDictionaryEn));
 localization.registerDynamicCatalog(
-  'pt-BR',
-  shellCatalogOver(BUILTIN_CATALOGS['pt'] ?? ENGLISH_CATALOG, shellDictionaryPtBr),
-);
-localization.registerDynamicCatalog(
   'pt',
-  shellCatalogOver(BUILTIN_CATALOGS['pt'] ?? ENGLISH_CATALOG, shellDictionaryPtBr),
+  shellCatalogOver(BUILTIN_CATALOGS['pt'] ?? ENGLISH_CATALOG, shellDictionaryPt),
 );
 
 function normalizeTag(tag: string | null | undefined): string {
@@ -48,7 +44,7 @@ function normalizeTag(tag: string | null | undefined): string {
   return tag.toLowerCase().replace(/_/g, '-').trim() || 'en';
 }
 
-const registeredPrefixes = new Set<string>(['en', 'pt', 'pt-br']);
+const registeredPrefixes = new Set<string>(['en', 'pt']);
 
 /**
  * Registers a dictionary for any present or future language. Flat dotted
