@@ -1,4 +1,4 @@
-import { createShellI18nPort, registerShellDictionary, translateShellKey } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
+import { createShellI18nPort, registerShellDictionary, requestShellAiFill, setShellAiBridge, translateShellKey } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
 import { renderDynamicForm } from '../../../apps/zavorth-control-vite-shell/src/components/dynamic-form/dynamic-form.render.js';
 import { renderInboxPanel } from '../../../apps/zavorth-control-vite-shell/src/components/inbox/inbox-panel.view.js';
 
@@ -26,6 +26,25 @@ describe('shell locales', () => {
   it('resolves core catalog keys through the central service', () => {
     expect(translateShellKey('common.save', 'es')).toBe('Guardar');
     expect(translateShellKey('common.save', 'pt')).toBe('Salvar');
+  });
+
+  it('fills missing keys asynchronously through an AI bridge', async () => {
+    setShellAiBridge({
+      translateText: async (text: string, targetLocale: string): Promise<string | null> =>
+        targetLocale === 'it' && text === 'Needs your attention' ? 'Richiede la tua attenzione' : null,
+    });
+    try {
+      expect(translateShellKey('inbox.title', 'it')).toBe('Needs your attention');
+      let repainted = false;
+      requestShellAiFill('inbox.title', 'it', () => {
+        repainted = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(translateShellKey('inbox.title', 'it')).toBe('Richiede la tua attenzione');
+      expect(repainted).toBe(true);
+    } finally {
+      setShellAiBridge(null);
+    }
   });
 });
 

@@ -95,6 +95,52 @@ export function translateShellKey(key: string, localeTag?: string | null): strin
   return englishShellText(key) ?? key;
 }
 
+/**
+ * Optional async AI fill (Zavorth on-demand strategy). The sync translate
+ * path above always answers instantly (English fallback); when a bridge is
+ * installed, misses are additionally sent to the AI in the background and,
+ * on arrival, registered like any other dictionary with an optional repaint.
+ * The bridge is injected (e.g. backend translate endpoint) so the shell
+ * bundle never imports the node LLM runtime. Mirrors
+ * ZavorthOnDemandTranslationService: synthesize once, reuse forever.
+ */
+export interface ShellAiBridge {
+  translateText(text: string, targetLocale: string): Promise<string | null>;
+}
+
+let aiBridge: ShellAiBridge | null = null;
+const aiInflight = new Set<string>();
+
+export function setShellAiBridge(bridge: ShellAiBridge | null): void {
+  aiBridge = bridge;
+}
+
+export function requestShellAiFill(key: string, localeTag?: string | null, onReady?: () => void): void {
+  const bridge = aiBridge;
+  if (!bridge) return;
+  const tag = normalizeTag(localeTag ?? detectShellLocaleTag());
+  if (tag === 'en') return;
+  const english = englishShellText(key);
+  if (!english) return;
+  const settled = localization.t(key, {}, tag);
+  if (settled !== key) return;
+  const flightKey = `${tag}::${key}`;
+  if (aiInflight.has(flightKey)) return;
+  aiInflight.add(flightKey);
+  void bridge.translateText(english, tag).then((translated) => {
+    aiInflight.delete(flightKey);
+    if (!translated || !translated.trim()) return;
+    registerShellDictionary(tag, { [key]: translated.trim() });
+    try {
+      onReady?.();
+    } catch {
+      return;
+    }
+  }).catch(() => {
+    aiInflight.delete(flightKey);
+  });
+}
+
 export function createShellI18nPort(localeTag?: string | null): I18nPort {
   return {
     translate: (key: string, fallback: string): string => {
