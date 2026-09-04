@@ -6,6 +6,7 @@ import { GovernedTerminalRuntime } from './GovernedTerminalRuntime.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { SqliteVecMemoryBackend } from '../adapters/memory/SqliteVecMemoryBackend.js';
+import { SqliteFtsMemoryBackend } from '../adapters/memory/SqliteFtsMemoryAdapter.js';
 import type {
   SourceMemoryDocumentTerminalPackSnapshot,
   SourceMemoryDocumentTerminalPackageName,
@@ -26,6 +27,8 @@ type Runtime = {
   zavorthRoot?: string;
   memoryDbPath?: string;
   memoryBackend?: SqliteVecMemoryBackend;
+  ftsMemoryBackend?: SqliteFtsMemoryBackend;
+  ftsMemoryDbPath?: string;
   documentService?: SourceDocumentExtractionService;
   searchFetchService?: SourceSearchFetchService;
   terminalRuntime?: GovernedTerminalRuntime;
@@ -80,6 +83,8 @@ export class SourceMemoryDocumentTerminalPackService {
   private readonly zavorthRoot?: string;
   private readonly memoryDbPath?: string;
   private readonly memoryBackend?: SqliteVecMemoryBackend;
+  private readonly ftsMemoryBackend?: SqliteFtsMemoryBackend;
+  private readonly ftsMemoryDbPath?: string;
   private readonly documentService?: SourceDocumentExtractionService;
   private readonly searchFetchService?: SourceSearchFetchService;
   private readonly terminalRuntime?: GovernedTerminalRuntime;
@@ -91,17 +96,48 @@ export class SourceMemoryDocumentTerminalPackService {
     this.zavorthRoot = runtime.zavorthRoot;
     this.memoryDbPath = runtime.memoryDbPath;
     this.memoryBackend = runtime.memoryBackend;
+    this.ftsMemoryBackend = runtime.ftsMemoryBackend;
+    this.ftsMemoryDbPath = runtime.ftsMemoryDbPath;
     this.documentService = runtime.documentService;
     this.searchFetchService = runtime.searchFetchService;
     this.terminalRuntime = runtime.terminalRuntime;
     this.shellSafetyClassifier = runtime.shellSafetyClassifier;
   }
 
+  private probeFtsMemory(): {
+    backend: SqliteFtsMemoryBackend;
+    write: ReturnType<SqliteFtsMemoryBackend['write']>;
+    query: ReturnType<SqliteFtsMemoryBackend['query']>;
+  } | null {
+    try {
+      const backend = this.ftsMemoryBackend || new SqliteFtsMemoryBackend({
+        now: this.now,
+        dbPath: this.ftsMemoryDbPath || ':memory:',
+      });
+      const write = backend.write({
+        namespace: 'source-credential-vault',
+        text: 'Credential vault indexes Source memory host semantics with sqlite-backed lexical recall.',
+        metadata: {
+          source: 'source-memory-document-terminal-pack',
+          secretValuesSerialized: false,
+        },
+      });
+      const query = backend.query({
+        namespace: 'source-credential-vault',
+        query: 'sqlite lexical memory recall',
+        limit: 3,
+      });
+      if (!this.ftsMemoryBackend) backend.close();
+      return { backend, write, query };
+    } catch {
+      return null;
+    }
+  }
+
   public async buildSnapshot(input: {
     sourceRoot?: string | null;
     zavorthRoot?: string | null;
-  } = {}): Promise<SourceMemoryDocumentTerminalPackSnapshot> {
-    const zavorthRoot = path.resolve(input.zavorthRoot || this.zavorthRoot || process.cwd());
+  } = {}): Promise<SourceMemoryDocumentTerminalPackSnapshot> {    const zavorthRoot = path.resolve(input.zavorthRoot || this.zavorthRoot || process.cwd());
     const sourceRoot = resolveZavorthSourceRoot({
       sourceRoot: input.sourceRoot || this.sourceRoot,
       zavorthRoot,
@@ -128,6 +164,7 @@ export class SourceMemoryDocumentTerminalPackService {
       query: 'sqlite vector memory recall',
       limit: 3,
     });
+    const ftsProbe = this.probeFtsMemory();
     const documents = (this.documentService || new SourceDocumentExtractionService({
       now: this.now,
     })).runSmoke();
@@ -187,7 +224,7 @@ export class SourceMemoryDocumentTerminalPackService {
       packagesTracked: SOURCE_MEMORY_DOCUMENT_TERMINAL_PACKAGES.length,
       packagesPresentInSource: packageEvidence.filter((entry) => entry.presentInSource).length,
       packagesImplementedInZavorth,
-      memoryReceipts: 2,
+      memoryReceipts: ftsProbe ? 4 : 2,
       documentArtifacts: documents.artifacts.filter((artifact) => artifact.text.trim()).length,
       searchReceipts: searchReceipts.length,
       terminalReceipts: terminalReceipts.length,
@@ -222,6 +259,16 @@ export class SourceMemoryDocumentTerminalPackService {
         writeReceipt: memoryWrite.receipt,
         queryReceipt: memoryQuery.receipt,
         resultCount: memoryQuery.results.length,
+        ...(ftsProbe
+          ? {
+            fts: {
+              backendId: ftsProbe.backend.backendId,
+              writeReceipt: ftsProbe.write.receipt,
+              queryReceipt: ftsProbe.query.receipt,
+              resultCount: ftsProbe.query.results.length,
+            },
+          }
+          : {}),
       },
       documents,
       search: {

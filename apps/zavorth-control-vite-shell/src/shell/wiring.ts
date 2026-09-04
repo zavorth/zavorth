@@ -12,6 +12,7 @@ import { DockLayoutController } from '../components/dock/dock-layout-controller.
 import { DockLayoutStore } from '../components/dock/dock-layout-store.js';
 import { mountBrandMascot, type CompanionStatusProvider } from '../components/companion/brand-mascot.element.js';
 import { mountCompanionPet } from '../components/companion/pet-companion.element.js';
+import { enhanceRawConfigEditor } from '../components/dynamic-form/structured-config-editor.js';
 import { attachFeedTrimmer } from '../components/chat/transcript-virtualizer.js';
 import { openImageLightbox } from '../components/media/image-lightbox.element.js';
 import { mountIsolatedTerminal } from '../components/terminal/isolated-terminal.element.js';
@@ -309,6 +310,22 @@ export function installZavorthShellIntegrations(deps: ShellIntegrationDeps): She
   };
   window.addEventListener('zavorth-control-locale-change', onLocaleChange);
   cleanups.push(() => window.removeEventListener('zavorth-control-locale-change', onLocaleChange));
+
+  try {
+    const enhanceIfPresent = (): void => {
+      const textarea = document.getElementById('zavorth-config-editor-textarea');
+      if (!textarea || textarea.hasAttribute('data-zv-structured')) return;
+      cleanups.push(enhanceRawConfigEditor(document, i18n));
+    };
+    enhanceIfPresent();
+    if (typeof MutationObserver !== 'undefined') {
+      const configObserver = new MutationObserver(() => enhanceIfPresent());
+      configObserver.observe(document.body, { childList: true, subtree: true });
+      cleanups.push(() => configObserver.disconnect());
+    }
+  } catch {
+    // Structured config view is progressive enhancement.
+  }
 
   try {
     const clock = createShellClockPort();

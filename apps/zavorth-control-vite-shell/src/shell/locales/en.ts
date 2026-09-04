@@ -27,6 +27,7 @@ export const shellDictionaryEn = {
   'terminal.disconnected': 'No session attached.',
   'terminal.writeGated': 'Input needs approval in Approvals.',
   'lightbox.close': 'Close',
+  'config.structuredView': 'Structured view',
 } as const;
 
 export type ShellDictionaryKey = keyof typeof shellDictionaryEn;

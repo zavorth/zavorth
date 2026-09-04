@@ -43,6 +43,7 @@ import { asErrorLike } from '../utils/errorLike.js';
 import { authorizeHotPathToolCall, noteHotPathToolFailure } from '../services/AgentHotPathBudgetGate.js';
 import { isLearningWriteAllowed } from '../services/ZavorthLearningWriteAuth.js';
 import { ExperienceSkillLearningLoopService } from '../services/ExperienceSkillLearningLoopService.js';
+import { ProceduralSkillSynthesizer } from '../skills/ProceduralSkillSynthesizer.js';
 import { getProductSurfaceRuntime } from '../services/ZavorthProductSurfaceRuntimeService.js';
 import { isLearnedKnowledgeEnabled, buildLearnedKnowledgeInject } from '../services/learned-knowledge/index.js';
 import { ToolResultPruningService } from '../services/compression/ToolResultPruningService.js';
@@ -651,6 +652,34 @@ export class ConversationalAgent {
       }
     } catch {
       // learning loop optional
+    }
+
+    // Procedural skill promotion: successful multi-tool turns compile into
+    // reviewable SKILL.md packages (skill-library/_synthesized). Best-effort,
+    // same write gate as the turn loop, never blocking the response.
+    try {
+      const toolsOk = toolFailures.length === 0;
+      const turnSuccess = toolsOk && Boolean(safeResponseText);
+      const distinctTools = Array.from(new Set(toolsCalled));
+      if (learningWriteAllowed && turnSuccess && distinctTools.length >= 3) {
+        const synthesizer = new ProceduralSkillSynthesizer();
+        void synthesizer.maybeSynthesize({
+          taskId: options?.chatId || this.sessionId || 'session',
+          trajectory: [
+            { turnIndex: 0, role: 'user', content: userMessage },
+            {
+              turnIndex: 1,
+              role: 'assistant',
+              content: safeResponseText || '',
+              toolCalls: distinctTools.map((name) => ({ name, args: {} })),
+            },
+            { turnIndex: 2, role: 'tool', content: `Completed with tools: ${distinctTools.join(', ')}` },
+          ],
+          succeeded: true,
+        }).catch(() => undefined);
+      }
+    } catch {
+      // skill promotion optional
     }
 
     if (providerName !== llmStrategy.providerName) {

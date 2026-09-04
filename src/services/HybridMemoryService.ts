@@ -32,6 +32,19 @@ type EmbeddingLike = Pick<VectorEmbeddingService, 'generate'>;
 type VectorStoreLike = Pick<MemoryVectorStore, 'search' | 'count'> & {
   searchSemantic?: (queryEmbedding: number[], limit?: number, keywords?: string[]) => MemoryChunk[];
 };
+type FtsMemoryLike = {
+  query(input: { namespace?: string; query: string; limit?: number }): {
+    results: Array<{
+      recordId: string;
+      namespace: string;
+      text: string;
+      score: number;
+      keywords: string[];
+      metadata: Record<string, unknown>;
+      createdAt: string;
+    }>;
+  };
+};
 
 type HybridMemoryRuntime = {
   now?: () => Date;
@@ -40,6 +53,7 @@ type HybridMemoryRuntime = {
   embeddingService?: EmbeddingLike | null;
   vectorStore?: VectorStoreLike | null;
   createVectorStore?: (() => VectorStoreLike) | null;
+  ftsMemory?: FtsMemoryLike | null;
 };
 
 export class HybridMemoryService {
@@ -49,6 +63,7 @@ export class HybridMemoryService {
   private readonly embeddingServiceOverride: EmbeddingLike | null | undefined;
   private readonly vectorStoreOverride: VectorStoreLike | null | undefined;
   private readonly createVectorStore: (() => VectorStoreLike) | null;
+  private readonly ftsMemory: FtsMemoryLike | null;
   private lazyEmbeddingService: EmbeddingLike | null | undefined;
   private lazyVectorStore: VectorStoreLike | null | undefined;
 
@@ -58,6 +73,7 @@ export class HybridMemoryService {
     this.memoryPlane = runtime.memoryPlane || null;
     this.embeddingServiceOverride = runtime.embeddingService;
     this.vectorStoreOverride = runtime.vectorStore;
+    this.ftsMemory = runtime.ftsMemory || null;
     this.createVectorStore = runtime.createVectorStore === null
       ? null
       : runtime.createVectorStore || (() => new MemoryVectorStore());
@@ -86,7 +102,8 @@ export class HybridMemoryService {
 
     const ledgerSources = await this.collectLedgerSources(input, query, topK * 2, warnings);
     const vectorResult = await this.collectVectorSources(query, topK * 2, warnings);
-    const sources = this.mergeSources([...ledgerSources, ...vectorResult.sources]).slice(0, topK);
+    const ftsSources = this.collectFtsSources(query, topK * 2, warnings);
+    const sources = this.mergeSources([...ledgerSources, ...vectorResult.sources, ...ftsSources]).slice(0, topK);
     const context = this.composeContext(sources, contextTokenBudget);
     const estimatedTokens = this.estimateTokens(context);
     const recallCount = sources.filter((source) => source.type === 'recall').length;
@@ -107,7 +124,7 @@ export class HybridMemoryService {
         estimatedTokens,
       },
       summary: {
-        total: ledgerSources.length + vectorResult.sources.length,
+        total: ledgerSources.length + vectorResult.sources.length + ftsSources.length,
         ledger: ledgerCount,
         recall: recallCount,
         returned: sources.length,
@@ -265,6 +282,49 @@ export class HybridMemoryService {
       warnings.push(`Failed to query MemoryVectorStore: ${message}.`);
       return { embeddingStatus, sources: [] };
     }
+  }
+
+  private collectFtsSources(
+    query: string,
+    limit: number,
+    warnings: string[],
+  ): HybridMemoryRecallSource[] {
+    if (!this.ftsMemory) return [];
+    try {
+      const { results } = this.ftsMemory.query({ query, limit });
+      return results.map((record) => this.fromFtsRecord(record, query));
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      const message = error instanceof Error ? err.message : 'unknown error';
+      warnings.push(`Lexical FTS memory unavailable: ${message}.`);
+      return [];
+    }
+  }
+
+  private fromFtsRecord(
+    record: { recordId: string; namespace: string; text: string; score: number; keywords: string[]; createdAt: string },
+    query: string,
+  ): HybridMemoryRecallSource {
+    const matched = this.extractKeywords(query).filter((keyword) =>
+      record.keywords.map((entry) => entry.toLowerCase()).includes(keyword.toLowerCase()),
+    );
+    return {
+      id: `fts:${record.recordId}`,
+      type: 'recall',
+      kind: 'memory',
+      label: `Lexical memory ${record.recordId.slice(0, 8)}`,
+      summary: this.normalizeText(record.text.slice(0, 240), 'Lexical match without content.'),
+      source: 'SqliteFtsMemoryBackend',
+      score: this.normalizeScore(record.score),
+      reason: matched.length > 0
+        ? `Lembrei por correspondencia lexical: ${matched.slice(0, 5).join(', ')}.`
+        : 'Lembrei por correspondencia lexical no indice FTS.',
+      lastValidatedAt: record.createdAt || null,
+      metadata: {
+        namespace: record.namespace,
+        keywords: record.keywords,
+      },
+    };
   }
 
   private async safeMemoryPlane(

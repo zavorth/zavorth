@@ -209,6 +209,12 @@ export type SourceMemoryDocumentTerminalPackSnapshot = {
     writeReceipt: MemoryKnowledgeWriteReceipt;
     queryReceipt: MemoryKnowledgeQueryReceipt;
     resultCount: number;
+    fts?: {
+      backendId: MemoryKnowledgeBackendId;
+      writeReceipt: MemoryKnowledgeWriteReceipt;
+      queryReceipt: MemoryKnowledgeQueryReceipt;
+      resultCount: number;
+    };
   };
   documents: {
     artifacts: DocumentExtractionArtifact[];

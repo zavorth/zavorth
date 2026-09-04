@@ -29,4 +29,5 @@ export const shellDictionaryPtBr: Record<ShellDictionaryKey, string> = {
   'terminal.disconnected': 'Nenhuma sessão conectada.',
   'terminal.writeGated': 'Entrada precisa de aprovação em Aprovações.',
   'lightbox.close': 'Fechar',
+  'config.structuredView': 'Visão estruturada',
 };

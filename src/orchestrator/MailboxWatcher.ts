@@ -18,6 +18,9 @@ import { SwarmExecutor } from '../execution/SwarmExecutor.js';
 import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
 import type { Plan, PlanStep } from '../contracts/PlanContract.js';
 import type { Task } from '../contracts/TaskContract.js';
+import { isLearningWriteAllowed } from '../services/ZavorthLearningWriteAuth.js';
+import { ProceduralSkillSynthesizer } from '../skills/ProceduralSkillSynthesizer.js';
+import type { TrajectoryTurn } from '../skills/ZavorthSkillLearningEngine.js';
 import type { ToolRuntimeService } from '../services/tools/ToolRuntimeService.js';
 import { asErrorLike } from '../utils/errorLike';
 import type { BridgeRequestEnvelope } from '../contracts/BridgeProtocolSchema.js';
@@ -225,7 +228,11 @@ export class MailboxWatcher {
         return;
       }
 
-      this.taskManager.advanceState(task, 'completed');
+      this.taskManager.advanceState(task, 'completed', {
+        onCompleted: () => {
+          void this.maybeLearnProceduralSkill(task, toolSteps).catch(() => undefined);
+        },
+      });
       this.taskManager.saveTask(task);
       await this.writeBridgeResponse(envelope, task, 'COMPLETED');
       await this.broadcaster.broadcast(
@@ -241,6 +248,38 @@ export class MailboxWatcher {
       this.taskManager.saveTask(task);
       await this.writeBridgeResponse(envelope, task, 'FAILED');
       await this.broadcaster.broadcast(`Autonomous engine failed:\n${err.message}`);
+    }
+  }
+
+  /**
+   * Procedural skill promotion for completed bridge tasks. Reuses the
+   * product learning write-gate and the review-only synthesizer; failures
+   * are swallowed so autonomy never breaks on learning.
+   */
+  private async maybeLearnProceduralSkill(task: Task, toolSteps: PlanStep[]): Promise<void> {
+    try {
+      const toolCalls = toolSteps
+        .filter((step) => step.type === 'tool' && step.tool)
+        .map((step) => ({
+          name: String(step.tool),
+          args: (step.args && typeof step.args === 'object' ? step.args : {}) as Record<string, unknown>,
+        }));
+      if (new Set(toolCalls.map((call) => call.name)).size < 3) return;
+      const allowed = isLearningWriteAllowed({
+        surface: task.source,
+        userId: task.user_id,
+        chatId: task.chat_id,
+      });
+      if (!allowed) return;
+      const trajectory: TrajectoryTurn[] = [
+        { turnIndex: 0, role: 'user', content: task.normalized_message || task.raw_message || '' },
+        { turnIndex: 1, role: 'assistant', content: task.result_summary || 'Bridge plan executed.', toolCalls },
+        { turnIndex: 2, role: 'tool', content: `Completed with tools: ${toolCalls.map((call) => call.name).join(', ')}` },
+      ];
+      const synthesizer = new ProceduralSkillSynthesizer();
+      await synthesizer.maybeSynthesize({ taskId: task.task_id, trajectory, succeeded: !task.error_summary });
+    } catch {
+      return;
     }
   }
 
