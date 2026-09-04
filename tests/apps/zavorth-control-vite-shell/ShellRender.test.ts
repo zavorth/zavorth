@@ -21,6 +21,11 @@ describe('shell locales', () => {
     expect(translateShellKey('inbox.title', 'ja-JP')).toBe('注意が必要です');
     expect(translateShellKey('inbox.title', 'xx-unknown')).toBe('Needs your attention');
   });
+
+  it('resolves core catalog keys through the central service', () => {
+    expect(translateShellKey('common.save', 'es')).toBe('Guardar');
+    expect(translateShellKey('common.save', 'pt-BR')).toBe('Salvar');
+  });
 });
 
 describe('renderers escape untrusted content', () => {
