@@ -1,11 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   ProviderAutoDiscoveryService,
   type ProviderAutoDiscoveryInput,
 } from '../../../../src/services/providers/catalog/ProviderAutoDiscoveryService.js';
 
 function createMockFetch(response: any, status = 200) {
-  return vi.fn().mockResolvedValue({
+  return jest.fn().mockResolvedValue({
     ok: status >= 200 && status < 300,
     status,
     json: () => Promise.resolve(response),
@@ -13,7 +12,7 @@ function createMockFetch(response: any, status = 200) {
 }
 
 function createMockEgressGuard() {
-  return vi.fn().mockResolvedValue(undefined);
+  return jest.fn().mockResolvedValue(undefined);
 }
 
 describe('ProviderAutoDiscoveryService', () => {
@@ -97,7 +96,7 @@ describe('ProviderAutoDiscoveryService', () => {
     });
 
     it('should handle network errors gracefully', async () => {
-      const mockFetch = vi.fn().mockRejectedValue(new Error('Network error'));
+      const mockFetch = jest.fn().mockRejectedValue(new Error('Network error'));
       const egressGuard = createMockEgressGuard();
 
       const result = await service.discover({
@@ -318,7 +317,7 @@ describe('ProviderAutoDiscoveryService', () => {
     });
 
     it('should try multiple endpoints for discovery', async () => {
-      const mockFetch = vi.fn()
+      const mockFetch = jest.fn()
         .mockResolvedValueOnce({ ok: false, status: 404 })
         .mockResolvedValueOnce({
           ok: true,
@@ -378,7 +377,7 @@ describe('ProviderAutoDiscoveryService', () => {
     });
 
     it('should handle Anthropic discovery failure gracefully', async () => {
-      const mockFetch = vi.fn().mockRejectedValue(new Error('Connection refused'));
+      const mockFetch = jest.fn().mockRejectedValue(new Error('Connection refused'));
       const egressGuard = createMockEgressGuard();
 
       const result = await service.discover({

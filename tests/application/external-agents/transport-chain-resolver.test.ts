@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'vitest';
 import { resolveInvocationChain } from '../../../src/application/external-agents/TransportChainResolverService.js';
 import type { TransportChainEntry } from '../../../src/domain/external-agents/TransportChain.js';
 

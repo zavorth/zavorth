@@ -1,4 +1,3 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DiscoveryRateLimiter } from '../../../../src/services/providers/catalog/DiscoveryRateLimiter.js';
 
 describe('DiscoveryRateLimiter', () => {

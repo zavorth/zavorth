@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'vitest';
 import { UnifiedReceiptMapper } from '../../../src/infrastructure/external-agents/UnifiedReceiptMapper.js';
 import { normalizeAcpSessionReceipt, normalizeCliResult } from '../../../src/domain/external-agents/UnifiedExternalReceipt.js';
 

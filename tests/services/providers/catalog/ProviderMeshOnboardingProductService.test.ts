@@ -1,4 +1,3 @@
-import { describe, it, expect, vi } from 'vitest';
 import {
   ProviderMeshOnboardingProductService,
 } from '../../../../src/services/providers/catalog/ProviderMeshOnboardingProductService.js';
@@ -273,10 +272,10 @@ describe('ProviderMeshOnboardingProductService', () => {
     const picker = createPickerResult();
     const service = new ProviderMeshOnboardingProductService({
       modelPickerService: {
-        buildPicker: vi.fn(() => picker),
+        buildPicker: jest.fn(() => picker),
       },
       registry: {
-        listRoutes: vi.fn(() => [
+        listRoutes: jest.fn(() => [
           registryRoute('openai'),
           registryRoute('openrouter'),
           registryRoute('ollama'),
@@ -337,10 +336,10 @@ describe('ProviderMeshOnboardingProductService', () => {
     const picker = createPickerResult();
     const service = new ProviderMeshOnboardingProductService({
       modelPickerService: {
-        buildPicker: vi.fn(() => picker),
+        buildPicker: jest.fn(() => picker),
       },
       registry: {
-        listRoutes: vi.fn(() => [
+        listRoutes: jest.fn(() => [
           registryRoute('openai'),
           registryRoute('openrouter'),
           registryRoute('ollama'),

@@ -1,4 +1,3 @@
-﻿import { describe, it, expect } from 'vitest';
 import { TransportProbeService } from '../../../src/application/external-agents/TransportProbeService.js';
 import type { TransportProbe } from '../../../src/application/external-agents/TransportProbeService.js';
 import type { TransportProbeDetail, TransportProbeRequest } from '../../../src/domain/external-agents/TransportProbeResult.js';

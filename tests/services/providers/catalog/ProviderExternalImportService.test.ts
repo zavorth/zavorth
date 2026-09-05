@@ -1,4 +1,3 @@
-import { describe, it, expect, beforeEach } from 'vitest';
 import { ProviderExternalImportService } from '../../../../src/services/providers/catalog/ProviderExternalImportService.js';
 
 describe('ProviderExternalImportService', () => {

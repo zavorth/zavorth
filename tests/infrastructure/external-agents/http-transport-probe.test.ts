@@ -1,4 +1,3 @@
-﻿import { describe, it, expect, afterAll } from 'vitest';
 import http from 'node:http';
 import { HttpTransportProbe } from '../../../src/infrastructure/external-agents/HttpTransportProbe.js';
 import type { TransportProbeRequest } from '../../../src/domain/external-agents/TransportProbeResult.js';

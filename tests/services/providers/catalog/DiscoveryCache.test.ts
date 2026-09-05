@@ -1,4 +1,3 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DiscoveryCache } from '../../../../src/services/providers/catalog/DiscoveryCache.js';
 
 describe('DiscoveryCache', () => {
