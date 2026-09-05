@@ -50,6 +50,7 @@ const SECURITY_FILES = [
   'UntrustedContent.ts',
   'UrlSafetyService.ts',
   'WorkspaceResolver.ts',
+  'ZavorthCredentialMasker.ts',
 ];
 
 const SAFE_TOOLS = [
