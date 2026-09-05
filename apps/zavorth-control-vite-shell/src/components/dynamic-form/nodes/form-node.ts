@@ -30,7 +30,7 @@ export function renderFormNode(options: FormNodeOptions): string {
         }),
       )
       .join('');
-    return `<fieldset data-zv-form-object="${escapeHtml(path.map((segment) => String(segment)).join('.'))}"><legend>${escapeHtml(schema.title ?? fieldKey)}</legend>${children}</fieldset>`;
+    return `<div class="zv-form-object"><p><strong>${escapeHtml(schema.title ?? fieldKey)}</strong></p>${children}</div>`;
   }
   if (type === 'array') {
     return renderArrayNode({ path, key: fieldKey, schema, value });

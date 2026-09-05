@@ -1702,7 +1702,10 @@ export function initControlApp() {
 
   dashboardLiveView = createDashboardLiveView({
     getTraceEvents: () => traceEvents,
-    getNeuralFeed: () => neuralFeed,
+    // Lazy lookup: the cached `neuralFeed` const below is initialized later
+    // in boot, and glass updates can fire before that (TDZ crash in
+    // backend-less boot). Identical once boot completes.
+    getNeuralFeed: () => document.getElementById('neural-feed'),
     getCurrentModelLabel,
     getCurrentModelRouteLabel,
     dashboardStatusText,

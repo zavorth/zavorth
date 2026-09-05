@@ -77,3 +77,16 @@ function hashString(value: string): number {
   }
   return hash;
 }
+
+/**
+ * Strips active content from renderer SVG before DOM insertion. Mermaid runs
+ * at securityLevel strict, but SVGElement.innerHTML assignments bypass the
+ * shell HTML sanitizer (which unwraps unknown SVG tags), so event handlers,
+ * scripts and javascript: targets are removed here instead.
+ */
+export function sanitizeDiagramSvg(svg: string): string {
+  return String(svg || '')
+    .replace(/<script[\s\S]*?<\/script\s*>/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|xlink:href)\s*=\s*("|\')\s*javascript:[^"']*("|\')/gi, '$1=$2#$3');
+}

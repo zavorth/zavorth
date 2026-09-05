@@ -45,17 +45,17 @@ class ZavorthImageLightboxElement extends HTMLElement {
     const closeLabel = this.options.i18n.translate('lightbox.close', 'Close');
     this.innerHTML = sanitizeRenderedHtml(
       `<div class="zv-lightbox" role="dialog" aria-modal="true" aria-label="${escapeHtml(closeLabel)}">
-        <div class="zv-lightbox__stage" data-zv-lightbox-stage>
-          <img data-zv-lightbox-image src="" alt="${escapeHtml(this.options.alt ?? '')}" draggable="false" />
+        <div class="zv-lightbox__stage">
+          <img class="zv-lightbox__image" src="" alt="${escapeHtml(this.options.alt ?? '')}" />
         </div>
-        <button type="button" data-zv-lightbox-close>${escapeHtml(closeLabel)}</button>
+        <button type="button" class="zv-lightbox__close" name="zv-lightbox-close">${escapeHtml(closeLabel)}</button>
       </div>`,
       { allowTrustedUi: true },
     );
-    this.stage = this.querySelector('[data-zv-lightbox-stage]');
-    this.image = this.querySelector('[data-zv-lightbox-image]');
+    this.stage = this.querySelector('.zv-lightbox__stage');
+    this.image = this.querySelector('.zv-lightbox__image');
     if (this.image && this.options.imageUrl.startsWith('blob:')) this.image.src = this.options.imageUrl;
-    this.querySelector('[data-zv-lightbox-close]')?.addEventListener('click', () => this.close());
+    this.querySelector('.zv-lightbox__close')?.addEventListener('click', () => this.close());
     this.stage?.addEventListener('wheel', (event) => this.onWheel(event), { passive: false });
     this.stage?.addEventListener('pointerdown', (event) => this.onPointerDown(event));
     window.addEventListener('pointermove', (event) => this.onPointerMove(event));

@@ -1,6 +1,5 @@
-import { escapeHtml, sanitizeRenderedHtml } from '../../html-utils.js';
 import type { ClipboardPort, I18nPort, ThemeTokensPort } from '../../shell/ports.js';
-import { toMermaidTheme, type DiagramRendererPort } from './diagram-renderer.port.js';
+import { sanitizeDiagramSvg, toMermaidTheme, type DiagramRendererPort } from './diagram-renderer.port.js';
 
 export interface MermaidDiagramOptions {
   readonly source: string;
@@ -82,19 +81,26 @@ class ZavorthMermaidDiagramElement extends HTMLElement {
   private paint(): void {
     if (!this.options) return;
     const { source, i18n } = this.options;
+    this.textContent = '';
+    if (this.state === 'pending') {
+      this.textContent = i18n.translate('diagram.loading', 'Rendering diagram…');
+      return;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = this.state === 'ready' ? 'zv-diagram' : 'zv-diagram-fallback';
     if (this.state === 'ready' && this.svg) {
-      this.innerHTML = sanitizeRenderedHtml(
-        `<div class="zv-diagram">${this.svg}</div><button type="button" data-zv-diagram-copy>${escapeHtml(i18n.translate('diagram.copy', 'Copy source'))}</button>`,
-      );
-      return;
+      wrap.innerHTML = sanitizeDiagramSvg(this.svg);
+    } else {
+      const pre = document.createElement('pre');
+      pre.textContent = source;
+      wrap.appendChild(pre);
     }
-    if (this.state === 'failed') {
-      this.innerHTML = sanitizeRenderedHtml(
-        `<div class="zv-diagram-fallback"><pre>${escapeHtml(source)}</pre><button type="button" data-zv-diagram-copy>${escapeHtml(i18n.translate('diagram.copy', 'Copy source'))}</button></div>`,
-      );
-      return;
-    }
-    this.textContent = i18n.translate('diagram.loading', 'Rendering diagram…');
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'zv-diagram-copy';
+    copy.setAttribute('name', 'zv-diagram-copy');
+    copy.textContent = i18n.translate('diagram.copy', 'Copy source');
+    this.append(wrap, copy);
   }
 }
 
@@ -114,7 +120,7 @@ export function mountMermaidDiagram(host: HTMLElement, options: MermaidDiagramOp
 
 export function bindDiagramCopyAction(root: HTMLElement, clipboard: ClipboardPort, readSource: () => string): () => void {
   const onClick = (event: Event): void => {
-    const target = event.target instanceof HTMLElement ? event.target.closest('[data-zv-diagram-copy]') : null;
+    const target = event.target instanceof HTMLElement ? event.target.closest('button.zv-diagram-copy') : null;
     if (!target) return;
     void clipboard.copy(readSource()).catch(() => undefined);
   };

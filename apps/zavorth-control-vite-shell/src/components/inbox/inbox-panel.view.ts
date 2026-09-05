@@ -9,6 +9,17 @@ export interface InboxPanelActions {
   readonly onRefresh?: () => void;
 }
 
+/**
+ * Markup contract: only tags/attributes that survive the shell sanitizer
+ * (html-utils sanitizeRenderedHtml with allowTrustedUi) may be used here —
+ * div/span/p/strong/button plus class/id/name/value. Actions dispatch on
+ * button[name] with the entry id in button[value].
+ */
+export const INBOX_ACTION_REFRESH = 'zv-inbox-refresh';
+export const INBOX_ACTION_APPROVE = 'zv-inbox-approve';
+export const INBOX_ACTION_DISMISS = 'zv-inbox-dismiss';
+export const INBOX_ACTION_OPEN = 'zv-inbox-open';
+
 function kindLabel(kind: InboxEntry['kind'], i18n: I18nPort): string {
   switch (kind) {
     case 'approval':
@@ -22,71 +33,76 @@ function kindLabel(kind: InboxEntry['kind'], i18n: I18nPort): string {
   }
 }
 
+function actionButton(action: string, entryId: string, label: string): string {
+  return `<button type="button" class="zv-inbox-btn" name="${action}" value="${escapeHtml(entryId)}">${escapeHtml(label)}</button>`;
+}
+
 function renderEntry(entry: InboxEntry, i18n: I18nPort): string {
   const approve = entry.kind === 'approval'
-    ? `<button type="button" data-zv-inbox-approve="${escapeHtml(entry.id)}">${escapeHtml(i18n.translate('inbox.approve', 'Approve'))}</button>`
+    ? actionButton(INBOX_ACTION_APPROVE, entry.id, i18n.translate('inbox.approve', 'Approve'))
     : '';
   const open = entry.actionLabel
-    ? `<button type="button" data-zv-inbox-open="${escapeHtml(entry.id)}">${escapeHtml(i18n.translate('inbox.open', 'Open'))}</button>`
+    ? actionButton(INBOX_ACTION_OPEN, entry.id, i18n.translate('inbox.open', 'Open'))
     : '';
   return `
-    <article class="zv-inbox-item zv-inbox-item--${escapeHtml(entry.kind)}${entry.blocking ? ' is-blocking' : ''}" data-zv-inbox-item="${escapeHtml(entry.id)}">
+    <div class="zv-inbox-item zv-inbox-item--${escapeHtml(entry.kind)}${entry.blocking ? ' is-blocking' : ''}">
       <div>
         <strong>${escapeHtml(entry.title)}</strong>
         <span>${escapeHtml(entry.detail)}</span>
-        <small>${escapeHtml(kindLabel(entry.kind, i18n))}</small>
+        <span class="zv-inbox-kind">${escapeHtml(kindLabel(entry.kind, i18n))}</span>
       </div>
       <div class="zv-inbox-item__actions">
         ${approve}${open}
-        <button type="button" data-zv-inbox-dismiss="${escapeHtml(entry.id)}">${escapeHtml(i18n.translate('inbox.dismiss', 'Dismiss'))}</button>
+        ${actionButton(INBOX_ACTION_DISMISS, entry.id, i18n.translate('inbox.dismiss', 'Dismiss'))}
       </div>
-    </article>`;
+    </div>`;
 }
 
 export function renderInboxPanel(snapshot: InboxSnapshot, i18n: I18nPort): string {
   const title = escapeHtml(i18n.translate('inbox.title', 'Needs your attention'));
   const refresh = escapeHtml(i18n.translate('inbox.refresh', 'Refresh'));
+  const refreshButton = `<button type="button" class="zv-inbox-btn" name="${INBOX_ACTION_REFRESH}" value="">${refresh}</button>`;
   if (snapshot.entries.length === 0) {
     return `
-      <section class="zv-inbox" aria-label="${title}">
-        <header><strong>${title}</strong><button type="button" data-zv-inbox-refresh>${refresh}</button></header>
+      <div class="zv-inbox" aria-label="${title}">
+        <div class="zv-inbox__header"><strong>${title}</strong>${refreshButton}</div>
         <p>${escapeHtml(i18n.translate('inbox.empty', 'Nothing waiting.'))}</p>
-      </section>`;
+      </div>`;
   }
   const blocking = snapshot.entries.filter((entry) => entry.blocking);
   const other = snapshot.entries.filter((entry) => !entry.blocking);
   const section = (label: string, items: readonly InboxEntry[]): string => {
     if (items.length === 0) return '';
-    return `<h4>${escapeHtml(label)}</h4>${items.map((entry) => renderEntry(entry, i18n)).join('')}`;
+    return `<p class="zv-inbox__section"><strong>${escapeHtml(label)}</strong></p>${items.map((entry) => renderEntry(entry, i18n)).join('')}`;
   };
   return `
-    <section class="zv-inbox" aria-label="${title}">
-      <header><strong>${title}</strong><small>${snapshot.blockingCount}/${snapshot.totalCount}</small><button type="button" data-zv-inbox-refresh>${refresh}</button></header>
+    <div class="zv-inbox" aria-label="${title}">
+      <div class="zv-inbox__header"><strong>${title}</strong><span>${snapshot.blockingCount}/${snapshot.totalCount}</span>${refreshButton}</div>
       ${section(i18n.translate('inbox.section.blocking', 'Blocking'), blocking)}
       ${section(i18n.translate('inbox.section.other', 'Other'), other)}
-    </section>`;
+    </div>`;
 }
 
 export function bindInboxPanelActions(root: HTMLElement, actions: InboxPanelActions): () => void {
   const onClick = (event: Event): void => {
-    const target = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-zv-inbox-approve],[data-zv-inbox-dismiss],[data-zv-inbox-open],[data-zv-inbox-refresh]') : null;
-    if (!target) return;
-    if (target.hasAttribute('data-zv-inbox-refresh')) {
-      actions.onRefresh?.();
-      return;
+    const target = event.target instanceof HTMLElement ? event.target.closest('button.zv-inbox-btn') : null;
+    if (!(target instanceof HTMLButtonElement)) return;
+    switch (target.name) {
+      case INBOX_ACTION_REFRESH:
+        actions.onRefresh?.();
+        return;
+      case INBOX_ACTION_APPROVE:
+        actions.onApprove?.(target.value);
+        return;
+      case INBOX_ACTION_DISMISS:
+        actions.onDismiss?.(target.value);
+        return;
+      case INBOX_ACTION_OPEN:
+        actions.onOpen?.(target.value);
+        return;
+      default:
+        return;
     }
-    const approve = target.getAttribute('data-zv-inbox-approve');
-    if (approve) {
-      actions.onApprove?.(approve);
-      return;
-    }
-    const dismiss = target.getAttribute('data-zv-inbox-dismiss');
-    if (dismiss) {
-      actions.onDismiss?.(dismiss);
-      return;
-    }
-    const open = target.getAttribute('data-zv-inbox-open');
-    if (open) actions.onOpen?.(open);
   };
   root.addEventListener('click', onClick);
   return (): void => root.removeEventListener('click', onClick);

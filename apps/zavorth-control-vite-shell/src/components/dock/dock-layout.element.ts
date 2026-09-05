@@ -1,4 +1,3 @@
-import { escapeHtml } from '../../html-utils.js';
 import type { CssReservationPort, ViewportPort } from '../../shell/ports.js';
 import { DockLayoutController } from './dock-layout-controller.js';
 import { DockLayoutStore } from './dock-layout-store.js';
@@ -126,8 +125,4 @@ export function bindDockPanel(
       }
     },
   };
-}
-
-export function renderDockToggleButton(panelId: DockPanelId, label: string, pressed: boolean): string {
-  return `<button type="button" data-zv-dock-toggle="${escapeHtml(panelId)}" aria-pressed="${pressed ? 'true' : 'false'}">${escapeHtml(label)}</button>`;
 }

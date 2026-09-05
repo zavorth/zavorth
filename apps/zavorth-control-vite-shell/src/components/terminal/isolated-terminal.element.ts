@@ -84,20 +84,20 @@ class ZavorthIsolatedTerminalElement extends HTMLElement {
     const label = this.options.i18n.translate('terminal.title', 'Terminal session');
     const connect = this.options.i18n.translate('terminal.connect', 'Connect');
     this.innerHTML = sanitizeRenderedHtml(
-      `<section class="zv-terminal" aria-label="${escapeHtml(label)}">
-        <div class="zv-terminal__bar"><select data-zv-terminal-picker aria-label="${escapeHtml(connect)}"></select>
-        <button type="button" data-zv-terminal-connect>${escapeHtml(connect)}</button></div>
-        <div class="zv-terminal__status" data-zv-terminal-status></div>
-        <pre class="zv-terminal__grid" data-zv-terminal-grid tabindex="0"></pre>
-        <form data-zv-terminal-form><input data-zv-terminal-input autocomplete="off" spellcheck="false" /></form>
-      </section>`,
+      `<div class="zv-terminal" aria-label="${escapeHtml(label)}">
+        <div class="zv-terminal__bar"><select class="zv-terminal-picker" name="zv-terminal-picker" aria-label="${escapeHtml(connect)}"></select>
+        <button type="button" class="zv-terminal-connect" name="zv-terminal-connect">${escapeHtml(connect)}</button></div>
+        <div class="zv-terminal__status"></div>
+        <pre class="zv-terminal__grid" tabindex="0"></pre>
+        <form class="zv-terminal__form"><input class="zv-terminal__input" name="zv-terminal-input" autocomplete="off" spellcheck="false" /></form>
+      </div>`,
       { allowTrustedUi: true },
     );
-    this.grid = this.querySelector('[data-zv-terminal-grid]');
-    this.input = this.querySelector('[data-zv-terminal-input]');
-    this.statusLine = this.querySelector('[data-zv-terminal-status]');
-    this.picker = this.querySelector('[data-zv-terminal-picker]');
-    const form = this.querySelector('[data-zv-terminal-form]');
+    this.grid = this.querySelector('.zv-terminal__grid');
+    this.input = this.querySelector('.zv-terminal__input');
+    this.statusLine = this.querySelector('.zv-terminal__status');
+    this.picker = this.querySelector('.zv-terminal-picker');
+    const form = this.querySelector('.zv-terminal__form');
     form?.addEventListener('submit', (event) => {
       event.preventDefault();
       const value = this.input?.value ?? '';
@@ -107,7 +107,7 @@ class ZavorthIsolatedTerminalElement extends HTMLElement {
         if (!accepted) this.noteGovernance();
       }).catch(() => undefined);
     });
-    this.querySelector('[data-zv-terminal-connect]')?.addEventListener('click', () => {
+    this.querySelector('.zv-terminal-connect')?.addEventListener('click', () => {
       const selected = this.picker?.value ?? '';
       if (selected) this.attach(selected);
     });

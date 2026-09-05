@@ -1,8 +1,15 @@
 import { createShellI18nPort, registerShellDictionary, requestShellAiFill, setShellAiBridge, translateShellKey } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
+import { shellDictionaryEn } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/en.js';
+import { shellDictionaryPt } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/pt.js';
 import { renderDynamicForm } from '../../../apps/zavorth-control-vite-shell/src/components/dynamic-form/dynamic-form.render.js';
 import { renderInboxPanel } from '../../../apps/zavorth-control-vite-shell/src/components/inbox/inbox-panel.view.js';
 
 describe('shell locales', () => {
+  it('keeps bundled dictionaries in key parity (Hermes-style invariant)', () => {
+    const enKeys = Object.keys(shellDictionaryEn).sort();
+    const ptKeys = Object.keys(shellDictionaryPt).sort();
+    expect(ptKeys).toEqual(enKeys);
+  });
   it('translates inbox title in en and pt (any region)', () => {
     expect(translateShellKey('inbox.title', 'en-US')).toBe('Needs your attention');
     expect(translateShellKey('inbox.title', 'pt')).toBe('Precisa da sua atenção');
@@ -73,5 +80,44 @@ describe('renderers escape untrusted content', () => {
       i18n,
     );
     expect(html).toContain('No settings match');
+  });
+
+  it('emits only sanitizer-safe markup (no data-* attrs, no stripped tags)', () => {
+    const i18n = createShellI18nPort('en-US');
+    const inbox = renderInboxPanel(
+      {
+        entries: [
+          { id: 'approval:1', kind: 'approval', title: 'Deploy', detail: 'x', sector: null, createdAt: 1, blocking: true, actionLabel: 'open' },
+        ],
+        blockingCount: 1,
+        totalCount: 1,
+        fetchedAt: 1,
+      },
+      i18n,
+    );
+    const form = renderDynamicForm(
+      {
+        schema: {
+          properties: {
+            name: { type: 'string', title: 'Name' },
+            count: { type: 'integer', title: 'Count', minimum: 1, maximum: 5 },
+            active: { type: 'boolean', title: 'Active' },
+            mode: { type: 'enum', title: 'Mode', enum: ['a', 'b'] },
+            tags: { type: 'array', title: 'Tags' },
+            nested: { type: 'object', title: 'Nested', properties: { inner: { type: 'string' } } },
+          },
+        },
+        value: { name: 'x', count: 2, active: true, mode: 'a', tags: ['t'], nested: { inner: 'y' } },
+        onPatch: () => undefined,
+      },
+      i18n,
+    );
+    for (const html of [inbox, form]) {
+      expect(html).not.toMatch(/data-[a-z]/);
+      expect(html).not.toMatch(/<(section|article|header|footer|h1|h2|h3|h4|h5|h6|small|fieldset|legend)[\s>]/);
+    }
+    expect(form).toContain('zv-f:string:name');
+    expect(form).toContain('Range:');
+    expect(inbox).toContain('name="zv-inbox-approve"');
   });
 });

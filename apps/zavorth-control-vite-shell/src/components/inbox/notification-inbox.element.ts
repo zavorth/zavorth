@@ -43,13 +43,17 @@ class ZavorthNotificationInboxElement extends HTMLElement {
 
   public async refresh(): Promise<void> {
     if (!this.options) return;
-    const context = readZavorthAppContext();
-    const now = this.options.now?.() ?? Date.now();
-    const entries = await buildInboxEntries(context, now);
-    const visible = filterDismissed(entries, (id) => this.dismissals.isDismissed(id));
-    this.dismissals.reconcile(new Set(entries.map((entry) => entry.id)));
-    this.store.replace(visible);
-    this.lastFetch = now;
+    try {
+      const context = readZavorthAppContext();
+      const now = this.options.now?.() ?? Date.now();
+      const entries = await buildInboxEntries(context, now);
+      const visible = filterDismissed(entries, (id) => this.dismissals.isDismissed(id));
+      this.dismissals.reconcile(new Set(entries.map((entry) => entry.id)));
+      this.store.replace(visible);
+      this.lastFetch = now;
+    } catch {
+      this.store.replace([]);
+    }
     this.paint();
   }
 

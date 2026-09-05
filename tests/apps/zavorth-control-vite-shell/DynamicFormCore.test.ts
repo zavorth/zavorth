@@ -1,6 +1,7 @@
 import { validateFieldValue } from '../../../apps/zavorth-control-vite-shell/src/components/dynamic-form/form-constraints.js';
 import { splitSchemaByTier } from '../../../apps/zavorth-control-vite-shell/src/components/dynamic-form/form-tiers.js';
 import { filterPropertiesBySearch, matchesFormSearch } from '../../../apps/zavorth-control-vite-shell/src/components/dynamic-form/form-search.js';
+import { coerceFormFieldValue, parseControlName } from '../../../apps/zavorth-control-vite-shell/src/components/dynamic-form/dynamic-form.render.js';
 
 describe('dynamic form constraints', () => {
   it('flags required empty values', () => {
@@ -47,5 +48,22 @@ describe('dynamic form tiers and search', () => {
       'api',
     );
     expect(Object.keys(filtered)).toEqual(['apiKey']);
+  });
+});
+
+describe('sanitizer-safe control contract', () => {
+  it('parses control names back to kind and path', () => {
+    expect(parseControlName('zv-f:string:server.host')).toEqual({ kind: 'string', path: ['server', 'host'] });
+    expect(parseControlName('zv-f:integer:retries')).toEqual({ kind: 'integer', path: ['retries'] });
+    expect(parseControlName('other')).toBeNull();
+    expect(parseControlName('zv-f:')).toBeNull();
+  });
+
+  it('coerces string values without checkbox state', () => {
+    expect(coerceFormFieldValue('boolean', 'true')).toBe(true);
+    expect(coerceFormFieldValue('boolean', 'false')).toBe(false);
+    expect(coerceFormFieldValue('integer', '3')).toBe(3);
+    expect(coerceFormFieldValue('number', '')).toBeUndefined();
+    expect(coerceFormFieldValue('string', 'hi')).toBe('hi');
   });
 });

@@ -5,6 +5,7 @@ import {
   transformToCss,
   zoomTransformAt,
 } from '../../../apps/zavorth-control-vite-shell/src/components/media/zoom-controller.port.js';
+import { sanitizeDiagramSvg } from '../../../apps/zavorth-control-vite-shell/src/components/markdown/diagram-renderer.port.js';
 import {
   computeTranscriptWindow,
   shouldTrimFeed,
@@ -35,6 +36,18 @@ describe('zoom math', () => {
     expect(controller.read().scale).toBe(1);
     expect(seen).toEqual([2, 2, 1]);
     expect(transformToCss(controller.read())).toContain('scale(1)');
+  });
+});
+
+describe('sanitizeDiagramSvg', () => {
+  it('strips scripts, handlers and javascript targets while keeping shapes', () => {
+    const dirty = '<svg><script>alert(1)</script><g onclick="evil()" onload=\'x\'><rect width="5"/></g><a href="javascript:alert(1)">t</a></svg>';
+    const clean = sanitizeDiagramSvg(dirty);
+    expect(clean).not.toContain('<script');
+    expect(clean).not.toContain('onclick');
+    expect(clean).not.toContain('onload');
+    expect(clean).not.toContain('javascript:');
+    expect(clean).toContain('<rect');
   });
 });
 
