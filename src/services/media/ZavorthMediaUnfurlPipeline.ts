@@ -2,6 +2,7 @@ import dns from 'node:dns/promises';
 import net from 'node:net';
 import DatabaseLib, { Database as SQLiteDatabase } from 'better-sqlite3';
 import { logger } from '../../logger.js';
+import { safeFetch } from '../../security/SafeFetchService.js';
 
 export interface MediaUnfurlResult {
   url: string;
@@ -323,7 +324,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
       }
     }
 
-    const fetchedResult = await this.fetchAndProcess(validatedUrl, effectiveTimeout);
+    const fetchedResult = await this.fetchAndProcess(validatedUrl, effectiveTimeout, effectiveAllowLocal);
     this.setCache(normalizedUrl, fetchedResult);
 
     return fetchedResult;
@@ -512,18 +513,25 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
     }
   }
 
-  private async fetchAndProcess(targetUrl: URL, timeoutMs: number): Promise<MediaUnfurlResult> {
+  private async fetchAndProcess(targetUrl: URL, timeoutMs: number, allowLocalFetch = false): Promise<MediaUnfurlResult> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const response = await fetch(targetUrl.href, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': this.userAgent,
-          Accept: 'text/html,application/xhtml+xml,application/pdf,image/*,audio/*,video/*;q=0.9,*/*;q=0.8',
+      const response = await safeFetch(
+        targetUrl.href,
+        {
+          signal: controller.signal,
+          headers: {
+            'User-Agent': this.userAgent,
+            Accept: 'text/html,application/xhtml+xml,application/pdf,image/*,audio/*,video/*;q=0.9,*/*;q=0.8',
+          },
         },
-      });
+        {
+          serviceName: 'Media unfurl fetch',
+          allowLoopback: allowLocalFetch,
+        },
+      );
 
       if (!response.ok) {
         throw new Error(`HTTP fetch failed with status ${response.status} ${response.statusText}`);
