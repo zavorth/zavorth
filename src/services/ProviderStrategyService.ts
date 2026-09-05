@@ -157,22 +157,22 @@ export class ProviderStrategyService {
     selectionSource: ProviderStrategyDecision['selectionSource'];
   }): string[] {
     const rationale: string[] = [
-      `Provider configured no workspace: ${input.configuredProviderName}.`,
+      `Workspace provider: ${input.configuredProviderName}.`,
     ];
 
     if (input.profile) {
-      rationale.push(`Perfil sugerido para a task: ${input.profile.label}.`);
+      rationale.push(`Suggested profile for the task: ${input.profile.label}.`);
     }
 
     if (input.learnedRecommendation?.preferred_provider) {
       const learnedModel = String(input.learnedRecommendation.preferred_model || '').trim();
       rationale.push(
-        `Operational memory recomenda ${input.learnedRecommendation.preferred_provider}${learnedModel ? `/${learnedModel}` : ''} para ${input.taskKind}${input.taskSubtype !== 'general' && input.taskSubtype !== 'unknown' ? `/${input.taskSubtype}` : ''}.`,
+        `Operational memory recommends ${input.learnedRecommendation.preferred_provider}${learnedModel ? `/${learnedModel}` : ''} for ${input.taskKind}${input.taskSubtype !== 'general' && input.taskSubtype !== 'unknown' ? `/${input.taskSubtype}` : ''}.`,
       );
     }
 
     rationale.push(
-      `Selecao final: ${input.strategy.providerName}${input.strategy.modelName ? `/${input.strategy.modelName}` : ''} (${input.selectionSource}).`,
+      `Final selection: ${input.strategy.providerName}${input.strategy.modelName ? `/${input.strategy.modelName}` : ''} (${input.selectionSource}).`,
     );
     if (input.selectedModelProfile) {
       rationale.push(
@@ -180,13 +180,13 @@ export class ProviderStrategyService {
       );
     }
     if (input.modelSelectionExplanation.length > 0) {
-      rationale.push(`Explicabilidade do picker: ${input.modelSelectionExplanation.slice(0, 2).join(' ')}`);
+      rationale.push(`Picker explainability: ${input.modelSelectionExplanation.slice(0, 2).join(' ')}`);
     }
     if (input.fallbackProfiles.length > 0) {
-      rationale.push(`Fallbacks canonicals: ${input.fallbackProfiles.map((entry) => entry.routeId).join(', ')}.`);
+      rationale.push(`Canonical fallbacks: ${input.fallbackProfiles.map((entry) => entry.routeId).join(', ')}.`);
     }
     if (input.strategy.allowFallback && input.strategy.fallbackOrder.length > 0) {
-      rationale.push(`Fallback habilitado: ${input.strategy.fallbackOrder.join(', ')}.`);
+      rationale.push(`Fallback enabled: ${input.strategy.fallbackOrder.join(', ')}.`);
     } else {
       rationale.push('Fallback disabled for this execution.');
     }

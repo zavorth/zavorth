@@ -49,9 +49,9 @@ describe('ProviderStrategyService', () => {
               credentialKind: 'local_endpoint',
               catalogSource: 'runtime_config',
             },
-            explanation: ['Familia selecionada: AIGateway.', 'Rota selecionada: AIGateway.'],
+            explanation: ['Selected family: AIGateway.', 'Selected route: AIGateway.'],
           },
-          selectionExplanation: ['Familia selecionada: AIGateway.', 'Rota selecionada: AIGateway.'],
+          selectionExplanation: ['Selected family: AIGateway.', 'Selected route: AIGateway.'],
           fallbackProfiles: [],
         }),
       },
@@ -86,8 +86,8 @@ describe('ProviderStrategyService', () => {
         familyId: 'AIGateway',
       }),
     );
-    expect(decision.rationale.join(' ')).toContain('Memoria operacional recomenda AIGateway/AIGateway-coder');
-    expect(decision.rationale.join(' ')).toContain('Selecao canonica: familia AIGateway, rota AIGateway');
+    expect(decision.rationale.join(' ')).toContain('Operational memory recommends AIGateway/AIGateway-coder');
+    expect(decision.rationale.join(' ')).toContain('Canonical selection: family AIGateway, route AIGateway');
   });
 
   it('keeps the configured provider when there is no stronger signal', () => {

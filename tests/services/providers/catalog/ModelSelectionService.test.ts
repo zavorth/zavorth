@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'vitest';
 import type {
   AccessRouteCatalogEntry,
   ModelFamilyCatalogEntry,
@@ -166,8 +165,8 @@ describe('ModelSelectionService', () => {
     }));
     expect(result.secondary.map((entry) => entry.modelName)).toContain('claude-haiku-4.5');
     expect(result.fallbacks.map((entry) => entry.routeId)).toContain('openai');
-    expect(result.explanation.join(' ')).toContain('Familia selecionada');
-    expect(result.explanation.join(' ')).toContain('Modelo principal');
+    expect(result.explanation.join(' ')).toContain('Selected family');
+    expect(result.explanation.join(' ')).toContain('Primary model');
   });
 
   it('keeps compatibility fields for current provider/model callers', () => {

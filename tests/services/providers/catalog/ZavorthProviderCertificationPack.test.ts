@@ -1,8 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import { ProviderIntegrationRegistry } from '../../../../src/services/providers/catalog/ProviderIntegrationRegistry.js';
 
 const EXPECTED_CONSISTENCY_PROVIDER_IDS = [
-  'zavorth-control',
   'alibaba',
   'alibaba-coding-plan',
   'amazon-bedrock',

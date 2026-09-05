@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'vitest';
 import {
   ModelPickerExplainabilityService,
 } from '../../../../src/services/providers/catalog/ModelPickerExplainabilityService.js';
@@ -46,8 +45,8 @@ describe('ModelPickerService', () => {
   it('keeps model source explainability visible for onboarding', () => {
     const explainability = new ModelPickerExplainabilityService();
 
-    expect(explainability.describeCatalogSource('live_api')).toContain('discovery ao vivo');
-    expect(explainability.describeCatalogSource('local_catalog')).toContain('catalogo local');
+    expect(explainability.describeCatalogSource('live_api')).toContain('live provider discovery');
+    expect(explainability.describeCatalogSource('local_catalog')).toContain('local catalog');
     expect(explainability.describeCatalogSource('fallback_catalog')).toContain('fallback');
   });
 });

@@ -326,11 +326,11 @@ export class ModelSelectionService {
     input: ModelSelectionServiceInput;
   }): string[] {
     return [
-      `Familia selecionada: ${input.family?.label || input.route.familyIds[0] || input.route.id}.`,
-      `Rota selecionada: ${input.route.label} (${input.route.routeKind}).`,
+      `Selected family: ${input.family?.label || input.route.familyIds[0] || input.route.id}.`,
+      `Selected route: ${input.route.label} (${input.route.routeKind}).`,
       `Primary model: ${input.modelName || input.route.currentModelName || 'not provided'}.`,
-      input.input.requestedCapability ? `Capability solicitada: ${input.input.requestedCapability}.`
-        : 'Selecao feita without capability obrigatoria.',
+      input.input.requestedCapability ? `Requested capability: ${input.input.requestedCapability}.`
+        : 'Selected without a required capability.',
     ];
   }
 

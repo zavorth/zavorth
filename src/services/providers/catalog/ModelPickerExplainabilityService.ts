@@ -13,22 +13,22 @@ export class ModelPickerExplainabilityService {
   public describeCatalogSource(source: ProviderCatalogSource): string {
     switch (source) {
       case 'live_api':
-        return 'Lista vinda de discovery ao vivo do provider.';
+        return 'List sourced from live provider discovery.';
       case 'local_catalog':
-        return 'Lista vinda de catalog local do runtime.';
+        return 'List sourced from the runtime local catalog.';
       case 'fallback_catalog':
       case 'fallback':
         return 'List sourced from a curated fallback because live discovery is unavailable.';
       case 'custom_model':
-        return 'Lista vinda de models customizados by the operator.';
+        return 'List sourced from operator-defined custom models.';
       case 'imported_model':
-        return 'Lista vinda de models importados.';
+        return 'List sourced from imported models.';
       case 'provider_catalog':
       case 'static':
       case 'runtime_config':
       case 'operator':
       default:
-        return 'Lista vinda do catalog canonical do provider.';
+        return 'List sourced from the provider canonical catalog.';
     }
   }
 
@@ -40,8 +40,8 @@ export class ModelPickerExplainabilityService {
       `${route.label}: ${readiness}.`,
       this.describeCatalogSource(route.catalogSource),
       modelCount > 0
-        ? `${modelCount} model(s) available(is) para is route.`
-        : 'No model enumerado; o runtime pode aceitar model manual ou passthrough.',
+        ? `${modelCount} model(s) available for this route.`
+        : 'No models enumerated; the runtime may accept a manual model or passthrough.',
     ];
   }
 
@@ -50,7 +50,7 @@ export class ModelPickerExplainabilityService {
     const sources = Array.from(new Set(routes.map((route) => route.catalogSource)));
     return [
       readyRoutes.length > 0
-        ? `${family.label} tem ${readyRoutes.length} route(s) ready.`
+        ? `${family.label} has ${readyRoutes.length} ready route(s).`
         : `${family.label} still needs configuration or a probe before automatic selection.`,
       ...sources.map((source) => this.describeCatalogSource(source)),
     ];

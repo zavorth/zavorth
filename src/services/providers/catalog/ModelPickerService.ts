@@ -337,9 +337,9 @@ export class ModelPickerService {
       providerId: route?.providerId || null,
       ready: route?.ready === true,
       explanation: [
-        family ? `Familia selecionada: ${family.label}.` : 'No familia available.',
-        route ? `Rota selecionada: ${route.label}.` : 'No route available.',
-        model ? `Selected model: ${model.label}.` : 'No model enumerado.',
+        family ? `Selected family: ${family.label}.` : 'No family available.',
+        route ? `Selected route: ${route.label}.` : 'No route available.',
+        model ? `Selected model: ${model.label}.` : 'No models enumerated.',
       ],
     };
   }

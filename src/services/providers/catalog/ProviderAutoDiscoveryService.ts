@@ -7,6 +7,7 @@ import { AnthropicCompatibleModelDiscoveryAdapter } from './discovery/AnthropicC
 import { sanitizeModelId, sanitizeProviderId, sanitizeLabel, sanitizeBaseUrl, validateProviderId, validateModelId } from './ModelIdSanitizer.js';
 import { DiscoveryRateLimiter, type RateLimitConfig } from './DiscoveryRateLimiter.js';
 import { DiscoveryCache, type CacheConfig } from './DiscoveryCache.js';
+import { classifyDiscoveredModelType } from './discovery/ModelTypeClassifier.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 export type ProviderAutoDiscoveryKind = 'openai_compatible' | 'anthropic_compatible';
@@ -91,57 +92,6 @@ function inferModalities(models: ProviderAutoDiscoveryModelInfo[]): ModelModalit
   }
 
   return Array.from(mods);
-}
-
-interface RawModelDiscoveryPayload {
-  id?: string;
-  name?: string;
-  type?: 'chat' | 'embedding' | 'image' | 'audio' | 'video';
-  modalities?: string[];
-  owned_by?: string;
-  architecture?: {
-    modality?: string;
-  };
-}
-
-function classifyModelType(rawModel: RawModelDiscoveryPayload): 'chat' | 'embedding' | 'image' | 'audio' | 'video' {
-  if (rawModel.type && ['chat', 'embedding', 'image', 'audio', 'video'].includes(rawModel.type)) {
-    return rawModel.type;
-  }
-
-  if (Array.isArray(rawModel.modalities)) {
-    const mods = rawModel.modalities.map((m) => String(m).toLowerCase());
-    if (mods.includes('embedding') || mods.includes('text->embedding')) return 'embedding';
-    if (mods.includes('image') || mods.includes('text->image') || mods.includes('image->image')) return 'image';
-    if (mods.includes('audio') || mods.includes('text->audio') || mods.includes('audio->text')) return 'audio';
-    if (mods.includes('video') || mods.includes('text->video')) return 'video';
-    if (mods.includes('text') || mods.includes('text->text')) return 'chat';
-  }
-
-  if (rawModel.architecture?.modality) {
-    const mod = String(rawModel.architecture.modality).toLowerCase();
-    if (mod.includes('embedding')) return 'embedding';
-    if (mod.includes('image')) return 'image';
-    if (mod.includes('audio')) return 'audio';
-    if (mod.includes('video')) return 'video';
-  }
-
-  const id = sanitizeModelId(String(rawModel.id || rawModel.name || '')).toLowerCase();
-  const ownedBy = String(rawModel.owned_by || '').toLowerCase();
-
-  if (id.includes('embed') || id.includes('embedding') || ownedBy.includes('embedding')) {
-    return 'embedding';
-  }
-  if (id.includes('image') || id.includes('dall-e') || id.includes('flux') || id.includes('stable')) {
-    return 'image';
-  }
-  if (id.includes('whisper') || id.includes('tts') || id.includes('audio') || id.includes('speech')) {
-    return 'audio';
-  }
-  if (id.includes('sora') || id.includes('video') || id.includes('veo')) {
-    return 'video';
-  }
-  return 'chat';
 }
 
 function buildManifest(
@@ -306,7 +256,7 @@ export class ProviderAutoDiscoveryService {
       return {
         id: modelId,
         name: sanitizeLabel(String(m.name || m.id || '')),
-        type: classifyModelType(m),
+        type: classifyDiscoveredModelType(m),
       };
     }).filter((m: ProviderAutoDiscoveryModelInfo | null): m is ProviderAutoDiscoveryModelInfo => m !== null);
 

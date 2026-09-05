@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'vitest';
 import { CustomCompatibleProviderOnboardingService } from '../../../../src/services/providers/catalog/CustomCompatibleProviderOnboardingService.js';
 
 describe('CustomCompatibleProviderOnboardingService', () => {
@@ -39,7 +38,7 @@ describe('CustomCompatibleProviderOnboardingService', () => {
     })).toThrow(/compatibility/i);
   });
 
-  it('keeps Anthropic-compatible onboarding honest about runtime support', () => {
+  it('routes Anthropic-compatible custom endpoints through the generic OpenAI-compatible path', () => {
     const result = new CustomCompatibleProviderOnboardingService().createDraft({
       id: 'claude-compatible',
       label: 'Claude Compatible',
@@ -50,11 +49,10 @@ describe('CustomCompatibleProviderOnboardingService', () => {
     });
 
     expect(result.classification).toEqual(expect.objectContaining({
-      kind: 'anthropic_compatible',
+      kind: 'openai_compatible',
       runtimeSupported: true,
-      runtimeAdapter: 'anthropic_compatible',
+      runtimeAdapter: 'openai_compatible',
     }));
-    // The warning "adapter generico" was removed because anthropic_compatible is now natively supported.
-    expect(result.warnings.join(' ')).toContain('Base URL precisa permanecer');
+    expect(result.warnings.join(' ')).toContain('Base URL must remain');
   });
 });

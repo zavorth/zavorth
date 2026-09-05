@@ -16,6 +16,7 @@ describe('ProviderControlPlaneService', () => {
   const originalAIGatewayGatewayStatusFile = config.AIGatewayGatewayStatusFile;
   const originalAIGatewayGatewayEnabled = config.zavorthAIGatewayGatewayEnabled;
   const originalGeminiKeys = [...config.geminiApiKeys];
+  const originalGeminiApiKey = config.geminiApiKey;
   const originalModelSelectionFamilyId = (config as any).modelSelectionFamilyId;
   const originalModelSelectionRouteId = (config as any).modelSelectionRouteId;
   const originalModelSelectionModelId = (config as any).modelSelectionModelId;
@@ -33,6 +34,7 @@ describe('ProviderControlPlaneService', () => {
     (config as any).AIGatewayGatewayStatusFile = originalAIGatewayGatewayStatusFile;
     (config as any).zavorthAIGatewayGatewayEnabled = originalAIGatewayGatewayEnabled;
     (config as any).geminiApiKeys = [...originalGeminiKeys];
+    (config as any).geminiApiKey = originalGeminiApiKey;
     (config as any).modelSelectionFamilyId = originalModelSelectionFamilyId;
     (config as any).modelSelectionRouteId = originalModelSelectionRouteId;
     (config as any).modelSelectionModelId = originalModelSelectionModelId;
@@ -90,7 +92,7 @@ describe('ProviderControlPlaneService', () => {
       providerName: 'openai',
       routeId: 'openai',
     }));
-    expect(recommendation.selectionExplanation?.join(' ')).toContain('Familia selecionada');
+    expect(recommendation.selectionExplanation?.join(' ')).toContain('Selected family');
   });
 
   it('resolves SelectedModelProfile from explicit family, route and model config', () => {
@@ -117,21 +119,37 @@ describe('ProviderControlPlaneService', () => {
       providerName: 'openai',
       modelName: 'gpt-4o',
     }));
-    expect(selection.explanation.join(' ')).toContain('Rota selecionada');
+    expect(selection.explanation.join(' ')).toContain('Selected route');
   });
 
   it('marks Gemma as pending config when Gemini credentials are missing', () => {
     (config as any).geminiApiKeys = [];
-    const service = new ProviderControlPlaneService({
-      clearProviderCache: jest.fn(),
-    });
+    (config as any).geminiApiKey = '';
+    const envKeyNames = ['GEMINI_API_KEY', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3', 'GEMINI_API_KEY_4', 'GEMINI_API_KEY_5'];
+    const savedEnv = new Map<string, string | undefined>(envKeyNames.map((name) => [name, process.env[name]]));
+    for (const name of envKeyNames) {
+      delete process.env[name];
+    }
+    try {
+      const service = new ProviderControlPlaneService({
+        clearProviderCache: jest.fn(),
+      });
 
-    const gemma = service.listProviders().find((entry) => entry.id === 'gemma');
+      const gemma = service.listProviders().find((entry) => entry.id === 'gemma');
 
-    expect(gemma).toEqual(expect.objectContaining({
-      readiness: 'needs_config',
-      issue: expect.stringContaining('GEMINI_API_KEY'),
-    }));
+      expect(gemma).toEqual(expect.objectContaining({
+        readiness: 'needs_config',
+        issue: expect.stringContaining('GEMINI_API_KEY'),
+      }));
+    } finally {
+      for (const [name, value] of savedEnv) {
+        if (value === undefined) {
+          delete process.env[name];
+        } else {
+          process.env[name] = value;
+        }
+      }
+    }
   });
 
   it('lists MiniMax as a ready optional provider when MINIMAX_API_KEY exists', () => {

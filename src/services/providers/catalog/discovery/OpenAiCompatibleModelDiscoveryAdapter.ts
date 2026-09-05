@@ -1,6 +1,7 @@
 import type { ModelCatalogProviderInput } from '../ModelCatalogAggregationService.js';
 import { assertProviderRequestTargetAllowed } from '../../../../ai-gateway/lib/security/egressGuard.js';
 import { logger } from '../../../../logger';
+import { classifyDiscoveredModelType } from './ModelTypeClassifier.js';
 
 export type OpenAiCompatibleModelDiscoveryInput = {
   providerId: string;
@@ -73,7 +74,7 @@ export class OpenAiCompatibleModelDiscoveryAdapter {
               models: rawModels.map((model: any) => ({
                 id: String(model.id || model.name || '').replace(/^models\//, ''),
                 name: String(model.name || model.id || '').replace(/^models\//, ''),
-                type: 'chat',
+                type: classifyDiscoveredModelType(model),
                 source: 'live_api',
                 raw: model,
               })),
