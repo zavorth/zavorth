@@ -7,6 +7,7 @@ import {
   isWebAppRuntimeCanonicalSessionSpawnRoute,
   resolveWebAppRuntimeCanonicalSessionCommand,
 } from './web-app-runtime-route/WebAppRuntimeRouteHelpers.js';
+import { readAgentGatewaySnapshot } from './web-app-runtime-route/WebAppAgentGatewaySnapshotSupport.js';
 import { config } from '../../../../config/index.js';
 
 import { shouldPersistZavorthArtifacts } from '../../../../contracts/ZavorthResponseDecisionContract.js';
@@ -359,9 +360,9 @@ export class WebAppRuntimeInteractionRouteService {
     const sessionId = deps.resolveSessionId(url);
     const snapshot = await deps.realtime.getResolvedSnapshot(sessionId);
     const toolRuns = asLooseRecordArray(asLooseRecord(snapshot)?.toolRuns);
-    const agentSnapshot = deps.agentGateway?.buildSnapshot({
+    const agentSnapshot = readAgentGatewaySnapshot(deps.agentGateway, {
       activeSessionId: sessionId,
-    }) || null;
+    }) as LooseRecord | null;
     const runs = asLooseRecordArray(agentSnapshot?.runs);
     const artifacts = this.collectArtifactEntries({
       sessionId,
@@ -394,9 +395,9 @@ export class WebAppRuntimeInteractionRouteService {
     const sessionId = deps.resolveSessionId(url);
     deps.realtime.ensureSession(sessionId);
     const snapshot = await deps.realtime.getResolvedSnapshot(sessionId);
-    const agentSnapshot = deps.agentGateway?.buildSnapshot({
+    const agentSnapshot = readAgentGatewaySnapshot(deps.agentGateway, {
       activeSessionId: sessionId,
-    }) || null;
+    }) as LooseRecord | null;
     const runs = asLooseRecordArray(agentSnapshot?.runs);
     const runId = String(url.searchParams.get('runId') || '').trim();
     const traceId = String(url.searchParams.get('traceId') || '').trim();
@@ -457,7 +458,7 @@ export class WebAppRuntimeInteractionRouteService {
     const sessionId = deps.resolveSessionId(url);
     const state = this.readLearningState();
     const snapshot = await deps.realtime.getResolvedSnapshot(sessionId);
-    const agentSnapshot = deps.agentGateway?.buildSnapshot({ activeSessionId: sessionId }) || null;
+    const agentSnapshot = readAgentGatewaySnapshot(deps.agentGateway, { activeSessionId: sessionId }) as LooseRecord | null;
     const runs = [
       ...asLooseRecordArray(agentSnapshot?.runs),
       ...asLooseRecordArray(asLooseRecord(snapshot)?.workflowRuns),

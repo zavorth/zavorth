@@ -3,6 +3,7 @@ import { ZavorthDailyUseGuiCertificationService } from '../../../../../services/
 
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 import type { WebAppRuntimeStateRouteService, WebAppRuntimeStateRouteHelpers } from '../WebAppRuntimeStateRouteService.js';
+import { readAgentGatewaySnapshot } from '../web-app-runtime-route/WebAppAgentGatewaySnapshotSupport.js';
 
 export async function handleZavorthControlRoutes(
   service: WebAppRuntimeStateRouteService,
@@ -42,8 +43,9 @@ export async function handleZavorthControlRoutes(
         const agentRunQuery = service.buildAgentRunQuery(url);
         const generatedAt = new Date().toISOString();
         const contractAdapter = await service.buildZavorthControlContractAdapterProjection(url, deps);
-        const snapshot = deps.agentGateway?.buildSnapshot(
-          service.buildAgentRunSnapshotOptions(activeSessionId, agentRunQuery),
+        const snapshot = readAgentGatewaySnapshot(
+          deps.agentGateway,
+          service.buildAgentRunSnapshotOptions(activeSessionId, agentRunQuery) as Record<string, unknown>,
         ) || service.buildUnavailableAgentGatewaySnapshot(
           generatedAt,
           service.buildAgentRunSnapshotOptions(activeSessionId, agentRunQuery),

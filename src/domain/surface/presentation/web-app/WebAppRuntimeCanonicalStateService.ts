@@ -18,6 +18,7 @@ import {
   buildWebAppRuntimeUiSurfaceHints,
   readWebAppRuntimeChannelReadiness,
 } from './web-app-runtime-route/WebAppRuntimeRouteHelpers.js';
+import { readAgentGatewaySnapshot } from './web-app-runtime-route/WebAppAgentGatewaySnapshotSupport.js';
 
 interface AgentRunQuery {
   activeRunId?: string | null;
@@ -287,7 +288,10 @@ export class WebAppRuntimeCanonicalStateService {
     return {
       ...bundle,
       snapshot,
-      agentRuntime: deps.agentGateway?.buildSnapshot(agentRuntimeSnapshotOptions) || null,
+      agentRuntime: readAgentGatewaySnapshot(
+        deps.agentGateway,
+        agentRuntimeSnapshotOptions as Record<string, unknown>,
+      ) as GatewayCanonicalStatePayload['agentRuntime'],
       productMode,
       modeEscalation,
       uiSurfaceHints,

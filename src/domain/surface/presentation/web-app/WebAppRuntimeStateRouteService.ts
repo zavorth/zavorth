@@ -9,6 +9,7 @@ import type {
 import { config } from '../../../../config/index.js';
 
 import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
+import { readAgentGatewaySnapshot } from './web-app-runtime-route/WebAppAgentGatewaySnapshotSupport.js';
 import { ZavorthRuntimeReadinessService } from '../../../../services/ZavorthRuntimeReadinessService.js';
 import { ZavorthRuntimeGuidedFixesService } from '../../../../services/ZavorthRuntimeGuidedFixesService.js';
 import { ZavorthRuntimeReadinessUxService } from '../../../../services/ZavorthRuntimeReadinessUxService.js';
@@ -124,7 +125,10 @@ export class WebAppRuntimeStateRouteService {
       const generatedAt = new Date().toISOString();
       const contractAdapter = await this.buildZavorthControlContractAdapterProjection(url, deps);
       const snapshot =
-        deps.agentGateway?.buildSnapshot(this.buildAgentRunSnapshotOptions(activeSessionId, agentRunQuery)) ||
+        (readAgentGatewaySnapshot(
+          deps.agentGateway,
+          this.buildAgentRunSnapshotOptions(activeSessionId, agentRunQuery) as Record<string, unknown>,
+        ) as RuntimeRecord | null) ||
         this.buildUnavailableAgentGatewaySnapshot(
           generatedAt,
           this.buildAgentRunSnapshotOptions(activeSessionId, agentRunQuery),
