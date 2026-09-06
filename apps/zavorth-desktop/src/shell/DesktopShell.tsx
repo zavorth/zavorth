@@ -867,6 +867,7 @@ export function DesktopShell(props: {
                 onEnd={() => void voiceCall.end()}
               />
               <ThreadView
+                workspaceLabel={props.workspaceScope?.label}
                 approvals={props.approvals}
                 busy={props.busy}
                 messages={props.messages}

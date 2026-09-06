@@ -1,25 +1,34 @@
 import type { Icon as TablerIcon } from '@tabler/icons-react';
 import {
   IconAdjustmentsHorizontal,
+  IconAlertCircle,
   IconAppWindow,
+  IconArrowUp,
   IconBolt,
   IconBrain,
   IconBrandOauth,
+  IconBug,
+  IconBuildingStore,
+  IconChartBar,
   IconChevronDown,
   IconChevronRight,
   IconCircleCheck,
   IconClock,
   IconCommand,
+  IconCompass,
   IconDeviceDesktopAnalytics,
   IconFile,
   IconFolder,
   IconFolderOpen,
+  IconGitPullRequest,
+  IconHammer,
   IconHexagonLetterZ,
+  IconLayoutGrid,
   IconLayoutSidebarLeftCollapse,
   IconMessageCircle,
   IconMicrophone,
-  IconPhone,
   IconPencil,
+  IconPhone,
   IconPlugConnected,
   IconPlus,
   IconRefresh,
@@ -32,9 +41,6 @@ import {
   IconTrash,
   IconUsers,
   IconX,
-  IconBuildingStore,
-  IconChartBar,
-  IconLayoutGrid,
 } from '@tabler/icons-react';
 
 
@@ -77,4 +83,10 @@ export const X = IconX;
 export const Store = IconBuildingStore;
 export const ChartBar = IconChartBar;
 export const LayoutGrid = IconLayoutGrid;
+export const AlertCircle = IconAlertCircle;
+export const ArrowUp = IconArrowUp;
+export const Bug = IconBug;
+export const Compass = IconCompass;
+export const GitPullRequest = IconGitPullRequest;
+export const Hammer = IconHammer;
 

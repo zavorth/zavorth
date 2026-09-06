@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import type { ApprovalItem, ChatMessage } from '../apiClient';
-import { Sparkles } from '../icons';
+import { Bug, Compass, GitPullRequest, Hammer, Sparkles } from '../icons';
 import { t } from '../i18n';
 import {
   consumeOnboardingCelebration,
@@ -36,6 +36,7 @@ import { agentStripVisible, buildAgentStrip } from '../agents/agentStrip';
 const NEAR_BOTTOM_PX = 120;
 
 export function ThreadView(props: {
+  workspaceLabel?: string;
   approvals: ApprovalItem[];
   busy: boolean;
   messages: ChatMessage[];
@@ -79,12 +80,47 @@ export function ThreadView(props: {
     return () => window.removeEventListener(DESKTOP_ONBOARDING_COMPLETE_EVENT, syncCelebration);
   }, []);
 
-  const quickActions = [
+  const legacySuggestionKeys = [
     t('thread.suggestion1'),
     t('thread.suggestion2'),
     t('thread.suggestion3'),
     t('thread.suggestion4'),
   ];
+
+
+  const semanticActions = useMemo(
+    () => [
+      {
+        id: 'explore',
+        icon: <Compass aria-hidden="true" size={20} stroke={2} className="zvd-action-icon is-explore" />,
+        title: t('thread.actionExplore.title'),
+        desc: t('thread.actionExplore.desc'),
+        prompt: t('thread.actionExplore.prompt'),
+      },
+      {
+        id: 'build',
+        icon: <Hammer aria-hidden="true" size={20} stroke={2} className="zvd-action-icon is-build" />,
+        title: t('thread.actionBuild.title'),
+        desc: t('thread.actionBuild.desc'),
+        prompt: t('thread.actionBuild.prompt'),
+      },
+      {
+        id: 'review',
+        icon: <GitPullRequest aria-hidden="true" size={20} stroke={2} className="zvd-action-icon is-review" />,
+        title: t('thread.actionReview.title'),
+        desc: t('thread.actionReview.desc'),
+        prompt: t('thread.actionReview.prompt'),
+      },
+      {
+        id: 'fix',
+        icon: <Bug aria-hidden="true" size={20} stroke={2} className="zvd-action-icon is-fix" />,
+        title: t('thread.actionFix.title'),
+        desc: t('thread.actionFix.desc'),
+        prompt: t('thread.actionFix.prompt'),
+      },
+    ],
+    [],
+  );
 
   const updateStickState = useCallback(() => {
     const el = containerRef.current;
@@ -204,18 +240,28 @@ export function ThreadView(props: {
             <img src="./zavorth-mascot.svg" alt="" width={64} height={64} />
           </div>
           <p className="zvd-empty-eyebrow">{t('thread.emptyEyebrow')}</p>
-          <h1 className="zvd-empty__title">{t('thread.emptyTitle')}</h1>
+          <h1 className="zvd-empty__title">
+            {props.workspaceLabel
+              ? t('thread.emptyWorkspaceTitle').replace('{workspace}', props.workspaceLabel)
+              : t('thread.emptyTitle')}
+          </h1>
           <p className="zvd-empty__description">{t('thread.emptyBody')}</p>
-          <div className="zvd-suggestion-stack zvd-empty__actions" aria-label={t('thread.suggestionsLabel')}>
-            {quickActions.map(action => (
+          <div className="zvd-codex-action-grid zvd-empty__actions" aria-label={t('thread.suggestionsLabel')}>
+            {semanticActions.map(action => (
               <button
                 disabled={props.busy}
-                key={action}
-                onClick={() => props.onSuggestion(action)}
+                key={action.id}
+                className="zvd-codex-action-card"
+                onClick={() => props.onSuggestion(action.prompt)}
                 type="button"
               >
-                <Sparkles aria-hidden="true" size={14} stroke={1.8} />
-                {action}
+                <div className="zvd-codex-card-icon-wrap">
+                  {action.icon}
+                </div>
+                <div className="zvd-codex-card-text">
+                  <span className="zvd-codex-card-title">{action.title}</span>
+                  <span className="zvd-codex-card-desc">{action.desc}</span>
+                </div>
               </button>
             ))}
           </div>

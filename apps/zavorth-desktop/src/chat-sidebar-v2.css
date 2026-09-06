@@ -8,7 +8,7 @@
   overflow-y: auto !important;
   padding-bottom: 150px !important;
   scroll-behavior: smooth !important;
-  background: radial-gradient(circle at 50% 35%, #0f2766 0%, #071536 60%, #050d24 100%) !important;
+  background: radial-gradient(ellipse at 50% 25%, #15161a 0%, #0e0f13 60%, #0a0a0d 100%) !important;
 }
 
 .zvd-app .zvd-thread-messages-list {

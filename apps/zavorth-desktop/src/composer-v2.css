@@ -348,13 +348,118 @@
 }
 
 .zvd-composer-send-btn.is-stop {
-  background: #ffffff !important;
-  color: #121212 !important;
+  background: #e11d48 !important;
+  color: #ffffff !important;
 }
 
 .zvd-composer-send-btn.is-stop:hover {
-  background: #e5e5e5 !important;
+  background: #be123c !important;
   transform: scale(1.06) !important;
+}
+
+/* ── Workspace Context Header (Codex Style) ────────── */
+.zvd-composer-context-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 0 4px 2px;
+}
+
+.zvd-composer-context-tag {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.zvd-composer-context-tag:hover {
+  color: #f3f4f6;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.zvd-composer-context-tag svg {
+  color: #9ca3af;
+}
+
+.zvd-composer-context-tag:hover svg {
+  color: #f3f4f6;
+}
+
+/* ── Permission Badge (Codex Style) ────────────────── */
+.zvd-composer-permission-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(234, 88, 12, 0.12);
+  border: 1px solid rgba(234, 88, 12, 0.28);
+  color: #fb923c;
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
+.zvd-composer-permission-badge svg {
+  color: #fb923c;
+  flex-shrink: 0;
+}
+
+/* ── Circular Send & Stop Button (Codex Style) ─────── */
+.zvd-composer-send-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  border: none !important;
+  transition: all 150ms ease !important;
+}
+
+.zvd-composer-send-btn.is-ready {
+  background: #f4f4f6 !important;
+  color: #121214 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+  cursor: pointer !important;
+}
+
+.zvd-composer-send-btn.is-ready:hover {
+  background: #ffffff !important;
+  transform: scale(1.05) !important;
+}
+
+.zvd-composer-send-btn.is-ready:active {
+  transform: scale(0.96) !important;
+}
+
+.zvd-composer-send-btn.is-busy {
+  background: #e11d48 !important;
+  color: #ffffff !important;
+  cursor: pointer !important;
+}
+
+.zvd-composer-send-btn.is-busy:hover {
+  background: #be123c !important;
+  transform: scale(1.05) !important;
+}
+
+.zvd-composer-send-btn.is-empty {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: rgba(255, 255, 255, 0.24) !important;
+  cursor: not-allowed !important;
 }
 
 /* ── Below Workspace Trigger ───────────────────────── */
@@ -389,7 +494,100 @@
   50% { box-shadow: 0 0 0 8px hsla(158, 85%, 50%, 0); }
 }
 
-/* ── Modern Suggestions Grid (Empty State) ───── */
+/* ── Codex Semantic Action Grid ────────────────────── */
+.zvd-codex-action-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: min(840px, 100%) !important;
+  margin: 20px auto 0 !important;
+}
+
+.zvd-codex-action-card {
+  appearance: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  min-height: 84px !important;
+  padding: 14px 14px 12px !important;
+  border-radius: 14px !important;
+  background: rgba(28, 28, 33, 0.65) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+
+.zvd-codex-action-card:hover:not(:disabled) {
+  background: rgba(38, 38, 45, 0.95) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
+}
+
+.zvd-codex-action-card:active:not(:disabled) {
+  transform: translateY(0) !important;
+}
+
+.zvd-codex-card-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zvd-action-icon.is-explore {
+  color: #38bdf8 !important;
+}
+
+.zvd-action-icon.is-build {
+  color: #c084fc !important;
+}
+
+.zvd-action-icon.is-review {
+  color: #4ade80 !important;
+}
+
+.zvd-action-icon.is-fix {
+  color: #fb923c !important;
+}
+
+.zvd-codex-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.zvd-codex-card-title {
+  font-size: 13px !important;
+  font-weight: 550 !important;
+  color: #f3f4f6 !important;
+  line-height: 1.35 !important;
+}
+
+.zvd-codex-card-desc {
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  color: #9ca3af !important;
+  line-height: 1.3 !important;
+}
+
+@media (max-width: 820px) {
+  .zvd-codex-action-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .zvd-codex-action-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ── Modern Suggestions Grid (Empty State Fallback) ───── */
 .zvd-suggestion-stack {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -434,3 +632,4 @@
     grid-template-columns: 1fr !important;
   }
 }
+

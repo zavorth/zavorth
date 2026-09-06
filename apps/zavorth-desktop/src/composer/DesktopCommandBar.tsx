@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ClipboardEvent } from 'react';
-import { ChevronDown, Folder, Mic, Phone, Plus, Send, Sliders, Stop } from '../icons';
+import { AlertCircle, ArrowUp, ChevronDown, Folder, Mic, Phone, Plus, Send, Sliders, Stop } from '../icons';
 import type { ModelOption } from '../modelCatalog';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';
 import { browseHistoryBack, browseHistoryForward, pushToHistory } from '../store/composer';
@@ -258,6 +258,48 @@ export function DesktopCommandBar(props: {
         workspacePath={props.workspaceScope.path}
         workspaceId={props.workspaceScope.id}
       />
+
+      <div className="zvd-composer-context-header" ref={workspaceMenuRef}>
+        <button
+          type="button"
+          className="zvd-composer-context-tag"
+          aria-expanded={workspaceOpen}
+          aria-haspopup="menu"
+          onClick={() => setWorkspaceOpen(value => !value)}
+          title={props.workspaceScope.path || props.workspaceScope.label}
+        >
+          <Folder aria-hidden="true" size={13} stroke={1.8} />
+          <span>{props.workspaceScope.shortLabel || props.workspaceScope.label || 'DEV WORKSPACE'}</span>
+          <ChevronDown aria-hidden="true" size={11} stroke={2} />
+        </button>
+
+        {workspaceOpen && (
+          <div className="zvd-workspace-popover" role="menu">
+            {props.workspaceScopes.map(scope => (
+              <button
+                type="button"
+                key={scope.id}
+                className={props.workspaceScope.id === scope.id ? 'is-active' : ''}
+                onClick={() => {
+                  props.onWorkspaceScope(scope.id);
+                  setWorkspaceOpen(false);
+                }}
+              >
+                <Folder aria-hidden="true" size={16} stroke={1.75} />
+                <span>{scope.label}</span>
+                <small>{scope.kind === 'chat' ? 'no folder' : scope.path || 'local'}</small>
+              </button>
+            ))}
+            <div className="zvd-model-menu-divider" />
+            <button type="button" onClick={() => void props.onWorkspaceFolder()}>
+              <Plus aria-hidden="true" size={16} stroke={1.9} />
+              <span>Select folder...</span>
+              <small>requires user permission</small>
+            </button>
+          </div>
+        )}
+      </div>
+
       <textarea
         ref={textareaRef}
         value={props.value}
@@ -273,18 +315,17 @@ export function DesktopCommandBar(props: {
           <button
             type="button"
             className="zvd-composer-icon-btn"
-            aria-label="Attach context"
-            title="Attach context"
+            aria-label={t('composer.attachContext')}
+            title={t('composer.attachContext')}
             onClick={props.onAttach}
           >
-            <Plus aria-hidden="true" size={18} stroke={2} />
+            <Plus aria-hidden="true" size={16} stroke={2} />
           </button>
 
-          <button type="button" className="zvd-composer-text-btn" title="Execution mode">
-            <Sliders aria-hidden="true" size={16} stroke={1.8} />
-            Custom
-            <ChevronDown aria-hidden="true" size={14} stroke={2} />
-          </button>
+          <div className="zvd-composer-permission-badge" title={t('composer.executionMode')}>
+            <AlertCircle aria-hidden="true" size={12} stroke={2.2} />
+            <span>{t('composer.accessBadge')}</span>
+          </div>
 
           <ContextMeterBar messages={messages} />
         </div>
@@ -294,14 +335,14 @@ export function DesktopCommandBar(props: {
             <button
               type="button"
               className="zvd-model-trigger"
-              aria-label={`Select model and intelligence. Current: ${activeModel?.label || 'Zavorth Core'}, ${activeEffort.label}`}
+              aria-label={t('composer.modelSelectorAria').replace('{model}', activeModel?.label || 'Zavorth Core').replace('{effort}', activeEffort.label)}
               aria-expanded={modelOpen}
               aria-haspopup="menu"
               onClick={() => setModelOpen(value => !value)}
             >
               <span className="zvd-model-name">{activeModel?.label || 'Zavorth Core'}</span>
               <small>{activeEffort.label}</small>
-              <ChevronDown aria-hidden="true" className="zvd-chevron" size={15} stroke={2} />
+              <ChevronDown aria-hidden="true" className="zvd-chevron" size={13} stroke={2} />
             </button>
 
             <ModelPickerDialog
@@ -356,54 +397,13 @@ export function DesktopCommandBar(props: {
             type={props.busy ? 'button' : 'submit'}
             onClick={props.busy ? props.onStop : undefined}
             disabled={!props.busy && !canSend}
-            className={`zvd-btn zvd-btn-icon zvd-composer-send-btn ${props.busy ? 'is-stop zvd-btn-destructive' : 'zvd-btn-default'}`}
+            className={`zvd-composer-send-btn ${props.busy ? 'is-busy' : canSend ? 'is-ready' : 'is-empty'}`}
             aria-label={props.busy ? t('composer.stop') : t('composer.send')}
             title={props.busy ? t('composer.stop') : t('composer.send')}
           >
-            {props.busy ? <Stop aria-hidden="true" size={18} stroke={2} /> : <Send aria-hidden="true" size={18} stroke={2} />}
+            {props.busy ? <Stop aria-hidden="true" size={14} stroke={2.5} /> : <ArrowUp aria-hidden="true" size={16} stroke={2.5} />}
           </button>
         </div>
-      </div>
-
-      <div className="zvd-workspace-scope-row" ref={workspaceMenuRef}>
-        <button
-          type="button"
-          className="zvd-workspace-trigger"
-          aria-expanded={workspaceOpen}
-          aria-haspopup="menu"
-          onClick={() => setWorkspaceOpen(value => !value)}
-          title={props.workspaceScope.path || props.workspaceScope.label}
-        >
-          <Folder aria-hidden="true" size={17} stroke={1.75} />
-          <span>{props.workspaceScope.shortLabel}</span>
-          <ChevronDown aria-hidden="true" size={14} stroke={2} />
-        </button>
-
-        {workspaceOpen && (
-          <div className="zvd-workspace-popover" role="menu">
-            {props.workspaceScopes.map(scope => (
-              <button
-                type="button"
-                key={scope.id}
-                className={props.workspaceScope.id === scope.id ? 'is-active' : ''}
-                onClick={() => {
-                  props.onWorkspaceScope(scope.id);
-                  setWorkspaceOpen(false);
-                }}
-              >
-                <Folder aria-hidden="true" size={16} stroke={1.75} />
-                <span>{scope.label}</span>
-                <small>{scope.kind === 'chat' ? 'no folder' : scope.path || 'local'}</small>
-              </button>
-            ))}
-            <div className="zvd-model-menu-divider" />
-            <button type="button" onClick={() => void props.onWorkspaceFolder()}>
-              <Plus aria-hidden="true" size={16} stroke={1.9} />
-              <span>Select folder...</span>
-              <small>requires user permission</small>
-            </button>
-          </div>
-        )}
       </div>
     </form>
   );
