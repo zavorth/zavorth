@@ -11,7 +11,7 @@ export type CommandCenterAction =
   | { type: 'settings'; tab: SettingsModuleId }
   | { type: 'panel'; panel: DesktopPanel }
   | { type: 'rail'; tab: RightRailTab }
-  | { type: 'capability-map' }
+  | { type: 'capability-map' | 'capability_map' }
   | { type: 'insert'; value: string }
   | { type: 'run'; value: string }
   | { type: 'close' };

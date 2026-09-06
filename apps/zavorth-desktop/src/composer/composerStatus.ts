@@ -12,6 +12,8 @@ export type ComposerState =
   | 'done'
   | 'error';
 
+export type ComposerPhase = ComposerState;
+
 export type ComposerStatusStep = {
   id: string;
   state: ComposerState;

@@ -596,7 +596,7 @@ export function DesktopShell(props: {
       if (action.type === 'close') {
         return;
       }
-      if (action.type === 'capability-map') {
+      if (action.type === 'capability-map' || action.type === 'capability_map') {
         setCapabilityMapOpen(true);
         return;
       }

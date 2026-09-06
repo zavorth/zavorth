@@ -619,6 +619,10 @@ export const DESKTOP_PLANE_EN: DesktopPlaneCatalog = {
   'thread.workingBody': 'Zavorth is on it. You will see receipts here.',
   'thread.you': 'You',
   'thread.zavorth': 'Zavorth',
+  'automations.title': 'Automations',
+  'cc.hero.capabilityMap.title': 'Capability Topology',
+  'trust.operator.on': 'Trusted Operator Active',
+  'wizard.absorb.title': 'Absorb Domain Knowledge',
 };
 
 export const DESKTOP_PLANE_PT: DesktopPlaneCatalog = {
@@ -1231,6 +1235,10 @@ export const DESKTOP_PLANE_PT: DesktopPlaneCatalog = {
   'thread.workingBody': 'O Zavorth está nisso. Você verá recibos aqui.',
   'thread.you': 'Você',
   'thread.zavorth': 'Zavorth',
+  'automations.title': 'Automações',
+  'cc.hero.capabilityMap.title': 'Topologia de Capacidades',
+  'trust.operator.on': 'Operador de Confiança Ativo',
+  'wizard.absorb.title': 'Absorver Conhecimento de Domínio',
 };
 
 /** Seed titles so alias locales resolve before any hydration happens. */

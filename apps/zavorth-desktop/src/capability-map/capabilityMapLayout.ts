@@ -4,6 +4,7 @@
  */
 
 export type CapabilityDomain = 'skills' | 'channels' | 'agents' | 'power' | 'trust' | 'product';
+export type CapabilityMapDomain = CapabilityDomain;
 
 export type CapabilityMapNodeInput = {
   id: string;
