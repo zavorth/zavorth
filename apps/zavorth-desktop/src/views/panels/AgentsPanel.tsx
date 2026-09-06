@@ -312,7 +312,7 @@ export function AgentsPanel(props: {
           color: #f87171;
         }
 
-        /* Subagent Icon wrapper matching Codex (transparent, zero container styles) */
+        /* Subagent Icon wrapper (transparent, zero container styles) */
         .zvd-subagent-icon {
           width: var(--subagent-icon-size, 38px);
           height: var(--subagent-icon-size, 38px);

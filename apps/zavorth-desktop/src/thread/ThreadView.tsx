@@ -246,21 +246,21 @@ export function ThreadView(props: {
               : t('thread.emptyTitle')}
           </h1>
           <p className="zvd-empty__description">{t('thread.emptyBody')}</p>
-          <div className="zvd-codex-action-grid" aria-label={t('thread.suggestionsLabel')}>
+          <div className="zvd-quick-action-grid" aria-label={t('thread.suggestionsLabel')}>
             {semanticActions.map(action => (
               <button
                 disabled={props.busy}
                 key={action.id}
-                className="zvd-codex-action-card"
+                className="zvd-quick-action-card"
                 onClick={() => props.onSuggestion(action.prompt)}
                 type="button"
               >
-                <div className="zvd-codex-card-icon-wrap">
+                <div className="zvd-action-icon-wrap">
                   {action.icon}
                 </div>
-                <div className="zvd-codex-card-text">
-                  <span className="zvd-codex-card-title">{action.title}</span>
-                  <span className="zvd-codex-card-desc">{action.desc}</span>
+                <div className="zvd-action-card-text">
+                  <span className="zvd-action-card-title">{action.title}</span>
+                  <span className="zvd-action-card-desc">{action.desc}</span>
                 </div>
               </button>
             ))}

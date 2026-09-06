@@ -357,7 +357,7 @@
   transform: scale(1.06) !important;
 }
 
-/* ── Workspace Context Header (Codex Style) ────────── */
+/* ── Workspace Context Header ──────────────────────── */
 .zvd-composer-context-header {
   position: relative;
   display: flex;
@@ -388,13 +388,14 @@
 
 .zvd-composer-context-tag svg {
   color: #9ca3af;
+  flex-shrink: 0;
 }
 
 .zvd-composer-context-tag:hover svg {
   color: #f3f4f6;
 }
 
-/* ── Permission Badge (Codex Style) ────────────────── */
+/* ── Permission Badge ──────────────────────────────── */
 .zvd-composer-permission-badge {
   display: inline-flex;
   align-items: center;
@@ -415,7 +416,7 @@
   flex-shrink: 0;
 }
 
-/* ── Circular Send & Stop Button (Codex Style) ─────── */
+/* ── Circular Send & Stop Button ───────────────────── */
 .zvd-composer-send-btn {
   width: 32px !important;
   height: 32px !important;
@@ -494,8 +495,8 @@
   50% { box-shadow: 0 0 0 8px hsla(158, 85%, 50%, 0); }
 }
 
-/* ── Codex Semantic Action Grid ────────────────────── */
-.zvd-codex-action-grid {
+/* ── Zavorth Semantic Quick Action Grid ──────────────── */
+.zvd-quick-action-grid {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   gap: 10px !important;
@@ -503,7 +504,7 @@
   margin: 20px auto 0 !important;
 }
 
-.zvd-codex-action-card {
+.zvd-quick-action-card {
   appearance: none !important;
   display: flex !important;
   flex-direction: column !important;
@@ -522,18 +523,18 @@
   -webkit-backdrop-filter: blur(12px) !important;
 }
 
-.zvd-codex-action-card:hover:not(:disabled) {
+.zvd-quick-action-card:hover:not(:disabled) {
   background: rgba(38, 38, 45, 0.95) !important;
   border-color: rgba(255, 255, 255, 0.18) !important;
   transform: translateY(-2px) !important;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
 }
 
-.zvd-codex-action-card:active:not(:disabled) {
+.zvd-quick-action-card:active:not(:disabled) {
   transform: translateY(0) !important;
 }
 
-.zvd-codex-card-icon-wrap {
+.zvd-action-icon-wrap {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -555,7 +556,7 @@
   color: #fb923c !important;
 }
 
-.zvd-codex-card-text {
+.zvd-action-card-text {
   display: flex !important;
   flex-direction: column !important;
   gap: 4px !important;
@@ -563,7 +564,7 @@
   width: 100% !important;
 }
 
-.zvd-codex-card-title {
+.zvd-action-card-title {
   display: block !important;
   font-size: 13px !important;
   font-weight: 550 !important;
@@ -571,7 +572,7 @@
   line-height: 1.35 !important;
 }
 
-.zvd-codex-card-desc {
+.zvd-action-card-desc {
   display: block !important;
   font-size: 11px !important;
   font-weight: 400 !important;
@@ -580,13 +581,13 @@
 }
 
 @media (max-width: 820px) {
-  .zvd-codex-action-grid {
+  .zvd-quick-action-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
 @media (max-width: 480px) {
-  .zvd-codex-action-grid {
+  .zvd-quick-action-grid {
     grid-template-columns: 1fr !important;
   }
 }
