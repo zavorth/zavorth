@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type {
   GatewayResilienceSnapshot,
   RuntimeCapabilitiesSnapshot,
@@ -10,13 +10,94 @@ import { asRecord, effortLabels, panelLabels, profileLabels } from '../../primit
 import { ProviderSettingsPanel } from '../../panels/ProviderSettingsPanel.js';
 import { InternalBetaDiagnosticsPanel } from '../../panels/InternalBetaDiagnosticsPanel.js';
 import { ProviderDashboard } from '../../components/ProviderDashboard.js';
-import { isCompletionSoundEnabled, setCompletionSoundEnabled } from '../../lib/haptics';
+import { isCompletionSoundEnabled, playTapSound, setCompletionSoundEnabled } from '../../lib/haptics';
 import { isTelemetryOptIn, setTelemetryOptIn } from '../../desktop-state/localTelemetry';
 import { readinessFromProvider } from '../../desktop-state/readiness';
 import type { DesktopUpdateStatus } from '../../desktop-state/desktopUpdate';
 import { UpdateControlPanel } from '../../components/UpdateControlPanel';
 import { DetailRows, PageFrame, TextTabs } from '../panelChrome';
 import { asErrorLike } from '../../lib/errors';
+import { ChevronDown } from '../../icons';
+
+function ToggleSwitch(props: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  ariaLabel?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={props.checked}
+      aria-label={props.ariaLabel}
+      disabled={props.disabled}
+      className={`zvd-settings-toggle ${props.checked ? 'is-checked' : ''}`}
+      onClick={() => {
+        playTapSound();
+        props.onChange(!props.checked);
+      }}
+    >
+      <span className="zvd-settings-toggle-thumb" />
+    </button>
+  );
+}
+
+function DarkSelect<T extends string>(props: {
+  value: T;
+  options: Array<{ value: T; label: string }>;
+  onChange: (val: T) => void;
+  ariaLabel?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="zvd-settings-select-wrap">
+      <select
+        className="zvd-settings-select"
+        value={props.value}
+        aria-label={props.ariaLabel}
+        disabled={props.disabled}
+        onChange={e => {
+          playTapSound();
+          props.onChange(e.target.value as T);
+        }}
+      >
+        {props.options.map(opt => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="zvd-select-chevron" size={14} />
+    </div>
+  );
+}
+
+function SettingsCard(props: { title?: string; children: ReactNode }) {
+  return (
+    <div className="zvd-settings-card-group">
+      {props.title && <div className="zvd-settings-group-heading">{props.title}</div>}
+      <div className="zvd-settings-card-box">{props.children}</div>
+    </div>
+  );
+}
+
+function SettingsRow(props: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+  borderBottom?: boolean;
+}) {
+  return (
+    <div className={`zvd-settings-row ${props.borderBottom !== false ? 'has-border' : ''}`}>
+      <div className="zvd-settings-row-info">
+        <div className="zvd-settings-row-title">{props.title}</div>
+        {props.description && <div className="zvd-settings-row-desc">{props.description}</div>}
+      </div>
+      <div className="zvd-settings-row-control">{props.children}</div>
+    </div>
+  );
+}
 
 export function SettingsView(props: {
   accent: 'green' | 'orange' | 'purple' | 'navy';
@@ -83,182 +164,6 @@ export function SettingsView(props: {
       setPersonalConnectStatus(error instanceof Error ? err.message : 'Google authorization failed.');
     }
   };
-  const experienceRows = [
-    {
-      id: 'experience-profile',
-      title: 'Experience profile',
-      description: 'Controls tone, detail, and the kind of help Zavorth suggests first.',
-      meta: props.profile,
-      tone: 'muted' as const,
-      actions: (
-        <select className="zvd-inline-select" value={props.profile} onChange={event => props.onProfile(event.target.value)} aria-label="Experience profile">
-          {profileLabels.map(profile => (
-            <option key={profile} value={profile}>{profile}</option>
-          ))}
-        </select>
-      ),
-    },
-    {
-      id: 'reasoning-effort',
-      title: 'Reasoning effort',
-      description: 'Balances speed and depth for everyday chat and guided work.',
-      meta: props.effort,
-      tone: 'muted' as const,
-      actions: (
-        <select className="zvd-inline-select" value={props.effort} onChange={event => props.onEffort(event.target.value)} aria-label="Reasoning effort">
-          {effortLabels.map(effort => (
-            <option key={effort} value={effort}>{effort}</option>
-          ))}
-        </select>
-      ),
-    },
-    {
-      id: 'appearance',
-      title: 'Appearance',
-      description: 'Keeps the desktop comfortable across dark rooms, bright rooms, and system theme changes.',
-      meta: props.theme,
-      tone: 'muted' as const,
-      actions: (
-        <select
-          className="zvd-inline-select"
-          value={props.theme}
-          onChange={event => props.onTheme(event.target.value as 'light' | 'dark' | 'system')}
-          aria-label="Theme"
-        >
-          <option value="system">system</option>
-          <option value="light">light</option>
-          <option value="dark">dark</option>
-        </select>
-      ),
-    },
-    {
-      id: 'accent',
-      title: 'Accent color',
-      description: 'Official brand green by default. Orange, purple, and navy stay available as secondary accents.',
-      meta: props.accent,
-      tone: 'muted' as const,
-      actions: (
-        <select
-          className="zvd-inline-select"
-          value={props.accent}
-          onChange={event => props.onAccent(event.target.value as 'green' | 'orange' | 'purple' | 'navy')}
-          aria-label="Accent color"
-        >
-          <option value="green">green (brand)</option>
-          <option value="orange">orange</option>
-          <option value="purple">purple</option>
-          <option value="navy">dark blue</option>
-        </select>
-      ),
-    },
-    {
-      id: 'density',
-      title: 'Density',
-      description: 'Comfortable for daily use, compact for power users and smaller screens.',
-      meta: props.density || 'comfortable',
-      tone: 'muted' as const,
-      actions: (
-        <select
-          className="zvd-inline-select"
-          value={props.density || 'comfortable'}
-          onChange={event => props.onDensity?.(event.target.value as 'comfortable' | 'compact')}
-          aria-label="UI density"
-          disabled={!props.onDensity}
-        >
-          <option value="comfortable">comfortable</option>
-          <option value="compact">compact</option>
-        </select>
-      ),
-    },
-    {
-      id: 'completion-sounds',
-      title: 'Completion sounds',
-      description: 'Play a short sound when a response finishes.',
-      meta: soundsEnabled ? 'on' : 'off',
-      tone: 'muted' as const,
-      actions: (
-        <select
-          className="zvd-inline-select"
-          value={soundsEnabled ? 'on' : 'off'}
-          onChange={event => {
-            const enabled = event.target.value === 'on';
-            setSoundsEnabled(enabled);
-            setCompletionSoundEnabled(enabled);
-          }}
-          aria-label="Completion sounds"
-        >
-          <option value="on">on</option>
-          <option value="off">off</option>
-        </select>
-      ),
-    },
-    {
-      id: 'telemetry',
-      title: 'local UX telemetry',
-      description: 'Opt-in, local-only events (panel opens, runtime online/offline). Never stores prompts or secrets.',
-      meta: telemetryEnabled ? 'on' : 'off',
-      tone: 'muted' as const,
-      actions: (
-        <select
-          className="zvd-inline-select"
-          value={telemetryEnabled ? 'on' : 'off'}
-          onChange={event => {
-            const enabled = event.target.value === 'on';
-            setTelemetryEnabled(enabled);
-            setTelemetryOptIn(enabled);
-          }}
-          aria-label="local UX telemetry"
-        >
-          <option value="on">on</option>
-          <option value="off">off</option>
-        </select>
-      ),
-    },
-    {
-      id: 'voice-companion',
-      title: 'Voice companion',
-      description: [
-        props.voiceAgentStatus?.message
-          || 'Desktop dictation uses Web Speech. Optional companion enables tray/wake-word process when available.',
-        props.voiceAgentStatus?.hotkey ? `Hotkey: ${props.voiceAgentStatus.hotkey}` : 'Hotkey: Ctrl+Shift+Space',
-        props.voiceAgentStatus?.wakeWord ? `Wake word (companion): ${props.voiceAgentStatus.wakeWord}` : null,
-      ].filter(Boolean).join(' · '),
-      meta: props.voiceAgentStatus?.running ? 'companion running' : (props.voiceAgentStatus?.mode || 'desktop-dictation'),
-      tone: props.voiceAgentStatus?.running ? 'ready' as const : 'muted' as const,
-      actions: (
-        <div className="zvd-row-actions">
-          {props.onStartVoiceAgent && (
-            <button type="button" disabled={props.busy} onClick={() => void props.onStartVoiceAgent?.()}>
-              Start companion
-            </button>
-          )}
-          {props.onRefreshVoiceAgent && (
-            <button type="button" onClick={() => void props.onRefreshVoiceAgent?.()}>
-              Refresh status
-            </button>
-          )}
-        </div>
-      ),
-    },
-    {
-      id: 'workboard-sync',
-      title: 'Workboard sync',
-      description: props.workboardSyncDetail || 'local-first board with optional runtime projection/push.',
-      meta: props.workboardSyncLabel || 'local',
-      tone: props.workboardSyncLabel?.toLowerCase().includes('hybrid') || props.workboardSyncLabel?.toLowerCase().includes('push') ? 'ready' as const
-        : props.workboardSyncLabel?.toLowerCase().includes('failed') ? 'warning' as const
-          : 'muted' as const,
-      actions: props.onSyncWorkboard ? (
-        <button
-          type="button"
-          disabled={props.busy || props.workboardSyncBusy}
-          onClick={() => void props.onSyncWorkboard?.()}
-        >
-          {props.workboardSyncBusy ? 'Syncing…' : 'Sync now'}
-        </button>
-      ) : undefined,
-    },
-  ];
 
   const capabilities = props.runtimeCapabilities;
   const capabilitySummary = capabilities?.capabilities?.summary;
@@ -853,7 +758,167 @@ export function SettingsView(props: {
         </section>
         <section className="zvd-settings-section" aria-label="Experience">
           <h2>Experience</h2>
-          <DetailRows rows={experienceRows} empty="No experience settings are available." />
+          <div className="zvd-settings-stack" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <SettingsCard title="Experience & Reasoning">
+              <SettingsRow
+                title="Experience profile"
+                description="Controls tone, detail, and the kind of help Zavorth suggests first."
+              >
+                <DarkSelect
+                  ariaLabel="Experience profile"
+                  value={props.profile}
+                  options={profileLabels.map(p => ({ value: p, label: p }))}
+                  onChange={props.onProfile}
+                />
+              </SettingsRow>
+              <SettingsRow
+                title="Reasoning effort"
+                description="Balances speed and depth for everyday chat and guided work."
+              >
+                <DarkSelect
+                  ariaLabel="Reasoning effort"
+                  value={props.effort}
+                  options={effortLabels.map(e => ({ value: e, label: e }))}
+                  onChange={props.onEffort}
+                />
+              </SettingsRow>
+              <SettingsRow
+                title="Appearance"
+                description="Keeps the desktop comfortable across dark rooms, bright rooms, and system theme changes."
+              >
+                <DarkSelect<'light' | 'dark' | 'system'>
+                  ariaLabel="Theme"
+                  value={props.theme}
+                  options={[
+                    { value: 'system', label: 'system' },
+                    { value: 'light', label: 'light' },
+                    { value: 'dark', label: 'dark' },
+                  ]}
+                  onChange={props.onTheme}
+                />
+              </SettingsRow>
+              <SettingsRow
+                title="Accent color"
+                description="Official brand green by default. Orange, purple, and navy stay available as secondary accents."
+              >
+                <DarkSelect<'green' | 'orange' | 'purple' | 'navy'>
+                  ariaLabel="Accent color"
+                  value={props.accent}
+                  options={[
+                    { value: 'green', label: 'green (brand)' },
+                    { value: 'orange', label: 'orange' },
+                    { value: 'purple', label: 'purple' },
+                    { value: 'navy', label: 'dark blue' },
+                  ]}
+                  onChange={props.onAccent}
+                />
+              </SettingsRow>
+              <SettingsRow
+                title="Density"
+                description="Comfortable for daily use, compact for power users and smaller screens."
+                borderBottom={false}
+              >
+                <DarkSelect<'comfortable' | 'compact'>
+                  ariaLabel="UI density"
+                  value={props.density || 'comfortable'}
+                  disabled={!props.onDensity}
+                  options={[
+                    { value: 'comfortable', label: 'comfortable' },
+                    { value: 'compact', label: 'compact' },
+                  ]}
+                  onChange={val => props.onDensity?.(val)}
+                />
+              </SettingsRow>
+            </SettingsCard>
+
+            <SettingsCard title="Feedback & Telemetry">
+              <SettingsRow
+                title="Completion sounds"
+                description="Play a short sound when a response finishes."
+              >
+                <ToggleSwitch
+                  ariaLabel="Completion sounds"
+                  checked={soundsEnabled}
+                  onChange={enabled => {
+                    setSoundsEnabled(enabled);
+                    setCompletionSoundEnabled(enabled);
+                  }}
+                />
+              </SettingsRow>
+              <SettingsRow
+                title="local UX telemetry"
+                description="Opt-in, local-only events (panel opens, runtime online/offline). Never stores prompts or secrets."
+                borderBottom={false}
+              >
+                <ToggleSwitch
+                  ariaLabel="local UX telemetry"
+                  checked={telemetryEnabled}
+                  onChange={enabled => {
+                    setTelemetryEnabled(enabled);
+                    setTelemetryOptIn(enabled);
+                  }}
+                />
+              </SettingsRow>
+            </SettingsCard>
+
+            <SettingsCard title="Companions & Synchronization">
+              <SettingsRow
+                title="Voice companion"
+                description={[
+                  props.voiceAgentStatus?.message
+                    || 'Desktop dictation uses Web Speech. Optional companion enables tray/wake-word process when available.',
+                  props.voiceAgentStatus?.hotkey ? `Hotkey: ${props.voiceAgentStatus.hotkey}` : 'Hotkey: Ctrl+Shift+Space',
+                  props.voiceAgentStatus?.wakeWord ? `Wake word (companion): ${props.voiceAgentStatus.wakeWord}` : null,
+                ].filter(Boolean).join(' · ')}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span className={`zvd-status-chip ${props.voiceAgentStatus?.running ? 'is-active' : ''}`}>
+                    {props.voiceAgentStatus?.running ? 'companion running' : (props.voiceAgentStatus?.mode || 'desktop-dictation')}
+                  </span>
+                  {props.onStartVoiceAgent && (
+                    <button
+                      className="zvd-settings-btn-matte"
+                      type="button"
+                      disabled={props.busy}
+                      onClick={() => void props.onStartVoiceAgent?.()}
+                    >
+                      Start companion
+                    </button>
+                  )}
+                  {props.onRefreshVoiceAgent && (
+                    <button
+                      className="zvd-settings-btn-matte"
+                      type="button"
+                      onClick={() => void props.onRefreshVoiceAgent?.()}
+                    >
+                      Refresh status
+                    </button>
+                  )}
+                </div>
+              </SettingsRow>
+              <SettingsRow
+                title="Workboard sync"
+                description={props.workboardSyncDetail || 'local-first board with optional runtime projection/push.'}
+                borderBottom={false}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span className={`zvd-status-chip ${props.workboardSyncLabel?.toLowerCase().includes('hybrid') || props.workboardSyncLabel?.toLowerCase().includes('push') ? 'is-active' : ''}`}>
+                    {props.workboardSyncLabel || 'local'}
+                  </span>
+                  {props.onSyncWorkboard && (
+                    <button
+                      className="zvd-settings-btn-matte"
+                      type="button"
+                      disabled={props.busy || props.workboardSyncBusy}
+                      onClick={() => void props.onSyncWorkboard?.()}
+                    >
+                      {props.workboardSyncBusy ? 'Syncing…' : 'Sync now'}
+                    </button>
+                  )}
+                </div>
+              </SettingsRow>
+            </SettingsCard>
+          </div>
         </section>
         <section className="zvd-settings-section" aria-label="Runtime">
           <h2>Runtime</h2>

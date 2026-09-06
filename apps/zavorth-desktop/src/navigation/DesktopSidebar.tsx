@@ -380,7 +380,7 @@ export function DesktopSidebar(props: {
       </div>
 
       <button className="zvd-new-session" onClick={props.onNewSession} type="button">
-        <Pencil aria-hidden="true" size={16} stroke={1.9} />
+        <Plus aria-hidden="true" size={16} stroke={2.2} />
         <strong>{t('nav.newChat')}</strong>
       </button>
 
@@ -391,12 +391,34 @@ export function DesktopSidebar(props: {
         title={t('nav.searchTitle')}
       >
         <Search aria-hidden="true" size={16} stroke={1.9} />
-        <strong>{t('nav.search')}</strong>
+        <span>{t('nav.search')}</span>
       </button>
 
-      <nav className="zvd-sidebar-nav zvd-sidebar-nav-primary" aria-label={t('nav.primary')}>
-        {primaryItems.map(renderNavButton)}
+      {!props.collapsed && (
+        <>
+          <button
+            className={`zvd-sidebar-action-btn ${props.activePanel === 'chat' ? 'is-active' : ''}`}
+            onClick={() => props.onPanel('chat')}
+            type="button"
+            title={t('nav.chatHistory')}
+          >
+            <Clock aria-hidden="true" size={16} stroke={1.8} />
+            <span>{t('nav.chatHistory')}</span>
+          </button>
 
+          <button
+            className={`zvd-sidebar-action-btn ${props.activePanel === 'automations' ? 'is-active' : ''}`}
+            onClick={() => props.onPanel('automations')}
+            type="button"
+            title={t('scheduledTasks')}
+          >
+            <Clock aria-hidden="true" size={16} stroke={1.8} />
+            <span>{t('scheduledTasks')}</span>
+          </button>
+        </>
+      )}
+
+      <nav className="zvd-sidebar-nav zvd-sidebar-nav-primary" aria-label={t('nav.primary')}>
         <div className={`zvd-sidebar-more ${moreOpen ? 'is-open' : ''} ${secondaryActive ? 'has-active' : ''}`}>
           <button
             className={`zvd-sidebar-more-toggle zvd-nav-secondary-link ${moreOpen ? 'is-open' : ''}`}
@@ -406,145 +428,162 @@ export function DesktopSidebar(props: {
             title={t('nav.more')}
           >
             {moreOpen ? (
-              <ChevronDown className="zvd-nav-icon" aria-hidden="true" size={17} stroke={1.75} />
+              <ChevronDown className="zvd-nav-icon" aria-hidden="true" size={16} stroke={1.75} />
             ) : (
-              <ChevronRight className="zvd-nav-icon" aria-hidden="true" size={17} stroke={1.75} />
+              <ChevronRight className="zvd-nav-icon" aria-hidden="true" size={16} stroke={1.75} />
             )}
             <span className="zvd-nav-label">{t('nav.more')}</span>
           </button>
           {moreOpen ? (
             <div className="zvd-sidebar-more-items" role="group" aria-label={t('nav.more')}>
-              {secondaryItems.map(renderNavButton)}
+              {primaryItems.filter((item) => item.panel !== 'chat').map(renderNavButton)}
+              {secondaryItems.filter((item) => item.panel !== 'settings' && item.panel !== 'automations').map(renderNavButton)}
             </div>
           ) : null}
         </div>
       </nav>
 
-      <section className="zvd-sidebar-projects" aria-label={t('nav.projects')}>
-        <div className="zvd-sidebar-section-header">
-          <p>{t('nav.projects')}</p>
-          {!props.collapsed && (
-            <button
-              className="zvd-section-add-folder"
-              type="button"
-              title={t('nav.addFolder')}
-              onClick={() => void props.onWorkspaceFolder()}
-            >
-              <Plus aria-hidden="true" size={14} stroke={2} />
-            </button>
-          )}
-        </div>
-        <div className="zvd-sidebar-projects-list">
-          {projectScopes.map((scope) => {
-            const isActiveProject = props.workspaceScope.id === scope.id;
-            const projectSess = sessions.filter((s) => matchesProject(s, scope));
-
-            return (
-              <div key={scope.id} className={`zvd-project-group ${isActiveProject ? 'is-active' : ''}`}>
-                <div
-                  className={`zvd-project-root ${isActiveProject ? 'is-active' : ''}`}
-                  title={scope.path || scope.label}
-                >
-                  <button
-                    className="zvd-project-btn"
-                    type="button"
-                    onClick={() => {
-                      props.onWorkspaceScope(scope.id);
-                      props.onPanel('chat');
-                    }}
-                  >
-                    <Folder className="zvd-nav-icon" aria-hidden="true" size={17} stroke={1.75} />
-                    <span>{scope.label}</span>
-                  </button>
-                  <button
-                    className="zvd-project-add-session"
-                    type="button"
-                    title="New conversation"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      props.onNewSessionWithWorkspace?.(scope.id);
-                    }}
-                  >
-                    <Plus aria-hidden="true" size={14} stroke={2} />
-                  </button>
-                </div>
-
-                {isActiveProject && !props.collapsed && (
-                  <div className="zvd-project-sub-sessions">
-                    {(() => {
-                      const projectVisible = sortSessionsForSidebar(projectSess, sessionChrome, {
-                        includeArchived: showArchived,
-                      });
-                      if (projectVisible.length === 0) {
-                        return <div className="zvd-sidebar-no-threads">{t('nav.noConversations')}</div>;
-                      }
-                      return projectVisible.map(renderSessionThread);
-                    })()}
-
-                    {/* Trust controls nested inside active project */}
-                    {props.workspaceScope.path && (
-                      <div
-                        style={{
-                          padding: '8px 4px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '8px',
-                          borderTop: '1px solid var(--zvd-border-soft)',
-                        }}
-                      >
-                        <WorkspaceTrustControl
-                          workspaceId={props.workspaceScope.id}
-                          workspaceRoot={props.workspaceScope.path}
-                        />
-                        {props.activeMandate !== undefined && (
-                          <WorkspaceTaskMandateStatus
-                            activeMandate={props.activeMandate}
-                            onRevoke={props.onRevokeMandate || (async () => {})}
-                          />
-                        )}
-                        <TemporaryDirectoryTrustStatus workspaceId={props.workspaceScope.id} />
-                        <HostPowerModeControl workspaceId={props.workspaceScope.id} />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {!props.collapsed && (
-        <section className="zvd-sidebar-chats" aria-label={t('nav.conversations')}>
+      <div className="zvd-sidebar-scroll-area">
+        <section className="zvd-sidebar-projects" aria-label={t('nav.projects')}>
           <div className="zvd-sidebar-section-header">
-            <p>{t('nav.conversations')}</p>
-            <button
-              className="zvd-section-add-session"
-              type="button"
-              title={t('nav.newChat')}
-              onClick={() => {
-                props.onNewSessionWithWorkspace?.('chat');
-              }}
-            >
-              <Plus aria-hidden="true" size={14} stroke={2} />
-            </button>
-          </div>
-          <div className="zvd-thread-list" tabIndex={0} aria-label={t('nav.conversations')}>
-            {chatSessions.length === 0 ? (
-              <div className="zvd-sidebar-no-threads">{t('nav.noConversations')}</div>
-            ) : (
-              chatSessions.map(renderSessionThread)
+            <p>{t('nav.projects')}</p>
+            {!props.collapsed && (
+              <button
+                className="zvd-section-add-folder"
+                type="button"
+                title={t('nav.addFolder')}
+                onClick={() => void props.onWorkspaceFolder()}
+              >
+                <Plus aria-hidden="true" size={14} stroke={2} />
+              </button>
             )}
           </div>
-          <button
-            type="button"
-            className={`zvd-sidebar-archived-toggle ${showArchived ? 'is-active' : ''}`}
-            onClick={() => setShowArchived((value) => !value)}
-          >
-            {showArchived ? t('session.hideArchived') : t('session.showArchived')}
-          </button>
+          <div className="zvd-sidebar-projects-list">
+            {projectScopes.map((scope) => {
+              const isActiveProject = props.workspaceScope.id === scope.id;
+              const projectSess = sessions.filter((s) => matchesProject(s, scope));
+
+              return (
+                <div key={scope.id} className={`zvd-project-group ${isActiveProject ? 'is-active' : ''}`}>
+                  <div
+                    className={`zvd-project-root ${isActiveProject ? 'is-active' : ''}`}
+                    title={scope.path || scope.label}
+                  >
+                    <button
+                      className="zvd-project-btn"
+                      type="button"
+                      onClick={() => {
+                        props.onWorkspaceScope(scope.id);
+                        props.onPanel('chat');
+                      }}
+                    >
+                      <Folder className="zvd-nav-icon" aria-hidden="true" size={17} stroke={1.75} />
+                      <span>{scope.label}</span>
+                    </button>
+                    <button
+                      className="zvd-project-add-session"
+                      type="button"
+                      title="New conversation"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        props.onNewSessionWithWorkspace?.(scope.id);
+                      }}
+                    >
+                      <Plus aria-hidden="true" size={14} stroke={2} />
+                    </button>
+                  </div>
+
+                  {isActiveProject && !props.collapsed && (
+                    <div className="zvd-project-sub-sessions">
+                      {(() => {
+                        const projectVisible = sortSessionsForSidebar(projectSess, sessionChrome, {
+                          includeArchived: showArchived,
+                        });
+                        if (projectVisible.length === 0) {
+                          return <div className="zvd-sidebar-no-threads">{t('nav.noConversations')}</div>;
+                        }
+                        return projectVisible.map(renderSessionThread);
+                      })()}
+
+                      {/* Trust controls nested inside active project */}
+                      {props.workspaceScope.path && (
+                        <div
+                          style={{
+                            padding: '8px 4px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '8px',
+                            borderTop: '1px solid var(--zvd-border-soft)',
+                          }}
+                        >
+                          <WorkspaceTrustControl
+                            workspaceId={props.workspaceScope.id}
+                            workspaceRoot={props.workspaceScope.path}
+                          />
+                          {props.activeMandate !== undefined && (
+                            <WorkspaceTaskMandateStatus
+                              activeMandate={props.activeMandate}
+                              onRevoke={props.onRevokeMandate || (async () => {})}
+                            />
+                          )}
+                          <TemporaryDirectoryTrustStatus workspaceId={props.workspaceScope.id} />
+                          <HostPowerModeControl workspaceId={props.workspaceScope.id} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </section>
-      )}
+
+        {!props.collapsed && (
+          <section className="zvd-sidebar-chats" aria-label={t('nav.conversations')}>
+            <div className="zvd-sidebar-section-header">
+              <p>{t('nav.conversations')}</p>
+              <button
+                className="zvd-section-add-session"
+                type="button"
+                title={t('nav.newChat')}
+                onClick={() => {
+                  props.onNewSessionWithWorkspace?.('chat');
+                }}
+              >
+                <Plus aria-hidden="true" size={14} stroke={2} />
+              </button>
+            </div>
+            <div className="zvd-thread-list" tabIndex={0} aria-label={t('nav.conversations')}>
+              {chatSessions.length === 0 ? (
+                <div className="zvd-sidebar-no-threads">{t('nav.noConversations')}</div>
+              ) : (
+                chatSessions.map(renderSessionThread)
+              )}
+            </div>
+            <button
+              type="button"
+              className={`zvd-sidebar-archived-toggle ${showArchived ? 'is-active' : ''}`}
+              onClick={() => setShowArchived((value) => !value)}
+            >
+              {showArchived ? t('session.hideArchived') : t('session.showArchived')}
+            </button>
+          </section>
+        )}
+      </div>
+
+      <div className="zvd-sidebar-footer">
+        <button
+          type="button"
+          className={`zvd-sidebar-settings-btn ${props.activePanel === 'settings' ? 'is-active' : ''}`}
+          onClick={() => props.onPanel('settings')}
+          title={t('settings')}
+          aria-label={t('settings')}
+        >
+          <Settings className="zvd-nav-icon" aria-hidden="true" size={17} stroke={1.75} />
+          {!props.collapsed && <span className="zvd-nav-label">{t('settings')}</span>}
+        </button>
+      </div>
+
       {!props.collapsed && props.onResizeMouseDown && (
         <div
           className={`zvd-sidebar-resizer ${props.isDragging ? 'is-dragging' : ''}`}

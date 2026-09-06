@@ -6,7 +6,7 @@
 .zvd-composer-wrapper {
   position: relative;
   width: 100%;
-  max-width: 800px;
+  max-width: 740px;
   margin: 0 auto 16px auto;
   padding: 0 16px;
   box-sizing: border-box;
@@ -18,18 +18,18 @@
   bottom: auto !important;
   transform: none !important;
   width: 100% !important;
-  max-width: 800px !important;
+  max-width: 740px !important;
   margin: 0 auto !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 8px !important;
-  padding: 14px 18px 12px !important;
-  border-radius: 18px !important;
+  gap: 4px !important;
+  padding: 10px 14px 10px !important;
+  border-radius: 16px !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  background: rgba(18, 20, 24, 0.94) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
+  background: rgba(18, 20, 24, 0.96) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45) !important;
   transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease !important;
   box-sizing: border-box !important;
 }
@@ -37,7 +37,7 @@
 .zvd-composer-shell:focus-within {
   border-color: rgba(255, 255, 255, 0.16) !important;
   background: rgba(22, 25, 30, 0.98) !important;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55) !important;
 }
 
 /* ── Active Skill Pill ──────────────────────────────── */
@@ -83,15 +83,15 @@
 /* ── Textarea ──────────────────────────────────────── */
 .zvd-composer-shell textarea {
   width: 100% !important;
-  min-height: 38px !important;
+  min-height: 28px !important;
   max-height: 160px !important;
   resize: none !important;
   border: 0 !important;
-  padding: 2px 0 !important;
+  padding: 2px 2px 4px 2px !important;
   color: #f0f4f2 !important;
   background: transparent !important;
-  font-size: 14.5px !important;
-  line-height: 1.5 !important;
+  font-size: 14px !important;
+  line-height: 1.45 !important;
   outline: none !important;
   box-shadow: none !important;
   font-family: inherit !important;
@@ -114,19 +114,19 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 10px;
-  border-radius: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: #c0ccc6;
-  font-size: 12px;
+  font-size: 11.5px;
   max-width: 220px;
 }
 
 .zvd-composer-attachment img {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
   object-fit: cover;
 }
 
@@ -154,7 +154,7 @@
 
 .zvd-composer-attachment-error {
   margin: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: #f87171;
 }
 
@@ -163,7 +163,7 @@
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 12px !important;
+  gap: 8px !important;
   padding-top: 4px !important;
 }
 
@@ -171,7 +171,7 @@
 .zvd-composer-controls-right {
   display: flex !important;
   align-items: center !important;
-  gap: 10px !important;
+  gap: 6px !important;
 }
 
 /* ── Minimalist Left Action Buttons ────────────────── */
@@ -180,9 +180,9 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 8px !important;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 6px !important;
   background: transparent !important;
   border: none !important;
   color: #8b9690 !important;
@@ -255,16 +255,17 @@
   display: inline-flex !important;
   align-items: center !important;
   gap: 5px !important;
-  height: 28px !important;
+  height: 24px !important;
   padding: 0 8px !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-  border: none !important;
+  border-radius: 6px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
   cursor: pointer !important;
   transition: all 140ms ease !important;
-  color: #9aa6a0 !important;
+  color: #c2c9d6 !important;
   position: relative !important;
   overflow: hidden !important;
+  font-size: 11.5px !important;
 }
 
 .zvd-model-trigger.is-switching {
@@ -290,21 +291,22 @@
 }
 
 .zvd-model-trigger:hover {
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
   color: #ffffff !important;
 }
 
 .zvd-model-name {
-  font-size: 13px !important;
+  font-size: 11.5px !important;
   font-weight: 600 !important;
   color: #e0e6e3 !important;
 }
 
 .zvd-model-trigger small {
-  font-size: 11px !important;
+  font-size: 10px !important;
   font-weight: 500 !important;
   color: #7a8882 !important;
-  margin-left: 2px !important;
+  margin-left: 1px !important;
 }
 
 .zvd-chevron {
@@ -316,38 +318,40 @@
   transform: rotate(180deg) !important;
 }
 
-/* ── Primary Solid White Circular Send / Stop CTA ──── */
+/* ── Primary Solid Circular Send / Stop CTA ──── */
 .zvd-composer-send-btn {
   appearance: none !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 32px !important;
-  height: 32px !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
   border-radius: 50% !important;
-  background: #ffffff !important;
+  background: var(--zvd-accent, #00e88f) !important;
   border: none !important;
-  color: #121212 !important;
+  color: #060908 !important;
   cursor: pointer !important;
   padding: 0 !important;
-  transition: all 150ms ease !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3) !important;
+  transition: all 140ms ease !important;
+  box-shadow: 0 2px 8px rgba(0, 232, 143, 0.25) !important;
   flex-shrink: 0 !important;
 }
 
 .zvd-composer-send-btn svg {
-  stroke-width: 2.8 !important;
+  stroke-width: 2.5 !important;
 }
 
 .zvd-composer-send-btn:not(:disabled):hover {
-  background: #f0f0f0 !important;
+  background: color-mix(in srgb, var(--zvd-accent, #00e88f) 88%, #ffffff) !important;
   transform: scale(1.06) !important;
 }
 
 .zvd-composer-send-btn:disabled {
-  opacity: 0.25 !important;
-  background: #ffffff !important;
-  color: #121212 !important;
+  opacity: 0.35 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: rgba(255, 255, 255, 0.25) !important;
   box-shadow: none !important;
   cursor: not-allowed !important;
 }
@@ -355,6 +359,7 @@
 .zvd-composer-send-btn.is-stop {
   background: #e11d48 !important;
   color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.35) !important;
 }
 
 .zvd-composer-send-btn.is-stop:hover {
@@ -362,23 +367,22 @@
   transform: scale(1.06) !important;
 }
 
-/* ── Workspace Context Header ──────────────────────── */
-.zvd-composer-context-header {
+/* ── Workspace Context Pill ────────────────────────── */
+.zvd-composer-context-wrap {
   position: relative;
-  display: flex;
-  align-items: center;
-  padding: 0 0 4px 2px;
+  display: inline-flex;
 }
 
 .zvd-composer-context-tag {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
   border-radius: 6px;
-  background: transparent;
-  border: none;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   color: #9ca3af;
   font-size: 11.5px;
   font-weight: 500;
@@ -388,7 +392,8 @@
 
 .zvd-composer-context-tag:hover {
   color: #f3f4f6;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .zvd-composer-context-tag svg {
@@ -405,10 +410,11 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
+  height: 24px;
+  padding: 0 7px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   color: #9ca3af;
   font-size: 11px;
   font-weight: 550;
@@ -420,7 +426,7 @@
 
 .zvd-composer-permission-badge:hover {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.14);
   color: #f3f4f6;
 }
 
@@ -505,52 +511,6 @@
   color: #00e88f;
 }
 
-/* ── Circular Send & Stop Button ───────────────────── */
-.zvd-composer-send-btn {
-  width: 32px !important;
-  height: 32px !important;
-  min-width: 32px !important;
-  min-height: 32px !important;
-  border-radius: 50% !important;
-  padding: 0 !important;
-  display: grid !important;
-  place-items: center !important;
-  border: none !important;
-  transition: all 150ms ease !important;
-}
-
-.zvd-composer-send-btn.is-ready {
-  background: #f4f4f6 !important;
-  color: #121214 !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
-  cursor: pointer !important;
-}
-
-.zvd-composer-send-btn.is-ready:hover {
-  background: #ffffff !important;
-  transform: scale(1.05) !important;
-}
-
-.zvd-composer-send-btn.is-ready:active {
-  transform: scale(0.96) !important;
-}
-
-.zvd-composer-send-btn.is-busy {
-  background: #e11d48 !important;
-  color: #ffffff !important;
-  cursor: pointer !important;
-}
-
-.zvd-composer-send-btn.is-busy:hover {
-  background: #be123c !important;
-  transform: scale(1.05) !important;
-}
-
-.zvd-composer-send-btn.is-empty {
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: rgba(255, 255, 255, 0.24) !important;
-  cursor: not-allowed !important;
-}
 
 /* ── Below Workspace Trigger ───────────────────────── */
 .zvd-composer-below {

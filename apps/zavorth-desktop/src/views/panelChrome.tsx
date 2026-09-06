@@ -87,7 +87,9 @@ export function DetailRows(props: {
       {props.rows.map(row => (
         <article className="zvd-detail-row" key={row.id}>
           <div className="zvd-detail-main">
-            <span className={`zvd-row-dot tone-${row.tone || 'muted'}`} />
+            {row.tone && row.tone !== 'muted' ? (
+              <span className={`zvd-row-dot tone-${row.tone}`} />
+            ) : null}
             <div>
               <strong>{row.title}</strong>
               {row.description && <p>{row.description}</p>}
