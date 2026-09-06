@@ -32,11 +32,16 @@ import {
 } from './runTimeline';
 import type { AgentStripSource } from '../agents/agentStrip';
 import { agentStripVisible, buildAgentStrip } from '../agents/agentStrip';
+import { WorkspaceTrustBanner } from '../components/WorkspaceTrustBanner';
+import type { DesktopWorkspaceScope } from '../workspaceScopes';
 
 const NEAR_BOTTOM_PX = 120;
 
 export function ThreadView(props: {
   workspaceLabel?: string;
+  workspaceScope?: DesktopWorkspaceScope;
+  trustedOperator?: boolean;
+  onToggleTrustedOperator?(): void;
   approvals: ApprovalItem[];
   busy: boolean;
   messages: ChatMessage[];
@@ -235,6 +240,15 @@ export function ThreadView(props: {
             <p className="zvd-onboarding-celebrate" role="status">
               {t('onboarding.celebration')}
             </p>
+          ) : null}
+          {props.workspaceScope?.kind === 'folder' ? (
+            <WorkspaceTrustBanner
+              workspaceId={props.workspaceScope.id}
+              workspaceLabel={props.workspaceLabel || props.workspaceScope.shortLabel || props.workspaceScope.label}
+              workspacePath={props.workspaceScope.path}
+              trusted={Boolean(props.trustedOperator)}
+              onTrust={() => props.onToggleTrustedOperator?.()}
+            />
           ) : null}
           <div className="zvd-empty-mascot zvd-empty__icon" aria-hidden="true">
             <img src="./zavorth-mascot.svg" alt="" width={38} height={38} />

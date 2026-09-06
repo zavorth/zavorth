@@ -850,10 +850,13 @@ export function DesktopShell(props: {
               <ThreadView
                 workspaceLabel={
                   props.workspaceScope?.kind === 'folder' &&
-                  Boolean(props.workspaceScope?.path || (props.workspaceScope.label && props.workspaceScope.label !== 'local'))
+                  Boolean(props.workspaceScope?.path || props.workspaceScope.label)
                     ? (props.workspaceScope.shortLabel || props.workspaceScope.label)
                     : undefined
                 }
+                workspaceScope={props.workspaceScope}
+                trustedOperator={trustedOperator}
+                onToggleTrustedOperator={handleToggleTrustedOperator}
                 approvals={props.approvals}
                 busy={props.busy}
                 messages={props.messages}

@@ -13,46 +13,6 @@
   box-sizing: border-box !important;
 }
 
-.zvd-composer-deck {
-  width: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  position: relative !important;
-}
-
-/* ── Top Workspace Tab Bar (Upper Card Strip) ────────── */
-.zvd-composer-tab-bar {
-  background: #1f1f23 !important;
-  border: 1px solid rgba(255, 255, 255, 0.07) !important;
-  border-bottom: none !important;
-  border-radius: 14px 14px 0 0 !important;
-  padding: 6px 14px 14px 14px !important;
-  margin-bottom: -8px !important;
-  display: flex !important;
-  align-items: center !important;
-  position: relative !important;
-  z-index: 1 !important;
-}
-
-.zvd-composer-tab-btn {
-  appearance: none !important;
-  background: transparent !important;
-  border: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 0 !important;
-  color: #a1a1aa !important;
-  font-size: 11.5px !important;
-  font-weight: 500 !important;
-  letter-spacing: 0.02em !important;
-  cursor: pointer !important;
-  transition: color 140ms ease !important;
-}
-
-.zvd-composer-tab-btn:hover {
-  color: #ffffff !important;
-}
 
 /* ── Main Composer Card ──────────────────────────────── */
 .zvd-composer-shell {
@@ -715,5 +675,159 @@
   .zvd-suggestion-stack {
     grid-template-columns: 1fr !important;
   }
+}
+
+/* ── Modern Glassmorphic Workspace Trust Banner ──────── */
+.zvd-workspace-trust-banner {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 14px !important;
+  width: 100% !important;
+  max-width: 580px !important;
+  margin: 0 auto 20px auto !important;
+  padding: 14px 16px !important;
+  border-radius: 14px !important;
+  background: rgba(26, 29, 36, 0.72) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35) !important;
+  animation: zvd-trust-banner-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+  box-sizing: border-box !important;
+}
+
+@keyframes zvd-trust-banner-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.zvd-trust-banner-icon-wrap {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  background: rgba(234, 179, 8, 0.12) !important;
+  color: #eab308 !important;
+  flex-shrink: 0 !important;
+  box-shadow: 0 0 12px rgba(234, 179, 8, 0.15) !important;
+}
+
+.zvd-trust-banner-content {
+  flex: 1 !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  text-align: left !important;
+}
+
+.zvd-trust-banner-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.zvd-trust-banner-title {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  color: #f4f4f5 !important;
+  margin: 0 !important;
+  line-height: 1.3 !important;
+}
+
+.zvd-trust-btn-close {
+  appearance: none !important;
+  background: transparent !important;
+  border: none !important;
+  color: #71717a !important;
+  cursor: pointer !important;
+  padding: 4px !important;
+  border-radius: 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: color 120ms ease, background 120ms ease !important;
+}
+
+.zvd-trust-btn-close:hover {
+  color: #f4f4f5 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.zvd-trust-banner-desc {
+  font-size: 12px !important;
+  color: #9da8a2 !important;
+  line-height: 1.5 !important;
+  margin: 0 !important;
+}
+
+.zvd-trust-banner-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 6px !important;
+}
+
+.zvd-trust-btn-primary {
+  appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 28px !important;
+  padding: 0 12px !important;
+  border-radius: 7px !important;
+  background: #00e88f !important;
+  border: none !important;
+  color: #07130d !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 140ms ease !important;
+}
+
+.zvd-trust-btn-primary:hover:not(:disabled) {
+  background: #05ff9f !important;
+  box-shadow: 0 0 14px rgba(0, 232, 143, 0.4) !important;
+  transform: translateY(-1px) !important;
+}
+
+.zvd-trust-btn-primary:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+}
+
+.zvd-trust-btn-secondary {
+  appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 28px !important;
+  padding: 0 11px !important;
+  border-radius: 7px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #ccd5d0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: all 140ms ease !important;
+}
+
+.zvd-trust-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+.zvd-trust-btn-secondary:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
 }
 

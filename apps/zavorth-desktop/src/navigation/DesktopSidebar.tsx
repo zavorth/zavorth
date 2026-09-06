@@ -29,10 +29,6 @@ import {
   type IconComponent,
 } from '../icons';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';
-import { WorkspaceTrustControl } from '../components/WorkspaceTrustControl';
-import { WorkspaceTaskMandateStatus } from '../components/WorkspaceTaskMandateStatus';
-import { TemporaryDirectoryTrustStatus } from '../components/TemporaryDirectoryTrustStatus';
-import { HostPowerModeControl } from '../components/HostPowerModeControl';
 import type { SessionEntry } from '../components/SessionPicker';
 import {
   archiveSession,
@@ -504,32 +500,6 @@ export function DesktopSidebar(props: {
                         }
                         return projectVisible.map(renderSessionThread);
                       })()}
-
-                      {/* Trust controls nested inside active project */}
-                      {props.workspaceScope.path && (
-                        <div
-                          style={{
-                            padding: '8px 4px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '8px',
-                            borderTop: '1px solid var(--zvd-border-soft)',
-                          }}
-                        >
-                          <WorkspaceTrustControl
-                            workspaceId={props.workspaceScope.id}
-                            workspaceRoot={props.workspaceScope.path}
-                          />
-                          {props.activeMandate !== undefined && (
-                            <WorkspaceTaskMandateStatus
-                              activeMandate={props.activeMandate}
-                              onRevoke={props.onRevokeMandate || (async () => {})}
-                            />
-                          )}
-                          <TemporaryDirectoryTrustStatus workspaceId={props.workspaceScope.id} />
-                          <HostPowerModeControl workspaceId={props.workspaceScope.id} />
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>

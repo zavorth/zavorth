@@ -366,6 +366,12 @@
   margin-top: 6px !important;
 }
 
+.zvd-app .zvd-sidebar-projects,
+.zvd-app .zvd-sidebar-projects-list,
+.zvd-app .zvd-sidebar-chats {
+  flex-shrink: 0 !important;
+}
+
 .zvd-app .zvd-sidebar-scroll-area::-webkit-scrollbar {
   width: 4px;
 }
@@ -381,6 +387,9 @@
   padding: 8px !important;
   border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
   flex-shrink: 0 !important;
+  background: #090b0e !important;
+  position: relative !important;
+  z-index: 5 !important;
 }
 
 .zvd-app .zvd-sidebar-settings-btn {
