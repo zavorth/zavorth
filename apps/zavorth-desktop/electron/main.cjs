@@ -780,14 +780,18 @@ async function loadRenderer() {
     return;
   }
 
-  const rendererUrl = validateRendererUrl(process.env.ZAVORTH_DESKTOP_RENDERER_URL || '');
-  if (rendererUrl) {
-    await mainWindow.loadURL(rendererUrl);
-    return;
-  }
+  try {
+    const rendererUrl = validateRendererUrl(process.env.ZAVORTH_DESKTOP_RENDERER_URL || '');
+    if (rendererUrl) {
+      await mainWindow.loadURL(rendererUrl);
+      return;
+    }
 
-  const html = path.join(__dirname, '..', 'dist', 'index.html');
-  await mainWindow.loadFile(html);
+    const html = path.join(__dirname, '..', 'dist', 'index.html');
+    await mainWindow.loadFile(html);
+  } catch (error) {
+    emitBootEvent('error', `Failed to load renderer: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 const TITLEBAR_OVERLAY_COLOR = 'rgba(1, 0, 0, 0)';
@@ -816,6 +820,11 @@ function createWindow() {
     },
   });
 
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.show();
+    mainWindow.focus();
+  });
+
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (navigationUrlAllowed(url)) {
       return { action: 'allow' };
@@ -832,7 +841,12 @@ function createWindow() {
     }
   });
 
-  void loadRenderer();
+  void loadRenderer().then(() => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
   if (process.env.ZAVORTH_DESKTOP_RENDERER_URL) {
     mainWindow.webContents.openDevTools();
   }

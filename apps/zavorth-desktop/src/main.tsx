@@ -7,6 +7,8 @@ import './styles.css';
 import './styles/design-system.css';
 import './styles/right-rail.css';
 import './styles/premium-shell.css';
+import './chat-sidebar-v2.css';
+import './composer-v2.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

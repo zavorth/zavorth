@@ -29,12 +29,14 @@ function normalizeFsPath(value) {
  * True when candidatePath is the same as or nested under any allowed root.
  */
 function isPathInsideRoots(candidatePath, allowedFileRoots) {
-  const candidate = normalizeFsPath(candidatePath);
+  let candidate = normalizeFsPath(candidatePath);
   if (!candidate) return false;
+  if (process.platform === 'win32') candidate = candidate.toLowerCase();
   const roots = Array.isArray(allowedFileRoots) ? allowedFileRoots : [];
   for (const root of roots) {
-    const resolvedRoot = normalizeFsPath(root);
+    let resolvedRoot = normalizeFsPath(root);
     if (!resolvedRoot) continue;
+    if (process.platform === 'win32') resolvedRoot = resolvedRoot.toLowerCase();
     if (candidate === resolvedRoot) return true;
     const prefix = resolvedRoot.endsWith(path.sep) ? resolvedRoot : `${resolvedRoot}${path.sep}`;
     if (candidate.startsWith(prefix)) return true;

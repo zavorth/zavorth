@@ -102,7 +102,7 @@ export function LocalizationProvider({ children, initialLocale }: LocalizationPr
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = locale;
-      document.documentElement.dir = isRtl ? 'ltr' : 'rtl';
+      document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
     }
   }, [locale, isRtl]);
 

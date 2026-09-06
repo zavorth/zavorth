@@ -246,7 +246,7 @@ export function ThreadView(props: {
               : t('thread.emptyTitle')}
           </h1>
           <p className="zvd-empty__description">{t('thread.emptyBody')}</p>
-          <div className="zvd-codex-action-grid zvd-empty__actions" aria-label={t('thread.suggestionsLabel')}>
+          <div className="zvd-codex-action-grid" aria-label={t('thread.suggestionsLabel')}>
             {semanticActions.map(action => (
               <button
                 disabled={props.busy}

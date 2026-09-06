@@ -556,12 +556,15 @@
 }
 
 .zvd-codex-card-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  text-align: left !important;
+  width: 100% !important;
 }
 
 .zvd-codex-card-title {
+  display: block !important;
   font-size: 13px !important;
   font-weight: 550 !important;
   color: #f3f4f6 !important;
@@ -569,6 +572,7 @@
 }
 
 .zvd-codex-card-desc {
+  display: block !important;
   font-size: 11px !important;
   font-weight: 400 !important;
   color: #9ca3af !important;
