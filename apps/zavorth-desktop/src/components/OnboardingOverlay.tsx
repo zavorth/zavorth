@@ -9,6 +9,9 @@ import {
   IconShieldCheck,
   IconBroadcast,
   IconMessageCircle,
+  IconSparkles,
+  IconCode,
+  IconBriefcase,
 } from '@tabler/icons-react';
 import { ProviderSecretInput } from './ProviderSecretInput';
 
@@ -64,6 +67,12 @@ const PROVIDER_CATALOG: Array<{ id: ProviderType; name: string; baseUrl: string;
   { id: 'ollama', name: 'Ollama local', baseUrl: 'http://localhost:11434', summary: 'local models on this machine.' },
   { id: 'custom', name: 'Custom endpoint', baseUrl: 'http://127.0.0.1:8000/v1', summary: 'Any OpenAI-compatible API.' },
 ];
+
+const AUDIENCE_ICONS: Record<DesktopOnboardingAudienceId, typeof IconSparkles> = {
+  personal: IconSparkles,
+  developer: IconCode,
+  business: IconBriefcase,
+};
 
 function errorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) return err.message;
@@ -321,17 +330,13 @@ export function OnboardingOverlay({
       <div className="zvd-onboarding-card">
         <div className="zvd-onboarding-header">
           <div className="zvd-onboarding-brand">
-            <img src="./zavorth-mascot.svg" alt="" width={36} height={36} className="zvd-onboarding-mascot" />
+            <img src="./zavorth-mascot.svg" alt="" width={32} height={32} className="zvd-onboarding-mascot" />
             <h1 id="zvd-onboarding-title">
               Zavorth<span>Desktop</span>
             </h1>
           </div>
-          <p className="zvd-onboarding-welcome">
-            {trailStep.id === 'audience' && t('onboarding.audienceBody')}
-            {trailStep.id === 'provider' && t('onboarding.welcomeBody')}
-            {trailStep.id === 'trust' && t('onboarding.trustExplain')}
-            {trailStep.id === 'channel' && t('onboarding.channelExplain')}
-            {trailStep.id === 'first-ask' && t('onboarding.firstAskBody')}
+          <p className="zvd-onboarding-header-sub">
+            {t('onboarding.headerSubtitle')}
           </p>
 
           <nav className="zvd-onboarding-trail" aria-label={t('onboarding.trailAria')}>
@@ -339,37 +344,33 @@ export function OnboardingOverlay({
               const active = index === trailIndex;
               const done = index < trailIndex;
               return (
-                <div
-                  key={step.id}
-                  className={[
-                    'zvd-onboarding-trail-step',
-                    active ? 'is-active' : '',
-                    done ? 'is-done' : '',
-                    step.optional ? 'is-optional' : '',
-                  ].filter(Boolean).join(' ')}
-                  aria-current={active ? 'step' : undefined}
-                >
-                  <span className="zvd-onboarding-trail-dot" aria-hidden="true">
-                    {done ? <IconCheck size={12} stroke={2.5} /> : index + 1}
-                  </span>
-                  <span className="zvd-onboarding-trail-label">
-                    {trailLabel(step.id)}
-                    {step.optional ? (
-                      <span className="zvd-onboarding-optional-tag"> · {t('onboarding.optional')}</span>
-                    ) : null}
-                  </span>
+                <div key={step.id} className="zvd-onboarding-trail-segment">
+                  {index > 0 && (
+                    <div
+                      className={`zvd-onboarding-trail-line ${done || active ? 'is-reached' : ''}`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div
+                    className={[
+                      'zvd-onboarding-trail-step',
+                      active ? 'is-active' : '',
+                      done ? 'is-done' : '',
+                      step.optional ? 'is-optional' : '',
+                    ].filter(Boolean).join(' ')}
+                    aria-current={active ? 'step' : undefined}
+                  >
+                    <span className="zvd-onboarding-trail-dot" aria-hidden="true">
+                      {done ? <IconCheck size={13} stroke={2.8} /> : index + 1}
+                    </span>
+                    <span className="zvd-onboarding-trail-label">
+                      {trailLabel(step.id)}
+                    </span>
+                  </div>
                 </div>
               );
             })}
           </nav>
-          <div className="zvd-onboarding-dots" aria-hidden="true">
-            {DESKTOP_ONBOARDING_TRAIL.map((step, index) => (
-              <span
-                key={step.id}
-                className={`zvd-onboarding-dot ${index === trailIndex ? 'zvd-onboarding-dot--active' : ''} ${index < trailIndex ? 'zvd-onboarding-dot--done' : ''}`}
-              />
-            ))}
-          </div>
         </div>
 
         <div className="zvd-onboarding-body">
@@ -382,25 +383,40 @@ export function OnboardingOverlay({
 
           {trailStep.id === 'audience' && (
             <div className="zvd-onboarding-step-panel">
-              <h2 className="zvd-onboarding-step-title">{t('onboarding.stepAudience')}</h2>
-              <p className="zvd-onboarding-step-copy">{t('onboarding.audienceBody')}</p>
-              <div className="zvd-onboarding-providers-grid" role="listbox" aria-label={t('onboarding.stepAudience')}>
-                {DESKTOP_ONBOARDING_AUDIENCES.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="option"
-                    aria-selected={audience === option.id}
-                    className={`zvd-onboarding-provider-card ${audience === option.id ? 'zvd-onboarding-provider-card--active' : ''}`}
-                    onClick={() => applyAudience(option.id)}
-                  >
-                    <IconMessageCircle size={18} aria-hidden="true" />
-                    <span>
-                      <h3>{t(option.titleKey)}</h3>
-                      <small>{t(option.bodyKey)}</small>
-                    </span>
-                  </button>
-                ))}
+              <div className="zvd-onboarding-step-intro">
+                <h2 className="zvd-onboarding-step-title">{t('onboarding.audienceTitle')}</h2>
+                <p className="zvd-onboarding-step-copy">{t('onboarding.audienceBody')}</p>
+              </div>
+              <div className="zvd-onboarding-audience-grid" role="listbox" aria-label={t('onboarding.stepAudience')}>
+                {DESKTOP_ONBOARDING_AUDIENCES.map((option) => {
+                  const isSelected = audience === option.id;
+                  const Icon = AUDIENCE_ICONS[option.id] || IconSparkles;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      className={`zvd-onboarding-audience-card ${isSelected ? 'is-selected' : ''}`}
+                      onClick={() => applyAudience(option.id)}
+                    >
+                      <div className="zvd-onboarding-audience-card-header">
+                        <div className="zvd-onboarding-audience-icon" aria-hidden="true">
+                          <Icon size={20} stroke={1.8} />
+                        </div>
+                        {isSelected && (
+                          <span className="zvd-onboarding-audience-badge" aria-hidden="true">
+                            <IconCheck size={12} stroke={3} />
+                          </span>
+                        )}
+                      </div>
+                      <div className="zvd-onboarding-audience-card-body">
+                        <h3 className="zvd-onboarding-audience-title">{t(option.titleKey)}</h3>
+                        <p className="zvd-onboarding-audience-desc">{t(option.bodyKey)}</p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
