@@ -1,19 +1,33 @@
 
 
 /* ── Thread & Chat Container ───────────────────────── */
-.zvd-app .zvd-thread {
+.zvd-app .zvd-content-stage,
+.zvd-app.theme-dark .zvd-content-stage {
   display: flex !important;
   flex-direction: column !important;
   height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  position: relative !important;
+}
+
+.zvd-app .zvd-thread {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: 100% !important;
   overflow-y: auto !important;
-  padding-bottom: 150px !important;
+  padding: 0 clamp(16px, 3vw, 40px) 16px !important;
   scroll-behavior: smooth !important;
   background: radial-gradient(ellipse at 50% 25%, #15161a 0%, #0e0f13 60%, #0a0a0d 100%) !important;
 }
 
 .zvd-app .zvd-thread.is-empty,
 .zvd-app .zvd-thread:has(.zvd-empty-thread) {
-  padding-bottom: 24px !important;
+  padding-bottom: 16px !important;
+  justify-content: center !important;
+  align-items: center !important;
 }
 
 .zvd-topbar.is-win,
@@ -475,9 +489,11 @@
 }
 
 .zvd-app .zvd-project-root.is-active,
+.zvd-app .zvd-project-card.is-active,
 .zvd-app .zvd-sidebar-thread-row.is-active {
   color: #ffffff !important;
   background: rgba(255, 255, 255, 0.08) !important;
+  font-weight: 550 !important;
 }
 
 /* ── Attachment Bar ────────────────────────────────── */

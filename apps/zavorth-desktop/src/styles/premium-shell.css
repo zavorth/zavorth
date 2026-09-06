@@ -106,6 +106,12 @@
 
 .zvd-app .zvd-content-stage,
 .zvd-app.theme-dark .zvd-content-stage {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  position: relative !important;
   min-width: 0;
   background:
     radial-gradient(circle at 52% 10%, color-mix(in srgb, var(--zvd-accent) 3.5%, transparent), transparent 35rem),
@@ -739,36 +745,35 @@
 
 /* Chat and composer */
 .zvd-app .zvd-thread {
-  padding: 0 clamp(18px, 3vw, 42px) 190px;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  padding: 0 clamp(18px, 3vw, 42px) 16px !important;
   scrollbar-gutter: stable;
 }
 
 .zvd-app .zvd-thread.is-empty,
 .zvd-app .zvd-thread:has(.zvd-empty-thread) {
-  padding-bottom: 24px !important;
+  padding-bottom: 16px !important;
 }
 
 .zvd-app .zvd-empty-thread,
 .zvd-app.theme-dark .zvd-empty-thread {
   min-height: auto !important;
-  max-width: 720px;
+  max-width: 800px;
   margin: auto auto !important;
-  gap: 9px;
+  gap: 12px;
   padding: 24px 24px 20px !important;
 }
 
 .zvd-app .zvd-empty-mascot {
-  width: 68px;
-  height: 68px;
-  margin-bottom: 6px;
-  padding: 10px;
-  border-radius: 19px;
-  background:
-    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--zvd-accent) 18%, transparent), transparent 72%),
-    #080b0d;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--zvd-accent) 22%, transparent),
-    0 18px 42px rgba(0, 0, 0, 0.2);
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .zvd-app .zvd-empty-eyebrow {
