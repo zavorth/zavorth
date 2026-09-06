@@ -64,7 +64,7 @@ export class ZavorthMnemosFtsIndexService {
     }
 
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-    let db: Record<string, unknown> | null = null;
+    let db: import('better-sqlite3').Database | null = null;
     try {
       db = new Database(dbPath);
       db.pragma('journal_mode = WAL');
@@ -136,7 +136,7 @@ export class ZavorthMnemosFtsIndexService {
     if (!normalized) {
       return { available: true, hits: [] };
     }
-    let db: Record<string, unknown> | null = null;
+    let db: import('better-sqlite3').Database | null = null;
     try {
       db = new Database(dbPath, { readonly: true });
       const escaped = normalized

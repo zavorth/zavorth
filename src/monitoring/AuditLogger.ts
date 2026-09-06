@@ -2,6 +2,7 @@ import { ExecutionResult } from '../contracts/ExecutionContract.js';
 import { PermissionRequest } from '../contracts/PermissionRequest.js';
 import { Task } from '../contracts/TaskContract.js';
 import { PolicyEvaluation } from '../security/PolicyEngine.js';
+import { asRecordLike } from '../utils/metadataAccess.js';
 import { SecureStorageService } from '../services/SecureStorageService.js';
 import { Database } from '../storage/Database.js';
 import { config } from '../config/index.js';
@@ -321,23 +322,7 @@ export class AuditLogger {
       [limit],
     );
 
-    return (rows || []).map((row: Record<string, unknown>) => ({
-      timestamp: row.timestamp,
-      event_type: row.event_type,
-      task_id: row.task_id,
-      user_id: row.user_id,
-      user_input: this.secureStorage.decryptString(row.user_input) || '',
-      intent: row.intent,
-      plan_id: row.plan_id,
-      risk_level: row.risk_level,
-      policy_decision: row.policy_decision,
-      policy_violations: this.secureStorage.decryptString(row.policy_violations),
-      operational_mode: row.operational_mode,
-      executor: row.executor,
-      execution_success: row.execution_success === null ? null : Boolean(row.execution_success),
-      execution_summary: this.secureStorage.decryptString(row.execution_summary),
-      metadata: row.metadata ? this.secureStorage.decryptJson(row.metadata) : {},
-    }));
+    return (rows || []).map((row) => this.mapAuditRow(row));
   }
 
   /**
@@ -351,22 +336,39 @@ export class AuditLogger {
       [taskId],
     );
 
-    return (rows || []).map((row: Record<string, unknown>) => ({
-      timestamp: row.timestamp,
-      event_type: row.event_type,
-      task_id: row.task_id,
-      user_id: row.user_id,
-      user_input: this.secureStorage.decryptString(row.user_input) || '',
-      intent: row.intent,
-      plan_id: row.plan_id,
-      risk_level: row.risk_level,
-      policy_decision: row.policy_decision,
-      policy_violations: this.secureStorage.decryptString(row.policy_violations),
-      operational_mode: row.operational_mode,
-      executor: row.executor,
-      execution_success: row.execution_success === null ? null : Boolean(row.execution_success),
-      execution_summary: this.secureStorage.decryptString(row.execution_summary),
-      metadata: row.metadata ? this.secureStorage.decryptJson(row.metadata) : {},
-    }));
+    return (rows || []).map((row) => this.mapAuditRow(row));
+  }
+
+  private mapAuditRow(rawRow: unknown): AuditEvent {
+    const row = asRecordLike(rawRow) ?? {};
+    const readStringField = (key: string): string =>
+      typeof row[key] === 'string' ? row[key] as string : String(row[key] ?? '');
+    const readNullableString = (key: string): string | null => {
+      const value = row[key];
+      if (value === null || value === undefined) return null;
+      return typeof value === 'string' ? value : String(value);
+    };
+    const policyDecision = readNullableString('policy_decision');
+    return {
+      timestamp: readStringField('timestamp'),
+      event_type: readStringField('event_type'),
+      task_id: readStringField('task_id'),
+      user_id: readStringField('user_id'),
+      user_input: this.secureStorage.decryptString(readNullableString('user_input')) || '',
+      intent: readNullableString('intent'),
+      plan_id: readNullableString('plan_id'),
+      risk_level: Number(row.risk_level) || 0,
+      policy_decision: policyDecision === 'ALLOWED' || policyDecision === 'BLOCKED' || policyDecision === 'REQUIRES_CONFIRMATION'
+        ? policyDecision
+        : 'BLOCKED',
+      policy_violations: this.secureStorage.decryptString(readNullableString('policy_violations')),
+      operational_mode: readStringField('operational_mode'),
+      executor: readNullableString('executor'),
+      execution_success: row.execution_success === null || row.execution_success === undefined
+        ? null
+        : Boolean(row.execution_success),
+      execution_summary: this.secureStorage.decryptString(readNullableString('execution_summary')),
+      metadata: row.metadata ? this.secureStorage.decryptJson(readNullableString('metadata')) : {},
+    };
   }
 }

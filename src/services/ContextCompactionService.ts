@@ -11,6 +11,12 @@ import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import type { ILlmProvider } from '../providers/ILlmProvider.js';
 export type ContextCompactionMessageRole = 'system' | 'user' | 'assistant' | 'tool';
 
+export type ContextCompactionToolCall = {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+};
+
 export type ContextCompactionMessage = {
   id?: string;
   role: ContextCompactionMessageRole;
@@ -19,7 +25,7 @@ export type ContextCompactionMessage = {
   toolName?: string | null;
   status?: 'ok' | 'error' | 'blocked' | 'pending' | null;
   metadata?: Record<string, unknown>;
-  toolCalls?: unknown[] | null;
+  toolCalls?: ContextCompactionToolCall[] | null;
   toolCallId?: string | null;
 };
 

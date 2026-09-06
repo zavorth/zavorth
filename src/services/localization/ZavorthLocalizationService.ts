@@ -120,6 +120,14 @@ export class ZavorthLocalizationService {
 
   public detectSystemLocale(): SupportedLocale {
     try {
+      if (typeof navigator !== 'undefined') {
+        const navLang = navigator.languages?.length ? navigator.languages[0] : navigator.language;
+        if (navLang) {
+          const matched = this.normalizeLocaleTag(navLang);
+          if (matched) return matched;
+        }
+      }
+
       const runtimeGlobal = globalThis as unknown as {
         process?: { env?: Record<string, string | undefined> };
       };

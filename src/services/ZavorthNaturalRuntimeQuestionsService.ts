@@ -10,6 +10,7 @@ import { ZavorthCapabilityStoreService } from './ZavorthCapabilityStoreService.j
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 import { ZavorthSatelliteApprovalCompanionService } from './ZavorthWebRemoteApprovalCompanionService.js';
 import { ZavorthTerminalBackendsService } from './ZavorthTerminalBackendsService.js';
+import { asRecordLike } from '../utils/metadataAccess.js';
 import { ZavorthTrustPanelService } from './ZavorthTrustPanelService.js';
 import { ZavorthVisualReceiptsV2Service } from './ZavorthVisualReceiptsV2Service.js';
 
@@ -175,34 +176,50 @@ function normalizeRuntimeQuestionIntent(value: unknown): ZavorthNaturalRuntimeQu
 }
 
 function buildCards(intent: ZavorthNaturalRuntimeQuestionIntent, data: Record<string, unknown>): ZavorthNaturalRuntimeAnswerCard[] {
+  const providers = asRecordLike(data.providers);
+  const providerSummary = asRecordLike(providers?.summary);
+  const channels = asRecordLike(data.channels);
+  const channelSummary = asRecordLike(channels?.summary);
+  const approvals = asRecordLike(data.approvals);
+  const approvalSummary = asRecordLike(approvals?.summary);
+  const receipts = asRecordLike(data.receipts);
+  const receiptSummary = asRecordLike(receipts?.summary);
+  const trust = asRecordLike(data.trust);
+  const trustSummary = asRecordLike(trust?.summary);
+  const gateway = asRecordLike(data.gateway);
+  const gatewayRuntime = asRecordLike(gateway?.gatewayRuntime);
+  const gatewayChannels = asRecordLike(gateway?.channels);
+  const gatewayApprovals = asRecordLike(gateway?.approvals);
+
   const providerCard = card('providers', 'Providers', providerStatus(data.providers), [
-    `${data.providers.summary.ready} ready, ${data.providers.summary.missingAuth} missing auth, ${data.providers.summary.needsProbe} need a probe.`,
-    `Active route: ${data.providers.activeProvider || 'not selected'} / ${data.providers.activeModel || 'not selected'}.`,
+    `${readNumber(providerSummary?.ready)} ready, ${readNumber(providerSummary?.missingAuth)} missing auth, ${readNumber(providerSummary?.needsProbe)} need a probe.`,
+    `Active route: ${readText(providers?.activeProvider) || 'not selected'} / ${readText(providers?.activeModel) || 'not selected'}.`,
   ], 'Use `zavorth providers` or ask Zavorth to test a specific provider.');
-  const channelCard = card('channels', 'Channels', countStatus(data.channels.summary.available, data.channels.summary.needsSetup), [
-    `${data.channels.summary.available} available, ${data.channels.summary.needsSetup} need setup, ${data.channels.summary.blocked} blocked.`,
+  const channelCard = card('channels', 'Channels', countStatus(readNumber(channelSummary?.available), readNumber(channelSummary?.needsSetup)), [
+    `${readNumber(channelSummary?.available)} available, ${readNumber(channelSummary?.needsSetup)} need setup, ${readNumber(channelSummary?.blocked)} blocked.`,
     'Channels are rendered through the same governed runtime, not separate agents.',
   ], 'Use `zavorth capability-store --category communication` or ask to configure a channel.');
-  const approvalCard = card('approvals', 'Approvals', data.approvals.summary.pending > 0 ? 'attention' : 'ready', [
-    `${data.approvals.summary.pending} pending approval card(s).`,
+  const pendingApprovals = readNumber(approvalSummary?.pending);
+  const approvalCard = card('approvals', 'Approvals', pendingApprovals > 0 ? 'attention' : 'ready', [
+    `${pendingApprovals} pending approval card(s).`,
     'Approving from Satellite or ZavorthControl only resolves the decision; runtime policy still controls execution.',
   ], 'Use `zavorth satellite-approvals` or open `/satellite`.');
-  const receiptCard = card('receipts', 'Receipts', data.receipts.status, [
-    `${data.receipts.summary.totalReceipts} receipt card(s), ${data.receipts.summary.needsReview} need review.`,
-    `Rollback previews: ${data.receipts.summary.rollbackAvailable}.`,
+  const receiptCard = card('receipts', 'Receipts', readCardStatus(receipts?.status), [
+    `${readNumber(receiptSummary?.totalReceipts)} receipt card(s), ${readNumber(receiptSummary?.needsReview)} need review.`,
+    `Rollback previews: ${readNumber(receiptSummary?.rollbackAvailable)}.`,
   ], 'Use `zavorth visual-receipts` to inspect evidence.');
-  const trustCard = card('trust', 'Safety boundary', data.trust.status, [
-    `${data.trust.summary.canDoAlone} can be done alone, ${data.trust.summary.asksFirst} ask first, ${data.trust.summary.blocked} blocked.`,
+  const trustCard = card('trust', 'Safety boundary', readCardStatus(trust?.status), [
+    `${readNumber(trustSummary?.canDoAlone)} can be done alone, ${readNumber(trustSummary?.asksFirst)} ask first, ${readNumber(trustSummary?.blocked)} blocked.`,
     'Personal mode is simpler, but it does not bypass Policy Broker.',
   ], 'Use `zavorth trust-panel` for the full boundary.');
-  const gatewayCard = card('gateway', 'Runtime summary', data.gateway.status, [
-    `Gateway runtime: ${data.gateway.gatewayRuntime.lifecycleStatus}.`,
-    `Channels: ${data.gateway.channels.summary.total}; approvals: ${data.gateway.approvals.pending}/${data.gateway.approvals.total}.`,
+  const gatewayCard = card('gateway', 'Runtime summary', readCardStatus(gateway?.status), [
+    `Gateway runtime: ${readText(gatewayRuntime?.lifecycleStatus)}.`,
+    `Channels: ${readNumber(asRecordLike(gatewayChannels?.summary)?.total)}; approvals: ${readNumber(gatewayApprovals?.pending)}/${readNumber(gatewayApprovals?.total)}.`,
   ], 'Open `/zavorthControl` for daily use.');
 
   if (intent === 'providers_ready') return [providerCard];
   if (intent === 'channels_ready') return [channelCard];
-  if (intent === 'execution_backends_ready') return [buildExecutionBackendCard(data.terminalBackends)];
+  if (intent === 'execution_backends_ready') return [buildExecutionBackendCard(asRecordLike(data.terminalBackends) as { backends?: ZavorthTerminalBackendDescriptor[] } | null)];
   if (intent === 'approvals_pending') return [approvalCard];
   if (intent === 'receipts_summary') return [receiptCard];
   if (intent === 'safety_boundary') return [trustCard];
@@ -279,9 +296,26 @@ function source(id: string, surface: string, command: string, route: string | nu
   return { id, surface, command, route, executionAuthority: false as const };
 }
 
-function providerStatus(snapshot: any): ZavorthNaturalRuntimeAnswerCard['status'] {
-  if (snapshot.summary.blocked > 0) return 'blocked';
-  if (snapshot.summary.ready > 0 && snapshot.summary.missingAuth === 0 && snapshot.summary.needsProbe === 0) return 'ready';
+function readNumber(value: unknown): number {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : 0;
+}
+
+function readCardStatus(value: unknown): ZavorthNaturalRuntimeAnswerCard['status'] {
+  const text = readText(value);
+  return text === 'blocked' || text === 'ready' || text === 'unknown' || text === 'attention'
+    ? text
+    : 'unknown';
+}
+
+function readText(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function providerStatus(snapshot: unknown): ZavorthNaturalRuntimeAnswerCard['status'] {
+  const summary = asRecordLike(asRecordLike(snapshot)?.summary);
+  if (readNumber(summary?.blocked) > 0) return 'blocked';
+  if (readNumber(summary?.ready) > 0 && readNumber(summary?.missingAuth) === 0 && readNumber(summary?.needsProbe) === 0) return 'ready';
   return 'attention';
 }
 

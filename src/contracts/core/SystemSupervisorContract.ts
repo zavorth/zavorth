@@ -112,8 +112,8 @@ export type SystemSupervisorActionRecord = {
   error?: string | null;
   auditTrail: string[];
   metadata?: Record<string, unknown> | null;
-  decision?: unknown;
-  request?: unknown;
+  decision?: SystemSupervisorCapabilityDecision | null;
+  request?: Partial<SystemSupervisorActionRequest> | null;
   stdout?: string | null;
   stderr?: string | null;
   exitCode?: number | null;

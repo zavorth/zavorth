@@ -16,6 +16,7 @@ import {
 
 import { sanitizeWindowsEnv } from './host/HostEnvironment.js';
 import { asErrorLike } from './utils/errorLike.js';
+import { asRecordLike, readList } from './utils/metadataAccess.js';
 import {
   startExternalLauncherReload,
   type ExternalLauncherReloadInput,
@@ -237,10 +238,11 @@ export class ZavorthHost {
 
     this.scheduleBootTimeout();
 
-    this.worker.on('message', (msg: unknown) => {
+    this.worker.on('message', (rawMsg: unknown) => {
+      const msg = asRecordLike(rawMsg);
       if (msg?.type === 'heartbeat') {
         this.missedHeartbeats = 0;
-        this.handleWorkerStats(msg?.stats || null);
+        this.handleWorkerStats(asRecordLike(msg?.stats));
         return;
       }
 
@@ -273,7 +275,7 @@ export class ZavorthHost {
       }
 
       if (msg?.type === 'pre_modify') {
-        this.handlePreModify(msg.files || []);
+        this.handlePreModify(readList(msg, 'files').map((file) => String(file)));
         return;
       }
 
@@ -450,9 +452,9 @@ export class ZavorthHost {
     this.worker?.send?.({ type: 'backup_done' });
   }
 
-  private handleHandoffReload(message: Record<string, unknown>): void {
+  private handleHandoffReload(message: Record<string, unknown> | null): void {
     const requestId = String(message?.requestId || '').trim() || `reload-${this.now()}`;
-    const payload = message?.payload || {};
+    const payload = asRecordLike(message?.payload) ?? {};
     const reason = String(payload.reason || '').trim() || 'Supervised reload requested by the worker.';
     const requestedBy = String(payload.requestedBy || '').trim() || 'unknown';
     const notifyChatId = String(payload.notifyChatId || '').trim();
@@ -589,7 +591,7 @@ export class ZavorthHost {
     this.logFn(`[${ts}] [Host] ${message}`);
   }
 
-  private handleWorkerStats(stats: Record<string, unknown>): void {
+  private handleWorkerStats(stats: Record<string, unknown> | null): void {
     if (!stats || typeof stats !== 'object') {
       this.consecutiveResourceBreaches = 0;
       return;

@@ -333,7 +333,7 @@ export class SupervisedExecutionGatewayRecordBuilder {
     return redacted || null;
   }
 
-  private sanitizeRequest(request: SystemOverlordActionRequest): SystemOverlordActionRequest {
+  private sanitizeRequest(request: SystemOverlordActionRequest | Partial<SystemOverlordActionRequest> | null | undefined): SystemOverlordActionRequest {
     return redactSensitiveData(request) as SystemOverlordActionRequest;
   }
 
