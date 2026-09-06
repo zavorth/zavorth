@@ -1,7 +1,7 @@
-import { decideSecurityPolicy } from '../../security/SecurityPolicyBroker.js';
 import { executeSupervisedProcess } from '../../adapters/supervisor/SupervisedProcessExecution.js';
-import { createAppScriptExecutionId, type AppScriptAdapter, type AppScriptRequest, type AppScriptResult } from './AppScriptAdapter.js';
+import { createAppScriptExecutionId, digestAppScriptRequest, type AppScriptAdapter, type AppScriptRequest, type AppScriptResult } from './AppScriptAdapter.js';
 import { AppScriptAdapterRegistry, type PersistedAppScriptAdapter } from './AppScriptAdapterRegistry.js';
+import { decideRiskPolicy, type RiskPolicyPostureSource } from '../../security/RiskPolicyEngine.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -18,12 +18,15 @@ export class AppScriptExecutionService {
 
   public constructor(
     registry?: AppScriptAdapterRegistry,
-    options: { projectRoot?: string } = {},
+    options: { projectRoot?: string; postureSource?: RiskPolicyPostureSource } = {},
   ) {
     this.projectRoot = path.resolve(options.projectRoot || process.cwd());
+    this.postureSource = options.postureSource;
     this.registry = registry || new AppScriptAdapterRegistry(options);
     this.registry.loadPersistedCommandAdapters((entry) => this.createCommandAdapter(entry));
   }
+
+  private readonly postureSource: RiskPolicyPostureSource | undefined;
 
   public async run(request: AppScriptRequest): Promise<AppScriptResult> {
     const adapter = this.registry.get(request.adapterId);
@@ -33,17 +36,25 @@ export class AppScriptExecutionService {
     if (request.dryRun !== false) return preview;
     if (!request.approved) return this.result(request, 'approval_required', 'Live app script execution requires explicit operator approval.');
     if (!adapter.liveExecutionAllowed) return this.result(request, 'blocked', `Adapter ${adapter.id} does not allow live execution.`);
-    const policy = decideSecurityPolicy({
-      surface: 'tool',
-      operation: 'app-script.execute',
-      target: request.target || adapter.id,
-      blocked: false,
-      userConfirmationRequired: false,
-      risk: 'high',
-      rule: 'APP_SCRIPT_EXECUTION',
-      reasons: ['App script execution is live, user-scoped and receipt-backed.'],
+    const policy = decideRiskPolicy({
+      category: request.riskCategory || 'app-script-execution',
+      domain: 'desktop',
+      matchedRisks: ['app-script.execute'],
+      reason: 'App script execution is a live mutation governed by the unified risk policy.',
+      mutationRequested: true,
+      origin: 'operator',
+      postureSource: this.postureSource,
     });
-    if (!policy.allowed) return this.result(request, 'approval_required', policy.reasons.join(' '));
+    if (policy.action === 'deny') return this.result(request, 'blocked', policy.reason);
+    if (policy.action === 'require_owner_approval' && !request.approvalId) {
+      return this.result(request, 'approval_required', policy.reason);
+    }
+    if (!request.approvalId || !request.authorizationDigest) {
+      return this.result(request, 'approval_required', 'Live app script execution requires a scoped approval id and payload digest.');
+    }
+    if (request.authorizationDigest !== digestAppScriptRequest(request)) {
+      return this.result(request, 'blocked', 'The approval digest does not match the exact app script payload.');
+    }
     const result = await adapter.execute(request);
     this.persistReceipt(result);
     return result;
@@ -83,8 +94,9 @@ export class AppScriptExecutionService {
         let args: Record<string, unknown>;
         try {
           args = JSON.parse(request.script) as Record<string, unknown>;
-        } catch {
-          return this.result(request, 'failed', 'Browser adapter requires a JSON Playwright action payload.');
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : String(error);
+          return this.result(request, 'failed', `Browser adapter requires a JSON Playwright action payload: ${message}`);
         }
         const output = await tool.execute(args, {
           sessionId: request.target || 'app-script-browser',
@@ -140,6 +152,7 @@ export class AppScriptExecutionService {
         actorId: request.actorId || null,
         approved: request.approved === true,
         liveExecution: status === 'executed',
+        authorizationDigest: request.authorizationDigest || digestAppScriptRequest(request),
       },
     };
     if (status === 'preview' || status === 'approval_required' || status === 'blocked') {
@@ -159,9 +172,13 @@ export class AppScriptExecutionService {
         if (Array.isArray(parsed)) entries = parsed as AppScriptResult['receipt'][];
       }
       entries.push(result.receipt);
-      fs.writeFileSync(receiptPath, `${JSON.stringify(entries, null, 2)}\n`, 'utf8');
-    } catch {
-      // Execution result remains available in memory; receipt persistence is best-effort.
+      const temporaryPath = `${receiptPath}.${process.pid}.tmp`;
+      fs.writeFileSync(temporaryPath, `${JSON.stringify(entries, null, 2)}\n`, 'utf8');
+      fs.renameSync(temporaryPath, receiptPath);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(`Failed to persist app-script receipt: ${message}`, { cause: error });
     }
   }
+
 }

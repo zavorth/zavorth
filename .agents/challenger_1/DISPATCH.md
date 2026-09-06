@@ -21,4 +21,4 @@ Tasks:
 1. Execute stress tests and verify system robustness.
 2. Run Jest test suites and verify zero regressions.
 3. Issue a definitive empirical verdict: `APPROVE` or `REQUEST_CHANGES`.
-4. Write your handoff report to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_1/handoff.md` and send a message to parent.
+4. Send the handoff report to the parent agent.

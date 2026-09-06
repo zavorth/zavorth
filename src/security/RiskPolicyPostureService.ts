@@ -40,7 +40,7 @@ export type RiskPolicyPostureServiceOptions = {
   projectRoot?: string;
   policyPath?: string;
   now?: () => Date;
-  fs?: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'readFileSync' | 'writeFileSync'>;
+  fs?: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'readFileSync' | 'writeFileSync' | 'renameSync'>;
   /** Append-only audit ledger for every posture and concession change. */
   auditLedger?: RiskPolicyAuditLedger | null;
 };
@@ -58,7 +58,7 @@ function isCategoryId(value: string): value is RiskPolicyCategoryId {
 export class RiskPolicyPostureService implements RiskPolicyPostureSource {
   private readonly policyPath: string;
   private readonly now: () => Date;
-  private readonly fsImpl: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'readFileSync' | 'writeFileSync'>;
+  private readonly fsImpl: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'readFileSync' | 'writeFileSync' | 'renameSync'>;
   private readonly auditLedger: RiskPolicyAuditLedger | null;
   private cache: RiskPolicyPostureFile | null = null;
 
@@ -72,6 +72,7 @@ export class RiskPolicyPostureService implements RiskPolicyPostureSource {
       mkdirSync: fs.mkdirSync.bind(fs),
       readFileSync: fs.readFileSync.bind(fs),
       writeFileSync: fs.writeFileSync.bind(fs),
+      renameSync: fs.renameSync.bind(fs),
     };
     this.auditLedger = options.auditLedger === undefined
       ? new RiskPolicyAuditLedger({ projectRoot: root, now: this.now, fs: this.fsImpl })
@@ -336,7 +337,9 @@ export class RiskPolicyPostureService implements RiskPolicyPostureSource {
         concessions: sanitizeConcessions(raw.concessions),
       };
       return this.cache;
-    } catch {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[risk-policy] failed to read persisted postures: ${message}`);
       this.cache = {
         contractVersion: RISK_POLICY_POSTURE_CONTRACT_VERSION,
         updatedAt: new Date(0).toISOString(),
@@ -351,7 +354,9 @@ export class RiskPolicyPostureService implements RiskPolicyPostureSource {
   private persist(file: RiskPolicyPostureFile): void {
     const dir = path.dirname(this.policyPath);
     this.fsImpl.mkdirSync(dir, { recursive: true });
-    this.fsImpl.writeFileSync(this.policyPath, JSON.stringify(file, null, 2));
+    const temporaryPath = `${this.policyPath}.${process.pid}.tmp`;
+    this.fsImpl.writeFileSync(temporaryPath, JSON.stringify(file, null, 2));
+    this.fsImpl.renameSync(temporaryPath, this.policyPath);
     this.cache = file;
   }
 }

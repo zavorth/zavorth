@@ -24,6 +24,7 @@ const CATEGORY_SUMMARIES: Record<RiskPolicyCategoryId, string> = {
   'wallet-or-seed': 'Wallet and seed phrase screens (device)',
   'destructive-adb': 'Destructive or privilege-changing device operations',
   'install-uninstall': 'Device app install and uninstall',
+  'app-script-execution': 'Live execution through a registered app-script adapter',
 };
 
 function isCategoryId(value: string): value is RiskPolicyCategoryId {
@@ -50,6 +51,7 @@ function resolveCategory(raw: unknown): RiskPolicyCategoryId | null {
   if (text.includes('file manager') || text.includes('explorer')) return 'file-manager-outside-workspace';
   if (text.includes('exfiltrat') || text.includes('destructive')) return 'destructive-or-exfiltration';
   if (text.includes('install')) return 'install-uninstall';
+  if (text.includes('app script') || text.includes('app-script') || text.includes('script execution')) return 'app-script-execution';
   return null;
 }
 

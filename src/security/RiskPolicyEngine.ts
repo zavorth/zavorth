@@ -35,7 +35,8 @@ export type RiskPolicyCategoryId =
   | 'credential-or-mfa-screen'
   | 'wallet-or-seed'
   | 'destructive-adb'
-  | 'install-uninstall';
+  | 'install-uninstall'
+  | 'app-script-execution';
 
 export type RiskPolicyDomain = 'desktop' | 'browser' | 'android';
 
@@ -83,6 +84,7 @@ export const DEFAULT_POSTURES: Record<RiskPolicyCategoryId, RiskPolicyPosture> =
   'wallet-or-seed': 'blocked',
   'destructive-adb': 'blocked',
   'install-uninstall': 'blocked',
+  'app-script-execution': 'approval',
 };
 
 export type RiskPolicyPostureSource = {

@@ -180,11 +180,16 @@ export function matchDesktopRisks(haystackParts: Array<string | null | undefined
 
 /** Android haystack evaluation — regex rules over the combined evidence text. */
 export function matchAndroidRisks(haystackParts: Array<string | null | undefined>): AndroidRiskMatch {
-  const haystack = haystackParts
-    .map((entry) => String(entry || ''))
-    .join('\n');
+  const haystack = haystackParts.map((entry) => String(entry || '')).join('\n');
+  const normalizedHaystack = haystack.toLowerCase();
   const matchedRisks: ZavorthAndroidAdbRiskKind[] = [];
   const reasons: string[] = [];
+  for (const category of CATEGORIES) {
+    if (category.terms.some((term) => normalizedHaystack.includes(term))) {
+      matchedRisks.push(category.androidRisk);
+      reasons.push(category.reason);
+    }
+  }
   for (const rule of ANDROID_EXTRAS) {
     if (rule.pattern.test(haystack)) {
       matchedRisks.push(rule.androidRisk);

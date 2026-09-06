@@ -63,4 +63,3 @@ Conduct empirical stress-testing and boundary verification across all 8 Zavorth 
 - `.agents/challenger_1/clean-code.md` — Clean code skill local reference
 - `.agents/challenger_1/BRIEFING.md` — Persistent briefing
 - `.agents/challenger_1/progress.md` — Liveness and progress heartbeat
-- `.agents/challenger_1/handoff.md` — 5-Component handoff report with empirical findings

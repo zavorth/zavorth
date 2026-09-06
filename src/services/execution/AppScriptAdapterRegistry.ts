@@ -12,6 +12,22 @@ export type PersistedAppScriptAdapter = {
   executable: string;
 };
 
+function isPersistedAdapter(value: unknown): value is PersistedAppScriptAdapter {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return typeof entry.id === 'string'
+    && typeof entry.label === 'string'
+    && Array.isArray(entry.targetKinds)
+    && entry.targetKinds.every((kind) => ['application', 'website', 'cli', 'unknown'].includes(String(kind)))
+    && Array.isArray(entry.languages)
+    && entry.languages.every((language) => typeof language === 'string')
+    && typeof entry.liveExecutionAllowed === 'boolean'
+    && entry.kind === 'command'
+    && typeof entry.executable === 'string'
+    && entry.executable.trim().length > 0
+    && entry.id === `command:${entry.executable}`;
+}
+
 export class AppScriptAdapterRegistry {
   private readonly adapters = new Map<string, AppScriptAdapter>();
   private readonly manifestPath: string | null;
@@ -51,12 +67,15 @@ export class AppScriptAdapterRegistry {
     try {
       const entries = JSON.parse(fs.readFileSync(this.manifestPath, 'utf8')) as unknown;
       if (!Array.isArray(entries)) return;
-      for (const entry of entries as PersistedAppScriptAdapter[]) {
-        if (entry?.kind !== 'command' || !entry.executable || this.adapters.has(entry.id)) continue;
+      for (const candidate of entries) {
+        if (!isPersistedAdapter(candidate)) continue;
+        const entry = candidate;
+        if (this.adapters.has(entry.id)) continue;
         this.adapters.set(entry.id, factory(entry));
       }
-    } catch {
-      // Invalid capability metadata does not prevent the runtime from starting.
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[app-script-registry] failed to load persisted adapters: ${message}`);
     }
   }
 
@@ -78,9 +97,12 @@ export class AppScriptAdapterRegistry {
         kind: 'command',
         executable: adapter.id.slice('command:'.length),
       });
-      fs.writeFileSync(this.manifestPath, `${JSON.stringify(entries, null, 2)}\n`, 'utf8');
-    } catch {
-      // Registry remains usable in-memory if persistence is unavailable.
+      const temporaryPath = `${this.manifestPath}.${process.pid}.tmp`;
+      fs.writeFileSync(temporaryPath, `${JSON.stringify(entries, null, 2)}\n`, 'utf8');
+      fs.renameSync(temporaryPath, this.manifestPath);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[app-script-registry] failed to persist adapter metadata: ${message}`);
     }
   }
 }

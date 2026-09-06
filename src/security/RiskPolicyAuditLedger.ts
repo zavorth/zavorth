@@ -54,7 +54,7 @@ export type RiskPolicyAuditLedgerOptions = {
   projectRoot?: string;
   ledgerPath?: string;
   now?: () => Date;
-  fs?: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'readFileSync' | 'writeFileSync'>;
+  fs?: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'readFileSync' | 'writeFileSync' | 'renameSync'>;
 };
 
 const GENESIS_HASH = 'genesis';
@@ -80,7 +80,7 @@ function computeEntryHash(entry: Omit<RiskPolicyAuditEntry, 'entryHash'>): strin
 export class RiskPolicyAuditLedger {
   private readonly ledgerPath: string;
   private readonly now: () => Date;
-  private readonly fsImpl: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'readFileSync' | 'writeFileSync'>;
+  private readonly fsImpl: Pick<typeof fs, 'existsSync' | 'mkdirSync' | 'readFileSync' | 'writeFileSync' | 'renameSync'>;
 
   constructor(options: RiskPolicyAuditLedgerOptions = {}) {
     const root = path.resolve(options.projectRoot || process.cwd());
@@ -92,6 +92,7 @@ export class RiskPolicyAuditLedger {
       mkdirSync: fs.mkdirSync.bind(fs),
       readFileSync: fs.readFileSync.bind(fs),
       writeFileSync: fs.writeFileSync.bind(fs),
+      renameSync: fs.renameSync.bind(fs),
     };
   }
 
@@ -203,7 +204,9 @@ export class RiskPolicyAuditLedger {
       if (!Array.isArray(raw)) return [];
       return raw.filter((entry): entry is RiskPolicyAuditEntry =>
         Boolean(entry && typeof entry === 'object' && typeof (entry as RiskPolicyAuditEntry).entryHash === 'string'));
-    } catch {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[risk-policy-audit] failed to read ledger: ${message}`);
       return [];
     }
   }
@@ -211,6 +214,8 @@ export class RiskPolicyAuditLedger {
   private writeAll(entries: RiskPolicyAuditEntry[]): void {
     const dir = path.dirname(this.ledgerPath);
     this.fsImpl.mkdirSync(dir, { recursive: true });
-    this.fsImpl.writeFileSync(this.ledgerPath, JSON.stringify(entries, null, 2));
+    const temporaryPath = `${this.ledgerPath}.${process.pid}.tmp`;
+    this.fsImpl.writeFileSync(temporaryPath, JSON.stringify(entries, null, 2));
+    this.fsImpl.renameSync(temporaryPath, this.ledgerPath);
   }
 }

@@ -1,9 +1,17 @@
 import { AppScriptExecutionService } from '../../services/execution/AppScriptExecutionService.js';
+import { DEFAULT_POSTURES, type RiskPolicyCategoryId } from '../../security/RiskPolicyEngine.js';
 import { PlaywrightActionTool } from '../../tool-runtime/tools/browser/PlaywrightActionTool.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
 
 function result(input: Omit<ZavorthActionResult, 'actionId' | 'operation'> & { actionId: string; operation: ZavorthActionResult['operation'] }): ZavorthActionResult {
   return input;
+}
+
+function riskCategory(value: unknown): RiskPolicyCategoryId | null {
+  if (typeof value !== 'string') return null;
+  return Object.prototype.hasOwnProperty.call(DEFAULT_POSTURES, value)
+    ? value as RiskPolicyCategoryId
+    : null;
 }
 
 /**
@@ -44,6 +52,9 @@ export async function appScriptExecutionHandler(input: ZavorthActionHandlerInput
     timeoutMs: Number(input.args.timeoutMs) || 60_000,
     sourceSurface: input.sourceSurface || null,
     actorId: input.actorId || null,
+    riskCategory: riskCategory(input.args.riskCategory),
+    approvalId: input.approvalId || null,
+    authorizationDigest: typeof input.args.authorizationDigest === 'string' ? input.args.authorizationDigest : null,
   };
   const execution = await service.run(request);
   return result({

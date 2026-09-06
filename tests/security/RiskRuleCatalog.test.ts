@@ -58,6 +58,11 @@ describe('RiskRuleCatalog (unified sensitive-risk rules)', () => {
       expect(result.risks).toEqual([]);
       expect(result.reason).toBeNull();
     });
+
+    it('applies shared catalog categories to Android evidence', () => {
+      expect(matchAndroidRisks(['Windows PowerShell']).risks).toContain('destructive-adb');
+      expect(matchAndroidRisks(['wallet payment']).risks).toEqual(expect.arrayContaining(['banking-or-payment', 'wallet-or-seed']));
+    });
   });
 
   describe('matchBrowserHostRisks', () => {

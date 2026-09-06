@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import type { RiskPolicyCategoryId } from '../../security/RiskPolicyEngine.js';
 
 export type AppScriptTargetKind = 'application' | 'website' | 'cli' | 'unknown';
 
@@ -13,7 +14,21 @@ export type AppScriptRequest = {
   timeoutMs?: number;
   sourceSurface?: string | null;
   actorId?: string | null;
+  riskCategory?: RiskPolicyCategoryId | null;
+  approvalId?: string | null;
+  authorizationDigest?: string | null;
 };
+
+export function digestAppScriptRequest(request: Pick<AppScriptRequest, 'adapterId' | 'script' | 'args' | 'cwd' | 'target' | 'riskCategory'>): string {
+  return createHash('sha256').update(JSON.stringify({
+    adapterId: request.adapterId,
+    script: request.script,
+    args: request.args || [],
+    cwd: request.cwd || null,
+    target: request.target || null,
+    riskCategory: request.riskCategory || null,
+  })).digest('hex');
+}
 
 export type AppScriptResult = {
   ok: boolean;
@@ -31,6 +46,7 @@ export type AppScriptResult = {
     actorId: string | null;
     approved: boolean;
     liveExecution: boolean;
+    authorizationDigest: string | null;
   };
 };
 
