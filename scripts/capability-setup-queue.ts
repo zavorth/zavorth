@@ -56,7 +56,6 @@ try {
     }
   }
 } catch (error: unknown) {
-  const err = asErrorLike(error);
   const message = error instanceof Error ? error.message : String(error);
   if (asJson) {
     console.log(JSON.stringify({ status: 'failed', error: message }, null, 2));

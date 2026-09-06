@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 
 import { AccessControlService } from '../../src/security/AccessControlService';
 import { SessionCloner } from '../../src/runtime/sessions/SessionCloner';
@@ -261,7 +261,6 @@ describe('FeatureIntegration — Cross-module integration tests', () => {
       const data = sampleSessionData('ses_lineage');
       cloner.registerSession('ses_lineage', data);
 
-      const clone1 = cloner.cloneSession('ses_lineage');
       const clone2 = cloner.cloneSession('ses_lineage');
 
       const lineage = cloner.getLineage('ses_lineage');

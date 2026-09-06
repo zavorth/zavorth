@@ -49,10 +49,6 @@ function HiddenDockNode({ children, label, sector, title }: DockNodeProps) {
   );
 }
 
-function DockDivider() {
-  return <span className="dock-divider" />;
-}
-
 function IconCanvas() {
   return (
     <svg viewBox="0 0 24 24">

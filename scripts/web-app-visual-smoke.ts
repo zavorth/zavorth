@@ -373,7 +373,6 @@ async function run(): Promise<void> {
   try {
     results = await smokeVisual(baseUrl, waitMs);
   } catch (error: unknown) {
-    const err = asErrorLike(error);
 
     results = [
       makeResult(

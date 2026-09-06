@@ -3,7 +3,6 @@ import {
   type ZavorthUxRolloutEvidenceInput,
 } from '../../../src/contracts/ZavorthUxRolloutEvidenceCanaryContract.js';
 import { ZavorthUxRolloutEvidenceCanaryService } from '../../../src/services/ZavorthUxRolloutEvidenceCanaryService.js';
-import { ZavorthOperationalRolloutEvalService } from '../../../src/services/ZavorthOperationalRolloutEvalService.js';
 import type { ZavorthOperationalRolloutEvalSnapshot } from '../../../src/contracts/ZavorthOperationalRolloutEvalContract.js';
 
 describe('ZavorthUxRolloutEvidenceCanaryService', () => {

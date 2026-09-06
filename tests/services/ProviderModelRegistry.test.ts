@@ -1,4 +1,4 @@
-import { ProviderModelRegistry, ProviderCapability } from '../../src/services/ProviderModelRegistry.js';
+import { ProviderModelRegistry } from '../../src/services/ProviderModelRegistry.js';
 
 describe('ProviderModelRegistry', () => {
   it('should return default capabilities if unknown', () => {

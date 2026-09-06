@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import path from 'node:path';
 
 import { ZAVORTH_SKILL_IR_CONTRACT_VERSION } from '../../src/contracts/skill/ZavorthSkillIrContract.js';

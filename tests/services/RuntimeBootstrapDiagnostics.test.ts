@@ -1,5 +1,4 @@
 import fs from 'fs';
-import path from 'path';
 import { RuntimeBootstrapService } from '../../src/services/RuntimeBootstrapService.js';
 
 describe('RuntimeBootstrapService diagnostics', () => {

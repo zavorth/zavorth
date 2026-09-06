@@ -8,9 +8,7 @@ import {
   CognitiveFirewall,
   ToolUsageTracker,
   ToolResultCache,
-  ToolClusterRegistry,
   ContextAwareInjector,
-  toCompact,
   resolveFull,
   buildToolRegistry,
 } from '../src/cognitive-firewall';

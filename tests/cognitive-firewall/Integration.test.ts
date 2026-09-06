@@ -9,7 +9,6 @@ import {
   ToolClusterRegistry,
   ToolUsageTracker,
   ContextAwareInjector,
-  toCompact,
   toCompactBatch,
   isCompact,
   resolveFull,

@@ -10,7 +10,6 @@ import React, {
 import {
   ZavorthControlSlashPopover,
   type SlashCommandItem,
-  DEFAULT_SLASH_COMMANDS,
 } from './ZavorthControlSlashPopover.js';
 
 export type ComposerExecutionMode = 'chat' | 'goal' | 'swarm';

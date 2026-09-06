@@ -9,7 +9,6 @@ import { asErrorLike } from '../src/utils/errorLike';
  * Usage: npx tsx scripts/zavorth-acp-runtime.ts
  */
 
-import { config } from '../src/config/index.js';
 import { ZavorthAcpServer } from '../src/acp/ZavorthAcpServer.js';
 import { ToolRegistry } from '../src/tools/ToolRegistry.js';
 import { LogRepository } from '../src/storage/LogRepository.js';

@@ -11,7 +11,7 @@ export default function ThemeToggle({
   className?: string;
   variant?: string;
 }) {
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { toggleTheme, isDark } = useTheme();
 
   const variants = {
     default: cn(

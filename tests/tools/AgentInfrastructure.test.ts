@@ -2,7 +2,6 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'tool-test-'));
 
 describe('Tool Base Classes', () => {
   it('BaseTool module loads', async () => {

@@ -169,7 +169,6 @@ export class PeerReviewAdvisoryService {
     const opinions: DissentingOpinion[] = [];
     const pattern = String(input.pattern || '').trim().toLowerCase();
     const toolName = String(input.toolName || '').trim().toLowerCase();
-    const code = String(input.proposedCode || '');
 
     // 1. Destructive system-wide root deletions
     if (this.isDestructiveSystemDeletion(pattern)) {

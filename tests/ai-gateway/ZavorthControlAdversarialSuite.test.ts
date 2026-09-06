@@ -2,7 +2,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   ZavorthControlChatComposer,
-  DEFAULT_AVAILABLE_MODELS,
   type ComposerAttachment,
   type ModelOption,
 } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatComposer.js';

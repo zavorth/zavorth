@@ -14,7 +14,6 @@ import {
 } from '../../../../services/connection/ConnectionVerificationService.js';
 import {
   ConnectionStateStore,
-  type StoredConnection,
 } from '../../../../services/connection/ConnectionStateStore.js';
 import {
   ConnectionOAuthHandshakeService,

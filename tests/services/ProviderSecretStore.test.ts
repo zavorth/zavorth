@@ -1,7 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
-import * as crypto from 'crypto';
 import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
 import { Database } from '../../src/storage/Database';
 

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { join , resolve} from 'node:path';
+import { join } from 'node:path';
 import { formatSubagentsHelp, resolveSubagentsIntent } from '../../src/cli/SubagentEnsembleCli.js';
 
 

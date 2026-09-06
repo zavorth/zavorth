@@ -1,5 +1,4 @@
 import * as http from 'http';
-import { resolve } from 'node:path';
 import { EventEmitter } from 'events';
 import { once } from 'events';
 import { WebSocket } from 'ws';

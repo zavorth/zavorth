@@ -111,7 +111,6 @@ async function runTest(id: string, description: string, criticalPath: string, fn
       error: null,
     };
   } catch (error: unknown) {
-    const err = asErrorLike(error);
 
     return {
       id,

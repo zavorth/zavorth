@@ -70,12 +70,6 @@ async function main(): Promise<void> {
   }
 }
 
-function readArg(prefix: string): string | null {
-  const found = argv.find((arg) => arg.startsWith(prefix));
-  const value = found ? found.slice(prefix.length).trim() : '';
-  return value || null;
-}
-
 function buildPermissionMappings(
   repairPlan: CapabilityRepairPlan | null | undefined,
 ): CapabilityAutopilotPermissionMapping[] {

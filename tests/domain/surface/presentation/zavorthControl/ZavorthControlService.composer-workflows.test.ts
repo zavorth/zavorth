@@ -1,6 +1,5 @@
 import http from 'http';
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 import { config } from '../../../../../src/config/index.js';
 import { SkillLoader } from '../../../../../src/skills/SkillLoader.js';

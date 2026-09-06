@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs';
-import { join , resolve} from 'path';
+import { resolve } from 'path';
 jest.mock('@/shared/utils/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }), { virtual: true });

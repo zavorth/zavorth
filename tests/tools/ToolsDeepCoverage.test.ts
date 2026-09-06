@@ -4,7 +4,6 @@ import path from 'path';
 import { ZavorthCronSchedulerTool } from '../../src/tools/ZavorthCronSchedulerTool';
 import { ZavorthDelegateTool } from '../../src/tools/ZavorthDelegateTool';
 import { ZavorthChannelSendTool } from '../../src/tools/ZavorthChannelSendTool';
-import { ZavorthDocumentExtractorTool } from '../../src/tools/ZavorthDocumentExtractorTool';
 import { ZavorthPolicyEnforcerTool } from '../../src/tools/ZavorthPolicyEnforcerTool';
 import { ZavorthReceiptSearchTool } from '../../src/tools/ZavorthReceiptSearchTool';
 import { ZavorthTrajectoryExportTool } from '../../src/tools/ZavorthTrajectoryExportTool';

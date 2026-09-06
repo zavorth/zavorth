@@ -2,7 +2,7 @@ import { runLocalTask } from '../../../src/cli/local-task/ZavorthLocalTaskCore.j
 
 describe('Zavorth local task command', () => {
   it('renders install as a clean local task result', () => {
-    const result = runLocalTask('install', (command, args) => ({
+    const result = runLocalTask('install', (command, _args) => ({
       pid: 1,
       output: [],
       stdout: 'up to date\nfound 0 vulnerabilities\n',

@@ -2,7 +2,6 @@ import { UniversalStreamingAdapter } from "../src/adapters/overlord/UniversalStr
 import { ChannelStreamRelay } from "../src/gateways/channels/ChannelStreamRelay";
 import { StreamChannelAdapter, TokenChunk } from "../src/contracts/StreamingContract";
 import { ParallelSubtaskOrchestrator, UniversalWorkerRunner } from "../src/orchestrator/ParallelSubtaskOrchestrator";
-import { DynamicTaskDecomposer, DecompositionResult } from "../src/orchestrator/DynamicTaskDecomposer";
 import { ResultSynthesizerService } from "../src/orchestrator/ResultSynthesizerService";
 import { GovernedToolExposureServer, ToolImplementation } from "../src/mcp/GovernedToolExposureServer";
 import { DynamicScopePolicyEngine } from "../src/mcp/DynamicScopePolicyEngine";

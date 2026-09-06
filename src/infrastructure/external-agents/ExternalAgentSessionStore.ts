@@ -82,7 +82,7 @@ export class ExternalAgentSessionStore {
     }
   }
 
-  public save(profileId: string, transportKind: ExternalAgentSessionBinding['transportKind'], sessionId: string, resumeMode: SessionResumeMode): ExternalAgentSessionBinding {
+  public save(profileId: string, transportKind: ExternalAgentSessionBinding['transportKind'], sessionId: string, _resumeMode: SessionResumeMode): ExternalAgentSessionBinding {
     const existing = this.load(profileId);
     const binding: ExternalAgentSessionBinding = {
       profileId,

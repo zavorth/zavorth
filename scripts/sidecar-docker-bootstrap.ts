@@ -22,7 +22,6 @@ function pullImage(image: string): { ok: boolean; detail: string } {
     });
     return { ok: true, detail: `Imagem ${image} baixada/atualizada.` };
   } catch (error: unknown) {
-    const err = asErrorLike(error);
 
     return {
       ok: false,

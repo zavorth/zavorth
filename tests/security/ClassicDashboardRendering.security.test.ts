@@ -1,5 +1,4 @@
 import { getZavorthControlClassicClientCoreScript } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlClassicClientCoreScript.js';
-import { getZavorthControlClassicClientDataAuditScript } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlClassicClientDataAuditScript.js';
 import { getZavorthControlClassicClientDataLogsScript } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlClassicClientDataLogsScript.js';
 import { getZavorthControlClassicClientDataSnippetsScript } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlClassicClientDataSnippetsScript.js';
 

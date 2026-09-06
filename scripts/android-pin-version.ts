@@ -189,7 +189,6 @@ export async function main(argv: string[]): Promise<number> {
     }
     return 0;
   } catch (error: unknown) {
-    const err = asErrorLike(error);
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
     return 1;
   }

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import {
   SessionCloner,
   SessionData,
@@ -379,7 +379,6 @@ describe('SessionCheckpoint', () => {
       const snapshot = cloner.createSnapshot('ses_1', 'exported');
       const exportedJson = JSON.stringify(snapshot);
 
-      const newCloner = new SessionCloner();
       const imported: SessionSnapshot = JSON.parse(exportedJson);
 
       expect(imported.id).toBe(snapshot.id);

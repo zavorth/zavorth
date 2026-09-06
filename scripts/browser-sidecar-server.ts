@@ -111,7 +111,6 @@ const server = http.createServer(async (req, res) => {
     const payload = JSON.parse(text);
     writeJson(res, result.isError ? 400 : 200, payload);
   } catch (error: unknown) {
-    const err = asErrorLike(error);
 
     writeJson(res, 500, {
       ok: false,

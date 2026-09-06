@@ -293,7 +293,6 @@ async function publishTelegram(message: string): Promise<void> {
         process.stdout.write(`[stay-online] Telegram notification failed for chat ${maskChatId(chatId)}: HTTP ${response.status}\n`);
       }
     } catch (error: unknown) {
-      const err = asErrorLike(error);
 
       process.stdout.write(`[stay-online] Telegram notification failed for chat ${maskChatId(chatId)}: ${error instanceof Error ? error.message : String(error)}\n`);
     }

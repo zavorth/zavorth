@@ -1,6 +1,6 @@
 import { ZavorthProviderSelectionUxService } from '../src/services/ZavorthProviderSelectionUxService.js';
 
-const SUPPORTED_FLAGS = ['--provider', '--target', '--intent', '--profile', '--require-live', '--live-proof'] as const;
+const _SUPPORTED_FLAGS = ['--provider', '--target', '--intent', '--profile', '--require-live', '--live-proof'] as const;
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;

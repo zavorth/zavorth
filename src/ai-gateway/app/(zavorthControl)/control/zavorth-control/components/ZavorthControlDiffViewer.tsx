@@ -87,7 +87,6 @@ export function parseUnifiedDiff(rawDiff: string): NormalizedDiffHunk[] {
       const oldLines = hunkHeaderMatch[2] !== undefined ? parseInt(hunkHeaderMatch[2], 10) : 1;
       const newStart = parseInt(hunkHeaderMatch[3], 10) || 1;
       const newLines = hunkHeaderMatch[4] !== undefined ? parseInt(hunkHeaderMatch[4], 10) : 1;
-      const headerTitle = hunkHeaderMatch[5] ? hunkHeaderMatch[5].trim() : '';
 
       oldLineCounter = oldStart;
       newLineCounter = newStart;

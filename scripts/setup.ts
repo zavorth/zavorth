@@ -10,7 +10,7 @@ import * as path from 'path';
 import * as readline from 'readline';
 
 const ENV_PATH = path.resolve(__dirname, '..', '.env');
-const ENV_EXAMPLE_PATH = path.resolve(__dirname, '..', '.env.example');
+const _ENV_EXAMPLE_PATH = path.resolve(__dirname, '..', '.env.example');
 
 interface SetupQuestion {
   key: string;

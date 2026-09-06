@@ -299,7 +299,6 @@ server = http.createServer(async (request, response) => {
     const payload = await handleAction(route, body);
     respondJson(response, 200, payload);
   } catch (error: unknown) {
-    const err = asErrorLike(error);
     respondJson(response, 400, { ok: false, error: error instanceof Error ? error.message : String(error) });
   }
 });

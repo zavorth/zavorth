@@ -27,7 +27,6 @@ function parsePayload(): BridgePayload {
   try {
     return JSON.parse(Buffer.from(encoded, 'base64').toString('utf8')) as BridgePayload;
   } catch (error: unknown) {
-    const err = asErrorLike(error);
 
     fail(`Payload invalid: ${error.message}`);
   }

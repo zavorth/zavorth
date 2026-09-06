@@ -1,6 +1,5 @@
 import {
   globalCommandRegistry,
-  getBuiltinWaveCommandDescriptors,
   initializeBuiltinCommands,
 } from '../../../src/domain/commands/index.js';
 import { resolveToolGroupCatalogEntry } from '../../../src/runtime/agent/tools/ToolGroupCatalog.js';

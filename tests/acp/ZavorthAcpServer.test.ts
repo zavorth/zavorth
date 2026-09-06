@@ -18,12 +18,6 @@ function createServerPair() {
   return { server, stdin, stdout, stderr, outputLines };
 }
 
-function sendAndCollect(server: ZavorthAcpServer, stdin: PassThrough, outputLines: string[], request: Record<string, unknown>, ms = 100): Promise<void> {
-  server.start();
-  stdin.write(JSON.stringify(request) + '\n');
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 function parseResponse(line: string): Record<string, unknown> {
   return JSON.parse(line);
 }

@@ -821,7 +821,6 @@ async function runProvider(browser: any, options: Options, target: ProviderTarge
       screenshot,
     };
   } catch (error: unknown) {
-    const err = asErrorLike(error);
     let metrics: Record<string, unknown> = {};
     let screenshot: string | null = null;
     try {

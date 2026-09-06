@@ -3,7 +3,6 @@ import os from 'os';
 import path from 'path';
 import { NotificationCenterService } from '../../src/services/plugins/NotificationCenterService';
 import { VersionControlService } from '../../src/services/plugins/VersionControlService';
-import { CircuitBreakerService } from '../../src/services/plugins/CircuitBreakerService';
 import { RetryService } from '../../src/services/plugins/RetryService';
 import { HealthCheckService } from '../../src/services/plugins/HealthCheckService';
 import { BackupService } from '../../src/services/plugins/BackupService';

@@ -104,7 +104,6 @@ function main(): void {
       process.exitCode = 1;
     }
   } catch (error: unknown) {
-    const err = asErrorLike(error);
 
     process.stderr.write(`[capability-autopilot-canary-promotion] failure: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;

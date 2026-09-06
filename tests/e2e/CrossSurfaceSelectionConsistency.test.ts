@@ -21,7 +21,6 @@ import {
   writeProviderPreference,
   writeChannelPreference,
   readProviderPreference,
-  readChannelPreference,
   type UserProviderSelection,
 } from '../../src/services/UserSelectionResolver';
 

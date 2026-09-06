@@ -4,7 +4,6 @@
  */
 import { ZavorthNativeLearningLoopService } from '../../src/services/ZavorthNativeLearningLoopService';
 import { TieredAutonomyClassifier } from '../../src/services/TieredAutonomyService';
-import type { ZavorthNativeLearningLoopCandidate } from '../../src/contracts/native/ZavorthNativeLearningLoopContract';
 
 // ── Stub services that return minimal valid snapshots ──────────
 

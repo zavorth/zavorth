@@ -1,5 +1,4 @@
 import { WorkspacePolicyPreviewService } from '../../src/services/WorkspacePolicyPreviewService.js';
-import { AgentWorkspaceConfigService } from '../../src/services/AgentWorkspaceConfigService.js';
 import { Database } from '../../src/storage/Database.js';
 
 describe('WorkspacePolicyPreviewService', () => {

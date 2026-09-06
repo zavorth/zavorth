@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { UserModelFactStore } from '../../../src/services/user-model/UserModelFactStore.js';
-import { UserModelConfidenceEngine } from '../../../src/services/user-model/UserModelConfidenceEngine.js';
 import { UserModelContextInjectionService } from '../../../src/services/user-model/UserModelContextInjectionService.js';
 import { UserModelMnemosProceduralBridgeService } from '../../../src/services/user-model/UserModelMnemosProceduralBridgeService.js';
 import { ZavorthMnemosProceduralMemoryService } from '../../../src/services/ZavorthMnemosProceduralMemoryService.js';

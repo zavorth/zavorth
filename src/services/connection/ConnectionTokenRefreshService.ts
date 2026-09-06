@@ -4,7 +4,7 @@
  * maintaining persistent health statuses (healthy, expiring, error).
  */
 
-import { ConnectionStateStore, type StoredConnection, type ConnectionHealthStatus } from './ConnectionStateStore.js';
+import { ConnectionStateStore, type StoredConnection } from './ConnectionStateStore.js';
 import { ConnectionTargetResolver } from './ConnectionTargetResolver.js';
 import { logger } from '../../logger.js';
 

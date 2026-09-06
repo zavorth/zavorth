@@ -21,7 +21,6 @@ async function updateMenu() {
     console.log('✅ Telegram menu updated successfully!');
     console.log('Note: It may take a few minutes for the Telegram app cache to update on your phone.');
   } catch (error: unknown) {
-    const err = asErrorLike(error);
 
     console.error('❌ Failed to update menu:', error.message);
   }

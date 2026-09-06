@@ -125,7 +125,6 @@ describe('W2 SkillTrustScoreService', () => {
       }),
     );
     expect(decision.score.signals.some((s) => s.id === 'owner_trusted' && s.present)).toBe(true);
-    const blob = JSON.stringify(svc.listOwnerTrusted());
   });
 
   it('public stars alone cannot dominate score', () => {

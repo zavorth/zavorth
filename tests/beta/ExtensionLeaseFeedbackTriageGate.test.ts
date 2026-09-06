@@ -5,7 +5,7 @@
  */
 
 import { ApprovalLeaseFeedbackSanitizer } from '../../src/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
-import { ApprovalLeaseFeedbackTriage, FeedbackTriageRecord } from '../../src/approval-leases/ApprovalLeaseFeedbackTriage.js';
+import { ApprovalLeaseFeedbackTriage } from '../../src/approval-leases/ApprovalLeaseFeedbackTriage.js';
 
 describe('ExtensionLeaseFeedbackTriageGate', () => {
   test('P0 safety bypass blocks rollout', () => {

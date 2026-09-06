@@ -399,7 +399,7 @@ export class ZavorthSkillLearningEngine implements ISkillLearningEngine {
   private generateReferenceFiles(
     skillName: string,
     toolSignatures: Array<{ name: string; count: number; sampleArgs: Record<string, unknown> }>,
-    turns: Array<TrajectoryTurn>
+    _turns: Array<TrajectoryTurn>
   ): Array<{ relativePath: string; content: string }> {
     const references: Array<{ relativePath: string; content: string }> = [];
 

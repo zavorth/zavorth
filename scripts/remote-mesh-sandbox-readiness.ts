@@ -344,7 +344,6 @@ function run(command: string, commandArgs: string[], timeoutMs = 3000): CommandR
       timedOut: Boolean(result.error && result.error.message.toLowerCase().includes('timed out')),
     };
   } catch (error: unknown) {
-    const err = asErrorLike(error);
     return {
       command: commandLabel,
       exitCode: null,

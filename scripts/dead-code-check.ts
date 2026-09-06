@@ -56,8 +56,8 @@ const exportRegexes = [
   { re: /export\s+default\s+/g, kind: 'default' as const },
 ];
 
-const importFromRegex = /import\s+(?:type\s+)...(?:{([^}]+)}|(\w+))\s+from\s+['"][^'"]+['"]/g;
-const reExportRegex = /export\s+(?:{[^}]+}|\*)\s+from\s+['"][^'"]+['"]/g;
+const _importFromRegex = /import\s+(?:type\s+)...(?:{([^}]+)}|(\w+))\s+from\s+['"][^'"]+['"]/g;
+const _reExportRegex = /export\s+(?:{[^}]+}|\*)\s+from\s+['"][^'"]+['"]/g;
 const typeRefRegex = /:\s*(\b[A-Z]\w*)\b/g;
 
 function walk(dir: string): string[] {
@@ -295,7 +295,7 @@ for (const imp of allImports) {
 
   const content = fs.readFileSync(filePath, 'utf8');
   const lines = content.split(/\r?\n/);
-  const importLine = lines[imp.line - 1] || '';
+  const _importLine = lines[imp.line - 1] || '';
   const usagePattern = new RegExp(`\\b${imp.name}\\b`);
   let used = false;
   for (let i = 0; i < lines.length; i++) {

@@ -274,7 +274,6 @@ describe('E2E: Cognitive Firewall full stack', () => {
 
   it('tool cache avoids re-execution', () => {
     const cache = new ToolResultCache();
-    const executionCount = 0;
 
     // First call — cache miss
     const result1 = cache.get('web_search', { query: 'test' });

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { ZavorthControlDiffViewer, type DiffHunk } from './ZavorthControlDiffViewer.js';
+import { ZavorthControlDiffViewer } from './ZavorthControlDiffViewer.js';
 import { ZavorthControlCodeBlock } from './ZavorthControlCodeBlock.js';
 import {
   ZavorthControlArtifactsDrawer,
@@ -418,7 +418,7 @@ export function ZavorthControlCanvasPanel({
   snapshot,
   artifacts = [],
   logs = [],
-  currentUser = 'operator',
+  _currentUser = 'operator',
   readOnly = false,
   isOpen = true,
   onCodeChange,

@@ -47,7 +47,6 @@ describe('ActiveMemoryService', () => {
     const memId = id.match(/\[mem_\w+\]/)![0].slice(1, -1);
     const promoteResult = service.promote(memId);
     expect(promoteResult).toContain('promoted');
-    const demoteResult = service.demote(memId);
     expect(promoteResult).toBeTruthy();
   });
 

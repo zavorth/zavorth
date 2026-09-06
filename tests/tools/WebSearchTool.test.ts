@@ -61,10 +61,6 @@ function rssOnly(rss: string): FetchRoute {
   return () => rss;
 }
 
-function rssOrHtml(rss: string, html: (url: string) => string): FetchRoute {
-  return (url) => (url.includes('rss') || url.includes('feeds') || url.includes('news.google') ? rss : html(url));
-}
-
 function makeTool(intent: SemanticIntent, fetcher?: typeof fetch, relevance: IRelevanceScorer = makeRelevanceScorer('relevant')): WebSearchTool {
   const adapters: Array<import('../../src/contracts/search/SearchAdapterContract').ISearchAdapter> = [
     new NewsRssAdapter({ httpFetch: fetcher }),

@@ -1,5 +1,5 @@
 import { ResilientProviderRouter } from './ResilientProviderRouter.js';
-import { ILlmProvider, ChatMessage } from '../../src/providers/ILlmProvider.js';
+import { ILlmProvider } from '../../src/providers/ILlmProvider.js';
 
 class MockLlmProvider implements ILlmProvider {
   public readonly name: string;

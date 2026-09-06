@@ -49,7 +49,6 @@ try {
     output(service.buildSnapshot());
   }
 } catch (error: unknown) {
-  const err = asErrorLike(error);
   console.error('[zavorth-persistent-approval-policy] failed');
   console.error(error instanceof Error ? error.message : String(error));
   if (['break-glass', 'modo-extremo', 'responsabilidade-total'].includes(action)) {

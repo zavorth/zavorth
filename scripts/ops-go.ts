@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import {
   executeOfficialInstallFlow,
-  formatOfficialInstallReport,
   parseOfficialInstallArgs,
 } from './lib/runtime-official-install.js';
 import {

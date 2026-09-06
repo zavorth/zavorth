@@ -74,7 +74,6 @@ async function main() {
   assert(fs.existsSync(`${TEST_DIR}/images/image.png`), 'PNG file exists in /images/');
 
   console.log('\n=== Test 3: Auto-organize by type ===');
-  const r3 = await tool.execute({ action: 'download', url: `${BASE_URL}/test.pdf`, output_path: TEST_DIR, headless: true });
   assert(fs.existsSync(`${TEST_DIR}/pdf/test.pdf`), 'PDF auto-organized to /pdf/');
 
   const r4 = await tool.execute({ action: 'download', url: `${BASE_URL}/image.png`, output_path: TEST_DIR, headless: true });

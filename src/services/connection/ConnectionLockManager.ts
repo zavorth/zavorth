@@ -202,7 +202,7 @@ export class ConnectionLockManager {
   public async releaseLock(
     userId: string,
     target: string,
-    finalStatus: 'completed' | 'aborted' = 'completed'
+    _finalStatus: 'completed' | 'aborted' = 'completed'
   ): Promise<void> {
     await this.ensureInitialized();
     const normalizedTarget = target.toLowerCase();

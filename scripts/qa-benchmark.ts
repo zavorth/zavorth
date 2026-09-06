@@ -171,7 +171,6 @@ async function measure(operationName: string): Promise<BenchmarkRunReport> {
       details,
     };
   } catch (error: unknown) {
-    const err = asErrorLike(error);
 
     return {
       operationName,

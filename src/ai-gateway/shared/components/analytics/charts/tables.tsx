@@ -162,7 +162,7 @@ export function ApiKeyTable({ byApiKey }) {
   );
 }
 
-export function ModelTable({ byModel, summary }) {
+export function ModelTable({ byModel }) {
   const [sortBy, setSortBy] = useState("totalTokens");
   const [sortOrder, setSortOrder] = useState("desc");
 

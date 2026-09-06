@@ -1,5 +1,5 @@
 import { readFileSync } from 'fs';
-import { join, resolve } from 'path';
+import { resolve } from 'path';
 
 
 describe('Zavorth Control local asset boundary', () => {

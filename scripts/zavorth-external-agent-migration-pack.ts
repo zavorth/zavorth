@@ -121,7 +121,6 @@ function normalizePreset(value: string | null): ZavorthExternalAgentMigrationPre
 try {
   main();
 } catch (error: unknown) {
-  const err = asErrorLike(error);
 
   console.error(`[zavorth-external-agent-migration-pack] ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;

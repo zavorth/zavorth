@@ -470,7 +470,6 @@ export async function runNodeMeshSmoke(options: NodeMeshSmokeOptions = {}): Prom
     writeSmokeReport(report);
     return report;
   } catch (error: unknown) {
-    const err = asErrorLike(error);
 
     preservedArtifacts = true;
     console.error(`[node-mesh-smoke] failed: ${error?.message || String(error)}`);

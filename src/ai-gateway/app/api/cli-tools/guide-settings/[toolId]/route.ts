@@ -73,7 +73,7 @@ function getGuideSettingsHandler(toolId: string) {
   return GUIDE_MERGE_STRATEGIES[strategy] || null;
 }
 
-async function saveGenericConfig({ baseUrl, apiKey, model }: { baseUrl: string; apiKey: string; model: string }) {
+async function saveGenericConfig(_config: { baseUrl: string; apiKey: string; model: string }) {
   return NextResponse.json(
     { error: "Generic config save not yet implemented for this tool. Add a merge strategy to GUIDE_SETTINGS_HANDLERS." },
     { status: 400 }

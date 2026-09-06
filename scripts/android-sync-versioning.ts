@@ -36,7 +36,6 @@ function main(argv = process.argv.slice(2)): number {
 try {
   process.exitCode = main();
 } catch (error: unknown) {
-  const err = asErrorLike(error);
   process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
   process.exitCode = 1;
 }

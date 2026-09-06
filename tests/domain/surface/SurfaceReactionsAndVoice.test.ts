@@ -12,7 +12,6 @@ import {
   projectResponseForChannel,
   registerSurface,
   resetSurfaceRegistrationForTests,
-  setDefaultZavorthSpeechToTextAdapterForTests,
   toPermissionApprovalArgs,
 } from '../../../src/domain/surface/application/surface-projection/index.js';
 import {

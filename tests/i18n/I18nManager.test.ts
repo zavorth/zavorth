@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from '@jest/globals';
 import { normalizeLocale, resolveFromEnv, resolveLocale } from '../../src/i18n/localeDetector.js';
-import { DEFAULT_LOCALE, KNOWN_LOCALES, NAMESPACE_LIST } from '../../src/i18n/types.js';
+import { DEFAULT_LOCALE, NAMESPACE_LIST } from '../../src/i18n/types.js';
 
 import {
   ZavorthI18nService,
@@ -10,7 +10,6 @@ import {
 
 import { interpolate } from '../../src/i18n/interpolation.js';
 import type {
-  SupportedLocale,
   LocaleNamespace,
 } from '../../src/i18n/types.js';
 

@@ -1,5 +1,4 @@
 import { SharedSurfaceCommandService } from '../../../src/services/SharedSurfaceCommandService';
-import { DiscordSurfacePolicyService } from '../../../src/services/DiscordSurfacePolicyService';
 import { config } from '../../../src/config/index';
 
 

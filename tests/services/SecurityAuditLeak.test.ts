@@ -1,7 +1,6 @@
 import { ProviderConnectionTestService } from '../../src/services/ProviderConnectionTestService';
 import { ProviderConfigService } from '../../src/services/ProviderConfigService';
 import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
-import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger';
 import { LogRepository } from '../../src/storage/LogRepository';
 import { asErrorLike } from '../../src/utils/errorLike';
 

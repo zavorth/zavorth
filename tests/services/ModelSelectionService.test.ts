@@ -1,5 +1,5 @@
 import { ModelSelectionService } from '../../src/services/ModelSelectionService.js';
-import { ProviderConfigService, ProviderConfig } from '../../src/services/ProviderConfigService.js';
+import { ProviderConfigService } from '../../src/services/ProviderConfigService.js';
 
 // Mock ProviderConfigService
 jest.mock('../../src/services/ProviderConfigService.js', () => {

@@ -12,7 +12,6 @@ import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/Approval
 import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseService.js';
 import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore.js';
 import type { CustomToolDescriptor } from '../../src/sdk/CustomToolDescriptor.js';
-import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult.js';
 
 const NOW = '2026-06-15T12:00:00.000Z';
 const CORR = 'corr-beta-continuation-safety';

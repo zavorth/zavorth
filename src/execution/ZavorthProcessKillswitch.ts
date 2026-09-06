@@ -1,7 +1,6 @@
 import { exec, execFile, execSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import process from 'node:process';
-import os from 'node:os';
 
 const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);

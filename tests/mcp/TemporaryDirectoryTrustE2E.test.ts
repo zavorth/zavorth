@@ -4,7 +4,6 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { TemporaryDirectoryTrustService } from '../../src/services/TemporaryDirectoryTrustService.js';
-import { WorkspaceTaskMandateService } from '../../src/services/WorkspaceTaskMandateService.js';
 
 describe('Temporary Directory Trust MCP E2E Integration', () => {
   let tempWorkspace: string;

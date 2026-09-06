@@ -5,7 +5,7 @@ import {
   isPathWithin,
 } from "./cliRuntimePathSecurity.ts";
 import { parseBoolean } from "./cliRuntimeTools.ts";
-import { getCliToolDefinition, getCliToolsRegistry } from "./cliToolsRegistry.ts";
+import { getCliToolDefinition } from "./cliToolsRegistry.ts";
 
 export const isCliConfigWriteAllowed = () =>
   parseBoolean(process.env.CLI_ALLOW_CONFIG_WRITES, true);
