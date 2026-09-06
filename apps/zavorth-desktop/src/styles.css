@@ -2051,9 +2051,13 @@ input:focus-visible {
 
 .theme-dark .zvd-topbar {
   border-bottom-color: rgba(255, 255, 255, 0.075);
-  padding: 0 14px 0 18px;
+  padding: 0 140px 0 18px;
   background: #0a0a0a;
   backdrop-filter: none;
+}
+
+.theme-dark .zvd-topbar.is-mac {
+  padding: 0 18px 0 80px;
 }
 
 .theme-dark .zvd-topbar-left {

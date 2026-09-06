@@ -35,6 +35,7 @@ import {
   IconSearch,
   IconSend2,
   IconSettings2,
+  IconShield,
   IconSparkles,
   IconSquareRoundedX,
   IconTerminal2,
@@ -72,6 +73,7 @@ export const Review = IconCircleCheck;
 export const Search = IconSearch;
 export const Send = IconSend2;
 export const Settings = IconSettings2;
+export const Shield = IconShield;
 export const Sidebar = IconLayoutSidebarLeftCollapse;
 export const Skills = IconBolt;
 export const Sliders = IconAdjustmentsHorizontal;

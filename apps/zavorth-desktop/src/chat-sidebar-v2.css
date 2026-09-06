@@ -166,9 +166,14 @@
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  min-height: calc(100vh - 220px) !important;
-  padding: 40px 20px !important;
+  min-height: auto !important;
+  flex: 1 1 auto !important;
+  padding: 48px 20px 24px !important;
   text-align: center !important;
+  max-width: 800px !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 
 .zvd-app .zvd-empty-wordmark-wrap {
@@ -214,7 +219,7 @@
 /* ── Minimalist sidebar ────────────── */
 .zvd-app .zvd-sidebar {
   position: relative !important;
-  background: #060e24 !important;
+  background: #090b0e !important;
   border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
   display: flex !important;
   flex-direction: column !important;

@@ -822,36 +822,17 @@ export function DesktopShell(props: {
           <div className="zvd-ambient-field" aria-hidden="true" />
           {props.activePanel === 'chat' ? (
             <>
-              <NextActionBanner
-                approvalsCount={pendingApprovalCount}
-                busy={props.busy}
-                runtimeOnline={props.status.running}
-                onOpenReview={() => props.onPanel('approvals')}
-                onOpenChat={() => props.onPanel('chat')}
-                onOpenProof={() => props.onPanel('receipts')}
-                onDoctor={() => void props.onAccessRepair()}
-              />
-              {pendingApprovalCount === 0 && !props.busy ? (
-                <ContinuityBanner
-                  model={continuityModel}
-                  onReview={() => props.onPanel('approvals')}
-                  onContinueSession={(sessionId) => {
-                    if (props.onSwitchSession) {
-                      props.onSwitchSession(sessionId);
-                      return;
-                    }
-                    props.onPanel('chat');
-                  }}
-                  onStartChat={() => props.onPanel('chat')}
-                  onSetupProvider={() => props.onOpenSettingsOverlay?.() ?? props.onPanel('settings')}
+              {pendingApprovalCount > 0 ? (
+                <NextActionBanner
+                  approvalsCount={pendingApprovalCount}
+                  busy={props.busy}
+                  runtimeOnline={props.status.running}
+                  onOpenReview={() => props.onPanel('approvals')}
+                  onOpenChat={() => props.onPanel('chat')}
+                  onOpenProof={() => props.onPanel('receipts')}
+                  onDoctor={() => void props.onAccessRepair()}
                 />
               ) : null}
-              <ProofStrip
-                receipts={Array.isArray(props.receipts) ? props.receipts : []}
-                onOpenProof={() => props.onPanel('receipts')}
-                onOpenReceipt={() => props.onPanel('receipts')}
-                riskBudgetState={props.riskBudgetState}
-              />
               <VoiceCallStatusBanner
                 active={voiceCall.active}
                 phase={voiceCall.phase}
@@ -889,51 +870,81 @@ export function DesktopShell(props: {
                 onHunkReceipt={handleHunkReceipt}
               />
 
-              <DesktopCommandBar
-                busy={props.busy}
-                effort={props.effort}
-                modelOptions={props.modelOptions}
-                selectedModel={props.selectedModel}
-                value={props.input}
-                workspaceScope={props.workspaceScope}
-                workspaceScopes={props.workspaceScopes}
-                onChange={props.onInput}
-                onEffort={props.onEffort}
-                onModel={props.onModel}
-                onProviderSetup={() => props.onOpenSettingsOverlay?.() ?? props.onPanel('settings')}
-                onStop={() => void props.onSubmit('/stop')}
-                onSubmit={async (value) => {
-                  await props.onSubmit(value);
-                }}
-                onVoice={voice.toggle}
-                voiceListening={voice.listening}
-                onVoiceCall={toggleVoiceCall}
-                voiceCallActive={voiceCall.active}
-                voiceCallPhase={voiceCall.phase}
-                voiceCallRms={voiceCall.rms}
-                voiceCallStatusLabel={voiceCall.statusLabel}
-                onWorkspaceFolder={props.onWorkspaceFolder}
-                onWorkspaceScope={props.onWorkspaceScope}
-                messages={props.messages}
-                pendingApprovals={pendingApprovalCount}
-                activeToolCount={activeToolCount}
-                streamingAssistant={streamingAssistant}
-                justCompleted={justCompleted}
-                queue={composerQueue}
-                onQueuePrompt={(text) => {
-                  setComposerQueue((current) => enqueuePrompt(current, text));
-                }}
-                onQueueRemove={(id) => {
-                  setComposerQueue((current) => removeQueuedPrompt(current, id));
-                }}
-                onQueueClear={() => {
-                  setComposerQueue((current) => clearQueue(current));
-                }}
-                sessionId={props.currentSessionId}
-              />
+              <div className="zvd-composer-wrapper">
+                <DesktopCommandBar
+                  busy={props.busy}
+                  effort={props.effort}
+                  modelOptions={props.modelOptions}
+                  selectedModel={props.selectedModel}
+                  value={props.input}
+                  workspaceScope={props.workspaceScope}
+                  workspaceScopes={props.workspaceScopes}
+                  onChange={props.onInput}
+                  onEffort={props.onEffort}
+                  onModel={props.onModel}
+                  onProviderSetup={() => props.onOpenSettingsOverlay?.() ?? props.onPanel('settings')}
+                  onStop={() => void props.onSubmit('/stop')}
+                  onSubmit={async (value) => {
+                    await props.onSubmit(value);
+                  }}
+                  onVoice={voice.toggle}
+                  voiceListening={voice.listening}
+                  onVoiceCall={toggleVoiceCall}
+                  voiceCallActive={voiceCall.active}
+                  voiceCallPhase={voiceCall.phase}
+                  voiceCallRms={voiceCall.rms}
+                  voiceCallStatusLabel={voiceCall.statusLabel}
+                  onWorkspaceFolder={props.onWorkspaceFolder}
+                  onWorkspaceScope={props.onWorkspaceScope}
+                  trustedOperator={trustedOperator}
+                  onToggleTrustedOperator={handleToggleTrustedOperator}
+                  messages={props.messages}
+                  pendingApprovals={pendingApprovalCount}
+                  activeToolCount={activeToolCount}
+                  streamingAssistant={streamingAssistant}
+                  justCompleted={justCompleted}
+                  queue={composerQueue}
+                  onQueuePrompt={(text) => {
+                    setComposerQueue((current) => enqueuePrompt(current, text));
+                  }}
+                  onQueueRemove={(id) => {
+                    setComposerQueue((current) => removeQueuedPrompt(current, id));
+                  }}
+                  onQueueClear={() => {
+                    setComposerQueue((current) => clearQueue(current));
+                  }}
+                  sessionId={props.currentSessionId}
+                />
+              </div>
             </>
           ) : (
-            <DesktopWorkspaceView
+            <>
+              {props.activePanel === 'receipts' || props.activePanel === 'approvals' ? (
+                <>
+                  <ProofStrip
+                    receipts={Array.isArray(props.receipts) ? props.receipts : []}
+                    onOpenProof={() => props.onPanel('receipts')}
+                    onOpenReceipt={() => props.onPanel('receipts')}
+                    riskBudgetState={props.riskBudgetState}
+                  />
+                  {pendingApprovalCount === 0 && !props.busy ? (
+                    <ContinuityBanner
+                      model={continuityModel}
+                      onReview={() => props.onPanel('approvals')}
+                      onContinueSession={(sessionId) => {
+                        if (props.onSwitchSession) {
+                          props.onSwitchSession(sessionId);
+                          return;
+                        }
+                        props.onPanel('chat');
+                      }}
+                      onStartChat={() => props.onPanel('chat')}
+                      onSetupProvider={() => props.onOpenSettingsOverlay?.() ?? props.onPanel('settings')}
+                    />
+                  ) : null}
+                </>
+              ) : null}
+              <DesktopWorkspaceView
               activePanel={props.activePanel}
               approvals={props.approvals}
               approvalsCount={pendingApprovalCount}
@@ -1047,7 +1058,8 @@ export function DesktopShell(props: {
               onStartVoiceAgent={props.onStartVoiceAgent}
               onRefreshVoiceAgent={props.onRefreshVoiceAgent}
             />
-          )}
+          </>
+        )}
         </section>
 
         <DesktopStatusbar

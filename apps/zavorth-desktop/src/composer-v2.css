@@ -6,8 +6,10 @@
 .zvd-composer-wrapper {
   position: relative;
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
+  max-width: 800px;
+  margin: 0 auto 16px auto;
+  padding: 0 16px;
+  box-sizing: border-box;
 }
 
 .zvd-composer-shell {
@@ -16,22 +18,25 @@
   bottom: auto !important;
   transform: none !important;
   width: 100% !important;
+  max-width: 800px !important;
+  margin: 0 auto !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 8px !important;
   padding: 14px 18px 12px !important;
-  border-radius: 20px !important;
+  border-radius: 18px !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  background: rgba(24, 26, 30, 0.92) !important;
+  background: rgba(18, 20, 24, 0.94) !important;
   backdrop-filter: blur(16px) !important;
   -webkit-backdrop-filter: blur(16px) !important;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45) !important;
   transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease !important;
+  box-sizing: border-box !important;
 }
 
 .zvd-composer-shell:focus-within {
   border-color: rgba(255, 255, 255, 0.16) !important;
-  background: rgba(28, 30, 35, 0.96) !important;
+  background: rgba(22, 25, 30, 0.98) !important;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55) !important;
 }
 
@@ -400,20 +405,43 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
+  padding: 4px 9px;
   border-radius: 6px;
-  background: rgba(234, 88, 12, 0.12);
-  border: 1px solid rgba(234, 88, 12, 0.28);
-  color: #fb923c;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #9ca3af;
   font-size: 11px;
   font-weight: 550;
   letter-spacing: 0.01em;
   user-select: none;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.zvd-composer-permission-badge:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f3f4f6;
 }
 
 .zvd-composer-permission-badge svg {
-  color: #fb923c;
+  color: #9ca3af;
   flex-shrink: 0;
+  transition: color 140ms ease;
+}
+
+.zvd-composer-permission-badge:hover svg {
+  color: #f3f4f6;
+}
+
+.zvd-composer-permission-badge.is-trusted {
+  background: rgba(0, 232, 143, 0.08);
+  border-color: rgba(0, 232, 143, 0.22);
+  color: #d1fae5;
+}
+
+.zvd-composer-permission-badge.is-trusted svg {
+  color: #00e88f;
 }
 
 /* ── Circular Send & Stop Button ───────────────────── */
@@ -500,7 +528,8 @@
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   gap: 10px !important;
-  width: min(840px, 100%) !important;
+  width: 100% !important;
+  max-width: 800px !important;
   margin: 20px auto 0 !important;
 }
 
@@ -514,8 +543,8 @@
   min-height: 84px !important;
   padding: 14px 14px 12px !important;
   border-radius: 14px !important;
-  background: rgba(28, 28, 33, 0.65) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
   text-align: left !important;
   cursor: pointer !important;
   transition: background 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease !important;
@@ -524,8 +553,8 @@
 }
 
 .zvd-quick-action-card:hover:not(:disabled) {
-  background: rgba(38, 38, 45, 0.95) !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
   transform: translateY(-2px) !important;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
 }
@@ -540,20 +569,21 @@
   justify-content: center;
 }
 
-.zvd-action-icon.is-explore {
-  color: #38bdf8 !important;
+.zvd-action-icon {
+  color: #9ca3af !important;
+  transition: color 150ms ease, transform 150ms ease !important;
 }
 
-.zvd-action-icon.is-build {
-  color: #c084fc !important;
+.zvd-quick-action-card:hover:not(:disabled) .zvd-action-icon {
+  color: var(--zvd-accent, #00e88f) !important;
+  transform: scale(1.06);
 }
 
-.zvd-action-icon.is-review {
-  color: #4ade80 !important;
-}
-
+.zvd-action-icon.is-explore,
+.zvd-action-icon.is-build,
+.zvd-action-icon.is-review,
 .zvd-action-icon.is-fix {
-  color: #fb923c !important;
+  color: inherit !important;
 }
 
 .zvd-action-card-text {

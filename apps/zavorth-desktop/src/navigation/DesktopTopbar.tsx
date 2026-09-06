@@ -24,7 +24,7 @@ export function DesktopTopbar(props: {
   const trustBadge = trustedOperatorBadge(trustEnabled);
 
   return (
-    <header className="zvd-topbar">
+    <header className={`zvd-topbar ${isMac ? 'is-mac' : 'is-win'}`}>
       <div className="zvd-topbar-left">
         <button
           className="zvd-topbar-title"

@@ -307,11 +307,18 @@
 .zvd-app .zvd-topbar,
 .zvd-app.theme-dark .zvd-topbar {
   min-height: var(--zvd-topbar-h);
-  padding-inline: 18px;
+  padding-left: 18px;
+  padding-right: 140px;
   border-bottom: 1px solid var(--zvd-border);
   background: color-mix(in srgb, var(--zvd-surface) 93%, transparent);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.015);
   backdrop-filter: blur(18px) saturate(115%);
+}
+
+.zvd-app .zvd-topbar.is-mac,
+.zvd-app.theme-dark .zvd-topbar.is-mac {
+  padding-left: 80px;
+  padding-right: 18px;
 }
 
 .zvd-app .zvd-topbar-title {
@@ -2181,6 +2188,18 @@
   .zvd-app .zvd-auto-layout {
     grid-template-columns: 1fr;
   }
+}
+
+.zvd-app.theme-dark .zvd-next-action {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+
+.zvd-app.theme-dark .zvd-proof-strip {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

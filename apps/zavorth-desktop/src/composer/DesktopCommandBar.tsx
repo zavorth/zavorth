@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ClipboardEvent } from 'react';
-import { AlertCircle, ArrowUp, ChevronDown, Folder, Mic, Phone, Plus, Send, Sliders, Stop } from '../icons';
+import { AlertCircle, ArrowUp, ChevronDown, Folder, Mic, Phone, Plus, Send, Shield, Sliders, Stop } from '../icons';
 import type { ModelOption } from '../modelCatalog';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';
 import { browseHistoryBack, browseHistoryForward, pushToHistory } from '../store/composer';
@@ -52,6 +52,8 @@ export function DesktopCommandBar(props: {
   voiceCallStatusLabel?: string | null;
   onWorkspaceFolder(): void | Promise<void>;
   onWorkspaceScope(value: string): void;
+  trustedOperator?: boolean;
+  onToggleTrustedOperator?(): void;
   /** Context meter + status */
   messages?: Array<{ content?: string }>;
   pendingApprovals?: number;
@@ -340,10 +342,16 @@ export function DesktopCommandBar(props: {
             <Plus aria-hidden="true" size={16} stroke={2} />
           </button>
 
-          <div className="zvd-composer-permission-badge" title={t('composer.executionMode')}>
-            <AlertCircle aria-hidden="true" size={12} stroke={2.2} />
-            <span>{t('composer.accessBadge')}</span>
-          </div>
+          <button
+            type="button"
+            className={`zvd-composer-permission-badge ${props.trustedOperator ? 'is-trusted' : ''}`}
+            title={`${t('composer.executionMode')}${props.trustedOperator ? ` — ${t('trust.operator.on')}` : ''}`}
+            aria-label={t('composer.executionMode')}
+            onClick={props.onToggleTrustedOperator}
+          >
+            <Shield aria-hidden="true" size={12} stroke={2.2} />
+            <span>{props.trustedOperator ? t('trust.operator.on') : t('composer.accessBadge')}</span>
+          </button>
 
           <ContextMeterBar messages={messages} />
         </div>
