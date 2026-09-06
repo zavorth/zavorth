@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ComputerUseWatchModeService } from '../src/services/ComputerUseWatchModeService.js';
+import type { ComputerUseConfig, ComputerUseSnapshot } from '../src/agents/ComputerUseAgent.js';
 import { SystemScreenshotTool } from '../src/nexus/tools/os/SystemScreenshotTool.js';
 import { SystemVisionAnalysisTool } from '../src/nexus/tools/os/SystemVisionAnalysisTool.js';
 
@@ -47,7 +48,7 @@ async function main(): Promise<void> {
           finishedAt: null,
           error: null,
         }),
-        run: async (config: any) => {
+        run: async (config: ComputerUseConfig): Promise<ComputerUseSnapshot> => {
           for (let index = 0; index < screenshotPaths.length; index += 1) {
             await config.hooks?.onScreenshot?.({
               snapshot: {
@@ -81,7 +82,7 @@ async function main(): Promise<void> {
             error: null,
           };
         },
-      }) as any,
+      }),
     });
 
     const started = await service.startRun({
@@ -116,7 +117,7 @@ async function main(): Promise<void> {
             mimeType: 'image/png',
           },
         }),
-      } as any,
+      },
       {
         analyzeScreenshot: async () => ({
           ok: true,
@@ -129,7 +130,7 @@ async function main(): Promise<void> {
           rawResponse: '{"ok":true}',
           error: null,
         }),
-      } as any,
+      },
     );
     const visionResult = await visionTool.execute({
       question: 'What is visible on screen...',

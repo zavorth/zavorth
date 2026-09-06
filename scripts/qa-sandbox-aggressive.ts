@@ -1,4 +1,5 @@
 import { DeepSandboxIsolationService } from '../src/domain/trust-governance/infrastructure/DeepSandboxIsolationService.js';
+import type { ExecutionRequest } from '../src/contracts/ExecutionContract.js';
 
 function main(): void {
   const service = new DeepSandboxIsolationService();
@@ -7,7 +8,7 @@ function main(): void {
     executor: 'local',
     instructions: ['npm test'],
     metadata: { sourceChannel: 'runtime-cycle-smoke' },
-  } as any, {
+  } as ExecutionRequest, {
     aggressiveOptIn: true,
   });
 

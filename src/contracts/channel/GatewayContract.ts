@@ -102,8 +102,7 @@ export type GatewayCanonicalSessionBundle = {
 };
 
 export type GatewayCanonicalStatePayload = GatewayCanonicalSessionBundle & {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  snapshot: Record<string, any> | null;
+  snapshot: Record<string, unknown> | null;
   agentRuntime: ZavorthAgentGatewaySnapshot | null;
   productMode: ZavorthProductModeSnapshot | null;
   modeEscalation: ModeEscalationSnapshot | null;
@@ -112,21 +111,14 @@ export type GatewayCanonicalStatePayload = GatewayCanonicalSessionBundle & {
   memoryRecall: HybridMemoryRecallResult | null;
   controlPlane: ZavorthGatewaySnapshot['controlPlane'] | null;
   sessionPlane: ZavorthSessionPlaneSnapshot | ZavorthSessionPlaneStatusSummarySnapshot | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  approvalPlane: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  capabilityPlane: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  artifactPlane: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  selfmodPlane: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  resourcePlane: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  companionPlane: Record<string, any> | null;
+  approvalPlane: Record<string, unknown> | null;
+  capabilityPlane: Record<string, unknown> | null;
+  artifactPlane: Record<string, unknown> | null;
+  selfmodPlane: Record<string, unknown> | null;
+  resourcePlane: Record<string, unknown> | null;
+  companionPlane: Record<string, unknown> | null;
   runtimeWarnings: string[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  actionRecommendations: Record<string, any>[];
+  actionRecommendations: Record<string, unknown>[];
 };
 
 export type GatewayCanonicalSendPayload = GatewayCanonicalStatePayload & {

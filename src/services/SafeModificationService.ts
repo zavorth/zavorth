@@ -250,7 +250,6 @@ export class SafeModificationService {
         resolve();
       }, 5000);
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const handler = (msg: any) => {
         if (msg?.type === 'backup_done') {
           clearTimeout(timeout);

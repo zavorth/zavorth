@@ -9,8 +9,7 @@ isLocalDirectoryInspectionPrompt as isLocalDirectoryInspectionPromptImpl,
   resolveDirectoryListingTarget as resolveDirectoryListingTargetImpl,
 } from './RealZavorthBridgeWatcherDirectoryHelpers.js';
 export type RealZavorthBridgeWatcherTaskSupportHost = {
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  logRepo: { log(level: string, source: string, message: string, meta?: Record<string, any>): void };
+  logRepo: { log(level: string, source: string, message: string, meta?: Record<string, unknown>): void };
   deps: {
     taskManager?: {
       getTask(taskId: string): Task | undefined;
@@ -167,8 +166,7 @@ export class RealZavorthBridgeWatcherTaskSupport {
 
   public async failStalledSession(
     session: PendingZavorthBridgeSession,
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    liveStatus: Record<string, any> | null,
+    liveStatus: Record<string, unknown> | null,
   ): Promise<void> {
     const reason = this.describeStalledFailure(session, liveStatus);
     await this.markTaskFailed(session.taskId, reason);
@@ -281,8 +279,7 @@ export class RealZavorthBridgeWatcherTaskSupport {
     return true;
   }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public describeStalledFailure(session: PendingZavorthBridgeSession, liveStatus: Record<string, any> | null): string {
+  public describeStalledFailure(session: PendingZavorthBridgeSession, liveStatus: Record<string, unknown> | null): string {
     if (this.hasCompanionHandoffMismatch(session, liveStatus)) {
       return 'The real session was diverted to another handoff and stopped making progress on this task.';
     }
@@ -300,8 +297,7 @@ export class RealZavorthBridgeWatcherTaskSupport {
 
   public hasCompanionHandoffMismatch(
     session: PendingZavorthBridgeSession,
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    liveStatus: Record<string, any> | null,
+    liveStatus: Record<string, unknown> | null,
   ): boolean {
     const expectedNeedles = [
       session.taskId,

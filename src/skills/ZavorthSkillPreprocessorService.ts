@@ -456,9 +456,8 @@ export class ZavorthSkillPreprocessorService {
    * Helper to resolve nested keys in objects (e.g. executionHost.timeout).
    */
   private resolveFromObject(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    obj: Record<string, any>, keyPath: string): unknown {
+    obj: Record<string, unknown>, keyPath: string): unknown {
     const parts = keyPath.split('.');
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let current: any = obj;
     for (const part of parts) {
       if (current && typeof current === 'object' && part in current) {

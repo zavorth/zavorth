@@ -56,6 +56,34 @@ MiniBarGraph.propTypes = {
   colorClass: PropTypes.string,
 };
 
+type UsageStatEntry = {
+  promptTokens?: number;
+  completionTokens?: number;
+  cost?: number;
+  provider?: string;
+  rawModel?: string;
+  connectionId?: string;
+  [key: string]: unknown;
+};
+
+type SortedUsageEntry = UsageStatEntry & {
+  key: string;
+  totalTokens: number;
+  totalCost: number;
+  inputCost: number;
+  outputCost: number;
+  pending: number;
+};
+
+type UsageStatsPayload = {
+  byModel?: Record<string, UsageStatEntry>;
+  byAccount?: Record<string, UsageStatEntry>;
+  pending?: {
+    byModel?: Record<string, Record<string, number>>;
+    byAccount?: Record<string, Record<string, number>>;
+  };
+};
+
 export default function UsageStats() {
   const t = useTranslations("stats");
   const router = useRouter();
@@ -64,7 +92,7 @@ export default function UsageStats() {
   const sortBy = searchParams.get("sortBy") || "rawModel";
   const sortOrder = searchParams.get("sortOrder") || "asc";
 
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<UsageStatsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [viewMode, setViewMode] = useState("tokens"); // 'tokens' or 'costs'
@@ -83,9 +111,9 @@ export default function UsageStats() {
   };
 
   const sortData = useCallback(
-    (dataMap: Record<string, any>, pendingMap: Record<string, any> = {}) => {
+    (dataMap: Record<string, UsageStatEntry>, pendingMap: Record<string, number> = {}): SortedUsageEntry[] => {
       return Object.entries(dataMap || {})
-        .map(([key, data]: [string, any]) => {
+        .map(([key, data]) => {
           const totalTokens = (data.promptTokens || 0) + (data.completionTokens || 0);
           const totalCost = data.cost || 0;
 
@@ -128,9 +156,9 @@ export default function UsageStats() {
   const sortedAccounts = useMemo(() => {
     // For accounts, pendingMap is by connectionId, but dataMap is by accountKey
     // We need to map connectionId pending counts to accountKeys
-    const accountPendingMap: Record<string, any> = {};
+    const accountPendingMap: Record<string, number> = {};
     if (stats?.pending?.byAccount) {
-      Object.entries(stats.byAccount || {}).forEach(([accountKey, data]: [string, any]) => {
+      Object.entries(stats.byAccount || {}).forEach(([accountKey, data]) => {
         const connPending = stats.pending.byAccount[data.connectionId];
         if (connPending) {
           // Get modelKey (rawModel (provider))

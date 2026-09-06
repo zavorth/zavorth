@@ -36,7 +36,7 @@ const configCandidates = [
 let configPath = '';
 let configFound = false;
 let configFormat = '';
-let config: any = {};
+let config: Record<string, unknown> = {};
 
 for (const candidate of configCandidates) {
   const fullPath = path.join(workspaceRoot, candidate);

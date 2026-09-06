@@ -67,9 +67,8 @@ type ProcessLike = {
   pid: number;
   env: NodeJS.ProcessEnv;
   send?: ((message: unknown) => boolean) | undefined;
-  on: (event: string, listener: (...args: any[]) => void) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  removeListener: (event: string, listener: (...args: any[]) => void) => any;
+  on: (event: string, listener: (...args: unknown[]) => void) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  removeListener: (event: string, listener: (...args: unknown[]) => void) => any;
 };
 
 type SupervisedRuntimeRuntime = {

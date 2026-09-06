@@ -5,6 +5,7 @@ import { ArtifactPipelineService } from '../../../../runtime/artifacts/ArtifactP
 import { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import { TaskResponseEnvelopeService } from '../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../services/UserFacingResponseService.js';
+import { asRecordLike } from '../../../../utils/metadataAccess.js';
 
 type PersistTaskFn = (task: Task) => void;
 
@@ -26,7 +27,7 @@ export class TelegramExecutionResultService {
   }
 
   public captureExecutionEnvelope(task: Task, userFacingText: string, success: boolean): void {
-    const existingKind = String(task.metadata?.last_user_facing_response?.kind || '').trim();
+    const existingKind = String(asRecordLike(task.metadata)?.last_user_facing_response?.kind || '').trim();
     if (
       task.executor_used === 'web_research' &&
       (existingKind === 'research_success' || existingKind === 'research_failure')
@@ -65,9 +66,9 @@ export class TelegramExecutionResultService {
     task.metadata = {
       ...(task.metadata || {}),
       artifact_manifest: this.artifactPipeline.buildManifest(task.artifacts as ArtifactRecord[], {
-        traceId: task.metadata?.traceId || task.metadata?.trace_id || null,
-        runId: task.metadata?.runId || task.metadata?.run_id || task.task_id,
-        sessionId: task.metadata?.sessionId || task.metadata?.session_id || task.chat_id || null,
+        traceId: asRecordLike(task.metadata)?.traceId || asRecordLike(task.metadata)?.trace_id || null,
+        runId: asRecordLike(task.metadata)?.runId || asRecordLike(task.metadata)?.run_id || task.task_id,
+        sessionId: asRecordLike(task.metadata)?.sessionId || asRecordLike(task.metadata)?.session_id || task.chat_id || null,
         taskId: task.task_id,
         surface: task.source,
         source: task.executor_used || 'telegram-result',

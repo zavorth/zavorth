@@ -33,8 +33,7 @@ export type ZavorthMnemosLifecycleHookInput = {
   workspaceRoot?: string;
   sessionId: string;
   type: ZavorthMnemosLifecycleHookType;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  payload?: Record<string, any>;
+  payload?: Record<string, unknown>;
   createdAt?: string;
   source?: Partial<ZavorthMnemosLifecycleHookSource>;
   trust?: Partial<ZavorthMnemosLifecycleHookTrust>;

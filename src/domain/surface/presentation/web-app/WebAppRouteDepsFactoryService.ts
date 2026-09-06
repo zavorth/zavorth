@@ -19,7 +19,6 @@ import type { WebAppRuntimeContextBridge } from './WebAppRuntimeContextBridge.js
 import type { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 
 // Dynamic service bag: route handlers access dozens of services by key.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SurfaceDynamic = any;
 type SurfaceDependency = SurfaceDynamic;
 type SurfaceDependencyMap = Record<string, SurfaceDependency>;

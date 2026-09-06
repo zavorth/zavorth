@@ -1,8 +1,9 @@
 import type { WatchModeRunSnapshot } from '../../services/ComputerUseWatchModeService.js';
 import type { UniversalAgentRequest, UniversalAgentRun, UniversalAgentRunResult, UniversalApprovalRequest } from './UniversalAgentRuntimeTypes.js';
-import { type AgentRunFlowHost, normalizeText, recordOrNull, type WatchModeVisualRequest } from './AgentRunSpecializedFlowUtils.js';
+import { type AgentRunFlowHost,
+  type AgentRunFlowTarget, normalizeText, recordOrNull, type WatchModeVisualRequest } from './AgentRunSpecializedFlowUtils.js';
 
-export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype: AgentRunFlowHost }): void {
+export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
   const proto = AgentRunServiceClass.prototype;
 
   proto.createWatchModeVisualProposalIfNeeded = function (this: AgentRunFlowHost,

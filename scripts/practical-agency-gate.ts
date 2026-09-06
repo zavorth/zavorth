@@ -9,6 +9,23 @@ type GateCheck = {
   details: string[];
 };
 
+type SecretHygieneLearningCandidate = {
+  id: string;
+  platformEntryId: string;
+  title: string;
+  kind: string;
+  summary: string;
+  score: number;
+  reviewState: string;
+  lifecycle: string;
+  createdAt: string;
+  updatedAt: string;
+  lastValidatedAt: string;
+  source: Record<string, unknown>;
+  steps: unknown[];
+  details: unknown[];
+};
+
 main().catch((error) => {
   console.error(error instanceof Error ? error.stack || error.message : String(error));
   process.exitCode = 1;
@@ -83,7 +100,7 @@ async function main(): Promise<void> {
         steps: [],
         details: [],
       },
-    ] as any,
+    ] as SecretHygieneLearningCandidate[],
   });
   const secretHygieneJson = JSON.stringify(secretHygiene);
 

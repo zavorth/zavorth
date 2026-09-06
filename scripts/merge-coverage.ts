@@ -143,12 +143,12 @@ async function main(): Promise<void> {
   });
 
   // Generate consolidated HTML report
-  const htmlReport = reports.create('html', { subdir: '.', skipEmpty: false } as any);
-  (htmlReport as any).execute(context);
+  const htmlReport = reports.create('html', { subdir: '.', skipEmpty: false });
+  htmlReport.execute(context);
 
   // Generate consolidated LCOV report
   const lcovReport = reports.create('lcov', {});
-  (lcovReport as any).execute(context);
+  lcovReport.execute(context);
 
   // Collect total coverage summary
   const summary: CoverageSummary = coverageMap.getCoverageSummary().toJSON() as CoverageSummary;

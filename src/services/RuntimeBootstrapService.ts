@@ -236,8 +236,7 @@ export class RuntimeBootstrapService {
         if (!doc || !Array.isArray(doc.sources)) {
           skillSourcesValid = false;
         } else {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          doc.sources.forEach((source: any) => {
+          doc.sources.forEach((source: Record<string, unknown>) => {
             if (source.enabled && source.createIfMissing !== false && source.path) {
               const targetDir = path.isAbsolute(source.path)
                 ? path.resolve(source.path)

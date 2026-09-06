@@ -3,7 +3,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
+
+type ScrollSample = { top?: number; bottomGap?: number };
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultOutDir = path.join(rootDir, ".tmp", "zavorthControl-live-chat-qa");
@@ -127,7 +129,7 @@ function buildReport(options: CliOptions): LiveChatQaReport {
   };
 }
 
-async function sendComposerMessage(page: any, text: string): Promise<void> {
+async function sendComposerMessage(page: Page, text: string): Promise<void> {
   await page.locator("#compose-input").fill(text);
   await page.evaluate(() => {
     const input = document.getElementById("compose-input");
@@ -138,7 +140,7 @@ async function sendComposerMessage(page: any, text: string): Promise<void> {
   });
 }
 
-async function waitForCoreReply(page: any, initialCoreCount: number): Promise<boolean> {
+async function waitForCoreReply(page: Page, initialCoreCount: number): Promise<boolean> {
   try {
     await page.waitForFunction(
       (count: number) => document.querySelectorAll(".echo-group.core .echo-bubble").length > count,
@@ -217,14 +219,14 @@ async function runQa(options: CliOptions): Promise<LiveChatQaReport> {
         scrollSamples: [] as Array<{ top: number; height: number; client: number; bottomGap: number }>,
         toasts: [] as string[],
       };
-      (window as any).__zavorthLiveChatQa = qa;
+      (window as Record<string, unknown>).__zavorthLiveChatQa = qa;
       const observer = new MutationObserver(() => {
         qa.toasts = Array.from(document.querySelectorAll(".signal-toast")).map((node) => node.textContent?.trim() || "");
       });
       if (signalFeed) observer.observe(signalFeed, { childList: true, subtree: true });
-      (window as any).__zavorthLiveChatQaObserver = observer;
+      (window as Record<string, unknown>).__zavorthLiveChatQaObserver = observer;
       const stream = document.getElementById("neural-stream");
-      (window as any).__zavorthLiveChatQaInterval = window.setInterval(() => {
+      (window as Record<string, unknown>).__zavorthLiveChatQaInterval = window.setInterval(() => {
         if (!stream) return;
         qa.scrollSamples.push({
           top: stream.scrollTop,
@@ -238,7 +240,7 @@ async function runQa(options: CliOptions): Promise<LiveChatQaReport> {
     const beforeSimple = await page.evaluate(() => {
       const stream = document.getElementById("neural-stream");
       if (stream) stream.scrollTop = stream.scrollHeight;
-      const qa = (window as any).__zavorthLiveChatQa;
+      const qa = (window as Record<string, unknown>).__zavorthLiveChatQa;
       if (qa) qa.scrollSamples = [];
       const top = stream?.scrollTop || 0;
       const height = stream?.scrollHeight || 0;
@@ -252,10 +254,10 @@ async function runQa(options: CliOptions): Promise<LiveChatQaReport> {
     await page.waitForTimeout(900);
 
     const simpleState = await page.evaluate(() => {
-      const qa = (window as any).__zavorthLiveChatQa || { scrollSamples: [], toasts: [] };
+      const qa = (window as Record<string, unknown>).__zavorthLiveChatQa || { scrollSamples: [], toasts: [] };
       const samples = qa.scrollSamples || [];
-      const minTop = samples.reduce((min: number, sample: any) => Math.min(min, Number(sample.top || 0)), Number.POSITIVE_INFINITY);
-      const maxBottomGap = samples.reduce((max: number, sample: any) => Math.max(max, Number(sample.bottomGap || 0)), 0);
+      const minTop = samples.reduce((min: number, sample: ScrollSample) => Math.min(min, Number(sample.top || 0)), Number.POSITIVE_INFINITY);
+      const maxBottomGap = samples.reduce((max: number, sample: ScrollSample) => Math.max(max, Number(sample.bottomGap || 0)), 0);
       const modelLabels = Array.from(document.querySelectorAll(".echo-meta__model")).map((node) => node.textContent?.trim() || "").filter(Boolean);
       const toasts = Array.from(document.querySelectorAll(".signal-toast")).map((node) => node.textContent?.trim() || "");
       return {
@@ -314,8 +316,8 @@ async function runQa(options: CliOptions): Promise<LiveChatQaReport> {
     return report;
   } finally {
     await page.evaluate(() => {
-      const interval = (window as any).__zavorthLiveChatQaInterval;
-      const observer = (window as any).__zavorthLiveChatQaObserver;
+      const interval = (window as Record<string, unknown>).__zavorthLiveChatQaInterval;
+      const observer = (window as Record<string, unknown>).__zavorthLiveChatQaObserver;
       if (interval) window.clearInterval(interval);
       observer?.disconnect?.();
     }).catch(() => undefined);

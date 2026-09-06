@@ -49,7 +49,7 @@ function readRuntimeStateBaseUrl(filePath: string): string {
     if (!filePath || !fs.existsSync(filePath)) {
       return '';
     }
-    const payload = JSON.parse(String(fs.readFileSync(filePath, 'utf8') || '{}')) as Record<string, any>;
+    const payload = JSON.parse(String(fs.readFileSync(filePath, 'utf8') || '{}')) as Record<string, unknown>;
     return normalizeLocalBaseUrl(String(payload?.url || ''));
   } catch {
     return '';
@@ -244,7 +244,7 @@ async function smokeAuth(baseUrl: string, token: string): Promise<SmokeResult> {
       headers: authHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ token }),
     }, 8000);
-    const payload = await response.json() as Record<string, any>;
+    const payload = await response.json() as Record<string, unknown>;
     if (!response.ok || !payload.ok) {
       throw new Error(payload.error || `status ${response.status}`);
     }
@@ -262,7 +262,7 @@ async function smokeHostStatus(baseUrl: string, token: string): Promise<SmokeRes
     const response = await fetchWithTimeout(`${baseUrl}/api/web/host/status`, {
       headers: authHeaders(token),
     }, 8000);
-    const payload = await response.json() as Record<string, any>;
+    const payload = await response.json() as Record<string, unknown>;
     if (!response.ok || !payload.ok) {
       throw new Error(payload.error || `status ${response.status}`);
     }
@@ -287,7 +287,7 @@ async function smokeSession(baseUrl: string, token: string): Promise<{ result: S
     const response = await fetchWithTimeout(`${baseUrl}/api/web/session`, {
       headers: authHeaders(token),
     }, 8000);
-    const payload = await response.json() as Record<string, any>;
+    const payload = await response.json() as Record<string, unknown>;
     if (!response.ok || !payload.ok || !payload.sessionId) {
       throw new Error(payload.error || `status ${response.status}`);
     }
@@ -315,7 +315,7 @@ async function smokeState(baseUrl: string, token: string, sessionId: string): Pr
     const response = await fetchWithTimeout(`${baseUrl}/api/web/state?sessionId=${encodeURIComponent(sessionId)}`, {
       headers: authHeaders(token),
     }, 8000);
-    const payload = await response.json() as Record<string, any>;
+    const payload = await response.json() as Record<string, unknown>;
     const snapshot = payload.snapshot || {};
     if (!response.ok || !payload.ok || !snapshot) {
       throw new Error(payload.error || `status ${response.status}`);
@@ -342,7 +342,7 @@ async function smokeCatalog(baseUrl: string, token: string, sessionId: string): 
     const response = await fetchWithTimeout(`${baseUrl}/api/web/catalog?sessionId=${encodeURIComponent(sessionId)}`, {
       headers: authHeaders(token),
     }, 30000);
-    const payload = await response.json() as Record<string, any>;
+    const payload = await response.json() as Record<string, unknown>;
     const catalog = payload.catalog || {};
     if (!response.ok || !payload.ok) {
       throw new Error(payload.error || `status ${response.status}`);
@@ -395,7 +395,7 @@ async function smokePreview(baseUrl: string, token: string, tasks: any[]): Promi
       { headers: authHeaders(token) },
       8000,
     );
-    const payload = await response.json() as Record<string, any>;
+    const payload = await response.json() as Record<string, unknown>;
     if (!response.ok || !payload.ok || !payload.preview) {
       throw new Error(payload.error || `status ${response.status}`);
     }
@@ -464,7 +464,7 @@ async function run(): Promise<void> {
   const session = await smokeSession(baseUrl, token);
   results.push(session.result);
 
-  let tasks: any[] = [];
+  let tasks: Array<Record<string, unknown>> = [];
   if (session.sessionId) {
     await new Promise((resolve) => setTimeout(resolve, 750));
     const stateResult = await smokeState(baseUrl, token, session.sessionId);

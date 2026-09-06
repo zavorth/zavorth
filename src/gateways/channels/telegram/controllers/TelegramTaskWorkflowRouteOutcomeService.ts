@@ -1,6 +1,7 @@
 import { Task } from '../../../../contracts/TaskContract.js';
 import { RouteIntent } from '../../../../orchestrator/IntentRouter.js';
 import type { WorkspaceRoutingAdvice } from '../../../../runtime/context/WorkspaceRoutingAdvisor.js';
+import { asRecordLike } from '../../../../utils/metadataAccess.js';
 
 export type TelegramWorkspaceLearnedRouteLike = {
   executor: string;

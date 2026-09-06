@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { CompanionControlService } from '../src/services/CompanionControlService.js';
+import type { CompanionActionId, CompanionId } from '../src/contracts/CompanionControlContract.js';
 
 async function main() {
   const argv = process.argv.slice(2);
@@ -23,7 +24,7 @@ async function main() {
     if (!companionId) {
       throw new Error('Uso: companions-control.ts inspect <wsl|docker-desktop|zavorthBridge|codex-companion>');
     }
-    const companion = await service.inspectCompanion(companionId as any, { preferCachedWithinMs: 15_000 });
+    const companion = await service.inspectCompanion(companionId as CompanionId, { preferCachedWithinMs: 15_000 });
     process.stdout.write(asJson ? `${JSON.stringify(companion, null, 2)}\n` : `${service.renderCompanion(companion)}\n`);
     return;
   }
@@ -33,8 +34,8 @@ async function main() {
   }
 
   const result = await service.executeAction({
-    companionId: companionId as any,
-    actionId: command as any,
+    companionId: companionId as CompanionId,
+    actionId: command as CompanionActionId,
     force,
     dryRun,
     requestedBy: 'ops-cli',

@@ -28,7 +28,6 @@ type TelemetryLedgerLike = {
   buildSnapshot: (input?: Date | Partial<{ referenceDate: Date; windowHours: number }>) => ZavorthTelemetryLedgerSnapshot;
 };
 type EvalHistoryLike = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   capture: (snapshot: any) => ZavorthEvalHistorySnapshot;
   readHistory?: (limit?: number) => ZavorthEvalHistorySnapshot;
 };

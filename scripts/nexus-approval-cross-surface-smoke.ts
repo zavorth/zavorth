@@ -32,7 +32,7 @@ async function main(): Promise<void> {
   const route = new ZavorthControlEchoRouteService();
   const calls: WriteCall[] = [];
   const resolverContexts: ResolverContext[] = [];
-  const gatewayInputs: any[] = [];
+  const gatewayInputs: Array<Record<string, unknown>> = [];
   const echo = createEchoDouble(resolverContexts);
   const agentGateway = {
     handle: async (input: any) => {

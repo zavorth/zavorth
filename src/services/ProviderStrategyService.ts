@@ -33,8 +33,7 @@ type ResolveProviderStrategyInput = {
   taskSubtype: WorkspaceTaskSubtype;
   configuredProviderName?: string;
   isProviderUsable?: (name: string) => boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  workspaceMemory?: Record<string, any> | null | undefined;
+  workspaceMemory?: Record<string, unknown> | null | undefined;
 };
 
 type ProviderStrategyRuntime = {
@@ -195,8 +194,7 @@ export class ProviderStrategyService {
   }
 
   private resolveLearnedRecommendation(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  workspaceMemory: Record<string, any> | null | undefined,
+  workspaceMemory: Record<string, unknown> | null | undefined,
     taskKind: WorkspaceTaskKind,
     taskSubtype: WorkspaceTaskSubtype,
   ): {

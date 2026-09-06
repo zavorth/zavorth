@@ -87,7 +87,6 @@ export type ZavorthEcosystemControlPlaneSnapshot = {
     command: string | null;
   }>;
   sourceSnapshots: {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     platform: any;
   };
   narrative: {
@@ -258,7 +257,6 @@ export class ZavorthEcosystemControlPlaneService {
   }
 
   private buildCards(input: {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     platform: any;
     sdkSummary: FileReadinessSummary;
     guides: ZavorthEcosystemGuide[];
@@ -339,7 +337,6 @@ export class ZavorthEcosystemControlPlaneService {
   }
 
   private buildActions(input: {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     platform: any;
     sdkSummary: FileReadinessSummary;
     guides: ZavorthEcosystemGuide[];
@@ -504,8 +501,7 @@ export class ZavorthEcosystemControlPlaneService {
   private readPublishArtifact(filePath: string): ZavorthEcosystemPublishArtifact | null {
     try {
       const raw = String(this.readFileSync(filePath, 'utf8') || '');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const parsed = JSON.parse(raw) as Record<string, any>;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
       const warnings = Array.isArray(parsed?.validation?.warnings)
         ? parsed.validation.warnings.length
         : 0;

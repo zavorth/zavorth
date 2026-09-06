@@ -106,13 +106,14 @@ async function main(): Promise<void> {
   const hasGemini = Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY);
   console.log(`  geminiKeyPresent=${hasGemini}`);
 
-  let llmProvider: { chat: (m: Array<{ role: string; content: string }>) => Promise<{ content?: string | null }> } | null = null;
+  type TurnCostChatProvider = { chat: (m: Array<{ role: string; content: string }>) => Promise<{ content?: string | null }> };
+  let llmProvider: TurnCostChatProvider | null = null;
   try {
     const { GoogleGenAiProviderAdapter } =
       await import('../src/adapters/providers/GoogleGenAiProviderAdapter.js');
     const adapter = new GoogleGenAiProviderAdapter();
     if (adapter.isConfigured()) {
-      llmProvider = adapter as any;
+      llmProvider = adapter satisfies GoogleGenAiProviderAdapter as TurnCostChatProvider;
       console.log('  provider=GoogleGenAi (configured)');
     } else {
       console.log('  provider=GoogleGenAi (NOT configured)');
@@ -128,7 +129,7 @@ async function main(): Promise<void> {
       const d = await classifyTurnCostIntent({
         userMessage: p.text,
         allowLlm: true,
-        provider: llmProvider as any,
+        provider: llmProvider as TurnCostChatProvider,
         // Prefer background hop for classification (same as production resolver).
         modelName:
           process.env.ZAVORTH_TURN_COST_MODEL

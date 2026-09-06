@@ -95,7 +95,7 @@ const failingFiles: FileCoverage[] = [];
 
 for (const [filePath, data] of Object.entries(coverageData)) {
   if (filePath === 'total') continue;
-  const fileData = data as any;
+  const fileData = data as Record<string, { lines?: Record<string, number>; functions?: Record<string, number> }> & { total?: { lines?: { pct?: number }; functions?: { pct?: number } } };
   const relPath = path.relative(workspaceRoot, filePath).replace(/\\/g, '/');
 
   const linesPct = fileData.lines?.pct ?? 0;

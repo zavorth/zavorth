@@ -4,7 +4,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, type Page, type Page } from "playwright";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const assetDir = path.join(rootDir, "assets", "zavorthControl");
@@ -23,9 +23,9 @@ type QaCheck = {
 
 type SentPayload = {
   message?: string;
-  attachments?: Array<Record<string, any>>;
-  selectedSkills?: Array<Record<string, any>>;
-  voice?: Record<string, any> | null;
+  attachments?: Array<Record<string, unknown>>;
+  selectedSkills?: Array<Record<string, unknown>>;
+  voice?: Record<string, unknown> | null;
 };
 
 type QaState = {
@@ -82,7 +82,7 @@ function json(res: http.ServerResponse, payload: unknown, status = 200): void {
   res.end(`${JSON.stringify(payload)}\n`);
 }
 
-function readBody(req: http.IncomingMessage): Promise<any> {
+function readBody(req: http.IncomingMessage): Promise<unknown> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
@@ -264,7 +264,7 @@ function writeReport(report: QaReport): void {
   );
 }
 
-async function sendComposerMessage(page: any, text?: string): Promise<void> {
+async function sendComposerMessage(page: Page, text?: string): Promise<void> {
   if (typeof text === "string") {
     await page.locator("#compose-input").fill(text);
     await page.evaluate(() => {
@@ -284,7 +284,7 @@ async function waitForPayloadCount(state: QaState, expected: number, timeoutMs =
   return false;
 }
 
-async function installSpeechRecognitionHarness(page: any, transcript: string): Promise<void> {
+async function installSpeechRecognitionHarness(page: Page, transcript: string): Promise<void> {
   await page.addInitScript((spokenText: string) => {
     class TestSpeechRecognition {
       lang = "en-US";
@@ -307,8 +307,8 @@ async function installSpeechRecognitionHarness(page: any, transcript: string): P
         this.onend?.();
       }
     }
-    (window as any).SpeechRecognition = TestSpeechRecognition;
-    (window as any).webkitSpeechRecognition = TestSpeechRecognition;
+    (window as Record<string, unknown>).SpeechRecognition = TestSpeechRecognition;
+    (window as Record<string, unknown>).webkitSpeechRecognition = TestSpeechRecognition;
   }, transcript);
 }
 
@@ -481,8 +481,8 @@ async function runQa(options: CliOptions): Promise<QaReport> {
     await noVoicePage.goto(url, { waitUntil: "networkidle", timeout: 30_000 });
     await noVoicePage.waitForSelector("#compose-input", { timeout: 15_000 });
     await noVoicePage.evaluate(() => {
-      (window as any).SpeechRecognition = undefined;
-      (window as any).webkitSpeechRecognition = undefined;
+      (window as Record<string, unknown>).SpeechRecognition = undefined;
+      (window as Record<string, unknown>).webkitSpeechRecognition = undefined;
       const feed = document.getElementById("signal-feed");
       if (feed) feed.innerHTML = "";
     });

@@ -1,6 +1,6 @@
 import React from 'react';
-import { ZavorthControlControlShell } from './zavorth-control/components/ZavorthControlControlShell';
+import { ZavorthControlControlShell, type ZavorthControlModel } from './zavorth-control/components/ZavorthControlControlShell';
 
-export function ControlPageClientView({ model }: any) {
+export function ControlPageClientView({ model }: { model: ZavorthControlModel }) {
   return <ZavorthControlControlShell model={model} />;
 }

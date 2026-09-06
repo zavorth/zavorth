@@ -64,8 +64,7 @@ export class ZavorthMnemosFtsIndexService {
     }
 
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let db: any = null;
+    let db: Record<string, unknown> | null = null;
     try {
       db = new Database(dbPath);
       db.pragma('journal_mode = WAL');
@@ -137,8 +136,7 @@ export class ZavorthMnemosFtsIndexService {
     if (!normalized) {
       return { available: true, hits: [] };
     }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let db: any = null;
+    let db: Record<string, unknown> | null = null;
     try {
       db = new Database(dbPath, { readonly: true });
       const escaped = normalized

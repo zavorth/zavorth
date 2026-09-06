@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { CompanionWorkspaceOptimizerService } from '../src/services/CompanionWorkspaceOptimizerService.js';
+import type { IDECompanionPresetId } from '../src/contracts/WorkspaceOptimizerContract.js';
 
 function extractWorkspace(args: string[]): { workspaceHint: string | null; args: string[] } {
   const tokens = [...args];
@@ -54,7 +55,7 @@ async function main() {
     }
 
     const preview = await service.previewOptimization({
-      presetId: presetId as any,
+      presetId: presetId as IDECompanionPresetId,
       workspaceHint: extracted.workspaceHint,
       requestedBy: 'ops-cli',
       sourceSurface: 'ops-cli',

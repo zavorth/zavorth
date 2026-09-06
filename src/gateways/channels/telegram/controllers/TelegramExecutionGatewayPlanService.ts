@@ -4,6 +4,7 @@ import { Task } from '../../../../contracts/TaskContract.js';
 import { Plan } from '../../../../contracts/PlanContract.js';
 import { WorkspaceProfileService } from '../../../../services/WorkspaceProfileService.js';
 import { WorkspaceOperationalMemoryService } from '../../../../runtime/context/WorkspaceOperationalMemoryService.js';
+import { asRecordLike } from '../../../../utils/metadataAccess.js';
 import {
   EXTERNAL_EXECUTOR_ID,
   EXTERNAL_EXECUTOR_LABEL,
@@ -18,8 +19,8 @@ export class TelegramExecutionGatewayPlanService {
 
   public buildExplicitExecutionPlan(task: Task, isDryRun: boolean, payload: string): Plan {
     const workspace = task.workspace || this.getDefaultWorkspace(task.command_type);
-    const workspaceProfile = task.metadata?.workspace_profile || null;
-    const workspaceOperationalMemory = task.metadata?.workspace_operational_memory || null;
+    const workspaceProfile = asRecordLike(task.metadata?.workspace_profile);
+    const workspaceOperationalMemory = asRecordLike(task.metadata?.workspace_operational_memory);
     const objective =
       payload || task.raw_message || task.normalized_message || 'Execute the explicitly requested task.';
     const resolvedExecutor = this.resolveGatewayExecutorName(

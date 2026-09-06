@@ -23,7 +23,6 @@ export interface NodeCredentials {
 type PairingFetchResponse = {
   ok: boolean;
   status: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   json: () => Promise<any>;
 };
 

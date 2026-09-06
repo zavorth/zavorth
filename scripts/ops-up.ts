@@ -48,7 +48,7 @@ function launchDetachedRuntime(): void {
   const projectRoot = config.projectRoot;
 
   if (process.platform === 'win32') {
-    const launcherScript = String((config as any).supervisedLauncherScriptPath || '').trim();
+    const launcherScript = String((config as Record<string, unknown>).supervisedLauncherScriptPath || '').trim();
     if (launcherScript && fs.existsSync(launcherScript)) {
       const powershellExecutable = resolvePowerShellExecutable();
       const launcherResult = spawnSync(

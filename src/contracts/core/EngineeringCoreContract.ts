@@ -145,8 +145,7 @@ export type RepairProposal = {
 export type EngineeringAction = {
   kind: EngineeringActionKind;
   label: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 };
 
 export type EngineeringPlan = {
@@ -194,7 +193,6 @@ export type EngineeringRunSnapshot = {
 
 export type EngineeringReplaySnapshot = {
   run: EngineeringRunSnapshot;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  session: any | null;
+  session: Record<string, unknown> | null;
   recordings: Array<{ filename: string; path: string; sizeBytes: number }>;
 };

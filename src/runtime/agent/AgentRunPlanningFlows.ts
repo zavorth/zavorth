@@ -15,6 +15,7 @@ import type {
 import { assessSwarmWorkload } from './SwarmWorkloadAssessmentService.js';
 import {
   type AgentRunFlowHost,
+  type AgentRunFlowTarget,
   hasRequestedTool,
   normalizeStringList,
   normalizeText,
@@ -22,7 +23,7 @@ import {
 } from './AgentRunSpecializedFlowUtils.js';
 import { decorateResultWithWaitingApprovalCard } from './UniversalApprovalPickerPresentation.js';
 
-export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: AgentRunFlowHost }): void {
+export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
   const proto = AgentRunServiceClass.prototype;
 
   proto.resolveTrustSliderDecision = function (

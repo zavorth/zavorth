@@ -109,7 +109,7 @@ async function runAllTests() {
   const repairService = new SelfRepairingToolCallService();
   const repaired = await repairService.repairAndValidateToolCall({ toolName: "deploy", rawArguments: 'Prefix text ```json\n{"env": "prod"}\n``` Suffix' });
   assert(repaired.wasRepaired === true, "Tool repair flag failed");
-  assert((repaired.parsedArguments as any).env === "prod", "Tool repaired arguments failed");
+  assert((repaired.parsedArguments as Record<string, unknown>).env === "prod", "Tool repaired arguments failed");
 
   const curator = new MnemosGraphCurator();
   const curated = await curator.consolidateMemoryNodes([{ id: "n1", category: "episodic", content: "Action 1", tags: [], timestamp: Date.now() }]);

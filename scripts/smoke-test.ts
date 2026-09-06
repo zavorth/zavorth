@@ -90,9 +90,9 @@ async function smokeMcpManifest(): Promise<SmokeResult> {
 
 async function smokeGraphRuntime(): Promise<SmokeResult> {
   try {
-    const telemetryEvents: Array<Record<string, any>> = [];
+    const telemetryEvents: Array<Record<string, unknown>> = [];
     const telemetryRuntime = {
-      record: async (event: Record<string, any>) => {
+      record: async (event: Record<string, unknown>) => {
         telemetryEvents.push(event);
       },
     } as any;
@@ -382,7 +382,7 @@ async function smokeChannelProviders(): Promise<SmokeResult> {
 async function smokePermissionTelemetry(): Promise<SmokeResult> {
   try {
     const store = new Map<string, any>();
-    const telemetryEvents: Array<Record<string, any>> = [];
+    const telemetryEvents: Array<Record<string, unknown>> = [];
     const repo = {
       init: async () => undefined,
       save: (permission: any) => {
@@ -396,7 +396,7 @@ async function smokePermissionTelemetry(): Promise<SmokeResult> {
       listApproved: () => [],
     };
     const telemetryRuntime = {
-      record: async (event: Record<string, any>) => {
+      record: async (event: Record<string, unknown>) => {
         telemetryEvents.push(event);
       },
     } as any;

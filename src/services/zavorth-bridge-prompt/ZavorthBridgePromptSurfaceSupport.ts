@@ -11,7 +11,6 @@ import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
 export class ZavorthBridgePromptSurfaceSupport {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   constructor(private readonly host: any) {}
 
   public async tryCaptureUiState(

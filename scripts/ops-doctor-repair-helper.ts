@@ -187,7 +187,7 @@ function repairSkillSources() {
   }
 
   // Ensure all configured local workspaces directories are created
-  doc.sources.forEach((source: any) => {
+  doc.sources.forEach((source: Record<string, unknown>) => {
     if (source.enabled && source.createIfMissing !== false && source.path) {
       const targetDir = path.isAbsolute(source.path)
         ? path.resolve(source.path)

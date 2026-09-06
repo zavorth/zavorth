@@ -12,15 +12,13 @@ type PermissionServiceLike = {
     task_id?: string | null;
     executor: string;
     kind: string;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     scope?: any;
     workspace?: string | null;
     requested_value?: string | null;
     resolved_value?: string | null;
     reason: string;
     requested_by?: string | null;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
   }): Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 };
 
@@ -214,8 +212,7 @@ export class CapabilityAutopilotPermissionService {
     resumeIntent: OriginalIntentEnvelope | null;
     mapping: CapabilityAutopilotPermissionMapping;
     generatedAt: string;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  }): Record<string, any> {
+  }): Record<string, unknown> {
     return {
       ...(input.requirement.metadata || {}),
       capability_autopilot: true,

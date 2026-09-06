@@ -21,8 +21,7 @@ export interface AuditEvent {
   executor: string | null;
   execution_success: boolean | null;
   execution_summary: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
 }
 
 type AuditLoggerRuntime = {
@@ -223,8 +222,7 @@ export class AuditLogger {
   public async logSecurityBlock(
     taskId: string,
     reason: string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    details: Record<string, any> = {},
+    details: Record<string, unknown> = {},
   ): Promise<void> {
     await this.logEvent({
       timestamp: new Date().toISOString(),
@@ -249,8 +247,7 @@ export class AuditLogger {
     task: Task,
     action: 'approve' | 'reject',
     decidedBy: string | null,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    details: Record<string, any> = {},
+    details: Record<string, unknown> = {},
   ): Promise<void> {
     await this.logEvent({
       timestamp: new Date().toISOString(),
@@ -282,8 +279,7 @@ export class AuditLogger {
     permission: PermissionRequest,
     action: 'approve' | 'reject' | 'grant' | 'revoke',
     decidedBy: string | null,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    details: Record<string, any> = {},
+    details: Record<string, unknown> = {},
   ): Promise<void> {
     await this.logEvent({
       timestamp: new Date().toISOString(),
@@ -325,8 +321,7 @@ export class AuditLogger {
       [limit],
     );
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (rows || []).map((row: any) => ({
+    return (rows || []).map((row: Record<string, unknown>) => ({
       timestamp: row.timestamp,
       event_type: row.event_type,
       task_id: row.task_id,
@@ -356,8 +351,7 @@ export class AuditLogger {
       [taskId],
     );
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (rows || []).map((row: any) => ({
+    return (rows || []).map((row: Record<string, unknown>) => ({
       timestamp: row.timestamp,
       event_type: row.event_type,
       task_id: row.task_id,

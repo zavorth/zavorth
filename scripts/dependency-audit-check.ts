@@ -79,7 +79,7 @@ function runNpmAudit(): { vulnerabilities: Vulnerability[]; totalDeps: number } 
     let totalDeps = 0;
 
     if (data.vulnerabilities) {
-      for (const [name, vuln] of Object.entries(data.vulnerabilities as Record<string, any>)) {
+      for (const [name, vuln] of Object.entries(data.vulnerabilities as Record<string, unknown>)) {
         vulnerabilities.push({
           name,
           severity: vuln.severity || 'unknown',

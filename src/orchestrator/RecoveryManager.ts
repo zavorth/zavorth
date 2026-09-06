@@ -140,7 +140,6 @@ export class RecoveryManager {
   }
 
   private reconcileFinishedZavorthBridgeTask(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     task: any,
     tracking: {
       completedAt?: string | null;
@@ -229,8 +228,7 @@ export class RecoveryManager {
     }
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const tracking = JSON.parse(fs.readFileSync(trackingFile, 'utf8')) as Record<string, any>;
+      const tracking = JSON.parse(fs.readFileSync(trackingFile, 'utf8')) as Record<string, unknown>;
       tracking.completedAt = tracking.completedAt || new Date().toISOString();
       if (!tracking.deliveredResponse) {
         tracking.deliveryState = tracking.deliveryState === 'delivered' ? 'delivered' : 'failed';

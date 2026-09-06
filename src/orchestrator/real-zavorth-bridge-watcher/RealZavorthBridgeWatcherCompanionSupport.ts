@@ -5,8 +5,7 @@ import type { Task } from '../../contracts/TaskContract.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
 export type RealZavorthBridgeWatcherCompanionSupportHost = {
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  logRepo: { log(level: string, source: string, message: string, meta?: Record<string, any>): void };
+  logRepo: { log(level: string, source: string, message: string, meta?: Record<string, unknown>): void };
   bridgeManager: {
     saveSession(session: PendingZavorthBridgeSession): Promise<void>;
   };
@@ -20,8 +19,7 @@ export type RealZavorthBridgeWatcherCompanionSupportHost = {
   };
   companionBridge: {
     isOnline(): Promise<boolean>;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    readStatus(): Promise<Record<string, any> | null>;
+    readStatus(): Promise<Record<string, unknown> | null>;
     openHandoff(
       handoffFile: string,
       taskId: string,
@@ -44,8 +42,7 @@ export type RealZavorthBridgeWatcherCompanionSupportHost = {
 
 export type ScopedCompanionUiTarget = {
   targetInstanceId?: string;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  liveStatus: Record<string, any> | null;
+  liveStatus: Record<string, unknown> | null;
   targetProcessId?: number;
   exactInstanceMatch: boolean;
 };
@@ -97,14 +94,12 @@ export class RealZavorthBridgeWatcherCompanionSupport {
     }
   }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public async getLiveCompanionStatus(targetInstanceId?: string): Promise<Record<string, any> | null> {
+  public async getLiveCompanionStatus(targetInstanceId?: string): Promise<Record<string, unknown> | null> {
     if (!(await this.host.companionBridge.isOnline())) {
       return null;
     }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const status = (await this.host.companionBridge.readStatus()) as Record<string, any> | null;
+    const status = (await this.host.companionBridge.readStatus()) as Record<string, unknown> | null;
     if (!status) {
       return null;
     }
@@ -157,8 +152,7 @@ export class RealZavorthBridgeWatcherCompanionSupport {
     session: PendingZavorthBridgeSession,
     reason: 'stalled' | 'log_error',
     attempts: number,
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    status: Record<string, any> | null,
+    status: Record<string, unknown> | null,
   ): Promise<string[]> {
     if (!status) {
       return [];

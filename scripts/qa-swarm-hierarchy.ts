@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { DynamicHierarchySwarmService } from '../src/domain/execution/infrastructure/DynamicHierarchySwarmService.js';
+import type { ZavorthEnsembleCreateInput } from '../src/agents/ZavorthEnsembleService.js';
+import type { SwarmSnapshot } from '../src/runtime/sessions/v2/SwarmOrchestrator.js';
 
 function main(): void {
-  const launchSwarm = (input: any) => ({
+  const launchSwarm = (input: ZavorthEnsembleCreateInput): SwarmSnapshot => ({
     swarmId: input.swarmId,
     status: 'running',
     objective: input.objective,
-    roles: input.roles.map((role: any) => ({
+    roles: input.roles.map((role) => ({
       roleId: role.id,
       label: role.label,
       status: 'PROCESSING',
@@ -20,7 +22,7 @@ function main(): void {
   });
 
   const service = new DynamicHierarchySwarmService({
-    swarmLauncher: { launchSwarm } as any,
+    swarmLauncher: { launchSwarm },
   });
   const result = service.launchHierarchy({
     hierarchyId: 'runtime-cycle-hierarchy-smoke',

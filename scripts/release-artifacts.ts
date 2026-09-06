@@ -39,7 +39,7 @@ function buildReleaseArtifactsManifest() {
     version: standaloneManifest.version || '0.0.0',
     nativeBinaryStatus: standaloneManifest.nativeBinaryStatus || 'not-built',
     minimumNode: standaloneManifest.minimumNode || '18.0.0',
-    artifacts: artifacts.map((entry: any) => {
+    artifacts: artifacts.map((entry: Record<string, unknown>) => {
       const target = path.join(projectRoot, entry.path);
       return {
         name: entry.name,
@@ -54,9 +54,9 @@ function buildReleaseArtifactsManifest() {
   };
 }
 
-function validate(manifest: any): string[] {
+function validate(manifest: { artifacts?: Array<Record<string, unknown>> }): string[] {
   const failures: string[] = [];
-  const names = new Set((manifest.artifacts || []).map((entry: any) => entry.name));
+  const names = new Set((manifest.artifacts || []).map((entry) => entry.name));
   for (const name of [
     'zavorth.cjs',
     'zavorth-linux-x64',
@@ -84,7 +84,7 @@ function validate(manifest: any): string[] {
   return failures;
 }
 
-function render(manifest: any, failures: string[]): string {
+function render(manifest: { artifacts?: Array<Record<string, unknown>> }, failures: string[]): string {
   const lines = [
     '[release-artifacts] gate 8 standalone launcher artifacts',
     `[release-artifacts] package ${manifest.packageName}@${manifest.version}`,
@@ -102,7 +102,7 @@ function render(manifest: any, failures: string[]): string {
   return `${lines.join('\n')}\n`;
 }
 
-function readJson(target: string): any {
+function readJson(target: string): Record<string, unknown> {
   if (!fs.existsSync(target)) {
     throw new Error(`Missing ${path.relative(projectRoot, target)}. Run npm run standalone:build first.`);
   }

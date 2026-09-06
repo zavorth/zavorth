@@ -126,13 +126,13 @@ async function runTest(id: string, description: string, criticalPath: string, fn
 async function main() {
   const tests = [
     await runTest('gateway-public-api', 'Public API exposes GUI readiness.', 'public-api', async () => {
-      const payload: any = await fetchJson('/api/v1/ops/quality?sessionId=qa-regression');
+      const payload: Record<string, unknown> = await fetchJson('/api/v1/ops/quality?sessionId=qa-regression');
       if (payload?.ok === false) {
         throw new Error('readiness returned ok=false');
       }
     }),
     await runTest('quality-metrics-api', 'Web quality metrics endpoint responds.', 'web-api', async () => {
-      const payload: any = await fetchJson('/api/web/ops/quality?sessionId=qa-regression');
+      const payload: Record<string, unknown> = await fetchJson('/api/web/ops/quality?sessionId=qa-regression');
       if (payload?.ok === false) {
         throw new Error('quality returned ok=false');
       }

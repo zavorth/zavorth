@@ -147,10 +147,8 @@ export class ZavorthEchoOrchestrator {
     public async executePipeline(
         originalPrompt: string,
         functionName: string,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         rawParams: any,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        context?: Record<string, any>,
+        context?: Record<string, unknown>,
     ): Promise<{ response: string; // eslint-disable-next-line @typescript-eslint/no-explicit-any
       data?: any }> {
         const startTime = Date.now();
@@ -222,8 +220,7 @@ export class ZavorthEchoOrchestrator {
         tool: IZavorthTool,
         functionName: string,
         rawParams: unknown,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        context?: Record<string, any>,
+        context?: Record<string, unknown>,
     ): Promise<ToolExecutionResult> {
         let safeParams: Record<string, unknown> | null = null;
         const actorId = String(context?.traceId || context?.actorId || '').trim() || null;

@@ -1,8 +1,13 @@
-// Dynamic host bag: dozens of flow modules attach and read prototype members.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AgentRunFlowHost = Record<string, any>;
-
+// Mixin host contracts: flow modules attach new methods to the agent run
+// service prototype and read its members with concrete types.
+// - AgentRunFlowHost: the typed `this` inside installed flow methods.
+// - AgentRunFlowTarget: the mutable prototype surface flows write to.
+// Type-only import keeps the compiler cycle safe.
 import type { UniversalAgentRequest } from './UniversalAgentRuntimeTypes.js';
+import type { AgentRunService } from './AgentRunService.js';
+
+export type AgentRunFlowHost = AgentRunService;
+export type AgentRunFlowTarget = Record<string, unknown>;
 
 export type SelfModificationActionOperation = 'apply' | 'rollback';
 export type SelfModificationActionRequest = {

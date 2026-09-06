@@ -348,7 +348,6 @@ function cleanTitleCandidate(value: string | null): string | null {
   return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : null;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function buildTitleHint(task: Task, continuityRecommendation: any, activeFocus: any, recentArtifact: any): string | null {
   return cleanTitleCandidate(
     asText(continuityRecommendation?.label) ||
@@ -483,8 +482,7 @@ function shortId(value: string): string {
   return normalized ? normalized.substring(0, 8) : '';
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function buildOperationalInsight(operationalMemory: Record<string, any>): string | null {
+function buildOperationalInsight(operationalMemory: Record<string, unknown>): string | null {
   const workflowFriction = Array.isArray(operationalMemory.workflow_friction_recommendations)
     ? operationalMemory.workflow_friction_recommendations[0]
     : null;

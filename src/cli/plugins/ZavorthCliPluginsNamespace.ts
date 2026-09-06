@@ -184,8 +184,7 @@ export async function runPlugins(root: string, args: string[]) {
     const loadWizardState = async () => {
       if (!existsSync(stateFile)) return wizard.start({ root });
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const raw = (await readJson(stateFile, null)) as any;
+        const raw = (await readJson(stateFile, null)) as Record<string, unknown>;
         if (!raw || !raw.step) return wizard.start({ root });
         // rebuild from saved fields
         let state = wizard.start({

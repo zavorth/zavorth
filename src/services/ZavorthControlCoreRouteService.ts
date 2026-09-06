@@ -65,9 +65,7 @@ type NodeMeshLike = {
 };
 
 type NodeHeartbeatLike = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   claimPairing: (input: any) => any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   receiveHeartbeat: (input: any) => any;
 };
 

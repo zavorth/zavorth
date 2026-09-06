@@ -4,7 +4,9 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
+
+type ScrollSample = { top?: number; bottomGap?: number };
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const assetDir = path.join(rootDir, "assets", "zavorthControl");
@@ -34,8 +36,8 @@ type QaReport = {
 type RuntimeState = {
   sessionId: string;
   messages: Array<{ id: string; role: "user" | "assistant"; content: string; kind?: string }>;
-  runs: any[];
-  artifacts: any[];
+  runs: Array<Record<string, unknown>>;
+  artifacts: Array<Record<string, unknown>>;
 };
 
 function readOptions(): CliOptions {
@@ -167,7 +169,7 @@ function json(res: http.ServerResponse, payload: unknown, status = 200): void {
   res.end(`${JSON.stringify(payload)}\n`);
 }
 
-function readBody(req: http.IncomingMessage): Promise<any> {
+function readBody(req: http.IncomingMessage): Promise<unknown> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
@@ -256,7 +258,7 @@ function createQaServer(state: RuntimeState): Promise<{ server: http.Server; url
             sessionId,
             replay: { runId: id, traceId: runTraceId, sessionId, policy: "receipts only" },
           },
-          ...((Array.isArray(run.approvals) ? run.approvals : []).map((approval: any) => ({
+          ...((Array.isArray(run.approvals) ? run.approvals : []).map((approval: Record<string, unknown>) => ({
             id: `approval:${approval.id}:${approval.status || "pending"}`,
             type: "approval",
             title: approval.title || approval.id,
@@ -268,7 +270,7 @@ function createQaServer(state: RuntimeState): Promise<{ server: http.Server; url
             sessionId,
             capability: approval.capability,
           }))),
-          ...((Array.isArray(run.artifacts) ? run.artifacts : []).map((artifact: any) => ({
+          ...((Array.isArray(run.artifacts) ? run.artifacts : []).map((artifact: Record<string, unknown>) => ({
             id: `artifact:${artifact.id}`,
             type: "receipt",
             title: artifact.title || artifact.id,
@@ -341,7 +343,7 @@ function createQaServer(state: RuntimeState): Promise<{ server: http.Server; url
       let assistantContent = "Hello! How can I help you today?";
       let taskId: string | null = null;
       let runId: string | null = null;
-      let artifacts: any[] = [];
+      let artifacts: Array<Record<string, unknown>> = [];
       let responseDecision = responseDecisionFor("conversation");
 
       state.messages.push(userMessage);
@@ -516,7 +518,7 @@ function writeReport(report: QaReport): void {
   );
 }
 
-async function sendComposerMessage(page: any, text: string): Promise<void> {
+async function sendComposerMessage(page: Page, text: string): Promise<void> {
   await page.locator("#compose-input").fill(text);
   await page.evaluate(() => {
     const input = document.getElementById("compose-input");
@@ -582,14 +584,14 @@ async function runQa(options: CliOptions): Promise<QaReport> {
         scrollSamples: [] as Array<{ t: number; top: number; height: number; client: number; bottomGap: number }>,
         toasts: [] as string[],
       };
-      (window as any).__zavorthChatVisualQa = qa;
+      (window as Record<string, unknown>).__zavorthChatVisualQa = qa;
       const stream = document.getElementById("neural-stream");
       const observer = new MutationObserver(() => {
         qa.toasts = Array.from(document.querySelectorAll(".signal-toast")).map((node) => node.textContent?.trim() || "");
       });
       if (signalFeed) observer.observe(signalFeed, { childList: true, subtree: true });
-      (window as any).__zavorthChatVisualQaObserver = observer;
-      (window as any).__zavorthChatVisualQaInterval = window.setInterval(() => {
+      (window as Record<string, unknown>).__zavorthChatVisualQaObserver = observer;
+      (window as Record<string, unknown>).__zavorthChatVisualQaInterval = window.setInterval(() => {
         if (!stream) return;
         qa.scrollSamples.push({
           t: performance.now(),
@@ -603,7 +605,7 @@ async function runQa(options: CliOptions): Promise<QaReport> {
 
     await page.evaluate(() => {
       document.getElementById("terminal-view")?.classList.remove("is-empty");
-      const chat = (window as any).ZavorthControlChat;
+      const chat = (window as Record<string, unknown>).ZavorthControlChat;
       for (let index = 0; index < 18; index += 1) {
         chat?.appendEcho(index % 2 === 0 ? "operator" : "core", `Historical message ${index + 1} to stabilize scrolling.`);
       }
@@ -614,7 +616,7 @@ async function runQa(options: CliOptions): Promise<QaReport> {
     await page.evaluate(() => {
       const stream = document.getElementById("neural-stream");
       if (stream) stream.scrollTop = stream.scrollHeight;
-      const qa = (window as any).__zavorthChatVisualQa;
+      const qa = (window as Record<string, unknown>).__zavorthChatVisualQa;
       if (qa) qa.scrollSamples = [];
     });
 
@@ -636,14 +638,14 @@ async function runQa(options: CliOptions): Promise<QaReport> {
     await page.waitForTimeout(700);
 
     const simpleState = await page.evaluate(() => {
-      const qa = (window as any).__zavorthChatVisualQa || { scrollSamples: [], toasts: [] };
+      const qa = (window as Record<string, unknown>).__zavorthChatVisualQa || { scrollSamples: [], toasts: [] };
       const artifactCards = document.querySelectorAll(".zavorth-artifact-card").length;
       const approvalCards = document.querySelectorAll(".zavorth-approval-card").length;
       const echoGroups = document.querySelectorAll(".echo-group").length;
       const toasts = Array.from(document.querySelectorAll(".signal-toast")).map((node) => node.textContent?.trim() || "");
       const samples = qa.scrollSamples || [];
-      const minTop = samples.reduce((min: number, sample: any) => Math.min(min, Number(sample.top || 0)), Number.POSITIVE_INFINITY);
-      const maxBottomGap = samples.reduce((max: number, sample: any) => Math.max(max, Number(sample.bottomGap || 0)), 0);
+      const minTop = samples.reduce((min: number, sample: ScrollSample) => Math.min(min, Number(sample.top || 0)), Number.POSITIVE_INFINITY);
+      const maxBottomGap = samples.reduce((max: number, sample: ScrollSample) => Math.max(max, Number(sample.bottomGap || 0)), 0);
       return { artifactCards, approvalCards, echoGroups, toasts, minTop, maxBottomGap, samples: samples.length };
     });
 
@@ -735,7 +737,7 @@ async function runQa(options: CliOptions): Promise<QaReport> {
     pushCheck(report, "trace-sheet-shows-receipts-and-replay", receiptTraceState.receiptBlocks >= 1 && receiptTraceState.replayBlocks >= 1 && /receipts only|Replay context/i.test(receiptTraceState.text), "Trace Sheet mostra receipts e contexto de replay seguro.");
 
     await page.evaluate(async () => {
-      await (window as any).ZavorthRuntimeBridge?.openPersistentTrace?.({
+      await (window as Record<string, unknown>).__zavorthRuntimeBridge?.openPersistentTrace?.({
         runId: "run-artifact-visual-qa",
         traceId: "trace-artifact-visual-qa",
       });
@@ -759,8 +761,8 @@ async function runQa(options: CliOptions): Promise<QaReport> {
     return report;
   } finally {
     await page.evaluate(() => {
-      const interval = (window as any).__zavorthChatVisualQaInterval;
-      const observer = (window as any).__zavorthChatVisualQaObserver;
+      const interval = (window as Record<string, unknown>).__zavorthChatVisualQaInterval;
+      const observer = (window as Record<string, unknown>).__zavorthChatVisualQaObserver;
       if (interval) window.clearInterval(interval);
       observer?.disconnect?.();
     }).catch(() => undefined);

@@ -1,7 +1,8 @@
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
-import { type AgentRunFlowHost, recordOrNull } from './AgentRunSpecializedFlowUtils.js';
+import { type AgentRunFlowHost,
+  type AgentRunFlowTarget, recordOrNull } from './AgentRunSpecializedFlowUtils.js';
 
-export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: AgentRunFlowHost }): void {
+export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
   const proto = AgentRunServiceClass.prototype;
 
   proto.applyProviderArena = function (this: AgentRunFlowHost,

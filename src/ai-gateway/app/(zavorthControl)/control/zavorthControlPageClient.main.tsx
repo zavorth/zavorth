@@ -1,6 +1,6 @@
 import React from 'react';
 
-export function ZavorthControlPageClientMain({ state }: { state?: Record<string, any> }) {
+export function ZavorthControlPageClientMain({ state }: { state?: Record<string, unknown> }) {
   return (
     <main>
       <section aria-label="Runtime API v1">

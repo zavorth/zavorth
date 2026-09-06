@@ -3,8 +3,7 @@ import type { MemoryStatusInput } from '../../memory/domain/MemoryDomainTypes.js
 export type ArtifactsMemoryPlanePort = {
   buildSnapshotFast: (input: MemoryStatusInput) => {
     artifacts: {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      recent?: any[];
+      recent?: unknown[];
       kinds: string[];
       reusableCount: number;
     };
@@ -17,18 +16,14 @@ export type ArtifactManifestPort = {
   documents: number;
   package_mode: string;
   primary_artifact_name?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  local_paths: any[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  remote_urls: any[];
+  local_paths: unknown[];
+  remote_urls: unknown[];
   missing_local_files: number;
 };
 
 export type ArtifactPipelinePort = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  normalizeArtifacts: (artifacts: any[], source: string) => any[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  buildManifest: (artifacts: any[], context: {
+  normalizeArtifacts: (artifacts: unknown[], source: string) => any[];
+  buildManifest: (artifacts: unknown[], context: {
     traceId: string;
     runId: string;
     sessionId?: string | null;

@@ -1,4 +1,5 @@
 import { Task } from '../../../../contracts/TaskContract.js';
+import { asRecordLike, readList, readString } from '../../../../utils/metadataAccess.js';
 import type {
   WorkflowKind,
   WorkflowWorkspaceContext,
@@ -43,42 +44,35 @@ interface RawApprovalFrictionEntry {
 export class TelegramTaskWorkflowWorkspaceContextBuilder {
   public build(task: Task): WorkflowWorkspaceContext | null {
     const metadata = task.metadata || {};
-    const workspaceOperationalMemory = metadata.workspace_operational_memory || {};
-    const activeFocus = Array.isArray(workspaceOperationalMemory.active_focuses)
-      ? workspaceOperationalMemory.active_focuses[0]
-      : null;
-    const recentArtifact = Array.isArray(workspaceOperationalMemory.recent_artifacts)
-      ? workspaceOperationalMemory.recent_artifacts[0]
-      : null;
-    const continuityRecommendation = Array.isArray(workspaceOperationalMemory.continuity_recommendations)
-      ? workspaceOperationalMemory.continuity_recommendations[0]
-      : null;
-    const workflowExecutorRecommendations = Array.isArray(workspaceOperationalMemory.workflow_executor_recommendations)
-      ? workspaceOperationalMemory.workflow_executor_recommendations
-        .map((entry: RawWorkflowExecutorEntry) => {
-          const workflow = this.normalizeWorkflowKind(entry?.workflow);
-          const executor = String(entry?.executor || '').trim().toLowerCase();
+    const workspaceOperationalMemory = asRecordLike(metadata.workspace_operational_memory) ?? {};
+    const activeFocus = readList(workspaceOperationalMemory, 'active_focuses')[0] ?? null;
+    const recentArtifact = readList(workspaceOperationalMemory, 'recent_artifacts')[0] ?? null;
+    const continuityRecommendation = readList(workspaceOperationalMemory, 'continuity_recommendations')[0] ?? null;
+    const workflowExecutorRecommendations = readList(workspaceOperationalMemory, 'workflow_executor_recommendations')
+      .map((entry) => {
+          const raw = entry as RawWorkflowExecutorEntry;
+          const workflow = this.normalizeWorkflowKind(raw?.workflow);
+          const executor = String(raw?.executor || '').trim().toLowerCase();
           if (!workflow || !executor) {
             return null;
           }
           return {
             workflow,
             executor,
-            success_count: Math.max(0, Number(entry?.success_count || 0)),
-            pending_count: Math.max(0, Number(entry?.pending_count || 0)),
-            failed_count: Math.max(0, Number(entry?.failed_count || 0)),
-            confidence: this.normalizeConfidence(entry?.confidence),
-            rationale: String(entry?.rationale || '').trim(),
+            success_count: Math.max(0, Number(raw?.success_count || 0)),
+            pending_count: Math.max(0, Number(raw?.pending_count || 0)),
+            failed_count: Math.max(0, Number(raw?.failed_count || 0)),
+            confidence: this.normalizeConfidence(raw?.confidence),
+            rationale: String(raw?.rationale || '').trim(),
           };
         })
-        .filter((entry: RawWorkflowExecutorEntry | null): entry is NonNullable<typeof entry> => Boolean(entry))
-      : [];
-    const workflowStageExecutorRecommendations = Array.isArray(workspaceOperationalMemory.workflow_stage_executor_recommendations)
-      ? workspaceOperationalMemory.workflow_stage_executor_recommendations
-        .map((entry: RawWorkflowStageExecutorEntry) => {
-          const workflow = this.normalizeWorkflowKind(entry?.workflow);
-          const role = String(entry?.role || '').trim().toLowerCase();
-          const executor = String(entry?.executor || '').trim().toLowerCase();
+        .filter((entry) => entry !== null)
+    const workflowStageExecutorRecommendations = readList(workspaceOperationalMemory, 'workflow_stage_executor_recommendations')
+        .map((entry) => {
+          const raw = entry as RawWorkflowStageExecutorEntry;
+          const workflow = this.normalizeWorkflowKind(raw?.workflow);
+          const role = String(raw?.role || '').trim().toLowerCase();
+          const executor = String(raw?.executor || '').trim().toLowerCase();
           if (!workflow || !role || !executor) {
             return null;
           }
@@ -86,80 +80,81 @@ export class TelegramTaskWorkflowWorkspaceContextBuilder {
             workflow,
             role,
             executor,
-            success_count: Math.max(0, Number(entry?.success_count || 0)),
-            pending_count: Math.max(0, Number(entry?.pending_count || 0)),
-            failed_count: Math.max(0, Number(entry?.failed_count || 0)),
-            confidence: this.normalizeConfidence(entry?.confidence),
-            rationale: String(entry?.rationale || '').trim(),
+            success_count: Math.max(0, Number(raw?.success_count || 0)),
+            pending_count: Math.max(0, Number(raw?.pending_count || 0)),
+            failed_count: Math.max(0, Number(raw?.failed_count || 0)),
+            confidence: this.normalizeConfidence(raw?.confidence),
+            rationale: String(raw?.rationale || '').trim(),
           };
         })
-        .filter((entry: RawWorkflowStageExecutorEntry | null): entry is NonNullable<typeof entry> => Boolean(entry))
-      : [];
-    const workflowFrictionRecommendations = Array.isArray(workspaceOperationalMemory.workflow_friction_recommendations)
-      ? workspaceOperationalMemory.workflow_friction_recommendations
-        .map((entry: RawWorkflowFrictionEntry) => {
-          const workflow = this.normalizeWorkflowKind(entry?.workflow);
+        .filter((entry) => entry !== null)
+    const workflowFrictionRecommendations = readList(workspaceOperationalMemory, 'workflow_friction_recommendations')
+        .map((entry) => {
+          const raw = entry as RawWorkflowFrictionEntry;
+          const workflow = this.normalizeWorkflowKind(raw?.workflow);
           if (!workflow) {
             return null;
           }
           return {
             workflow,
-            approval_pending_count: Math.max(0, Number(entry?.approval_pending_count || 0)),
-            blocked_count: Math.max(0, Number(entry?.blocked_count || 0)),
-            failed_count: Math.max(0, Number(entry?.failed_count || 0)),
-            last_resume_stage_label: String(entry?.last_resume_stage_label || '').trim() || null,
-            confidence: this.normalizeConfidence(entry?.confidence),
-            rationale: String(entry?.rationale || '').trim(),
+            approval_pending_count: Math.max(0, Number(raw?.approval_pending_count || 0)),
+            blocked_count: Math.max(0, Number(raw?.blocked_count || 0)),
+            failed_count: Math.max(0, Number(raw?.failed_count || 0)),
+            last_resume_stage_label: String(raw?.last_resume_stage_label || '').trim() || null,
+            confidence: this.normalizeConfidence(raw?.confidence),
+            rationale: String(raw?.rationale || '').trim(),
           };
         })
-        .filter((entry: RawWorkflowFrictionEntry | null): entry is NonNullable<typeof entry> => Boolean(entry))
-      : [];
-    const approvalFrictionRecommendations = Array.isArray(workspaceOperationalMemory.approval_friction_recommendations)
-      ? workspaceOperationalMemory.approval_friction_recommendations
-        .map((entry: RawApprovalFrictionEntry) => {
-          const executor = String(entry?.executor || '').trim().toLowerCase();
+        .filter((entry) => entry !== null)
+    const approvalFrictionRecommendations = readList(workspaceOperationalMemory, 'approval_friction_recommendations')
+        .map((entry) => {
+          const raw = entry as RawApprovalFrictionEntry;
+          const executor = String(raw?.executor || '').trim().toLowerCase();
           if (!executor) {
             return null;
           }
           return {
             executor,
-            kind: String(entry?.kind || 'general').trim() || 'general',
-            subtype: String(entry?.subtype || 'general').trim() || 'general',
-            pending_count: Math.max(0, Number(entry?.pending_count || 0)),
-            rejected_count: Math.max(0, Number(entry?.rejected_count || 0)),
-            high_risk_count: Math.max(0, Number(entry?.high_risk_count || 0)),
-            permission_count: Math.max(0, Number(entry?.permission_count || 0)),
-            confidence: this.normalizeConfidence(entry?.confidence),
-            rationale: String(entry?.rationale || '').trim(),
+            kind: String(raw?.kind || 'general').trim() || 'general',
+            subtype: String(raw?.subtype || 'general').trim() || 'general',
+            pending_count: Math.max(0, Number(raw?.pending_count || 0)),
+            rejected_count: Math.max(0, Number(raw?.rejected_count || 0)),
+            high_risk_count: Math.max(0, Number(raw?.high_risk_count || 0)),
+            permission_count: Math.max(0, Number(raw?.permission_count || 0)),
+            confidence: this.normalizeConfidence(raw?.confidence),
+            rationale: String(raw?.rationale || '').trim(),
           };
         })
-        .filter((entry: RawApprovalFrictionEntry | null): entry is NonNullable<typeof entry> => Boolean(entry))
-      : [];
+        .filter((entry) => entry !== null)
+
+    const activeFocusRecord = asRecordLike(activeFocus);
+    const recentArtifactRecord = asRecordLike(recentArtifact);
+    const continuityRecord = asRecordLike(continuityRecommendation);
 
     const context: WorkflowWorkspaceContext = {
-      profile_summary: metadata.workspace_profile_summary || null,
-      operational_summary: metadata.workspace_operational_memory_summary || null,
-      profile_notes: Array.isArray(metadata.workspace_profile_notes) ? metadata.workspace_profile_notes : [],
-      operational_notes: Array.isArray(metadata.workspace_operational_notes) ? metadata.workspace_operational_notes : [],
-      active_focus: activeFocus
+      profile_summary: readString(metadata, 'workspace_profile_summary') || null,
+      operational_summary: readString(metadata, 'workspace_operational_memory_summary') || null,
+      profile_notes: readList(metadata, 'workspace_profile_notes').map((note) => String(note)),
+      operational_notes: readList(metadata, 'workspace_operational_notes').map((note) => String(note)),
+      active_focus: activeFocusRecord
         ? {
-            summary: String(activeFocus.summary || activeFocus.short_id || 'Foco running').trim(),
-            executor: activeFocus.executor || null,
-            status: activeFocus.status || null,
+            summary: String(readString(activeFocusRecord, 'summary') || readString(activeFocusRecord, 'short_id') || 'Foco running').trim(),
+            executor: readString(activeFocusRecord, 'executor') || null,
+            status: readString(activeFocusRecord, 'status') || null,
           }
         : null,
-      recent_artifact: recentArtifact
+      recent_artifact: recentArtifactRecord
         ? {
-            name: String(recentArtifact.name || 'recent-delivery').trim(),
-            kind: recentArtifact.kind || null,
-            summary: recentArtifact.summary || null,
+            name: String(readString(recentArtifactRecord, 'name') || 'recent-delivery').trim(),
+            kind: readString(recentArtifactRecord, 'kind') || null,
+            summary: readString(recentArtifactRecord, 'summary') || null,
           }
         : null,
-      continuity_recommendation: continuityRecommendation
+      continuity_recommendation: continuityRecord
         ? {
-            label: String(continuityRecommendation.label || 'Continue from the current context').trim(),
-            reason: String(continuityRecommendation.reason || 'Recent operational context found.').trim(),
-            executor: continuityRecommendation.executor || null,
+            label: String(readString(continuityRecord, 'label') || 'Continue from the current context').trim(),
+            reason: String(readString(continuityRecord, 'reason') || 'Recent operational context found.').trim(),
+            executor: readString(continuityRecord, 'executor') || null,
           }
         : null,
       workflow_executor_recommendations: workflowExecutorRecommendations,

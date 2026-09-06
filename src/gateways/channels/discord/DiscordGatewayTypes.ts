@@ -113,8 +113,7 @@ export type DiscordGatewayClientLike = {
   } | null;
   application?: {
     commands?: {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      set?: (commands: Array<Record<string, any>>) => Promise<unknown>;
+      set?: (commands: Array<Record<string, unknown>>) => Promise<unknown>;
     };
   } | null;
   channels?: {
@@ -125,8 +124,7 @@ export type DiscordGatewayClientLike = {
   guilds?: {
     fetch?: (guildId: string) => Promise<{
       commands?: {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        set?: (commands: Array<Record<string, any>>) => Promise<unknown>;
+        set?: (commands: Array<Record<string, unknown>>) => Promise<unknown>;
       };
     } | null>;
   };

@@ -2,6 +2,21 @@ import { MessageChannel, PlatformGatewayContract, PlatformKey } from './Platform
 
 export type MessageTransportKind = 'text' | 'slash_command' | 'interaction';
 
+/**
+ * Structural shape of the natural-route hint attached to a message context.
+ * Mirrors NaturalRouteDecision from the cognitive firewall without coupling
+ * this contract layer to the runtime implementation.
+ */
+export type NaturalRouteHint = {
+  classified: boolean;
+  skipCommandRouting: boolean;
+  intentCategory: string;
+  useFastModel: boolean;
+  firewallStats: string;
+  suggestedInternalCommand: string | null;
+  legacyFallbackCommand: string;
+};
+
 export type MessageAttachment = {
   id?: string | null;
   name?: string | null;
@@ -22,13 +37,11 @@ export interface IMessageContext {
   transport?: MessageTransportKind;
   attachments?: MessageAttachment[];
   inlineData?: Array<{ mimeType: string; data: string }>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  composerPayload?: Record<string, any> | null;
+  composerPayload?: Record<string, unknown> | null;
   nativeCommand?: {
     name: string;
     args?: string | null;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    options?: Record<string, any> | null;
+    options?: Record<string, unknown> | null;
   } | null;
   /**
    * Preferred language tag for localized replies (BCP-47-ish).
@@ -36,11 +49,9 @@ export interface IMessageContext {
    * fallback chain, never blocking any locale from being served.
    */
   locale?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  reply: (text: string, options?: any) => Promise<void>;
+  reply: (text: string, options?: Record<string, unknown>) => Promise<void>;
   editMessage: (messageId: string, text: string) => Promise<void>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  __naturalRoute?: any;
+  __naturalRoute?: NaturalRouteHint;
 }
 
 export interface IMessageBroker {

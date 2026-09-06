@@ -2,7 +2,6 @@ import * as http from 'http';
 import type { WebAppSurfaceRouteDeps } from './WebAppSurfaceRouteService.js';
 import { errorMessage } from '../utils/errorLike.js';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SurfaceToolingDynamic = any;
 
 export class WebAppSurfaceToolingRouteService {

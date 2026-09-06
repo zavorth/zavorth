@@ -699,11 +699,9 @@ export class WebAppSurfaceChannelTransportRouteService {
 
   private buildNaturalSetupMutationPlanner(deps: WebAppSurfaceRouteDeps): NaturalSetupMutationPlannerLike {
     return (deps.naturalSetupMutationPlanner || new NaturalSetupMutationPlannerService({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       controlPlaneService: deps.naturalSetupControlPlane as any || undefined,
       channelSetupAssistant: deps.channelSetupAssistant || null,
       channelActions: deps.channelActions || null,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     })) as any;
   }
 

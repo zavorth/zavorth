@@ -1,8 +1,9 @@
 import type { UniversalAgentRequest, UniversalAgentRun, UniversalAgentRunResult, UniversalApprovalRequest } from './UniversalAgentRuntimeTypes.js';
-import { type AgentRunFlowHost, normalizeText, normalizeStringList, recordOrNull, type SelfModificationActionOperation, type SelfModificationActionRequest } from './AgentRunSpecializedFlowUtils.js';
+import { type AgentRunFlowHost,
+  type AgentRunFlowTarget, normalizeText, normalizeStringList, recordOrNull, type SelfModificationActionOperation, type SelfModificationActionRequest } from './AgentRunSpecializedFlowUtils.js';
 import type { SelfModificationPreviewResult } from '../../services/selfmod-command/SelfModificationCommandTypes.js';
 
-export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { prototype: AgentRunFlowHost }): void {
+export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
   const proto = AgentRunServiceClass.prototype;
 
   proto.createSelfModificationPreviewIfNeeded = async function (this: AgentRunFlowHost,

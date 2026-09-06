@@ -9,7 +9,6 @@ import { CapabilityId, DeviceCapabilityPolicy } from '../policy/DeviceCapability
 type CompanionFetchResponse = {
   ok: boolean;
   status: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   json: () => Promise<any>;
 };
 

@@ -297,7 +297,6 @@ export class ZavorthToolCatalogService {
   private buildTeamEntries(// eslint-disable-next-line @typescript-eslint/no-explicit-any
     teamSnapshot: any): ZavorthToolCatalogEntrySnapshot[] {
     const entries = Array.isArray(teamSnapshot?.teams) ? teamSnapshot.teams : [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return entries.map((entry: any) => ({
       id: String(entry.id || '').trim(),
       label: String(entry.label || entry.id || 'team').trim(),
@@ -324,7 +323,7 @@ export class ZavorthToolCatalogService {
   }
 
   private buildIntegrationEntries(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    entries: any[]): ZavorthToolCatalogEntrySnapshot[] {
+    entries: unknown[]): ZavorthToolCatalogEntrySnapshot[] {
     return entries.map((entry) => {
       const manifest = entry?.manifest || {};
       const readiness = entry?.readiness === 'ready' ? 'ready' : entry?.readiness === 'partial' ? 'partial' : 'planned';

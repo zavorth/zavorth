@@ -388,6 +388,5 @@ export type WebAppSurfaceRouteDeps = {
   operatorBrief?: OperatorBrief;
   workspaceRoot?: string;
   // Dynamic service bag: route handlers access dozens of services by key.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
 };

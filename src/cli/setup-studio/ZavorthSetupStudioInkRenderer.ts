@@ -646,7 +646,6 @@ function Header({ Box, Text, snapshot, page, pageIndex }: HeaderProps) {
   });
 
   return createElement(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     Box as any,
     { flexDirection: 'column', borderStyle: 'none', paddingX: 2, paddingY: 1, marginBottom: 1 },
     createElement(

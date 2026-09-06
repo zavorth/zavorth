@@ -19,7 +19,7 @@ type ConfigSnapshot = {
   nodeMeshHeartbeatStaleMs: number;
 };
 
-type JsonRecord = Record<string, any>;
+type JsonRecord = Record<string, unknown>;
 export type NodeMeshSmokeStatus = 'running' | 'passed' | 'failed';
 export type NodeMeshSmokeReport = {
   startedAt: string;

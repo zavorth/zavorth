@@ -5,8 +5,7 @@ import { logger } from '../../logger.js';
 
 export type ChannelProviderDoctorEnvironment = {
   platform: NodeJS.Platform | string;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  readStatusFile: (filePath: string) => Record<string, any> | null;
+  readStatusFile: (filePath: string) => Record<string, unknown> | null;
   envValue: (key: string) => string;
   envList: (key: string) => string[];
   envBoolean: (key: string, fallback?: boolean) => boolean;
@@ -328,11 +327,9 @@ export function inspectEmailChannel(environment: ChannelProviderDoctorEnvironmen
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function safeReadChannelProviderDoctorJson(response: Response): Promise<Record<string, any> | null> {
+export async function safeReadChannelProviderDoctorJson(response: Response): Promise<Record<string, unknown> | null> {
   try {
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return await response.json() as Record<string, any>;
+    return await response.json() as Record<string, unknown>;
   } catch (error: unknown) {logger.warn('[Channel  Doctor] operation failed', error); return null; }
 }
 

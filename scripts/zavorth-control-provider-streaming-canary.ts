@@ -6,7 +6,7 @@ import http from "node:http";
 import https from "node:https";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, type Page, type Page } from "playwright";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultOutDir = path.join(rootDir, ".tmp", "zavorth-control-provider-streaming-canary");
@@ -547,7 +547,7 @@ async function startDashboardProxy(apiBase: string): Promise<DashboardProxy> {
   };
 }
 
-async function installObserver(page: any): Promise<void> {
+async function installObserver(page: Page): Promise<void> {
   await page.evaluate(`(() => {
     const metrics = {
       events: [],
@@ -594,7 +594,7 @@ async function installObserver(page: any): Promise<void> {
   })()`);
 }
 
-async function forceRealtimeConnection(page: any): Promise<void> {
+async function forceRealtimeConnection(page: Page): Promise<void> {
   await page.evaluate(`(() => {
     const bridge = window.ZavorthRuntimeBridge;
     if (!bridge?.state || typeof bridge.connectRealtime !== "function") return false;
@@ -609,7 +609,7 @@ async function forceRealtimeConnection(page: any): Promise<void> {
   })()`);
 }
 
-async function sendProviderCanary(page: any, target: ProviderTarget, timeoutMs: number): Promise<Record<string, unknown>> {
+async function sendProviderCanary(page: Page, target: ProviderTarget, timeoutMs: number): Promise<Record<string, unknown>> {
   await page.evaluate(`window.__zavorthProviderStreamingCanaryTarget = ${JSON.stringify(target)}`);
   await page.evaluate(`(() => {
     const target = window.__zavorthProviderStreamingCanaryTarget || {};

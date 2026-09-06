@@ -112,10 +112,8 @@ export type SystemSupervisorActionRecord = {
   error?: string | null;
   auditTrail: string[];
   metadata?: Record<string, unknown> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  decision?: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  request?: any;
+  decision?: unknown;
+  request?: unknown;
   stdout?: string | null;
   stderr?: string | null;
   exitCode?: number | null;
@@ -205,8 +203,7 @@ export type SystemSupervisorControlSnapshot = {
   };
   killSwitch: SystemSupervisorKillSwitchState;
   capabilities: SystemSupervisorCapabilityDescriptor[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  adapters: any[];
+  adapters: unknown[];
   approvalQueue: SystemSupervisorApprovalQueueItem[];
   recentActions: SystemSupervisorActionRecord[];
   profiles?: SystemSupervisorProfileDescriptor[];

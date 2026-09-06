@@ -16,8 +16,7 @@ export type WorkspaceLlmStrategy = {
 type ResolveWorkspaceLlmStrategyOptions = {
   configuredProviderName?: string;
   isProviderUsable?: (name: string) => boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  workspaceMemory?: Record<string, any> | null | undefined;
+  workspaceMemory?: Record<string, unknown> | null | undefined;
   roleScopeId?: string | null;
   forceStrong?: boolean | null;
   effortHigh?: boolean | null;
@@ -153,8 +152,7 @@ function pickModel(...candidates: Array<string | undefined>): string | undefined
 }
 
 function resolveLearnedWorkspaceLlmRecommendation(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  workspaceMemory: Record<string, any> | null | undefined,
+  workspaceMemory: Record<string, unknown> | null | undefined,
   taskKind: WorkspaceTaskKind,
   taskSubtype: WorkspaceTaskSubtype,
 ): {

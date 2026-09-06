@@ -176,7 +176,6 @@ function createDefaultAgentMeshDrivers(): AgentMeshProtocolDriver[] {
 }
 
 function normalizeCapabilities(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   value: any,
   protocol: AgentMeshProtocol,
   discoverySource: AgentMeshDynamicCapabilities['discoverySource'],
@@ -198,7 +197,6 @@ function normalizeCapabilities(
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeExecution(value: any): AgentMeshDriverExecution {
   return {
     summary: sanitizeAgentMeshText(value?.summary || value?.finalResponseSummary || 'runtime adapter execution completed.'),
@@ -318,7 +316,6 @@ function runAgentMeshCommand(
   });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function parseJsonOutput(output: string): any {
   try {
     return JSON.parse(output || '{}');

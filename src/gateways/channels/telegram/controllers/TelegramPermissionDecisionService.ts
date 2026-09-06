@@ -2,7 +2,7 @@ import { Context } from 'grammy';
 import { Task } from '../../../../contracts/TaskContract.js';
 import { PermissionRequest, PermissionScope } from '../../../../contracts/PermissionRequest.js';
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
-import { PermissionService } from '../../../../services/PermissionService.js';
+import { PermissionService, type PermissionMetadataValue } from '../../../../services/PermissionService.js';
 import type { WorkflowRunService } from '../../../../runtime/workflows/WorkflowRunService.js';
 import type { ZavorthBridgeCompanionBridge } from '../../../../agents/ZavorthBridgeCompanionBridge.js';
 import { AuditLogger } from '../../../../monitoring/AuditLogger.js';
@@ -23,8 +23,7 @@ export type TelegramPermissionApprovalPatch = {
   resolved_value?: string | null;
   reason?: string;
   decision_note?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  metadata?: Record<string, any>;
+  metadata?: Record<string, PermissionMetadataValue>;
 };
 
 export type TelegramPermissionDecisionServiceDeps = {

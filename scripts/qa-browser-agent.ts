@@ -98,7 +98,7 @@ function buildFixtureHtml(): string {
 </html>`;
 }
 
-function assertBase64Screenshot(data: any): void {
+function assertBase64Screenshot(data: unknown): void {
   assert.equal(data?.mimeType, 'image/png');
   assert(String(data?.base64 || '').length > 100, 'browser action should return a base64 screenshot');
 }

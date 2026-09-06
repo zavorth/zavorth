@@ -8,7 +8,6 @@ import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStab
 import type { ZavorthReadinessGate } from '../contracts/ZavorthMutationPlaneContract.js';
 import { logger } from '../logger.js';
 // Dynamic service bag: accepts arbitrary rollout service snapshot shapes.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type RolloutDynamic = any;
 
 type RolloutPosture = 'healthy' | 'attention' | 'critical';

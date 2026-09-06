@@ -11,7 +11,7 @@ const valueAfter = (flag: string): string | null => {
 const type = (valueAfter('--type') || 'session.started') as ZavorthMnemosLifecycleHookType;
 const sessionId = valueAfter('--session-id') || 'mnemos-cli-session';
 const payloadText = valueAfter('--payload');
-let payload: Record<string, any> = { note: 'captured from mnemos lifecycle hook cli' };
+let payload: Record<string, unknown> = { note: 'captured from mnemos lifecycle hook cli' };
 if (payloadText) {
   try {
     payload = JSON.parse(payloadText);

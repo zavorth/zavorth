@@ -27,7 +27,7 @@ import { useZavorthControlSalesPackBusinessMode } from './useZavorthControlSales
 import { logger } from '@/shared/utils/logger';
 import type { ZavorthControlRunObservatorySnapshot } from '../contracts/index';
 
-interface ZavorthControlModel {
+export interface ZavorthControlModel {
   [key: string]: unknown;
   draft?: string;
   sending?: boolean;

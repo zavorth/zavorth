@@ -79,7 +79,6 @@ export type ZavorthCloudSandboxExecutionResult = {
 type Runtime = {
   env?: Record<string, string | undefined>;
   now?: () => number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   importer?: (moduleName: string) => Promise<any>;
   localExecutor?: (input: ZavorthCloudSandboxExecutorInput) => Promise<ZavorthCloudSandboxExecutorOutput>;
   localDockerExecutor?: (input: ZavorthCloudSandboxExecutorInput) => Promise<ZavorthCloudSandboxExecutorOutput>;
@@ -110,7 +109,6 @@ const MAX_TTL_MS = 24 * 60 * 60_000;
 export class ZavorthCloudSandboxAdapterService {
   private readonly env: Record<string, string | undefined>;
   private readonly now: () => number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private readonly importer: (moduleName: string) => Promise<any>;
   private readonly localExecutor: (input: ZavorthCloudSandboxExecutorInput) => Promise<ZavorthCloudSandboxExecutorOutput>;
   private readonly localDockerExecutor: (input: ZavorthCloudSandboxExecutorInput) => Promise<ZavorthCloudSandboxExecutorOutput>;

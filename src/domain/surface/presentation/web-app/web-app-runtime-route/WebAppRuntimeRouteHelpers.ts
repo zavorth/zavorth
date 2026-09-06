@@ -8,7 +8,6 @@ import {
   HYBRID_MEMORY_DEFAULT_TOP_K,
 } from '../../../../../contracts/HybridMemoryContract.js';
 // Dynamic service bag: route handlers access dozens of services by key.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type LooseRecord = any;
 
 

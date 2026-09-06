@@ -187,7 +187,6 @@ export class ZavorthMemoryLearningLoopService {
     const rows = ftsQuery
       ? this.searchFts(db, ftsQuery, input, layers, limit, nowIso)
       : this.searchLike(db, query, input, layers, limit, nowIso);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const entries = rows.map((row: any) => ({
       ...this.mapEntry(row),
       score: Number(row.score || 0),
@@ -412,8 +411,7 @@ export class ZavorthMemoryLearningLoopService {
     layers: ZavorthLearningMemoryLayer[],
     limit: number,
     nowIso: string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ): any[] {
+  ): unknown[] {
     const placeholders = layers.map(() => '?').join(', ');
     const params: unknown[] = [ftsQuery, ...layers];
     let filter = `m.layer IN (${placeholders})`;
@@ -449,8 +447,7 @@ export class ZavorthMemoryLearningLoopService {
     layers: ZavorthLearningMemoryLayer[],
     limit: number,
     nowIso: string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ): any[] {
+  ): unknown[] {
     const placeholders = layers.map(() => '?').join(', ');
     const params: unknown[] = [...layers, `%${query}%`, `%${query}%`];
     let filter = `layer IN (${placeholders}) AND (key LIKE ? OR content LIKE ?)`;

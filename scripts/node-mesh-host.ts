@@ -130,7 +130,7 @@ function savePendingResults(stateFile: string, pendingResults: Array<Record<stri
   fs.writeFileSync(stateFile, `${JSON.stringify({ pendingResults }, null, 2)}\n`, 'utf8');
 }
 
-async function apiPost(baseUrl: string, endpoint: string, token: string | null, body: unknown): Promise<any> {
+async function apiPost(baseUrl: string, endpoint: string, token: string | null, body: unknown): Promise<unknown> {
   const response = await fetch(`${baseUrl}${endpoint}`, {
     method: 'POST',
     headers: {

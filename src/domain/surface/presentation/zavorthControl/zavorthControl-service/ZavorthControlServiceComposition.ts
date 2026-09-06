@@ -162,7 +162,6 @@ interface ZavorthControlServiceDeps {
   permissionController?: unknown;
   hostIdentityService?: unknown;
   // Dynamic service bag: route handlers access dozens of services by key.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
 }
 
@@ -178,9 +177,7 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
   });
   service.agentGateway = deps.agentGateway || null;
   service.webApp = new WebAppService(service.authService, {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     agentGateway: service.agentGateway as any,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     toolRuntime: deps.toolRuntime as any,
   });
   service.classicAccess = new ZavorthControlClassicAccessService();
@@ -400,7 +397,6 @@ function initializeRuntimeComposition(service: ZavorthControlFacadeCompat, deps:
       service.productObservability,
     );
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anyDeps = deps as any;
   service.channelMesh = anyDeps.channelMeshService || buildChannelMeshService(service);
   service.channelActions = anyDeps.channelActionService || buildChannelActionService(service);

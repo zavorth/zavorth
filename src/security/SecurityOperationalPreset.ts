@@ -499,8 +499,7 @@ function readJsonFile(
   filePath: string,
   existsSyncImpl: typeof fs.existsSync,
   readFileSyncImpl: typeof fs.readFileSync,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Record<string, any> | null {
+): Record<string, unknown> | null {
   try {
     if (!existsSyncImpl(filePath)) {
       return null;
@@ -521,8 +520,7 @@ function sameSkillRules(actual: unknown, expected: SecurityOperationalPresetDefi
   if (!Array.isArray(actual)) {
     return false;
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const normalize = (rules: any[]) => rules.map((rule) => ({
+  const normalize = (rules: unknown[]) => rules.map((rule) => ({
     sourceId: String(rule.sourceId || ''),
     mode: String(rule.mode || ''),
     skillNames: Array.isArray(rule.skillNames) ? [...new Set(rule.skillNames.map(String))].sort() : [],

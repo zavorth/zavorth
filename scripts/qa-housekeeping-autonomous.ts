@@ -28,22 +28,22 @@ async function main(): Promise<void> {
           nextAction: 'run qa:architecture.',
         },
       }),
-    } as any,
+    },
     logMaintenanceService: {
       rotateOversizedLogs: () => [],
-    } as any,
+    },
     artifactMaintenanceService: {
       cleanupVisualSmokeProfiles: () => ({
         deletedEntries: 0,
         freedBytes: 0,
       }),
-    } as any,
+    },
     maintenanceAutomationService: {
       triggerNow: () => ({
         lastActionId: 'scheduled-maintenance',
         note: 'ok',
       }),
-    } as any,
+    },
     selfModificationCommandService: {
       createGoalPreview: async (goal: string) => ({
         success: true,
@@ -52,7 +52,7 @@ async function main(): Promise<void> {
         summary: `Preview ready for: ${goal}`,
         reason: 'ok',
       }),
-    } as any,
+    },
   });
 
   const snapshot = await service.runCycle({

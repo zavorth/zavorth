@@ -26,7 +26,7 @@ async function main(): Promise<void> {
         artifactId: null,
       },
     }),
-    decide: async (intent: any) => ({
+    decide: async (intent: { correlation?: Record<string, unknown>; sessionId?: string }) => ({
       ok: false,
       decision: 'approval_required',
       summary: 'QA approval required',
@@ -51,7 +51,7 @@ async function main(): Promise<void> {
       error: null,
       metadata: {},
     }),
-  } as any;
+  };
   const hybridMemory = new HybridMemoryService({
     layeredMemory: {
       search: async () => ({
@@ -125,7 +125,7 @@ async function main(): Promise<void> {
           reason: 'Recent pattern indicates the room light may be useful.',
         }),
       }),
-    } as any,
+    },
     executionBoundary,
     pendingExecutionStore,
     now: () => new Date('2026-04-18T12:00:00.000Z'),

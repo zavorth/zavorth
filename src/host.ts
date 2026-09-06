@@ -237,8 +237,7 @@ export class ZavorthHost {
 
     this.scheduleBootTimeout();
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this.worker.on('message', (msg: any) => {
+    this.worker.on('message', (msg: unknown) => {
       if (msg?.type === 'heartbeat') {
         this.missedHeartbeats = 0;
         this.handleWorkerStats(msg?.stats || null);
@@ -347,8 +346,7 @@ export class ZavorthHost {
       this.setTimeoutImpl(() => this.spawnWorker(), this.restartDelayMs);
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    this.worker.on('error', (err: any) => {
+    this.worker.on('error', (err: Error) => {
       this.log(`Worker error: ${err.message}`);
     });
   }
@@ -452,8 +450,7 @@ export class ZavorthHost {
     this.worker?.send?.({ type: 'backup_done' });
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private handleHandoffReload(message: any): void {
+  private handleHandoffReload(message: Record<string, unknown>): void {
     const requestId = String(message?.requestId || '').trim() || `reload-${this.now()}`;
     const payload = message?.payload || {};
     const reason = String(payload.reason || '').trim() || 'Supervised reload requested by the worker.';
@@ -592,8 +589,7 @@ export class ZavorthHost {
     this.logFn(`[${ts}] [Host] ${message}`);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private handleWorkerStats(stats: any): void {
+  private handleWorkerStats(stats: Record<string, unknown>): void {
     if (!stats || typeof stats !== 'object') {
       this.consecutiveResourceBreaches = 0;
       return;

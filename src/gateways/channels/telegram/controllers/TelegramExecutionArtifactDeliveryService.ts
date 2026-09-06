@@ -5,6 +5,7 @@ import { Task } from '../../../../contracts/TaskContract.js';
 import { ArtifactRecord } from '../../../../contracts/ArtifactContract.js';
 import { ArtifactPipelineService } from '../../../../runtime/artifacts/ArtifactPipelineService.js';
 import { SmartOutputService } from '../../../../services/SmartOutputService.js';
+import { asRecordLike } from '../../../../utils/metadataAccess.js';
 type PersistTaskFn = (task: Task) => void;
 
 type ReplyWithPhotoFn = (photo: InputFile, options?: { caption?: string }) => Promise<unknown>;
@@ -40,7 +41,7 @@ export class TelegramExecutionArtifactDeliveryService {
     }
 
     const deliveredKeys = new Set(
-      Array.isArray(task.metadata?.deliveredArtifactKeys)
+      Array.isArray(asRecordLike(task.metadata)?.deliveredArtifactKeys)
         ? task.metadata.deliveredArtifactKeys.filter(
             (value: unknown): value is string => typeof value === 'string',
           )
@@ -102,9 +103,9 @@ export class TelegramExecutionArtifactDeliveryService {
         ...(task.metadata || {}),
         deliveredArtifactKeys: Array.from(deliveredKeys),
         artifact_manifest: this.artifactPipeline.buildManifest(artifacts, {
-          traceId: task.metadata?.traceId || task.metadata?.trace_id || null,
-          runId: task.metadata?.runId || task.metadata?.run_id || task.task_id,
-          sessionId: task.metadata?.sessionId || task.metadata?.session_id || task.chat_id || null,
+          traceId: asRecordLike(task.metadata)?.traceId || asRecordLike(task.metadata)?.trace_id || null,
+          runId: asRecordLike(task.metadata)?.runId || asRecordLike(task.metadata)?.run_id || task.task_id,
+          sessionId: asRecordLike(task.metadata)?.sessionId || asRecordLike(task.metadata)?.session_id || task.chat_id || null,
           taskId: task.task_id,
           surface: task.source,
           source: task.executor_used || 'telegram-delivery',

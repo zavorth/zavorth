@@ -6,8 +6,7 @@ export class DndService {
   private static buffer: { chatId: string | number, message: string }[] = [];
   private static manualDnd = false;
   private static watcher: NodeJS.Timeout | null = null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public static botApiAccessor: any = null;
+  public static botApiAccessor: Record<string, unknown> | null = null;
   private static lastUserMessageTime = 0;
 
   private static cachedDndState = false;

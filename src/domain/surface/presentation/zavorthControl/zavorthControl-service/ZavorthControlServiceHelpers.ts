@@ -183,7 +183,6 @@ export interface ZavorthControlFacadeCompat {
   AIGatewayGateway: import('./ZavorthControlServiceDependencies.js').AIGatewayProxyService;
   AIGatewayCompatibilityDoctor: import('./ZavorthControlServiceDependencies.js').GatewayCompatibilityDoctorService;
   // Dynamic service bag: dozens of surface fields accessed by key.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
 }
 
@@ -193,10 +192,8 @@ export interface ZavorthControlRuntimeCompat {
   webUserId?: string;
   workflowRunService?: import('./ZavorthControlServiceDependencies.js').WorkflowRunService;
   agentGateway?: unknown;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   workflowController?: { handleWorkflow: (ctx: any, args: string) => Promise<void> } | null;
   // Dynamic service bag: runtime fields accessed by key.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
 }
 
@@ -209,7 +206,6 @@ interface ZavorthControlRouteDepsCompat {
   localBaseUrl: string;
   publicBaseUrl: string | null;
   // Dynamic service bag: route deps accessed by key.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: any;
 }
 

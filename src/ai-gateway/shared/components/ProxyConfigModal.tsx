@@ -313,7 +313,6 @@ export default function ProxyConfigModal({
           setTesting(false);
           return;
         }
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const found = (savedProxies as any[]).find((p: any) => p.id === selectedProxyId);
         if (!found) {
           setFormError("Selected proxy not found.");

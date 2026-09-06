@@ -88,8 +88,7 @@ export class DiscordGatewayRepairFlowService {
         return { dormant: false, notes: null };
       }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const parsed = JSON.parse(this.readFileSync(this.capabilityLifecycleStateFile, 'utf8')) as Record<string, any>;
+      const parsed = JSON.parse(this.readFileSync(this.capabilityLifecycleStateFile, 'utf8')) as Record<string, unknown>;
       const capability = parsed?.capabilities?.[capabilityId];
       if (!capability || typeof capability !== 'object') {
         return { dormant: false, notes: null };

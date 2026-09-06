@@ -87,7 +87,6 @@ export class GeminiInteractionsProviderAdapter implements ILlmProvider {
       },
       body: JSON.stringify(payload),
     });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const body = await readSafeJsonResponse<any>(response, 'Gemini Interactions API').catch((err) => {
       logger.warn('[Gemini Interactions API] Failed to parse response body', err);
       return null;

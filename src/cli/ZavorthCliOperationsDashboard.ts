@@ -178,7 +178,6 @@ function resolvePosture(cockpit: OperationsCockpitSnapshot): CliOperationsCockpi
   return 'attention';
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function summarizeMemory(memorySnapshot: any): CliStage25MemorySummary | null {
   if (!memorySnapshot || !memorySnapshot.summary) {
     return null;
@@ -321,8 +320,7 @@ function buildCards(params: {
   const publish = operations?.publish || null;
   const maintenance = operations?.maintenance || null;
   const automation = operations?.maintenanceAutomation || null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const security = (operations?.security || null) as Record<string, any> | null;
+  const security = (operations?.security || null) as Record<string, unknown> | null;
 
   return [
     {

@@ -209,7 +209,6 @@ export class ProviderAutoDiscoveryService {
     }
 
     const kind = input.kind || 'openai_compatible';
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let discoveryResult: any;
 
     try {
@@ -245,7 +244,6 @@ export class ProviderAutoDiscoveryService {
     }
 
     const rawModels = discoveryResult.providerCatalog?.models || [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const models: ProviderAutoDiscoveryModelInfo[] = rawModels.map((m: any) => {
       const modelId = sanitizeModelId(String(m.id || m.name || ''));
       const validation = validateModelId(modelId);

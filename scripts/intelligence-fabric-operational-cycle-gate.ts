@@ -90,9 +90,9 @@ function buildDegradedHealth(): IntelligenceFabricPostDefaultHealthSnapshot {
 }
 
 async function runZavorthControlDemoteRoute(health: IntelligenceFabricPostDefaultHealthSnapshot): Promise<{
-  response: Record<string, any> | null;
+  response: Record<string, unknown> | null;
   statusCode: number | null;
-  gatewayRequest: Record<string, any> | null;
+  gatewayRequest: Record<string, unknown> | null;
 }> {
   const service = new WebAppRuntimeInteractionRouteService();
   const sourceRun = {
@@ -112,20 +112,20 @@ async function runZavorthControlDemoteRoute(health: IntelligenceFabricPostDefaul
     status: 'completed',
     summary: 'Demote controlado aplicado.',
   };
-  let response: Record<string, any> | null = null;
+  let response: Record<string, unknown> | null = null;
   let statusCode: number | null = null;
-  let gatewayRequest: Record<string, any> | null = null;
+  let gatewayRequest: Record<string, unknown> | null = null;
   const deps: WebAppRuntimeRouteDeps = {
     runtime: {
       webUserId: 'owner',
-    } as any,
+    },
     agentGateway: {
-      buildSnapshot: (options?: any) => ({
+      buildSnapshot: (options?: { activeRunId?: string }) => ({
         generatedAt: now,
         activeRun: options?.activeRunId === demoteRun.id ? demoteRun : sourceRun,
         runs: [sourceRun, demoteRun],
       }),
-      handle: async (request: any) => {
+      handle: async (request: Record<string, unknown>) => {
         gatewayRequest = request;
         return {
           ok: true,
@@ -139,7 +139,7 @@ async function runZavorthControlDemoteRoute(health: IntelligenceFabricPostDefaul
           ],
         };
       },
-    } as any,
+    },
     readJsonBody: async () => ({
       runId: sourceRun.id,
       sessionId: sourceRun.sessionId,
@@ -148,11 +148,11 @@ async function runZavorthControlDemoteRoute(health: IntelligenceFabricPostDefaul
       rollbackInstruction: health.rollback.instruction,
       confirmOwnerControlledDemote: true,
     }),
-    writeJson: (_res: http.ServerResponse, payload: any, code: number) => {
+    writeJson: (_res: http.ServerResponse, payload: Record<string, unknown>, code: number) => {
       response = payload;
       statusCode = code;
     },
-  } as any;
+  } satisfies Partial<WebAppRuntimeRouteDeps> as WebAppRuntimeRouteDeps;
 
   await service.handleRequest(
     { method: 'POST' } as http.IncomingMessage,
@@ -160,7 +160,7 @@ async function runZavorthControlDemoteRoute(health: IntelligenceFabricPostDefaul
     new URL('http://localhost/api/web/agent-runs/demote-fabric'),
     '/api/web/agent-runs/demote-fabric',
     deps,
-    {} as any,
+    {} as unknown as Record<string, unknown>,
   );
 
   return { response, statusCode, gatewayRequest };
@@ -177,9 +177,9 @@ function checkHealthDemotionReadiness(health: IntelligenceFabricPostDefaultHealt
 }
 
 function checkZavorthControlDemoteRequest(routeResult: {
-  response: Record<string, any> | null;
+  response: Record<string, unknown> | null;
   statusCode: number | null;
-  gatewayRequest: Record<string, any> | null;
+  gatewayRequest: Record<string, unknown> | null;
 }): CycleCheck {
   const details: string[] = [];
   const request = routeResult.gatewayRequest || {};
@@ -195,9 +195,9 @@ function checkZavorthControlDemoteRequest(routeResult: {
 }
 
 function checkRollbackPath(routeResult: {
-  response: Record<string, any> | null;
+  response: Record<string, unknown> | null;
   statusCode: number | null;
-  gatewayRequest: Record<string, any> | null;
+  gatewayRequest: Record<string, unknown> | null;
 }): CycleCheck {
   const details: string[] = [];
   const response = routeResult.response || {};
@@ -297,8 +297,8 @@ function expect(details: string[], condition: boolean, message: string): void {
   }
 }
 
-function record(value: unknown): Record<string, any> {
+function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, any>
+    ? value as Record<string, unknown>
     : {};
 }

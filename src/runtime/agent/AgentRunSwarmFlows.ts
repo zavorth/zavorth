@@ -17,6 +17,7 @@ import type {
 } from './UniversalAgentRuntimeTypes.js';
 import {
   type AgentRunFlowHost,
+  type AgentRunFlowTarget,
   hasRequestedTool,
   normalizeStringList,
   normalizeText,
@@ -24,7 +25,7 @@ import {
 } from './AgentRunSpecializedFlowUtils.js';
 import { decorateResultWithWaitingApprovalCard } from './UniversalApprovalPickerPresentation.js';
 
-type SwarmScalePlan = {
+export type SwarmScalePlan = {
   enabled: boolean;
   desiredAgents: number;
   maxAgents: number;
@@ -36,7 +37,7 @@ type SwarmScalePlan = {
   assessment: SwarmWorkloadAssessment;
 };
 
-export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: AgentRunFlowHost }): void {
+export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
   const proto = AgentRunServiceClass.prototype;
 
   proto.createSwarmEscalationProposalIfNeeded = function (

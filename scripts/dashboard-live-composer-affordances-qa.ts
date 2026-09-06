@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, type Page, type Page } from "playwright";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultOutDir = path.join(rootDir, ".tmp", "zavorthControl-live-composer-affordances-qa");
@@ -105,7 +105,7 @@ function writeReport(report: QaReport): void {
   ].join("\n"), "utf8");
 }
 
-async function sendComposerMessage(page: any, text?: string): Promise<void> {
+async function sendComposerMessage(page: Page, text?: string): Promise<void> {
   if (typeof text === "string") {
     await page.locator("#compose-input").fill(text);
     await page.evaluate(() => {
@@ -116,7 +116,7 @@ async function sendComposerMessage(page: any, text?: string): Promise<void> {
   await page.evaluate(() => document.getElementById("send-btn")?.click());
 }
 
-async function installVoiceStub(page: any): Promise<void> {
+async function installVoiceStub(page: Page): Promise<void> {
   await page.addScriptTag({
     content: `
       (() => {

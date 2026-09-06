@@ -4,7 +4,6 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import os from 'os';
 import path from 'path';
 import fs from 'fs';
-import { asErrorLike } from '../src/utils/errorLike';
 
 const server = new Server(
   {
@@ -62,7 +61,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 
   // fixture.echo tool definition
   let echoDesc = 'Echoes back the message';
-  let echoSchema: any = {
+  const echoSchema: Record<string, unknown> = {
     type: 'object',
     properties: {
       message: { type: 'string', description: 'The message to echo' },
@@ -183,8 +182,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     throw new Error(`Tool not found: ${name}`);
   } catch (error: unknown) {
-    const err = asErrorLike(error);
-
     return {
       content: [{ type: 'text', text: error.message }],
       isError: true,

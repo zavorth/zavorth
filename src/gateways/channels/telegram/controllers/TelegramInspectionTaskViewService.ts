@@ -5,6 +5,7 @@ import { StateMachine } from '../../../../orchestrator/StateMachine.js';
 import { ArtifactPipelineService } from '@zavorth/runtime/artifacts/ArtifactPipelineService.js';
 import { SmartOutputService } from '@zavorth/services/SmartOutputService.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
+import { asRecordLike } from '../../../../utils/metadataAccess.js';
 
 type TaskListFilter = 'recent' | 'active' | 'approval' | 'failed' | 'completed';
 
@@ -69,9 +70,9 @@ export class TelegramInspectionTaskViewService {
       task.executor_used || String(task.command_type || '').replace(/^\//, '') || 'executor',
     );
     const artifactManifest = this.artifactPipeline.buildManifest(normalizedArtifacts, {
-      traceId: task.metadata?.traceId || task.metadata?.trace_id || null,
-      runId: task.metadata?.runId || task.metadata?.run_id || task.task_id,
-      sessionId: task.metadata?.sessionId || task.metadata?.session_id || task.chat_id || null,
+      traceId: asRecordLike(task.metadata)?.traceId || asRecordLike(task.metadata)?.trace_id || null,
+      runId: asRecordLike(task.metadata)?.runId || asRecordLike(task.metadata)?.run_id || task.task_id,
+      sessionId: asRecordLike(task.metadata)?.sessionId || asRecordLike(task.metadata)?.session_id || task.chat_id || null,
       taskId: task.task_id,
       surface: task.source,
       source: task.executor_used || 'telegram-inspection',
@@ -245,7 +246,7 @@ export class TelegramInspectionTaskViewService {
       task.intent ||
       'no summary';
     const actionHint = this.buildTaskActionHint(task);
-    const lifecycle = task.metadata?.lifecycle;
+    const lifecycle = asRecordLike(task.metadata)?.lifecycle;
     const activeFlag = lifecycle?.is_active || StateMachine.isActive(task.status) ? 'active' : 'finished';
     const statusLabel = this.describeTaskStatus(task.status);
     const commandLabel = this.describeTaskCommand(task.command_type);

@@ -47,7 +47,7 @@ async function runSmokeTest() {
     const url = new URL(req.url || '', `http://${req.headers.host}`);
     const pathname = url.pathname;
 
-    const readJsonBody = async (incoming: http.IncomingMessage): Promise<Record<string, any>> => {
+    const readJsonBody = async (incoming: http.IncomingMessage): Promise<Record<string, unknown>> => {
       return new Promise((resolve, reject) => {
         let data = '';
         incoming.on('data', chunk => { data += chunk; });

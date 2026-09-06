@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { asErrorLike } from '../src/utils/errorLike';
+import type { Browser, Page } from 'playwright';
 
 import fs from 'fs';
 import http from 'http';
@@ -25,8 +25,8 @@ type BrowserSidecarStatus = {
 };
 
 type BrowserRuntime = {
-  browser: any | null;
-  page: any | null;
+  browser: Browser | null;
+  page: Page | null;
   currentUrl: string | null;
   currentTitle: string | null;
   browserAttached: boolean;
@@ -138,7 +138,7 @@ function normalizeUrl(value: unknown): string {
   return url.toString();
 }
 
-async function ensurePage(): Promise<any> {
+async function ensurePage(): Promise<Page> {
   if (runtime.page && !runtime.page.isClosed()) {
     return runtime.page;
   }

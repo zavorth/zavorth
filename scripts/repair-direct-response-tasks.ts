@@ -1,6 +1,7 @@
 import { TaskManager } from '../src/orchestrator/TaskManager.js';
 import { LogRepository } from '../src/storage/LogRepository.js';
 import { TaskRepository } from '../src/storage/TaskRepository.js';
+import { Database } from '../src/storage/Database.js';
 import type { Task } from '../src/contracts/TaskContract.js';
 
 type RepairCandidate = {
@@ -63,7 +64,7 @@ async function main() {
   await logRepo.init();
   const taskManager = new TaskManager(taskRepo, logRepo);
 
-  const db = (taskRepo as any).db;
+  const db = await Database.getInstance();
   const rows = db.all<RepairCandidate>(
     `SELECT task_id
      FROM system_tasks

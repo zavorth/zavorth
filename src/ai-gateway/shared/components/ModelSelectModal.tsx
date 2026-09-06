@@ -21,6 +21,34 @@ const PROVIDER_ORDER = [
   ...Object.keys(APIKEY_PROVIDERS),
 ];
 
+type SelectableModel = {
+  id: string;
+  name: string;
+  value: string;
+  isCustom?: boolean;
+  isFallback?: boolean;
+};
+
+type ProviderNodeInfo = {
+  id?: string;
+  name?: string;
+  prefix?: string;
+};
+
+type CustomModelEntry = {
+  id: string;
+  name?: string;
+};
+
+type ProviderGroup = {
+  name: string;
+  alias: string;
+  color?: string;
+  models: SelectableModel[];
+  isCustom?: boolean;
+  hasModels?: boolean;
+};
+
 export default function ModelSelectModal({
   isOpen,
   onClose,
@@ -32,9 +60,9 @@ export default function ModelSelectModal({
   addedModelValues = [],
 }) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [combos, setCombos] = useState<any[]>([]);
-  const [providerNodes, setProviderNodes] = useState<any[]>([]);
-  const [customModels, setCustomModels] = useState<Record<string, any>>({});
+  const [combos, setCombos] = useState<Array<Record<string, unknown>>>([]);
+  const [providerNodes, setProviderNodes] = useState<ProviderNodeInfo[]>([]);
+  const [customModels, setCustomModels] = useState<Record<string, CustomModelEntry[]>>({});
 
   const fetchCombos = async () => {
     try {
@@ -88,7 +116,7 @@ export default function ModelSelectModal({
 
   // Group models by provider with priority order
   const groupedModels = useMemo(() => {
-    const groups: Record<string, any> = {};
+    const groups: Record<string, ProviderGroup> = {};
 
     // Get all active provider IDs from connections
     const activeConnectionIds = activeProviders.map((p) => p.provider);
@@ -243,9 +271,9 @@ export default function ModelSelectModal({
     if (!searchQuery.trim()) return groupedModels;
 
     const query = searchQuery.toLowerCase();
-    const filtered: Record<string, any> = {};
+    const filtered: Record<string, ProviderGroup> = {};
 
-    Object.entries(groupedModels).forEach(([providerId, group]: [string, any]) => {
+    Object.entries(groupedModels).forEach(([providerId, group]) => {
       const matchedModels = group.models.filter(
         (m) => m.name.toLowerCase().includes(query) || m.id.toLowerCase().includes(query)
       );
@@ -263,7 +291,7 @@ export default function ModelSelectModal({
     return filtered;
   }, [groupedModels, searchQuery]);
 
-  const handleSelect = (model: any) => {
+  const handleSelect = (model: SelectableModel) => {
     onSelect(model);
     onClose();
     setSearchQuery("");
@@ -333,7 +361,7 @@ export default function ModelSelectModal({
         )}
 
         {/* Provider models */}
-        {Object.entries(filteredGroups).map(([providerId, group]: [string, any]) => (
+        {Object.entries(filteredGroups).map(([providerId, group]: [string, ProviderGroup]) => (
           <div key={providerId}>
             {/* Provider header */}
             <div className="flex items-center gap-1.5 mb-1.5 sticky top-0 bg-surface py-0.5">

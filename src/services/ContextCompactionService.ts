@@ -19,8 +19,7 @@ export type ContextCompactionMessage = {
   toolName?: string | null;
   status?: 'ok' | 'error' | 'blocked' | 'pending' | null;
   metadata?: Record<string, unknown>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  toolCalls?: any[] | null;
+  toolCalls?: unknown[] | null;
   toolCallId?: string | null;
 };
 

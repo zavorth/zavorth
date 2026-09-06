@@ -4,7 +4,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, type Page, type Page } from "playwright";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const staticDir = path.join(rootDir, "src", "zavorth-control", "public", "zavorth-control-vite-shell");
@@ -523,7 +523,7 @@ async function stopServer(server: http.Server, state: HarnessState): Promise<voi
   await new Promise<void>((resolve) => server.close(() => resolve()));
 }
 
-async function sendComposerMessage(page: any, text: string): Promise<void> {
+async function sendComposerMessage(page: Page, text: string): Promise<void> {
   await page.locator("#compose-input").fill(text);
   await page.evaluate(`(() => {
     const input = document.getElementById("compose-input");
@@ -532,7 +532,7 @@ async function sendComposerMessage(page: any, text: string): Promise<void> {
   })()`);
 }
 
-async function waitForPageCondition(page: any, expression: string, timeout = 10_000): Promise<boolean> {
+async function waitForPageCondition(page: Page, expression: string, timeout = 10_000): Promise<boolean> {
   try {
     await page.waitForFunction(expression, null, { timeout });
     return true;

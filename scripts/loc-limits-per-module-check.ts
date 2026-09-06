@@ -46,7 +46,7 @@ function loadBudgets(): Record<string, number> {
       if (data.budgets && typeof data.budgets === 'object') {
         for (const [key, val] of Object.entries(data.budgets)) {
           if (val && typeof val === 'object' && 'maxLines' in val) {
-            parsedBudgets[key] = (val as any).maxLines;
+            parsedBudgets[key] = Number((val as { maxLines: number }).maxLines);
           } else if (typeof val === 'number') {
             parsedBudgets[key] = val;
           }

@@ -213,14 +213,12 @@ export class ChannelProviderDoctorService {
     };
   }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private readStatusFile(filePath: string): Record<string, any> | null {
+  private readStatusFile(filePath: string): Record<string, unknown> | null {
     try {
       if (!filePath || !this.existsSync(filePath)) {
         return null;
       }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return JSON.parse(this.readFileSync(filePath, 'utf8')) as Record<string, any>;
+      return JSON.parse(this.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
     } catch (error: unknown) {logger.warn('[Channel  Doctor] JSON parse failed', error); return null; }
   }
 
@@ -244,8 +242,7 @@ export class ChannelProviderDoctorService {
     };
   }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private async safeReadJson(response: Response): Promise<Record<string, any> | null> {
+  private async safeReadJson(response: Response): Promise<Record<string, unknown> | null> {
     return safeReadChannelProviderDoctorJson(response);
   }
 

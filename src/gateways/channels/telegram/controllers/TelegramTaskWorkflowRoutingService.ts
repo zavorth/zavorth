@@ -2,6 +2,7 @@ import { ParsedCommand } from '../../../../channels/commands/ChannelCommandParse
 import { Task } from '../../../../contracts/TaskContract.js';
 import { RouteIntent } from '../../../../orchestrator/IntentRouter.js';
 import type { WorkspaceRoutingAdvice } from '../../../../runtime/context/WorkspaceRoutingAdvisor.js';
+import { readRecord, readString } from '../../../../utils/metadataAccess.js';
 import type {
   WorkflowRunCreateOptions,
   WorkflowWorkspaceContext,
@@ -39,18 +40,18 @@ export class TelegramTaskWorkflowRoutingService {
           || task.user_id
           || '',
         ).trim() || null,
-        tenant_id: String(metadata.tenant_id || metadata.tenant_context?.tenant_id || '').trim() || null,
+        tenant_id: String(metadata.tenant_id || readString(readRecord(metadata, 'tenant_context'), 'tenant_id') || '').trim() || null,
         source_surface: String(metadata.surface_platform || task.source || '').trim() || null,
         route_strategy: String(
           metadata.auto_route_strategy
-          || metadata.workspace_learned_route?.strategy
+          || readString(readRecord(metadata, 'workspace_learned_route'), 'strategy')
           || metadata.route_dispatch_mode
           || '',
         ).trim() || null,
         route_source: String(
           metadata.auto_route_source
-          || metadata.workspace_learned_route?.source
-          || metadata.workspace_routing_advice?.source
+          || readString(readRecord(metadata, 'workspace_learned_route'), 'source')
+          || readString(readRecord(metadata, 'workspace_routing_advice'), 'source')
           || '',
         ).trim() || null,
         parent_chat_id: String(task.chat_id || '').trim() || null,
