@@ -10,6 +10,7 @@ import * as path from 'path';
 import * as os from 'os';
 import type { VisionBillingRule, PageGeometry } from '../../llm/compression/ImageTokenCostCalculator.js';
 import type { ModelReasoningVariant } from './ModelReasoningVariantService.js';
+import { ModelReasoningVariantService } from './ModelReasoningVariantService.js';
 
 export interface ModelCost {
   input: number;
@@ -327,8 +328,6 @@ export class DynamicModelCatalogService {
     if (!model) {
       return [];
     }
-    const { ModelReasoningVariantService } = require('./ModelReasoningVariantService.js') as
-      typeof import('./ModelReasoningVariantService.js');
     return new ModelReasoningVariantService().computeVariants({
       modelId: model.id,
       reasoning: model.reasoning,

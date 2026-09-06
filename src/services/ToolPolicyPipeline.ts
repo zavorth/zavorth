@@ -95,7 +95,7 @@ export function filterToolsByPolicy(
 ): ToolPolicyResult {
   const config = loadPolicy();
   const denied: { toolId: string; layer: string; reason: string }[] = [];
-  let current = new Set(tools.map((tool) => tool.toLowerCase()));
+  const current = new Set(tools.map((tool) => tool.toLowerCase()));
   const toolMap = new Map(tools.map((tool) => [tool.toLowerCase(), tool]));
   const allLower = Array.from(current);
 

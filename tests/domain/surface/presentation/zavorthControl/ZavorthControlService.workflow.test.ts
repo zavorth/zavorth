@@ -394,7 +394,7 @@ describe('ZavorthControlService', () => {
       } as any,
       webUserId: '1',
     });
-    jest.spyOn(require('../../../../../src/skills/SkillLoader').SkillLoader.prototype, 'loadAll').mockReturnValue([
+    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue([
       {
         name: 'debugging',
         description: 'Investiga bugs e falhas.',

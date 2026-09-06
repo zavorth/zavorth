@@ -182,7 +182,7 @@ function buildChecks(
     check(
       'capability-autopilot-memory:fingerprints',
       'hashes and fingerprints',
-      Boolean(memory.intentFingerprint && memory.workspaceHash) ? 'pass' : 'fail',
+      memory.intentFingerprint && memory.workspaceHash ? 'pass' : 'fail',
       'Intent and workspace need to become deterministic fingerprint/hash for future learning.',
       [
         `intentFingerprint=${memory.intentFingerprint ? memory.intentFingerprint.slice(0, 12) : '<absent>'}`,

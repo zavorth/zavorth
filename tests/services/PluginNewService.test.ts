@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const dynamicRequire = createRequire(__filename);
 
 import { PluginNewService } from '../../src/services/PluginNewService.js';
 import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeService.js';
@@ -133,12 +136,10 @@ describe('PluginNewService', () => {
     expect(manifest.capabilities.some((c: { id: string }) => c.id === 'bridge.invoke')).toBe(true);
     expect(new PluginRegistryService().validateManifest(manifest)).toEqual([]);
 
-    // Load and invoke soft-fail path
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mod = require(path.join(targetDir, 'index.js')) as {
-      register: (ctx: { bindCapability: (id: string, fn: Function) => void; getLogger?: () => unknown }) => void;
+    const mod = dynamicRequire(path.join(targetDir, 'index.js')) as {
+      register: (ctx: { bindCapability: (id: string, fn: () => void) => void; getLogger?: () => unknown }) => void;
     };
-    const handlers = new Map<string, Function>();
+    const handlers = new Map<string, () => void>();
     mod.register({
       bindCapability: (capId, fn) => {
         handlers.set(capId, fn);

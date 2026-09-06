@@ -107,9 +107,9 @@ describe('ZavorthCliVisualTheme (P7 product green / V16.7)', () => {
     const badge = paintCliBadge('proof', 'brand');
 
     expect(mark).toContain('ZAVORTH');
-    expect(mark).not.toMatch(/\u001B\[/);
+    expect(mark).not.toMatch(new RegExp(`${String.fromCharCode(27)}\\[`));
     expect(strip).toBe('◇ ZAVORTH ◇');
-    expect(strip).not.toMatch(/\u001B\[/);
+    expect(strip).not.toMatch(new RegExp(`${String.fromCharCode(27)}\\[`));
     expect(badge).toBe('[ PROOF ]');
     expect(stripCliAnsi(mark)).toBe(mark);
   });

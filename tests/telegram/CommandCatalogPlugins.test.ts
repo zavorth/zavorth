@@ -47,6 +47,8 @@ describe('commandCatalog plugin integration', () => {
     jest.resetModules();
 
     // Re-require after resetModules so the catalog rebuilds from the temp plugin dir (CJS-safe fresh instance).
+    // jest.resetModules only clears the jest require cache; the global require is the only way to get the fresh module.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const catalogModule = require('../../src/channels/commands/ChannelCommandCatalog') as CommandCatalogModule & {
       default?: CommandCatalogModule;
     };

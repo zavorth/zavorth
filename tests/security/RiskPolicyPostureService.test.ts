@@ -134,7 +134,7 @@ describe('RiskPolicyPostureService', () => {
   });
 
   it('revoking a concession restores the standing posture immediately', () => {
-    let clock = new Date('2026-01-01T10:00:00Z').getTime();
+    const clock = new Date('2026-01-01T10:00:00Z').getTime();
     const service = new RiskPolicyPostureService({
       projectRoot: tempRoot(),
       now: () => new Date(clock),
@@ -150,7 +150,7 @@ describe('RiskPolicyPostureService', () => {
   });
 
   it('an explicit posture change replaces any active concession', () => {
-    let clock = new Date('2026-01-01T10:00:00Z').getTime();
+    const clock = new Date('2026-01-01T10:00:00Z').getTime();
     const service = new RiskPolicyPostureService({
       projectRoot: tempRoot(),
       now: () => new Date(clock),

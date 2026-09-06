@@ -151,8 +151,6 @@ describe('UniversalReachFabricService', () => {
     expect(caps.some((c) => c.family === 'files')).toBe(true);
     expect(caps.some((c) => c.family === 'camera')).toBe(true);
     expect(caps.some((c) => c.family === 'shell')).toBe(true);
-    for (const cap of caps) {
-    }
   });
 
   it('previews node invoke and reports missing node', () => {

@@ -41,7 +41,7 @@ describe('Zavorth premium CLI foundation', () => {
     expect(output).toContain('Security disclaimer');
     expect(output).toContain('Runtime status');
     expect(output).toContain('zavorth setup');
-    expect(output).not.toMatch(/\u001B\[[0-9;]*m/);
+    expect(output).not.toMatch(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`));
   });
 
   it('renders status rows and progress rail as reusable building blocks', () => {

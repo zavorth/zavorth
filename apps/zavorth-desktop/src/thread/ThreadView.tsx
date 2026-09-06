@@ -222,7 +222,7 @@ export function ThreadView(props: {
   return (
     <div
       ref={containerRef}
-      className="zvd-thread"
+      className={`zvd-thread ${props.messages.length === 0 ? 'is-empty' : ''}`}
       aria-live="polite"
       onScroll={updateStickState}
       style={{ position: 'relative', overflowY: 'auto', height: '100%' }}

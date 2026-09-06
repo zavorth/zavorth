@@ -25,7 +25,9 @@ describe('TemporaryDirectoryTrustAdversarial', () => {
         if (fs.existsSync(dir)) {
           fs.rmSync(dir, { recursive: true, force: true });
         }
-      } catch (error: unknown) {}
+      } catch (error: unknown) {
+        console.warn(`[test cleanup] failed to remove temp dir ${dir}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     });
     tempRootsCreated.length = 0;
   });

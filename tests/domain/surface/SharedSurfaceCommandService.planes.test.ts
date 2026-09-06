@@ -1260,7 +1260,7 @@ describe('SharedSurfaceCommandService', () => {
       userId: 'telegram-user',
       chatId: 'telegram:chat-1',
       isGroup: false,
-      rawText: '/nodeinvoke oracle-node system.run run {\"command\":\"echo\",\"args\":[\"ok\"]}',
+      rawText: '/nodeinvoke oracle-node system.run run {"command":"echo","args":["ok"]}',
       reply: jest.fn(async () => undefined),
       editMessage: jest.fn(async () => undefined),
     };

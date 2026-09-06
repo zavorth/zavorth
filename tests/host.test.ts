@@ -299,7 +299,7 @@ describe('ZavorthHost', () => {
     const backupsDir = path.join(root, 'backups');
     const manifestPath = path.join(backupsDir, 'manifest.json');
     const autoRepairStateFilePath = path.join(root, 'runtime', 'host-autorepair-state.json');
-    let nowMs = 0;
+    const nowMs = 0;
     config.supervisedAutoRepairRequestScriptPath = autoRepairScriptPath;
 
     const host = new ZavorthHost({

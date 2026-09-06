@@ -743,13 +743,18 @@
   scrollbar-gutter: stable;
 }
 
+.zvd-app .zvd-thread.is-empty,
+.zvd-app .zvd-thread:has(.zvd-empty-thread) {
+  padding-bottom: 24px !important;
+}
+
 .zvd-app .zvd-empty-thread,
 .zvd-app.theme-dark .zvd-empty-thread {
-  min-height: min(65vh, 620px);
+  min-height: auto !important;
   max-width: 720px;
-  margin: 0 auto;
+  margin: auto auto !important;
   gap: 9px;
-  padding: 48px 24px 42px;
+  padding: 24px 24px 20px !important;
 }
 
 .zvd-app .zvd-empty-mascot {

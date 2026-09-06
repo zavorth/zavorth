@@ -430,7 +430,7 @@ function redactUrl(value: string): string {
 function redactText(value: unknown): string {
   return String(value || "")
     .replace(/token=[^&#\s"']+/gi, "token=[redacted]")
-    .replace(/[A-Za-z0-9_\-]{32,}/g, "[redacted]");
+    .replace(/[A-Za-z0-9_-]{32,}/g, "[redacted]");
 }
 
 type DashboardProxy = {

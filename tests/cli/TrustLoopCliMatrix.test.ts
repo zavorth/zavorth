@@ -35,7 +35,7 @@ describe('Trust Loop CLI matrix (Q7)', () => {
     const { code, out } = await capture(() => runProofLedgerCli(['--help']));
     expect(code).toBe(0);
     expect(out).toMatch(/proof|ledger|Usage|list|export/i);
-    expect(out).not.toMatch(/\u001B\[38;2;255;122;24m/); // no orange brand
+    expect(out).not.toMatch(new RegExp(`${String.fromCharCode(27)}\\[38;2;255;122;24m`)); // no orange brand
   });
 
   it('proof list runs', async () => {

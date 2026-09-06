@@ -1,4 +1,4 @@
-import { exec, execFile } from 'node:child_process';
+import { exec, execFile, execSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import process from 'node:process';
 import os from 'node:os';
@@ -358,7 +358,7 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
 
       try {
         if (isWindows) {
-          require('node:child_process').execSync(`taskkill /PID ${rootPid} /T /F`, {
+          execSync(`taskkill /PID ${rootPid} /T /F`, {
             stdio: 'ignore',
             windowsHide: true,
           });

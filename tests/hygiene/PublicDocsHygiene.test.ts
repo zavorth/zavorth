@@ -24,7 +24,7 @@ describe('Public Documentation Hygiene', () => {
       /walkthrough\.md/i
     ];
 
-    let targetDirs: string[] = [];
+    const targetDirs: string[] = [];
     const publicDir = path.join(baseDocsDir, 'public');
     const userDir = path.join(baseDocsDir, 'user');
 

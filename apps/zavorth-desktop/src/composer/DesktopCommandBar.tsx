@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ClipboardEvent } from 'react';
-import { AlertCircle, ArrowUp, ChevronDown, Folder, Mic, Phone, Plus, Send, Shield, Sliders, Stop } from '../icons';
+import { AlertCircle, ArrowUp, Check, ChevronDown, Folder, Mic, Phone, Plus, Send, Shield, Sliders, Stop } from '../icons';
 import type { ModelOption } from '../modelCatalog';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';
 import { browseHistoryBack, browseHistoryForward, pushToHistory } from '../store/composer';
@@ -71,10 +71,15 @@ export function DesktopCommandBar(props: {
 }) {
   const [modelOpen, setModelOpen] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [permissionOpen, setPermissionOpen] = useState(false);
+  const [permissionMode, setPermissionMode] = useState<'readonly' | 'workspace' | 'full'>(() => {
+    return props.trustedOperator ? 'full' : 'workspace';
+  });
   const [activeSubmenuFamily, setActiveSubmenuFamily] = useState<string | null>(null);
   const modelMenuRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const workspaceMenuRef = useRef<HTMLDivElement>(null);
+  const permissionMenuRef = useRef<HTMLDivElement>(null);
   const lastSessionIdRef = useRef<string | undefined>(undefined);
   const skipDraftSaveRef = useRef(false);
 
@@ -94,6 +99,24 @@ export function DesktopCommandBar(props: {
     return Array.from(groups.entries());
   }, [props.modelOptions]);
 
+  // Sync permissionMode when trustedOperator prop changes
+  useEffect(() => {
+    if (props.trustedOperator) {
+      setPermissionMode('full');
+    } else if (permissionMode === 'full') {
+      setPermissionMode('workspace');
+    }
+  }, [props.trustedOperator]);
+
+  // Auto-expand textarea smoothly
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = '32px';
+      const nextHeight = Math.min(Math.max(textareaRef.current.scrollHeight, 32), 160);
+      textareaRef.current.style.height = `${nextHeight}px`;
+    }
+  }, [props.value]);
+
   // Load draft when session changes
   useEffect(() => {
     const sid = props.sessionId ? String(props.sessionId).trim() : '';
@@ -109,7 +132,7 @@ export function DesktopCommandBar(props: {
   }, [props.sessionId, props.onChange]);
 
   useEffect(() => {
-    if (!modelOpen && !workspaceOpen) {
+    if (!modelOpen && !workspaceOpen && !permissionOpen) {
       return;
     }
 
@@ -121,12 +144,16 @@ export function DesktopCommandBar(props: {
       if (!workspaceMenuRef.current?.contains(target)) {
         setWorkspaceOpen(false);
       }
+      if (!permissionMenuRef.current?.contains(target)) {
+        setPermissionOpen(false);
+      }
     }
 
     function closeOnEscape(event: globalThis.KeyboardEvent) {
       if (event.key === 'Escape') {
         setModelOpen(false);
         setWorkspaceOpen(false);
+        setPermissionOpen(false);
       }
     }
 
@@ -137,7 +164,7 @@ export function DesktopCommandBar(props: {
       document.removeEventListener('mousedown', close);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [modelOpen, workspaceOpen]);
+  }, [modelOpen, workspaceOpen, permissionOpen]);
 
   function handleChange(next: string) {
     props.onChange(next);
@@ -342,16 +369,78 @@ export function DesktopCommandBar(props: {
             <Plus aria-hidden="true" size={16} stroke={2} />
           </button>
 
-          <button
-            type="button"
-            className={`zvd-composer-permission-badge ${props.trustedOperator ? 'is-trusted' : ''}`}
-            title={`${t('composer.executionMode')}${props.trustedOperator ? ` — ${t('trust.operator.on')}` : ''}`}
-            aria-label={t('composer.executionMode')}
-            onClick={props.onToggleTrustedOperator}
-          >
-            <Shield aria-hidden="true" size={12} stroke={2.2} />
-            <span>{props.trustedOperator ? t('trust.operator.on') : t('composer.accessBadge')}</span>
-          </button>
+          <div className="zvd-composer-permission-wrap" ref={permissionMenuRef}>
+            <button
+              type="button"
+              className={`zvd-composer-permission-badge ${props.trustedOperator ? 'is-trusted' : ''}`}
+              title={`${t('composer.executionMode')}${props.trustedOperator ? ` — ${t('trust.operator.on')}` : ''}`}
+              aria-label={t('composer.executionMode')}
+              aria-expanded={permissionOpen}
+              onClick={() => setPermissionOpen(v => !v)}
+            >
+              <Shield aria-hidden="true" size={12} stroke={2.2} />
+              <span>
+                {props.trustedOperator
+                  ? t('trust.operator.on')
+                  : permissionMode === 'workspace'
+                    ? t('composer.workspaceMode')
+                    : t('composer.readOnlyMode')}
+              </span>
+              <ChevronDown aria-hidden="true" size={11} stroke={2} />
+            </button>
+
+            {permissionOpen && (
+              <div className="zvd-workspace-popover zvd-permission-popover" role="menu">
+                <button
+                  type="button"
+                  className={!props.trustedOperator && permissionMode === 'readonly' ? 'is-active' : ''}
+                  onClick={() => {
+                    if (props.trustedOperator) props.onToggleTrustedOperator?.();
+                    setPermissionMode('readonly');
+                    setPermissionOpen(false);
+                  }}
+                >
+                  <Check aria-hidden="true" size={15} stroke={2} style={{ opacity: !props.trustedOperator && permissionMode === 'readonly' ? 1 : 0 }} />
+                  <div className="zvd-popover-text">
+                    <span>{t('composer.readOnlyMode')}</span>
+                    <small>{t('trust.operator.risk.manual')}</small>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className={!props.trustedOperator && permissionMode === 'workspace' ? 'is-active' : ''}
+                  onClick={() => {
+                    if (props.trustedOperator) props.onToggleTrustedOperator?.();
+                    setPermissionMode('workspace');
+                    setPermissionOpen(false);
+                  }}
+                >
+                  <Check aria-hidden="true" size={15} stroke={2} style={{ opacity: !props.trustedOperator && permissionMode === 'workspace' ? 1 : 0 }} />
+                  <div className="zvd-popover-text">
+                    <span>{t('composer.workspaceMode')}</span>
+                    <small>{t('composer.contextTag')}</small>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className={props.trustedOperator ? 'is-active' : ''}
+                  onClick={() => {
+                    if (!props.trustedOperator) props.onToggleTrustedOperator?.();
+                    setPermissionMode('full');
+                    setPermissionOpen(false);
+                  }}
+                >
+                  <Check aria-hidden="true" size={15} stroke={2} style={{ opacity: props.trustedOperator ? 1 : 0 }} />
+                  <div className="zvd-popover-text">
+                    <span>{t('trust.operator.on')}</span>
+                    <small>{t('trust.operator.risk.low_auto')}</small>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
 
           <ContextMeterBar messages={messages} />
         </div>

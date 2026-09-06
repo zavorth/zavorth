@@ -7,8 +7,8 @@ const file2 = path.join(process.cwd(), 'scripts', 'out_omnilens_part2_utf8.html'
 const target = path.resolve(process.cwd(), '..', 'minimax-omnilens-m27', 'index.html');
 
 try {
-  let content1 = fs.readFileSync(file1, 'utf8');
-  let content2 = fs.readFileSync(file2, 'utf8');
+  const content1 = fs.readFileSync(file1, 'utf8');
+  const content2 = fs.readFileSync(file2, 'utf8');
 
   // Extract content inside ```html blocks
   const extract = (text: string) => {
@@ -17,7 +17,7 @@ try {
   };
 
   let html1 = extract(content1);
-  let html2 = extract(content2);
+  const html2 = extract(content2);
 
   // Clean the join and remove the truncated ending of part 1
   html1 = html1.substring(0, html1.lastIndexOf('.form-select {'));

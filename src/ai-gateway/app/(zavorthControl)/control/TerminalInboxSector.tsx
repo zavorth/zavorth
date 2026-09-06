@@ -631,17 +631,17 @@ export function TerminalInboxSector() {
                   <div className="first-run-setup-message" data-first-run-setup-message>
                     <strong>First run setup</strong>
                     <span>Tell Zavorth what to call itself, how formal it should be, and what kind of help matters most here. Nothing is written to memory until you confirm it.</span>
-	                    <button type="button" data-prompt="Start first run setup. Ask what Zavorth should be called, how it should speak, and what user preferences may be saved only after confirmation.">
-	                      Start setup
-	                    </button>
-	                  </div>
-	                  <div className="daily-capability-grid" aria-label="Daily capability flow">
-	                    {dailyCapabilityCards.map((card) => (
-	                      <DailyFlowCard key={card.id} card={card} />
-	                    ))}
-	                  </div>
+                      <button type="button" data-prompt="Start first run setup. Ask what Zavorth should be called, how it should speak, and what user preferences may be saved only after confirmation.">
+                        Start setup
+                      </button>
+                    </div>
+                    <div className="daily-capability-grid" aria-label="Daily capability flow">
+                      {dailyCapabilityCards.map((card) => (
+                        <DailyFlowCard key={card.id} card={card} />
+                      ))}
+                    </div>
                     <AutonomyCommandCenter />
-	                </div>
+                  </div>
 
             <div className="approval-context-banner" id="approval-context-banner" hidden>
               <div>

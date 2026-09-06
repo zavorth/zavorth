@@ -577,7 +577,7 @@ async function run(): Promise<Report> {
         const group = groups[groups.length - 1];
         const bubble = group?.querySelector(".echo-bubble");
         if (!bubble) return;
-        const text = String(bubble.textContent || "").replace(/\s+/g, " ").trim();
+        const text = String(bubble.textContent || "").replace(/\\s+/g, " ").trim();
         metrics.samples.push({ text, className: group.className, at: Date.now() });
       };
       const observer = new MutationObserver(sample);
@@ -650,7 +650,7 @@ async function run(): Promise<Report> {
       const firstDone = samples.find((sample) => /omega-final/.test(sample.text) || /\bis-complete\b/.test(sample.className));
       const groups = Array.from(document.querySelectorAll(".echo-group--agent-stream"));
       const group = groups[groups.length - 1];
-      const finalText = String(group?.querySelector(".echo-bubble")?.textContent || "").replace(/\s+/g, " ").trim();
+      const finalText = String(group?.querySelector(".echo-bubble")?.textContent || "").replace(/\\s+/g, " ").trim();
       const activeRun = window.ZavorthRuntimeBridge?.getActiveRun?.();
       return {
         partialRendered: ${JSON.stringify(partialRendered)},

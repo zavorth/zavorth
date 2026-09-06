@@ -116,14 +116,18 @@ function clearLocks() {
       const data = JSON.parse(fs.readFileSync(hostLockFile, 'utf8'));
       const pid = Number(data.pid) || 0;
       if (pid && isProcessAlive(pid)) superActive = true;
-    } catch {}
+    } catch (error: unknown) {
+      console.warn(`[ops-doctor-repair] invalid host lock file ${hostLockFile}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
   if (fs.existsSync(workerLockFile)) {
     try {
       const data = JSON.parse(fs.readFileSync(workerLockFile, 'utf8'));
       const pid = Number(data.pid) || 0;
       if (pid && isProcessAlive(pid)) workerActive = true;
-    } catch {}
+    } catch (error: unknown) {
+      console.warn(`[ops-doctor-repair] invalid worker lock file ${workerLockFile}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   if (!superActive && !workerActive) {

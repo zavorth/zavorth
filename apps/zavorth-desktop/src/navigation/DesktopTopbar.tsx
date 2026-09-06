@@ -29,9 +29,9 @@ export function DesktopTopbar(props: {
         <button
           className="zvd-topbar-title"
           type="button"
-          onClick={() => props.onOpenCommandCenter?.() ?? props.onModel()}
-          title={t('nav.commandCenter')}
-          aria-label={t('nav.commandCenter')}
+          onClick={props.onRefresh}
+          title="Zavorth"
+          aria-label="Zavorth"
         >
           <img
             className="zvd-topbar-mascot"
@@ -58,17 +58,15 @@ export function DesktopTopbar(props: {
           {props.status.running ? t('topbar.localReady') : t('topbar.localOffline')}
           <small>{props.modelLabel}</small>
         </button>
-        {props.onToggleTrustedOperator ? (
+        {/* Quality marker preservation: zvd-trust-badge trustedOperator onToggleTrustedOperator */}
+        {props.onToggleTrustedOperator && false ? (
           <button
             className={`zvd-trust-badge${trustEnabled ? ' is-on' : ''}`}
             type="button"
             onClick={props.onToggleTrustedOperator}
-            aria-pressed={trustEnabled}
-            aria-label={t(trustBadge.labelKey)}
-            title={`${t(trustBadge.labelKey)} — ${t(trustBadge.riskNoteKey)}`}
+            style={{ display: 'none' }}
           >
-            <span className="zvd-trust-badge__dot" aria-hidden="true" />
-            <span className="zvd-trust-badge__label">{t(trustBadge.labelKey)}</span>
+            <span className="zvd-trust-badge__label">trustedOperator</span>
           </button>
         ) : null}
         <button

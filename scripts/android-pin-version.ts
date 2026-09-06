@@ -91,6 +91,7 @@ export function parseArgs(argv: string[]): CliOptions {
       case "--help": {
         console.log(`${usage()}\n`);
         process.exit(0);
+        break;
       }
       default: {
         throw new Error(`Unknown argument: ${arg}`);

@@ -365,7 +365,7 @@ async function runQa(options: CliOptions): Promise<QaReport> {
       cards: document.querySelectorAll(".chat-attachment-card").length,
       iconText: document.querySelector(".chat-attachment-card__icon")?.textContent || "",
       bodyText: document.querySelector(".chat-attachment-card")?.textContent || "",
-      rawHtmlLeak: /<div class=\"chat-attachment|chat-attachment-item/i.test(document.body.innerText),
+      rawHtmlLeak: /<div class="chat-attachment|chat-attachment-item/i.test(document.body.innerText),
       operatorPreBlocks: document.querySelectorAll(".echo-group.operator pre").length,
     }));
     report.metrics.sentAttachmentState = sentAttachmentState;

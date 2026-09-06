@@ -10,7 +10,9 @@ try {
             console.log(`Killing process ${proc.ProcessId}: ${proc.CommandLine}`);
             try {
                 execSync(`taskkill /F /PID ${proc.ProcessId}`);
-            } catch (error: unknown) {}
+            } catch (error: unknown) {
+                console.error(`Failed to kill process ${proc.ProcessId}: ${error instanceof Error ? error.message : String(error)}`);
+            }
         }
     }
 } catch (error: unknown) { const err = asErrorLike(error); const e = err; console.error('Error during cleanup:', e.message);

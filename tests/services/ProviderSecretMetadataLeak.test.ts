@@ -30,7 +30,7 @@ describe('ProviderSecretMetadataLeak', () => {
       method,
       url: path,
       headers: {},
-      on: (event: string, cb: Function) => {
+      on: (event: string, cb: (data?: unknown) => void) => {
         if (event === 'end') cb();
       }
     };

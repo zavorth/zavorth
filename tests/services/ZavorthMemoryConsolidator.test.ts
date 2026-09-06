@@ -13,7 +13,7 @@ jest.mock('child_process', () => ({
 }));
 
 describe('ZavorthMemoryConsolidator', () => {
-  let tempDirs: string[] = [];
+  const tempDirs: string[] = [];
   let mockLlmRuntime: jest.Mocked<LlmRuntimeService>;
   let mockExecFileSync: jest.MockedFunction<typeof execFileSync>;
 

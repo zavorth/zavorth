@@ -113,6 +113,38 @@ function runNpmAudit(): { vulnerabilities: Vulnerability[]; totalDeps: number } 
   }
 }
 
+type NpmLsDependency = {
+  license?: string;
+  version?: string;
+  dependencies?: Record<string, NpmLsDependency>;
+};
+
+function walkDeps(deps: Record<string, NpmLsDependency>, violations: LicenseViolation[], parentPath: string = ''): void {
+  for (const [name, dep] of Object.entries(deps)) {
+    const depPath = parentPath ? `${parentPath} > ${name}` : name;
+    const license = dep?.license || '';
+    if (typeof license === 'string' && license) {
+      const normalizedLicense = license.replace(/^\(|\)$/g, '').trim();
+      if (BLOCKED_LICENSES.has(normalizedLicense)) {
+        violations.push({
+          name: depPath,
+          version: dep.version || 'unknown',
+          license: normalizedLicense,
+        });
+      } else if (!ALLOWED_LICENSES.has(normalizedLicense) && !normalizedLicense.includes('MIT') && !normalizedLicense.includes('ISC')) {
+        violations.push({
+          name: depPath,
+          version: dep.version || 'unknown',
+          license: normalizedLicense,
+        });
+      }
+    }
+    if (dep?.dependencies) {
+      walkDeps(dep.dependencies, violations, depPath);
+    }
+  }
+}
+
 function checkLicenseCompliance(): LicenseViolation[] {
   const violations: LicenseViolation[] = [];
   try {
@@ -122,40 +154,14 @@ function checkLicenseCompliance(): LicenseViolation[] {
       stdio: ['ignore', 'pipe', 'ignore'],
       maxBuffer: 10 * 1024 * 1024,
     });
-    const data = JSON.parse(output);
-
-    function walkDeps(deps: Record<string, any>, parentPath: string = '') {
-      for (const [name, info] of Object.entries(deps)) {
-        const dep = info as any;
-        const depPath = parentPath ? `${parentPath} > ${name}` : name;
-        const license = dep.license || '';
-        if (typeof license === 'string' && license) {
-          const normalizedLicense = license.replace(/^\(|\)$/g, '').trim();
-          if (BLOCKED_LICENSES.has(normalizedLicense)) {
-            violations.push({
-              name: depPath,
-              version: dep.version || 'unknown',
-              license: normalizedLicense,
-            });
-          } else if (!ALLOWED_LICENSES.has(normalizedLicense) && !normalizedLicense.includes('MIT') && !normalizedLicense.includes('ISC')) {
-            violations.push({
-              name: depPath,
-              version: dep.version || 'unknown',
-              license: normalizedLicense,
-            });
-          }
-        }
-        if (dep.dependencies) {
-          walkDeps(dep.dependencies, depPath);
-        }
-      }
-    }
+    const data = JSON.parse(output) as { dependencies?: Record<string, NpmLsDependency> };
 
     if (data.dependencies) {
-      walkDeps(data.dependencies);
+      walkDeps(data.dependencies, violations);
     }
-  } catch {
+  } catch (error: unknown) {
     // npm ls may fail on some projects; license check is best-effort
+    console.warn(`[dependency-audit] license compliance check skipped: ${error instanceof Error ? error.message : String(error)}`);
   }
   return violations;
 }

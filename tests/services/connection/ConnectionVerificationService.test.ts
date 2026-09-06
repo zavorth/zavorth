@@ -16,7 +16,9 @@ describe('ConnectionVerificationService', () => {
   afterEach(() => {
     try {
       fs.rmSync(tempDir, { recursive: true, force: true });
-    } catch {}
+    } catch (error: unknown) {
+      console.warn(`[test cleanup] failed to remove temp dir ${tempDir}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   });
 
   it('verifies a valid local directory connection with expected marker', async () => {

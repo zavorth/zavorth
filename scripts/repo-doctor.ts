@@ -173,13 +173,12 @@ function buildTargetPath(artifact: RootArtifact): string {
 
   const parsed = path.parse(artifact.name);
   let index = 1;
-  while (true) {
-    const nextCandidate = path.join(targetDir, `${parsed.name}-${index}${parsed.ext}`);
-    if (!fs.existsSync(nextCandidate)) {
-      return nextCandidate;
-    }
+  let nextCandidate = path.join(targetDir, `${parsed.name}-${index}${parsed.ext}`);
+  while (fs.existsSync(nextCandidate)) {
     index += 1;
+    nextCandidate = path.join(targetDir, `${parsed.name}-${index}${parsed.ext}`);
   }
+  return nextCandidate;
 }
 
 function relocateRootArtifacts(artifacts: RootArtifact[]): Array<{

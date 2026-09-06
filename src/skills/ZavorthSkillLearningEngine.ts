@@ -53,7 +53,7 @@ export class ZavorthSkillLearningEngine implements ISkillLearningEngine {
     },
     {
       name: 'Google AI API Key',
-      regex: /\bAIza[0-9A-Za-z_\-]{30,40}\b/g,
+      regex: /\bAIza[0-9A-Za-z_-]{30,40}\b/g,
       replacement: '[REDACTED_API_KEY]',
     },
     // JWT Tokens (3 base64url segments separated by dots)
@@ -255,7 +255,7 @@ export class ZavorthSkillLearningEngine implements ISkillLearningEngine {
    */
   public extractProceduralSteps(turns: Array<TrajectoryTurn>): Array<string> {
     const steps: Array<string> = [];
-    let currentStepDesc = '';
+    const currentStepDesc = '';
 
     for (const turn of turns) {
       if (turn.role === 'user' && !currentStepDesc) {

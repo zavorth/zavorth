@@ -26,14 +26,14 @@ export class ZavorthCredentialMasker {
 
   private static readonly SECRET_PATTERNS: RegExp[] = [
     // OpenAI / Anthropic / Gemini / Generic API Keys
-    /(?:sk-[a-zA-Z0-9_\-]{20,})/g,
-    /(?:AIzaSy[a-zA-Z0-9_\-]{33})/g,
+    /(?:sk-[a-zA-Z0-9_-]{20,})/g,
+    /(?:AIzaSy[a-zA-Z0-9_-]{33})/g,
     /(?:ghp_[a-zA-Z0-9]{36})/g,
-    /(?:github_pat_[a-zA-Z0-9_\-]{50,})/g,
-    /(?:xox[baprs]-[0-9a-zA-Z\-]{10,})/g,
-    /(?:Bearer\s+[a-zA-Z0-9\-\._~\+\/]+=*)/gi,
+    /(?:github_pat_[a-zA-Z0-9_-]{50,})/g,
+    /(?:xox[baprs]-[0-9a-zA-Z-]{10,})/g,
+    /(?:Bearer\s+[a-zA-Z0-9\-._~+/]+=*)/gi,
     // Private keys
-    /-----BEGIN [A-Z ]+PRIVATE KEY-----[a-zA-Z0-9\s\+\/=\r\n]+-----END [A-Z ]+PRIVATE KEY-----/g,
+    /-----BEGIN [A-Z ]+PRIVATE KEY-----[a-zA-Z0-9\s+/=\r\n]+-----END [A-Z ]+PRIVATE KEY-----/g,
     // Key/Password assignments: (password|apiKey|secret|token)\s*[:=]\s*["']?([^"' \s\n]+)["']?
     /(?:password|passwd|api_key|apikey|secret_key|access_token|refresh_token|private_key)\s*[:=]\s*["']?([^\s"'`]{8,})["']?/gi,
   ];

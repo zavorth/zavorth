@@ -1,8 +1,10 @@
 import { createSpecializedRegistrars } from '../../src/services/PluginSpecializedRegistrars.js';
 
+type PluginCapabilityHandler = (...args: unknown[]) => unknown;
+
 describe('PluginSpecializedRegistrars (Wave 0)', () => {
   function host() {
-    const capabilities = new Map<string, Function>();
+    const capabilities = new Map<string, PluginCapabilityHandler>();
     const findings: string[] = [];
     const specializedBindings: any[] = [];
     const hooks: any[] = [];

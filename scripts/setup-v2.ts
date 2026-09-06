@@ -566,7 +566,7 @@ class SetupWizard {
   }
 
   private async askRequired(key: string, label: string, currentValue = ''): Promise<string> {
-    while (true) {
+    for (;;) {
       const suffix = this.hasValue(currentValue) ? ' [Enter para manter current]' : ' [required]';
       const answer = await this.ask(`${label}${suffix}`);
       if (this.hasValue(answer)) {

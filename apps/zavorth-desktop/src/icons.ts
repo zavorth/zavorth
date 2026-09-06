@@ -12,6 +12,7 @@ import {
   IconChartBar,
   IconChevronDown,
   IconChevronRight,
+  IconCheck,
   IconCircleCheck,
   IconClock,
   IconCommand,
@@ -53,6 +54,7 @@ export const Brand = IconHexagonLetterZ;
 export const Channels = IconUsers;
 export const Users = IconUsers;
 export const Chat = IconMessageCircle;
+export const Check = IconCheck;
 export const ChevronDown = IconChevronDown;
 export const ChevronRight = IconChevronRight;
 export const Clock = IconClock;

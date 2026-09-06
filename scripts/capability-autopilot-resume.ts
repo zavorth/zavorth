@@ -191,7 +191,7 @@ function buildChecks(
     check(
       'capability-autopilot-resume:receipt',
       'final auditable receipt',
-      Boolean(result.receipt.timeline.length) ? 'pass' : 'fail',
+      result.receipt.timeline.length ? 'pass' : 'fail',
       'The decision to resume or return to repair needs to generate a receipt with timeline.',
       [
         `initialStage=${initialReceipt.stage}`,

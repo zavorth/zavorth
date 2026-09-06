@@ -370,7 +370,8 @@ async function maybeRunProviderLiveValidation(input: {
     return null;
   }
 
-  while (true) {
+  let keepRetrying = true;
+  while (keepRetrying) {
     const validation = await runProviderLiveValidation(input);
     if (!flags.json) {
       process.stdout.write(`${renderZavorthProviderLiveValidationResult(validation)}\n`);
@@ -393,7 +394,9 @@ async function maybeRunProviderLiveValidation(input: {
     if (next === 'save') {
       return validation;
     }
+    keepRetrying = next === 'retry';
   }
+  return null;
 }
 
 async function confirmLiveTest(): Promise<boolean> {

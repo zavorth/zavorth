@@ -22,7 +22,7 @@ describe('ZavorthControlCoreRouteBypass', () => {
       method,
       url: path,
       headers: {},
-      on: (event: string, cb: Function) => {
+      on: (event: string, cb: (data?: unknown) => void) => {
         if (event === 'data' && body) cb(Buffer.from(JSON.stringify(body)));
         if (event === 'end') cb();
       }

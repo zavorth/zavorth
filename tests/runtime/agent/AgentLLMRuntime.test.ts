@@ -10,6 +10,8 @@ class MockFailingAdapter implements LLMAdapter {
     throw new Error(`[${this.name}] Upstream API rate limit`);
   }
 
+  // This mock always fails before emitting the first chunk.
+  // eslint-disable-next-line require-yield
   async *streamComplete(_messages: ChatMessage[], _options: CompletionOptions): AsyncIterable<StreamChunk> {
     throw new Error(`[${this.name}] Stream error`);
   }

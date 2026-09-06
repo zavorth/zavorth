@@ -971,8 +971,8 @@ describe('SharedSurfaceCommandService', () => {
         bootstrap: {
           packageScript: 'companion:start',
           command:
-            'npm run companion:start -- --passcode \"oracle-node:PAIR-CODE-1\" --base-url http://127.0.0.1:33333 --node-id oracle-node --workspace \"C:/workspace/demo\" --label \"Oracle Node\" --surface desktop --capabilities screen.capture,notifications.send,clipboard.read',
-          fallbackCommand: 'node apps/zavorth-companion/index.js \"oracle-node:PAIR-CODE-1\"',
+            'npm run companion:start -- --passcode "oracle-node:PAIR-CODE-1" --base-url http://127.0.0.1:33333 --node-id oracle-node --workspace "C:/workspace/demo" --label "Oracle Node" --surface desktop --capabilities screen.capture,notifications.send,clipboard.read',
+          fallbackCommand: 'node apps/zavorth-companion/index.js "oracle-node:PAIR-CODE-1"',
           pairingToken: 'oracle-node:PAIR-CODE-1',
           workspaceHint: 'C:/workspace/demo',
           notes: ['Companion bootstrap'],

@@ -238,7 +238,7 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
 
     // 1. Read small file
     fs.writeFileSync(path.join(tempDir, 'small.txt'), 'hello world from small file', 'utf8');
-    let readRes = await readTool.execute({ file: 'small.txt' });
+    const readRes = await readTool.execute({ file: 'small.txt' });
     expect(readRes).toBe('hello world from small file');
 
     // 2. Reject file > 1MB
@@ -250,23 +250,23 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
     stream.end();
     await new Promise((resolve) => stream.on('finish', resolve));
 
-    let readLargeRes = await readTool.execute({ file: 'large.txt' });
+    const readLargeRes = await readTool.execute({ file: 'large.txt' });
     expect(readLargeRes).toContain('File size exceeds maximum limit of 1MB');
 
     // 3. Reject binary file
     const binFile = path.join(tempDir, 'binary.dat');
     fs.writeFileSync(binFile, Buffer.from([0x01, 0x02, 0x00, 0x04]));
-    let readBinRes = await readTool.execute({ file: 'binary.dat' });
+    const readBinRes = await readTool.execute({ file: 'binary.dat' });
     expect(readBinRes).toContain('Binary files are not allowed');
 
     // 4. Reject .env file
     const envFile = path.join(tempDir, '.env');
     fs.writeFileSync(envFile, 'SECRET=1234', 'utf8');
-    let readEnvRes = await readTool.execute({ file: '.env' });
+    const readEnvRes = await readTool.execute({ file: '.env' });
     expect(readEnvRes).toContain('Access to sensitive file ".env" is blocked');
 
     // 5. Reject path traversal
-    let readTraversalRes = await readTool.execute({ file: '../outside.txt' });
+    const readTraversalRes = await readTool.execute({ file: '../outside.txt' });
     expect(readTraversalRes).toContain('Path traversal detected');
 
     // 6. Symlinks checks (Inner and Outer)
@@ -278,7 +278,7 @@ describe('WorkspaceMcpServer E2E Git Read-Only', () => {
 
     try {
       fs.symlinkSync(outsideFile, linkToOutside);
-      let readLinkOut = await readTool.execute({ file: 'out-link.txt' });
+      const readLinkOut = await readTool.execute({ file: 'out-link.txt' });
       expect(readLinkOut).toContain('Path traversal detected');
     } catch (error: unknown) { const err = asErrorLike(error);
 if (err.code !== 'EPERM') throw err;
@@ -290,7 +290,7 @@ if (err.code !== 'EPERM') throw err;
 
     try {
       fs.symlinkSync(envFile, linkToEnv);
-      let readLinkEnv = await readTool.execute({ file: 'safe-link.txt' });
+      const readLinkEnv = await readTool.execute({ file: 'safe-link.txt' });
       expect(readLinkEnv).toContain('Access to sensitive file ".env" is blocked');
     } catch (error: unknown) { const err = asErrorLike(error);
 if (err.code !== 'EPERM') throw err;
@@ -302,7 +302,7 @@ if (err.code !== 'EPERM') throw err;
     fs.mkdirSync(path.join(tempDir, 'src'), { recursive: true });
     fs.writeFileSync(path.join(tempDir, 'src', 'app.ts'), 'console.log()', 'utf8');
 
-    let listRes = await listTool.execute({ directory: '.' });
+    const listRes = await listTool.execute({ directory: '.' });
     expect(listRes).toContain('[DIR]  src');
     expect(listRes).toContain('[FILE] file1.txt');
     expect(listRes).toContain('[FILE] small.txt');
@@ -311,11 +311,11 @@ if (err.code !== 'EPERM') throw err;
     expect(listRes).not.toContain(tempDir.replace(/\\/g, '/'));
 
     // 8. Search case-insensitive without regex
-    let searchRes = await searchTool.execute({ query: 'SMALL' });
+    const searchRes = await searchTool.execute({ query: 'SMALL' });
     expect(searchRes).toContain('[FOUND] small.txt');
     expect(searchRes).not.toContain('file1.txt');
 
-    let searchAllRes = await searchTool.execute({ query: '.txt' });
+    const searchAllRes = await searchTool.execute({ query: '.txt' });
     expect(searchAllRes).toContain('[FOUND] file1.txt');
     expect(searchAllRes).toContain('[FOUND] small.txt');
     expect(searchAllRes).not.toContain('node_modules');
@@ -361,8 +361,8 @@ if (err.code !== 'EPERM') throw err;
 
     // 1. Write blocks without operationId
     const writeArgs = { file: 'new-file.txt', content: 'hello write world' };
-    let res = await writeTool!.execute(writeArgs);
-    let json = parseRes(res);
+    const res = await writeTool!.execute(writeArgs);
+    const json = parseRes(res);
     expect(json.error).toBe('WRITE_APPROVAL_REQUIRED');
     expect(json.operationId).toBeDefined();
     expect(json.pathSuffix).toBe('.txt');
@@ -375,8 +375,8 @@ if (err.code !== 'EPERM') throw err;
     const db = await Database.getInstance();
 
     // 2. Write blocks with operationId absent after approval blocks (if we don't pass operationId, it asks for a new approval)
-    let resNoOp = await writeTool!.execute(writeArgs);
-    let jsonNoOp = parseRes(resNoOp);
+    const resNoOp = await writeTool!.execute(writeArgs);
+    const jsonNoOp = parseRes(resNoOp);
     expect(jsonNoOp.error).toBe('WRITE_APPROVAL_REQUIRED');
     expect(jsonNoOp.operationId).not.toBe(opId); // it's a new op id
 
@@ -384,45 +384,45 @@ if (err.code !== 'EPERM') throw err;
     // Let's approve the first opId
     db.run('UPDATE workspace_write_approvals SET approved = 1 WHERE operation_id = ?', [opId]);
     // Try to consume the approved opId with a different file path
-    let resWrongPath = await writeTool!.execute({ file: 'different-file.txt', content: 'hello write world', operationId: opId });
+    const resWrongPath = await writeTool!.execute({ file: 'different-file.txt', content: 'hello write world', operationId: opId });
     expect(resWrongPath).toContain('Write approval has expired or is invalid.');
 
     // 4. Write blocks with content altered after approval
-    let resAltered = await writeTool!.execute({ file: 'new-file.txt', content: 'hello altered world', operationId: opId });
+    const resAltered = await writeTool!.execute({ file: 'new-file.txt', content: 'hello altered world', operationId: opId });
     expect(resAltered).toContain('Write approval has expired or is invalid.');
 
     // 5. Write blocks with expired approval
     const expiredTime = new Date(Date.now() - 1000).toISOString();
     db.run('UPDATE workspace_write_approvals SET expires_at = ? WHERE operation_id = ?', [expiredTime, opId]);
-    let resExpired = await writeTool!.execute({ file: 'new-file.txt', content: 'hello write world', operationId: opId });
+    const resExpired = await writeTool!.execute({ file: 'new-file.txt', content: 'hello write world', operationId: opId });
     expect(resExpired).toContain('Write approval has expired or is invalid.');
 
     // 6. Write succeeds with valid approval, consumes atomically and prevents replay
     // Let's request a new approval
-    let resReq2 = await writeTool!.execute(writeArgs);
+    const resReq2 = await writeTool!.execute(writeArgs);
     const opId2 = parseRes(resReq2).operationId;
     // Approve it
     db.run('UPDATE workspace_write_approvals SET approved = 1 WHERE operation_id = ?', [opId2]);
     // Execute write
-    let resSuccess = await writeTool!.execute({ file: 'new-file.txt', content: 'hello write world', operationId: opId2 });
+    const resSuccess = await writeTool!.execute({ file: 'new-file.txt', content: 'hello write world', operationId: opId2 });
     expect(resSuccess).toBe('File written successfully.');
     expect(fs.readFileSync(path.join(tempDir, 'new-file.txt'), 'utf8')).toBe('hello write world');
 
     // Replay of the same approval blocks
-    let resReplay = await writeTool!.execute({ file: 'new-file.txt', content: 'hello write world', operationId: opId2 });
+    const resReplay = await writeTool!.execute({ file: 'new-file.txt', content: 'hello write world', operationId: opId2 });
     expect(resReplay).toContain('Write approval has expired or is invalid.');
 
     // 7. Payload > 256KB blocks
     const hugeContent = 'a'.repeat(257 * 1024);
-    let resHuge = await writeTool!.execute({ file: 'huge.txt', content: hugeContent });
+    const resHuge = await writeTool!.execute({ file: 'huge.txt', content: hugeContent });
     expect(resHuge).toContain('Content exceeds maximum limit of 256KB');
 
     // 8. Binary content blocks (null-byte)
-    let resBin = await writeTool!.execute({ file: 'bin.txt', content: 'hello\x00world' });
+    const resBin = await writeTool!.execute({ file: 'bin.txt', content: 'hello\x00world' });
     expect(resBin).toContain('Binary content is not allowed');
 
     // 9. Blocklist enforcement
-    let resEnv = await writeTool!.execute({ file: '.env', content: 'SECRET=123' });
+    const resEnv = await writeTool!.execute({ file: '.env', content: 'SECRET=123' });
     expect(resEnv).toContain('Access to sensitive file ".env" is blocked');
 
     // 10. Symlink traversal blocks
@@ -432,7 +432,7 @@ if (err.code !== 'EPERM') throw err;
     const linkPath = path.join(tempDir, 'out-link-write.txt');
     try {
       fs.symlinkSync(outsideFile, linkPath);
-      let resLink = await writeTool!.execute({ file: 'out-link-write.txt', content: 'hijack' });
+      const resLink = await writeTool!.execute({ file: 'out-link-write.txt', content: 'hijack' });
       expect(resLink).toContain('Path traversal detected');
     } catch (error: unknown) { const err = asErrorLike(error);
 if (err.code !== 'EPERM') throw err;
@@ -443,12 +443,12 @@ if (err.code !== 'EPERM') throw err;
     }
 
     // 11. Parent inexistente blocks
-    let resNoParent = await writeTool!.execute({ file: 'nonexistent/file.txt', content: 'hello' });
+    const resNoParent = await writeTool!.execute({ file: 'nonexistent/file.txt', content: 'hello' });
     expect(resNoParent).toContain('Parent directory does not exist');
 
     // 12. Mkdir blocks without approval
-    let resMkdirReq = await mkdirTool!.execute({ directory: 'newdir' });
-    let jsonMkdir = parseRes(resMkdirReq);
+    const resMkdirReq = await mkdirTool!.execute({ directory: 'newdir' });
+    const jsonMkdir = parseRes(resMkdirReq);
     expect(jsonMkdir.error).toBe('WRITE_APPROVAL_REQUIRED');
     expect(jsonMkdir.operationId).toBeDefined();
 
@@ -456,20 +456,20 @@ if (err.code !== 'EPERM') throw err;
 
     // 13. Mkdir succeeds with valid approval
     db.run('UPDATE workspace_write_approvals SET approved = 1 WHERE operation_id = ?', [mkdirOpId]);
-    let resMkdirSuccess = await mkdirTool!.execute({ directory: 'newdir', operationId: mkdirOpId });
+    const resMkdirSuccess = await mkdirTool!.execute({ directory: 'newdir', operationId: mkdirOpId });
     expect(resMkdirSuccess).toBe('Directory created successfully.');
     expect(fs.existsSync(path.join(tempDir, 'newdir'))).toBe(true);
 
     // 14. Mkdir recursive/multiple levels blocks
-    let resMkdirRec = await mkdirTool!.execute({ directory: 'newdir/level2/level3' });
+    const resMkdirRec = await mkdirTool!.execute({ directory: 'newdir/level2/level3' });
     expect(resMkdirRec).toContain('Parent directory does not exist');
 
     // 15. Cross-operation check (mkdir -> write): approval for workspace.filesystem.mkdir cannot be consumed by workspace.filesystem.write
-    let resMkdirReq2 = await mkdirTool!.execute({ directory: 'anotherdir' });
+    const resMkdirReq2 = await mkdirTool!.execute({ directory: 'anotherdir' });
     const mkdirOpId2 = parseRes(resMkdirReq2).operationId;
     db.run('UPDATE workspace_write_approvals SET approved = 1 WHERE operation_id = ?', [mkdirOpId2]);
 
-    let resMkdirConsumedByWrite = await writeTool!.execute({
+    const resMkdirConsumedByWrite = await writeTool!.execute({
       file: 'anotherdir',
       content: 'hello',
       operationId: mkdirOpId2
@@ -477,11 +477,11 @@ if (err.code !== 'EPERM') throw err;
     expect(resMkdirConsumedByWrite).toContain('Write approval has expired or is invalid.');
 
     // 16. Cross-operation check (write -> mkdir): approval for workspace.filesystem.write cannot be consumed by workspace.filesystem.mkdir
-    let resWriteReq3 = await writeTool!.execute({ file: 'anotherfile.txt', content: 'hello' });
+    const resWriteReq3 = await writeTool!.execute({ file: 'anotherfile.txt', content: 'hello' });
     const writeOpId3 = parseRes(resWriteReq3).operationId;
     db.run('UPDATE workspace_write_approvals SET approved = 1 WHERE operation_id = ?', [writeOpId3]);
 
-    let resWriteConsumedByMkdir = await mkdirTool!.execute({
+    const resWriteConsumedByMkdir = await mkdirTool!.execute({
       directory: 'anotherfile.txt',
       operationId: writeOpId3
     });

@@ -1,4 +1,8 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { ZavorthPerceptionInvocationRouter } from '../../../src/services/ZavorthPerceptionInvocationRouter';
+import { RiskPolicyPostureService } from '../../../src/security/RiskPolicyPostureService';
 
 describe('ZavorthPerceptionInvocationRouter', () => {
   it('never keyword-activates perception from free text alone', () => {
@@ -183,11 +187,6 @@ describe('ZavorthPerceptionInvocationRouter', () => {
   });
 
   it('lets the operator relax sensitive perception through the risk policy posture', () => {
-    const fs = require('node:fs') as typeof import('node:fs');
-    const os = require('node:os') as typeof import('node:os');
-    const path = require('node:path') as typeof import('node:path');
-    const { RiskPolicyPostureService } = require('../../../src/security/RiskPolicyPostureService') as typeof import('../../../src/security/RiskPolicyPostureService');
-
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-perception-posture-'));
     try {
       const postures = new RiskPolicyPostureService({ projectRoot: root });

@@ -5,6 +5,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const dynamicRequire = createRequire(__filename);
 
 
 const LIVE = process.env.ZAVORTH_LIVE_PROVIDER_TESTS === '1';
@@ -78,8 +81,7 @@ describe('provider plugins live (optional)', () => {
       async () => {
         const pluginPath = path.join(ROOT, 'plugins', item.id, 'index.js');
         expect(fs.existsSync(pluginPath)).toBe(true);
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const mod = require(pluginPath) as { register: (ctx: MockCtx) => void };
+        const mod = dynamicRequire(pluginPath) as { register: (ctx: MockCtx) => void };
         const { ctx, providers } = createMockCtx(true);
         mod.register(ctx);
         expect(providers.length).toBeGreaterThanOrEqual(1);

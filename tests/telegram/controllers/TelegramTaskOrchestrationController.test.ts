@@ -2,6 +2,8 @@ import type { Task } from '../../../src/contracts/TaskContract';
 import { TelegramTaskOrchestrationController } from '../../../src/telegram/controllers/TelegramTaskOrchestrationController';
 
 jest.mock('../../../src/telegram/controllers/TelegramTaskPreparationService.js', () => {
+  // jest.mock factories run before imports; require is the only hoisting-safe loader here.
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { WorkspaceRoutingAdvisor } = require('../../../src/services/workspace-routing-advisor/engine.js');
   const advisor = new WorkspaceRoutingAdvisor();
   return {

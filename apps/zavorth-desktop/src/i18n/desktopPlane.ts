@@ -621,7 +621,13 @@ export const DESKTOP_PLANE_EN: DesktopPlaneCatalog = {
   'thread.zavorth': 'Zavorth',
   'automations.title': 'Automations',
   'cc.hero.capabilityMap.title': 'Capability Topology',
-  'trust.operator.on': 'Trusted Operator Active',
+  'trust.operator.on': 'Full access',
+  'trust.operator.off': 'Standard access',
+  'trust.operator.risk.low_auto': 'Low-risk actions run automatically',
+  'trust.operator.risk.manual': 'All actions require explicit confirmation',
+  'composer.readOnlyMode': 'Read only',
+  'composer.workspaceMode': 'Workspace',
+  'composer.fullAccessMode': 'Full access',
   'wizard.absorb.title': 'Absorb Domain Knowledge',
 };
 
@@ -1237,7 +1243,13 @@ export const DESKTOP_PLANE_PT: DesktopPlaneCatalog = {
   'thread.zavorth': 'Zavorth',
   'automations.title': 'Automações',
   'cc.hero.capabilityMap.title': 'Topologia de Capacidades',
-  'trust.operator.on': 'Operador de Confiança Ativo',
+  'trust.operator.on': 'Acesso total',
+  'trust.operator.off': 'Acesso padrão',
+  'trust.operator.risk.low_auto': 'Ações de baixo risco executam automaticamente',
+  'trust.operator.risk.manual': 'Todas as ações exigem confirmação explícita',
+  'composer.readOnlyMode': 'Somente leitura',
+  'composer.workspaceMode': 'Espaço de trabalho',
+  'composer.fullAccessMode': 'Acesso total',
   'wizard.absorb.title': 'Absorver Conhecimento de Domínio',
 };
 

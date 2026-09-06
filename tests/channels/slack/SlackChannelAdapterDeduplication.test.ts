@@ -39,7 +39,7 @@ describe('SlackChannelAdapter Concurrency & Deduplication', () => {
   });
 
   it('deduplicates concurrent message retries in onMessageReceived', async () => {
-    let currentTime = 20000;
+    const currentTime = 20000;
     const adapter = new SlackChannelAdapter(
       mockEventBus as unknown as GatewayEventBus,
       mockPolicyManager as unknown as ChannelPolicyManager,

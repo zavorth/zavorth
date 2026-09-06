@@ -9,7 +9,7 @@ const PLUGINS = path.resolve(__dirname, '../../plugins');
 
 function createMockCtx(workspace: string, permission = true) {
   const capabilities = new Map<string, (args: any) => Promise<any>>();
-  const hooks: Array<{ name: string; handler: Function }> = [];
+  const hooks: Array<{ name: string; handler: PluginHookHandler }> = [];
   return {
     capabilities,
     hooks,
@@ -17,7 +17,7 @@ function createMockCtx(workspace: string, permission = true) {
       bindCapability(id: string, handler: (args: any) => Promise<any>) {
         capabilities.set(id, handler);
       },
-      registerHook(name: string, handler: Function) {
+      registerHook(name: string, handler: PluginHookHandler) {
         hooks.push({ name, handler });
       },
       getLogger() {

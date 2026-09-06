@@ -11,6 +11,16 @@
   background: radial-gradient(ellipse at 50% 25%, #15161a 0%, #0e0f13 60%, #0a0a0d 100%) !important;
 }
 
+.zvd-app .zvd-thread.is-empty,
+.zvd-app .zvd-thread:has(.zvd-empty-thread) {
+  padding-bottom: 24px !important;
+}
+
+.zvd-topbar.is-win,
+.zvd-app .zvd-topbar.is-win {
+  padding-right: 145px !important;
+}
+
 .zvd-app .zvd-thread-messages-list {
   display: flex !important;
   flex-direction: column !important;
@@ -165,13 +175,13 @@
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
   min-height: auto !important;
-  flex: 1 1 auto !important;
-  padding: 48px 20px 24px !important;
+  flex: 0 0 auto !important;
+  margin: auto auto !important;
+  padding: 24px 20px 20px !important;
   text-align: center !important;
   max-width: 800px !important;
-  margin: 0 auto !important;
   width: 100% !important;
   box-sizing: border-box !important;
 }

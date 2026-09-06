@@ -27,7 +27,7 @@ function scanDir(dir: string, base: string): any[] {
 
 export class DeepHomeImportPlannerService {
   async buildPlan({ sourcePath, smart, provider }: { sourcePath: string; smart: boolean; provider?: any }) {
-    let items = scanDir(sourcePath, sourcePath);
+    const items = scanDir(sourcePath, sourcePath);
     let llmUsed = false;
 
     if (smart && provider) {

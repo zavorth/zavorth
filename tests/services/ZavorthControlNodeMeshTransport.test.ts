@@ -237,8 +237,8 @@ describe('ZavorthControl node mesh transport routes', () => {
         pairingCode: 'PAIR-MOBILE-1',
         bootstrap: {
           packageScript: 'companion:start',
-          command: 'npm run companion:start -- --passcode \"mobile-node:PAIR-MOBILE-1\" --base-url http://127.0.0.1:33333 --node-id mobile-node --workspace \"C:/workspace/demo\" --label \"Mobile Companion\" --surface mobile --capabilities camera.capture,notifications.send,location.read',
-          fallbackCommand: 'node apps/zavorth-companion/index.js \"mobile-node:PAIR-MOBILE-1\"',
+          command: 'npm run companion:start -- --passcode "mobile-node:PAIR-MOBILE-1" --base-url http://127.0.0.1:33333 --node-id mobile-node --workspace "C:/workspace/demo" --label "Mobile Companion" --surface mobile --capabilities camera.capture,notifications.send,location.read',
+          fallbackCommand: 'node apps/zavorth-companion/index.js "mobile-node:PAIR-MOBILE-1"',
           pairingToken: 'mobile-node:PAIR-MOBILE-1',
           workspaceHint: 'C:/workspace/demo',
           notes: ['Mobile bootstrap'],

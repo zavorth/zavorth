@@ -499,7 +499,9 @@ export async function runNodeMeshSmoke(options: NodeMeshSmokeOptions = {}): Prom
       hostAbort?.abort();
       try {
         await waitForHostPromise(hostPromise, 2000);
-      } catch {}
+      } catch (error: unknown) {
+        console.warn(`[node-mesh-smoke] host shutdown after abort failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
 
     if (zavorthControl) {
@@ -658,7 +660,9 @@ function scheduleWatchMarker(targetFile: string, initialDelayMs: number, deadlin
         fs.appendFileSync(targetFile, `${WATCH_MARKER}\n`, 'utf8');
         return;
       }
-    } catch {}
+      } catch (error: unknown) {
+        console.warn(`[node-mesh-smoke] watch marker append failed for ${targetFile}: ${error instanceof Error ? error.message : String(error)}`);
+      }
 
     if ((Date.now() - startedAt) >= deadlineMs) {
       return;
@@ -685,7 +689,9 @@ function appendMarkerWhenWatchActive(
         fs.mkdirSync(path.dirname(targetFile), { recursive: true });
         fs.appendFileSync(targetFile, `${WATCH_MARKER}\n`, 'utf8');
         return;
-      } catch {}
+    } catch (error: unknown) {
+      console.warn(`[node-mesh-smoke] watch marker append failed for ${targetFile}: ${error instanceof Error ? error.message : String(error)}`);
+    }
     }
 
     if ((Date.now() - startedAt) >= deadlineMs) {
@@ -721,7 +727,9 @@ function writeSmokeReport(report: NodeMeshSmokeReport): void {
   try {
     fs.mkdirSync(path.dirname(reportPath), { recursive: true });
     fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
-  } catch {}
+  } catch (error: unknown) {
+    console.warn(`[node-mesh-smoke] report write failed for ${reportPath}: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 const executedAsScript =

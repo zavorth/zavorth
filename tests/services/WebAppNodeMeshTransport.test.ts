@@ -452,8 +452,8 @@ describe('Web app node mesh transport routes', () => {
         bootstrap: {
           packageScript: 'companion:start',
           command:
-            'npm run companion:start -- --passcode \"desktop-bridge:PAIR-DESKTOP-1\" --base-url http://127.0.0.1:33333 --node-id desktop-bridge --workspace \"C:/workspace/demo\" --label \"Desktop Companion\" --surface desktop --capabilities screen.capture,notifications.send,files.read,files.write,clipboard.read',
-          fallbackCommand: 'node apps/zavorth-companion/index.js \"desktop-bridge:PAIR-DESKTOP-1\"',
+            'npm run companion:start -- --passcode "desktop-bridge:PAIR-DESKTOP-1" --base-url http://127.0.0.1:33333 --node-id desktop-bridge --workspace "C:/workspace/demo" --label "Desktop Companion" --surface desktop --capabilities screen.capture,notifications.send,files.read,files.write,clipboard.read',
+          fallbackCommand: 'node apps/zavorth-companion/index.js "desktop-bridge:PAIR-DESKTOP-1"',
           pairingToken: 'desktop-bridge:PAIR-DESKTOP-1',
           workspaceHint: 'C:/workspace/demo',
           notes: ['Desktop bootstrap'],

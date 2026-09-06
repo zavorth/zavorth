@@ -909,7 +909,7 @@ describe('ZavorthControlService', () => {
       } as any,
       webUserId: '1',
     });
-    jest.spyOn(require('../../../../../src/skills/SkillLoader').SkillLoader.prototype, 'loadAll').mockReturnValue(skills as any);
+    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue(skills as any);
 
     await service.start();
     const baseUrl = service.getUrl();
