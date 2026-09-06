@@ -164,7 +164,7 @@ const SCENES = [
     id: 'chat-empty',
     prepare: async (page) => {
       await openSidebarPanel(page, 'chat');
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(2400);
     },
     assert: async (page) => {
       const ok = await page.locator('.zvd-thread, .zvd-empty-thread, .zvd-composer-shell, .zvd-app').first().count();

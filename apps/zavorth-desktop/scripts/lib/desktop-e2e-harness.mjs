@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Shared Electron + local runtime fixture harness for visual / a11y / smoke checks.
  */
 import { createRequire } from 'node:module';
@@ -265,7 +265,7 @@ export async function openSidebarPanel(window, panelOrPattern) {
     && !panelOrPattern.startsWith('(');
 
   if (typeof panelOrPattern === 'string' && /^[a-z][a-z0-9-]*$/i.test(panelOrPattern)) {
-    let btn = window.locator(`.zvd-sidebar-nav button[data-panel="${panelOrPattern}"]`).first();
+    let btn = window.locator(`.zvd-sidebar button[data-panel="${panelOrPattern}"], .zvd-sidebar-nav button[data-panel="${panelOrPattern}"]`).first();
     if (!(await btn.count())) {
       // Expand More for secondary panels
       const more = window.locator('.zvd-sidebar-more-toggle').first();

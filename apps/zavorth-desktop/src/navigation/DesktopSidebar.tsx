@@ -394,6 +394,7 @@ export function DesktopSidebar(props: {
         <>
           <button
             className={`zvd-sidebar-action-btn ${props.activePanel === 'chat' ? 'is-active' : ''}`}
+            data-panel="chat"
             onClick={() => props.onPanel('chat')}
             type="button"
             title={t('nav.chatHistory')}

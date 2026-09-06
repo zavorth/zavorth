@@ -2124,9 +2124,8 @@ input:focus-visible {
 
 .theme-dark .zvd-content-stage {
   background:
-    radial-gradient(circle at 50% 40%, rgba(216, 107, 42, 0.065), transparent 31rem),
-    radial-gradient(circle at 65% 70%, rgba(255, 255, 255, 0.025), transparent 34rem),
-    #0a0a0a;
+    radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.02), transparent 35rem),
+    #151619;
 }
 
 .theme-dark .zvd-ambient-field {

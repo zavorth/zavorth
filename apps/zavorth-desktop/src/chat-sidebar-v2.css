@@ -1,6 +1,11 @@
 
 
 /* ── Thread & Chat Container ───────────────────────── */
+.zvd-app .zvd-workspace,
+.zvd-app.theme-dark .zvd-workspace {
+  background: #151619 !important;
+}
+
 .zvd-app .zvd-content-stage,
 .zvd-app.theme-dark .zvd-content-stage {
   display: flex !important;
@@ -9,6 +14,7 @@
   min-height: 0 !important;
   overflow: hidden !important;
   position: relative !important;
+  background: #151619 !important;
 }
 
 .zvd-app .zvd-thread {
@@ -20,7 +26,7 @@
   overflow-y: auto !important;
   padding: 0 clamp(16px, 3vw, 40px) 16px !important;
   scroll-behavior: smooth !important;
-  background: #141416 !important;
+  background: #151619 !important;
 }
 
 .zvd-app .zvd-thread.is-empty,
@@ -243,8 +249,8 @@
 /* ── Minimalist sidebar ────────────── */
 .zvd-app .zvd-sidebar {
   position: relative !important;
-  background: #090b0e !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: #0d0f12 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
   display: flex !important;
   flex-direction: column !important;
   user-select: none !important;
@@ -385,9 +391,9 @@
 .zvd-app .zvd-sidebar-footer {
   margin-top: auto !important;
   padding: 8px !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
   flex-shrink: 0 !important;
-  background: #090b0e !important;
+  background: #0d0f12 !important;
   position: relative !important;
   z-index: 5 !important;
 }

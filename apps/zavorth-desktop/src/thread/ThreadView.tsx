@@ -234,21 +234,24 @@ export function ThreadView(props: {
     >
       {showAgentStrip ? <AgentStrip items={agentItems} /> : null}
 
+      {props.workspaceScope?.kind === 'folder' ? (
+        <div className="zvd-workspace-trust-banner-anchor">
+          <WorkspaceTrustBanner
+            workspaceId={props.workspaceScope.id}
+            workspaceLabel={props.workspaceLabel || props.workspaceScope.shortLabel || props.workspaceScope.label}
+            workspacePath={props.workspaceScope.path}
+            trusted={Boolean(props.trustedOperator)}
+            onTrust={() => props.onToggleTrustedOperator?.()}
+          />
+        </div>
+      ) : null}
+
       {props.messages.length === 0 ? (
         <div className="zvd-empty-thread zvd-empty" role="status">
           {celebrate ? (
             <p className="zvd-onboarding-celebrate" role="status">
               {t('onboarding.celebration')}
             </p>
-          ) : null}
-          {props.workspaceScope?.kind === 'folder' ? (
-            <WorkspaceTrustBanner
-              workspaceId={props.workspaceScope.id}
-              workspaceLabel={props.workspaceLabel || props.workspaceScope.shortLabel || props.workspaceScope.label}
-              workspacePath={props.workspaceScope.path}
-              trusted={Boolean(props.trustedOperator)}
-              onTrust={() => props.onToggleTrustedOperator?.()}
-            />
           ) : null}
           <div className="zvd-empty-mascot zvd-empty__icon" aria-hidden="true">
             <img src="./zavorth-mascot.svg" alt="" width={38} height={38} />
