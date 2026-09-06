@@ -234,6 +234,13 @@ export function DesktopCommandBar(props: {
 
   const canSend = props.value.trim().length > 0;
 
+  const isFolderScope =
+    props.workspaceScope.kind === 'folder' &&
+    Boolean(props.workspaceScope.path || (props.workspaceScope.label && props.workspaceScope.label !== 'local'));
+  const contextDisplayLabel = isFolderScope
+    ? (props.workspaceScope.shortLabel || props.workspaceScope.label)
+    : t('composer.noFolder');
+
   return (
     <form className="zvd-composer-shell" onSubmit={submit} aria-label="Chat composer">
       <ComposerStatusStack
@@ -266,35 +273,46 @@ export function DesktopCommandBar(props: {
           aria-expanded={workspaceOpen}
           aria-haspopup="menu"
           onClick={() => setWorkspaceOpen(value => !value)}
-          title={props.workspaceScope.path || props.workspaceScope.label}
+          title={props.workspaceScope.path || contextDisplayLabel}
         >
           <Folder aria-hidden="true" size={13} stroke={1.8} />
-          <span>{props.workspaceScope.shortLabel || props.workspaceScope.label || 'DEV WORKSPACE'}</span>
+          <span>{contextDisplayLabel}</span>
           <ChevronDown aria-hidden="true" size={11} stroke={2} />
         </button>
 
         {workspaceOpen && (
           <div className="zvd-workspace-popover" role="menu">
-            {props.workspaceScopes.map(scope => (
-              <button
-                type="button"
-                key={scope.id}
-                className={props.workspaceScope.id === scope.id ? 'is-active' : ''}
-                onClick={() => {
-                  props.onWorkspaceScope(scope.id);
-                  setWorkspaceOpen(false);
-                }}
-              >
-                <Folder aria-hidden="true" size={16} stroke={1.75} />
-                <span>{scope.label}</span>
-                <small>{scope.kind === 'chat' ? 'no folder' : scope.path || 'local'}</small>
-              </button>
-            ))}
+            {props.workspaceScopes.map(scope => {
+              const isScopeChat = scope.kind === 'chat' || (!scope.path && scope.label === 'local');
+              const scopeLabel = scope.shortLabel || scope.label;
+              const detail = isScopeChat ? t('composer.noFolder') : (scope.path || scope.label);
+              return (
+                <button
+                  type="button"
+                  key={scope.id}
+                  className={props.workspaceScope.id === scope.id ? 'is-active' : ''}
+                  onClick={() => {
+                    props.onWorkspaceScope(scope.id);
+                    setWorkspaceOpen(false);
+                  }}
+                >
+                  <Folder aria-hidden="true" size={16} stroke={1.75} />
+                  <span>{scopeLabel}</span>
+                  <small>{detail}</small>
+                </button>
+              );
+            })}
             <div className="zvd-model-menu-divider" />
-            <button type="button" onClick={() => void props.onWorkspaceFolder()}>
+            <button
+              type="button"
+              onClick={() => {
+                setWorkspaceOpen(false);
+                void props.onWorkspaceFolder();
+              }}
+            >
               <Plus aria-hidden="true" size={16} stroke={1.9} />
-              <span>Select folder...</span>
-              <small>requires user permission</small>
+              <span>{t('composer.selectFolder')}</span>
+              <small>{t('composer.folderPickerDetail')}</small>
             </button>
           </div>
         )}

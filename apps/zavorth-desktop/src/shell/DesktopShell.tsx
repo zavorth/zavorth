@@ -867,7 +867,12 @@ export function DesktopShell(props: {
                 onEnd={() => void voiceCall.end()}
               />
               <ThreadView
-                workspaceLabel={props.workspaceScope?.label}
+                workspaceLabel={
+                  props.workspaceScope?.kind === 'folder' &&
+                  Boolean(props.workspaceScope?.path || (props.workspaceScope.label && props.workspaceScope.label !== 'local'))
+                    ? (props.workspaceScope.shortLabel || props.workspaceScope.label)
+                    : undefined
+                }
                 approvals={props.approvals}
                 busy={props.busy}
                 messages={props.messages}
