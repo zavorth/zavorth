@@ -790,6 +790,8 @@ async function loadRenderer() {
   await mainWindow.loadFile(html);
 }
 
+const TITLEBAR_OVERLAY_COLOR = 'rgba(1, 0, 0, 0)';
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1240,
@@ -799,6 +801,12 @@ function createWindow() {
     backgroundColor: '#08090c',
     title: 'Zavorth',
     icon: resolveAppIcon(),
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: TITLEBAR_OVERLAY_COLOR,
+      symbolColor: '#e2e8f0',
+      height: 36,
+    },
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,

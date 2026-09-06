@@ -71,6 +71,6 @@ test('isAllowedExternalUrl allows only http(s) and mailto', () => {
 
 test('validateRendererUrl accepts localhost and rejects remote hosts', () => {
   assert.equal(validateRendererUrl(''), '');
-  assert.match(validateRendererUrl('http://127.0.0.1:5173'), /^http:\/\/127\.0\.0\.1:5173\/...$/);
+  assert.match(validateRendererUrl('http://127.0.0.1:5173'), /^http:\/\/127\.0\.0\.1:5173\/?$/);
   assert.throws(() => validateRendererUrl('https://evil.example'), /must point to localhost/);
 });

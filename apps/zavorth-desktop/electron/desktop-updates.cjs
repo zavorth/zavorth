@@ -122,9 +122,8 @@ function githubLatestApiUrl(repo) {
 function normalizeReleaseVersion(tag) {
   return String(tag || '')
     .trim()
-    .replace(/^v/i, '')
-    .replace(/^zavorth[-_]...desktop[-_@].../i, '')
-    .replace(/^desktop[-_@].../i, '');
+    .replace(/^(?:zavorth[-_])?desktop[-_@]?/i, '')
+    .replace(/^v/i, '');
 }
 
 function pickReleaseAsset(assets, platform = process.platform) {

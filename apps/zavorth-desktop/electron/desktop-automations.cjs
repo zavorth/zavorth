@@ -97,7 +97,7 @@ function createDesktopAutomationStore(options = {}) {
       status: 'idle',
       createdAt,
       updatedAt: createdAt,
-      nextRun: createdAt + intervalMinutes * 60000,
+      nextRun: createdAt,
       history: [],
     });
     const state = readState();
