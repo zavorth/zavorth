@@ -5,6 +5,9 @@ import {
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthControlService operations actions', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;
@@ -168,8 +171,7 @@ describe('ZavorthControlService operations actions', () => {
     });
 
     await service.start();
-    const result = await fetchZavorthControlJson(service.getUrl(), '/api/operations/actions', {
-      init: {
+    const result = await fetchZavorthControlJson(service.getUrl(), '/api/operations/actions', { token: 'zavorthControl-ops-secret', init: {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

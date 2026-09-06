@@ -26,6 +26,13 @@ import {
 
 import type { ZavorthVisionPolicyDecision } from '../contracts/ZavorthVisionControlPlaneContract.js';
 import { ZavorthVisionControlPlaneService } from '@zavorth/services/ZavorthVisionControlPlaneService.js';
+import {
+  decideAndroidRiskPolicy,
+  matchAndroidRisks,
+  type RiskPolicyDecision,
+  type RiskPolicyPostureSource,
+} from '@zavorth/security/RiskPolicyEngine.js';
+import { DEFAULT_POSTURE_SOURCE } from '@zavorth/security/RiskPolicyEngine.js';
 import { asErrorLike } from '../utils/errorLike.js';
 export type ZavorthAdbRunOptions = {
   binary?: string;
@@ -51,6 +58,7 @@ type AndroidAdbBridgeDeps = {
   vision?: ZavorthVisionControlPlaneService;
   adbBinary?: string;
   artifactRoot?: string;
+  postureSource?: RiskPolicyPostureSource | null;
 };
 
 type AdbDiscovery = {
@@ -91,50 +99,19 @@ const MUTATING_STEP_KINDS = new Set<ZavorthAndroidAdbPlanStepKind>([
   'uninstall',
 ]);
 
-const SENSITIVE_RULES: Array<{
-  risk: ZavorthAndroidAdbRiskKind;
-  pattern: RegExp;
-  reason: string;
-}> = [
-  {
-    risk: 'credential-or-mfa-screen',
-    pattern: /\b(password|mfa|2fa|otp|authenticator|passkey|webauthn|captcha|login approval)\b/i,
-    reason: 'Credential, MFA, passkey and CAPTCHA screens are blocked for device control.',
-  },
-  {
-    risk: 'banking-or-payment',
-    pattern: /\b(bank|banco|pix|pagamento|payment|checkout|cartao|credit card|boleto|paypal|stripe)\b/i,
-    reason: 'Banking, checkout and payment screens are blocked.',
-  },
-  {
-    risk: 'wallet-or-seed',
-    pattern: /\b(seed phrase|wallet|metamask|ledger|trezor|private key)\b/i,
-    reason: 'Wallet, seed phrase and private key screens are blocked.',
-  },
-  {
-    risk: 'destructive-adb',
-    pattern:
-      /\b(factory reset|wipe|fastboot|reboot bootloader|root|su\b|rm -rf|delete data|clear data|pm clear|settings put|grant permission|revoke permission)\b/i,
-    reason: 'Destructive or privilege-changing ADB operations are blocked.',
-  },
-  {
-    risk: 'install-uninstall',
-    pattern: /\b(install|uninstall|pm install|pm uninstall|adb install|adb uninstall|instalar|desinstalar)\b/i,
-    reason: 'ADB install and uninstall are blocked by default and require a later admin policy.',
-  },
-];
-
 export class ZavorthAndroidAdbBridgeService {
   private readonly runner: ZavorthAdbRunner;
   private readonly vision: ZavorthVisionControlPlaneService;
   private readonly adbBinary: string;
   private readonly artifactRoot: string;
+  private readonly postureSource: RiskPolicyPostureSource;
 
   constructor(deps: AndroidAdbBridgeDeps = {}) {
     this.runner = deps.runner === undefined || deps.runner === null ? new LocalAdbRunner() : deps.runner;
     this.vision = deps.vision || new ZavorthVisionControlPlaneService();
     this.adbBinary = String(deps.adbBinary || 'adb').trim() || 'adb';
     this.artifactRoot = deps.artifactRoot || path.join(process.cwd(), '.tmp', 'android-adb-artifacts');
+    this.postureSource = deps.postureSource || DEFAULT_POSTURE_SOURCE;
   }
 
   public async execute(input: ZavorthAndroidAdbInput = {}): Promise<ZavorthAndroidAdbSnapshot> {
@@ -149,7 +126,14 @@ export class ZavorthAndroidAdbBridgeService {
     const steps = buildPlanSteps(action, input);
     const mutationRequested = steps.some((step) => step.mutation);
     const blockedByDefault = steps.some((step) => step.blockedByDefault);
-    const approvalRequired = mutationRequested && !input.approvalId && !blockedByDefault;
+    const policyDecision = decideAndroidRiskPolicy({
+      match: hardBlocks,
+      mutationRequested,
+      postureSource: this.postureSource,
+    });
+    const policyDenied = policyDecision?.action === 'deny' || blockedByDefault;
+    const policyApprovalRequired = policyDecision?.action === 'require_owner_approval';
+    const approvalRequired = (mutationRequested || policyApprovalRequired) && !input.approvalId && !policyDenied;
     const receipts = this.buildReceipts({
       action,
       input,
@@ -159,6 +143,7 @@ export class ZavorthAndroidAdbBridgeService {
       steps,
       approvalRequired,
       blockedByDefault,
+      policyDecision,
     });
 
     const status = resolveStatus({
@@ -170,6 +155,9 @@ export class ZavorthAndroidAdbBridgeService {
       approvalRequired,
       blockedByDefault,
       evidence,
+      policyDenied,
+      policyApprovalRequired,
+      approvalId: input.approvalId || null,
     });
 
     return this.buildSnapshot({
@@ -185,6 +173,7 @@ export class ZavorthAndroidAdbBridgeService {
       blockedByDefault,
       status,
       receipts,
+      policyDecision,
     });
   }
 
@@ -457,6 +446,7 @@ export class ZavorthAndroidAdbBridgeService {
     blockedByDefault: boolean;
     status: ZavorthAndroidAdbStatus;
     receipts: ZavorthAndroidAdbReceipt[];
+    policyDecision?: RiskPolicyDecision | null;
   }): ZavorthAndroidAdbSnapshot {
     const evidenceText = joinEvidence(input.input, input.evidence);
     const vision = this.vision.buildSnapshot({
@@ -477,6 +467,7 @@ export class ZavorthAndroidAdbBridgeService {
       input.approvalRequired,
       input.blockedByDefault,
       vision.policy.decision,
+      input.policyDecision,
     );
     const planId =
       input.steps.length > 0 ? input.input.planId || makePlanId(input.input, input.steps) : input.input.planId || null;
@@ -487,6 +478,7 @@ export class ZavorthAndroidAdbBridgeService {
       input.approvalRequired,
       input.blockedByDefault,
       input.discovery,
+      input.policyDecision,
     );
     const selected = input.discovery.selected;
     return {
@@ -544,6 +536,7 @@ export class ZavorthAndroidAdbBridgeService {
           input.approvalRequired,
           input.blockedByDefault,
           input.input.approvalId,
+          input.policyDecision,
         ),
         steps: input.steps,
         mutationRequested: input.mutationRequested,
@@ -600,6 +593,7 @@ export class ZavorthAndroidAdbBridgeService {
     steps: ZavorthAndroidAdbPlanStep[];
     approvalRequired: boolean;
     blockedByDefault: boolean;
+    policyDecision?: RiskPolicyDecision | null;
   }): ZavorthAndroidAdbReceipt[] {
     const receipts: ZavorthAndroidAdbReceipt[] = [];
     receipts.push(
@@ -625,12 +619,14 @@ export class ZavorthAndroidAdbBridgeService {
       receipts.push(
         receipt(
           'plan',
-          input.blockedByDefault || input.hardBlocks.matched ? 'blocked'
+          input.blockedByDefault || input.policyDecision?.action === 'deny' ? 'blocked'
             : input.approvalRequired ? 'approval-required'
               : 'done',
           input.blockedByDefault ? 'Install/uninstall or destructive ADB plans are blocked by default.'
-            : input.approvalRequired ? 'Device tap, swipe, text, keyevent and intent plans require owner approval.'
-              : 'Read-only Android plan is ready.',
+            : input.policyDecision?.action === 'require_owner_approval'
+              ? 'Sensitive Android target requires owner approval under the risk policy engine.'
+              : input.approvalRequired ? 'Device tap, swipe, text, keyevent and intent plans require owner approval.'
+                : 'Read-only Android plan is ready.',
         ),
       );
     }
@@ -654,7 +650,13 @@ export class ZavorthAndroidAdbBridgeService {
     }
     if (input.hardBlocks.matched) {
       receipts.push(
-        receipt('block', 'blocked', input.hardBlocks.reason || 'Device request blocked by hard safety policy.'),
+        receipt(
+          'block',
+          input.policyDecision?.action === 'deny' ? 'blocked' : 'approval-required',
+          input.policyDecision?.reason
+            || input.hardBlocks.reason
+            || 'Device request matched a sensitive risk category.',
+        ),
       );
     }
     return receipts;
@@ -1053,7 +1055,7 @@ function dedupeSteps(steps: ZavorthAndroidAdbPlanStep[]): ZavorthAndroidAdbPlanS
 }
 
 function detectHardBlocks(input: ZavorthAndroidAdbInput, evidence: EvidenceBundle): HardBlockResult {
-  const haystack = [
+  return matchAndroidRisks([
     input.objective,
     input.packageName,
     input.activityName,
@@ -1065,16 +1067,7 @@ function detectHardBlocks(input: ZavorthAndroidAdbInput, evidence: EvidenceBundl
     evidence.uiXml,
     evidence.logcatText,
     evidence.currentActivity,
-  ]
-    .map((entry) => String(entry || ''))
-    .join('\n');
-  const matches = SENSITIVE_RULES.filter((rule) => rule.pattern.test(haystack));
-  const risks = [...new Set(matches.map((entry) => entry.risk))];
-  return {
-    matched: risks.length > 0,
-    risks,
-    reason: matches.map((entry) => entry.reason).join(' ') || null,
-  };
+  ]);
 }
 
 function resolveStatus(input: {
@@ -1086,8 +1079,11 @@ function resolveStatus(input: {
   approvalRequired: boolean;
   blockedByDefault: boolean;
   evidence: EvidenceBundle;
+  policyDenied: boolean;
+  policyApprovalRequired: boolean;
+  approvalId: string | null;
 }): ZavorthAndroidAdbStatus {
-  if (input.hardBlocks.matched || input.blockedByDefault) return 'blocked';
+  if (input.policyDenied || input.blockedByDefault) return 'blocked';
   if (input.approvalRequired || input.mutationRequested) return 'approval-required';
   if (
     (input.input.live || ['device.status', 'device.list', 'device.doctor'].includes(input.action)) &&
@@ -1108,9 +1104,12 @@ function resolvePolicyDecision(
   approvalRequired: boolean,
   blockedByDefault: boolean,
   visionDecision: ZavorthVisionPolicyDecision,
+  policyDecision?: RiskPolicyDecision | null,
 ): ZavorthVisionPolicyDecision {
-  if (hardBlocks.matched || blockedByDefault || status === 'blocked') return 'deny';
-  if (approvalRequired || mutationRequested) return 'require_owner_approval';
+  if (policyDecision?.action === 'deny' || hardBlocks.matched || blockedByDefault || status === 'blocked') return 'deny';
+  if (policyDecision?.action === 'require_owner_approval' || approvalRequired || mutationRequested) {
+    return 'require_owner_approval';
+  }
   if (visionDecision === 'allow_with_redaction' || status === 'redacted') return 'allow_with_redaction';
   return 'allow_readonly';
 }
@@ -1122,7 +1121,9 @@ function resolvePolicyReason(
   approvalRequired: boolean,
   blockedByDefault: boolean,
   discovery: AdbDiscovery,
+  policyDecision?: RiskPolicyDecision | null,
 ): string {
+  if (policyDecision) return policyDecision.reason;
   if (hardBlocks.matched) return hardBlocks.reason || 'Android device request was blocked by hard policy.';
   if (blockedByDefault) return 'ADB install/uninstall and destructive operations are blocked by default.';
   if (status === 'adb-unavailable')
@@ -1142,8 +1143,9 @@ function resolvePlanStatus(
   approvalRequired: boolean,
   blockedByDefault: boolean,
   approvalId: string | null | undefined,
+  policyDecision?: RiskPolicyDecision | null,
 ): ZavorthAndroidAdbSnapshot['plan']['status'] {
-  if (hardBlocks.matched || blockedByDefault) return 'blocked';
+  if (policyDecision?.action === 'deny' || hardBlocks.matched || blockedByDefault) return 'blocked';
   if (steps.length === 0) return action === 'device.cancel' ? 'cancelled-preview' : 'none';
   if (approvalRequired) return 'approval-required';
   if (action === 'device.approve' && approvalId) return 'approved-preview';

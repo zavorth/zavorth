@@ -5,6 +5,7 @@ import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../
 import { config } from '../../../config/index.js';
 import { SignalLiveClient } from '../../../adapters/channels/SignalLiveClient.js';
 import { logger } from '../../../logger.js';
+import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';
 import { errorMessage } from '../../../utils/errorLike.js';
 export interface SignalGatewayLocalMessage {
 
@@ -184,11 +185,7 @@ export class SignalGateway implements LiveChannelBroadcastGatewayContract {
       kind: input.kind,
       replyToId: String(input.replyToId || '').trim() || null,
     };
-    const targetFile = path.join(
-      config.signalOutboxDir,
-      `${createdAt.replace(/[:.]/g, '-')}-${String(envelope.id)}.json`,
-    );
-    fs.writeFileSync(targetFile, JSON.stringify(envelope, null, 2), 'utf8');
+    persistChannelOutboxEnvelope(config.signalOutboxDir, envelope);
     this.lastOutboundAt = createdAt;
     this.lastError = null;
     this.writeStatus();

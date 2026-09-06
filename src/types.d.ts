@@ -36,6 +36,13 @@ declare module 'msedge-tts' {
   }
 }
 
+declare module 'onnxruntime-node' {
+  export interface InferenceSession {
+    run(feeds: Record<string, unknown>): Promise<Record<string, { data: Float32Array | number[] }>>;
+  }
+  export const InferenceSession: new (modelPath: string, options?: Record<string, unknown>) => InferenceSession;
+}
+
 declare module 'pdf-parse' {
   interface PdfData {
     numpages: number;

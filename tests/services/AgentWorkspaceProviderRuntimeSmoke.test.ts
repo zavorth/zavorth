@@ -1,4 +1,4 @@
-import { asErrorLike } from '../../src/utils/errorLike';
+﻿import { asErrorLike } from '../../src/utils/errorLike';
 /**
  * Provider Runtime Integration Smoke Tests
  *
@@ -93,8 +93,8 @@ describe('AgentWorkspaceProviderRuntimeSmoke', () => {
     });
   });
 
-  // 2. Missing key — sanitized error
-  describe('missing provider key — sanitized error flow', () => {
+  // 2. Missing key â€” sanitized error
+  describe('missing provider key â€” sanitized error flow', () => {
     it('throws missing_key when provider not ready', async () => {
       mockRoute.mockRejectedValue(new Error('missing_key'));
 
@@ -102,8 +102,8 @@ describe('AgentWorkspaceProviderRuntimeSmoke', () => {
       let caught: Error | null = null;
       try {
         await svc.invoke({} as any, []);
-      } catch (error: unknown) { const err = asErrorLike(error);
-caught = e;
+      } catch (error: unknown) {
+        caught = error instanceof Error ? error : new Error(String(error));
       }
 
       expect(caught).not.toBeNull();
@@ -131,7 +131,7 @@ caught = e;
 
   // 3. Unknown/raw errors are normalized by router
   describe('raw provider errors are normalized', () => {
-    it('routing_error wraps unknown failures — raw details never exposed', async () => {
+    it('routing_error wraps unknown failures â€” raw details never exposed', async () => {
       // Router already normalizes; invocation service re-throws router errors
       mockRoute.mockRejectedValue(new Error('routing_error'));
 
@@ -139,8 +139,8 @@ caught = e;
       let caught: Error | null = null;
       try {
         await svc.invoke({} as any, []);
-      } catch (error: unknown) { const err = asErrorLike(error);
-caught = e;
+      } catch (error: unknown) {
+        caught = error instanceof Error ? error : new Error(String(error));
       }
 
       expect(caught!.message).toBe('routing_error');

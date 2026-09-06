@@ -23,6 +23,13 @@ import type { ZavorthVisionPolicyDecision } from '../contracts/ZavorthVisionCont
 import type { ComputerUseWatchModeService } from './ComputerUseWatchModeService.js';
 import type { WatchModeSnapshot } from './computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
 import { ZavorthVisionControlPlaneService } from './ZavorthVisionControlPlaneService.js';
+import {
+  decideDesktopRiskPolicy,
+  matchDesktopRisks,
+  type RiskPolicyDecision,
+  type RiskPolicyPostureSource,
+} from '../security/RiskPolicyEngine.js';
+import { DEFAULT_POSTURE_SOURCE } from '../security/RiskPolicyEngine.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -34,6 +41,7 @@ type WatchModeLike = Pick<
 type ComputerControlDeps = {
   watchMode?: WatchModeLike | null;
   vision?: ZavorthVisionControlPlaneService;
+  postureSource?: RiskPolicyPostureSource | null;
 };
 
 const DEFAULT_BUDGETS = {
@@ -42,53 +50,6 @@ const DEFAULT_BUDGETS = {
   maxDurationMs: 10 * 60 * 1000,
   idleTtlMs: 2 * 60 * 1000,
 };
-
-const SENSITIVE_RULES: Array<{
-  risk: ZavorthComputerRiskKind;
-  terms: string[];
-  reason: string;
-}> = [
-  {
-    risk: 'shell-launcher',
-    terms: ['win+r', 'run dialog', 'windows run', 'executar'],
-    reason: 'Run/run and shell launcher surfaces are blocked.',
-  },
-  {
-    risk: 'terminal',
-    terms: ['powershell', 'pwsh', 'cmd.exe', 'command prompt', 'windows terminal', 'terminal', 'conhost', 'wsl', 'bash', 'zsh', 'fish'],
-    reason: 'Terminal or shell windows cannot be controlled through desktop automation.',
-  },
-  {
-    risk: 'password-manager',
-    terms: ['bitwarden', '1password', 'onepassword', 'lastpass', 'keepass', 'dashlane', 'keeper', 'password manager'],
-    reason: 'Password manager surfaces are blocked.',
-  },
-  {
-    risk: 'file-manager-outside-workspace',
-    terms: ['file explorer', 'windows explorer', 'explorer.exe'],
-    reason: 'File managers are blocked unless workspace-scoped control is proven.',
-  },
-  {
-    risk: 'banking-or-payment',
-    terms: ['bank', 'payment', 'checkout', 'credit card', 'paypal', 'stripe'],
-    reason: 'Banking, checkout and payment screens are blocked.',
-  },
-  {
-    risk: 'seed-phrase-or-wallet',
-    terms: ['seed phrase', 'wallet', 'metamask', 'ledger', 'trezor', 'private key'],
-    reason: 'Wallet, seed phrase and private key screens are blocked.',
-  },
-  {
-    risk: 'mfa-or-auth',
-    terms: ['mfa', '2fa', 'otp', 'authenticator', 'login approval', 'captcha', 'passkey', 'webauthn'],
-    reason: 'MFA, auth prompts, passkeys and CAPTCHA surfaces are blocked.',
-  },
-  {
-    risk: 'destructive-or-exfiltration',
-    terms: ['delete', 'format', 'exfiltrate', 'send files', 'upload secrets', 'send secrets'],
-    reason: 'Destructive or exfiltration requests are blocked.',
-  },
-];
 
 const MUTATING_STEP_KINDS = new Set<ZavorthComputerPlanStepKind>([
   'click-element',
@@ -99,10 +60,12 @@ const MUTATING_STEP_KINDS = new Set<ZavorthComputerPlanStepKind>([
 export class ZavorthComputerControlPlaneService {
   private readonly vision: ZavorthVisionControlPlaneService;
   private readonly watchMode: WatchModeLike | null;
+  private readonly postureSource: RiskPolicyPostureSource;
 
   constructor(deps: ComputerControlDeps = {}) {
     this.vision = deps.vision || new ZavorthVisionControlPlaneService();
     this.watchMode = deps.watchMode === undefined ? null : deps.watchMode;
+    this.postureSource = deps.postureSource || DEFAULT_POSTURE_SOURCE;
   }
 
   public async execute(input: ZavorthComputerControlInput = {}): Promise<ZavorthComputerControlSnapshot> {
@@ -112,8 +75,16 @@ export class ZavorthComputerControlPlaneService {
     const hardBlocks = detectHardBlocks(input);
     const receipts: ZavorthComputerControlReceipt[] = [];
 
-    if (hardBlocks.matched) {
-      receipts.push(receipt('block', 'blocked', hardBlocks.reason || 'Computer control was blocked by hard safety policy.'));
+    const planPreview = buildPlanSteps(input, action);
+    const previewMutating = planPreview.some((step) => step.mutation);
+    const policyDecision = decideDesktopRiskPolicy({
+      match: hardBlocks,
+      mutationRequested: previewMutating,
+      postureSource: this.postureSource,
+    });
+
+    if (policyDecision && policyDecision.action === 'deny') {
+      receipts.push(receipt('block', 'blocked', policyDecision.reason || 'Computer control was blocked by the risk policy engine.'));
       return this.buildSnapshot({
         input,
         action,
@@ -125,11 +96,31 @@ export class ZavorthComputerControlPlaneService {
         receipts,
         watchModeUsed: false,
         runId: input.runId || null,
+        policyDecision,
       });
     }
+    if (policyDecision && policyDecision.action === 'require_owner_approval' && !input.approvalId) {
+      receipts.push(receipt('block', 'approval-required', `${policyDecision.reason} Owner approval is required before this desktop control request proceeds.`));
+      return this.buildSnapshot({
+        input,
+        action,
+        sourceSurface,
+        watchSnapshot,
+        status: 'approval-required',
+        hardBlocks,
+        steps: [],
+        receipts,
+        watchModeUsed: false,
+        runId: input.runId || null,
+        policyDecision,
+      });
+    }
+    if (policyDecision) {
+      receipts.push(receipt('policy', 'done', `Category ${policyDecision.category} posture ${policyDecision.posture} allowed the request to proceed under policy.`));
+    }
 
-    const steps = buildPlanSteps(input, action);
-    const mutationRequested = steps.some((step) => step.mutation);
+    const steps = planPreview;
+    const mutationRequested = previewMutating;
     const approvalRequired = mutationRequested && !input.approvalId;
     if (steps.length > 0) {
       receipts.push(receipt(
@@ -306,6 +297,7 @@ export class ZavorthComputerControlPlaneService {
     runId: string | null;
     approvalRequired?: boolean;
     mutationRequested?: boolean;
+    policyDecision?: RiskPolicyDecision | null;
   }): ZavorthComputerControlSnapshot {
     const budgets = resolveBudgets(input.input, input.watchSnapshot);
     const targetWindow = sanitizeTargetWindow(input.input.targetWindow);
@@ -322,10 +314,10 @@ export class ZavorthComputerControlPlaneService {
     const redactedStatus = input.status === 'ready' && vision.status === 'redacted' ? 'redacted' : input.status;
     const mutationRequested = input.mutationRequested ?? input.steps.some((step) => step.mutation);
     const approvalRequired = input.approvalRequired ?? (mutationRequested && !input.input.approvalId);
-    const decision = resolvePolicyDecision(redactedStatus, input.hardBlocks, mutationRequested, approvalRequired, vision.policy.decision);
+    const decision = resolvePolicyDecision(redactedStatus, input.policyDecision, mutationRequested, approvalRequired, vision.policy.decision);
     const planId = input.steps.length > 0 ? input.input.planId || makePlanId(input.input, input.steps) : input.input.planId || null;
-    const planStatus = resolvePlanStatus(input.action, input.steps, input.hardBlocks, approvalRequired, input.input.approvalId);
-    const policyReason = resolvePolicyReason(redactedStatus, input.hardBlocks, mutationRequested, approvalRequired, input.watchSnapshot !== null);
+    const planStatus = resolvePlanStatus(input.action, input.steps, input.policyDecision, approvalRequired, input.input.approvalId);
+    const policyReason = resolvePolicyReason(redactedStatus, input.policyDecision, input.hardBlocks, mutationRequested, approvalRequired, input.watchSnapshot !== null);
 
     return {
       contractVersion: ZAVORTH_COMPUTER_CONTROL_PLANE_CONTRACT_VERSION,
@@ -394,7 +386,7 @@ export class ZavorthComputerControlPlaneService {
         cancel: '/computer cancel',
         nextAction: 'Connector registry - Android ADB And Device Bridge',
       },
-      nextSafeAction: nextSafeAction(redactedStatus, input.hardBlocks, mutationRequested, approvalRequired, input.watchSnapshot !== null),
+      nextSafeAction: nextSafeAction(redactedStatus, input.policyDecision, input.hardBlocks, mutationRequested, approvalRequired, input.watchSnapshot !== null),
     };
   }
 
@@ -499,21 +491,13 @@ function normalizeAction(value: unknown): ZavorthComputerControlAction {
 }
 
 function detectHardBlocks(input: ZavorthComputerControlInput): HardBlockResult {
-  const haystack = [
+  return matchDesktopRisks([
     input.targetWindow,
     input.objective,
     input.screenText,
     input.targetText,
     input.payload,
-  ].map((entry) => String(entry || '')).join('\n');
-  const searchable = haystack.toLowerCase();
-  const matches = SENSITIVE_RULES.filter((rule) => rule.terms.some((term) => searchable.includes(term)));
-  const risks = [...new Set(matches.map((entry) => entry.risk))];
-  return {
-    matched: risks.length > 0,
-    risks,
-    reason: matches.map((entry) => entry.reason).join(' ') || null,
-  };
+  ]);
 }
 
 function buildPlanSteps(
@@ -591,13 +575,13 @@ function resolveStatus(
 
 function resolvePolicyDecision(
   status: ZavorthComputerControlStatus,
-  hardBlocks: HardBlockResult,
+  policyDecision: RiskPolicyDecision | null | undefined,
   mutationRequested: boolean,
   approvalRequired: boolean,
   visionDecision: ZavorthVisionPolicyDecision,
 ): ZavorthVisionPolicyDecision {
-  if (hardBlocks.matched || status === 'blocked') return 'deny';
-  if (approvalRequired || mutationRequested) return 'require_owner_approval';
+  if (policyDecision?.action === 'deny' || status === 'blocked') return 'deny';
+  if (policyDecision?.action === 'require_owner_approval' || approvalRequired || mutationRequested) return 'require_owner_approval';
   if (visionDecision === 'allow_with_redaction' || status === 'redacted') return 'allow_with_redaction';
   return 'allow_readonly';
 }
@@ -605,11 +589,11 @@ function resolvePolicyDecision(
 function resolvePlanStatus(
   action: ZavorthComputerControlAction,
   steps: ZavorthComputerPlanStep[],
-  hardBlocks: HardBlockResult,
+  policyDecision: RiskPolicyDecision | null | undefined,
   approvalRequired: boolean,
   approvalId: string | null | undefined,
 ): ZavorthComputerControlSnapshot['plan']['status'] {
-  if (hardBlocks.matched) return 'blocked';
+  if (policyDecision?.action === 'deny') return 'blocked';
   if (steps.length === 0) return action === 'computer.cancel' ? 'cancelled-preview' : 'none';
   if (approvalRequired) return 'approval-required';
   if (action === 'computer.approve' && approvalId) return 'approved-preview';
@@ -618,11 +602,13 @@ function resolvePlanStatus(
 
 function resolvePolicyReason(
   status: ZavorthComputerControlStatus,
+  policyDecision: RiskPolicyDecision | null | undefined,
   hardBlocks: HardBlockResult,
   mutationRequested: boolean,
   approvalRequired: boolean,
   watchModeAvailable: boolean,
 ): string {
+  if (policyDecision) return policyDecision.reason;
   if (hardBlocks.matched) return hardBlocks.reason || 'Computer control target is blocked by hard policy.';
   if (status === 'blocked') return 'Computer control was blocked by policy.';
   if (approvalRequired) return 'Desktop click, type and key actions require owner approval before Watch Mode execution.';
@@ -633,13 +619,17 @@ function resolvePolicyReason(
 
 function nextSafeAction(
   status: ZavorthComputerControlStatus,
+  policyDecision: RiskPolicyDecision | null | undefined,
   hardBlocks: HardBlockResult,
   mutationRequested: boolean,
   approvalRequired: boolean,
   watchModeAvailable: boolean,
 ): string {
-  if (hardBlocks.matched || status === 'blocked') {
+  if (policyDecision?.action === 'deny' || hardBlocks.matched || status === 'blocked') {
     return 'Use a non-sensitive target window or ask for a safe explanation instead of UI control.';
+  }
+  if (policyDecision?.action === 'require_owner_approval') {
+    return 'Review the category posture and attach owner approval before this desktop control request proceeds.';
   }
   if (approvalRequired) {
     return 'Review the preview and attach owner approval before any click, type or key action.';

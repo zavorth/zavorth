@@ -1,4 +1,4 @@
-import { Context } from 'grammy';
+﻿import { Context } from 'grammy';
 import { ZavorthAutomationActionService } from '@zavorth/services/ZavorthAutomationActionService.js';
 import { ZavorthAutomationControlPlaneService } from '@zavorth/services/ZavorthAutomationControlPlaneService.js';
 import { SchedulerService } from '@zavorth/services/SchedulerService.js';
@@ -309,7 +309,7 @@ export class TelegramSchedulerController {
     execution: Awaited<ReturnType<ZavorthAutomationActionService['execute']>>,
   ): string {
     return [
-      'Scheduled runs: Automations e scheduled runs',
+      'Scheduled runs: automations and scheduled jobs',
       '',
       execution.summary,
       ...execution.details.map((entry) => `- ${entry}`),

@@ -1,4 +1,4 @@
-import { ZavorthChannelMeshService } from '../../src/services/ZavorthChannelMeshService.js';
+﻿import { ZavorthChannelMeshService } from '../../src/services/ZavorthChannelMeshService.js';
 
 describe('ZavorthChannelMeshService', () => {
   it('builds a channel mesh snapshot with runtime channels including slack readiness', () => {
@@ -217,7 +217,7 @@ describe('ZavorthChannelMeshService', () => {
           source: 'runtime',
           liveReady: true,
           defaultRouteAllowed: true,
-          summary: 'Canal operacional via WhatsApp Cloud API, com webhook e outbound reais no mesh.',
+          summary: 'WhatsApp Cloud API operational with a real webhook and real outbound in the mesh.',
           policy: expect.objectContaining({
             state: 'allowlist',
           }),
@@ -239,7 +239,7 @@ describe('ZavorthChannelMeshService', () => {
           source: 'runtime',
           liveReady: true,
           defaultRouteAllowed: true,
-          summary: 'Canal operacional via Slack Web API, com inbound por webhook e outbound real.',
+          summary: 'Slack Web API operational with webhook inbound and real outbound.',
           policy: expect.objectContaining({
             state: 'open',
           }),
@@ -251,7 +251,7 @@ describe('ZavorthChannelMeshService', () => {
         expect.objectContaining({
           id: 'instagram',
           source: 'runtime',
-          summary: 'Canal operacional via Instagram Messaging API, com webhook e outbound reais no mesh.',
+          summary: 'Instagram Messaging API operational with a real webhook and real outbound in the mesh.',
           policy: expect.objectContaining({
             state: 'allowlist',
           }),

@@ -62,7 +62,19 @@ function buildPlatformSnapshot(selectedId: string | null = 'plugin:openrouter') 
   };
 }
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthControl platform plane', () => {
+  const originalWebAuthToken = config.zavorthWebAuthToken;
+
+  beforeEach(() => {
+    config.zavorthWebAuthToken = 'zavorthControl-ops-secret';
+  });
+
+  afterEach(() => {
+    config.zavorthWebAuthToken = originalWebAuthToken;
+  });
   const logRepo = createTestLogRepo();
   const originalZavorthControlRuntimeStateFile = config.zavorthControlRuntimeStateFile;
   const tempDirs: string[] = [];
@@ -155,11 +167,7 @@ describe('ZavorthControl platform plane', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchZavorthControlJson(
-      service.getUrl(),
-      '/api/operations/platform/actions',
-      {
-        init: {
+    const { status, payload } = await fetchZavorthControlJson(service.getUrl(), '/api/operations/platform/actions', { token: 'zavorthControl-ops-secret', init: {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -223,11 +231,7 @@ describe('ZavorthControl platform plane', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchZavorthControlJson(
-      service.getUrl(),
-      '/api/operations/platform/sync',
-      {
-        init: {
+    const { status, payload } = await fetchZavorthControlJson(service.getUrl(), '/api/operations/platform/sync', { token: 'zavorthControl-ops-secret', init: {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -283,11 +287,7 @@ describe('ZavorthControl platform plane', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchZavorthControlJson(
-      service.getUrl(),
-      '/api/operations/platform/publish',
-      {
-        init: {
+    const { status, payload } = await fetchZavorthControlJson(service.getUrl(), '/api/operations/platform/publish', { token: 'zavorthControl-ops-secret', init: {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

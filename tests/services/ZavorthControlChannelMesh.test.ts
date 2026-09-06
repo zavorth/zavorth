@@ -5,6 +5,9 @@ import { config } from '../../src/config/index.js';
 import { ZavorthControlService } from '../../src/services/ZavorthControlService';
 import { createTestLogRepo, fetchZavorthControlJson } from '../helpers/zavorthControlWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthControl channel mesh', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;

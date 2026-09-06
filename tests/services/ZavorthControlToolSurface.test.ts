@@ -1,4 +1,5 @@
 import { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
+import { config } from '../../src/config/index.js';
 import {
   createTestLogRepo,
   fetchZavorthControlJson,
@@ -81,7 +82,19 @@ function buildToolSurfaceSnapshot(selectedId: string | null = 'read_file', query
   };
 }
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthControl tool surface endpoint', () => {
+  const originalWebAuthToken = config.zavorthWebAuthToken;
+
+  beforeEach(() => {
+    config.zavorthWebAuthToken = 'zavorthControl-ops-secret';
+  });
+
+  afterEach(() => {
+    config.zavorthWebAuthToken = originalWebAuthToken;
+  });
   const logRepo = createTestLogRepo();
 
   it('serves the tool surface with selectedId/query through operations endpoint', async () => {

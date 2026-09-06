@@ -1,4 +1,4 @@
-import { config } from '../../src/config/index';
+﻿import { config } from '../../src/config/index';
 import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/ZavorthMutationPlaneContract';
 import { SandboxExecutionService } from '../../src/services/SandboxExecutionService';
 
@@ -178,7 +178,7 @@ describe('SandboxExecutionService', () => {
     }), {
       code: 'console.log("blocked")',
       language: 'javascript',
-    })).rejects.toThrow('nao esta pronto');
+    })).rejects.toThrow('is not ready for execution');
 
     await expect(service.executeEnvelope(buildEnvelope({
       mode: 'apply',
@@ -188,7 +188,7 @@ describe('SandboxExecutionService', () => {
     }), {
       code: 'require("fs").writeFileSync("escape", "x")',
       language: 'javascript',
-    })).rejects.toThrow('nao pode usar profile process');
+    })).rejects.toThrow('cannot use process/local-jail profile');
 
     expect(execute).not.toHaveBeenCalled();
   });

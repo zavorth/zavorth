@@ -115,6 +115,9 @@ function buildPlatformSnapshot(selectedId: string | null = 'plugin:openrouter') 
   };
 }
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('WebApp platform plane', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;

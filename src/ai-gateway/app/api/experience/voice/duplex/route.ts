@@ -8,11 +8,37 @@ import { getVoiceWebRtcSignalingService } from "../../../../../../services/voice
 import { getVoiceTtsSynthesizeService } from "../../../../../../services/voice/VoiceTtsSynthesizeService.js";
 import { getVoiceNativeRtpBridge } from "../../../../../../services/voice/VoiceNativeRtpBridge.js";
 import { waitForEvent } from "../../../../../../services/voice/VoiceDuplexEventBus.js";
+import { createDuplexSpeechToSpeechHandler } from "../../../../../../services/voice/DuplexSpeechToSpeechHandler.js";
+import { LocalSpeechToSpeechAdapter } from "../../../../../../services/voice/LocalSpeechToSpeechAdapter.js";
+import { getVoicePreferenceService } from "../../../../../../services/voice/VoicePreferenceService.js";
 import {
   buildExperienceCommand,
   ensureExperienceAgentReady,
   getExperienceCoreService,
 } from "../../experienceRouteSupport";
+
+/**
+ * Attach the speech-to-speech handler only when the operator enabled it in
+ * voice preferences. Null otherwise — the classic STT→LLM→TTS path stays the
+ * sovereign default.
+ */
+function buildDuplexS2sHandler(): ((input: Parameters<ReturnType<typeof createDuplexSpeechToSpeechHandler>>[0]) => ReturnType<ReturnType<typeof createDuplexSpeechToSpeechHandler>>) | null {
+  const preferences = getVoicePreferenceService();
+  const resolved = preferences.resolveS2s();
+  if (resolved.ok !== true) {
+    return null;
+  }
+  const adapter = new LocalSpeechToSpeechAdapter({
+    config: {
+      endpoint: resolved.endpoint || undefined,
+      model: resolved.model,
+    },
+  });
+  if (!adapter.isConfigured()) {
+    return null;
+  }
+  return createDuplexSpeechToSpeechHandler({ provider: adapter });
+}
 
 /**
  * Duplex session control + media stream + WebRTC signaling.
@@ -101,6 +127,10 @@ export async function POST(request: Request) {
         surface,
         agentHandler,
         speakHandler,
+        // Optional speech-to-speech: attached only when the operator enabled it
+        // in voice preferences. The handler degrades to the classic path on any
+        // failure, so attaching it never blocks voice.
+        s2sHandler: buildDuplexS2sHandler(),
         experienceSessionId: sessionIdHint,
         workspace: workspaceHint,
         ownerUserId: userId,
@@ -154,11 +184,15 @@ export async function POST(request: Request) {
         endOfUtterance: body.endOfUtterance === true || body.final === true,
         clientEnergy:
           typeof body.clientEnergy === "number" ? body.clientEnergy : null,
+        boundRunId:
+          body.boundRunId != null ? String(body.boundRunId).trim() || null : null,
+        steeringMode: body.steeringMode === true,
       });
       return Response.json({
         ok: result.ok,
         result,
         session: result.session || null,
+        steered: result.steered || null,
         error: result.error || null,
       }, { status: result.ok ? 200 : 400 });
     }
@@ -264,6 +298,7 @@ export async function POST(request: Request) {
           signalId,
           offerSdp: sdp,
           duplexSessionId,
+          steeringMode: body.steeringMode === true,
         });
         if (native.ok && native.signal) {
           return Response.json({

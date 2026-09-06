@@ -6,6 +6,7 @@ import {
   resetVoicePreferenceServiceForTests,
 } from '../../src/services/voice/VoicePreferenceService.js';
 import { VoiceProbeService } from '../../src/services/voice/VoiceProbeService.js';
+import { VoiceVadDecisionService } from '../../src/services/voice/VoiceVadDecisionService.js';
 import {
   getVoiceMetricsSnapshot,
   resetVoiceMetricsForTests,
@@ -65,5 +66,56 @@ describe('VoiceProbeService (Desktop Settings → Test)', () => {
     const metrics = getVoiceMetricsSnapshot();
     expect(metrics.stt.ok + metrics.stt.fail).toBeGreaterThanOrEqual(1);
     expect(metrics.tts.ok + metrics.tts.fail).toBeGreaterThanOrEqual(1);
+  });
+
+  it('probes VAD honestly: energy proxy when the Silero model is missing', () => {
+    const prefs = new VoicePreferenceService({
+      preferencePath: path.join(tmpDir, 'preference.json'),
+      env: {},
+    });
+    const probe = new VoiceProbeService({
+      voicePreferences: prefs,
+      vadDecision: new VoiceVadDecisionService({ projectRoot: tmpDir }),
+    });
+
+    const vad = probe.probeVad();
+    expect(vad.kind).toBe('vad');
+    expect(vad.engine).not.toBe('silero');
+    expect(vad.code).toBe('vad_energy_proxy');
+    expect(vad.message).toContain('silero_vad.onnx');
+  });
+
+  it('probes VAD ready when the Silero model is provisioned', () => {
+    const prefs = new VoicePreferenceService({
+      preferencePath: path.join(tmpDir, 'preference.json'),
+      env: {},
+    });
+    const modelDir = path.join(tmpDir, 'models', 'vad');
+    fs.mkdirSync(modelDir, { recursive: true });
+    fs.writeFileSync(path.join(modelDir, 'silero_vad.onnx'), 'fake');
+    const probe = new VoiceProbeService({
+      voicePreferences: prefs,
+      vadDecision: new VoiceVadDecisionService({ projectRoot: tmpDir }),
+    });
+
+    const vad = probe.probeVad();
+    expect(vad.ok).toBe(true);
+    expect(vad.engine).toBe('silero');
+    expect(vad.code).toBe('vad_neural_ready');
+  });
+
+  it('probeAll includes the VAD probe result', () => {
+    const prefs = new VoicePreferenceService({
+      preferencePath: path.join(tmpDir, 'preference.json'),
+      env: {},
+    });
+    const probe = new VoiceProbeService({
+      voicePreferences: prefs,
+      vadDecision: new VoiceVadDecisionService({ projectRoot: tmpDir }),
+    });
+
+    const all = probe.probeAll();
+    expect(all.vad.kind).toBe('vad');
+    expect(all.vad.engine).not.toBe('silero');
   });
 });

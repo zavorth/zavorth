@@ -1,6 +1,6 @@
-import { Context, Api } from 'grammy';
+﻿import { Context, Api } from 'grammy';
 import { FunGamesService } from '../../../../services/FunGamesService.js';
-import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';type FunCommand = '/roll' | '/coinflip' | '/8ball' | '/joke' | '/roulette';
+import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
 
 export class TelegramFunController {
   constructor(
@@ -8,7 +8,7 @@ export class TelegramFunController {
     private botApi: Api,
   ) {}
 
-  public async handle(ctx: Context, commandType: FunCommand, args?: string): Promise<void> {
+  public async handle(ctx: Context, commandType: string, args?: string): Promise<void> {
     try {
       if (commandType === '/roll') {
         const sides = safeParseInt(args, 6);

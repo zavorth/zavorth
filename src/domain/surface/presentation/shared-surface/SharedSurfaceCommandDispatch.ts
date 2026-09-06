@@ -232,7 +232,7 @@ export async function dispatchSharedSurfaceBuiltinCommand(deps: SharedSurfaceBui
 
   switch (command_type) {
     case '/ping':
-      await ctx.reply(`Zavorth respondendo via ${ctx.platform}. Pong.`);
+      await ctx.reply(`Zavorth responding through ${ctx.platform}. Pong.`);
       return true;
     case '/help':
       await ctx.reply(deps.presentationCommandPack.renderHelp(ctx, command_args));

@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import path from 'path';
 import os from 'os';
 
@@ -22,7 +22,7 @@ function makeTempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-plugin-test-'));
 }
 
-describe('AllPluginsDeep — Deep coverage for all Zavorth plugins', () => {
+describe('AllPluginsDeep â€” Deep coverage for all Zavorth plugins', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
@@ -118,7 +118,7 @@ describe('AllPluginsDeep — Deep coverage for all Zavorth plugins', () => {
     });
 
     it('processInteraction() should detect user names', () => {
-      const decisions = svc.processInteraction('My name is João', 'Hello João!');
+      const decisions = svc.processInteraction('My name is JoÃ£o', 'Hello JoÃ£o!');
       expect(Array.isArray(decisions)).toBe(true);
     });
 
@@ -617,7 +617,7 @@ describe('AllPluginsDeep — Deep coverage for all Zavorth plugins', () => {
 
     it('getActiveSkin() should return default skin', () => {
       const skin = svc.getActiveSkin();
-      expect(skin).toContain('Default');
+      expect(String(skin.name)).toContain('Default');
     });
 
     it('listSkins() should list available skins', () => {
@@ -814,6 +814,37 @@ describe('AllPluginsDeep — Deep coverage for all Zavorth plugins', () => {
     let svc: LLMRouterService;
     beforeEach(() => {
       svc = new LLMRouterService({ costBudgetDaily: 10.0 });
+      // The router owns no built-in vendor list; profiles are registered explicitly.
+      svc.addModelProfile({
+        id: 'openai:gpt-4o',
+        provider: 'openai',
+        model: 'gpt-4o',
+        capabilities: ['chat', 'tools', 'code'],
+        cost_per_1k_input: 0.005,
+        cost_per_1k_output: 0.015,
+        max_context_tokens: 128_000,
+        supports_streaming: true,
+        supports_vision: true,
+        supports_function_calling: true,
+        reasoning_effort: 'medium',
+        latency_tier: 'medium',
+        quality_tier: 'premium',
+      });
+      svc.addModelProfile({
+        id: 'deepseek:deepseek-coder',
+        provider: 'deepseek',
+        model: 'deepseek-coder',
+        capabilities: ['chat', 'code'],
+        cost_per_1k_input: 0.001,
+        cost_per_1k_output: 0.002,
+        max_context_tokens: 64_000,
+        supports_streaming: true,
+        supports_vision: false,
+        supports_function_calling: true,
+        reasoning_effort: 'medium',
+        latency_tier: 'fast',
+        quality_tier: 'standard',
+      });
     });
 
     it('should create instance', () => {

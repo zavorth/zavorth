@@ -5,6 +5,9 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('WebApp AIGateway operations', () => {
   const logRepo = createTestLogRepo();
   const tempDirs: string[] = [];

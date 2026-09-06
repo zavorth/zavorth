@@ -39,12 +39,17 @@ type ZavorthControlServiceFacade = ZavorthControlFacadeCompat & {
   operationsOverviewBridge: ZavorthControlOperationsOverviewReaderBridgeService;
 };
 
-export type ChannelIngressGateways = {
-  slack?: SlackWebhookGatewayLike | null;
-  instagram?: InstagramWebhookGatewayLike | null;
-  teams?: TeamsWebhookGatewayLike | null;
-  whatsapp?: WhatsAppWebhookGatewayLike | null;
-};
+export type ChannelIngressGatewayLike =
+  | SlackWebhookGatewayLike
+  | InstagramWebhookGatewayLike
+  | TeamsWebhookGatewayLike
+  | WhatsAppWebhookGatewayLike;
+
+/**
+ * Channel-keyed ingress registry. New webhook-capable surfaces attach through the
+ * same map; the control service never needs a new field per channel.
+ */
+export type ChannelIngressGateways = Partial<Record<string, ChannelIngressGatewayLike>>;
 
 export class ZavorthControlService {
   private server: http.Server | null = null;

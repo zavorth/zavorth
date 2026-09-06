@@ -19,6 +19,13 @@ export type WasmSandboxResult = SandboxResult & {
 const WORKER_SOURCE = `
 const { parentPort, workerData } = require('worker_threads');
 
+function asErrorLike(error) {
+  if (error instanceof Error) {
+    return error;
+  }
+  return new Error(String(error));
+}
+
 function normalizeReturnValue(value) {
   if (typeof value === 'bigint') {
     return value.toString();

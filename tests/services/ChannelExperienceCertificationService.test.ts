@@ -17,7 +17,7 @@ describe('ChannelExperienceCertificationService', () => {
     expect(snapshot.contractVersion).toBe('channel-experience-certification.v1');
     expect(snapshot.summary.releaseReady).toBe(true);
     expect(snapshot.summary.blockers).toBe(0);
-    expect(snapshot.dashboardEvidence.status).toBe('contract-ready');
+    expect(snapshot.zavorthControlEvidence.status).toBe('contract-ready');
     expect(snapshot.smokePlan.globalCommands).toEqual(expect.arrayContaining([
       '/channels consistency',
       '/models',
@@ -37,7 +37,7 @@ describe('ChannelExperienceCertificationService', () => {
 
     expect(snapshot.summary.releaseReady).toBe(false);
     expect(instagram?.status).toBe('missing');
-    expect(instagram?.blockers.join('\n')).toContain('Adapter/canal registrado');
+    expect(instagram?.blockers.join('\n')).toContain('Registered adapter/channel');
   });
 
   it('keeps WhatsApp QR and Instagram webhook visible in the matrix', () => {
@@ -58,7 +58,7 @@ describe('ChannelExperienceCertificationService', () => {
 
     const report = service.renderReport({ selectedId: 'whatsapp' });
 
-    expect(report).toContain('Certificacao de experiencia dos canais do Zavorth');
+    expect(report).toContain('Zavorth channel experience certification');
     expect(report).toContain('WhatsApp: certified');
     expect(report).toContain('ZavorthControl: contract-ready');
   });

@@ -5,6 +5,9 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('WebApp channel mesh', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;
@@ -248,6 +251,7 @@ describe('WebApp channel mesh', () => {
           label: 'Discord',
           readiness: 'ready',
           transport: 'native',
+          defaultRouteAllowed: true,
           summary: 'Canal pronto.',
           operatorSummary: 'policy por grupo disponivel.',
           actionHint: 'Use slash commands.',
@@ -308,12 +312,12 @@ describe('WebApp channel mesh', () => {
 
     expect(status).toBe(200);
     expect(resolveBroadcastRecipients).toHaveBeenCalledWith(['admin', 'operator']);
-    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Teste do Channel Mesh em Discord'), ['admin', 'operator']);
+    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Test of Channel Mesh at Discord'), ['admin', 'operator']);
     expect(payload).toEqual(
       expect.objectContaining({
         ok: true,
         result: expect.objectContaining({
-          summary: 'Teste de broadcast enviado para Discord.',
+          summary: 'Broadcast test sent to Discord.',
         }),
         channels: expect.objectContaining({
           selected: expect.objectContaining({
@@ -350,6 +354,7 @@ describe('WebApp channel mesh', () => {
           label: 'Slack',
           readiness: 'partial',
           transport: 'local',
+          defaultRouteAllowed: true,
           summary: 'Canal parcial, mas com outbox local pronto para teste.',
           operatorSummary: 'policy por grupo disponivel.',
           actionHint: 'Prepare onboarding e valide o outbox local.',
@@ -410,12 +415,12 @@ describe('WebApp channel mesh', () => {
 
     expect(status).toBe(200);
     expect(resolveBroadcastRecipients).toHaveBeenCalledWith([]);
-    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Teste do Channel Mesh em Slack'), []);
+    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Test of Channel Mesh at Slack'), []);
     expect(payload).toEqual(
       expect.objectContaining({
         ok: true,
         result: expect.objectContaining({
-          summary: 'Teste de broadcast enviado para Slack.',
+          summary: 'Broadcast test sent to Slack.',
         }),
         channels: expect.objectContaining({
           selected: expect.objectContaining({
@@ -591,6 +596,7 @@ describe('WebApp channel mesh', () => {
           label: 'WhatsApp',
           readiness: 'ready',
           transport: 'local',
+          defaultRouteAllowed: true,
           summary: 'Canal pronto.',
           operatorSummary: 'policy por grupo disponivel.',
           actionHint: 'Use o outbox local.',
@@ -651,12 +657,12 @@ describe('WebApp channel mesh', () => {
 
     expect(status).toBe(200);
     expect(resolveBroadcastRecipients).toHaveBeenCalledWith([]);
-    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Teste do Channel Mesh em WhatsApp'), []);
+    expect(broadcast).toHaveBeenCalledWith(expect.stringContaining('Test of Channel Mesh at WhatsApp'), []);
     expect(payload).toEqual(
       expect.objectContaining({
         ok: true,
         result: expect.objectContaining({
-          summary: 'Teste de broadcast enviado para WhatsApp.',
+          summary: 'Broadcast test sent to WhatsApp.',
         }),
         channels: expect.objectContaining({
           selected: expect.objectContaining({

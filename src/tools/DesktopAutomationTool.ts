@@ -5,6 +5,7 @@ import { config } from '../config/index.js';
 import path from 'path';
 import fs from 'fs';
 import { decideSecurityPolicy, formatSecurityPolicyReceipt } from '../security/SecurityPolicyBroker.js';
+import { decideDesktopAutomationPolicy } from '../security/RiskPolicyEngine.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -16,22 +17,6 @@ type DesktopAutomationResult = {
   message: string | null;
   details: Record<string, unknown> | null;
 };
-
-const BLOCKED_WINDOW_TITLE_TERMS = [
-  'run',
-  'windows powershell',
-  'powershell',
-  'pwsh',
-  'command prompt',
-  'cmd.exe',
-  'windows terminal',
-  'terminal',
-  'conhost',
-  'wsl',
-  'bash',
-];
-
-const BLOCKED_PRESS_KEY_TOKENS = ['win+r', 'windows+r', '{lwin}', '{rwin}', '{win}', '{windows}', '#r', '^{esc}', '^{escape}', '^esc', '^escape'];
 
 /**
  * Native Windows "Computer Use" desktop automation tool.
@@ -242,30 +227,39 @@ export class DesktopAutomationTool extends BaseTool {
   }
 
   private validateUiSafety(action: string, windowTitle: string, payload: string): string | null {
-    if (windowTitle && isBlockedWindowTitle(windowTitle)) {
+    const riskDecision = decideDesktopAutomationPolicy({
+      windowTitle: windowTitle ? normalizeAutomationToken(windowTitle).replaceAll('  ', ' ') : null,
+      pressKeyPayload: action === 'press-key' && payload ? normalizeAutomationToken(payload).replaceAll(' ', '') : null,
+      mutationRequested: true,
+    });
+
+    if (riskDecision.action === 'deny') {
+      const rule = riskDecision.category === 'shell-launcher'
+        ? 'DESKTOP_SHELL_LAUNCHER_SHORTCUT_BLOCKED'
+        : 'DESKTOP_SENSITIVE_WINDOW_BLOCKED';
       const decision = decideSecurityPolicy({
         surface: 'desktop-automation',
         operation: action,
-        target: windowTitle,
+        target: riskDecision.category === 'shell-launcher' ? payload : windowTitle,
         blocked: true,
         risk: 'forbidden',
-        rule: 'DESKTOP_SENSITIVE_WINDOW_BLOCKED',
-        reasons: [`Sensitive window or console cannot be targeted ("${windowTitle}").`],
+        rule,
+        reasons: [riskDecision.reason],
       });
-      return `Desktop automation blocked: sensitive window or console cannot be targeted ("${windowTitle}"). ${formatSecurityPolicyReceipt(decision.receipt)}`;
+      return `Desktop automation blocked: ${riskDecision.reason} ${formatSecurityPolicyReceipt(decision.receipt)}`;
     }
 
-    if (action === 'press-key' && payload && isBlockedPressKey(payload)) {
+    if (riskDecision.action === 'require_owner_approval') {
       const decision = decideSecurityPolicy({
         surface: 'desktop-automation',
         operation: action,
-        target: payload,
+        target: windowTitle || payload || 'active-window',
         blocked: true,
-        risk: 'forbidden',
-        rule: 'DESKTOP_SHELL_LAUNCHER_SHORTCUT_BLOCKED',
-        reasons: ['Launcher/shell shortcut is not allowed.'],
+        risk: 'high',
+        rule: 'DESKTOP_UI_ACTION_REQUIRES_APPROVAL',
+        reasons: [riskDecision.reason],
       });
-      return `Desktop automation blocked: launcher/shell shortcut is not allowed. ${formatSecurityPolicyReceipt(decision.receipt)}`;
+      return `Desktop automation requires owner approval: ${riskDecision.reason} ${formatSecurityPolicyReceipt(decision.receipt)}`;
     }
 
     decideSecurityPolicy({
@@ -278,16 +272,6 @@ export class DesktopAutomationTool extends BaseTool {
 
     return null;
   }
-}
-
-function isBlockedWindowTitle(windowTitle: string): boolean {
-  const normalized = normalizeAutomationToken(windowTitle).replaceAll('  ', ' ');
-  return BLOCKED_WINDOW_TITLE_TERMS.some((term) => normalized.includes(term));
-}
-
-function isBlockedPressKey(payload: string): boolean {
-  const normalized = normalizeAutomationToken(payload).replaceAll(' ', '');
-  return BLOCKED_PRESS_KEY_TOKENS.some((token) => normalized === token || normalized.includes(token));
 }
 
 function normalizeAutomationToken(value: string): string {

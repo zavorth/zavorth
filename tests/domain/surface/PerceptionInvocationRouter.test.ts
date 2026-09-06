@@ -162,7 +162,11 @@ describe('ZavorthPerceptionInvocationRouter', () => {
   });
 
   it('denies sensitive perception control targets only when structured sensitive=true', () => {
-    const router = new ZavorthPerceptionInvocationRouter();
+    // Factory posture injected explicitly so the suite never depends on
+    // singleton state left by other suites.
+    const router = new ZavorthPerceptionInvocationRouter({
+      postureService: { getPosture: () => 'blocked' },
+    });
 
     const plan = router.plan({
       text: 'olhe a tela do banco e clique para confirmar o pix',
@@ -176,5 +180,32 @@ describe('ZavorthPerceptionInvocationRouter', () => {
     expect(plan.primaryRoute).toBe('deny');
     expect(plan.approval.required).toBe(true);
     expect(plan.explanation.actionsBlocked.join('\n')).toContain('Sensitive screen flagged');
+  });
+
+  it('lets the operator relax sensitive perception through the risk policy posture', () => {
+    const fs = require('node:fs') as typeof import('node:fs');
+    const os = require('node:os') as typeof import('node:os');
+    const path = require('node:path') as typeof import('node:path');
+    const { RiskPolicyPostureService } = require('../../../src/security/RiskPolicyPostureService') as typeof import('../../../src/security/RiskPolicyPostureService');
+
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-perception-posture-'));
+    try {
+      const postures = new RiskPolicyPostureService({ projectRoot: root });
+      postures.setPosture({ category: 'banking-or-payment', posture: 'allowed' });
+
+      const router = new ZavorthPerceptionInvocationRouter({ postureService: postures });
+      const plan = router.plan({
+        text: 'olhe a tela do banco',
+        channel: 'telegram',
+        targetKind: 'visual',
+        sensitive: true,
+      });
+
+      // Operator posture allowed: perception proceeds instead of hard deny.
+      expect(plan.status).not.toBe('denied');
+      expect(plan.primaryRoute).not.toBe('deny');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

@@ -1,6 +1,6 @@
-import { OperationsCockpitService } from '../../src/services/OperationsCockpitService';
+﻿import { OperationsDashboardService } from '../../src/services/OperationsDashboardService';
 
-describe('OperationsCockpitService', () => {
+describe('OperationsDashboardService', () => {
   const logRepo = { getRecentLogs: jest.fn(() => []), log: jest.fn() } as any;
 
   it('delegates fast and live snapshots to the matching health service methods', () => {
@@ -9,7 +9,7 @@ describe('OperationsCockpitService', () => {
       readSnapshotLive: jest.fn(() => createOperationsSnapshot({ generatedAt: '2026-03-29T12:05:00.000Z' })),
     } as any;
 
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       { operationsHealthService },
       {
@@ -319,7 +319,7 @@ describe('OperationsCockpitService', () => {
   }
 
   it('returns a healthy cockpit when the host is stable', () => {
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -458,7 +458,7 @@ message: 'Runtime failed.',
       },
     });
 
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -500,7 +500,7 @@ message: 'Runtime failed.',
   });
 
   it('promotes Wasm remediation when the tier is enabled but not ready yet', () => {
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -550,11 +550,11 @@ message: 'Runtime failed.',
         }),
       ]),
     );
-    expect(snapshot.highlights.join(' ')).toContain('Tier Wasm pending');
+    expect(snapshot.highlights.join(' ')).toContain('Wasm tier pending');
   });
 
   it('surfaces native Discord drift when the gateway is enabled but not started', () => {
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -597,11 +597,11 @@ message: 'Runtime failed.',
       expect.arrayContaining([
         expect.objectContaining({
           source: 'discord-bridge',
-          title: 'Native Discord gateway requires intervention',
+          title: 'Native Discord gateway needs intervention',
         }),
       ]),
     );
-    expect(snapshot.highlights.join(' ')).toContain('Native Discord gateway enabled, but outside ready state.');
+    expect(snapshot.highlights.join(' ')).toContain('Native Discord gateway enabled, but not in ready state.');
     expect(snapshot.actions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -614,7 +614,7 @@ message: 'Runtime failed.',
   });
 
   it('surfaces Slack and WhatsApp preparation when local adapters are enabled but not ready', () => {
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -708,7 +708,7 @@ message: 'Runtime failed.',
   });
 
   it('surfaces Node Mesh smoke failure as a degraded operational signal', () => {
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -765,11 +765,11 @@ message: 'Runtime failed.',
         }),
       ]),
     );
-    expect(snapshot.highlights.join(' ')).toContain('Node Mesh failed last real smoke');
+    expect(snapshot.highlights.join(' ')).toContain('Node Mesh failed the last real smoke test');
   });
 
   it('surfaces stale Node Mesh smoke as an attention signal with revalidation action', () => {
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -829,7 +829,7 @@ message: 'Runtime failed.',
   });
 
   it('shows when maintenance automation was prioritized by Node Mesh smoke', () => {
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -873,7 +873,7 @@ message: 'Runtime failed.',
       expect.arrayContaining([
         expect.objectContaining({
           source: 'maintenance-automation',
-          title: 'Automacao prioritaria executada',
+          title: 'Priority automation executed',
         }),
       ]),
     );
@@ -882,7 +882,7 @@ message: 'Runtime failed.',
   });
 
   it('describes native Slack and WhatsApp Cloud API honestly when both channels are healthy', () => {
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -938,7 +938,7 @@ message: 'Runtime failed.',
   });
 
   it('surfaces native webhook validation actions when Slack or WhatsApp are misconfigured', () => {
-    const service = new OperationsCockpitService(
+    const service = new OperationsDashboardService(
       logRepo,
       {
         operationsHealthService: {
@@ -1016,8 +1016,8 @@ message: 'Runtime failed.',
     ]));
     expect(snapshot.actions).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'validate-channel-providers', command: 'npm run test:channels:smoke' }),
-      expect.objectContaining({ id: 'prepare-whatsapp-channel', label: 'Validar WhatsApp Cloud API' }),
-      expect.objectContaining({ id: 'prepare-slack-channel', label: 'Validar Slack nativo' }),
+      expect.objectContaining({ id: 'prepare-whatsapp-channel', label: 'Validate WhatsApp Cloud API' }),
+      expect.objectContaining({ id: 'prepare-slack-channel', label: 'Validate native Slack' }),
     ]));
   });
 });

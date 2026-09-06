@@ -81,45 +81,47 @@ function resolveSharedSupportDefaults(
   };
 }
 
-export function createBotGatewaySupport(
-  gateway: BotGatewayCompositionInput,
-  logRepo: LogRepository,
-): BotGatewaySupport {
-  return new BotGatewaySupport({
-    ...resolveSharedSupportDefaults(gateway),
-    bot: gateway.bot,
-    logRepo,
-    parser: gateway.parser,
-    securityLock: gateway.securityLock,
-    chainController: gateway.chainController,
-    hubController: gateway.hubController,
-    opsController: gateway.opsController,
-    capabilityController: gateway.capabilityController,
-    commandRoutingService: gateway.commandRoutingService,
-    groupEventController: gateway.groupEventController,
-    mediaController: gateway.mediaController,
-    hostIdentityService: gateway.hostIdentityService,
-    telegramChannelContractService:
-      gateway.telegramChannelContractService ||
-      new TelegramChannelContractService(),
-    zavorthControlService: gateway.zavorthControlService || {
-      start: async () => undefined,
-      getUrl: () => '',
-    },
-    processTextMessage: (ctx: Context, text: string) => gateway.processTextMessage(ctx, text),
-    processGroupCommand: (ctx: Context, text: string) => gateway.processGroupCommand(ctx, text),
-    canUseInteractiveGroupAi: (ctx: Context) => gateway.canUseInteractiveGroupAi(ctx),
-    state: {
-      supervisedRuntimeNotificationTimer: null,
-      supervisedRuntimeNotificationFlushInFlight: false,
-      zavorthControlSurfaceStarted: false,
-    },
-    getSharedSurfaceCommandService: () =>
-      gateway.getSharedSurfaceCommandService?.()
-      ?? (gateway as { sharedSurfaceCommandService?: BotGatewaySupportState['sharedSurfaceCommandService'] }).sharedSurfaceCommandService
-      ?? null,
-  } as BotGatewaySupportRuntime);
-}
+  export function createBotGatewaySupport(
+    gateway: BotGatewayCompositionInput,
+    logRepo: LogRepository,
+  ): BotGatewaySupport {
+    return new BotGatewaySupport({
+      ...resolveSharedSupportDefaults(gateway),
+      bot: gateway.bot,
+      logRepo,
+      parser: gateway.parser,
+      securityLock: gateway.securityLock,
+      chainController: gateway.chainController,
+      hubController: gateway.hubController,
+      opsController: gateway.opsController,
+      capabilityController: gateway.capabilityController,
+      commandRoutingService: gateway.commandRoutingService,
+      groupEventController: gateway.groupEventController,
+      mediaController: gateway.mediaController,
+      hostIdentityService: gateway.hostIdentityService,
+      telegramChannelContractService:
+        gateway.telegramChannelContractService ||
+        new TelegramChannelContractService(),
+      zavorthControlService: gateway.zavorthControlService || {
+        start: async () => undefined,
+        getUrl: () => '',
+      },
+      coreOrchestrator: gateway.coreOrchestrator ?? null,
+      getCoreOrchestrator: gateway.getCoreOrchestrator?.bind(gateway),
+      processTextMessage: (ctx: Context, text: string) => gateway.processTextMessage(ctx, text),
+      processGroupCommand: (ctx: Context, text: string) => gateway.processGroupCommand(ctx, text),
+      canUseInteractiveGroupAi: (ctx: Context) => gateway.canUseInteractiveGroupAi(ctx),
+      state: {
+        supervisedRuntimeNotificationTimer: null,
+        supervisedRuntimeNotificationFlushInFlight: false,
+        zavorthControlSurfaceStarted: false,
+      },
+      getSharedSurfaceCommandService: () =>
+        gateway.getSharedSurfaceCommandService?.()
+        ?? (gateway as { sharedSurfaceCommandService?: BotGatewaySupportState['sharedSurfaceCommandService'] }).sharedSurfaceCommandService
+        ?? null,
+    } as BotGatewaySupportRuntime);
+  }
 
 export function getOrCreateBotGatewaySupport(gateway: BotGatewaySupportHost): BotGatewaySupport {
   if (gateway.botGatewaySupport) {

@@ -94,30 +94,18 @@ export function registerShutdownHandlers(
     await runtimeServices.aiGatewaySidecar.stop().catch((error) => {
       foundation.logRepo.log('warn', 'AIGatewaySidecar', `Failed to shut down sidecar: ${error.message || error}`);
     });
-    await Promise.resolve(surfaceRuntime.discordGateway.stop?.()).catch((error: unknown) => {
-      foundation.logRepo.log('warn', 'DiscordGateway', `Failed to shut down Discord gateway: ${describeError(error)}`);
-    });
-    await Promise.resolve(surfaceRuntime.whatsAppGateway.stop?.()).catch((error: unknown) => {
-      foundation.logRepo.log('warn', 'WhatsAppGateway', `Failed to shut down prepared WhatsApp gateway: ${describeError(error)}`);
-    });
-    await Promise.resolve(surfaceRuntime.instagramGateway.stop?.()).catch((error: unknown) => {
-      foundation.logRepo.log('warn', 'InstagramGateway', `Failed to shut down prepared Instagram gateway: ${describeError(error)}`);
-    });
-    await Promise.resolve(surfaceRuntime.slackGateway.stop?.()).catch((error: unknown) => {
-      foundation.logRepo.log('warn', 'SlackGateway', `Failed to shut down prepared Slack gateway: ${describeError(error)}`);
-    });
-    await Promise.resolve(surfaceRuntime.signalGateway.stop?.()).catch((error: unknown) => {
-      foundation.logRepo.log('warn', 'SignalGateway', `Failed to shut down prepared Signal gateway: ${describeError(error)}`);
-    });
-    await Promise.resolve(surfaceRuntime.imessageGateway.stop?.()).catch((error: unknown) => {
-      foundation.logRepo.log('warn', 'IMessageGateway', `Failed to shut down prepared iMessage gateway: ${describeError(error)}`);
-    });
-    await Promise.resolve(surfaceRuntime.teamsGateway.stop?.()).catch((error: unknown) => {
-      foundation.logRepo.log('warn', 'TeamsGateway', `Failed to shut down prepared Teams gateway: ${describeError(error)}`);
-    });
-    await Promise.resolve(surfaceRuntime.emailGateway.stop?.()).catch((error: unknown) => {
-      foundation.logRepo.log('warn', 'EmailGateway', `Failed to shut down prepared Email gateway: ${describeError(error)}`);
-    });
+    for (const [gatewayKey, gateway] of Object.entries(surfaceRuntime.gateways)) {
+      if (gatewayKey === 'telegram') {
+        continue;
+      }
+      await Promise.resolve(gateway.stop?.()).catch((error: unknown) => {
+        foundation.logRepo.log(
+          'warn',
+          `${gatewayKey}Gateway`,
+          `Failed to shut down prepared ${gatewayKey} gateway: ${describeError(error)}`,
+        );
+      });
+    }
 
     try {
       const { SessionPersistenceService } = await import('../storage/SessionPersistenceService.js');

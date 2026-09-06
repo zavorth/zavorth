@@ -1,10 +1,11 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import path from 'path';
 import { toDataURL } from 'qrcode';
 import { IMessageBroker } from '../../../contracts/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../contracts/PlatformContract.js';
 import { config } from '../../../config/index.js';
 import { logger } from '../../../logger.js';
+import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 interface CloudApiSendResult {
@@ -595,7 +596,7 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
         expiresAt: null,
         updatedAt,
         nextStep: this.isProviderConfigured(provider) ? 'Cloud API uses a persistent webhook/token; monitor /api/webhooks/whatsapp instead of QR.'
-          : 'Complete WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_ACCESS_TOKEN e WHATSAPP_WEBHOOK_VERIFY_TOKEN.',
+          : 'Complete WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_ACCESS_TOKEN, and WHATSAPP_WEBHOOK_VERIFY_TOKEN.',
       };
     }
 
@@ -883,11 +884,7 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
       message,
       kind: extra.kind || 'broadcast',
     };
-    const envelopeFile = path.join(
-      config.whatsappOutboxDir,
-      `${envelope.createdAt.replace(/[:.]/g, '-')}-${envelope.id}.json`,
-    );
-    fs.writeFileSync(envelopeFile, JSON.stringify(envelope, null, 2), 'utf8');
+    persistChannelOutboxEnvelope(config.whatsappOutboxDir, envelope);
     this.lastOutboundAt = envelope.createdAt;
     this.lastError = null;
     this.writeStatus();

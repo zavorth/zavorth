@@ -8,14 +8,18 @@ import path from 'node:path';
 import { config } from '../../config/index.js';
 import {
   VOICE_STT_CONFIGURE_HINT,
+  VOICE_S2S_CONFIGURE_HINT,
   VOICE_TTS_CONFIGURE_HINT,
   ZAVORTH_VOICE_PREFERENCE_CONTRACT_VERSION,
   createUnconfiguredVoicePreference,
   isVoiceSttConfigured,
+  normalizeVoiceS2sProvider,
   normalizeVoiceSttProvider,
   normalizeVoiceTtsProvider,
   type VoiceInteractionMode,
   type VoicePreference,
+  type VoiceS2sProviderId,
+  type VoiceS2sResolveResult,
   type VoiceSttProviderId,
   type VoiceSttResolveResult,
   type VoiceTtsProviderId,
@@ -36,6 +40,7 @@ export type VoicePreferencePatch = {
   mode?: VoiceInteractionMode;
   stt?: Partial<VoicePreference['stt']>;
   tts?: Partial<VoicePreference['tts']>;
+  s2s?: Partial<VoicePreference['s2s']>;
 };
 
 export class VoicePreferenceService {
@@ -94,6 +99,10 @@ export class VoicePreferenceService {
         ...current.tts,
         ...(patch.tts || {}),
       },
+      s2s: {
+        ...current.s2s,
+        ...(patch.s2s || {}),
+      },
     };
 
     if (patch.stt?.provider != null) {
@@ -103,6 +112,21 @@ export class VoicePreferenceService {
     if (patch.tts?.provider != null) {
       const p = normalizeVoiceTtsProvider(patch.tts.provider);
       next.tts.provider = p || 'none';
+    }
+    if (patch.s2s?.provider != null) {
+      const p = normalizeVoiceS2sProvider(patch.s2s.provider);
+      next.s2s.provider = p || 'none';
+    }
+    if (patch.s2s?.endpoint !== undefined) {
+      const e = String(patch.s2s.endpoint || '').trim();
+      next.s2s.endpoint = e || null;
+    }
+    if (patch.s2s?.model !== undefined) {
+      const m = String(patch.s2s.model || '').trim();
+      next.s2s.model = m || null;
+    }
+    if (typeof patch.s2s?.enabled === 'boolean') {
+      next.s2s.enabled = patch.s2s.enabled;
     }
     if (patch.stt?.model !== undefined) {
       const m = String(patch.stt.model || '').trim();
@@ -237,10 +261,47 @@ export class VoicePreferenceService {
     };
   }
 
+  /**
+   * Resolve whether speech-to-speech may run. Off by default — the classic
+   * STT→LLM→TTS path is the sovereign default until the user opts in.
+   */
+  public resolveS2s(): VoiceS2sResolveResult {
+    const preference = this.get();
+
+    if (!preference.s2s.enabled) {
+      return {
+        ok: false,
+        code: 's2s_disabled',
+        message: 'Speech-to-speech is off; the classic STT→LLM→TTS path runs.',
+        configureHint: VOICE_S2S_CONFIGURE_HINT,
+      };
+    }
+
+    if (preference.s2s.provider === 'none') {
+      return {
+        ok: false,
+        code: 's2s_not_configured',
+        message: 'Speech-to-speech is enabled but no provider is selected.',
+        configureHint: VOICE_S2S_CONFIGURE_HINT,
+      };
+    }
+
+    return {
+      ok: true,
+      provider: preference.s2s.provider as Exclude<VoiceS2sProviderId, 'none'>,
+      endpoint: preference.s2s.endpoint,
+      model: preference.s2s.model,
+      message: `Speech-to-speech will use ${preference.s2s.provider}${
+        preference.s2s.endpoint ? ` at ${preference.s2s.endpoint}` : ' (endpoint from env)'
+      }.`,
+    };
+  }
+
   public describe(): string {
     const pref = this.get();
     const stt = this.resolveStt();
     const tts = this.resolveTts();
+    const s2s = this.resolveS2s();
     const lines = [
       'Zavorth Voice Preference',
       `path: ${this.preferencePath}`,
@@ -251,16 +312,24 @@ export class VoicePreferenceService {
       `tts.enabled: ${pref.tts.enabled}`,
       `tts.provider: ${pref.tts.provider}`,
       `tts.voiceId: ${pref.tts.voiceId || '(none)'}`,
+      `s2s.enabled: ${pref.s2s.enabled}`,
+      `s2s.provider: ${pref.s2s.provider}`,
+      `s2s.endpoint: ${pref.s2s.endpoint || '(env default when enabled)'}`,
       stt.ok === true ? `stt.resolve: ok source=${stt.source} providers=${stt.providers.join(',')}`
         : `stt.resolve: FAIL ${stt.code} — ${stt.message}`,
       tts.ok === true ? `tts.resolve: ok provider=${tts.provider}${tts.voiceId ? ` voice=${tts.voiceId}` : ''}`
         : `tts.resolve: FAIL ${tts.code} — ${tts.message}`,
+      s2s.ok === true ? `s2s.resolve: ok provider=${s2s.provider}${s2s.endpoint ? ` endpoint=${s2s.endpoint}` : ''}`
+        : `s2s.resolve: OFF ${s2s.code} — ${s2s.message}`,
     ];
     if (stt.ok === false) {
       lines.push(`hint: ${stt.configureHint}`);
     }
     if (tts.ok === false) {
       lines.push(`hint: ${tts.configureHint}`);
+    }
+    if (s2s.ok === false && s2s.code === 's2s_not_configured') {
+      lines.push(`hint: ${s2s.configureHint}`);
     }
     return lines.join('\n');
   }
@@ -277,6 +346,7 @@ export class VoicePreferenceService {
     const base = createUnconfiguredVoicePreference(this.now);
     const sttProvider = normalizeVoiceSttProvider(raw.stt?.provider) || 'none';
     const ttsProvider = normalizeVoiceTtsProvider(raw.tts?.provider) || 'none';
+    const s2sProvider = normalizeVoiceS2sProvider(raw.s2s?.provider) || 'none';
     const modeRaw = String(raw.mode || base.mode).toLowerCase();
     const mode: VoiceInteractionMode =
       modeRaw === 'dictation' || modeRaw === 'conversation' || modeRaw === 'off' ? modeRaw : 'off';
@@ -296,6 +366,12 @@ export class VoicePreferenceService {
         enabled: Boolean(raw.tts?.enabled),
         provider: ttsProvider,
         voiceId: raw.tts?.voiceId != null && String(raw.tts.voiceId).trim() ? String(raw.tts.voiceId).trim() : null,
+      },
+      s2s: {
+        enabled: Boolean(raw.s2s?.enabled),
+        provider: s2sProvider,
+        endpoint: raw.s2s?.endpoint != null && String(raw.s2s.endpoint).trim() ? String(raw.s2s.endpoint).trim() : null,
+        model: raw.s2s?.model != null && String(raw.s2s.model).trim() ? String(raw.s2s.model).trim() : null,
       },
     };
   }

@@ -16,6 +16,23 @@ export type VoiceSttProviderId =
 
 export type VoiceTtsProviderId = 'none' | 'edge-tts' | 'gemini';
 
+/**
+ * Speech-to-speech: one audio turn in, one audio reply out, skipping the
+ * STT → LLM → TTS assembly line. Optional and off by default — the operator
+ * opts in and points it at any endpoint they choose.
+ */
+export type VoiceS2sPreference = {
+  /** Default false — the classic STT→LLM→TTS path runs unless the user opts in. */
+  enabled: boolean;
+  /** 'none' = no engine chosen; refuse rather than guess. */
+  provider: VoiceS2sProviderId;
+  /** Endpoint/model the chosen adapter should use; null = adapter defaults (env). */
+  endpoint: string | null;
+  model: string | null;
+};
+
+export type VoiceS2sProviderId = 'none' | 'local-s2s';
+
 export type VoiceInteractionMode = 'off' | 'dictation' | 'conversation';
 
 export type VoiceSttPreference = {
@@ -47,6 +64,7 @@ export type VoicePreference = {
   workspaceId: string | null;
   stt: VoiceSttPreference;
   tts: VoiceTtsPreference;
+  s2s: VoiceS2sPreference;
   /**
    * off — voice features disabled
    * dictation — STT fills agent input (same tools path)
@@ -122,6 +140,12 @@ export function createUnconfiguredVoicePreference(
       provider: 'none',
       voiceId: null,
     },
+    s2s: {
+      enabled: false,
+      provider: 'none',
+      endpoint: null,
+      model: null,
+    },
     mode: 'off',
   };
 }
@@ -136,6 +160,39 @@ export function isVoiceTtsEnabled(preference: VoicePreference | null | undefined
   if (!preference) return false;
   return Boolean(preference.tts?.enabled) && preference.tts.provider !== 'none';
 }
+
+export function isVoiceS2sEnabled(preference: VoicePreference | null | undefined): boolean {
+  if (!preference) return false;
+  return Boolean(preference.s2s?.enabled) && preference.s2s?.provider !== 'none';
+}
+
+export type VoiceS2sResolveResult =
+  | {
+      ok: true;
+      provider: Exclude<VoiceS2sProviderId, 'none'>;
+      endpoint: string | null;
+      model: string | null;
+      message: string;
+    }
+  | {
+      ok: false;
+      code: 's2s_disabled' | 's2s_not_configured';
+      message: string;
+      configureHint: string;
+    };
+
+export function normalizeVoiceS2sProvider(value: unknown): VoiceS2sProviderId | null {
+  const raw = String(value || '')
+    .trim()
+    .toLowerCase();
+  if (!raw) return null;
+  if (raw === 'local' || raw === 'custom' || raw === 'local-s2s') return 'local-s2s';
+  if (raw === 'none') return 'none';
+  return null;
+}
+
+export const VOICE_S2S_CONFIGURE_HINT =
+  'Enable speech-to-speech explicitly, e.g. `npx tsx scripts/zavorth-voice-pref.ts set --s2s-enabled true --s2s-provider local-s2s --s2s-endpoint http://127.0.0.1:8080/v1/audio/speech` or set env ZAVORTH_S2S_ENDPOINT. The classic STT→LLM→TTS path keeps working when S2S is off.';
 
 export function normalizeVoiceSttProvider(value: unknown): VoiceSttProviderId | null {
   const raw = String(value || '')

@@ -54,6 +54,12 @@ export type LlmRunOptions = {
   /** Cost route classification applied by AgentRunCostEffortRouting. */
   costRouteClass?: 'premium' | 'standard' | 'background';
   costRouteReason?: string;
+  /** Explainable API/script/browser/desktop route chosen by EffortRouter. */
+  executionRoute?: {
+    selected?: { id?: string; kind?: string } | null;
+    explanation?: string;
+    receipt?: { id?: string; routeKind?: string };
+  } | null;
   signal?: AbortSignal;
   stream?: {
     mode?: 'auto' | 'off';

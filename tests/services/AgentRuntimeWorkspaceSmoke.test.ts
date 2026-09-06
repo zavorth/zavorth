@@ -1,9 +1,9 @@
-import { asErrorLike } from '../../src/utils/errorLike';
+﻿import { asErrorLike } from '../../src/utils/errorLike';
 /**
  * Agent Runtime Workspace Smoke Tests
  *
  * Validates the full integration path:
- *   AgentWorkspaceConfigService → ProviderRuntimeRouter → capability enforcement
+ *   AgentWorkspaceConfigService â†’ ProviderRuntimeRouter â†’ capability enforcement
  *
  * Security marker: sk-zavorth-e2e-runtime-smoke-DO-NOT-LEAK-21K-A
  * Must NEVER appear in any production output, audit, REST response, or tool result.
@@ -116,7 +116,7 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
     });
 
     it('throws capability_not_supported when capability not in workspace allowedCapabilities', async () => {
-      // config.allowedCapabilities defaults to ['chat'] — 'vision' not allowed
+      // config.allowedCapabilities defaults to ['chat'] â€” 'vision' not allowed
       mockSelectProvider.mockResolvedValue({ providerId: 'p1', runtimeReady: true, capabilities: ['chat', 'vision'] });
       const router = ProviderRuntimeRouter.getInstance();
       await expect(
@@ -130,7 +130,7 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
       mockSelectProvider.mockResolvedValue({ providerId: 'p-primary', runtimeReady: true, capabilities: ['chat'] });
       const router = ProviderRuntimeRouter.getInstance();
       const result = await router.route({ workspaceId: WS_ID, allowFallback: true } as any);
-      // provider returned p-primary — fallback not needed, but we confirm route() succeeds
+      // provider returned p-primary â€” fallback not needed, but we confirm route() succeeds
       expect(result.providerId).toBe('p-primary');
     });
   });
@@ -143,8 +143,8 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
       let caught: Error | null = null;
       try {
         await router.route({ workspaceId: WS_ID } as any);
-      } catch (error: unknown) { const err = asErrorLike(error);
-caught = e;
+      } catch (error: unknown) {
+        caught = error instanceof Error ? error : new Error(String(error));
       }
       expect(caught).not.toBeNull();
       // Error message must be a normalized code, not containing raw provider data
@@ -165,7 +165,7 @@ caught = e;
   describe('AgentWorkspaceConfig is narrowing policy only', () => {
     it('allowDeveloperMode=true does not auto-execute anything', () => {
       const config = { ...AgentWorkspaceConfigService.getDefaultConfig(WS_ID), allowDeveloperMode: true };
-      // Config is a plain data object — no side effects
+      // Config is a plain data object â€” no side effects
       expect(typeof config.allowDeveloperMode).toBe('boolean');
       expect(config.allowDeveloperMode).toBe(true);
       // No execution happened just by having this value
@@ -174,7 +174,7 @@ caught = e;
     it('allowHostPowerMode=true does not activate HPM by itself', () => {
       const config = { ...AgentWorkspaceConfigService.getDefaultConfig(WS_ID), allowHostPowerMode: true };
       expect(config.allowHostPowerMode).toBe(true);
-      // HPM requires explicit enable via HostPowerModeService — config is merely a permission gate
+      // HPM requires explicit enable via HostPowerModeService â€” config is merely a permission gate
     });
 
     it('allowPty=true without allowHostPowerMode=true is still insufficient for PTY', () => {

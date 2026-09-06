@@ -3,6 +3,9 @@ import os from 'os';
 import path from 'path';
 import { RemoteTransportDoctorService } from '../../src/services/RemoteTransportDoctorService.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('RemoteTransportDoctorService', () => {
   const tempDirs: string[] = [];
 

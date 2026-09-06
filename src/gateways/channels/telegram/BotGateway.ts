@@ -4,6 +4,7 @@ import type { LogRepository } from '../../../storage/LogRepository.js';
 import type { ExecutionGateway } from '../../../execution/ExecutionGateway.js';
 import type { PermissionService } from '../../../services/PermissionService.js';
 import type { PermissionRequest } from '../../../contracts/PermissionRequest.js';
+import type { IMessageContext } from '../../../contracts/core/IMessageBroker.js';
 import type { LiveChannelBroadcastGatewayContract } from '../../../contracts/PlatformContract.js';
 import type { ChannelIngressGateways } from '../../../services/ZavorthControlService.js';
 import type { RuntimeCompositionService } from '../../../services/RuntimeCompositionService.js';
@@ -45,6 +46,17 @@ export class BotGateway extends BotGatewayState implements LiveChannelBroadcastG
 
   private getBotGatewaySupportInstance(): BotGatewaySupport {
     return getOrCreateBotGatewaySupport(this as unknown as BotGatewaySupportHost);
+  }
+
+  /** The shared CoreOrchestrator handles natural-language routing when attached. */
+  private coreOrchestrator: { processMessage(ctx: IMessageContext): Promise<void> } | null = null;
+
+  public attachCoreOrchestrator(orchestrator: { processMessage(ctx: IMessageContext): Promise<void> }): void {
+    this.coreOrchestrator = orchestrator;
+  }
+
+  public getCoreOrchestrator(): { processMessage(ctx: IMessageContext): Promise<void> } | null {
+    return this.coreOrchestrator;
   }
 
   public registerOutgoingTracker(): void {

@@ -1,0 +1,76 @@
+import { RiskPolicyPostureService } from '../../security/RiskPolicyPostureService.js';
+import { VoiceSensitiveActionAuthorizationService } from '../../services/voice/VoiceSensitiveActionAuthorizationService.js';
+import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
+
+const servicesByRoot = new Map<string, VoiceSensitiveActionAuthorizationService>();
+
+function result(input: Omit<ZavorthActionResult, 'actionId' | 'operation'> & { actionId: string; operation: ZavorthActionResult['operation'] }): ZavorthActionResult {
+  return input;
+}
+
+export async function voiceSensitiveAuthorizationHandler(input: ZavorthActionHandlerInput): Promise<ZavorthActionResult> {
+  const root = input.root;
+  const posture = new RiskPolicyPostureService({ projectRoot: root });
+  let service = servicesByRoot.get(root);
+  if (!service) {
+    service = new VoiceSensitiveActionAuthorizationService({
+      postureSource: posture,
+      audit: posture.getAuditLedger(),
+    });
+    servicesByRoot.set(root, service);
+  }
+  const category = String(input.args.category || '').trim() as never;
+
+  if (input.operation === 'action.status') {
+    const pending = service.listPending();
+    return result({
+      ok: true,
+      actionId: input.actionId,
+      operation: input.operation,
+      status: 'ok',
+      summary: `${pending.length} voice authorization challenge(s) pending.`,
+      lines: pending.map((challenge) => `${challenge.challengeId}: ${challenge.prompt}`),
+      data: { pending },
+    });
+  }
+
+  if (input.operation === 'action.preview') {
+    const prepared = service.prepare({
+      category,
+      actionSummary: String(input.args.actionSummary || input.args.action || '').trim(),
+      target: String(input.args.target || '').trim(),
+      amount: input.args.amount ? String(input.args.amount) : null,
+      actorId: input.actorId || null,
+      sourceSurface: input.sourceSurface || 'voice',
+    });
+    return result({
+      ok: prepared.ok,
+      actionId: input.actionId,
+      operation: input.operation,
+      status: prepared.status === 'blocked' ? 'blocked' : 'preview',
+      summary: prepared.summary,
+      lines: [prepared.reason, prepared.challenge?.prompt || 'No challenge created.'],
+      data: { challenge: prepared.challenge },
+    });
+  }
+
+  if (input.operation !== 'action.apply') {
+    return result({ ok: false, actionId: input.actionId, operation: input.operation, status: 'blocked', summary: 'Unsupported voice authorization operation.', lines: [input.operation] });
+  }
+
+  const confirmation = service.confirm({
+    challengeId: String(input.args.challengeId || '').trim(),
+    confirmationText: String(input.args.confirmationText || input.args.text || '').trim(),
+    actorId: input.actorId || null,
+    sourceSurface: input.sourceSurface || 'voice',
+  });
+  return result({
+    ok: confirmation.ok,
+    actionId: input.actionId,
+    operation: input.operation,
+    status: confirmation.status === 'accepted' ? 'applied' : confirmation.status === 'ambiguous' ? 'approval_required' : confirmation.status === 'blocked' ? 'blocked' : 'not_found',
+    summary: confirmation.summary,
+    lines: [confirmation.reason, confirmation.authorizationToken ? `Authorization token: ${confirmation.authorizationToken}` : 'No authorization token issued.'],
+    data: { challenge: confirmation.challenge, authorizationToken: confirmation.authorizationToken },
+  });
+}

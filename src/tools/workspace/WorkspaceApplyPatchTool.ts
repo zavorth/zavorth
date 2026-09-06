@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import { applyPatch, createTwoFilesPatch } from 'diff';
 import type { ToolDefinition } from '../../providers/ILlmProvider.js';
 import { DiskMutationGateService } from '../../services/DiskMutationGateService.js';
@@ -54,7 +54,7 @@ export class WorkspaceApplyPatchTool extends BaseTool {
       },
       dryRun: {
         type: 'boolean',
-        description: 'Mantido por compatibilidade; o gate sempre retorna preview without gravar before do approval.',
+        description: 'Kept for compatibility; the gate always returns a preview and never writes before approval.',
       },
       previewId: {
         type: 'string',

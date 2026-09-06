@@ -5,6 +5,9 @@ import {
   fetchDashboardJson,
 } from '../helpers/dashboardWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('WebApp hook plane endpoint', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;

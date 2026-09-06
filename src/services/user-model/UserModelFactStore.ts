@@ -248,6 +248,9 @@ export class UserModelFactStore {
       } catch (err: unknown) {
         const error = err as { code?: string };
         if (error.code === 'EEXIST') {
+          if (this.tryEvictDeadOwnerLock()) {
+            continue;
+          }
           try {
             const stat = fs.statSync(this.lockPath);
             if (Date.now() - stat.mtimeMs > 10000) {
@@ -265,7 +268,7 @@ export class UserModelFactStore {
     }
 
     if (lockFd === null) {
-      throw new Error(`UserModelFactStore lock timeout exceeded (${this.lockTimeoutMs}ms)`);
+      throw new FactStoreLockContentionError(this.lockTimeoutMs);
     }
 
     try {
@@ -286,7 +289,69 @@ export class UserModelFactStore {
     }
   }
 
-  private async sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+    private async sleep(ms: number): Promise<void> {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    /**
+     * Reads the lock file payload and evicts it when the owning process is dead.
+     * Returns true when the lock was removed and the acquire loop may retry
+     * immediately. Returns false when the owner is alive (or unknowable), in
+     * which case the caller falls back to the mtime-stale window and timeout.
+     */
+    private tryEvictDeadOwnerLock(): boolean {
+      let raw = '';
+      try {
+        raw = fs.readFileSync(this.lockPath, 'utf8');
+      } catch {
+        return true; // Validator: vanished between EEXIST and read — section-free, retry.
+      }
+
+      let pid: number | null = null;
+      try {
+        const parsed = JSON.parse(raw) as { pid?: unknown };
+        if (typeof parsed.pid === 'number' && Number.isInteger(parsed.pid) && parsed.pid > 0) {
+          pid = parsed.pid;
+        }
+      } catch {
+        return false;
+      }
+
+      if (pid === null || pid === process.pid) {
+        return false;
+      }
+
+      if (isProcessAlive(pid)) {
+        return false;
+      }
+
+      try {
+        fs.unlinkSync(this.lockPath);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+}
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err: unknown) {
+    const code = (err as { code?: string } | null)?.code;
+    return code === 'EPERM';
+  }
+}
+
+/**
+ * The store could not obtain its file lock within the configured budget. This is
+ * contention, not corruption: callers that do best-effort background work should
+ * skip this turn rather than escalate.
+ */
+export class FactStoreLockContentionError extends Error {
+  constructor(timeoutMs: number) {
+    super(`UserModelFactStore lock timeout exceeded (${timeoutMs}ms)`);
+    this.name = 'FactStoreLockContentionError';
   }
 }

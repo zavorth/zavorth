@@ -59,27 +59,14 @@ import { MemoryService } from './ZavorthControlServiceDependencies.js';
 import { SessionContinuityService } from './ZavorthControlServiceDependencies.js';
 import {
   WebRuntimeChannelAdapter,
-  TelegramRuntimeChannelAdapter,
-  DiscordRuntimeChannelAdapter,
-  SlackRuntimeChannelAdapter,
-  SignalRuntimeChannelAdapter,
-  IMessageRuntimeChannelAdapter,
-  TeamsRuntimeChannelAdapter,
-  EmailRuntimeChannelAdapter,
-  WhatsAppRuntimeChannelAdapter,
 } from './ZavorthControlServiceDependencies.js';
+import { buildRuntimeChannelAdapters as buildChannelRuntimeAdapters } from '../../../../../services/GatewayRuntimeChannelAdapters.js';
 import type { TaskManager } from '../../../../../orchestrator/TaskManager.js';
 import type { PermissionService } from '../../../../../services/PermissionService.js';
 import type { LiveChannelGatewayContract } from '../../../../../contracts/PlatformContract.js';
-import type { ChannelAdapterContract } from '../../../../../contracts/ChannelMeshContract.js';
 import type { ZavorthControlEchoRouteService, ZavorthControlEchoRouteDeps } from '../ZavorthControlToolRuntimeRouteService.js';
 
 type RuntimeAwareChannelGateway = LiveChannelGatewayContract;
-type ChannelAdapterConstructor = new (
-  gateway: RuntimeAwareChannelGateway,
-  hasDispatcher: boolean,
-) => ChannelAdapterContract;
-
 export interface ZavorthControlFacadeCompat {
   reportTaskManager: TaskManager | null;
   reportPermissionService: PermissionService | null;
@@ -169,6 +156,9 @@ export interface ZavorthControlFacadeCompat {
   teamsIngressGateway: unknown;
   whatsappIngressGateway: unknown;
   instagramIngressGateway: unknown;
+  /** Channel-keyed ingress registry: the attach step stores every ingress-capable
+   * gateway here so future channels are reachable without new facade fields. */
+  channelIngressGateways?: Record<string, unknown> | null;
   workspaceExtensions: import('./ZavorthControlServiceDependencies.js').WorkspaceExtensionRegistryService;
   hookPipeline: import('./ZavorthControlServiceDependencies.js').ZavorthHookPipelineService;
   nodeRegistry: import('./ZavorthControlServiceDependencies.js').NodeRegistryService;
@@ -225,24 +215,10 @@ interface ZavorthControlRouteDepsCompat {
 
 export function buildRuntimeChannelAdapters(service: ZavorthControlFacadeCompat) {
   const hasRuntimeBackbone = Boolean(service.reportTaskManager && service.reportPermissionService);
-  const adapters: ChannelAdapterContract[] = [new WebRuntimeChannelAdapter(hasRuntimeBackbone, hasRuntimeBackbone)];
-  const mapping: Array<[string, ChannelAdapterConstructor]> = [
-    ['telegram', TelegramRuntimeChannelAdapter],
-    ['discord', DiscordRuntimeChannelAdapter],
-    ['slack', SlackRuntimeChannelAdapter],
-    ['signal', SignalRuntimeChannelAdapter],
-    ['imessage', IMessageRuntimeChannelAdapter],
-    ['teams', TeamsRuntimeChannelAdapter],
-    ['email', EmailRuntimeChannelAdapter],
-    ['whatsapp', WhatsAppRuntimeChannelAdapter],
+  return [
+    new WebRuntimeChannelAdapter(hasRuntimeBackbone, hasRuntimeBackbone),
+    ...buildChannelRuntimeAdapters(service.channelBroadcastGateways, hasRuntimeBackbone),
   ];
-  for (const [key, Adapter] of mapping) {
-    const gateway = service.channelBroadcastGateways[key] || null;
-    if (gateway) {
-      adapters.push(new Adapter(gateway, hasRuntimeBackbone));
-    }
-  }
-  return adapters;
 }
 
 export function buildRuntimeChannelAdapterRegistryService(
@@ -412,15 +388,18 @@ export function attachChannelBroadcastGateways(
   syncWebAppOperationsServices(service);
 }
 
-export function attachChannelIngressGateways(
-  service: ZavorthControlFacadeCompat,
-  gateways: ZavorthControlGatewayMapCompat,
-): void {
-  service.slackIngressGateway = gateways.slack || null;
-  service.teamsIngressGateway = gateways.teams || null;
-  service.whatsappIngressGateway = gateways.whatsapp || null;
-  service.instagramIngressGateway = gateways.instagram || null;
-}
+  export function attachChannelIngressGateways(
+    service: ZavorthControlFacadeCompat,
+    gateways: ZavorthControlGatewayMapCompat,
+  ): void {
+    service.channelIngressGateways = { ...gateways };
+    // Legacy first-class fields stay in sync with the canonical map so existing
+    // route handlers keep their narrow types.
+    service.slackIngressGateway = gateways.slack ?? null;
+    service.teamsIngressGateway = gateways.teams ?? null;
+    service.whatsappIngressGateway = gateways.whatsapp ?? null;
+    service.instagramIngressGateway = gateways.instagram ?? null;
+  }
 
 export function buildHookPlaneService(service: ZavorthControlFacadeCompat): ZavorthHookPlaneService {
   return new ZavorthHookPlaneService({

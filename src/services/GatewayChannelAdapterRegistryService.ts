@@ -9,6 +9,7 @@ import type { PlatformCapability, PlatformKey, PlatformTransport } from '../cont
 import { PlatformCapabilityService } from './PlatformCapabilityService.js';
 import { WebRuntimeChannelAdapter } from './GatewayRuntimeChannelAdapters.js';
 import { ChannelLongTailActivationService } from './ChannelLongTailActivationService.js';
+import { getChannelFeatureProfile } from '../channels/ChannelFeatureProfile.js';
 import { logger } from '../logger.js';
 import type {
 ChannelLongTailActivationEntry,
@@ -143,9 +144,7 @@ export class GatewayChannelAdapterRegistryService {
     const canTalk = entry.readiness !== 'planned' && entry.readiness !== 'disabled';
     const isBridge = entry.transport === 'bridge' || entry.transport === 'local';
     const isWebhook = entry.transport === 'webhook';
-    const isGroupChannel = ['discord', 'telegram', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email'].includes(id);
-    const supportsAttachments = ['discord', 'whatsapp', 'slack', 'signal', 'teams', 'email'].includes(id);
-    const supportsThreads = ['discord', 'slack', 'telegram', 'teams', 'email'].includes(id);
+    const features = getChannelFeatureProfile(id);
     return {
       inbound: canTalk,
       outbound: canTalk,
@@ -153,18 +152,18 @@ export class GatewayChannelAdapterRegistryService {
       sessionHistory: true,
       sessionSend: this.hasDispatcher && canTalk,
       sessionSpawn: false,
-      attachments: supportsAttachments,
-      threads: supportsThreads,
-      groupPolicy: isGroupChannel,
+      attachments: features.attachments,
+      threads: features.threads,
+      groupPolicy: features.groupPolicy,
       identityHints: true,
-      approvals: ['signal', 'imessage', 'teams', 'email'].includes(id) || entry.readiness !== 'ready',
-      rateLimit: ['discord', 'slack', 'whatsapp', 'instagram', 'teams', 'email'].includes(id),
+      approvals: features.approvals || entry.readiness !== 'ready',
+      rateLimit: features.rateLimit,
       webhook: isWebhook,
-      localBridge: isBridge || ['signal', 'imessage'].includes(id),
+      localBridge: isBridge || features.localBridge,
       doctor: true,
-      interactiveControls: ['telegram', 'discord', 'slack', 'whatsapp', 'instagram', 'teams'].includes(id),
-      slashCommands: ['telegram', 'discord', 'slack', 'teams'].includes(id),
-      richReplies: ['telegram', 'discord', 'slack', 'whatsapp', 'instagram', 'teams', 'email'].includes(id),
+      interactiveControls: features.interactiveControls,
+      slashCommands: features.slashCommands,
+      richReplies: features.richReplies,
       qrLogin: id === 'whatsapp' && !isWebhook,
     };
   }
@@ -208,63 +207,40 @@ export class GatewayChannelAdapterRegistryService {
   }
 
   private riskLevelFor(id: string): ChannelAdapterStatus['riskLevel'] {
-    if (id === 'imessage') {
-      return 'experimental';
-    }
-    if (id === 'signal') {
-      return 'high';
-    }
-    if (id === 'whatsapp' || id === 'instagram' || id === 'discord' || id === 'teams') {
-      return 'medium';
-    }
-    return 'low';
+    const profiles: Record<string, ChannelAdapterStatus['riskLevel']> = {
+      imessage: 'experimental',
+      signal: 'high',
+      whatsapp: 'medium',
+      instagram: 'medium',
+      discord: 'medium',
+      teams: 'medium',
+    };
+    return profiles[id] ?? 'low';
   }
 
   private setupModeFor(id: string, entry: PlatformCapability): string {
-    if (id === 'whatsapp') {
-      return entry.transport === 'webhook' ? 'cloud-api' : entry.transport === 'local' ? 'baileys/local' : 'local';
-    }
-    if (id === 'instagram') {
-      return entry.transport === 'webhook' ? 'meta-messaging' : 'local';
-    }
-    if (id === 'signal') {
-      return 'signal-cli';
-    }
-    if (id === 'imessage') {
-      return 'mac-bridge';
-    }
-    if (id === 'teams') {
-      return 'graph-bot';
-    }
-    if (id === 'email') {
-      return 'smtp-imap';
-    }
-    return entry.transport === 'native' ? 'native' : entry.transport;
+    const table: Record<string, string> = {
+      whatsapp: entry.transport === 'webhook' ? 'cloud-api' : entry.transport === 'local' ? 'baileys/local' : 'local',
+      instagram: entry.transport === 'webhook' ? 'meta-messaging' : 'local',
+      signal: 'signal-cli',
+      imessage: 'mac-bridge',
+      teams: 'graph-bot',
+      email: 'smtp-imap',
+    };
+    return table[id] ?? (entry.transport === 'native' ? 'native' : entry.transport);
   }
 
   private providerFor(id: string, entry: PlatformCapability): string {
-    if (id === 'whatsapp') {
-      return entry.transport === 'webhook' ? 'meta-cloud-api' : 'local-provider';
-    }
-    if (id === 'instagram') {
-      return entry.transport === 'webhook' ? 'instagram-messaging-api' : 'local-outbox';
-    }
-    if (id === 'slack') {
-      return entry.transport === 'native' ? 'slack-web-api' : 'local-outbox';
-    }
-    if (id === 'signal') {
-      return 'signal-cli';
-    }
-    if (id === 'imessage') {
-      return 'macos-node-host';
-    }
-    if (id === 'teams') {
-      return 'microsoft-graph-bot-framework';
-    }
-    if (id === 'email') {
-      return 'smtp-imap';
-    }
-    return id;
+    const table: Record<string, string> = {
+      whatsapp: entry.transport === 'webhook' ? 'meta-cloud-api' : 'local-provider',
+      instagram: entry.transport === 'webhook' ? 'instagram-messaging-api' : 'local-outbox',
+      slack: entry.transport === 'native' ? 'slack-web-api' : 'local-outbox',
+      signal: 'signal-cli',
+      imessage: 'macos-node-host',
+      teams: 'microsoft-graph-bot-framework',
+      email: 'smtp-imap',
+    };
+    return table[id] ?? id;
   }
 
   private webhookPathFor(id: string, entry: PlatformCapability): string | null {
@@ -285,10 +261,10 @@ export class GatewayChannelAdapterRegistryService {
 
   private operatorNextStepFor(id: string, entry: PlatformCapability): string {
     if (entry.readiness === 'ready') {
-      return `run /channels broadcast-test ${id} e monitorar doctor before ampliar o rollout.`;
+      return `Run /channels broadcast-test ${id} and monitor the doctor before expanding the rollout.`;
     }
     if (id === 'signal') {
-      return 'Prepare signal-cli em daemon/JSON-RPC, conta dedicada e allowlist de recipients.';
+      return 'Prepare signal-cli in daemon/JSON-RPC mode with a dedicated account and an allowed recipients list.';
     }
     if (id === 'imessage') {
       return 'Start a macOS Node Host and launch the bridge in read-only mode before allowing send.';
@@ -297,7 +273,7 @@ export class GatewayChannelAdapterRegistryService {
       return 'Prepare Microsoft Graph/Bot Framework with tenant, app id, and allowed conversations.';
     }
     if (id === 'instagram') {
-      return 'Prepare Meta Instagram Messaging API com business account, webhook e recipients permitidos.';
+      return 'Prepare the Meta Instagram Messaging API with a business account, webhook, and allowed recipients.';
     }
     if (id === 'email') {
       return 'Configure SMTP/IMAP and recipient allowlist for approvals by email.';

@@ -40,7 +40,7 @@ export class ConversationalAgencyPresenter {
       return this.message(
         'Got it. I will take the direct path.',
         'I can answer, analyze, or inspect permitted context without asking for unnecessary confirmation.',
-        'Se aparecer alguma action com impacto real, eu aviso before.',
+        'If any action with real impact shows up, I will flag it first.',
       );
     }
 

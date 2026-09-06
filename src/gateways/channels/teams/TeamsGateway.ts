@@ -6,6 +6,7 @@ import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../
 import { config } from '../../../config/index.js';
 import { TeamsGraphBotClient } from '../../../adapters/channels/TeamsGraphBotClient.js';
 import { logger } from '../../../logger.js';
+import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';
 import { errorMessage } from '../../../utils/errorLike.js';
 export interface TeamsGatewayLocalMessage {
 
@@ -239,11 +240,7 @@ export class TeamsGateway implements LiveChannelBroadcastGatewayContract {
       kind: input.kind,
       replyToId: String(input.replyToId || '').trim() || null,
     };
-    const targetFile = path.join(
-      config.teamsOutboxDir,
-      `${createdAt.replace(/[:.]/g, '-')}-${String(envelope.id)}.json`,
-    );
-    fs.writeFileSync(targetFile, JSON.stringify(envelope, null, 2), 'utf8');
+    persistChannelOutboxEnvelope(config.teamsOutboxDir, envelope);
     this.lastOutboundAt = createdAt;
     this.lastError = null;
     this.writeStatus();

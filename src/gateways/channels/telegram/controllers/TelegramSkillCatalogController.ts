@@ -1,4 +1,4 @@
-import { Context } from 'grammy';
+﻿import { Context } from 'grammy';
 import { SkillMcpSidecarService } from '../../../../services/SkillMcpSidecarService.js';
 import { SkillLibraryPresentationService } from '../../../../services/SkillLibraryPresentationService.js';
 import { SkillInstallPlanPresentationService } from '../../../../services/SkillInstallPlanPresentationService.js';
@@ -88,7 +88,7 @@ export class TelegramSkillCatalogController {
         await this.replySkillReport(
           ctx,
           'skill-install-recommendation',
-          'Recomendaction de skills',
+          'Skill recommendations',
           this.skillInstallPlanPresentationService.renderReport({ recommendFor }),
           { recommendFor },
         );
@@ -133,7 +133,7 @@ export class TelegramSkillCatalogController {
       await this.replySkillReport(
         ctx,
         'skill-install-recommendation',
-        'Recomendaction de skills',
+        'Skill recommendations',
         this.skillInstallPlanPresentationService.renderReport({ recommendFor }),
         { recommendFor },
       );

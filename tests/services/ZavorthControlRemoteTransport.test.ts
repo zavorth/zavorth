@@ -1,4 +1,5 @@
 import { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
+import { config } from '../../src/config/index.js';
 import {
   createTestLogRepo,
   fetchZavorthControlJson,
@@ -100,7 +101,19 @@ function buildRemoteTransportDoctorReport(transportId: string = 'discord-transpo
   };
 }
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthControl remote transport endpoint', () => {
+  const originalWebAuthToken = config.zavorthWebAuthToken;
+
+  beforeEach(() => {
+    config.zavorthWebAuthToken = 'zavorthControl-ops-secret';
+  });
+
+  afterEach(() => {
+    config.zavorthWebAuthToken = originalWebAuthToken;
+  });
   const logRepo = createTestLogRepo();
 
   it('serves the remote transport plane through operations endpoint', async () => {
@@ -162,11 +175,7 @@ describe('ZavorthControl remote transport endpoint', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchZavorthControlJson(
-      service.getUrl(),
-      '/api/operations/transports/actions',
-      {
-        init: {
+    const { status, payload } = await fetchZavorthControlJson(service.getUrl(), '/api/operations/transports/actions', { token: 'zavorthControl-ops-secret', init: {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -271,11 +280,7 @@ describe('ZavorthControl remote transport endpoint', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchZavorthControlJson(
-      service.getUrl(),
-      '/api/operations/transports/discord-transport/doctor',
-      {
-        init: {
+    const { status, payload } = await fetchZavorthControlJson(service.getUrl(), '/api/operations/transports/discord-transport/doctor', { token: 'zavorthControl-ops-secret', init: {
           method: 'POST',
         },
       },
@@ -323,11 +328,7 @@ describe('ZavorthControl remote transport endpoint', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchZavorthControlJson(
-      service.getUrl(),
-      '/api/operations/transports/discord-transport/recover',
-      {
-        init: {
+    const { status, payload } = await fetchZavorthControlJson(service.getUrl(), '/api/operations/transports/discord-transport/recover', { token: 'zavorthControl-ops-secret', init: {
           method: 'POST',
         },
       },

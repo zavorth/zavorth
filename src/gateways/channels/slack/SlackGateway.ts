@@ -7,6 +7,7 @@ import { truncateSlackText } from '../../../utils/text.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../contracts/PlatformContract.js';
 import { config } from '../../../config/index.js';
 import { logger } from '../../../logger.js';
+import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';
 
 export interface SlackGatewayLocalMessage {
   userId: string;
@@ -461,11 +462,8 @@ export class SlackGateway implements LiveChannelBroadcastGatewayContract {
   }
 
   private persistLocalEnvelope(envelope: Record<string, unknown>): void {
-    const envelopeFile = path.join(
-      config.slackOutboxDir,
-      `${String(envelope.createdAt || '').replace(/[:.]/g, '-')}-${String(envelope.id || '')}.json`,
-    );
-    fs.writeFileSync(envelopeFile, JSON.stringify(envelope, null, 2), 'utf8');
+    const { id, createdAt } = envelope as { id: string; createdAt: string };
+    persistChannelOutboxEnvelope(config.slackOutboxDir, { id, createdAt, ...envelope });
     this.lastOutboundAt = String(envelope.createdAt || '').trim() || new Date().toISOString();
     this.lastError = null;
     this.writeStatus();

@@ -4,143 +4,82 @@ import type {
   BootstrapFoundation,
   BootstrapSupervisor,
   BootstrapSurfaceRuntime,
+  SurfaceGatewayKey,
+  SurfaceGatewayMap,
 } from './bootstrapTypes.js';
+import { SURFACE_GATEWAY_KEYS } from './bootstrapTypes.js';
+
+/**
+ * Per-channel boot policies expressed as data, not re-typed code paths.
+ * Only channels with behavior that differs from the default start/catch loop
+ * need an entry here; every other channel boots through the uniform path.
+ */
+type ChannelBootPolicy = {
+  readonly beforeStart?: (context: BootContext) => void;
+  readonly onStartError?: (error: unknown, context: BootContext) => 'fail-closed' | 'warn';
+  readonly displayName: string;
+};
+
+type BootContext = {
+  foundation: BootstrapFoundation;
+  supervisor: BootstrapSupervisor;
+};
+
+const DISPLAY_NAME: Record<SurfaceGatewayKey, string> = {
+  telegram: 'Telegram',
+  discord: 'Discord',
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  slack: 'Slack',
+  signal: 'Signal',
+  imessage: 'iMessage',
+  teams: 'Teams',
+  email: 'Email',
+};
+
+const CHANNEL_BOOT_POLICIES: Partial<Record<SurfaceGatewayKey, ChannelBootPolicy>> = {
+  telegram: {
+    displayName: 'Telegram',
+    beforeStart: ({ supervisor }) => {
+      supervisor.updateProgress('telegram-gateway');
+      logger.info('[BOOT] telegram-gateway');
+    },
+  },
+  discord: {
+    displayName: 'Discord',
+    onStartError: (error, { foundation }) => {
+      const message = `Failed to start Discord gateway: ${describeError(error)}`;
+      if (
+        foundation.discordBootPolicy.shouldFailClosed({
+          requiredOnBoot: config.discordRequiredOnBoot,
+          nativeTokenConfigured: Boolean(config.discordBotToken),
+          bridgeConfigured: config.discordBridgeEnabled,
+        })
+      ) {
+        foundation.logRepo.log('error', 'DiscordGateway', `${message} Boot is running in fail-closed mode.`);
+        return 'fail-closed';
+      }
+      foundation.logRepo.log('warn', 'DiscordGateway', message);
+      return 'warn';
+    },
+  },
+};
+
 export async function startChannelGateways(
   foundation: BootstrapFoundation,
   surfaceRuntime: BootstrapSurfaceRuntime,
   supervisor: BootstrapSupervisor,
 ): Promise<void> {
-  await startOptionalGateway({
-    capabilityId: 'telegram',
-    start: async () => {
-      supervisor.updateProgress('telegram-gateway');
-      logger.info('[BOOT] telegram-gateway');
-      await surfaceRuntime.botGateway.start();
-    },
-    activeMessage: 'Telegram gateway active on boot.',
-    dormantMessage: `Profile ${foundation.runtimeProfileService.getProfile()} does not warm up Telegram.`,
-    foundation,
-  });
-
-  await startOptionalGateway({
-    capabilityId: 'discord',
-    start: async () => {
-      await Promise.resolve(surfaceRuntime.discordGateway.start?.()).catch((error: unknown) => {
-        const message = `Failed to start Discord gateway: ${describeError(error)}`;
-        if (
-          foundation.discordBootPolicy.shouldFailClosed({
-            requiredOnBoot: config.discordRequiredOnBoot,
-            nativeTokenConfigured: Boolean(config.discordBotToken),
-            bridgeConfigured: config.discordBridgeEnabled,
-          })
-        ) {
-          foundation.logRepo.log('error', 'DiscordGateway', `${message} Boot is running in fail-closed mode.`);
-          throw error;
-        }
-
-        foundation.logRepo.log('warn', 'DiscordGateway', message);
-      });
-    },
-    activeMessage: 'Discord gateway active on boot.',
-    dormantMessage: `Profile ${foundation.runtimeProfileService.getProfile()} does not prewarm Discord.`,
-    foundation,
-  });
-
-  await startOptionalGateway({
-    capabilityId: 'whatsapp',
-    gatewayName: 'WhatsAppGateway',
-    start: () => surfaceRuntime.whatsAppGateway.start?.(),
-    activeMessage: 'WhatsApp gateway active on boot.',
-    dormantMessage: `Profile ${foundation.runtimeProfileService.getProfile()} does not prewarm WhatsApp.`,
-    foundation,
-  });
-
-  try {
-    const provider = String(process.env.WHATSAPP_PROVIDER || '').trim().toLowerCase();
-    const autoBridge = ['1', 'true', 'on', 'yes'].includes(String(process.env.WHATSAPP_BRIDGE_AUTOSTART || '').trim().toLowerCase());
-    const autoPoll = ['1', 'true', 'on', 'yes'].includes(String(process.env.WHATSAPP_BRIDGE_POLL || '').trim().toLowerCase());
-    if (provider === 'baileys' && (autoBridge || autoPoll)) {
-      const { getWhatsAppBridgeSupervisor, getWhatsAppBridgeInboundPoller } = await import('../services/WhatsAppBridgeRuntime.js');
-      const supervisor = getWhatsAppBridgeSupervisor(process.cwd());
-      if (autoBridge) {
-        const started = await supervisor.start();
-        foundation.logRepo.log(
-          'info',
-          'WhatsAppBridgeSupervisor',
-          `Baileys T2 bridge autostart desired=${started.desired} running=${started.process.running} packageReady=${started.packageReady}.`,
-        );
-      }
-      if (autoPoll) {
-        const poller = getWhatsAppBridgeInboundPoller({
-          gateway: surfaceRuntime.whatsAppGateway,
-          bridgeUrl: supervisor.bridgeUrl,
-        });
-        poller.start();
-        foundation.logRepo.log(
-          'info',
-          'WhatsAppBridgeInboundPoller',
-          `Baileys inbound long-poll started against ${supervisor.bridgeUrl}/messages.`,
-        );
-      }
-    }
-  } catch (error: unknown) {
-    foundation.logRepo.log(
-      'warn',
-      'WhatsAppBridgeSupervisor',
-      `Baileys bridge bootstrap skipped: ${describeError(error)}`,
-    );
+  for (const gatewayKey of SURFACE_GATEWAY_KEYS) {
+    await startSurfaceGateway(gatewayKey, surfaceRuntime.gateways[gatewayKey], foundation, supervisor);
   }
-  await startOptionalGateway({
-    capabilityId: 'instagram',
-    gatewayName: 'InstagramGateway',
-    start: () => surfaceRuntime.instagramGateway.start?.(),
-    activeMessage: 'Instagram gateway active on boot.',
-    dormantMessage: `Profile ${foundation.runtimeProfileService.getProfile()} does not prewarm Instagram.`,
-    foundation,
-  });
-  await startOptionalGateway({
-    capabilityId: 'slack',
-    gatewayName: 'SlackGateway',
-    start: () => surfaceRuntime.slackGateway.start?.(),
-    activeMessage: 'Slack gateway active on boot.',
-    dormantMessage: `Profile ${foundation.runtimeProfileService.getProfile()} does not prewarm Slack.`,
-    foundation,
-  });
-  await startOptionalGateway({
-    capabilityId: 'signal',
-    gatewayName: 'SignalGateway',
-    start: () => surfaceRuntime.signalGateway.start?.(),
-    activeMessage: 'Signal gateway active on boot.',
-    dormantMessage: `Profile ${foundation.runtimeProfileService.getProfile()} does not prewarm Signal.`,
-    foundation,
-  });
-  await startOptionalGateway({
-    capabilityId: 'imessage',
-    gatewayName: 'IMessageGateway',
-    start: () => surfaceRuntime.imessageGateway.start?.(),
-    activeMessage: 'iMessage gateway active on boot.',
-    dormantMessage: `Profile ${foundation.runtimeProfileService.getProfile()} does not prewarm iMessage.`,
-    foundation,
-  });
-  await startOptionalGateway({
-    capabilityId: 'teams',
-    gatewayName: 'TeamsGateway',
-    start: () => surfaceRuntime.teamsGateway.start?.(),
-    activeMessage: 'Teams gateway active on boot.',
-    dormantMessage: `Profile ${foundation.runtimeProfileService.getProfile()} does not prewarm Teams.`,
-    foundation,
-  });
-  await startOptionalGateway({
-    capabilityId: 'email',
-    gatewayName: 'EmailGateway',
-    start: () => surfaceRuntime.emailGateway.start?.(),
-    activeMessage: 'Email gateway active on boot.',
-    dormantMessage: `Profile ${foundation.runtimeProfileService.getProfile()} does not prewarm Email.`,
-    foundation,
-  });
+
+  // WhatsApp Baileys bridge autostart is a WhatsApp-specific sidecar, not a
+  // generic gateway start; it only runs when the channel profile requests it.
+  await startWhatsAppBridgeSidecar(foundation, surfaceRuntime);
 
   const runtimeChannelSnapshot = surfaceRuntime.sharedGatewayChannelRegistry.buildSnapshot();
-      logger.info('Mesh operational for channels in current runtime:');
+  logger.info('Mesh operational for channels in current runtime:');
   for (const channel of runtimeChannelSnapshot.channels) {
     logger.info(`- ${channel.id}: ${channel.readiness} (${channel.transport})`);
   }
@@ -214,31 +153,81 @@ export async function startChannelGateways(
   supervisor.markBootReady();
 }
 
-async function startOptionalGateway(params: {
-  capabilityId: string;
-  foundation: BootstrapFoundation;
-  start(): Promise<void> | void;
-  activeMessage: string;
-  dormantMessage: string;
-  gatewayName?: string;
-}): Promise<void> {
-  if (!params.foundation.capabilityLifecycleService.shouldBootCapability(params.capabilityId)) {
-    params.foundation.capabilityLifecycleService.markCapabilityState(
-      params.capabilityId,
-      'dormant',
-      params.dormantMessage,
-    );
+async function startSurfaceGateway(
+  gatewayKey: SurfaceGatewayKey,
+  gateway: SurfaceGatewayMap[SurfaceGatewayKey],
+  foundation: BootstrapFoundation,
+  supervisor: BootstrapSupervisor,
+): Promise<void> {
+  const policy = CHANNEL_BOOT_POLICIES[gatewayKey];
+  const displayName = policy?.displayName ?? DISPLAY_NAME[gatewayKey];
+  const gatewayName = `${gatewayKey}Gateway`;
+  const activeMessage = `${displayName} gateway active on boot.`;
+  const dormantMessage = `Profile ${foundation.runtimeProfileService.getProfile()} does not prewarm ${displayName}.`;
+
+  if (!foundation.capabilityLifecycleService.shouldBootCapability(gatewayKey)) {
+    foundation.capabilityLifecycleService.markCapabilityState(gatewayKey, 'dormant', dormantMessage);
     return;
   }
 
-  await Promise.resolve(params.start()).catch((error: unknown) => {
-    params.foundation.logRepo.log(
+  policy?.beforeStart?.({ foundation, supervisor });
+
+  try {
+    await Promise.resolve(gateway.start?.());
+  } catch (error: unknown) {
+    const verdict = policy?.onStartError?.(error, { foundation, supervisor }) ?? 'warn';
+    if (verdict === 'fail-closed') {
+      throw error;
+    }
+    foundation.logRepo.log(
       'warn',
-      params.gatewayName ?? `${params.capabilityId}Gateway`,
-      `Failed to start prepared gateway for ${params.capabilityId}: ${describeError(error)}`,
+      gatewayName,
+      `Failed to start prepared gateway for ${gatewayKey}: ${describeError(error)}`,
     );
-  });
-  params.foundation.capabilityLifecycleService.markCapabilityState(params.capabilityId, 'active', params.activeMessage);
+  }
+  foundation.capabilityLifecycleService.markCapabilityState(gatewayKey, 'active', activeMessage);
+}
+
+async function startWhatsAppBridgeSidecar(
+  foundation: BootstrapFoundation,
+  surfaceRuntime: BootstrapSurfaceRuntime,
+): Promise<void> {
+  try {
+    const provider = String(process.env.WHATSAPP_PROVIDER || '').trim().toLowerCase();
+    const autoBridge = ['1', 'true', 'on', 'yes'].includes(String(process.env.WHATSAPP_BRIDGE_AUTOSTART || '').trim().toLowerCase());
+    const autoPoll = ['1', 'true', 'on', 'yes'].includes(String(process.env.WHATSAPP_BRIDGE_POLL || '').trim().toLowerCase());
+    if (provider !== 'baileys' || (!autoBridge && !autoPoll)) {
+      return;
+    }
+    const { getWhatsAppBridgeSupervisor, getWhatsAppBridgeInboundPoller } = await import('../services/WhatsAppBridgeRuntime.js');
+    const supervisor = getWhatsAppBridgeSupervisor(process.cwd());
+    if (autoBridge) {
+      const started = await supervisor.start();
+      foundation.logRepo.log(
+        'info',
+        'WhatsAppBridgeSupervisor',
+        `Baileys T2 bridge autostart desired=${started.desired} running=${started.process.running} packageReady=${started.packageReady}.`,
+      );
+    }
+    if (autoPoll) {
+      const poller = getWhatsAppBridgeInboundPoller({
+        gateway: surfaceRuntime.gateways.whatsapp,
+        bridgeUrl: supervisor.bridgeUrl,
+      });
+      poller.start();
+      foundation.logRepo.log(
+        'info',
+        'WhatsAppBridgeInboundPoller',
+        `Baileys inbound long-poll started against ${supervisor.bridgeUrl}/messages.`,
+      );
+    }
+  } catch (error: unknown) {
+    foundation.logRepo.log(
+      'warn',
+      'WhatsAppBridgeSupervisor',
+      `Baileys bridge bootstrap skipped: ${describeError(error)}`,
+    );
+  }
 }
 
 function describeError(error: unknown): string {

@@ -1,4 +1,4 @@
-import { config } from '../../config/index.js';
+﻿import { config } from '../../config/index.js';
 import {
   PlatformCapability,
   PlatformKey,
@@ -101,7 +101,7 @@ function describeInstagram(runtime: PlatformCapabilityRuntime): CapabilityDescri
             : 'Instagram remains in supervised local mode until official Meta credentials are connected.',
           runtimeReady ? 'Instagram runtime is healthy and accepts controlled outbound tests for allowed recipients.'
             : 'Instagram has runtime hints, but still depends on policy, webhook, or final bootstrap.',
-          policyReady ? `Active recipient rollout for ${allowedRecipients.length} recipient(s) do Instagram.`
+          policyReady ? `Active Instagram recipient rollout for ${allowedRecipients.length} recipient(s).`
             : 'Configure INSTAGRAM_ALLOWED_RECIPIENT_IDS before promising operational broadcast in the mesh.',
           metaSelected ? 'Use the Meta Instagram Messaging API only with an authorized Professional/Business account and approved app.'
             : 'The local transport makes explicit that Instagram is not sending real DMs without an official provider.',
@@ -290,7 +290,7 @@ function describeWhatsApp(runtime: PlatformCapabilityRuntime): CapabilityDescrip
               ? 'WhatsApp Cloud API is healthy and can receive webhook events and send real messages to allowed chats.'
               : 'WhatsApp supervised local runtime is healthy and accepts controlled outbound tests.'
             : 'WhatsApp has runtime hints, but still depends on policy or final bootstrap.',
-          policyReady ? `Active chat rollout for ${config.whatsappAllowedChatIds.length} chat(s) do WhatsApp.`
+          policyReady ? `Active WhatsApp chat rollout for ${config.whatsappAllowedChatIds.length} chat(s).`
             : 'Configure WHATSAPP_ALLOWED_CHAT_IDS before promising operational broadcast in the mesh.',
           runtimeStatus?.providerDecision
             ? runtimeStatus.providerDecision

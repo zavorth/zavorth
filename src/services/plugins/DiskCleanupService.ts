@@ -1,4 +1,4 @@
-
+﻿
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../../logger.js';
@@ -22,12 +22,24 @@ export interface CleanupResult {
   details: Array<{ path: string; size: number; reason: string }>;
 }
 
+export interface CleanupChallenge {
+  ruleId: string;
+  challenge: string;
+  files: number;
+  bytes: number;
+  createdAt: number;
+  expiresAt: number;
+}
+
 export class DiskCleanupService {
   private readonly storageDir: string;
+  private readonly projectRoot: string;
   private rules: CleanupRule[] = [];
+  private readonly challenges = new Map<string, CleanupChallenge>();
 
-  constructor(options?: { storageDir?: string }) {
-    this.storageDir = options?.storageDir || path.join(process.cwd(), 'data', 'runtime', 'disk-cleanup');
+  constructor(options?: { storageDir?: string; projectRoot?: string }) {
+    this.projectRoot = path.resolve(options?.projectRoot || process.cwd());
+    this.storageDir = options?.storageDir || path.join(this.projectRoot, 'data', 'runtime', 'disk-cleanup');
     this.ensureStorageDir();
     this.initDefaultRules();
   }
@@ -60,7 +72,7 @@ export class DiskCleanupService {
     const lines: string[] = ['Cleanup scan:', ''];
 
     for (const rule of rules) {
-      const icon = rule.dry_run ? '🔍' : '🧹';
+      const icon = rule.dry_run ? 'ðŸ”' : 'ðŸ§¹';
       let ruleSize = 0;
       let ruleFiles = 0;
 
@@ -87,7 +99,7 @@ export class DiskCleanupService {
 
       const sizeMb = ruleSize / 1024 / 1024;
       const withinLimit = sizeMb <= rule.max_size_mb;
-      lines.push(`${icon} ${rule.name}: ${ruleFiles} files, ${sizeMb.toFixed(1)}MB${withinLimit ? '' : ' ⚠️ above limit'}`);
+      lines.push(`${icon} ${rule.name}: ${ruleFiles} files, ${sizeMb.toFixed(1)}MB${withinLimit ? '' : ' âš ï¸ above limit'}`);
       totalSize += ruleSize;
       totalFiles += ruleFiles;
     }
@@ -96,35 +108,59 @@ export class DiskCleanupService {
     return lines.join('\n');
   }
 
-  public clean(ruleId?: string): CleanupResult {
+  public clean(ruleId?: string, options?: { challenge?: string }): CleanupResult {
     const rules = ruleId ? this.rules.filter((r) => r.id === ruleId) : this.rules.filter((r) => r.enabled && !r.dry_run);
     const result: CleanupResult = { files_removed: 0, bytes_freed: 0, errors: [], details: [] };
 
     for (const rule of rules) {
-      for (const dir of rule.directories) {
-        if (!fs.existsSync(dir)) continue;
-
-        const files = this.listFiles(dir);
-        const patterns = rule.pattern.split(',').map((p) => p.trim());
-        const maxAge = rule.max_age_days * 86400000;
-
-        for (const file of files) {
-          try {
-            const stat = fs.statSync(file);
-            const age = Date.now() - stat.mtimeMs;
-            const matchesPattern = patterns.some((p) => this.matchGlob(path.basename(file), p));
-
-            if (matchesPattern && age > maxAge) {
-              fs.unlinkSync(file);
-              result.files_removed++;
-              result.bytes_freed += stat.size;
-              result.details.push({ path: file, size: stat.size, reason: `${rule.name}: ${Math.floor(age / 86400000)} days` });
-            }
-          } catch (error: unknown) {
-            const err = asErrorLike(error);
-            result.errors.push(`${file}: ${error instanceof Error ? err.message : String(error)}`);
-          }
+      // Destructive runs on a specific rule require a fresh one-time challenge
+      // bound to the exact candidate set.
+      if (options?.challenge !== undefined || ruleId) {
+        const recorded = this.challenges.get(rule.id);
+        if (!recorded) {
+          result.errors.push(`No approval challenge issued for rule ${rule.id}. Approval required before cleanup.`);
+          continue;
         }
+        if (recorded.expiresAt < Date.now()) {
+          this.challenges.delete(rule.id);
+          result.errors.push(`Approval challenge for rule ${rule.id} expired; request a new one.`);
+          continue;
+        }
+        if (options?.challenge !== recorded.challenge) {
+          result.errors.push(`Approval challenge does not match for rule ${rule.id}; the candidate set may have changed.`);
+          continue;
+        }
+      }
+
+      const candidates = this.collectCandidates(rule);
+      const recordedSet = this.challenges.get(rule.id);
+      if (recordedSet && options?.challenge === recordedSet.challenge) {
+        const currentSignature = candidates
+          .map((entry) => `${entry.path}:${entry.size}`)
+          .sort()
+          .join('|');
+        const approvedSignature = recordedSet.challenge.split(':').slice(4).join(':');
+        if (currentSignature !== approvedSignature) {
+          result.errors.push(`Candidate set for rule ${rule.id} no longer matches the approved challenge; nothing was deleted.`);
+          this.challenges.delete(rule.id);
+          continue;
+        }
+      }
+
+      for (const candidate of candidates) {
+        try {
+          fs.unlinkSync(candidate.path);
+          result.files_removed++;
+          result.bytes_freed += candidate.size;
+          result.details.push({ path: candidate.path, size: candidate.size, reason: `${rule.name}: approved` });
+        } catch (error: unknown) {
+          const err = asErrorLike(error);
+          result.errors.push(`${candidate.path}: ${error instanceof Error ? err.message : String(error)}`);
+        }
+      }
+      if (recordedSet && options?.challenge === recordedSet.challenge) {
+        // One-time: the challenge is consumed by a successful run.
+        this.challenges.delete(rule.id);
       }
     }
 
@@ -132,9 +168,77 @@ export class DiskCleanupService {
   }
 
   public addRule(rule: Omit<CleanupRule, 'id'>): string {
+    // Security boundary: custom rules may only target Zavorth-owned storage
+    // under the project root (data/, node_modules/.cache). Allowing arbitrary
+    // roots would let a prompt or plugin wipe user files under the guise of
+    // "cleanup". The project root itself is always forbidden.
+    const allowedRoots = [
+      path.resolve(this.projectRoot, 'data'),
+      path.resolve(this.projectRoot, 'node_modules', '.cache'),
+      path.resolve(this.storageDir),
+    ];
+
+    for (const rawDir of rule.directories) {
+      const resolved = path.resolve(rawDir);
+      const insideAllowed = allowedRoots.some((root) => resolved === root || resolved.startsWith(root + path.sep));
+      if (!insideAllowed) {
+        return `Error: cleanup directories must live inside Zavorth-owned storage (${allowedRoots.join(', ')}). Rejected: ${resolved}`;
+      }
+      if (resolved === path.resolve(this.projectRoot)) {
+        return `Error: refusing to register a cleanup rule over the project root: ${resolved}`;
+      }
+    }
+
     const id = `rule_${Date.now()}`;
     this.rules.push({ ...rule, id });
     return `Rule "${rule.name}" added. ID: ${id}`;
+  }
+
+  /**
+   * One-time approval challenge for a destructive clean run. The challenge
+   * binds to the exact candidate set: if files change between challenge and
+   * execution, the clean is invalidated instead of deleting a moving target.
+   */
+  public createCleanupChallenge(ruleId: string, ttlMs = 5 * 60_000): CleanupChallenge {
+    const rule = this.rules.find((r) => r.id === ruleId);
+    if (!rule) {
+      throw new Error(`Cleanup rule not found: ${ruleId}`);
+    }
+    const candidates = this.collectCandidates(rule);
+    const bytes = candidates.reduce((sum, entry) => sum + entry.size, 0);
+    const challenge = `clean:${ruleId}:${candidates.length}:${bytes}:${candidates
+      .map((entry) => `${entry.path}:${entry.size}`)
+      .sort()
+      .join('|')}`;
+    const entry: CleanupChallenge = {
+      ruleId,
+      challenge,
+      files: candidates.length,
+      bytes,
+      createdAt: Date.now(),
+      expiresAt: Date.now() + ttlMs,
+    };
+    this.challenges.set(ruleId, entry);
+    return entry;
+  }
+
+  private collectCandidates(rule: CleanupRule): Array<{ path: string; size: number }> {
+    const candidates: Array<{ path: string; size: number }> = [];
+    const patterns = rule.pattern.split(',').map((p) => p.trim());
+    const maxAge = rule.max_age_days * 86400000;
+    for (const dir of rule.directories) {
+      if (!fs.existsSync(dir)) continue;
+      for (const file of this.listFiles(dir)) {
+        try {
+          const stat = fs.statSync(file);
+          const age = Date.now() - stat.mtimeMs;
+          if (patterns.some((p) => this.matchGlob(path.basename(file), p)) && age > maxAge && stat.size <= rule.max_size_mb * 1024 * 1024) {
+            candidates.push({ path: file, size: stat.size });
+          }
+        } catch (error: unknown) {/* ignore */ logger.warn('[Disk Cleanup] filesystem operation failed', error); }
+      }
+    }
+    return candidates;
   }
 
   public toggleRule(ruleId: string, enabled: boolean): string {
@@ -147,9 +251,9 @@ export class DiskCleanupService {
   public listRules(): string {
     const lines: string[] = ['Cleanup rules:'];
     for (const rule of this.rules) {
-      const status = rule.enabled ? '✅' : '⏸️';
+      const status = rule.enabled ? '[on]' : '[off]';
       const dry = rule.dry_run ? ' [DRY RUN]' : '';
-      lines.push(`  ${status} ${rule.id}: ${rule.name}${dry} — ${rule.pattern} (>${rule.max_age_days}d)`);
+      lines.push(`  ${status} ${rule.id}: ${rule.name}${dry} â€” ${rule.pattern} (>${rule.max_age_days}d) â€” APPROVAL REQUIRED before deletion`);
     }
     return lines.join('\n');
   }
@@ -216,7 +320,13 @@ export class DiskCleanupService {
   }
 
   private matchGlob(filename: string, pattern: string): boolean {
-    const regex = new RegExp('^' + pattern.replace(/\./g, '\\.').replace(/\*/g, '.*').replace(/\.../g, '.') + '$', 'i');
-    return regex.test(filename);
+    // Escape first, then widen wildcards: '*' becomes '.*'. The escaped-dot
+    // placeholder is restored after so '\.' never widens into '.*'.
+    const escaped = pattern
+      .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '@@STAR@@')
+      .replace(/\\\./g, '\\.')
+      .replace(/@@STAR@@/g, '.*');
+    return new RegExp(`^${escaped}$`, 'i').test(filename);
   }
 }

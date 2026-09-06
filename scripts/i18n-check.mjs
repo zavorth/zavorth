@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 /**
- * i18n completeness check for product-critical locales (en-US + pt-BR).
+ * i18n completeness check for product-critical locales (en + pt).
  *
- * - Loads YAML namespaces under src/i18n/locales
+ * Source of truth: the migrated legacy TS catalogs under
+ * src/services/localization/catalogs/legacy/ (the YAML namespace files under
+ * src/i18n/locales were retired and now resolve through these catalogs).
+ *
+ * - Loads the en/pt legacy catalog sections (cli, common, desktop, trust-loop)
  * - Flattens nested keys
- * - Requires en-US keys present in pt-BR for required namespaces
- * - Requires Trust Loop product keys in en-US trust-loop namespace
+ * - Requires en keys present in pt for required namespaces
+ * - Requires Trust Loop product keys in the en trust-loop namespace
  *
  * Usage:
  *   node scripts/i18n-check.mjs
@@ -14,17 +18,16 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import yaml from 'js-yaml';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const LOCALES_DIR = path.join(ROOT, 'src', 'i18n', 'locales');
 
-const REQUIRED_LOCALES = ['en-US', 'pt-BR'];
-const REQUIRED_NAMESPACES = ['common', 'cli', 'desktop', 'trust-loop'];
+const REQUIRED_LOCALES = ['en', 'pt'];
+const REQUIRED_NAMESPACES = ['cli', 'common', 'desktop', 'trust-loop'];
 
-/** Product language keys that must exist under en-US/trust-loop.yaml (flattened). */
+/** Product language keys that must exist under en trust-loop (flattened). */
 const REQUIRED_TRUST_LOOP_KEYS = [
   'proof.title',
   'proof.ledger',
@@ -67,77 +70,98 @@ function flattenKeys(obj, prefix = '') {
   return keys;
 }
 
-function loadNamespace(locale, ns) {
-  const fp = path.join(LOCALES_DIR, locale, `${ns}.yaml`);
-  if (!fs.existsSync(fp)) {
-    return { path: fp, exists: false, keys: [], error: null };
+/**
+ * Load the legacy catalog section for one locale from the TS source of truth.
+ * Uses a generated loader module so no build step or top-level await is required.
+ */
+const LOADER_DIR = path.join(ROOT, '.tmp', 'i18n-check');
+
+function ensureLoader() {
+  fs.mkdirSync(LOADER_DIR, { recursive: true });
+  const loaderPath = path.join(LOADER_DIR, 'catalog-loader.mjs');
+  const loader = [
+    "import { pathToFileURL } from 'node:url';",
+    "const mod = await import(pathToFileURL(process.env.I18N_CHECK_CATALOG_PATH).href);",
+    "const named = Object.values(mod).find((v) => v && typeof v === 'object');",
+    "console.log(JSON.stringify(named ?? mod.default ?? mod));",
+    '',
+  ].join('\n');
+  fs.writeFileSync(loaderPath, loader);
+  return loaderPath;
+}
+
+function loadLegacyCatalog(locale) {
+  const catalogPath = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy', `${locale}.ts`);
+  if (!fs.existsSync(catalogPath)) {
+    return { exists: false, data: null, error: `catalog file missing: ${catalogPath}` };
+  }
+  ensureLoader();
+  const result = spawnSync(
+    process.execPath,
+    [path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), ensureLoader()],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, I18N_CHECK_CATALOG_PATH: catalogPath },
+    },
+  );
+  if (result.status !== 0) {
+    return {
+      exists: true,
+      data: null,
+      error: (result.stderr || result.stdout || `exit ${result.status}`).slice(0, 400),
+    };
   }
   try {
-    const content = fs.readFileSync(fp, 'utf8');
-    const data = yaml.load(content) || {};
-    const keys = flattenKeys(typeof data === 'object' && data !== null ? data : {});
-    return { path: fp, exists: true, keys, error: null };
+    const data = JSON.parse(result.stdout);
+    return { exists: true, data, error: null };
   } catch (err) {
-    return {
-      path: fp,
-      exists: true,
-      keys: [],
-      error: err instanceof Error ? err.message : String(err),
-    };
+    return { exists: true, data: null, error: `catalog parse failed: ${err instanceof Error ? err.message : String(err)}` };
   }
 }
 
 function main() {
   const namespaces = {};
-  const missingInPtBr = [];
+  const missingInPt = [];
   const missingTrustLoop = [];
-  const missingFiles = [];
-  const parseErrors = [];
+  const loadErrors = [];
   let enKeyCount = 0;
   let ptKeyCount = 0;
   let okPairs = 0;
 
+  const en = loadLegacyCatalog('en');
+  const pt = loadLegacyCatalog('pt');
+  if (!en.exists) loadErrors.push(`en: ${en.error}`);
+  if (!pt.exists) loadErrors.push(`pt: ${pt.error}`);
+
   for (const ns of REQUIRED_NAMESPACES) {
-    const en = loadNamespace('en-US', ns);
-    const pt = loadNamespace('pt-BR', ns);
+    const enSection = en.data?.[ns];
+    const ptSection = pt.data?.[ns];
+    const enKeys = enSection ? flattenKeys(enSection) : [];
+    const ptKeys = ptSection ? flattenKeys(ptSection) : [];
+    const ptSet = new Set(ptKeys);
 
     namespaces[ns] = {
-      enUS: {
-        path: en.path,
-        exists: en.exists,
-        keyCount: en.keys.length,
-        error: en.error,
-      },
-      ptBR: {
-        path: pt.path,
-        exists: pt.exists,
-        keyCount: pt.keys.length,
-        error: pt.error,
-      },
-      missingInPtBr: [],
+      en: { keyCount: enKeys.length },
+      pt: { keyCount: ptKeys.length },
+      missingInPt: [],
     };
 
-    if (!en.exists) missingFiles.push(en.path);
-    if (!pt.exists) missingFiles.push(pt.path);
-    if (en.error) parseErrors.push({ path: en.path, error: en.error });
-    if (pt.error) parseErrors.push({ path: pt.path, error: pt.error });
+    enKeyCount += enKeys.length;
+    ptKeyCount += ptKeys.length;
 
-    enKeyCount += en.keys.length;
-    ptKeyCount += pt.keys.length;
-
-    const ptSet = new Set(pt.keys);
-    for (const key of en.keys) {
+    for (const key of enKeys) {
       if (!ptSet.has(key)) {
         const entry = `${ns}.${key}`;
-        missingInPtBr.push(entry);
-        namespaces[ns].missingInPtBr.push(key);
+        missingInPt.push(entry);
+        namespaces[ns].missingInPt.push(key);
       } else {
         okPairs += 1;
       }
     }
 
     if (ns === 'trust-loop') {
-      const enSet = new Set(en.keys);
+      const enSet = new Set(enKeys);
       for (const key of REQUIRED_TRUST_LOOP_KEYS) {
         if (!enSet.has(key)) {
           missingTrustLoop.push(key);
@@ -147,59 +171,52 @@ function main() {
   }
 
   const failed =
-    missingFiles.length > 0
-    || parseErrors.length > 0
-    || missingInPtBr.length > 0
+    loadErrors.length > 0
+    || missingInPt.length > 0
     || missingTrustLoop.length > 0;
 
   const summary = {
     ok: !failed,
     locales: REQUIRED_LOCALES,
+    source: 'src/services/localization/catalogs/legacy/{en,pt}.ts',
     namespaces: REQUIRED_NAMESPACES,
     enKeyCount,
     ptKeyCount,
     okPairs,
-    missingInPtBrCount: missingInPtBr.length,
+    missingInPtCount: missingInPt.length,
     missingTrustLoopCount: missingTrustLoop.length,
-    missingFilesCount: missingFiles.length,
-    parseErrorsCount: parseErrors.length,
-    missingInPtBr: missingInPtBr.slice(0, 200),
+    loadErrorsCount: loadErrors.length,
+    missingInPt: missingInPt.slice(0, 200),
     missingTrustLoop,
-    missingFiles,
-    parseErrors,
+    loadErrors,
     byNamespace: namespaces,
   };
 
   if (wantJson) {
     console.log(JSON.stringify(summary, null, 2));
   } else {
-    console.log('i18n:check — en-US / pt-BR completeness');
+    console.log('i18n:check — en / pt completeness (legacy TS catalogs)');
     console.log(`  namespaces: ${REQUIRED_NAMESPACES.join(', ')}`);
-    console.log(`  en-US keys: ${enKeyCount}`);
-    console.log(`  pt-BR keys: ${ptKeyCount}`);
+    console.log(`  en keys: ${enKeyCount}`);
+    console.log(`  pt keys: ${ptKeyCount}`);
     console.log(`  matched en→pt pairs: ${okPairs}`);
-    console.log(`  missing in pt-BR: ${missingInPtBr.length}`);
-    console.log(`  missing required trust-loop (en-US): ${missingTrustLoop.length}`);
-    console.log(`  missing files: ${missingFiles.length}`);
-    console.log(`  parse errors: ${parseErrors.length}`);
+    console.log(`  missing in pt: ${missingInPt.length}`);
+    console.log(`  missing required trust-loop (en): ${missingTrustLoop.length}`);
+    console.log(`  load errors: ${loadErrors.length}`);
 
-    if (missingFiles.length) {
-      console.log('\nMissing files:');
-      for (const f of missingFiles) console.log(`  - ${f}`);
-    }
-    if (parseErrors.length) {
-      console.log('\nParse errors:');
-      for (const e of parseErrors) console.log(`  - ${e.path}: ${e.error}`);
+    if (loadErrors.length) {
+      console.log('\nLoad errors:');
+      for (const e of loadErrors) console.log(`  - ${e}`);
     }
     if (missingTrustLoop.length) {
-      console.log('\nRequired Trust Loop keys missing from en-US/trust-loop.yaml:');
+      console.log('\nRequired Trust Loop keys missing from en trust-loop:');
       for (const k of missingTrustLoop) console.log(`  - ${k}`);
     }
-    if (missingInPtBr.length) {
-      console.log('\nKeys present in en-US but missing in pt-BR:');
-      for (const k of missingInPtBr.slice(0, 50)) console.log(`  - ${k}`);
-      if (missingInPtBr.length > 50) {
-        console.log(`  ? and ${missingInPtBr.length - 50} more`);
+    if (missingInPt.length) {
+      console.log('\nKeys present in en but missing in pt:');
+      for (const k of missingInPt.slice(0, 50)) console.log(`  - ${k}`);
+      if (missingInPt.length > 50) {
+        console.log(`  - and ${missingInPt.length - 50} more`);
       }
     }
 

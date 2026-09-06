@@ -13,6 +13,12 @@ import {
 } from '../contracts/ZavorthNativeBrowserComputerUseContract.js';
 
 import { ZavorthComputerControlPlaneService } from './ZavorthComputerControlPlaneService.js';
+import {
+  decideBrowserRiskPolicy,
+  matchBrowserHostRisks,
+  type RiskPolicyPostureSource,
+} from '../security/RiskPolicyEngine.js';
+import { DEFAULT_POSTURE_SOURCE } from '../security/RiskPolicyEngine.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -20,6 +26,7 @@ type NativeBrowserComputerUseDeps = {
   sidecar?: Pick<RuntimeBrowserSidecarService, 'execute' | 'isConfigured'> | null;
   computer?: Pick<ZavorthComputerControlPlaneService, 'execute'>;
   now?: () => Date;
+  postureSource?: RiskPolicyPostureSource | null;
 };
 
 type DomainDecision = {
@@ -54,11 +61,13 @@ export class ZavorthNativeBrowserComputerUseService {
   private readonly sidecar: Pick<RuntimeBrowserSidecarService, 'execute' | 'isConfigured'>;
   private readonly computer: Pick<ZavorthComputerControlPlaneService, 'execute'>;
   private readonly now: () => Date;
+  private readonly postureSource: RiskPolicyPostureSource;
 
   constructor(deps: NativeBrowserComputerUseDeps = {}) {
     this.sidecar = deps.sidecar === undefined ? new RuntimeBrowserSidecarService() : deps.sidecar || disabledSidecar();
     this.computer = deps.computer || new ZavorthComputerControlPlaneService();
     this.now = deps.now || (() => new Date());
+    this.postureSource = deps.postureSource || DEFAULT_POSTURE_SOURCE;
   }
 
   public async execute(input: ZavorthNativeBrowserComputerUseInput = {}): Promise<ZavorthNativeBrowserComputerUseSnapshot> {
@@ -233,7 +242,22 @@ export class ZavorthNativeBrowserComputerUseService {
           serviceName: 'Native browser target',
         });
       const host = parsed.hostname.toLowerCase();
-      if (/(bank|paypal|stripe|checkout|wallet|auth|login|account|password|mfa|otp)/u.test(host)) {
+      const decision = decideBrowserRiskPolicy({
+        match: matchBrowserHostRisks(host),
+        hostname: host,
+        mutationRequested: MUTATING_BROWSER_ACTIONS.has(normalizeAction(input.action)),
+        postureSource: this.postureSource,
+      });
+      if (!decision.allowed && decision.posture !== 'approval') {
+        return {
+          policy: 'blocked',
+          decision: 'deny',
+          reason: `Sensitive site category for ${parsed.origin} is blocked under the current risk posture (${decision.posture}).`,
+          origin: parsed.origin,
+          blocked: true,
+        };
+      }
+      if (decision.posture === 'approval') {
         return {
           policy: 'approval-required',
           decision: 'require-owner-approval',
@@ -252,7 +276,7 @@ export class ZavorthNativeBrowserComputerUseService {
     } catch (error: unknown) {
       const err = asErrorLike(error);
       logger.warn('[Zavorth Native Browser Computer Use] network request failed', error);
-    return {
+      return {
         policy: 'blocked',
         decision: 'deny',
         reason: error instanceof Error ? err.message : String(error),

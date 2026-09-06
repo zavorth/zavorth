@@ -67,6 +67,21 @@ const LEVELS: ZavorthAutonomySliderLevelCard[] = [
     alwaysBlocked: ['Unscoped approval', 'Non-audited sensitive action', 'Secret leakage'],
     bestFor: ['Teams', 'Compliance', 'Client work', 'Shared machines'],
   },
+  {
+    id: 'owner',
+    label: 'Owner',
+    position: 4,
+    plainSummary: 'Full operator authority: the machine owner controls every risk posture directly, with audit trail.',
+    canDoAlone: [
+      'Change risk postures (policy.risk.set)',
+      'Grant and revoke temporary concessions',
+      'Read the tamper-evident audit ledger (policy.risk.audit)',
+      'Reset categories to factory postures',
+    ],
+    asksFirst: ['Nothing the owner has explicitly allowed through a posture or concession'],
+    alwaysBlocked: ['Agent-originated relaxation of core protected categories', 'Audit ledger rewrites'],
+    bestFor: ['Personal machines', 'Solo operators', 'Maximum agnostic control'],
+  },
 ];
 
 export class ZavorthAutonomySliderService {
@@ -105,7 +120,7 @@ export class ZavorthAutonomySliderService {
       headline: buildHeadline(currentLevel, requestedLevel, changeRisk),
       slider: {
         min: 'conservative',
-        max: 'business',
+        max: 'owner',
         selectedPosition: requestedCard.position,
         levels: LEVELS.map((level) => ({ ...level, canDoAlone: [...level.canDoAlone], asksFirst: [...level.asksFirst], alwaysBlocked: [...level.alwaysBlocked], bestFor: [...level.bestFor] })),
       },
@@ -178,6 +193,8 @@ export class ZavorthAutonomySliderService {
 }
 
 function normalizeLevel(value: ZavorthExperienceAutonomyLevel): ZavorthAutonomySliderLevel {
+  // Preserve the pre-owner mapping: profile 'full' autonomy falls back to the
+  // balanced slider level, and the owner level is only an explicit request.
   if (value === 'conservative' || value === 'balanced' || value === 'advanced' || value === 'business') {
     return value;
   }
@@ -205,6 +222,9 @@ function parseLevel(value: unknown): ZavorthAutonomySliderLevel | null {
   if (text === 'business' || text === 'governed' || text === 'enterprise') {
     return 'business';
   }
+  if (text === 'owner' || text === 'full' || text === 'mine' || text === 'dono') {
+    return 'owner';
+  }
   return null;
 }
 
@@ -217,6 +237,9 @@ function classifyChange(
   requestedPosition: ZavorthAutonomySliderLevelCard['position'],
   requestedLevel: ZavorthAutonomySliderLevel,
 ): ZavorthAutonomySliderChangeRisk {
+  if (requestedLevel === 'owner') {
+    return currentPosition === requestedPosition ? 'same' : 'owner_takeover';
+  }
   if (requestedLevel === 'business') {
     return currentPosition === requestedPosition ? 'same' : 'governed_business';
   }
@@ -240,10 +263,16 @@ function buildHeadline(
   if (changeRisk === 'governed_business') {
     return `Autonomy would switch to business governance: ${currentLevel} -> ${requestedLevel}.`;
   }
+  if (changeRisk === 'owner_takeover') {
+    return `Autonomy would switch to full owner authority: ${currentLevel} -> ${requestedLevel}. The operator controls every risk posture; the agent never relaxes core protections on its own.`;
+  }
   return `Autonomy would become more capable: ${currentLevel} -> ${requestedLevel}, with Policy Broker still in charge.`;
 }
 
 function approvalStyle(level: ZavorthAutonomySliderLevel): string {
+  if (level === 'owner') {
+    return 'Operator authority: postures and concessions apply with a single owner confirmation and an audit entry.';
+  }
   if (level === 'business') {
     return 'Precise approval cards with actor, action, arguments, TTL, policy rule, rollback and receipt id.';
   }

@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   ChannelAdapterStatus,
   ChannelLoginQrSnapshot,
   ChannelPolicySummary,
@@ -73,8 +73,8 @@ export class ZavorthChannelMeshService {
       narrative: {
         headline: `Channel Mesh exposes ${summary.total} channel(s) with a visible operator contract.`,
         operatorSummary:
-          `${summary.ready} ready, ${summary.partial} parcial(is), ${summary.planned} planejado(s) `
-          + `${summary.sessionSendReady} with sessions_send imediato e ${summary.liveReady} live-ready.`,
+          `${summary.ready} ready, ${summary.partial} partial, ${summary.planned} planned, `
+          + `${summary.sessionSendReady} with immediate sessions_send and ${summary.liveReady} live-ready.`,
       },
     };
   }
@@ -111,7 +111,7 @@ export class ZavorthChannelMeshService {
       snapshot.narrative.headline,
       snapshot.narrative.operatorSummary,
       '',
-      `Total: ${snapshot.summary.total} | ready: ${snapshot.summary.ready} | parcial: ${snapshot.summary.partial} | planejados: ${snapshot.summary.planned}.`,
+      `Total: ${snapshot.summary.total} | ready: ${snapshot.summary.ready} | partial: ${snapshot.summary.partial} | planned: ${snapshot.summary.planned}.`,
     ];
 
     if (snapshot.selected) {
@@ -119,7 +119,7 @@ export class ZavorthChannelMeshService {
         '',
         `${snapshot.selected.label} [${snapshot.selected.id}]`,
         snapshot.selected.summary,
-        `Transporte: ${snapshot.selected.transport}.`,
+        `Transport: ${snapshot.selected.transport}.`,
         `Readiness: ${snapshot.selected.readiness}.`,
         `Live ready: ${snapshot.selected.liveReady ? 'yes' : 'no'} (${snapshot.selected.readinessProof}).`,
         snapshot.selected.defaultBlockReason ? `block default: ${snapshot.selected.defaultBlockReason}`
@@ -257,21 +257,21 @@ export class ZavorthChannelMeshService {
 
   private buildSummary(entry: ChannelAdapterStatus): string {
     if (entry.id === 'web') {
-      return 'Channel local principal do app remote, sempre present no control plane.';
+      return 'Primary local channel of the remote app, always present in the control plane.';
     }
     if (entry.id === 'whatsapp' && entry.transport === 'webhook' && entry.implementationState === 'full') {
-      return 'Channel operational via WhatsApp Cloud API, with webhook e outbound reais no mesh.';
+      return 'WhatsApp Cloud API operational with a real webhook and real outbound in the mesh.';
     }
     if (entry.id === 'instagram' && entry.transport === 'webhook' && entry.implementationState === 'full') {
-      return 'Channel operational via Instagram Messaging API, with webhook e outbound reais no mesh.';
+      return 'Instagram Messaging API operational with a real webhook and real outbound in the mesh.';
     }
     if (entry.id === 'slack' && entry.transport === 'native' && entry.implementationState === 'full') {
-      return 'Channel operational via Slack Web API, with inbound por webhook e outbound real.';
+      return 'Slack Web API operational with webhook inbound and real outbound.';
     }
     if (entry.id === 'signal') {
       return entry.readiness === 'ready'
-        ? 'Channel Signal operando via bridge signal-cli supervised e allowlist fechada.'
-        : 'Channel Signal mapeado via bridge signal-cli, ainda exigindo conta dedicada e doctor local.';
+        ? 'Signal channel operating through the supervised signal-cli bridge with a closed allowlist.'
+        : 'Signal mapped through the signal-cli bridge, still requiring a dedicated account and local doctor.';
     }
     if (entry.id === 'imessage') {
       return entry.readiness === 'ready'
@@ -293,21 +293,21 @@ export class ZavorthChannelMeshService {
     if (entry.readiness === 'disabled') {
       return 'Channel known, but disabled by current configuration.';
     }
-    return 'Channel mapeado no roadmap do mesh, ainda without adapter operational.';
+    return 'Channel mapped on the mesh roadmap, still without an operational adapter.';
   }
 
   private buildOperatorSummary(entry: ChannelAdapterStatus, policy: ChannelPolicySummary | null): string {
     const sendLabel = entry.features.sessionSend ? 'sessions_send ready' : 'sessions_send unavailable';
-    const policyLabel = entry.features.groupPolicy ? 'policy por grupo available' : 'without policy de grupo';
-    const doctorLabel = entry.features.doctor ? 'doctor available' : 'without doctor';
+    const policyLabel = entry.features.groupPolicy ? 'group policy available' : 'no group policy';
+    const doctorLabel = entry.features.doctor ? 'doctor available' : 'doctor unavailable';
     const riskLabel = entry.riskLevel ? `risk ${entry.riskLevel}` : 'risk n/d';
     const accessLabel = policy ? `access ${policy.state}` : 'access n/d';
     const connectionLabel = entry.connection?.connected ? 'connected'
-      : entry.connection?.running ? 'runtime rodando'
+      : entry.connection?.running ? 'runtime running'
         : 'connection n/a';
     const qrLabel = entry.features.qrLogin ? `QR ${entry.loginQr?.state || 'pending'}`
-      : 'without QR';
-    return `${sendLabel}; ${policyLabel}; ${doctorLabel}; ${riskLabel}; ${accessLabel}; ${connectionLabel}; ${qrLabel}; transporte ${entry.transport}.`;
+      : 'no QR';
+    return `${sendLabel}; ${policyLabel}; ${doctorLabel}; ${riskLabel}; ${accessLabel}; ${connectionLabel}; ${qrLabel}; transport ${entry.transport}.`;
   }
 
   private buildActionHint(entry: ChannelAdapterStatus, policy: ChannelPolicySummary | null): string {
@@ -318,12 +318,12 @@ export class ZavorthChannelMeshService {
       case 'telegram':
         return `Use /help in Telegram to navigate commands and keep the session alive.${suffix}`;
       case 'discord':
-        return `review a policy do Discord e o runtime do adapter before expanding rollout.${suffix}`;
+        return `Review the Discord policy and the adapter runtime before expanding rollout.${suffix}`;
       case 'whatsapp':
         if (entry.transport === 'webhook') {
           return `${entry.readiness === 'ready'
             ? 'Use /channels broadcast-test whatsapp and confirm the callback at /api/webhooks/whatsapp.'
-            : 'Complete verify token, chats permitidos e callback /api/webhooks/whatsapp before expanding rollout.'}${suffix}`;
+            : 'Complete verify token, allowed chats, and the /api/webhooks/whatsapp callback before expanding rollout.'}${suffix}`;
         }
         return `${entry.readiness === 'ready'
           ? 'Use /channels broadcast-test whatsapp to validate the supervised local WhatsApp runtime.'
@@ -332,11 +332,11 @@ export class ZavorthChannelMeshService {
         if (entry.transport === 'webhook') {
           return `${entry.readiness === 'ready'
             ? 'Use /channels broadcast-test instagram and confirm the callback at /api/webhooks/instagram.'
-            : 'Complete business account, verify token, recipients allowed e callback /api/webhooks/instagram before do rollout.'}${suffix}`;
+            : 'Complete business account, verify token, allowed recipients, and the /api/webhooks/instagram callback before rollout.'}${suffix}`;
         }
         return `${entry.readiness === 'ready'
           ? 'Use /channels broadcast-test instagram to validate the supervised local Instagram outbox.'
-          : 'Prepare Meta Instagram Messaging API ou recipients permitidos before prometer DM real.'}${suffix}`;
+          : 'Prepare the Meta Instagram Messaging API or allowed recipients before promising real DM delivery.'}${suffix}`;
       case 'slack':
         if (entry.transport === 'native') {
           return `${entry.readiness === 'ready'
@@ -389,14 +389,14 @@ export class ZavorthChannelMeshService {
     }
     switch (policy.state) {
       case 'open':
-        return ' Revise se open access ainda faz sentido before expanding rollout.';
+        return ' Revisit whether open access still makes sense before expanding rollout.';
       case 'allowlist':
-        return ' A allowlist already is fechada; mantenha os IDs permitidos sincronizados with o real channel.';
+        return ' The allowlist is already closed; keep the allowed IDs in sync with the real channel.';
       case 'mixed':
-        return ' A policy mistura allowlist e blocklist; revise ambos os lados before do rollout.';
+        return ' The policy mixes allowlist and blocklist; review both sides before rollout.';
       case 'blocked-only':
       case 'closed':
-        return ' set uma allowlist ou enable open access supervised before prometer usage amplo.';
+        return ' Set an allowlist or enable supervised open access before promising broad usage.';
       default:
         return '';
     }
@@ -509,7 +509,7 @@ export class ZavorthChannelMeshService {
         tone: entry.readiness === 'ready' ? 'success' : entry.readiness === 'disabled' ? 'danger' : 'warning',
       },
       {
-        label: 'Transporte',
+        label: 'Transport',
         value: String(entry.transport || 'n/d'),
         tone: 'neutral',
       },

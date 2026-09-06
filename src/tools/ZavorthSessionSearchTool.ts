@@ -1,4 +1,4 @@
-
+﻿
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
@@ -35,11 +35,11 @@ export class ZavorthSessionSearchTool extends BaseTool {
       },
       date_from: {
         type: 'string',
-        description: 'Data inicial (ISO 8601 ou YYYY-MM-DD).',
+        description: 'Start date (ISO 8601 or YYYY-MM-DD).',
       },
       date_to: {
         type: 'string',
-        description: 'Data final (ISO 8601 ou YYYY-MM-DD).',
+        description: 'End date (ISO 8601 or YYYY-MM-DD).',
       },
       channel: {
         type: 'string',
@@ -47,7 +47,7 @@ export class ZavorthSessionSearchTool extends BaseTool {
       },
       message_type: {
         type: 'string',
-        description: "Filtrar por tipo: 'user', 'assistant', 'tool', 'system'.",
+        description: "Filter by type: 'user', 'assistant', 'tool', 'system'.",
       },
       max_results: {
         type: 'number',
@@ -55,11 +55,11 @@ export class ZavorthSessionSearchTool extends BaseTool {
       },
       context_lines: {
         type: 'number',
-        description: 'Linhas de contexto ao redor de cada match. Default: 2.',
+        description: 'Context lines around each match. Default: 2.',
       },
       include_metadata: {
         type: 'boolean',
-        description: 'If true, includes metadata da session. Default: true.',
+        description: 'When true, includes session metadata. Default: true.',
       },
       sort_by: {
         type: 'string',

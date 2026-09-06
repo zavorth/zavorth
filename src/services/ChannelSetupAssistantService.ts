@@ -1,4 +1,4 @@
-import {
+﻿import {
   normalizePlatformKey,
   type PlatformKey,
 } from '../contracts/PlatformContract.js';
@@ -125,9 +125,9 @@ export class ChannelSetupAssistantService {
       envFilePath: report.envFilePath,
       localBaseUrl: report.localBaseUrl,
       publicBaseUrl: report.publicBaseUrl,
-      naturalReply: this.buildNaturalReply(status, selected),
-      nextQuestions: this.buildNextQuestions(status, selected),
-      nextActions: this.buildNextActions(status, selected),
+      naturalReply: this.buildNaturalReply(status, selected, report),
+        nextQuestions: this.buildNextQuestions(status, selected),
+        nextActions: this.buildNextActions(status, selected),
       report,
       channels: this.channelMeshService?.buildSnapshot({ selectedId: channelId || null }) || null,
     };
@@ -230,9 +230,9 @@ export class ChannelSetupAssistantService {
       return `Apply safe scaffold: ${plan.commands.apply}.`;
     }
     if (plan.missingEnvKeys.length > 0) {
-      return `Preencher ${plan.missingEnvKeys.join(', ')} e validate again.`;
+      return `Fill ${plan.missingEnvKeys.join(', ')} and validate again.`;
     }
-    return `validate com doctor: ${plan.commands.doctor}.`;
+    return `Validate with doctor: ${plan.commands.doctor}.`;
   }
 
   private extractSetupMode(plan: ChannelInstallPlan): ChannelInstallMode | null {
@@ -243,13 +243,18 @@ export class ChannelSetupAssistantService {
   private buildNaturalReply(
     status: ChannelSetupAssistantStatus,
     selected: ChannelSetupAssistantOption | null,
+    report?: ChannelInstallReport,
   ): string {
     if (!selected) {
-      return 'Me tell qual channel you quer conectar: Telegram, Discord, Slack, WhatsApp, Signal, iMessage, Teams ou Email.';
+      const labels = (report?.channels || [])
+        .map((plan) => plan.label)
+        .filter(Boolean);
+      const catalog = labels.length > 0 ? labels.join(', ') : 'the channels listed by /channels';
+      return `Tell me which channel you want to connect: ${catalog}.`;
     }
 
     if (status === 'needs_scaffold') {
-      return `Posso preparar ${selected.label} em modo ${selected.setupMode}. Isso cria o scaffold seguro do .env without preencher secrets por you.`;
+      return `I can prepare ${selected.label} in ${selected.setupMode} mode. This creates the safe .env scaffold without filling secrets for you.`;
     }
 
     if (status === 'needs_config') {

@@ -1,7 +1,10 @@
-import { SupervisedExecutionGatewayService } from '../../src/services/SupervisedExecutionGatewayService.js';
+﻿import { SupervisedExecutionGatewayService } from '../../src/services/SupervisedExecutionGatewayService.js';
 import { HostActionLedgerService } from '../../src/services/HostActionLedgerService.js';
 import type { ExecutionRequest, ExecutionResult } from '../../src/contracts/ExecutionContract.js';
 
+
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
 
 describe('SupervisedExecutionGatewayService', () => {
   function createLedger() {
@@ -481,7 +484,7 @@ describe('SupervisedExecutionGatewayService', () => {
       adapterId: 'long-running-test-adapter',
       cancelAttempted: true,
     }));
-    expect(adapter.cancel).toHaveBeenCalledWith('long-running-1', expect.stringContaining('Timeout supervisionado'));
+    expect(adapter.cancel).toHaveBeenCalledWith('long-running-1', expect.stringContaining('Supervised timeout for action'));
     expect(ledger.find('long-running-1')?.status).toBe('timed_out');
   });
 

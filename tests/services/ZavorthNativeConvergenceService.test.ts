@@ -6,6 +6,9 @@ import {
   ZAVORTH_NATIVE_CONVERGENCE_CONTRACT_VERSION,
 } from '../../src/contracts/ConvergenceReadinessContract';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthNativeConvergenceService', () => {
   it('builds one readiness pillar for every Zavorth-native convergence area', async () => {
     const projectRoot = path.resolve(__dirname, '..', '..');

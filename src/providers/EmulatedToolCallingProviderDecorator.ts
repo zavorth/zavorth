@@ -77,19 +77,18 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
       // The wrapped provider only supports request/response chat. Emulating an
       // empty stream here would surface as a silent empty model answer, so the
       // non-streaming call is projected into the terminal stream events.
-      const response = this.processResponse(
-        await this.inner.chat(finalMessages, tools, options),
-        providerName,
-        modelName,
-      );
+      const innerResponse = await this.inner.chat(finalMessages, tools, options);
+      const response: LlmResponse = {
+        ...innerResponse,
+        metadata: {
+          ...(innerResponse.metadata || {}),
+          emulatedToolCallingStreamFallback: true,
+        },
+      };
       yield {
         type: 'done',
         done: true,
-        response,
-        metadata: {
-          ...(response.metadata || {}),
-          emulatedToolCallingStreamFallback: true,
-        },
+        response: this.processResponse(response, providerName, modelName),
       };
       return;
     }

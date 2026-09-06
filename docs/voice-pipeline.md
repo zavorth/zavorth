@@ -83,6 +83,77 @@ const transcript = await dictation.transcribeBuffer(audioBuffer);
 | `ZAVORTH_VOICE_MIC_COMMAND` | External microphone worker command for continuous recording |
 | `ZAVORTH_VOICE_MIC_ARGS` | Arguments for the microphone worker |
 
+## Voice Activity Detection (VAD)
+
+Zavorth resolves VAD through `VoiceVadDecisionService`: the neural **Silero VAD**
+engine when provisioned, falling back to the lightweight energy proxy that has
+always worked. The doctor surfaces (`Settings → Test` probe and
+`policy`-style probes) report which engine actually decided.
+
+### Enabling neural VAD (optional, local-first)
+
+1. Install the ONNX runtime next to the app (optional dependency, never forced):
+
+```bash
+npm install onnxruntime-node
+```
+
+2. Provision the Silero model (MIT licensed, ~2 MB) at:
+
+```
+models/vad/silero_vad.onnx
+```
+
+The model ships from the official Silero VAD release
+(`https://github.com/snakers4/silero-vad`, file `silero_vad.onnx`). Zavorth
+never downloads it on its own — you stay in control of what lands on disk.
+
+3. Verify through the voice probe:
+
+```typescript
+const probe = getVoiceProbeService().probeVad();
+// { engine: 'silero', code: 'vad_neural_ready', ... } when both pieces exist
+// { engine: 'energy-proxy', ... } with an honest reason otherwise
+```
+
+### How it decides
+
+- **Native WebRTC path (`VoiceNativeRtpBridge`):** PCM frames run through
+  Silero (512-sample frames at 16 kHz). Classification is pipelined — the
+  previous frame's verdict decides the current tick (~32 ms of latency), and
+  barge-in triggers on real speech instead of raw loudness.
+- **HTTP media-chunk path (`VoiceMediaStreamDuplex`):** chunks arrive as
+  opaque WebM/Opus bytes the server does not decode; they stay on the energy
+  proxy. Hand the bridge PCM (WAV) to use the neural engine here.
+- **Missing model or runtime:** every path degrades to the energy proxy with
+  an explicit reason — voice keeps working, never blocks, never invents.
+
+## Optional Speech-to-Speech
+
+The classic path remains the default:
+
+```text
+audio -> STT -> agent -> text -> TTS -> audio
+```
+
+When the operator explicitly enables S2S and configures an endpoint, the
+native PCM path can use:
+
+```text
+audio -> configured S2S provider -> audio
+```
+
+The adapter is provider-agnostic. Any local or operator-managed HTTP endpoint
+that accepts an audio upload and returns audio can be used through
+`LocalSpeechToSpeechAdapter`. Configure it with the voice preference service or
+`ZAVORTH_S2S_ENDPOINT`; no endpoint, model, cloud vendor or voice is selected
+automatically. If the provider is unavailable or fails, the normal STT/agent/TTS
+path is restored for that turn.
+
+S2S is available through `VoiceProbeService.probeS2s()` and is reported in the
+combined voice probe. Direct S2S audio is still recorded as the normal duplex
+audio artifact and remains interruptible through barge-in.
+
 ## Pipeline Flow
 
 1. User grants consent via `VoiceConsentService`

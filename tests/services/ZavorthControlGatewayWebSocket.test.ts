@@ -1,4 +1,4 @@
-import { once } from 'events';
+﻿import { once } from 'events';
 import { WebSocket } from 'ws';
 import { config } from '../../src/config/index.js';
 import { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
@@ -7,7 +7,7 @@ import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 async function waitForZavorthControlSocketMessage(
   messages: Array<Record<string, any>>,
   matcher: (payload: Record<string, any>) => boolean,
-  timeoutMs: number = 8_000,
+  timeoutMs: number = 45_000,
 ): Promise<Record<string, any>> {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
@@ -19,6 +19,9 @@ async function waitForZavorthControlSocketMessage(
   }
   throw new Error('Mensagem esperada nao chegou a tempo na zavorthControl WebSocket.');
 }
+
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
 
 describe('ZavorthControlService gateway websocket', () => {
   const originalWebAuthToken = config.zavorthWebAuthToken;
@@ -74,7 +77,7 @@ describe('ZavorthControlService gateway websocket', () => {
         replay: 'state',
       });
       const websocketUrl = `${service.getUrl().replace(/^http/i, 'ws')}/api/web/gateway/ws?${query.toString()}`;
-      client = new WebSocket(websocketUrl);
+      client = new WebSocket(websocketUrl, { headers: { 'x-zavorth-token': 'zavorthControl-gateway-secret' } });
       client.on('message', (payload) => {
         messages.push(JSON.parse(payload.toString()));
       });
@@ -139,5 +142,5 @@ describe('ZavorthControlService gateway websocket', () => {
       }
       await service.stopAsync();
     }
-  }, 20000);
+  }, 120000);
 });

@@ -34,7 +34,11 @@ import type {
   UniversalReplyPort,
   ZavorthAgentGateway,
 } from '../runtime/agent/index.js';
+import { UNIVERSAL_AGENT_CHANNELS } from '../runtime/agent/UniversalAgentRuntimeTypes.js';
+import { normalizeChannelId } from '../channels/normalizeChannelId.js';
 import { canActorWriteLearning } from '../services/ZavorthLearningWriteAuth.js';
+
+const UNIVERSAL_AGENT_CHANNEL_SET = new Set<string>(UNIVERSAL_AGENT_CHANNELS);
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
 type ParsedCoreCommand = ReturnType<ChannelCommandParser['parse']>;
 
@@ -68,6 +72,7 @@ export class CoreOrchestrator implements IMessageBroker {
   private echoOutputStage: Pick<EchoOutputStageService, 'deliver'> | null = null;
   private readonly naturalRouter = new NaturalLanguageRouter();
   private readonly surfaceOperationalIntentService: Pick<SurfaceOperationalIntentService, 'decideResponse'>;
+  private readonly replyObservers: Array<(reply: { platform: string; chatId: string | null; userId: string | null; text: string }) => void> = [];
 
   constructor(
     private logRepo: LogRepository,
@@ -117,6 +122,31 @@ export class CoreOrchestrator implements IMessageBroker {
   public attachEchoOutputStage(stage: Pick<EchoOutputStageService, 'deliver'> | null): void {
     this.echoOutputStage = stage;
     this.logRepo.log('info', 'CoreOrchestrator', 'EchoOutputStage connected to the output bus.');
+  }
+
+  /**
+   * Registers an observer for every reply the orchestrator delivers, on any
+   * surface. Surfaces that cannot show replies themselves (offline mock
+   * gateways, test harnesses, observability sinks) get a channel-agnostic
+   * capture path instead of hooking gateway internals.
+   */
+  public onReply(observer: (reply: { platform: string; chatId: string | null; userId: string | null; text: string }) => void): void {
+    this.replyObservers.push(observer);
+  }
+
+  private notifyReplyObservers(ctx: IMessageContext, text: string): void {
+    for (const observer of this.replyObservers) {
+      try {
+        observer({
+          platform: String(ctx.platform || 'unknown'),
+          chatId: ctx.chatId ?? null,
+          userId: ctx.userId ?? null,
+          text,
+        });
+      } catch (error: unknown) {
+        this.logRepo.log('warn', 'CoreOrchestrator', `Reply observer failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
   }
 
   public async processMessage(ctx: IMessageContext): Promise<void> {
@@ -175,11 +205,6 @@ export class CoreOrchestrator implements IMessageBroker {
       ctx.__naturalRoute = route;
     }
 
-    if (ctx.rawText === '/ping') {
-      await ctx.reply(`Sovereign responding through ${ctx.platform}! Pong!`);
-      return;
-    }
-
     if (!String(ctx.rawText || '').trim()) {
       return;
     }
@@ -210,7 +235,7 @@ export class CoreOrchestrator implements IMessageBroker {
     }
 
     if (!this.surfaceTaskDispatcher) {
-      await ctx.reply('The multichannel runtime has not received a shared dispatcher yet.');
+      await this.deliverOutput(ctx, 'The multichannel runtime has not received a shared dispatcher yet.', rawText);
       return;
     }
 
@@ -239,9 +264,9 @@ export class CoreOrchestrator implements IMessageBroker {
   /**
    * First-class typed ingress for surface approval decisions (Discord taps and
    * numbered/slash consumption). Runs the same broker-side gate sequence a
-   * typed `/approve <ref> <scope>` / `/reject <ref>` message would experience —
+   * typed `/approve <ref> <scope>` / `/reject <ref>` message would experience â€”
    * shared-surface command boundary first, then public-server and unsupported
-   * slash fallbacks — and delegates to the same approval spine, so receipts and
+   * slash fallbacks â€” and delegates to the same approval spine, so receipts and
    * error semantics stay identical to the text path.
    */
   public async resolveSurfaceApprovalDecision(
@@ -277,13 +302,13 @@ export class CoreOrchestrator implements IMessageBroker {
 
     if (this.appliesDiscordPublicServerGate(state)) {
       const reason = 'On public Discord, use Zavorth slash commands in allowed channels.';
-      await state.ctx.reply(reason);
+      await this.deliverOutput(state.ctx, reason, state.rawText);
       replies.push(reason);
       return { status: 'blocked', action, ref, scope, replies, reason };
     }
 
     const reason = formatSharedSurfaceUnavailableReply(context.platform);
-    await state.ctx.reply(reason);
+    await this.deliverOutput(state.ctx, reason, String(state.rawText || ''));
     replies.push(reason);
     return { status: 'boundary-unavailable', action, ref, scope, replies, reason };
   }
@@ -415,7 +440,7 @@ export class CoreOrchestrator implements IMessageBroker {
     }
 
     if (!result.ok && result.messages.length === 0 && result.summary) {
-      await ctx.reply(result.summary);
+      await this.deliverOutput(ctx, result.summary, rawText);
     }
     return true;
   }
@@ -433,7 +458,7 @@ export class CoreOrchestrator implements IMessageBroker {
     }
 
     if (rawText.startsWith('/')) {
-      await ctx.reply('On public Discord, use Zavorth slash commands in allowed channels.');
+      await this.deliverOutput(ctx, 'On public Discord, use Zavorth slash commands in allowed channels.', rawText);
     }
     return true;
   }
@@ -444,7 +469,7 @@ export class CoreOrchestrator implements IMessageBroker {
       return false;
     }
 
-    await ctx.reply(formatSharedSurfaceUnavailableReply(ctx.platform));
+    await this.deliverOutput(ctx, formatSharedSurfaceUnavailableReply(ctx.platform), rawText);
     return true;
   }
 
@@ -642,34 +667,11 @@ export class CoreOrchestrator implements IMessageBroker {
   }
 
   private resolveUniversalAgentChannel(platform: PlatformKey | string): UniversalAgentChannel {
-    const normalized = String(platform || '')
-      .trim()
-      .toLowerCase()
-      .replace(/[\s_]+/g, '-');
-    if (
-      normalized === 'telegram' ||
-      normalized === 'web' ||
-      normalized === 'cli' ||
-      normalized === 'discord' ||
-      normalized === 'slack' ||
-      normalized === 'whatsapp' ||
-      normalized === 'signal' ||
-      normalized === 'email' ||
-      normalized === 'teams' ||
-      normalized === 'api'
-    ) {
-      return normalized;
+    const normalized = normalizeChannelId(platform);
+    if (UNIVERSAL_AGENT_CHANNEL_SET.has(normalized)) {
+      return normalized as UniversalAgentChannel;
     }
-    if (normalized === 'tg') return 'telegram';
-    if (normalized === 'wa') return 'whatsapp';
-    if (normalized === 'mail') return 'email';
-    if (normalized === 'msteams' || normalized === 'ms-teams' || normalized === 'microsoft-teams') {
-      return 'teams';
-    }
-    if (normalized) {
-      return 'api';
-    }
-    return 'unknown';
+    return normalized ? 'api' : 'unknown';
   }
 
   private resolveAgentSessionId(ctx: IMessageContext): string {
@@ -778,6 +780,7 @@ export class CoreOrchestrator implements IMessageBroker {
   }
 
   private async deliverOutput(ctx: IMessageContext, text: string, rawInput: string): Promise<void> {
+    this.notifyReplyObservers(ctx, text);
     if (!this.echoOutputStage) {
       await ctx.reply(text);
       return;

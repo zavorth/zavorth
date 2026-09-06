@@ -108,7 +108,19 @@ function buildPluginSnapshot(selectedId: string | null = 'openrouter') {
   };
 }
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthControl plugin plane actions', () => {
+  const originalWebAuthToken = config.zavorthWebAuthToken;
+
+  beforeEach(() => {
+    config.zavorthWebAuthToken = 'zavorthControl-ops-secret';
+  });
+
+  afterEach(() => {
+    config.zavorthWebAuthToken = originalWebAuthToken;
+  });
   const logRepo = createTestLogRepo();
   const originalZavorthControlRuntimeStateFile = config.zavorthControlRuntimeStateFile;
   const tempDirs: string[] = [];
@@ -155,11 +167,7 @@ describe('ZavorthControl plugin plane actions', () => {
       service.getUrl(),
       '/api/operations/plugins',
     );
-    const { status: actionStatus, payload: actionPayload } = await fetchZavorthControlJson(
-      service.getUrl(),
-      '/api/operations/plugins/actions',
-      {
-        init: {
+    const { status: actionStatus, payload: actionPayload } = await fetchZavorthControlJson(service.getUrl(), '/api/operations/plugins/actions', { token: 'zavorthControl-ops-secret', init: {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

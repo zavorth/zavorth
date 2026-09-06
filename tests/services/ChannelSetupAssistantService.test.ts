@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ChannelInstallScaffoldService } from '../../src/services/ChannelInstallScaffoldService.js';
@@ -63,7 +63,7 @@ describe('ChannelSetupAssistantService', () => {
   }
 
   it('builds a natural setup session for a selected channel and mode', () => {
-    const { service } = createService('SLACK_TRANSPORT=stub\n');
+    const { service } = createService('SLACK_TRANSPORT=local\n');
 
     const session = service.buildSession({
       channelId: 'slack',
@@ -74,7 +74,7 @@ describe('ChannelSetupAssistantService', () => {
     expect(session.selected).toEqual(expect.objectContaining({
       channelId: 'slack',
       setupMode: 'native',
-      recommendedMode: 'stub',
+      recommendedMode: 'local',
       webhookUrl: 'https://zavorth.example/api/webhooks/slack',
     }));
     expect(session.naturalReply).toContain('Slack');

@@ -15,6 +15,8 @@ import type {
 import { ZAVORTH_CHANNEL_MESH_CONSISTENCY_CONTRACT_VERSION } from '../contracts/ChannelMeshConsistencyContract.js';
 
 import { normalizeChannelId } from '../channels/normalizeChannelId.js';
+import { getChannelFeatureProfile } from '../channels/ChannelFeatureProfile.js';
+import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
 import { CapabilityNormalizationService, DEFAULT_PRIVATE_CAPABILITY_SOURCE_MODULES } from './CapabilityNormalizationService.js';
 import { GatewayChannelAdapterRegistryService } from './GatewayChannelAdapterRegistryService.js';
 import type { ChannelGatewayRegistry } from '../gateways/ChannelGatewayRegistry.js';
@@ -68,45 +70,26 @@ const CHANNEL_ALIASES: Record<string, string> = {
   zalouser: 'zalo-user',
 };
 
-const BRIDGE_CHANNELS = new Set([
-  'bluebubbles',
-  'imessage',
-  'signal',
-  'matrix',
-  'irc',
-  'nostr',
-  'tlon',
-  'phone-control',
-  'weixin',
-  'wechat',
-  'yuanbao',
+// Derive transport tiers from the feature registry — a new channel's profile
+// decides which row it lands in, not a hardcoded membership list.
+const BRIDGE_CHANNELS = new Set<string>(
+  PLATFORM_KEYS.filter((id) => (
+    getChannelFeatureProfile(id).transport === 'bridge'
+    || getChannelFeatureProfile(id).localBridge
+  )),
+);
+const WEBHOOK_CHANNELS = new Set<string>(
+  PLATFORM_KEYS.filter((id) => getChannelFeatureProfile(id).transport === 'webhook'),
+);
+const BOT_API_CHANNELS = new Set<string>(
+  PLATFORM_KEYS.filter((id) => getChannelFeatureProfile(id).transport === 'native'),
+);
+// Convenience handles for the long tail captured outside PLATFORM_KEYS before
+// feature data existed; fresh registrations still go through the profile above.
+const TRANSPORT_FALLBACK_BRIDGES = new Set<string>([
+  'bluebubbles', 'phone-control', 'tlon', 'wechat', 'yuanbao',
 ]);
-
-const WEBHOOK_CHANNELS = new Set([
-  'googlechat',
-  'mattermost',
-  'nextcloud-talk',
-  'synology-chat',
-  'teams',
-  'webhooks',
-  'wecom',
-  'home-assistant',
-]);
-
-const BOT_API_CHANNELS = new Set([
-  'clickclack',
-  'discord',
-  'feishu',
-  'line',
-  'qqbot',
-  'slack',
-  'telegram',
-  'twitch',
-  'whatsapp',
-  'zalo',
-  'zalouser',
-  'sms',
-]);
+const TRANSPORT_FALLBACK_WEBHOOKS = new Set<string>(['webhooks']);
 
 export class ChannelMeshConsistencyService {
   private readonly now: () => Date;
@@ -212,8 +195,9 @@ export class ChannelMeshConsistencyService {
     const existingFeatures = gatewayStatus?.features;
     const transportStrategy = gatewayStatus
       ? this.resolveGatewayStrategy(gatewayStatus)
-      : BRIDGE_CHANNELS.has(sourceName) ? 'local-bridge'
-        : WEBHOOK_CHANNELS.has(sourceName)
+      : BRIDGE_CHANNELS.has(sourceName) || TRANSPORT_FALLBACK_BRIDGES.has(sourceName)
+        ? 'local-bridge'
+        : WEBHOOK_CHANNELS.has(sourceName) || TRANSPORT_FALLBACK_WEBHOOKS.has(sourceName)
           ? sourceName === 'webhooks' ? 'generic-webhook-template' : 'webhook-runtime'
           : BOT_API_CHANNELS.has(sourceName) ? 'bot-api-template'
             : 'template-required';
@@ -422,11 +406,11 @@ export class ChannelMeshConsistencyService {
   }
 
   private supportsAttachments(channelId: string): boolean {
-    return ['discord', 'slack', 'whatsapp', 'teams', 'signal', 'email', 'line'].includes(channelId);
+    return getChannelFeatureProfile(channelId).attachments;
   }
 
   private supportsThreads(channelId: string): boolean {
-    return ['discord', 'slack', 'telegram', 'teams', 'email', 'mattermost'].includes(channelId);
+    return getChannelFeatureProfile(channelId).threads;
   }
 
   private normalizeId(value: string): string {

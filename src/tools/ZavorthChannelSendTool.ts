@@ -1,6 +1,7 @@
-
+﻿
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
+import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -25,7 +26,7 @@ export class ZavorthChannelSendTool extends BaseTool {
       },
       recipient: {
         type: 'string',
-        description: 'Destinatario (user ID, chat ID, email, number de telefone, etc).',
+        description: 'Recipient (user ID, chat ID, email, phone number, etc).',
       },
       message: {
         type: 'string',
@@ -49,7 +50,7 @@ export class ZavorthChannelSendTool extends BaseTool {
       },
       silent: {
         type: 'boolean',
-        description: 'Se true, envia without notificaction. Default: false.',
+        description: 'When true, sends without notification. Default: false.',
       },
       multi_channel: {
         type: 'string',
@@ -78,14 +79,12 @@ export class ZavorthChannelSendTool extends BaseTool {
     if (!channel) return 'Error: "channel" parameter is required.';
     if (!recipient) return 'Error: "recipient" parameter is required.';
 
-    const validChannels = [
-      'telegram', 'discord', 'slack', 'whatsapp', 'email', 'teams', 'signal',
-      'matrix', 'irc', 'line', 'nostr', 'twitch', 'webhook', 'sms', 'feishu',
-      'google_chat', 'mattermost', 'imessage', 'instagram', 'zalo', 'qq',
-      'wecom', 'weixin', 'yuanbao', 'home_assistant', 'voice_call',
-    ];
-    if (!validChannels.includes(channel)) {
-      return `Error: channel "${channel}" is invalid. Use: ${validChannels.join(', ')}.`;
+    // Single-source validation: PLATFORM_KEYS keeps everything this tool supports.
+    // Adding a channel to the registry makes it reachable here automatically,
+    // so this list stays in sync by construction instead of by memory.
+    const validChannels = [...PLATFORM_KEYS] as const;
+    if (!validChannels.includes(channel as (typeof validChannels)[number])) {
+      return `Error: channel "${channel}" is invalid. Use one of: ${validChannels.join(', ')}.`;
     }
 
     try {
@@ -123,12 +122,12 @@ export class ZavorthChannelSendTool extends BaseTool {
     for (const target of targets) {
       try {
         const result = await this.sendToChannel(target, args);
-        results.push(`✅ ${target.channel}:${target.recipient} — ${result}`);
+        results.push(`âœ… ${target.channel}:${target.recipient} â€” ${result}`);
         successCount++;
       } catch (error: unknown) {
         const err = asErrorLike(error);
         const errorMessage = error instanceof Error ? err.message : String(error);
-        results.push(`❌ ${target.channel}:${target.recipient} — ${errorMessage}`);
+        results.push(`âŒ ${target.channel}:${target.recipient} â€” ${errorMessage}`);
         failCount++;
       }
     }

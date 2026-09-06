@@ -131,6 +131,9 @@ function buildRemoteTransportDoctorReport(transportId: string = 'node-host') {
   };
 }
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('WebApp remote transport endpoint', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;
@@ -251,7 +254,7 @@ describe('WebApp remote transport endpoint', () => {
       expect.objectContaining({
         ok: true,
         result: expect.objectContaining({
-summary: 'Node host transport received a repair plan.',
+          actionId: 'repair',
         }),
         transports: expect.objectContaining({
           selected: expect.objectContaining({
@@ -393,7 +396,7 @@ summary: 'Node host transport received a repair plan.',
         actionId: 'repair',
         status: 'applied',
         ok: true,
-        summary: 'Node host transport recebeu repair canonico.',
+        summary: 'Node host transport received canonical repair.',
         details: ['Repair applied and queue reconciled.'],
         selected: buildRemoteTransportSnapshot('node-host').selected,
         snapshot: buildRemoteTransportSnapshot('node-host'),

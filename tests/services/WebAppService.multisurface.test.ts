@@ -34,6 +34,9 @@ async function webJson(
   }
 }
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('Web app multisurface flow', () => {
   jest.setTimeout(30000);
 

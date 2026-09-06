@@ -1,4 +1,5 @@
 import type { UniversalReplyPortKind } from '../agent/UniversalAgentRuntimeTypes.js';
+import { UNIVERSAL_AGENT_CHANNELS } from '../agent/UniversalAgentRuntimeTypes.js';
 
 export type ChannelReplyCapabilities = {
   kind: UniversalReplyPortKind;
@@ -9,9 +10,19 @@ export type ChannelReplyCapabilities = {
   supportsTyping: boolean;
 };
 
-const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilities> = {
+const BASELINE_CAPABILITIES: Omit<ChannelReplyCapabilities, 'kind'> = {
+  maxTextLength: 4_000,
+  supportsChunks: true,
+  supportsEdit: false,
+  supportsArtifacts: true,
+  supportsTyping: false,
+};
+
+// Per-channel overrides beyond the baseline. Channels not listed here inherit
+// BASELINE_CAPABILITIES, so a newly registered channel gets sane reply limits
+// without editing this matrix.
+const CHANNEL_CAPABILITY_OVERRIDES: Partial<Record<UniversalReplyPortKind, Omit<ChannelReplyCapabilities, 'kind'>>> = {
   web: {
-    kind: 'web',
     maxTextLength: 16_000,
     supportsChunks: true,
     supportsEdit: true,
@@ -19,7 +30,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: true,
   },
   cli: {
-    kind: 'cli',
     maxTextLength: 32_000,
     supportsChunks: true,
     supportsEdit: false,
@@ -27,7 +37,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: false,
   },
   telegram: {
-    kind: 'telegram',
     maxTextLength: 4_096,
     supportsChunks: true,
     supportsEdit: true,
@@ -35,7 +44,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: true,
   },
   discord: {
-    kind: 'discord',
     maxTextLength: 2_000,
     supportsChunks: true,
     supportsEdit: true,
@@ -43,7 +51,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: true,
   },
   api: {
-    kind: 'api',
     maxTextLength: 32_000,
     supportsChunks: true,
     supportsEdit: false,
@@ -51,7 +58,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: false,
   },
   whatsapp: {
-    kind: 'whatsapp',
     maxTextLength: 4_096,
     supportsChunks: true,
     supportsEdit: false,
@@ -59,7 +65,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: true,
   },
   slack: {
-    kind: 'slack',
     maxTextLength: 4_000,
     supportsChunks: true,
     supportsEdit: true,
@@ -67,7 +72,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: true,
   },
   signal: {
-    kind: 'signal',
     maxTextLength: 2_000,
     supportsChunks: true,
     supportsEdit: false,
@@ -75,7 +79,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: false,
   },
   teams: {
-    kind: 'teams',
     maxTextLength: 4_000,
     supportsChunks: true,
     supportsEdit: true,
@@ -83,7 +86,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: true,
   },
   email: {
-    kind: 'email',
     maxTextLength: 32_000,
     supportsChunks: true,
     supportsEdit: false,
@@ -91,7 +93,6 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: false,
   },
   unknown: {
-    kind: 'unknown',
     maxTextLength: 4_000,
     supportsChunks: true,
     supportsEdit: false,
@@ -99,6 +100,13 @@ const DEFAULT_CAPABILITIES: Record<UniversalReplyPortKind, ChannelReplyCapabilit
     supportsTyping: false,
   },
 };
+
+const DEFAULT_CAPABILITIES = Object.fromEntries(
+  UNIVERSAL_AGENT_CHANNELS.map((kind) => [
+    kind,
+    { kind, ...BASELINE_CAPABILITIES, ...(CHANNEL_CAPABILITY_OVERRIDES[kind] ?? {}) },
+  ]),
+) as Record<UniversalReplyPortKind, ChannelReplyCapabilities>;
 
 export class ChannelCapabilityMatrix {
   private readonly capabilities: Record<UniversalReplyPortKind, ChannelReplyCapabilities>;

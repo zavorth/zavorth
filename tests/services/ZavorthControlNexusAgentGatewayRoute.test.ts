@@ -1,3 +1,6 @@
+﻿import fs from 'fs';
+import path from 'path';
+import { config } from '../../src/config/index.js';
 import { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
 import {
   createTestLogRepo,
@@ -7,9 +10,14 @@ import {
 describe('ZavorthControl Nexus agent gateway route', () => {
   const logRepo = createTestLogRepo();
 
+
   it('routes conversational Nexus execute requests through the injected agent gateway', async () => {
+    const edgeTokenFile = config.zavorthEchoEdgeAuthTokenFile;
+    fs.mkdirSync(path.dirname(edgeTokenFile), { recursive: true });
+    fs.writeFileSync(edgeTokenFile, 'zavorthControl-nexus-secret');
     const agentGateway = {
       attachWatchModeService: jest.fn(),
+      addRuntimeEventBus: jest.fn(),
       handle: jest.fn(async (input: any) => ({
         ok: true,
         run: {
@@ -37,6 +45,7 @@ describe('ZavorthControl Nexus agent gateway route', () => {
         service.getUrl(),
         '/api/v2/nexus/execute',
         {
+          token: 'zavorthControl-nexus-secret',
           init: {
             method: 'POST',
             headers: {

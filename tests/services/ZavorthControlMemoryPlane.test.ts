@@ -1,10 +1,23 @@
 import { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
+import { config } from '../../src/config/index.js';
 import {
   createTestLogRepo,
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthControl memory plane endpoint', () => {
+  const originalWebAuthToken = config.zavorthWebAuthToken;
+
+  beforeEach(() => {
+    config.zavorthWebAuthToken = 'zavorthControl-ops-secret';
+  });
+
+  afterEach(() => {
+    config.zavorthWebAuthToken = originalWebAuthToken;
+  });
   const logRepo = createTestLogRepo();
 
   it('serves the official memory plane through operations endpoint', async () => {

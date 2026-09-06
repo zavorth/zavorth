@@ -1,4 +1,4 @@
-import { ReasoningEffortService } from '../../../src/services/plugins/ReasoningEffortService';
+﻿import { ReasoningEffortService } from '../../../src/services/plugins/ReasoningEffortService';
 
 describe('ReasoningEffortService', () => {
   let service: ReasoningEffortService;
@@ -89,38 +89,19 @@ describe('ReasoningEffortService', () => {
   });
 
   describe('suggestEffort()', () => {
-    it('suggests low for quick/simple tasks', () => {
-      expect(service.suggestEffort('Quick question')).toBe('low');
-      expect(service.suggestEffort('Simple hello')).toBe('low');
-      expect(service.suggestEffort('Yes or no?')).toBe('low');
-    });
-
-    it('suggests high for write/create tasks', () => {
-      expect(service.suggestEffort('Write a REST API')).toBe('high');
-      expect(service.suggestEffort('Create a new component')).toBe('high');
-      expect(service.suggestEffort('Implement authentication')).toBe('high');
-    });
-
-    it('suggests medium for analyze/review tasks', () => {
-      expect(service.suggestEffort('Analyze this data')).toBe('medium');
-      expect(service.suggestEffort('Review this PR')).toBe('medium');
-      expect(service.suggestEffort('Compare options')).toBe('medium');
-    });
-
-    it('suggests high for reason/debug tasks', () => {
-      expect(service.suggestEffort('Debug this issue')).toBe('high');
-      expect(service.suggestEffort('Solve this problem')).toBe('high');
-      expect(service.suggestEffort('Complex architecture')).toBe('high');
-    });
-
-    it('suggests low for summarize/list tasks', () => {
-      expect(service.suggestEffort('Summarize this')).toBe('low');
-      expect(service.suggestEffort('List all items')).toBe('low');
-      expect(service.suggestEffort('What time is it?')).toBe('low');
-    });
-
-    it('falls back to global effort for unmatched descriptions', () => {
+    // Effort is governed by the explicit global/profile overrides, never by
+    // keyword-mining the task description (model owns free-text intent).
+    it('returns the global effort regardless of description', () => {
+      expect(service.suggestEffort('Quick question')).toBe('medium');
+      expect(service.suggestEffort('Write a REST API')).toBe('medium');
       expect(service.suggestEffort('xyzzy plugh')).toBe('medium');
+    });
+
+    it('follows a changed global effort', () => {
+      service.setGlobalEffort('high');
+      expect(service.suggestEffort('Quick question')).toBe('high');
+      service.setGlobalEffort('low');
+      expect(service.suggestEffort('Write a REST API')).toBe('low');
     });
   });
 

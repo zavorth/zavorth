@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   ChannelMeshSnapshot,
   ChannelMeshSnapshotEntry,
   ChannelMeshActionKind,
@@ -113,8 +113,8 @@ export class ChannelExperienceCertificationService {
       narrative: {
         headline: 'Zavorth channel experience certification',
         operatorSummary:
-          `${summary.certified} certificado(s), ${summary.usable} usavel(is), ${summary.partial} parcial(is), `
-          + `${summary.missing} missing(s), ${summary.blockers} blockedr(es).`,
+          `${summary.certified} certified, ${summary.usable} usable, ${summary.partial} partial, `
+          + `${summary.missing} missing, ${summary.blockers} blockers.`,
         nextAction: this.buildNextAction(entries),
       },
     };
@@ -290,7 +290,7 @@ export class ChannelExperienceCertificationService {
       entry.checks.some((check) => check.id === 'zavorthControl-contract' && check.status === 'pass'));
     return {
       status: hasZavorthControlContract ? 'contract-ready' : 'blocked',
-      note: hasZavorthControlContract ? 'O backend entrega status rows, actions e QR/login para o zavorthControl without exigir terminal.'
+      note: hasZavorthControlContract ? 'The backend delivers status rows, actions, and QR/login to zavorthControl without requiring a terminal.'
         : 'Some essential channel still does not deliver enough status/actions for zavorthControl.',
       routes: [
         '/api/web/channels',
@@ -381,12 +381,12 @@ export class ChannelExperienceCertificationService {
       return 'Contract equivalent: status, commands, rich response, actions, and guardrails are present.';
     }
     if (status === 'usable') {
-      return `Quase equivalente, mas ainda tem ${blockers.length} blockedr(es) before do selo final.`;
+      return `Nearly equivalent, but ${blockers.length} blocker(s) remain before the final seal.`;
     }
     if (channelId === 'instagram') {
       return 'Instagram must remain explicit: real DM depends on Meta Messaging/API, webhook, and recipients.';
     }
-    return `Paridade parcial com ${blockers.length} blockedr(es).`;
+    return `Partial parity with ${blockers.length} blocker(s).`;
   }
 
   private buildNextAction(entries: ChannelExperienceCertificationEntry[]): string {

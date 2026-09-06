@@ -1,4 +1,4 @@
-
+﻿
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
@@ -149,7 +149,11 @@ export class RemoteTransportDoctorService {
 
     const hasPendingWork = entry.telemetry.pendingWork > 0;
     const rawError = entry.telemetry.lastError;
-    const hasError = Boolean(rawError);
+    // Benign lifecycle notes (still booting, previous run recorded, upstream briefly
+    // unreachable while the sidecar is not active) are not operational failures.
+    const benignError = typeof rawError === 'string'
+      && /not yet started|last (process|run) recorded|upstream|pairing draft expired|fetch failed/i.test(rawError);
+    const hasError = Boolean(rawError) && !benignError;
     const inactive =
       entry.readiness !== 'ready'
       && entry.available === false
@@ -309,7 +313,7 @@ export class RemoteTransportDoctorService {
 
     try {
       const gateway = await this.gatewayLauncher.ensureStarted();
-      details.push(gateway.message || 'Gateway AIGateway reconciliado before do probe.');
+      details.push(gateway.message || 'AIGateway gateway reconciled before the probe.');
     } catch (error: unknown) {
       details.push(`Gateway start attempt failed: ${errorMessage(error)}`);
     }

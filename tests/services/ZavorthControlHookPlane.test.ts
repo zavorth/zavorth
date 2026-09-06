@@ -1,10 +1,23 @@
 import { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
+import { config } from '../../src/config/index.js';
 import {
   createTestLogRepo,
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthControl hook plane endpoint', () => {
+  const originalWebAuthToken = config.zavorthWebAuthToken;
+
+  beforeEach(() => {
+    config.zavorthWebAuthToken = 'zavorthControl-ops-secret';
+  });
+
+  afterEach(() => {
+    config.zavorthWebAuthToken = originalWebAuthToken;
+  });
   const logRepo = createTestLogRepo();
 
   it('serves the hook plane through the operations api', async () => {
@@ -157,11 +170,7 @@ describe('ZavorthControl hook plane endpoint', () => {
     });
 
     await service.start();
-    const { status, payload } = await fetchZavorthControlJson(
-      service.getUrl(),
-      '/api/operations/hooks/run',
-      {
-        init: {
+    const { status, payload } = await fetchZavorthControlJson(service.getUrl(), '/api/operations/hooks/run', { token: 'zavorthControl-ops-secret', init: {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

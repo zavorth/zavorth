@@ -40,17 +40,18 @@ describe('PeerReviewAdvisoryService', () => {
   });
 
   describe('Clean Code Invariants', () => {
-    it('vetoes untyped dynamic casting (any) in proposed code', async () => {
+    it('does not run regex-based static code inspection on proposed code (semantic review owns it)', async () => {
       const assessment = await advisory.evaluateAction({
         toolName: 'write_patch',
         pattern: 'src/services/UserService.ts',
         proposedCode: 'function processUser(user: any): any { return user.id; }',
       });
 
-      expect(assessment.approved).toBe(false);
-      expect(assessment.verdict).toBe('vetoed');
-      expect(assessment.dissentingOpinions.some((o) => o.category === 'clean_code')).toBe(true);
-      expect(assessment.dissentingOpinions[0].suggestedRemedy).toContain('Replace "any" with explicit TypeScript interface');
+      // The advisory deliberately stopped pattern-matching proposed code
+      // (commit a2913b68a): semantic review owns code quality, so a text
+      // pattern alone must not produce a veto.
+      expect(assessment.verdict).not.toBe('vetoed');
+      expect(assessment.dissentingOpinions.some((o) => o.suggestedRemedy?.includes('Replace "any"'))).toBe(false);
     });
   });
 
@@ -65,7 +66,7 @@ describe('PeerReviewAdvisoryService', () => {
       expect(assessment.approved).toBe(true);
       expect(assessment.verdict).toBe('approved');
       expect(assessment.dissentingOpinions).toHaveLength(0);
-      expect(assessment.consensusSummary).toContain('conforms to security and clean-code invariants');
+      expect(assessment.consensusSummary).toContain('conforms to security and architecture invariants');
     });
   });
 

@@ -3,7 +3,8 @@ import path from 'path';
 import { IMessageBroker } from '../../../contracts/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../contracts/PlatformContract.js';
 import { config } from '../../../config/index.js';
-import { logger } from '../../../logger.js';export interface EmailGatewayLocalMessage {
+import { logger } from '../../../logger.js';
+import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';export interface EmailGatewayLocalMessage {
   from: string;
   subject?: string | null;
   text: string;
@@ -172,11 +173,7 @@ export class EmailGateway implements LiveChannelBroadcastGatewayContract {
       message: input.message,
       kind: input.kind,
     };
-    const targetFile = path.join(
-      config.emailOutboxDir,
-      `${createdAt.replace(/[:.]/g, '-')}-${String(envelope.id)}.json`,
-    );
-    fs.writeFileSync(targetFile, JSON.stringify(envelope, null, 2), 'utf8');
+    persistChannelOutboxEnvelope(config.emailOutboxDir, envelope);
     this.lastOutboundAt = createdAt;
     this.lastError = null;
     this.writeStatus();

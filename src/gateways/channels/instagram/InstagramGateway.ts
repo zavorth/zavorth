@@ -4,6 +4,7 @@ import { IMessageBroker } from '../../../contracts/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../contracts/PlatformContract.js';
 import { config } from '../../../config/index.js';
 import { logger } from '../../../logger.js';
+import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';
 export interface InstagramGatewayLocalMessage {
   userId: string;
   chatId: string;
@@ -482,11 +483,7 @@ export class InstagramGateway implements LiveChannelBroadcastGatewayContract {
       message,
       kind: extra.kind || 'broadcast',
     };
-    const envelopeFile = path.join(
-      config.instagramOutboxDir,
-      `${createdAt.replace(/[:.]/g, '-')}-${envelope.id}.json`,
-    );
-    fs.writeFileSync(envelopeFile, JSON.stringify(envelope, null, 2), 'utf8');
+    persistChannelOutboxEnvelope(config.instagramOutboxDir, envelope);
     this.lastOutboundAt = createdAt;
     this.lastError = null;
     this.writeStatus();

@@ -7,6 +7,7 @@ import {
   PlatformKey,
 } from '../../../contracts/PlatformContract.js';
 import { logger } from '../../../logger.js';
+import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';
 import { redactSecretValue } from '../../../security/SecretRedactionService.js';
 import {
   buildDiscordChatId,
@@ -287,11 +288,7 @@ export class DiscordGateway implements LiveChannelBroadcastGatewayContract {
         threadId: extra.threadId || null,
         secretValuesSerialized: false,
       };
-      const targetFile = path.join(
-        this.outboxDir,
-        `${createdAt.replace(/[:.]/g, '-')}-${envelope.id}.json`,
-      );
-      fs.writeFileSync(targetFile, JSON.stringify(envelope, null, 2), 'utf8');
+      persistChannelOutboxEnvelope(this.outboxDir, envelope);
       this.lastOutboundAt = createdAt;
       this.lastError = null;
       this.writeStatus();

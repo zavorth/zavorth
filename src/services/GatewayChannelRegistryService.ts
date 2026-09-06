@@ -108,8 +108,8 @@ export class GatewayChannelRegistryService {
       summary,
       channels,
       narrative: {
-        headline: `Gateway conhece ${summary.total} channel(s) com contract explicit.`,
-        operatorSummary: `${summary.ready} ready, ${summary.partial} parcial(is) e ${summary.planned} planejado(s).`,
+        headline: `Gateway knows ${summary.total} channel(s) with an explicit contract.`,
+        operatorSummary: `${summary.ready} ready, ${summary.partial} partial, and ${summary.planned} planned.`,
       },
     };
   }

@@ -1,4 +1,4 @@
-import { config } from '../../../src/config/index';
+﻿import { config } from '../../../src/config/index';
 import { WasmSandboxRuntime } from '../../../src/services/sandbox/WasmSandboxRuntime';
 
 const ADD_WASM_BASE64 = 'AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FkZAAACgkBBwAgACABags=';
@@ -47,6 +47,6 @@ describe('WasmSandboxRuntime', () => {
     });
 
     expect(result.exitCode).toBe(-1);
-    expect(result.stderr).toContain('Export Wasm');
+    expect(result.stderr).toContain('Wasm export');
   });
 });

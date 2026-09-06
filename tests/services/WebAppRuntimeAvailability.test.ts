@@ -1,9 +1,12 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService.js';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
+
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
 
 describe('WebApp runtime availability', () => {
   const logRepo = createTestLogRepo();
@@ -45,13 +48,13 @@ describe('WebApp runtime availability', () => {
     expect(sessionPayload).toEqual(
       expect.objectContaining({
         ok: false,
-        error: expect.stringContaining('gateway principal'),
+        error: expect.stringContaining('main gateway'),
       }),
     );
     expect(hostStatusPayload).toEqual(
       expect.objectContaining({
         ok: false,
-        error: expect.stringContaining('gateway principal'),
+        error: expect.stringContaining('main gateway'),
       }),
     );
   });

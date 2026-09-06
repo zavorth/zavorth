@@ -19,6 +19,7 @@ import type {
 import { resolveCheapUserStackHop } from '../../services/llm/UserStackCostRoute.js';
 import { LlmRoleRoutingService } from '../../services/llm/LlmRoleRoutingService.js';
 import { resolveLlmRoleScopeId } from '../../contracts/runtime/LlmRoleRoutingContract.js';
+import { routeEffort, type EffortRouteCandidate, type EffortRouteDecision } from '../../services/execution/EffortRouterService.js';
 
 export type AgentRunCostRouteClass = 'premium' | 'standard' | 'background';
 
@@ -38,6 +39,8 @@ export type AgentRunCostEffortRoute = {
   cheapHopSource: string | null;
   /** Classifier cost tier produced by NaturalFirstRunClassifier, when present. */
   budgetHint: AgentRunCostBudgetHint | null;
+  /** Structured execution route chosen when the caller supplied candidates. */
+  executionRoute: EffortRouteDecision | null;
 };
 
 const BUDGET_HINTS: readonly AgentRunCostBudgetHint[] = [
@@ -68,6 +71,7 @@ export function classifyAgentRunCostEffortRoute(
   const effortLevel = resolveEffortLevel(run, request);
   const providerReasoningEffort = effortLevel ? effortService.toProviderReasoningEffort(effortLevel) : null;
   const budgetHint = resolveNaturalFirstBudgetHint(run, request);
+  const executionRoute = resolveExecutionRoute(run, request);
 
   let routeClass: AgentRunCostRouteClass = 'standard';
   let reason = 'Default standard route for interactive agent turns.';
@@ -140,6 +144,7 @@ export function classifyAgentRunCostEffortRoute(
     userModelPinned,
     cheapHopSource: suggested.source,
     budgetHint,
+    executionRoute,
     savingsHint:
       routeClass === 'background' && suggested.modelName ? `Background route uses user-stack cheap hop ${suggested.providerName || 'provider'}/${suggested.modelName} (${suggested.source || 'stack'}).`
         : routeClass === 'premium' && suggested.modelName ? `Premium route may use strong role ${suggested.providerName}/${suggested.modelName}.`
@@ -147,6 +152,36 @@ export function classifyAgentRunCostEffortRoute(
             ? 'Background route active; add a secondary model or fallback providers in your selection for automatic cheap routing.'
             : 'Premium/standard route keeps the selected model.',
   };
+}
+
+function resolveExecutionRoute(run: UniversalAgentRun, request: UniversalAgentRequest): EffortRouteDecision | null {
+  const metadata = mergeMeta(run, request);
+  const raw = metadata.executionRouteCandidates;
+  if (!Array.isArray(raw)) return null;
+  const candidates = raw.filter((entry): entry is EffortRouteCandidate => {
+    if (!entry || typeof entry !== 'object') return false;
+    const value = entry as Record<string, unknown>;
+    return typeof value.id === 'string'
+      && typeof value.kind === 'string'
+      && typeof value.confidence === 'number'
+      && typeof value.estimatedLatencyMs === 'number'
+      && typeof value.estimatedCost === 'number'
+      && typeof value.available === 'boolean'
+      && typeof value.mutation === 'boolean';
+  });
+  if (candidates.length === 0) return null;
+  const preferredKind = typeof metadata.preferredExecutionRoute === 'string'
+    ? metadata.preferredExecutionRoute as EffortRouteCandidate['kind']
+    : null;
+  const riskCategory = typeof metadata.executionRiskCategory === 'string'
+    ? metadata.executionRiskCategory as never
+    : null;
+  return routeEffort({
+    candidates,
+    preferredKind,
+    riskCategory,
+    mutationRequested: metadata.executionMutationRequested === true,
+  });
 }
 
 export function applyCostEffortRouteToLlmOptions(base: LlmRunOptions, route: AgentRunCostEffortRoute): LlmRunOptions {
@@ -174,6 +209,10 @@ export function applyCostEffortRouteToLlmOptions(base: LlmRunOptions, route: Age
 
   next.costRouteClass = route.class;
   next.costRouteReason = route.reason;
+
+  if (route.executionRoute) {
+    next.executionRoute = route.executionRoute;
+  }
 
   return next;
 }

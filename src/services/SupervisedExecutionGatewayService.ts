@@ -166,7 +166,7 @@ export class SupervisedExecutionGatewayService {
           timeoutMs: this.resolveActionTimeoutMs(request),
           run: () => adapter.execute(request, decision),
           cancel: activeHandle.cancel,
-          timeoutReason: `Timeout supervised da action ${actionId}.`,
+          timeoutReason: `Supervised timeout for action ${actionId}.`,
         });
         if (supervisedResult.timedOut === true) {
           return this.ledger.record(this.recordBuilder.buildRecord({

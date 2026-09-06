@@ -4,6 +4,7 @@ import type { SurfaceCommandBoundary } from '../../../../api/internal/InternalSu
 import type { TelegramGatewayHandlerRegistrar } from '../../../../gateways/channels/telegram/TelegramGatewayHandlerRegistrar.js';
 import type { TelegramChannelContractService } from '../../../../gateways/channels/telegram/TelegramChannelContractService.js';
 import type { ParsedCommand } from '../../../../channels/commands/ChannelCommandParser.js';
+import type { IMessageContext } from '../../../../contracts/core/IMessageBroker.js';
 import type { AudioSynthesisOptions } from '../../../../services/AudioSynthesisService.js';
 import type { LegacyUnifiedGatewayAdapter } from '../../../../context-engine/LegacyUnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../../../../runtime/agent/index.js';
@@ -142,6 +143,19 @@ export type BotGatewaySupportRuntime = {
     ZavorthAgentGateway,
     'handle' | 'buildSnapshot' | 'resolveApprovalIntent' | 'registerChannelMeshApprovalMenu'
   > | null;
+  /**
+   * Optional central orchestrator. When present, natural-language messages that are
+   * not slash commands or explicit approval intents are routed through the shared
+   * CoreOrchestrator pipeline instead of the channel-local parallel broker — giving
+   * Telegram the same gate ordering, reply-port observability, and feature parity
+   * enjoyed by every other built-in surface.
+   *
+   * Backed by a live getter so that composition code can attach the orchestrator
+   * after the gateway is constructed (the BotGateway lifecycle is async).
+   */
+  coreOrchestrator?: { processMessage(ctx: IMessageContext): Promise<void> } | null;
+  /** Get the currently attached orchestrator (set during composeSurfaceRuntime). */
+  getCoreOrchestrator?: () => { processMessage(ctx: IMessageContext): Promise<void> } | null;
   surfaceIdentityService: SurfaceIdentity;
   workspaceProfileService: {
     getProfile: (workspace: string) => Promise<WorkspaceProfile | null>;

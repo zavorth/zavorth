@@ -1,4 +1,4 @@
-import { SandboxHostReadinessService } from '../../src/services/SandboxHostReadinessService';
+﻿import { SandboxHostReadinessService } from '../../src/services/SandboxHostReadinessService';
 import type { DockerSandboxStatus } from '../../src/services/sandbox/DockerSandboxRuntime';
 import type { FirecrackerSandboxStatus } from '../../src/services/sandbox/FirecrackerSandboxRuntime';
 
@@ -121,7 +121,7 @@ describe('SandboxHostReadinessService', () => {
       exitCode: 0,
     }));
     expect(microvmSmoke).toHaveBeenCalledWith(
-      'console.log("zavorth-microvm-ok")',
+      'logger.info("zavorth-microvm-ok")',
       'javascript',
       15000,
     );

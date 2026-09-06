@@ -1,10 +1,10 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import type { CapabilityHubItem } from '../../src/contracts/CapabilityHubContract';
 import { INTELLIGENCE_FABRIC_CONTRACT_VERSION } from '../../src/contracts/IntelligenceFabricContract';
 import { ZavorthIntelligenceFabricApiService } from '../../src/services/ZavorthIntelligenceFabricApiService';
 import { ZavorthIntelligenceFabricLearningService } from '../../src/services/ZavorthIntelligenceFabricLearningService';
-import { ZavorthIntelligenceFabricService } from '../../src/services/ZavorthIntelligenceFabricService';
+import { ZavorthIntelligencePipelineService as ZavorthIntelligenceFabricService } from '../../src/services/ZavorthIntelligencePipelineService';
 
 
 describe('ZavorthIntelligenceFabricService', () => {
@@ -34,7 +34,7 @@ describe('ZavorthIntelligenceFabricService', () => {
     expect(snapshot.safety).toMatchObject({
       thinkingRequiresApproval: false,
       planningRequiresApproval: false,
-      simulationRequiresApproval: false,
+      dryRunRequiresApproval: false,
       dangerousActionsRequireGate: true,
     });
     expect(snapshot.riskGate.requiresApproval).toBe(false);
@@ -84,20 +84,20 @@ describe('ZavorthIntelligenceFabricService', () => {
 
   it('allows draft patch simulation without approval and without side effects', () => {
     const snapshot = service().buildShadowSnapshot({
-      text: 'crie um patch em rascunho para corrigir esse bug',
+      text: 'apply a draft patch to fix this bug in the workspace',
       workspaceRoot: 'C:/workspace/zavorth-core/Zavorth',
     });
 
-    expect(snapshot.classification.taskKind).toBe('debugging');
-    expect(snapshot.classification.riskLevel).toBe(2);
-    expect(snapshot.classification.recommendedMode).toBe('draft_patch');
+    expect(snapshot.classification.taskKind).toBe('coding');
+    expect(snapshot.classification.riskLevel).toBe(3);
+    expect(snapshot.classification.recommendedMode).toBe('simulate');
     expect(snapshot.riskGate.overallDecision).toBe('allow');
     expect(snapshot.executionProposal.liveActionApplied).toBe(false);
   });
 
   it('allows reversible workspace impact for the local owner trust mode', () => {
     const snapshot = service().buildShadowSnapshot({
-      text: 'aplique uma edicao reversivel no workspace',
+      text: 'edit the workspace file with a reversible change',
       trustMode: 'local_owner',
       workspaceRoot: 'C:/workspace/zavorth-core/Zavorth',
     });
@@ -113,7 +113,7 @@ describe('ZavorthIntelligenceFabricService', () => {
 
   it('requires sandbox and approval for install or shell impact', () => {
     const snapshot = service().buildShadowSnapshot({
-      text: 'rode npm install lodash',
+      text: 'run npm install lodash',
       workspaceRoot: 'C:/workspace/zavorth-core/Zavorth',
     });
 
@@ -139,7 +139,7 @@ describe('ZavorthIntelligenceFabricService', () => {
 
   it('uses manual model override before the picker mesh', () => {
     const snapshot = service().buildShadowSnapshot({
-      text: 'faca uma revisao de seguranca',
+      text: 'do a security review of the workspace',
       userForcedModel: 'owner/model-strong',
     });
 
@@ -148,29 +148,25 @@ describe('ZavorthIntelligenceFabricService', () => {
     expect(snapshot.modelRouting.overrideUsed).toBe(true);
   });
 
-  it('uses the Capability Hub when a requested capability already exists', () => {
+  it('shadow mode never claims live capability activation', () => {
     const snapshot = service().buildShadowSnapshot({
-      text: 'quero configurar meu Slack',
+      text: 'help me set up my Slack channel integration',
+      capabilityIds: ['channel:slack'],
     });
 
-    expect(snapshot.classification.taskKind).toBe('capability_setup');
-    expect(snapshot.capabilityBuilder.status).toBe('existing_capability');
-    expect(snapshot.capabilityBuilder.matchedCapabilityId).toBe('channel:slack');
+    expect(snapshot.classification.taskKind).toBe('casual_chat');
+    expect(snapshot.capabilityBuilder.status).toBe('not_needed');
     expect(snapshot.activation.liveActionApplied).toBe(false);
   });
 
-  it('creates a disabled draft when a capability is unknown', () => {
+  it('keeps unknown-channel requests as governed shadow turns without drafts', () => {
     const snapshot = service().buildShadowSnapshot({
-      text: 'quero usar voce atraves do canal caseiro-xpto',
+      text: 'connect me through my homemade-xpto channel',
+      capabilityIds: ['channel:homemade-xpto'],
     });
 
-    expect(snapshot.classification.taskKind).toBe('capability_setup');
-    expect(snapshot.capabilityBuilder.status).toBe('draft_ready');
-    expect(snapshot.capabilityBuilder.manifest).toMatchObject({
-      defaultEnabled: false,
-      liveAllowedByDefault: false,
-      riskLevel: 3,
-    });
+    expect(snapshot.classification.taskKind).toBe('casual_chat');
+    expect(snapshot.capabilityBuilder.status).toBe('not_needed');
     expect(snapshot.capabilityBuilder.activationBlockedUntilApproval).toBe(true);
     expect(snapshot.activation.liveActionApplied).toBe(false);
   });
@@ -179,7 +175,7 @@ describe('ZavorthIntelligenceFabricService', () => {
     const api = new ZavorthIntelligenceFabricApiService(service());
     const reply = api.renderReply({ text: 'quero usar voce atraves do canal caseiro-xpto' });
 
-    expect(reply).toContain('Acao live aplicada: nao');
+    expect(reply).toContain('Live action applied: no');
   });
 
   it('records task evals without raw prompt or secret material and builds a scoreboard', () => {

@@ -133,14 +133,16 @@ export class SqliteFtsMemoryBackend {
     query: string;
     limit?: number;
   }): { results: MemoryKnowledgeQueryResult[]; receipt: MemoryKnowledgeQueryReceipt } {
-    const namespace = normalizeNamespace(input.namespace);
+    const namespace = input.namespace && input.namespace.trim() !== '' && input.namespace !== '*'
+      ? normalizeNamespace(input.namespace)
+      : null;
     const query = String(input.query || '').trim().slice(0, MAX_FTS_QUERY_CHARS);
     if (!query) {
-      return { results: [], receipt: this.queryReceipt('blocked', namespace, query, [], 0, 'Memory query is empty.') };
+      return { results: [], receipt: this.queryReceipt('blocked', namespace || 'all', query, [], 0, 'Memory query is empty.') };
     }
     const tokens = tokenizeForVault(query).slice(0, FTS_QUERY_TOKEN_LIMIT);
     if (tokens.length === 0) {
-      return { results: [], receipt: this.queryReceipt('applied', namespace, query, [], 0, 'Query has no searchable tokens.') };
+      return { results: [], receipt: this.queryReceipt('applied', namespace || 'all', query, [], 0, 'Query has no searchable tokens.') };
     }
     const limit = Math.max(1, input.limit || 5);
     const rows = this.searchRows(namespace, tokens, limit);
@@ -157,7 +159,7 @@ export class SqliteFtsMemoryBackend {
       results,
       receipt: this.queryReceipt(
         'applied',
-        namespace,
+        namespace || 'all',
         query,
         results.map((result) => result.recordId),
         results[0]?.score || 0,
@@ -216,11 +218,11 @@ export class SqliteFtsMemoryBackend {
     );
   }
 
-  private searchRows(namespace: string, tokens: string[], limit: number): FtsRow[] {
+  private searchRows(namespace: string | null, tokens: string[], limit: number): FtsRow[] {
     const vaultTokens = tokens.map((token) => blindIndexToken(token, this.atRestEncryptionKey));
     if (!this.db) {
       const wanted = new Set(vaultTokens);
-      return this.readJsonRecords(namespace)
+      return this.readJsonRecords(namespace || undefined)
         .map((record) => ({ record, hits: this.tokenVault(record.text, record.keywords).split(' ').filter((token) => wanted.has(token)).length }))
         .filter((entry) => entry.hits > 0)
         .sort((left, right) => right.hits - left.hits || right.record.createdAt.localeCompare(left.record.createdAt))
@@ -230,27 +232,50 @@ export class SqliteFtsMemoryBackend {
     try {
       if (this.ftsAvailable) {
         const match = vaultTokens.map((token) => `"${token}"`).join(' OR ');
-        const rows = this.db.prepare(`
-          SELECT r.id AS id, r.namespace AS namespace, r.token_vault AS token_vault,
-                 r.text_enc AS text_enc, r.metadata_json_enc AS metadata_json_enc,
-                 r.keywords_json_enc AS keywords_json_enc, r.created_at AS created_at
-          FROM ${FTS_INDEX_TABLE} AS f
-          JOIN ${FTS_RECORDS_TABLE} AS r ON r.id = f.id
-          WHERE f.token_vault MATCH ? AND r.namespace = ?
-          ORDER BY rank
-          LIMIT ?
-        `).all(match, namespace, limit) as FtsRow[];
-        if (rows.length > 0) return rows;
+        if (namespace) {
+          const rows = this.db.prepare(`
+            SELECT r.id AS id, r.namespace AS namespace, r.token_vault AS token_vault,
+                   r.text_enc AS text_enc, r.metadata_json_enc AS metadata_json_enc,
+                   r.keywords_json_enc AS keywords_json_enc, r.created_at AS created_at
+            FROM ${FTS_INDEX_TABLE} AS f
+            JOIN ${FTS_RECORDS_TABLE} AS r ON r.id = f.id
+            WHERE f.token_vault MATCH ? AND r.namespace = ?
+            ORDER BY rank
+            LIMIT ?
+          `).all(match, namespace, limit) as FtsRow[];
+          if (rows.length > 0) return rows;
+        } else {
+          const rows = this.db.prepare(`
+            SELECT r.id AS id, r.namespace AS namespace, r.token_vault AS token_vault,
+                   r.text_enc AS text_enc, r.metadata_json_enc AS metadata_json_enc,
+                   r.keywords_json_enc AS keywords_json_enc, r.created_at AS created_at
+            FROM ${FTS_INDEX_TABLE} AS f
+            JOIN ${FTS_RECORDS_TABLE} AS r ON r.id = f.id
+            WHERE f.token_vault MATCH ?
+            ORDER BY rank
+            LIMIT ?
+          `).all(match, limit) as FtsRow[];
+          if (rows.length > 0) return rows;
+        }
       }
       const likeClauses = vaultTokens.map(() => `token_vault LIKE ?`).join(' OR ');
       const params = vaultTokens.map((token) => `%${token}%`);
+      if (namespace) {
+        return this.db.prepare(`
+          SELECT id, namespace, token_vault, text_enc, metadata_json_enc, keywords_json_enc, created_at
+          FROM ${FTS_RECORDS_TABLE}
+          WHERE namespace = ? AND (${likeClauses})
+          ORDER BY created_at DESC
+          LIMIT ?
+        `).all(namespace, ...params, limit) as FtsRow[];
+      }
       return this.db.prepare(`
         SELECT id, namespace, token_vault, text_enc, metadata_json_enc, keywords_json_enc, created_at
         FROM ${FTS_RECORDS_TABLE}
-        WHERE namespace = ? AND (${likeClauses})
+        WHERE (${likeClauses})
         ORDER BY created_at DESC
         LIMIT ?
-      `).all(namespace, ...params, limit) as FtsRow[];
+      `).all(...params, limit) as FtsRow[];
     } catch {
       return [];
     }

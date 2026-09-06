@@ -312,9 +312,14 @@ export function buildOutboundChannelEnvelope(
   };
 }
 
+/**
+ * Persists any outbound envelope that carries the two required identity fields
+ * (`id`, `createdAt`). Channel gateways keep their own envelope shapes — this
+ * helper is the single write mechanism (dir, filename, format) shared by all.
+ */
 export function persistChannelOutboxEnvelope(
   outboxDir: string,
-  envelope: CanonicalChannelOutboundEnvelope,
+  envelope: { id: string; createdAt: string } & Record<string, unknown>,
 ): string {
   const targetDir = path.resolve(outboxDir);
   fs.mkdirSync(targetDir, { recursive: true });

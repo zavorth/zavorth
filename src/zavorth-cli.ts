@@ -1104,19 +1104,23 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
 
   if (command === 'offline-gateway') {
     if (restArgs.includes('--help') || restArgs.includes('-h')) {
+      const { ChannelGatewayFactory } = await import('./gateways/ChannelGatewayFactory.js');
+      const supportedHint = ChannelGatewayFactory.listSupportedChannelIds().join(', ');
       return printCliPanel('Zavorth offline-gateway', [
         'Usage: zavorth offline-gateway [options]',
         '',
         'Runs an offline channel gateway dialogue session with local adapters.',
+        'Any registered channel is accepted; future channels are discovered automatically.',
         '',
         'Options:',
         '  -h, --help           Display help for command',
-        '  --channel=<channel>  Channel to run (slack, whatsapp, teams, imessage, signal, email, instagram, discord). Default: slack',
+        `  --channel=<channel>  Channel to run. Known: ${supportedHint}. Default: slack`,
         '  --userId=<userId>    Sender user ID. Default: local-user',
         '  --chatId=<chatId>    Conversation/channel ID. Default: local-chat',
         '  --isGroup            Run a group message (defaults to false)',
         '',
         'Examples:',
+        '  zavorth offline-gateway --channel=telegram',
         '  zavorth offline-gateway --channel=slack',
         '  zavorth offline-gateway --channel=whatsapp --userId=operator',
       ], 'info');

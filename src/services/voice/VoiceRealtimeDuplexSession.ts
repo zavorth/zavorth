@@ -21,6 +21,7 @@ import {
 import { resolveVoiceTts } from './VoiceTtsPolicy.js';
 import { recordVoiceMetric } from './VoiceMetricsService.js';
 import { publishToSession } from './VoiceDuplexEventBus.js';
+import type { DuplexS2sTurnInput, DuplexS2sTurnResult } from './DuplexSpeechToSpeechHandler.js';
 import {
   getVoiceDuplexSessionStore,
   type VoiceDuplexSessionStore,
@@ -80,6 +81,8 @@ export type VoiceDuplexSpeakHandler = (input: {
 type SessionState = VoiceDuplexSessionSnapshot & {
   agentHandler: VoiceDuplexAgentHandler;
   speakHandler?: VoiceDuplexSpeakHandler | null;
+  /** Optional speech-to-speech handler — one audio turn in, one audio reply out. */
+  s2sHandler?: ((input: DuplexS2sTurnInput) => Promise<DuplexS2sTurnResult>) | null;
   /** Incremented on barge-in so in-flight speak/agent can detect interrupt */
   bargeEpoch: number;
   /** AbortController for in-flight agent turn */
@@ -182,6 +185,7 @@ export class VoiceRealtimeDuplexSessionService {
     surface?: string;
     agentHandler: VoiceDuplexAgentHandler;
     speakHandler?: VoiceDuplexSpeakHandler | null;
+    s2sHandler?: ((input: DuplexS2sTurnInput) => Promise<DuplexS2sTurnResult>) | null;
     experienceSessionId?: string | null;
     workspace?: string | null;
     ownerUserId?: string | null;
@@ -218,6 +222,7 @@ export class VoiceRealtimeDuplexSessionService {
       workspace: input.workspace ? String(input.workspace).trim() || null : null,
       agentHandler: input.agentHandler,
       speakHandler: input.speakHandler || null,
+      s2sHandler: input.s2sHandler || null,
       bargeEpoch: 0,
       agentAbort: null,
       ownerUserId: input.ownerUserId ? String(input.ownerUserId).trim() || null : null,
@@ -259,6 +264,8 @@ export class VoiceRealtimeDuplexSessionService {
       model?: string | null;
       languageCode?: string | null;
       confidence?: number | null;
+      /** Internal fallback: provider already returned a transcript. */
+      prepared?: boolean;
     },
   ): Promise<VoiceDuplexSessionSnapshot> {
     const session = sessions.get(sessionId);
@@ -271,7 +278,13 @@ export class VoiceRealtimeDuplexSessionService {
     this.persist(session);
     publishToSession(this.publicSnapshot(session), 'phase');
 
-    const prepared = this.dictation.prepare({
+    const prepared = input.prepared
+      ? {
+          ok: true as const,
+          agentText: String(input.transcript || '').trim(),
+          ttsReplyDesired: true,
+        }
+      : this.dictation.prepare({
       transcript: input.transcript,
       provider: input.provider,
       model: input.model,
@@ -440,6 +453,133 @@ export class VoiceRealtimeDuplexSessionService {
       publishToSession(errSnap, 'error', message);
       return errSnap;
     }
+  }
+
+  /**
+   * Speech-to-speech turn: user utterance audio in, spoken reply audio out.
+   * Skips STT → LLM → TTS when an s2sHandler is attached and succeeds; any
+   * failure (or barge-in) degrades honestly to the classic completeListen path.
+   */
+  public async completeListenAudio(
+    sessionId: string,
+    input: {
+      audio: Buffer;
+      mimeType: string;
+      language?: string | null;
+      /** Classic-path transcript fallback when the engine did not provide one. */
+      transcriptFallback?: string | null;
+    },
+  ): Promise<VoiceDuplexSessionSnapshot> {
+    const session = sessions.get(sessionId);
+    if (!session || session.phase === 'ended') {
+      throw new Error('Duplex session not found or ended.');
+    }
+
+    const s2s = session.s2sHandler || null;
+    if (!s2s) {
+      // No S2S handler attached: classic path with the transcript we have.
+      const transcript = String(input.transcriptFallback || '').trim();
+      if (!transcript) {
+        throw new Error('Speech-to-speech is not attached and no transcript was provided.');
+      }
+      return this.completeListen(sessionId, { transcript, prepared: true });
+    }
+
+    session.phase = 'processing';
+    session.updatedAt = new Date().toISOString();
+    this.persist(session);
+    publishToSession(this.publicSnapshot(session), 'phase');
+
+    const epochAtTurn = session.bargeEpoch;
+    try {
+      session.agentAbort?.abort();
+    } catch {
+      // ignore
+    }
+    session.agentAbort = new AbortController();
+    const signal = session.agentAbort.signal;
+
+    let turn: DuplexS2sTurnResult;
+    try {
+      turn = await s2s({
+        sessionId,
+        surface: session.surface,
+        audio: input.audio,
+        mimeType: input.mimeType,
+        language: input.language || null,
+        signal,
+      });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      turn = {
+        ok: false,
+        replyAudioBase64: null,
+        replyMimeType: 'audio/wav',
+        replyTranscript: null,
+        inputTranscript: null,
+        latencyMs: 0,
+        error: message,
+        fallback: 'classic',
+      };
+    }
+
+    // Barge-in during S2S synthesis: drop the reply, back to listening.
+    if (session.bargeEpoch !== epochAtTurn || signal.aborted) {
+      session.agentAbort = null;
+      session.phase = 'listening';
+      session.lastTtsAudio = null;
+      session.updatedAt = new Date().toISOString();
+      this.persist(session);
+      const snap = this.publicSnapshot(session);
+      publishToSession(snap, 'barge_in', 's2s_aborted');
+      return snap;
+    }
+    session.agentAbort = null;
+
+    if (!turn.ok || !turn.replyAudioBase64) {
+      // Honest degradation: run the classic path with whatever transcript exists.
+      const transcript = String(turn.inputTranscript || input.transcriptFallback || '').trim();
+      if (transcript) {
+        return this.completeListen(sessionId, { transcript, prepared: true });
+      }
+      session.phase = 'listening';
+      session.lastError = turn.error || 's2s_failed';
+      session.updatedAt = new Date().toISOString();
+      this.persist(session);
+      const snap = this.publicSnapshot(session);
+      publishToSession(snap, 'error', session.lastError);
+      return snap;
+    }
+
+    session.lastTranscript = turn.inputTranscript || input.transcriptFallback || null;
+    session.lastAgentText = turn.replyTranscript || '(spoken reply)';
+    session.lastError = null;
+    session.lastTtsAudio = {
+      mimeType: turn.replyMimeType,
+      audioBase64: turn.replyAudioBase64,
+      provider: 's2s',
+    };
+    session.turnCount += 1;
+    session.phase = 'speaking';
+    session.updatedAt = new Date().toISOString();
+    this.persist(session);
+    const speakSnap = this.publicSnapshot(session);
+    publishToSession(speakSnap, 'phase');
+
+    // The reply audio is already synthesized; "speak" completes immediately.
+    session.phase = 'listening';
+    session.updatedAt = new Date().toISOString();
+    recordVoiceMetric({
+      kind: 'duplex',
+      ok: true,
+      code: 'turn',
+      surface: session.surface,
+      chars: session.lastAgentText.length,
+    });
+    this.persist(session);
+    const turnSnap = this.publicSnapshot(session);
+    publishToSession(turnSnap, 'turn');
+    return turnSnap;
   }
 
   /** Gap 7 — optional owner check for push/SSE (desktop-user etc.) */

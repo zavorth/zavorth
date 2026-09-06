@@ -154,6 +154,17 @@ export async function processTextMessage(
   }
 
   // Canonical agent gateway owns natural Telegram conversation when available.
+  // Live lookup: the orchestrator attaches after this support is constructed
+  // (composeSurfaceRuntime runs after the control surface boots), so a snapshot
+  // taken at construction time would stay null forever.
+  const orchestrator = runtime.getCoreOrchestrator?.() ?? runtime.coreOrchestrator ?? null;
+  if (orchestrator && !effectiveText.startsWith('/')) {
+    await orchestrator.processMessage(
+      buildSharedSurfaceTelegramContext(runtime, ctx, effectiveText, chatId, userId, inlineData, ingressMetadata),
+    );
+    return;
+  }
+
   if (
     await tryHandleNaturalConversationThroughAgentGateway(
       runtime,

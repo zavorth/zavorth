@@ -24,6 +24,9 @@ import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceS
 import { RuntimeProfileService } from '../services/RuntimeProfileService.js';
 import { TerminalSidecarService } from '../services/TerminalSidecarService.js';
 import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgressRuntimeBridgeService.js';
+import {
+  bindVoiceSteeringToAgentGateway,
+} from '../services/voice/VoiceSteeringBootstrap.js';
 import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
 import path from 'node:path';
 import {
@@ -257,6 +260,8 @@ export async function initializeBootstrapFoundation(
     workflowQueueStore: createDefaultAgentWorkflowQueueStore(),
   });
   agentGateway.addRuntimeEventBus(new ChannelProgressRuntimeBridgeService());
+
+  bindVoiceSteeringToAgentGateway(agentGateway, config.projectRoot);
 
   const sessionContinuum = new SessionContinuumService({
     storePath: resolveSessionContinuumStorePath(config.runtimeDir),

@@ -153,15 +153,21 @@ describe('ContextCompressorService', () => {
       expect(summaries).toHaveLength(0);
     });
 
-    it('extracts facts', () => {
+    it('extracts facts from tool calls (model-owned free text is not keyword-mined)', () => {
       const turns: ConversationTurn[] = [
         ...makeTurns(10, 'chat'),
         makeTurn('user', 'My name is Alice and I prefer dark mode'),
-        makeTurn('assistant', 'Hello Alice!'),
+        {
+          role: 'assistant' as const,
+          content: 'Hello Alice!',
+          timestamp: new Date().toISOString(),
+          tool_calls: [{ name: 'read_file', args: {} }],
+        },
         ...makeTurns(5, 'more chat'),
       ];
       const result = service.compress(turns, 'fact-only');
-      expect(result.key_facts.length).toBeGreaterThan(0);
+      // Facts are grounded in tool activity, not mined from free text.
+      expect(result.key_facts).toContain('Used tool: read_file');
     });
   });
 
@@ -190,26 +196,24 @@ describe('ContextCompressorService', () => {
   });
 
   describe('fact extraction', () => {
-    it('extracts user name', () => {
+    it('does not keyword-mine free text (agent-owned facts live in the user model)', () => {
       const turns: ConversationTurn[] = [
         ...makeTurns(10, 'chat'),
         makeTurn('user', 'My name is Bob'),
         ...makeTurns(10, 'more chat'),
       ];
       const result = service.compress(turns, 'fact-only');
-      const factStr = result.key_facts.join('; ');
-      expect(factStr).toContain('Bob');
+      expect(result.key_facts).toEqual([]);
     });
 
-    it('extracts preferences', () => {
+    it('does not keyword-mine preferences from free text', () => {
       const turns: ConversationTurn[] = [
         ...makeTurns(10, 'chat'),
         makeTurn('user', 'I always use TypeScript over JavaScript'),
         ...makeTurns(10, 'more chat'),
       ];
       const result = service.compress(turns, 'fact-only');
-      const factStr = result.key_facts.join('; ');
-      expect(factStr).toContain('Preference');
+      expect(result.key_facts).toEqual([]);
     });
 
     it('extracts tool usage', () => {
@@ -228,16 +232,26 @@ describe('ContextCompressorService', () => {
       expect(factStr).toContain('eslint');
     });
 
-    it('deduplicates facts', () => {
+    it('deduplicates repeated tool facts', () => {
       const turns: ConversationTurn[] = [
         ...makeTurns(10, 'chat'),
-        makeTurn('user', 'My name is Alice'),
-        makeTurn('user', 'My name is Alice again'),
+        {
+          role: 'assistant' as const,
+          content: 'checking',
+          timestamp: new Date().toISOString(),
+          tool_calls: [{ name: 'read_file', args: {} }],
+        },
+        {
+          role: 'assistant' as const,
+          content: 'checking again',
+          timestamp: new Date().toISOString(),
+          tool_calls: [{ name: 'read_file', args: {} }],
+        },
         ...makeTurns(10, 'more chat'),
       ];
       const result = service.compress(turns, 'fact-only');
-      const nameFacts = result.key_facts.filter(f => f.includes('Alice'));
-      expect(nameFacts.length).toBeLessThanOrEqual(2);
+      const toolFacts = result.key_facts.filter(f => f.includes('read_file'));
+      expect(toolFacts.length).toBeLessThanOrEqual(1);
     });
   });
 

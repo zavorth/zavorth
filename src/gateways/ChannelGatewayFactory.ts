@@ -1,4 +1,5 @@
 import { config } from '../config/index.js';
+import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
 import { GatewayEventBus } from '../gateway/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../channels/policies/ChannelPolicyManager.js';
 import { normalizeChannelId } from '../channels/normalizeChannelId.js';
@@ -47,153 +48,152 @@ type GatewayRegistration = {
   isConfigured: () => boolean;
 };
 
-const GATEWAY_REGISTRATIONS: GatewayRegistration[] = [
-  {
-    id: 'matrix',
+type ChannelManifestEntry = Omit<GatewayRegistration, 'id'>;
+
+// Canonical per-channel construction data. Each key must exist in PLATFORM_KEYS so that
+// the single registry drives both the contract and the factory (Open-Closed via one list).
+const CHANNEL_MANIFEST: Record<string, ChannelManifestEntry> = {
+  matrix: {
     GatewayClass: MatrixGateway,
     isConfigured: () => Boolean(String(config.matrixBaseUrl || '').trim() && String(config.matrixAccessToken || '').trim()),
   },
-  {
-    id: 'line',
+  line: {
     GatewayClass: LineGateway,
     isConfigured: () => Boolean(String(config.lineChannelAccessToken || '').trim()),
   },
-  {
-    id: 'google-chat',
+  'google-chat': {
     GatewayClass: GoogleChatGateway,
     isConfigured: () => Boolean(String(config.googleChatWebhookUrl || '').trim()),
   },
-  {
-    id: 'feishu',
+  feishu: {
     GatewayClass: FeishuGateway,
     isConfigured: () => Boolean(String(config.feishuWebhookUrl || '').trim()),
   },
-  {
-    id: 'irc',
+  irc: {
     GatewayClass: IrcGateway,
     isConfigured: () => Boolean(String(config.ircBridgeUrl || '').trim() || String(config.ircWebhookUrl || '').trim() || String(config.ircScriptPath || '').trim()),
   },
-  {
-    id: 'qq',
+  qq: {
     GatewayClass: QQGateway,
     isConfigured: () => Boolean(String(config.qqBotWebhookUrl || '').trim() || String(config.qqSendUrl || '').trim()),
   },
-  {
-    id: 'zalo',
+  zalo: {
     GatewayClass: ZaloGateway,
     isConfigured: () => Boolean(String(config.zaloSendUrl || '').trim() && String(config.zaloAccessToken || '').trim()),
   },
-  {
-    id: 'wecom',
+  wecom: {
     GatewayClass: WeComGateway,
     isConfigured: () => Boolean(String(config.wecomWebhookUrl || '').trim()),
   },
-  {
-    id: 'weixin',
+  weixin: {
     GatewayClass: WeixinGateway,
     isConfigured: () => Boolean(String(config.weixinBridgeUrl || '').trim() || String(config.weixinBridgeScript || '').trim()),
   },
-  {
-    id: 'yuanbao',
+  yuanbao: {
     GatewayClass: YuanbaoGateway,
     isConfigured: () => Boolean(String(config.yuanbaoBridgeUrl || '').trim() || String(config.yuanbaoBridgeScript || '').trim()),
   },
-  {
-    id: 'sms',
+  sms: {
     GatewayClass: SmsGateway,
     isConfigured: () => Boolean((String(config.smsSendUrl || '').trim() || String(config.smsApiBaseUrl || '').trim()) && String(config.smsProviderToken || '').trim()),
   },
-  {
-    id: 'home-assistant',
+  'home-assistant': {
     GatewayClass: HomeAssistantGateway,
     isConfigured: () => Boolean(String(config.homeAssistantWebhookUrl || '').trim() || (String(config.homeAssistantUrl || '').trim() && String(config.homeAssistantToken || '').trim())),
   },
-  {
-    id: 'voice-call',
+  'voice-call': {
     GatewayClass: VoiceCallGateway,
     isConfigured: () => Boolean(String(config.voiceCallBridgeUrl || '').trim() || String(config.voiceCallBridgeScript || '').trim()),
   },
-  {
-    id: 'google-meet',
+  'google-meet': {
     GatewayClass: GoogleMeetGateway,
     isConfigured: () => Boolean(String(config.googleMeetBridgeUrl || '').trim() || String(config.googleMeetBridgeScript || '').trim()),
   },
-  {
-    id: 'twitch',
+  twitch: {
     GatewayClass: TwitchGateway,
     isConfigured: () => Boolean(String(config.twitchBridgeUrl || '').trim() || String(config.twitchWebhookUrl || '').trim() || String(config.twitchScriptPath || '').trim()),
   },
-  {
-    id: 'nextcloud-talk',
+  'nextcloud-talk': {
     GatewayClass: NextcloudTalkGateway,
     isConfigured: () => Boolean(String(config.nextcloudTalkWebhookUrl || '').trim()),
   },
-  {
-    id: 'mattermost',
+  mattermost: {
     GatewayClass: MattermostGateway,
     isConfigured: () => Boolean(String(config.mattermostWebhookUrl || '').trim()),
   },
-  {
-    id: 'synology-chat',
+  'synology-chat': {
     GatewayClass: SynologyChatGateway,
     isConfigured: () => Boolean(String(config.synologyChatWebhookUrl || '').trim()),
   },
-  {
-    id: 'clickclack',
+  clickclack: {
     GatewayClass: ClickClackGateway,
     isConfigured: () => Boolean(String(config.clickclackWebhookUrl || '').trim()),
   },
-  {
-    id: 'nostr',
+  nostr: {
     GatewayClass: NostrGateway,
     isConfigured: () => Boolean(String(config.nostrBridgeUrl || '').trim()),
   },
-  {
-    id: 'telegram',
+  telegram: {
     GatewayClass: TelegramGateway,
     isConfigured: () => Boolean(String(config.telegramBotToken || '').trim() && String(config.telegramDefaultChatId || '').trim()),
   },
-  {
-    id: 'discord',
+  discord: {
     GatewayClass: DiscordGateway,
     isConfigured: () => Boolean(String(config.discordWebhookUrl || '').trim()),
   },
-  {
-    id: 'slack',
+  slack: {
     GatewayClass: SlackGateway,
     isConfigured: () => Boolean(String(config.slackWebhookUrl || '').trim()),
   },
-  {
-    id: 'whatsapp',
+  whatsapp: {
     GatewayClass: WhatsAppGateway,
     isConfigured: () => Boolean(String(config.whatsappBridgeUrl || '').trim() || String(config.whatsappWebhookUrl || '').trim()),
   },
-  {
-    id: 'signal',
+  signal: {
     GatewayClass: SignalGateway,
     isConfigured: () => Boolean(String(config.signalJsonRpcUrl || '').trim() || String(config.signalCliPath || '').trim()),
   },
-  {
-    id: 'imessage',
+  imessage: {
     GatewayClass: IMessageGateway,
     isConfigured: () => Boolean(String(config.imessageBridgeUrl || '').trim() || String(config.imessageBridgeScript || '').trim()),
   },
-  {
-    id: 'teams',
+  teams: {
     GatewayClass: TeamsGateway,
     isConfigured: () => Boolean(String(config.teamsWebhookUrl || '').trim()),
   },
-  {
-    id: 'email',
+  email: {
     GatewayClass: EmailGateway,
     isConfigured: () => Boolean(String(config.emailSmtpHost || '').trim() || String(config.emailImapHost || '').trim()),
   },
-  {
-    id: 'instagram',
+  instagram: {
     GatewayClass: InstagramGateway,
     isConfigured: () => Boolean(String(config.instagramAccessToken || '').trim()),
   },
-];
+};
+
+function buildOrderIndex(keys: readonly string[]): Map<string, number> {
+  return new Map(keys.map((key, index) => [key, index]));
+}
+
+const PLATFORM_ORDER = buildOrderIndex(PLATFORM_KEYS);
+
+const GATEWAY_REGISTRATIONS: GatewayRegistration[] = Object.keys(CHANNEL_MANIFEST)
+  .sort((left, right) => (PLATFORM_ORDER.get(left) ?? Number.MAX_SAFE_INTEGER) - (PLATFORM_ORDER.get(right) ?? Number.MAX_SAFE_INTEGER))
+  .map((id) => {
+    const manifest = CHANNEL_MANIFEST[id];
+    if (!manifest) {
+      // Defensive: PLATFORM_KEYS may gain an id before its manifest entry lands.
+      throw new Error(`ChannelGatewayFactory is missing a manifest entry for platform "${id}".Add it to CHANNEL_MANIFEST.`);
+    }
+    return { id, ...manifest };
+  });
+
+const unregisteredPlatform = PLATFORM_KEYS.find((key) => !CHANNEL_MANIFEST[key]);
+if (unregisteredPlatform) {
+  logger.warn(
+    `[ChannelGatewayFactory] platform "${unregisteredPlatform}" is declared in PLATFORM_KEYS but has no CHANNEL_MANIFEST entry; skipping until configured.`,
+  );
+}
 
 export class ChannelGatewayFactory {
   static createFromId(channelId: string, options?: Partial<WebhookGatewayOptions>): WebhookGateway | null {

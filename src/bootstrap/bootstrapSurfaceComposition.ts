@@ -1,5 +1,4 @@
 import { config } from '../config/index.js';
-import type { PlatformGatewayContract } from '../contracts/PlatformContract.js';
 import { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import { WorkspaceOperationalMemoryService } from '../runtime/context/WorkspaceOperationalMemoryService.js';
@@ -32,18 +31,7 @@ import { ZavorthToolSurfaceService } from '../services/ZavorthToolSurfaceService
 import { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
 import { GatewayChannelRegistryService } from '../services/GatewayChannelRegistryService.js';
 import { GatewayChannelRouterService } from '../services/GatewayChannelRouterService.js';
-import {
-  DiscordRuntimeChannelAdapter,
-  EmailRuntimeChannelAdapter,
-  IMessageRuntimeChannelAdapter,
-  InstagramRuntimeChannelAdapter,
-  SignalRuntimeChannelAdapter,
-  SlackRuntimeChannelAdapter,
-  TelegramRuntimeChannelAdapter,
-  TeamsRuntimeChannelAdapter,
-  WhatsAppRuntimeChannelAdapter,
-} from '../services/GatewayRuntimeChannelAdapters.js';
-import type { RuntimeAwareChannelGateway } from '../services/GatewayRuntimeChannelAdapters.js';
+import { buildRuntimeChannelAdapters } from '../services/GatewayRuntimeChannelAdapters.js';
 import { MemoryService } from '../services/MemoryService.js';
 import { LocalMemoryBackend } from '../services/memory/LocalMemoryBackend.js';
 import {
@@ -56,7 +44,9 @@ import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandSer
 import type {
   BootstrapFoundation,
   BootstrapSurfaceRuntime,
+  SurfaceGatewayMap,
 } from './bootstrapTypes.js';
+import { SURFACE_GATEWAY_KEYS } from './bootstrapTypes.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
 
 export function composeSurfaceRuntime(
@@ -174,6 +164,7 @@ export function composeSurfaceRuntime(
     coreOrchestrator.attachLegacyUnifiedGatewayAdapter(foundation.legacyUnifiedGateway);
   }
   coreOrchestrator.attachEchoOutputStage(botGateway.getEchoOutputStage());
+  botGateway.attachCoreOrchestrator(coreOrchestrator);
   if (foundation.episodicMemoryBridge) {
     foundation.episodicMemoryBridge.attach(sharedMemoryService);
     const memoryWriteWorker = new MemoryWriteWorker(new LocalMemoryBackend(sharedMemoryService));
@@ -181,61 +172,24 @@ export function composeSurfaceRuntime(
     registerSharedMemoryWriteWorker(memoryWriteWorker);
   }
 
-  const discordGateway = config.discordBotToken
-    ? new DiscordGateway(coreOrchestrator)
-    : new DiscordBridgeGateway({
-      broker: coreOrchestrator,
-      agentGateway: foundation.agentGateway,
-      logRepo: foundation.logRepo,
-    });
-  const whatsAppGateway = new WhatsAppGateway(coreOrchestrator);
-  const instagramGateway = new InstagramGateway(coreOrchestrator);
-  const slackGateway = new SlackGateway(coreOrchestrator);
-  const signalGateway = new SignalGateway(coreOrchestrator);
-  const imessageGateway = new IMessageGateway(coreOrchestrator);
-  const teamsGateway = new TeamsGateway(coreOrchestrator);
-  const emailGateway = new EmailGateway(coreOrchestrator);
-  const sharedChannelBroadcastGateways = {
-    telegram: botGateway,
-    discord: discordGateway,
-    whatsapp: whatsAppGateway,
-    instagram: instagramGateway,
-    slack: slackGateway,
-    signal: signalGateway,
-    imessage: imessageGateway,
-    teams: teamsGateway,
-    email: emailGateway,
-  } satisfies Partial<Record<string, BroadcastCapableGateway>>;
+  const gateways = buildSurfaceGateways(coreOrchestrator, foundation, botGateway);
+
+  const sharedChannelBroadcastGateways: Partial<Record<string, BroadcastCapableGateway>> = { ...gateways } as Partial<Record<string, BroadcastCapableGateway>>;
 
   sharedSurfaceCommandService.attachChannelBroadcastGateways(sharedChannelBroadcastGateways);
   botGateway.attachChannelBroadcastGateways(sharedChannelBroadcastGateways);
   botGateway.attachChannelIngressGateways({
-    whatsapp: whatsAppGateway,
-    instagram: instagramGateway,
-    slack: slackGateway,
-    teams: teamsGateway,
+    whatsapp: gateways.whatsapp,
+    instagram: gateways.instagram,
+    slack: gateways.slack,
+    teams: gateways.teams,
   });
 
-  coreOrchestrator.registerGateway('discord', discordGateway);
-  coreOrchestrator.registerGateway('whatsapp', whatsAppGateway);
-  coreOrchestrator.registerGateway('instagram', instagramGateway);
-  coreOrchestrator.registerGateway('slack', slackGateway);
-  coreOrchestrator.registerGateway('signal', signalGateway);
-  coreOrchestrator.registerGateway('imessage', imessageGateway);
-  coreOrchestrator.registerGateway('teams', teamsGateway);
-  coreOrchestrator.registerGateway('email', emailGateway);
+  for (const gatewayKey of SURFACE_GATEWAY_KEYS) {
+    coreOrchestrator.registerGateway(gatewayKey, gateways[gatewayKey]);
+  }
 
-  sharedGatewayChannelRegistry.setRuntimeAdapters([
-    new TelegramRuntimeChannelAdapter(asRuntimeGateway(botGateway), true),
-    new DiscordRuntimeChannelAdapter(asRuntimeGateway(discordGateway), true),
-    new WhatsAppRuntimeChannelAdapter(asRuntimeGateway(whatsAppGateway), true),
-    new InstagramRuntimeChannelAdapter(asRuntimeGateway(instagramGateway), true),
-    new SlackRuntimeChannelAdapter(asRuntimeGateway(slackGateway), true),
-    new SignalRuntimeChannelAdapter(asRuntimeGateway(signalGateway), true),
-    new IMessageRuntimeChannelAdapter(asRuntimeGateway(imessageGateway), true),
-    new TeamsRuntimeChannelAdapter(asRuntimeGateway(teamsGateway), true),
-    new EmailRuntimeChannelAdapter(asRuntimeGateway(emailGateway), true),
-  ]);
+  sharedGatewayChannelRegistry.setRuntimeAdapters(buildRuntimeChannelAdapters({ ...gateways }, true));
 
   foundation.logRepo.log(
     'info',
@@ -248,17 +202,30 @@ export function composeSurfaceRuntime(
     coreOrchestrator,
     sharedSurfaceCommandService,
     sharedGatewayChannelRegistry,
-    discordGateway,
-    whatsAppGateway,
-    instagramGateway,
-    slackGateway,
-    signalGateway,
-    imessageGateway,
-    teamsGateway,
-    emailGateway,
+    gateways,
   };
 }
 
-function asRuntimeGateway(gateway: PlatformGatewayContract): RuntimeAwareChannelGateway {
-  return gateway;
+function buildSurfaceGateways(
+  coreOrchestrator: CoreOrchestrator,
+  foundation: BootstrapFoundation,
+  botGateway: BotGateway,
+): SurfaceGatewayMap {
+  return {
+    telegram: botGateway,
+    discord: config.discordBotToken
+      ? new DiscordGateway(coreOrchestrator)
+      : new DiscordBridgeGateway({
+          broker: coreOrchestrator,
+          agentGateway: foundation.agentGateway,
+          logRepo: foundation.logRepo,
+        }),
+    whatsapp: new WhatsAppGateway(coreOrchestrator),
+    instagram: new InstagramGateway(coreOrchestrator),
+    slack: new SlackGateway(coreOrchestrator),
+    signal: new SignalGateway(coreOrchestrator),
+    imessage: new IMessageGateway(coreOrchestrator),
+    teams: new TeamsGateway(coreOrchestrator),
+    email: new EmailGateway(coreOrchestrator),
+  };
 }

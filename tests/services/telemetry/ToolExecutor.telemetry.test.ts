@@ -1,4 +1,4 @@
-import { ToolExecutor } from '../../../src/execution/ToolExecutor';
+﻿import { ToolExecutor } from '../../../src/execution/ToolExecutor';
 
 describe('ToolExecutor telemetry', () => {
   it('records tool lifecycle events with the incoming trace id', async () => {
@@ -46,7 +46,7 @@ describe('ToolExecutor telemetry', () => {
     const executor = new ToolExecutor(registry, { log: jest.fn() } as any, telemetryRuntime);
 
     await expect(executor.executeTool('missing_tool', { taskId: 'task-1' })).rejects.toThrow(
-      'Ferramenta "missing_tool" nao encontrada no registro.',
+      'Tool "missing_tool" not found in the registry.',
     );
 
     expect(telemetryRuntime.record).toHaveBeenCalledWith(

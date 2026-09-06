@@ -1,9 +1,12 @@
-import { config } from '../../src/config/index.js';
+﻿import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService.js';
 import { createTestLogRepo, fetchJson } from '../helpers/dashboardWebTestUtils.js';
 
 /** Meets isWeakZavorthControlToken floor (length >= 32). */
 const STRONG_PUBLIC_API_TOKEN = 'dashboard-secret-test-token-32chars!!';
+
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
 
 describe('Web app canonical public api', () => {
   const logRepo = createTestLogRepo();
@@ -638,7 +641,7 @@ describe('Web app canonical public api', () => {
           allowsPromotion: false,
           allowsPublishing: false,
           blockers: expect.arrayContaining([
-            expect.stringContaining('Operations health degradado'),
+            expect.stringContaining('Operations health is degraded'),
           ]),
         }),
         summary: expect.objectContaining({

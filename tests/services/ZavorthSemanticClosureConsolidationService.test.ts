@@ -1,4 +1,4 @@
-import { ZavorthSemanticClosureConsolidationService } from '../../src/services/ZavorthSemanticClosureConsolidationService.js';
+﻿import { ZavorthSemanticClosureConsolidationService } from '../../src/services/ZavorthSemanticClosureConsolidationService.js';
 import type { ZavorthSemanticClosurePhaseId } from '../../src/contracts/ZavorthSemanticClosureConsolidationContract.js';
 
 describe('ZavorthSemanticClosureConsolidationService', () => {
@@ -37,7 +37,7 @@ describe('ZavorthSemanticClosureConsolidationService', () => {
       sourceCodeCopied: false,
       enabledByDefault: false,
     }));
-    expect(snapshot.phaseReceipts.map((receipt) => receipt.stage)).toEqual([
+    expect(snapshot.phaseReceipts.map((receipt) => receipt.phase)).toEqual([
       'S1',
       'S2',
       'S3',
@@ -172,19 +172,19 @@ function phaseSnapshot(
   };
   return {
     generatedAt: '2026-05-05T23:00:00.000Z',
-    contractVersion: `fixture.${phase}`,
+    contractVersion: `fixture.${stage}`,
     status,
-    semanticPhase: phase,
-    statement: `${phase} fixture semantic statement`,
+    semanticPhase: stage,
+    statement: `${stage} fixture semantic statement`,
     claims,
     summary,
     commands: {
-      inspect: `npm run fixture-${phase.toLowerCase()}`,
-      inspectJson: `npm run fixture-${phase.toLowerCase()}:json`,
-      check: `npm run fixture-${phase.toLowerCase()}:check`,
-      qa: `npm run qa:fixture-${phase.toLowerCase()}`,
-      nextStage: `${phase} next`,
-      nextStep: `${phase} complete`,
+      inspect: `npm run fixture-${stage.toLowerCase()}`,
+      inspectJson: `npm run fixture-${stage.toLowerCase()}:json`,
+      check: `npm run fixture-${stage.toLowerCase()}:check`,
+      qa: `npm run qa:fixture-${stage.toLowerCase()}`,
+      nextStage: `${stage} next`,
+      nextStep: `${stage} complete`,
     },
   };
 }

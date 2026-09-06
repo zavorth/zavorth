@@ -381,6 +381,17 @@ export class ZavorthActionGateway {
     if (input.trustedOperatorConfirmation === true) {
       return null;
     }
+    // Voice authorization has its own challenge-bound confirmation validator.
+    // Do not convert the spoken confirmation into a generic trusted flag here:
+    // the handler must verify challenge id, expiry, exact action digest and
+    // affirmative/negative semantics before issuing its authorization token.
+    if (
+      action.id === 'voice.sensitive-authorization'
+      && normalizeText(input.args?.challengeId)
+      && normalizeText(input.args?.confirmationText || input.args?.text)
+    ) {
+      return null;
+    }
     const approvalId = normalizeText(input.approvalId);
     if (approvalId) {
       if (this.isApprovedPlanIdForAction(approvalId, action)) {

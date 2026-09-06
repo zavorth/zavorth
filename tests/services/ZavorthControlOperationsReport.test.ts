@@ -1,11 +1,24 @@
 import { ZavorthControlService } from '../../src/services/ZavorthControlService';
+import { config } from '../../src/config/index.js';
 import {
   createTestLogRepo,
   fetchZavorthControlJson,
   fetchNoKeepAlive,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('ZavorthControlService operations report', () => {
+  const originalWebAuthToken = config.zavorthWebAuthToken;
+
+  beforeEach(() => {
+    config.zavorthWebAuthToken = 'zavorthControl-ops-secret';
+  });
+
+  afterEach(() => {
+    config.zavorthWebAuthToken = originalWebAuthToken;
+  });
   const logRepo = createTestLogRepo();
 
   it('serves the consolidated report endpoint and references it from the zavorthControl html', async () => {

@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   ChannelAdapterContract,
   ChannelAdapterStatus,
   ChannelConnectionSnapshot,
@@ -482,10 +482,10 @@ export class WhatsAppRuntimeChannelAdapter implements ChannelAdapterContract {
             ? 'Monitor webhook, delivery, and policy before expanding WhatsApp rollout.'
             : 'Complete Cloud API credentials, /api/webhooks/whatsapp callback, and allowed chats.'
           : loginQr?.state === 'expired'
-            ? 'Solicite /channels relink whatsapp para preparar novo QR da bridge local.'
+            ? 'Request /channels relink whatsapp to prepare a fresh QR for the local bridge.'
             : loginQr?.state === 'ready'
               ? 'Show the WhatsApp QR to pair the supervised local session.'
-              : 'Solicite /channels login-qr whatsapp ou conecte a bridge que public qr.txt na session local.',
+              : 'Request /channels login-qr whatsapp or attach the bridge that publishes qr.txt to the local session.',
     };
   }
 }
@@ -614,8 +614,8 @@ export class InstagramRuntimeChannelAdapter implements ChannelAdapterContract {
         provider === 'meta-messaging'
           ? readiness === 'ready'
             ? 'Monitor webhook, policy, and conversation window before expanding Instagram rollout.'
-            : 'Complete business account id, access token, verify token, callback /api/webhooks/instagram e recipients allowed.'
-          : 'Use /channels prepare instagram para preparar Meta Instagram Messaging API ou valide o outbox local supervised.',
+            : 'Complete business account id, access token, verify token, callback /api/webhooks/instagram, and the recipients allowlist.'
+          : 'Use /channels prepare instagram to configure the Meta Instagram Messaging API or validate the supervised local outbox.',
     };
   }
 }
@@ -652,7 +652,7 @@ export class SignalRuntimeChannelAdapter implements ChannelAdapterContract {
       notes.push(`Identity linked by ${identityHints.linkedBy} (${identityHints.verificationMethod}).`);
     }
     if (providerConfigured) {
-      notes.push('Bridge signal-cli/JSON-RPC configurada para runtime supervised.');
+      notes.push('signal-cli/JSON-RPC bridge configured for the supervised runtime.');
     } else {
       notes.push('Signal still operates as an honest local bridge that requires signal-cli bootstrap.');
     }
@@ -698,7 +698,7 @@ export class SignalRuntimeChannelAdapter implements ChannelAdapterContract {
       }),
       statusRows: buildStatusRows([
         ['Runtime', started ? 'running' : 'stopped', started ? 'success' : 'warning'],
-        ['Bridge', providerConfigured ? 'configurada' : 'pending', providerConfigured ? 'success' : 'warning'],
+        ['Bridge', providerConfigured ? 'configured' : 'pending', providerConfigured ? 'success' : 'warning'],
         ['Recipients', String(recipientsConfigured), recipientsConfigured > 0 ? 'success' : 'warning'],
         ['Latest error', lastError || 'none', lastError ? 'danger' : 'success'],
       ]),
@@ -718,8 +718,8 @@ export class SignalRuntimeChannelAdapter implements ChannelAdapterContract {
       lastEventAt: typeof status?.lastInboundAt === 'string' ? status.lastInboundAt : null,
       operatorNextStep:
         readiness === 'ready'
-          ? 'Use /channels broadcast-test signal para validate a bridge supervised.'
-          : 'Configure signal-cli/JSON-RPC, conta dedicada e allowlist before ampliar o rollout.',
+          ? 'Use /channels broadcast-test signal to validate the supervised bridge.'
+          : 'Configure signal-cli/JSON-RPC with a dedicated account and allowlist before expanding the rollout.',
     };
   }
 }
@@ -801,7 +801,7 @@ export class IMessageRuntimeChannelAdapter implements ChannelAdapterContract {
       }),
       statusRows: buildStatusRows([
         ['Runtime', started ? 'running' : 'stopped', started ? 'success' : 'warning'],
-        ['Bridge', providerConfigured ? 'configurada' : 'pending', providerConfigured ? 'success' : 'warning'],
+        ['Bridge', providerConfigured ? 'configured' : 'pending', providerConfigured ? 'success' : 'warning'],
         ['Read-only', readOnly ? 'yes' : 'no', readOnly ? 'success' : 'warning'],
         ['Recipients', String(recipientsConfigured), recipientsConfigured > 0 ? 'success' : 'warning'],
         ['Latest error', lastError || 'none', lastError ? 'danger' : 'success'],
@@ -1031,7 +1031,7 @@ export class EmailRuntimeChannelAdapter implements ChannelAdapterContract {
       operatorNextStep:
         readiness === 'ready'
           ? 'Use /channels send-test email and expand IMAP only when you want approvals by reply.'
-          : 'Configure SMTP, allowlist de recipients e after avalie IMAP para inbound.',
+          : 'Configure SMTP plus a recipients allowlist, then evaluate IMAP for inbound afterwards.',
     };
   }
 }
@@ -1069,4 +1069,45 @@ function buildStatusRows(rows: Array<[string, string, ChannelStatusRowTone?]>): 
       ...(tone ? { tone } : {}),
     }))
     .filter((row) => row.label.trim());
+}
+
+export type RuntimeChannelAdapterConstructor = new (
+  gateway: RuntimeAwareChannelGateway,
+  runtimeManaged: boolean,
+) => ChannelAdapterContract;
+
+/**
+ * Canonical channel-id â†’ runtime adapter constructor map. Single source used by
+ * bootstrap composition and control-surface builders; adding a channel means
+ * adding one entry here (plus its adapter class), not two sibling lists.
+ */
+export const RUNTIME_CHANNEL_ADAPTER_CTORS: Record<string, RuntimeChannelAdapterConstructor> = {
+  telegram: TelegramRuntimeChannelAdapter,
+  discord: DiscordRuntimeChannelAdapter,
+  whatsapp: WhatsAppRuntimeChannelAdapter,
+  instagram: InstagramRuntimeChannelAdapter,
+  slack: SlackRuntimeChannelAdapter,
+  signal: SignalRuntimeChannelAdapter,
+  imessage: IMessageRuntimeChannelAdapter,
+  teams: TeamsRuntimeChannelAdapter,
+  email: EmailRuntimeChannelAdapter,
+};
+
+/**
+ * Builds one runtime adapter per channel for which a live gateway exists.
+ * Channels without a gateway are skipped without fanfare â€” the mesh snapshot
+ * expresses them via readiness instead.
+ */
+export function buildRuntimeChannelAdapters(
+  gateways: Record<string, unknown>,
+  runtimeManaged: boolean,
+): ChannelAdapterContract[] {
+  const adapters: ChannelAdapterContract[] = [];
+  for (const [key, AdapterCtor] of Object.entries(RUNTIME_CHANNEL_ADAPTER_CTORS)) {
+    const gateway = gateways[key] as RuntimeAwareChannelGateway | null | undefined;
+    if (gateway) {
+      adapters.push(new AdapterCtor(gateway, runtimeManaged));
+    }
+  }
+  return adapters;
 }

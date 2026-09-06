@@ -475,6 +475,7 @@
     "architecture:activation-ledger": "npx tsx scripts/capability-activation-ledger-doctor.ts --strict",
     "architecture:activation-replay": "npx tsx scripts/capability-activation-replay-doctor.ts --strict",
     "architecture:retention": "npx tsx scripts/runtime-retention-doctor.ts --strict",
+    "architecture:risk-single-source": "node scripts/risk-rule-single-source-check.mjs",
     "qa:blueprint-completion": "node scripts/blueprint-completion-check.mjs",
     "provider-mesh-readiness:check": "node scripts/provider-mesh-readiness-check.mjs",
     "channel-experience-certification": "npx tsx scripts/channel-experience-certification.ts",

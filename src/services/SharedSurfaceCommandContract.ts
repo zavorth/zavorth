@@ -1,7 +1,12 @@
-import type { DiscordCommandExposure } from './DiscordSurfacePolicyService.js';
+﻿import type { DiscordCommandExposure } from './DiscordSurfacePolicyService.js';
 import { tService } from '../i18n/services.js';
+import {
+  TELEGRAM_FUN_COMMANDS,
+  TELEGRAM_GROUP_ADMIN_BINDINGS,
+  TELEGRAM_PRIVATE_BINDINGS,
+} from '../gateways/channels/telegram/bot-gateway/TelegramCommandBindings.js';
 
-export type SharedSurfaceCommandHandler = 'dispatcher' | 'shared-service';
+export type SharedSurfaceCommandHandler = 'dispatcher' | 'shared-service' | 'channel-local';
 export type SharedSurfaceSlashVisibility = 'none' | 'public' | 'operator';
 export type SharedSurfaceSlashOptionType = 'string' | 'boolean' | 'attachment';
 
@@ -21,6 +26,11 @@ export type SharedSurfaceCommandContractEntry = {
   surfaceCommand: string;
   handler: SharedSurfaceCommandHandler;
   fallbackVisible: boolean;
+  /**
+   * Surfaces where the command executes. Omitted = available on every surface.
+   * Channel-local commands are scoped to their owning channel here.
+   */
+  surfaces?: string[];
   discordSlashName?: string;
   discordSlashVisibility: SharedSurfaceSlashVisibility;
   description?: string;
@@ -191,7 +201,7 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = [
       {
         type: 'string',
         name: 'mode',
-        description: 'Workflow alvo.',
+        description: tService('contract.workflow_mode_description'),
         required: true,
         choices: [
           { name: 'review', value: 'review' },
@@ -256,7 +266,7 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = [
     fallbackVisible: false,
     discordSlashVisibility: 'none',
     description:
-      'Learning plane candidates: list, approve 1, reject 1, promote 1, forget 1. Not skill drafts — use /learn.',
+      'Learning plane candidates: list, approve 1, reject 1, promote 1, forget 1. Not skill drafts â€” use /learn.',
   },
   {
     commandType: '/memory',
@@ -320,7 +330,7 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = [
     discordSlashName: 'learn',
     discordSlashVisibility: 'operator',
     description:
-      'Skill drafts (experience loop): list, show 1, run 1, promote 1, forget 1. Not candidates — use /learning.',
+      'Skill drafts (experience loop): list, show 1, run 1, promote 1, forget 1. Not candidates â€” use /learning.',
     options: [
       {
         type: 'string',
@@ -836,18 +846,85 @@ function formatCommandList(commands: string[]): string {
     return commands[0] || '';
   }
 
+  // A missing catalog key must never leak to the user as a raw `contract.*`
+  // string, so the separator falls back to the literal word.
+  const connector = tService('contract.or_connector') === 'contract.or_connector'
+    ? 'or'
+    : tService('contract.or_connector');
+
   if (commands.length === 2) {
-    return `${commands[0]} ${tService('contract.or_connector')} ${commands[1]}`;
+    return `${commands[0]} ${connector} ${commands[1]}`;
   }
 
-  return `${commands.slice(0, -1).join(', ')} ${tService('contract.or_connector')} ${commands[commands.length - 1]}`;
+  return `${commands.slice(0, -1).join(', ')} ${connector} ${commands[commands.length - 1]}`;
 }
 
+/**
+ * Channel-scoped commands derived from the channel's own binding catalogs.
+ * They execute on their owning channel only, but stay visible to the whole
+ * agent (command catalogs, CLI help, tool discovery) through this contract.
+ *
+ * Commands that already exist in the shared contract keep their shared entry:
+ * the shared implementation serves every surface, and the owning channel uses
+ * its native handler through dispatch precedence (channel router runs first).
+ * There is never more than one registration per command type.
+ */
+function buildChannelLocalContractEntries(): SharedSurfaceCommandContractEntry[] {
+  const scoped = (command: string, description: string, surfaces: string[]): SharedSurfaceCommandContractEntry => ({
+    commandType: command,
+    surfaceCommand: command,
+    handler: 'channel-local',
+    fallbackVisible: false,
+    surfaces,
+    discordSlashVisibility: 'none',
+    description,
+  });
+
+  const sharedTypes = new Set(SHARED_SURFACE_COMMAND_CONTRACT.map((entry) => entry.commandType));
+  const entries = new Map<string, SharedSurfaceCommandContractEntry>();
+  for (const binding of TELEGRAM_PRIVATE_BINDINGS) {
+    if (sharedTypes.has(binding.command)) {
+      continue;
+    }
+    entries.set(binding.command, scoped(binding.command, binding.description, ['telegram']));
+  }
+  for (const command of TELEGRAM_FUN_COMMANDS) {
+    if (!sharedTypes.has(command)) {
+      entries.set(command, scoped(command, 'Telegram fun game', ['telegram']));
+    }
+  }
+  for (const binding of TELEGRAM_GROUP_ADMIN_BINDINGS) {
+    if (!sharedTypes.has(binding.command)) {
+      entries.set(binding.command, scoped(binding.command, binding.description, ['telegram']));
+    }
+  }
+  return Array.from(entries.values());
+}
+
+const CHANNEL_LOCAL_COMMAND_CONTRACT = buildChannelLocalContractEntries();
+
 export function getSharedSurfaceCommandContract(): SharedSurfaceCommandContractEntry[] {
-  return SHARED_SURFACE_COMMAND_CONTRACT.map((entry) => ({
+  return [...SHARED_SURFACE_COMMAND_CONTRACT, ...CHANNEL_LOCAL_COMMAND_CONTRACT].map((entry) => ({
     ...entry,
     options: entry.options ? entry.options.map((option) => ({ ...option })) : undefined,
   }));
+}
+
+/**
+ * Commands registered on a surface (scoped) plus shared ones. Surfaces consult
+ * this for rendering command catalogs and validating that a command exists at all.
+ */
+export function isCommandRegisteredForSurface(commandType: string, surface: string): boolean {
+  const normalized = normalizeCommandType(commandType);
+  return getSharedSurfaceCommandContract().some((entry) => {
+    if (entry.commandType !== normalized) {
+      return false;
+    }
+    if (!entry.surfaces) {
+      return true;
+    }
+    return entry.surfaces.includes(String(surface || '').trim().toLowerCase());
+  });
 }
 
 export function isSharedSurfaceServiceCommandType(commandType: string): boolean {

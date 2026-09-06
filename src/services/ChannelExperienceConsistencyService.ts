@@ -1,4 +1,4 @@
-import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../contracts/ChannelMeshContract.js';
+﻿import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../contracts/ChannelMeshContract.js';
 import { isSharedSurfaceChannelCallbackAction } from '../domain/surface/presentation/shared-surface/SharedSurfaceCallbackCommandPolicy.js';
 
 import { ZavorthChannelMeshService } from './ZavorthChannelMeshService.js';
@@ -143,8 +143,8 @@ export class ChannelExperienceConsistencyService {
       narrative: {
         headline: 'Zavorth per-channel experience parity',
         operatorSummary:
-          `${summary.complete} completo(s), ${summary.usable} usavel(is), ${summary.partial} parcial(is), ` +
-          `${summary.missing} missing(s), ${summary.criticalGaps} gap(s) critical(s).`,
+          `${summary.complete} complete, ${summary.usable} usable, ${summary.partial} partial, ` +
+          `${summary.missing} missing, ${summary.criticalGaps} critical gap(s).`,
         nextAction: this.buildNextAction(entries),
       },
       commands: {

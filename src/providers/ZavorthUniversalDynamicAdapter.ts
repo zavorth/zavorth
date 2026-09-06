@@ -1,4 +1,4 @@
-import { sanitizedProviderFetch } from '../security/SanitizedProviderFetch.js';
+﻿import { sanitizedProviderFetch } from '../security/SanitizedProviderFetch.js';
 import type { ChatMessage, ILlmProvider, LlmResponse, ProviderChatOptions, ToolDefinition } from './ILlmProvider.js';
 import { applyProviderTransforms } from './transform/ProviderTransform.js';
 
@@ -8,6 +8,8 @@ export interface DynamicAdapterConfig {
   apiKey: string;
   defaultModel: string;
   protocol: 'openai_compatible' | 'gemini_native' | 'claude_native' | 'ollama_native';
+  /** Injectable transport for tests; defaults to the sanitized provider fetch. */
+  fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
 }
 
 interface OpenAiChatRequest {
@@ -38,6 +40,8 @@ const REASONING_EFFORT_BUDGET_MULTIPLIER: Record<NonNullable<ProviderChatOptions
 };
 const TRUNCATED_EMPTY_RETRY_BUDGET_MULTIPLIER = 3;
 
+type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
 type OpenAiCompatibleChoice = {
   message?: { content?: string; reasoning_content?: string; tool_calls?: unknown[] };
   finish_reason?: string;
@@ -64,10 +68,12 @@ export function resolveCompletionBudgetTokens(options?: Pick<ProviderChatOptions
 export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
   public readonly name: string;
   private readonly config: DynamicAdapterConfig;
+  private readonly fetchImpl: FetchLike;
 
   constructor(config: DynamicAdapterConfig) {
     this.config = config;
     this.name = config.providerId;
+    this.fetchImpl = config.fetchImpl || sanitizedProviderFetch;
   }
 
   getConfig(): DynamicAdapterConfig {
@@ -159,7 +165,7 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const res = await sanitizedProviderFetch(endpoint, {
+      const res = await this.fetchImpl(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -216,7 +222,7 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const res = await sanitizedProviderFetch(endpoint, {
+      const res = await this.fetchImpl(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contents }),
@@ -267,7 +273,7 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const res = await sanitizedProviderFetch(endpoint, {
+      const res = await this.fetchImpl(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

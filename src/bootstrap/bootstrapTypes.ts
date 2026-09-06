@@ -1,7 +1,14 @@
 import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
+import type { DiscordGateway } from '../gateways/channels/discord/DiscordGateway.js';
+import type { DiscordBridgeGateway } from '../gateways/channels/discord/DiscordBridgeGateway.js';
 import type { WhatsAppGateway } from '../gateways/channels/whatsapp/WhatsAppGateway.js';
+import type { InstagramGateway } from '../gateways/channels/instagram/InstagramGateway.js';
+import type { SlackGateway } from '../gateways/channels/slack/SlackGateway.js';
+import type { SignalGateway } from '../gateways/channels/signal/SignalGateway.js';
+import type { IMessageGateway } from '../gateways/channels/imessage/IMessageGateway.js';
+import type { TeamsGateway } from '../gateways/channels/teams/TeamsGateway.js';
+import type { EmailGateway } from '../gateways/channels/email/EmailGateway.js';
 import type { CoreOrchestrator } from '../core/CoreOrchestrator.js';
-import type { PlatformGatewayContract } from '../contracts/PlatformContract.js';
 import type { McpRuntimeService } from '../mcp/McpRuntimeService.js';
 import type { TaskManager } from '../orchestrator/TaskManager.js';
 import type { AIGatewayProxyService } from '../services/AIGatewayProxyService.js';
@@ -66,18 +73,36 @@ export interface BootstrapRuntimeServices {
   };
 }
 
+export interface SurfaceGatewayMap {
+  telegram: BotGateway;
+  discord: DiscordGateway | DiscordBridgeGateway;
+  whatsapp: WhatsAppGateway;
+  instagram: InstagramGateway;
+  slack: SlackGateway;
+  signal: SignalGateway;
+  imessage: IMessageGateway;
+  teams: TeamsGateway;
+  email: EmailGateway;
+}
+
+export type SurfaceGatewayKey = keyof SurfaceGatewayMap;
+
+export const SURFACE_GATEWAY_KEYS: readonly SurfaceGatewayKey[] = [
+  'telegram',
+  'discord',
+  'whatsapp',
+  'instagram',
+  'slack',
+  'signal',
+  'imessage',
+  'teams',
+  'email',
+];
+
 export interface BootstrapSurfaceRuntime {
   botGateway: BotGateway;
   coreOrchestrator: CoreOrchestrator;
   sharedSurfaceCommandService: SharedSurfaceCommandService;
   sharedGatewayChannelRegistry: GatewayChannelRegistryService;
-  discordGateway: PlatformGatewayContract;
-  whatsAppGateway: PlatformGatewayContract &
-    Pick<WhatsAppGateway, 'onMessageReceived' | 'handleWebhookEvent'>;
-  slackGateway: PlatformGatewayContract;
-  instagramGateway: PlatformGatewayContract;
-  signalGateway: PlatformGatewayContract;
-  imessageGateway: PlatformGatewayContract;
-  teamsGateway: PlatformGatewayContract;
-  emailGateway: PlatformGatewayContract;
+  gateways: SurfaceGatewayMap;
 }

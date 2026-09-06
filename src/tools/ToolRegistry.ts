@@ -46,9 +46,14 @@ export class ToolRegistry {
       this.disposers.set(tool.name, () => tool.dispose!());
     }
 
-    this.generationValue += 1;
-    logger.info('Tool registered', { toolName: tool.name });
-  }
+      this.generationValue += 1;
+      // Module-scope tool registration logs can fire after Jest has torn down the
+      // active test environment, producing "Cannot log after tests are done" noise
+      // for runs that passed. Silence them under tests; keep them for production.
+      if (process.env.NODE_ENV !== 'test') {
+        logger.info('Tool registered', { toolName: tool.name });
+      }
+    }
 
   /** Returns a tool by name. */
   public getTool(name: string): BaseTool | undefined {

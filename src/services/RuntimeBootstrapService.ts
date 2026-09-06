@@ -3,6 +3,7 @@ import path from 'path';
 import { config } from '../config/index.js';
 import type { ModelPickerContract, SelectedModelProfile } from '../contracts/ModelPickerContract.js';
 import type { PlatformCapability } from '../contracts/PlatformContract.js';
+import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
 import { ModelPickerContractService } from '../domain/providers/index.js';
 import { PlatformCapabilityService } from './PlatformCapabilityService.js';
 import { logger } from '../logger.js';
@@ -178,7 +179,16 @@ export class RuntimeBootstrapService {
   }): RuntimeBootstrapAction[] {
     const actions: RuntimeBootstrapAction[] = [];
     const telegram = input.platforms.find((entry) => entry.platform === 'telegram');
-    const optionalChannels = input.platforms.filter((entry) => ['telegram', 'discord', 'slack', 'whatsapp'].includes(entry.platform));
+    // Optional channels = every registered non-default surface that is actually
+    // provisioned in this runtime (configured by the user). Unconfigured
+    // platforms are not optional candidates to prepare — skipping them avoids
+    // flooding the checklist with every transport that exists in the registry.
+    const OPTIONAL_CHANNELS: ReadonlySet<string> = new Set(
+      PLATFORM_KEYS.filter((key) => key !== 'telegram'),
+    );
+    const optionalChannels = input.platforms.filter(
+      (entry) => OPTIONAL_CHANNELS.has(String(entry.platform).toLowerCase()) && entry.configured,
+    );
     const preparedChannels = optionalChannels.filter((entry) => entry.configured || entry.readiness === 'ready');
     const partialChannels = optionalChannels.filter((entry) => entry.configured && entry.readiness !== 'ready');
     const nodeMeshSmoke = input.supervisedRuntime.accessReadiness?.runtime?.nodeMeshSmoke;
@@ -288,7 +298,7 @@ export class RuntimeBootstrapService {
     if (!telegram?.configured || telegram.readiness !== 'ready') {
       actions.push({
         id: 'prepare-telegram',
-        title: 'Prepare o Telegram como optional channel',
+        title: 'Prepare Telegram as an optional channel',
         command: 'npm run setup:channels',
         reason: 'Telegram is now optional, but remains the lightest entry point to resume and approve flows from chat.',
         blocking: false,
@@ -296,12 +306,13 @@ export class RuntimeBootstrapService {
       });
     }
 
+    const optionalTargets = optionalChannels.map((entry) => entry.platform.charAt(0).toUpperCase() + entry.platform.slice(1));
     if (preparedChannels.length === 0) {
       actions.push({
         id: 'prepare-operator-channels',
-        title: 'Prepare channels optional',
+        title: 'Prepare optional channels',
         command: 'npm run setup:channels',
-        reason: 'After /zavorthControl and the CLI, you can connect the channels you want in the same runtime: Telegram, Discord, Slack, and WhatsApp.',
+        reason: `After /zavorthControl and the CLI, you can connect the channels you want in the same runtime: ${optionalTargets.join(', ')}.`,
         blocking: false,
         autoFixCommand: null,
       });
@@ -478,8 +489,8 @@ export class RuntimeBootstrapService {
     actions: RuntimeBootstrapAction[],
   ): string {
     if (envIssues.length === 0 && !supervisedRuntime.installRequired && !supervisedRuntime.buildRequired && supervisedRuntime.accessReadiness.local.ready) {
-      return supervisedRuntime.accessReadiness.remote.ready ? 'Bootstrap closed: Zavorth ready for usage local e remote.'
-        : 'Bootstrap basico closed: Zavorth ready for usage local.';
+      return supervisedRuntime.accessReadiness.remote.ready ? 'Bootstrap complete: Zavorth ready for local and remote use.'
+        : 'Bootstrap basic: Zavorth ready for local use.';
     }
 
     const firstBlocking = actions.find((entry) => entry.blocking);
@@ -510,23 +521,23 @@ export class RuntimeBootstrapService {
   private getProviderCredentialMessage(provider: string): string {
     switch (provider) {
       case 'gemini':
-        return 'missing GEMINI_API_KEY or AISTUDIO_API_KEY for the current provider.';
+        return 'Missing valid credential for gemini provider: set GEMINI_API_KEY or AISTUDIO_API_KEY.';
       case 'deepseek':
-        return 'missing DEEPSEEK_API_KEY for the current provider.';
+        return 'Missing valid credential for deepseek provider: set DEEPSEEK_API_KEY.';
       case 'openai':
-        return 'missing OPENAI_API_KEY for the current provider.';
+        return 'Missing valid credential for openai provider: set OPENAI_API_KEY.';
       case 'minimax':
-        return 'missing MINIMAX_API_KEY for the current provider.';
+        return 'Missing valid credential for minimax provider: set MINIMAX_API_KEY.';
       case 'openrouter':
-        return 'missing OPENROUTER_API_KEY for the current provider.';
+        return 'Missing valid credential for openrouter provider: set OPENROUTER_API_KEY.';
       case 'opencode':
-        return 'missing OPENCODE_API_KEY for the current provider.';
+        return 'Missing valid credential for opencode provider: set OPENCODE_API_KEY.';
       case 'qwen':
-        return 'missing PUTER_AUTH_TOKEN or another valid credential for the current provider.';
-      case 'AIGateway':
-        return 'missing AIGateway_API_KEY or a model credential that AIGateway can use.';
+        return 'Missing valid credential for qwen provider: set QWEN_API_KEY or PUTER_AUTH_TOKEN.';
+      case 'aigateway':
+        return 'Missing valid credential for AIGateway provider: set AIGATEWAY_API_KEY or a model credential that AIGateway can use.';
       default:
-        return `missing a valid credential for provider ${provider}.`;
+        return `Missing valid credential for ${provider} provider.`;
     }
   }
 

@@ -252,4 +252,19 @@ describe('EmulatedToolCallingProviderDecorator', () => {
     expect(messages[0].content).toContain('<tool_call>');
     expect(messages[0].inlineData).toBeUndefined();
   });
+
+  it('projects a non-streaming inner provider through streamChat instead of yielding an empty stream', async () => {
+    const provider = innerProvider(async () => baseResponse({ content: 'real answer text' }));
+    const decorator = new EmulatedToolCallingProviderDecorator(provider);
+
+    const events: LlmStreamEvent[] = [];
+    for await (const event of decorator.streamChat([{ role: 'user', content: 'hi' }])) {
+      events.push(event);
+    }
+
+    const doneEvent = events.find((event) => event.type === 'done' && event.response);
+    expect(doneEvent).toBeDefined();
+    expect(doneEvent?.response?.content).toBe('real answer text');
+    expect(doneEvent?.response?.metadata?.emulatedToolCallingStreamFallback).toBe(true);
+  });
 });

@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   PlatformReadiness,
 } from '../contracts/PlatformContract.js';
 import type { ChannelAdapterStatus } from '../contracts/ChannelMeshContract.js';
@@ -69,8 +69,8 @@ export class GatewayChannelService {
       channels,
       entries: channels,
       narrative: {
-        headline: `Gateway com ${summary.total} channel(s) conhecido(s).`,
-        operatorSummary: `${summary.ready} ready, ${summary.partial} parcial(is) e ${summary.planned} planejado(s).`,
+        headline: `Gateway with ${summary.total} known channel(s).`,
+        operatorSummary: `${summary.ready} ready, ${summary.partial} partial, and ${summary.planned} planned.`,
       },
     };
   }

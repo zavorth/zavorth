@@ -255,7 +255,10 @@ describe('ChannelGatewayFactory structure', () => {
 
   REGISTERED_GATEWAY_IDS.forEach((id) => {
     it(`registers gateway id: ${id}`, () => {
-      expect(content).toContain(`id: '${id}'`);
+      // Manifest entries are keyed by the channel id; hyphenated ids are quoted.
+      const isQuoted = id.includes('-');
+      const needle = isQuoted ? `'${id}':` : `${id}:`;
+      expect(content).toContain(needle);
     });
   });
 });
@@ -489,10 +492,11 @@ describe('Stub gateway files', () => {
 describe('ChannelGatewayFactory gateway count', () => {
   const content = readGatewayFile('ChannelGatewayFactory.ts');
 
-  it('registers exactly 29 gateways', () => {
-    const matches = content.match(/id:\s*'[^']+'/g);
-    expect(matches).not.toBeNull();
-    expect(matches!.length).toBe(29);
+  it('registers exactly all PLATFORM_KEYS channels', async () => {
+    // Dynamic single-source check: factory list must equal PLATFORM_KEYS.
+    const { ChannelGatewayFactory } = await import('../../src/gateways/ChannelGatewayFactory.js');
+    const { PLATFORM_KEYS } = await import('../../src/contracts/core/PlatformContract.js');
+    expect(ChannelGatewayFactory.listSupportedChannelIds().sort()).toEqual([...PLATFORM_KEYS].sort());
   });
 
   it('each registration has GatewayClass', () => {

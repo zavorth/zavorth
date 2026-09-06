@@ -197,7 +197,7 @@ describe('TelegramCommandRoutingService', () => {
     expect(deps.fileDeliveryController.handleFreeForm).not.toHaveBeenCalled();
   });
 
-  it('routes explicit slash commands without free-text NLU', async () => {
+  it('defers shared-contract commands to the surface command pipeline', async () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
@@ -210,8 +210,11 @@ describe('TelegramCommandRoutingService', () => {
       '42',
     );
 
-    expect(handled).toBe(true);
-    expect(deps.menuController.renderHelpCard).toHaveBeenCalled();
+    // /help is a shared-service contract command: the Telegram router must NOT
+    // intercept it. The shared surface command pipeline owns execution for all
+    // channels; Telegram only renders its response through the shared packs.
+    expect(handled).toBe(false);
+    expect(deps.menuController.renderHelpCard).not.toHaveBeenCalled();
   });
 
   it('routes /mnemos to the governed memory UX controller', async () => {
@@ -410,7 +413,7 @@ describe('TelegramCommandRoutingService', () => {
     expect(deps.opsController.handleReadiness).toHaveBeenCalledTimes(2);
   });
 
-  it('routes private /access commands to the ops controller', async () => {
+  it('defers private /access commands to the surface command pipeline', async () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
@@ -423,11 +426,11 @@ describe('TelegramCommandRoutingService', () => {
       '42',
     );
 
-    expect(handled).toBe(true);
-    expect(deps.opsController.handleAccess).toHaveBeenCalledWith(expect.anything(), 'remote');
+    expect(handled).toBe(false);
+    expect(deps.opsController.handleAccess).not.toHaveBeenCalled();
   });
 
-  it('routes private /bootstrap commands to the ops controller', async () => {
+  it('defers private /bootstrap commands to the surface command pipeline', async () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
@@ -440,11 +443,11 @@ describe('TelegramCommandRoutingService', () => {
       '42',
     );
 
-    expect(handled).toBe(true);
-    expect(deps.opsController.handleBootstrap).toHaveBeenCalledWith(expect.anything());
+    expect(handled).toBe(false);
+    expect(deps.opsController.handleBootstrap).not.toHaveBeenCalled();
   });
 
-  it('routes /skills commands to the skill catalog controller', async () => {
+  it('defers /skills commands to the surface command pipeline', async () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
@@ -457,11 +460,8 @@ describe('TelegramCommandRoutingService', () => {
       '42',
     );
 
-    expect(handled).toBe(true);
-    expect(deps.skillCatalogController.handleSkills).toHaveBeenCalledWith(
-      expect.anything(),
-      'recipe security-hardening',
-    );
+    expect(handled).toBe(false);
+    expect(deps.skillCatalogController.handleSkills).not.toHaveBeenCalled();
   });
 
   it('routes /automations commands to the scheduler controller', async () => {

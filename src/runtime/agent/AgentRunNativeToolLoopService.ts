@@ -221,7 +221,7 @@ export class AgentRunNativeToolLoopService {
     const maxExposedTools = resolveMaxExposedTools(exposureProfile);
     const pipelineContext = this.resolveToolPipelineContext(run, request);
     const dynamicToolResults: ToolDefinition[] = [];
-    const allowedTools = definitions.filter((tool) => {
+    const _allowedTools = definitions.filter((tool) => {
       if (this.toolRuntime?.hasTool && !this.toolRuntime.hasTool(tool.name)) return false;
       const aliases = resolveToolAliases(tool.name);
       const availabilityDecision = isToolAvailable(tool.name, pipelineContext);
@@ -249,11 +249,19 @@ export class AgentRunNativeToolLoopService {
 
       // Destructive tools only when explicitly approved.
       if (aliases.some((alias) => isDestructiveExposureTool(alias) || isDestructiveExposureTool(dynamicTool.name))) {
-        return isApproved;
+        if (!isApproved) {
+          return false;
+        }
+        dynamicToolResults.push(dynamicTool);
+        return true;
       }
 
       if (aliases.includes('web_search')) {
-        return this.shouldExposeWebSearch(run, request, aliases, requested, exposed);
+        if (!this.shouldExposeWebSearch(run, request, aliases, requested, exposed)) {
+          return false;
+        }
+        dynamicToolResults.push(dynamicTool);
+        return true;
       }
 
       if (aliases.some((alias) => isSafeObservationTool(alias, TOOL_EFFECT_REGISTRY))) {
@@ -865,7 +873,7 @@ export class AgentRunNativeToolLoopService {
     function scoreTool(tool: ToolDefinition): number {
       const name = tool.name.toLowerCase();
       let score = 0;
-      // Structured requestedTools only — never free-text token overlap against descriptions.
+      // Structured requestedTools only Ã¢â‚¬â€ never free-text token overlap against descriptions.
       if (requested.has(name)) score += 80;
       // Exact tool-name mention as a whole token in the request payload (id-like), not word soft-match.
       if (new RegExp(`(?:^|\\s)${name.replace(/[.*+...^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`, 'i').test(requestText)) {
@@ -1699,7 +1707,7 @@ export class AgentRunNativeToolLoopService {
       ...run.metadata,
       ...(request.metadata || {}),
     };
-    // Structured flags only — free-text never auto-exposes web_search.
+    // Structured flags only Ã¢â‚¬â€ free-text never auto-exposes web_search.
     return truthy(metadata.enableWebTools) || truthy(metadata.webSearchEnabled) || truthy(metadata.allowWebSearch);
   }
 }

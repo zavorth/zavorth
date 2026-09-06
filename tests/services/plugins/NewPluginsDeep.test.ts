@@ -1,13 +1,13 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { MemorySupermemoryService } from '../../src/services/plugins/MemorySupermemoryService';
-import { MemoryByteroverService } from '../../src/services/plugins/MemoryByteroverService';
-import { MemoryHindsightService } from '../../src/services/plugins/MemoryHindsightService';
-import { MemoryHolographicService } from '../../src/services/plugins/MemoryHolographicService';
-import { MemoryRetainDBService } from '../../src/services/plugins/MemoryRetainDBService';
-import { CompanionIOSService } from '../../src/services/plugins/CompanionIOSService';
-import { CompanionAndroidService } from '../../src/services/plugins/CompanionAndroidService';
+import { MemorySupermemoryService } from '../../../src/services/plugins/MemorySupermemoryService';
+import { MemoryByteroverService } from '../../../src/services/plugins/MemoryByteroverService';
+import { MemoryHindsightService } from '../../../src/services/plugins/MemoryHindsightService';
+import { MemoryHolographicService } from '../../../src/services/plugins/MemoryHolographicService';
+import { MemoryRetainDBService } from '../../../src/services/plugins/MemoryRetainDBService';
+import { CompanionIOSService } from '../../../src/services/plugins/CompanionIOSService';
+import { CompanionAndroidService } from '../../../src/services/plugins/CompanionAndroidService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-deep-'));
 
@@ -18,10 +18,10 @@ describe('MemorySupermemoryService', () => {
   afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
   it('creates instance', () => { expect(svc).toBeDefined(); });
-  it('stores a memory', () => { const r = svc.remember('TypeScript is great'); expect(r).toBeTruthy(); });
-  it('recalls by query', () => { svc.remember('TypeScript is great'); const r = svc.recall('TypeScript'); expect(r).toContain('TypeScript'); });
-  it('gets stats', () => { svc.remember('test'); const r = svc.getStats(); expect(r).toBeTruthy(); });
-  it('consolidates memories', () => { svc.remember('a'); svc.remember('b'); const r = svc.consolidate(); expect(r).toBeTruthy(); });
+  it('stores a memory', () => { const r = svc.store('TypeScript is great'); expect(r).toBeTruthy(); });
+  it('recalls by query', () => { svc.store('TypeScript is great'); const r = svc.retrieveAsString('TypeScript'); expect(r).toContain('TypeScript'); });
+  it('gets stats', () => { svc.store('test'); const r = svc.getStats(); expect(r).toBeTruthy(); });
+  it('consolidates memories', () => { svc.store('a'); svc.store('b'); const r = svc.consolidate(); expect(r).toBeTruthy(); });
 });
 
 describe('MemoryByteroverService', () => {
@@ -31,9 +31,9 @@ describe('MemoryByteroverService', () => {
   afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
   it('creates instance', () => { expect(svc).toBeDefined(); });
-  it('stores a memory', () => { const r = svc.remember('User prefers dark mode', { category: 'preference' }); expect(r).toBeTruthy(); });
-  it('recalls by query', () => { svc.remember('User prefers dark mode'); const r = svc.recall('dark mode'); expect(r).toContain('dark'); });
-  it('gets stats', () => { svc.remember('test'); const r = svc.getStats(); expect(r).toBeTruthy(); });
+  it('stores a memory', () => { const r = svc.store('User prefers dark mode', { category: 'preference' }); expect(r).toBeTruthy(); });
+  it('recalls by query', () => { svc.store('User prefers dark mode'); const r = svc.retrieveAsString('dark mode'); expect(r).toContain('dark'); });
+  it('gets stats', () => { svc.store('test'); const r = svc.getStats(); expect(r).toBeTruthy(); });
 });
 
 describe('MemoryHindsightService', () => {
@@ -43,8 +43,18 @@ describe('MemoryHindsightService', () => {
   afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
   it('creates instance', () => { expect(svc).toBeDefined(); });
-  it('records a decision', () => { const r = svc.remember('Decided to use PostgreSQL', { category: 'fact' }); expect(r).toBeTruthy(); });
-  it('recalls decisions', () => { svc.remember('Decided to use PostgreSQL'); const r = svc.recall('PostgreSQL'); expect(r).toContain('PostgreSQL'); });
+  it('records a decision', () => {
+    const r = svc.recordDecision('Database choice', 'storage layer', ['postgres', 'sqlite'], 'postgres', 'concurrency needs');
+    expect(r).toBeTruthy();
+  });
+  it('recommends only after outcomes are recorded', () => {
+    const id = svc.recordDecision('Database choice', 'storage layer', ['postgres', 'sqlite'], 'postgres', 'concurrency needs');
+    // No outcome yet → the service honestly declines to recommend.
+    expect(svc.getRecommendation('storage layer', ['postgres', 'sqlite'])).toBeNull();
+    svc.recordOutcome(id, 'Worked well under load', 0.9);
+    const r = svc.getRecommendationAsString('storage layer', ['postgres', 'sqlite']);
+    expect(r).toBeTruthy();
+  });
   it('gets stats', () => { const r = svc.getStats(); expect(r).toBeTruthy(); });
 });
 
@@ -55,8 +65,8 @@ describe('MemoryHolographicService', () => {
   afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
   it('creates instance', () => { expect(svc).toBeDefined(); });
-  it('stores memory', () => { const r = svc.remember('Meeting at 3pm'); expect(r).toBeTruthy(); });
-  it('recalls by query', () => { svc.remember('Meeting at 3pm'); const r = svc.recall('meeting'); expect(r).toContain('Meeting'); });
+  it('stores memory', () => { const r = svc.store('Meeting at 3pm', { topic: 'schedule' }); expect(r).toBeTruthy(); });
+  it('recalls by query', () => { svc.store('Meeting at 3pm', { topic: 'schedule', context: 'work' }); const r = svc.retrieveByQueryString('schedule'); expect(r).toContain('Meeting'); });
   it('gets stats', () => { const r = svc.getStats(); expect(r).toBeTruthy(); });
 });
 
@@ -67,8 +77,8 @@ describe('MemoryRetainDBService', () => {
   afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
   it('creates instance', () => { expect(svc).toBeDefined(); });
-  it('stores with retention', () => { const r = svc.remember('Temp data', { category: 'event' }); expect(r).toBeTruthy(); });
-  it('recalls stored data', () => { svc.remember('Temp data'); const r = svc.recall('Temp'); expect(r).toContain('Temp'); });
+  it('stores with retention', () => { const r = svc.store('Temp data', { category: 'event' }); expect(r).toBeTruthy(); });
+  it('recalls stored data', () => { svc.store('Temp data'); const r = svc.retrieveAsString('Temp'); expect(r).toContain('Temp'); });
   it('gets stats', () => { const r = svc.getStats(); expect(r).toBeTruthy(); });
 });
 

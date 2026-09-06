@@ -82,6 +82,9 @@ function buildToolSurfaceSnapshot(selectedId: string | null = 'read_file', query
   };
 }
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('WebApp tool surface endpoint', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;

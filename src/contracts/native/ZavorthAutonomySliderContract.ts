@@ -7,18 +7,20 @@ export type ZavorthAutonomySliderLevel =
   | 'conservative'
   | 'balanced'
   | 'advanced'
-  | 'business';
+  | 'business'
+  | 'owner';
 
 export type ZavorthAutonomySliderChangeRisk =
   | 'same'
   | 'stricter'
   | 'more_autonomous'
-  | 'governed_business';
+  | 'governed_business'
+  | 'owner_takeover';
 
 export type ZavorthAutonomySliderLevelCard = {
   id: ZavorthAutonomySliderLevel;
   label: string;
-  position: 0 | 1 | 2 | 3;
+  position: 0 | 1 | 2 | 3 | 4;
   plainSummary: string;
   canDoAlone: string[];
   asksFirst: string[];
@@ -37,8 +39,8 @@ export type ZavorthAutonomySliderContract = {
   headline: string;
   slider: {
     min: 'conservative';
-    max: 'business';
-    selectedPosition: 0 | 1 | 2 | 3;
+    max: 'owner';
+    selectedPosition: 0 | 1 | 2 | 3 | 4;
     levels: ZavorthAutonomySliderLevelCard[];
   };
   policyPreview: {

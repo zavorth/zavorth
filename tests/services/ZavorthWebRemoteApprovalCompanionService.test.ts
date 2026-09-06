@@ -1,8 +1,8 @@
-import { ZavorthSatelliteApprovalCompanionService } from '../../src/services/ZavorthSatelliteApprovalCompanionService';
+﻿import { ZavorthWebRemoteApprovalCompanionService } from '../../src/services/ZavorthWebRemoteApprovalCompanionService';
 
-describe('ZavorthSatelliteApprovalCompanionService', () => {
+describe('ZavorthWebRemoteApprovalCompanionService', () => {
   it('projects scoped approvals for Satellite without target execution authority', () => {
-    const snapshot = new ZavorthSatelliteApprovalCompanionService({
+    const snapshot = new ZavorthWebRemoteApprovalCompanionService({
       now: () => new Date('2026-05-15T12:00:00.000Z'),
     }).buildSnapshot({
       user: 'Grey Vritra',
@@ -41,7 +41,7 @@ describe('ZavorthSatelliteApprovalCompanionService', () => {
 
   it('marks high-risk approvals as blocked/attention-worthy and keeps secrets redacted', () => {
     const googleToken = ['AI', 'za', '123456789012345678901234567890'].join('');
-    const snapshot = new ZavorthSatelliteApprovalCompanionService().buildSnapshot({
+    const snapshot = new ZavorthWebRemoteApprovalCompanionService().buildSnapshot({
       user: 'API_KEY=sk-secretshouldnotleak123456789',
       approvals: [{
         id: 'approval-high-risk',
@@ -63,7 +63,7 @@ describe('ZavorthSatelliteApprovalCompanionService', () => {
   });
 
   it('documents the runtime handoff invariant', () => {
-    const snapshot = new ZavorthSatelliteApprovalCompanionService().buildSnapshot();
+    const snapshot = new ZavorthWebRemoteApprovalCompanionService().buildSnapshot();
 
     expect(snapshot.transport.websocketDecisionEnvelopeType).toBe('capability.result');
     expect(snapshot.safety.targetActionResumesThroughRuntime).toBe(true);

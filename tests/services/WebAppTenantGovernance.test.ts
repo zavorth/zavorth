@@ -6,6 +6,9 @@ import {
   fetchDashboardJson,
 } from '../helpers/dashboardWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('Web app tenant governance endpoint', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;
@@ -268,7 +271,7 @@ describe('Web app tenant governance endpoint', () => {
     expect(execute).toHaveBeenCalledWith({
       tenantId: 'discord-public',
       actionId: 'review-teams',
-      workspace: __dirname,
+      workspace: process.cwd(),
     });
     expect(result.status).toBe(200);
     expect(result.payload).toEqual(

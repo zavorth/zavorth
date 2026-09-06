@@ -1,17 +1,14 @@
 import type { ModelPickerReadiness, SelectedModelProfile } from '../../contracts/ModelPickerContract.js';
+import { MESSAGE_CHANNELS } from '../../contracts/core/PlatformContract.js';
 
-export type UniversalAgentChannel =
-  | 'web'
-  | 'cli'
-  | 'telegram'
-  | 'discord'
-  | 'api'
-  | 'slack'
-  | 'whatsapp'
-  | 'signal'
-  | 'email'
-  | 'teams'
-  | 'unknown';
+/**
+ * The set of channels the universal agent runtime can converse over. Derived from
+ * MESSAGE_CHANNELS so a newly registered platform is automatically a valid agent
+ * channel; 'unknown' stays as the catch-all for unresolvable surfaces.
+ */
+export const UNIVERSAL_AGENT_CHANNELS = [...MESSAGE_CHANNELS, 'unknown'] as const;
+
+export type UniversalAgentChannel = (typeof UNIVERSAL_AGENT_CHANNELS)[number];
 
 export type UniversalAgentRunStatus =
   | 'queued'

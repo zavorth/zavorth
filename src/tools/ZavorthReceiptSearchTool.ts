@@ -1,4 +1,4 @@
-
+﻿
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
@@ -58,11 +58,11 @@ export class ZavorthReceiptSearchTool extends BaseTool {
       },
       query: {
         type: 'string',
-        description: 'Search term nos receipts.',
+        description: 'Search term across receipts.',
       },
       tool: {
         type: 'string',
-        description: 'Filtrar por tool que gerou o receipt.',
+        description: 'Filter by the tool that generated the receipt.',
       },
       action_filter: {
         type: 'string',
@@ -70,23 +70,23 @@ export class ZavorthReceiptSearchTool extends BaseTool {
       },
       session_id: {
         type: 'string',
-        description: 'Filtrar por session.',
+        description: 'Filter by session.',
       },
       date_from: {
         type: 'string',
-        description: 'Data inicial (ISO 8601).',
+        description: 'Start date (ISO 8601).',
       },
       date_to: {
         type: 'string',
-        description: 'Data final (ISO 8601).',
+        description: 'End date (ISO 8601).',
       },
       success: {
         type: 'boolean',
-        description: 'Filtrar por success (true) ou failure (false).',
+        description: 'Filter by success (true) or failure (false).',
       },
       risk_level: {
         type: 'string',
-        description: "Filtrar por nivel de risk: 'low', 'medium', 'high', 'critical'.",
+        description: "Filter by risk level: 'low', 'medium', 'high', 'critical'.",
       },
       approval_status: {
         type: 'string',
@@ -184,9 +184,9 @@ export class ZavorthReceiptSearchTool extends BaseTool {
 
     const lines: string[] = [`Encontrados ${filtered.length} receipt(s):`];
     for (const receipt of filtered) {
-      const icon = receipt.success ? '✅' : '❌';
-      const risk = { low: '🟢', medium: '🟡', high: '🟠', critical: '🔴' }[receipt.risk_level] || '⚪';
-      const approval = { auto_approved: '⚡', pending: '⏳', approved: '✅', denied: '🚫' }[receipt.approval_status] || '❓';
+      const icon = receipt.success ? 'âœ…' : 'âŒ';
+      const risk = { low: 'ðŸŸ¢', medium: 'ðŸŸ¡', high: 'ðŸŸ ', critical: 'ðŸ”´' }[receipt.risk_level] || 'âšª';
+      const approval = { auto_approved: 'âš¡', pending: 'â³', approved: 'âœ…', denied: 'ðŸš«' }[receipt.approval_status] || 'â“';
 
       lines.push('');
       lines.push(`${icon} ${risk} ${approval} [${receipt.id}]`);
@@ -304,7 +304,7 @@ export class ZavorthReceiptSearchTool extends BaseTool {
       case 'markdown': {
         const lines: string[] = ['# Receipts Export', '', `Total: ${receipts.length}`, ''];
         for (const r of receipts) {
-          lines.push(`- **${r.id}** (${r.timestamp}) — ${r.tool}:${r.action} [${r.risk_level}] ${r.success ? '✅' : '❌'}`);
+          lines.push(`- **${r.id}** (${r.timestamp}) â€” ${r.tool}:${r.action} [${r.risk_level}] ${r.success ? 'âœ…' : 'âŒ'}`);
         }
         output = lines.join('\n');
         break;

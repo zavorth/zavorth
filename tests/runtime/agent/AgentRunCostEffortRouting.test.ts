@@ -43,6 +43,23 @@ function makeRequest(overrides: Partial<UniversalAgentRequest> = {}): UniversalA
 jest.setTimeout(120000);
 
 describe('AgentRunCostEffortRouting', () => {
+  it('selects a structured execution route in the central AgentRun hot path', () => {
+    const route = classifyAgentRunCostEffortRoute(
+      makeRun({
+        metadata: {
+          executionRouteCandidates: [
+            { id: 'api', kind: 'api', label: 'Direct API', available: true, confidence: 0.8, estimatedLatencyMs: 20, estimatedCost: 0, mutation: false },
+            { id: 'desktop', kind: 'desktop', label: 'Desktop', available: true, confidence: 1, estimatedLatencyMs: 5000, estimatedCost: 1, mutation: false },
+          ],
+        },
+      }),
+      { messages: [], metadata: { executionMutationRequested: false } } as never,
+    );
+
+    expect(route.executionRoute?.selected?.id).toBe('api');
+    expect(route.executionRoute?.receipt.routeKind).toBe('api');
+  });
+
   const previousBackgroundModel = process.env.ZAVORTH_BACKGROUND_MODEL;
   const previousBackgroundProvider = process.env.ZAVORTH_BACKGROUND_PROVIDER;
 

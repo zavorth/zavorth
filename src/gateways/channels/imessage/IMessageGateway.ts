@@ -3,7 +3,8 @@ import path from 'path';
 import { IMessageBroker } from '../../../contracts/IMessageBroker.js';
 import { type LiveChannelBroadcastGatewayContract, PlatformKey } from '../../../contracts/PlatformContract.js';
 import { config } from '../../../config/index.js';
-import { logger } from '../../../logger.js';export interface IMessageGatewayLocalMessage {
+import { logger } from '../../../logger.js';
+import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';export interface IMessageGatewayLocalMessage {
   sender: string;
   text: string;
   guid?: string | null;
@@ -175,11 +176,7 @@ export class IMessageGateway implements LiveChannelBroadcastGatewayContract {
       approved: input.approved,
       replyToId: String(input.replyToId || '').trim() || null,
     };
-    const targetFile = path.join(
-      config.imessageOutboxDir,
-      `${createdAt.replace(/[:.]/g, '-')}-${String(envelope.id)}.json`,
-    );
-    fs.writeFileSync(targetFile, JSON.stringify(envelope, null, 2), 'utf8');
+    persistChannelOutboxEnvelope(config.imessageOutboxDir, envelope);
     this.lastOutboundAt = createdAt;
     this.lastError = null;
     this.writeStatus();

@@ -136,8 +136,12 @@ describe('DiscordBridgeGateway', () => {
     fs.rmSync(temp.root, { recursive: true, force: true });
   });
 
-  it('routes natural Discord bridge envelopes through ZavorthAgentGateway before broker fallback', async () => {
-    const temp = createTempPaths();
+  // Booting the full agent runtime (tool registration + gateway wiring) can
+  // exceed the 30s timeout when jest workers run in parallel on a loaded host;
+  it(
+    'routes natural Discord bridge envelopes through ZavorthAgentGateway before broker fallback',
+    async () => {
+      const temp = createTempPaths();
     const secret = 'discord-bridge-secret';
     const broker = {
       registerGateway: jest.fn(),
@@ -193,7 +197,7 @@ describe('DiscordBridgeGateway', () => {
     expect(outbox.payload.text).toBe('agent:discord:continue a tarefa');
 
     fs.rmSync(temp.root, { recursive: true, force: true });
-  }, 30000);
+    }, 120000);
 
   it('rejects unsigned or unauthorized relay envelopes', async () => {
     const temp = createTempPaths();

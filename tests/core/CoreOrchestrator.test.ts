@@ -595,4 +595,24 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     expect(reply).toHaveBeenCalledWith(expect.stringMatching(/\/autorepair|Command unavailable/i));
     expect(agentGateway.handle).not.toHaveBeenCalled();
   });
+
+  it('notifies reply observers for every delivered output, channel-agnostically', async () => {
+    const logRepo = createTestLogRepo();
+    const orchestrator = new CoreOrchestrator(logRepo);
+    const observed: Array<{ platform: string; text: string }> = [];
+    orchestrator.onReply((reply) => observed.push({ platform: reply.platform, text: reply.text }));
+
+    const reply = jest.fn().mockResolvedValue(undefined);
+    await orchestrator.processMessage({
+      platform: 'slack',
+      userId: 'user-1',
+      chatId: 'chat-1',
+      rawText: '/task do a thing',
+      reply,
+    } as any);
+
+    expect(observed.length).toBeGreaterThan(0);
+    expect(observed.every((entry) => entry.platform === 'slack')).toBe(true);
+    expect(reply).toHaveBeenCalled();
+  });
 });

@@ -1,4 +1,4 @@
-import { Context } from 'grammy';
+﻿import { Context } from 'grammy';
 import type { ParsedCommand } from '../../../channels/commands/ChannelCommandParser.js';
 import {
   GatewayMemoryCommandRouter,
@@ -12,46 +12,13 @@ import {
   GatewaySchedulerCommandRouter,
   type GatewaySchedulerCommandRouterDeps,
 } from '../../../gateways/channels/telegram/bot-gateway/GatewaySchedulerCommandRouter.js';
+import {
+  TELEGRAM_FUN_COMMANDS,
+  TELEGRAM_GROUP_ADMIN_BINDINGS,
+  TELEGRAM_PRIVATE_BINDINGS,
+} from './bot-gateway/TelegramCommandBindings.js';
 
-type FunCommand = '/roll' | '/coinflip' | '/8ball' | '/joke' | '/roulette';
-type GroupAdminCommand =
-  | '/ban'
-  | '/kick'
-  | '/mute'
-  | '/unmute'
-  | '/warn'
-  | '/warns'
-  | '/clearwarns'
-  | '/rules'
-  | '/stats'
-  | '/setwelcome'
-  | '/setbye'
-  | '/antispam'
-  | '/filter';
-type GroupSafeCommand =
-  | '/start'
-  | '/help'
-  | '/menu'
-  | '/zavorth'
-  | '/settings'
-  | '/capabilities'
-  | '/skills'
-  | '/integrations'
-  | '/status'
-  | '/readiness'
-  | '/ready'
-  | '/stayonline'
-  | '/agentonboarding'
-  | '/agentimport'
-  | '/agentmigration'
-  | '/externalagent'
-  | '/mnemos'
-  | '/fixes'
-  | '/zavorthControl'
-  | '/dashboard'
-  | '/demo'
-  | '/echo'
-  | '/echoapprovals';
+
 type ZavorthBridgeWindowAction = 'focus' | 'approve-visible-step' | 'paste-and-submit';
 type ZavorthBridgeSessionAction = 'clean' | 'reset';
 
@@ -115,7 +82,7 @@ export type TelegramCommandRoutingServiceDeps = {
   schedulerController: GatewaySchedulerCommandRouterDeps['schedulerController'];
   schedulerCommandRouter?: GatewaySchedulerCommandRouter;
   funController: {
-    handle: (ctx: Context, command: FunCommand, args: string) => Promise<void>;
+    handle: (ctx: Context, command: string, args: string) => Promise<void>;
   };
   groupAdminController: {
     handleBan: (ctx: Context, args: string) => Promise<void>;
@@ -200,250 +167,10 @@ export class TelegramCommandRoutingService {
     // agent-first: free text is never intercepted by natural-capability regex packs.
     // Capability routing only applies to explicit slash commands elsewhere in this switch.
 
-    switch (parsed.command_type) {
-      case '/help':
-        await this.deps.menuController.renderHelpCard(ctx);
-        return true;
-      case '/settings':
-        await this.deps.hubController.handleSettingsCommand(ctx);
-        return true;
-      case '/zavorth':
-        await this.deps.hubController.handleMenuCommand(ctx);
-        return true;
-      case '/capabilities':
-        await this.deps.opsController.handleCapabilities(ctx, parsed.command_args);
-        return true;
-      case '/skills':
-        await this.deps.skillCatalogController.handleSkills(ctx, parsed.command_args);
-        return true;
-      case '/status':
-        await this.deps.opsController.handleStatus(ctx);
-        return true;
-      case '/readiness':
-        await this.deps.opsController.handleReadiness(ctx);
-        return true;
-      case '/ready':
-        await this.deps.opsController.handleReadyToGo(ctx);
-        return true;
-      case '/stayonline':
-        await this.deps.opsController.handleStayOnline(ctx);
-        return true;
-      case '/agentonboarding':
-        if (this.deps.opsController.handleExternalAgentOnboarding) {
-          await this.deps.opsController.handleExternalAgentOnboarding(ctx, parsed.command_args);
-          return true;
-        }
-        return false;
-      case '/agentimport':
-      case '/agentmigration':
-        if (this.deps.opsController.handleExternalAgentMigrationPack) {
-          await this.deps.opsController.handleExternalAgentMigrationPack(ctx, parsed.command_args);
-          return true;
-        }
-        return false;
-      case '/externalagent':
-        if (this.deps.opsController.handleExternalAgentGateway) {
-          await this.deps.opsController.handleExternalAgentGateway(ctx, parsed.command_args);
-          return true;
-        }
-        return false;
-      case '/mnemos':
-        if (this.deps.mnemosMemoryUxController) {
-          await this.deps.mnemosMemoryUxController.handleMnemos(ctx, parsed.command_args, userId);
-          return true;
-        }
-        return false;
-      case '/fixes':
-        await this.deps.opsController.handleReadinessFixes(ctx);
-        return true;
-      case '/zavorthControl':
-        await this.deps.opsController.handleZavorthControl(ctx);
-        return true;
-      case '/dashboard':
-        await this.deps.opsController.handleDashboard(ctx);
-        return true;
-      case '/wsl':
-        await this.deps.opsController.handleWslCommand(ctx, parsed.command_args);
-        return true;
-      case '/cleanup':
-        await this.deps.securityController.handleCleanup(ctx);
-        return true;
-      case '/clear':
-        await this.deps.securityController.handleClear(ctx);
-        return true;
-      case '/lock':
-        await this.deps.securityController.handleLock(ctx, parsed.command_args);
-        return true;
-      case '/unlock':
-        await this.deps.securityController.handleUnlock(ctx, parsed.command_args);
-        return true;
-      case '/hostauth':
-        await this.deps.securityController.handleHostAuth(ctx, parsed.command_args);
-        return true;
-      case '/model':
-        await this.deps.providerController.handleModel(ctx, parsed.command_args);
-        return true;
-      case '/strong':
-        await this.deps.providerController.handleStrong(ctx, parsed.command_args);
-        return true;
-      case '/profile':
-        await this.deps.opsController.handleProfile(ctx, parsed.command_args);
-        return true;
-      case '/enable':
-        await this.deps.opsController.handleEnable(ctx, parsed.command_args);
-        return true;
-      case '/disable':
-        await this.deps.opsController.handleDisable(ctx, parsed.command_args);
-        return true;
-      case '/models':
-        await this.deps.opsController.handleModels(ctx);
-        return true;
-      case '/audit':
-        await this.deps.opsController.handleAudit(ctx, parsed.command_args);
-        return true;
-      case '/mode':
-        await this.deps.opsController.handleOperationalMode(ctx, parsed.command_args);
-        return true;
-      case '/operator':
-        await this.deps.opsController.handleOperatorMode(ctx, parsed.command_args);
-        return true;
-      case '/presentation':
-        await this.deps.opsController.handlePresentationMode(ctx, parsed.command_args);
-        return true;
-      case '/demo':
-        await this.deps.opsController.handleDemo(ctx, parsed.command_args);
-        return true;
-      case '/access':
-        await this.deps.opsController.handleAccess(ctx, parsed.command_args);
-        return true;
-      case '/bootstrap':
-        await this.deps.opsController.handleBootstrap(ctx);
-        return true;
-      case '/dailyreport':
-        await this.deps.opsController.handleDailyReport(ctx, parsed.command_args);
-        return true;
-      case '/integrations':
-        await this.deps.opsController.handleIntegrations(ctx, parsed.command_args);
-        return true;
-      case '/connect':
-        await this.deps.opsController.handleConnect(ctx, parsed.command_args);
-        return true;
-      case '/changes':
-        await this.deps.opsController.handleChanges(ctx);
-        return true;
-      case '/selfupdate':
-        await this.deps.opsController.handleSelfUpdate(ctx, parsed.command_args);
-        return true;
-      case '/autorepair':
-        await this.deps.opsController.handleAutoRepair(ctx, parsed.command_args);
-        return true;
-      case '/research':
-        await this.deps.researchController.handleResearch(ctx, parsed.command_args);
-        return true;
-      case '/deepresearch':
-        await this.deps.researchController.handleDeepResearch(ctx, parsed.command_args);
-        return true;
-      case '/undo':
-        await this.deps.executionController.handleUndo(ctx, parsed.command_args);
-        return true;
-      case '/selfmod':
-        await this.deps.selfModificationController.handleCommand(ctx, parsed.command_args);
-        return true;
-      case '/agfocus':
-        await this.deps.zavorthBridgeController.handleWindowAction(ctx, 'focus');
-        return true;
-      case '/agaccept':
-        await this.deps.zavorthBridgeController.handleWindowAction(ctx, 'approve-visible-step');
-        return true;
-      case '/agnudge':
-        await this.deps.zavorthBridgeController.handleWindowAction(
-          ctx,
-          'paste-and-submit',
-          parsed.command_args || 'Continue the current Zavorth task and complete the response.',
-        );
-        return true;
-      case '/agbridge':
-        await this.deps.zavorthBridgeController.handleBridgeStatus(ctx);
-        return true;
-      case '/agclean':
-        await this.deps.zavorthBridgeController.handleSessionAction(ctx, 'clean');
-        return true;
-      case '/agreset':
-        await this.deps.zavorthBridgeController.handleSessionAction(ctx, 'reset');
-        return true;
-      case '/agmodel':
-        await this.deps.zavorthBridgeController.handleModelCommand(ctx, parsed.command_args);
-        return true;
-      case '/swarm':
-        if (this.deps.swarmController) {
-          await this.deps.swarmController.handleSwarm(ctx, parsed.command_args);
-          return true;
-        }
-        return false;
-      // Certification matrix: Echo Mode — voice response
-      case '/echo':
-        await this.handleEchoCommand(ctx, parsed.command_args);
-        return true;
-      case '/board': {
-        const { KanbanSQLiteDispatcherService } = await import(
-          '../../../services/plugins/KanbanSQLiteDispatcherService.js'
-        );
-        const kanban = new KanbanSQLiteDispatcherService();
-        try {
-          kanban.createBoard('Default Board');
-          const boardStr = kanban.getBoard('default_board');
-
-          const { InlineKeyboard } = await import('grammy');
-          const inlineKeyboard = new InlineKeyboard()
-            .text('📝 Add Task', 'kanban:add_prompt')
-            .row()
-            .text('🗑️ Close', 'action:delete');
-
-          await ctx.reply(boardStr, {
-            reply_markup: inlineKeyboard,
-          });
-        } finally {
-          kanban.close();
-        }
-        return true;
-      }
-      case '/triage': {
-        const args = parsed.command_args || '';
-        if (!args.trim()) {
-          await ctx.reply('Usage: /triage <task title>');
-          return true;
-        }
-        const { KanbanSQLiteDispatcherService } = await import(
-          '../../../services/plugins/KanbanSQLiteDispatcherService.js'
-        );
-        const kanban = new KanbanSQLiteDispatcherService();
-        try {
-          kanban.createBoard('Default Board');
-          const result = kanban.addCard('default_board', args, { column: 'todo' });
-          await ctx.reply(result);
-        } finally {
-          kanban.close();
-        }
-        return true;
-      }
-      case '/move': {
-        const args = (parsed.command_args || '').trim().split(/\s+/);
-        const cardId = args[0];
-        const destCol = args[1];
-        if (!cardId || !destCol) {
-          await ctx.reply('Usage: /move <card_id> <destination_column>\nExample: /move card_123 in_progress');
-          return true;
-        }
-        const { KanbanSQLiteDispatcherService } = await import(
-          '../../../services/plugins/KanbanSQLiteDispatcherService.js'
-        );
-        const kanban = new KanbanSQLiteDispatcherService();
-        try {
-          const result = kanban.moveCard('default_board', cardId, destCol, 'Moved via Telegram Command');
-          await ctx.reply(result);
-        } finally {
-          kanban.close();
-        }
+    const binding = TELEGRAM_PRIVATE_BINDINGS.find((entry) => entry.command === parsed.command_type);
+    if (binding) {
+      const handled = await binding.execute(this.deps, ctx, parsed.command_args, userId);
+      if (handled) {
         return true;
       }
     }
@@ -460,7 +187,7 @@ export class TelegramCommandRoutingService {
       return true;
     }
 
-    if (this.isFunCommand(parsed.command_type)) {
+    if (TELEGRAM_FUN_COMMANDS.has(parsed.command_type)) {
       await this.deps.funController.handle(ctx, parsed.command_type, parsed.command_args);
       return true;
     }
@@ -478,223 +205,28 @@ export class TelegramCommandRoutingService {
   }
 
   public async dispatchGroupCommand(ctx: Context, command: string, args: string): Promise<boolean> {
-    if (this.isFunCommand(command)) {
+    if (TELEGRAM_FUN_COMMANDS.has(command)) {
       await this.deps.funController.handle(ctx, command, args);
       return true;
     }
 
-    if (this.isGroupAdminCommand(command)) {
-      switch (command) {
-        case '/ban':
-          await this.deps.groupAdminController.handleBan(ctx, args);
-          return true;
-        case '/kick':
-          await this.deps.groupAdminController.handleKick(ctx, args);
-          return true;
-        case '/mute':
-          await this.deps.groupAdminController.handleMute(ctx, args);
-          return true;
-        case '/unmute':
-          await this.deps.groupAdminController.handleUnmute(ctx, args);
-          return true;
-        case '/warn':
-          await this.deps.groupAdminController.handleWarn(ctx, args);
-          return true;
-        case '/warns':
-          await this.deps.groupAdminController.handleWarns(ctx, args);
-          return true;
-        case '/clearwarns':
-          await this.deps.groupAdminController.handleClearWarns(ctx, args);
-          return true;
-case '/rules':
-      await this.deps.groupAdminController.handleRules(ctx, args);
-          return true;
-        case '/stats':
-          await this.deps.groupAdminController.handleStats(ctx);
-          return true;
-        case '/setwelcome':
-          await this.deps.groupAdminController.handleSetWelcome(ctx, args);
-          return true;
-        case '/setbye':
-          await this.deps.groupAdminController.handleSetBye(ctx, args);
-          return true;
-        case '/antispam':
-          await this.deps.groupAdminController.handleAntiSpam(ctx, args);
-          return true;
-        case '/filter':
-          await this.deps.groupAdminController.handleFilter(ctx, args);
-          return true;
-      }
+    const adminBinding = TELEGRAM_GROUP_ADMIN_BINDINGS.find((entry) => entry.command === command);
+    if (adminBinding) {
+      await adminBinding.execute(this.deps, ctx, args, String(ctx.from?.id ?? ''));
+      return true;
     }
 
-    if (this.isSafeGroupCommand(command)) {
-      switch (command) {
-        case '/start':
-          await this.deps.hubController.handleStartCommand(ctx, args);
-          return true;
-        case '/help':
-          await this.deps.menuController.renderHelpCard(ctx);
-          return true;
-        case '/menu':
-        case '/zavorth':
-          await this.deps.hubController.handleMenuCommand(ctx);
-          return true;
-        case '/settings':
-          await this.deps.hubController.handleSettingsCommand(ctx);
-          return true;
-        case '/capabilities':
-          await this.deps.opsController.handleCapabilities(ctx, args);
-          return true;
-        case '/skills':
-          await this.deps.skillCatalogController.handleSkills(ctx, args);
-          return true;
-        case '/status':
-          await this.deps.opsController.handleStatus(ctx);
-          return true;
-        case '/readiness':
-          await this.deps.opsController.handleReadiness(ctx);
-          return true;
-        case '/ready':
-          await this.deps.opsController.handleReadyToGo(ctx);
-          return true;
-        case '/stayonline':
-          await this.deps.opsController.handleStayOnline(ctx);
-          return true;
-        case '/agentonboarding':
-          if (this.deps.opsController.handleExternalAgentOnboarding) {
-            await this.deps.opsController.handleExternalAgentOnboarding(ctx, args);
-            return true;
-          }
-          return false;
-        case '/agentimport':
-        case '/agentmigration':
-          if (this.deps.opsController.handleExternalAgentMigrationPack) {
-            await this.deps.opsController.handleExternalAgentMigrationPack(ctx, args);
-            return true;
-          }
-          return false;
-        case '/externalagent':
-          if (this.deps.opsController.handleExternalAgentGateway) {
-            await this.deps.opsController.handleExternalAgentGateway(ctx, args);
-            return true;
-          }
-          return false;
-        case '/fixes':
-          await this.deps.opsController.handleReadinessFixes(ctx);
-          return true;
-        case '/integrations':
-          await this.deps.opsController.handleIntegrations(ctx, args);
-          return true;
-        case '/demo':
-          await this.deps.opsController.handleDemo(ctx, args);
-          return true;
-        case '/echoapprovals':
-          return this.permissionBroker.dispatchSafeGroupCommand(ctx, command, args);
-        case '/echo':
-          await this.handleEchoCommand(ctx, args);
-          return true;
-        case '/zavorthControl':
-          await this.deps.opsController.handleZavorthControl(ctx);
-          return true;
-        case '/dashboard':
-          await this.deps.opsController.handleDashboard(ctx);
-          return true;
-      }
+    const safeBinding = TELEGRAM_PRIVATE_BINDINGS.find(
+      (entry) => entry.command === command && entry.kinds.includes('safe-group'),
+    );
+    if (safeBinding) {
+      return Boolean(await safeBinding.execute(this.deps, ctx, args, String(ctx.from?.id ?? '')));
+    }
+
+    if (command === '/echoapprovals') {
+      return this.permissionBroker.dispatchSafeGroupCommand(ctx, command, args);
     }
 
     return false;
-  }
-
-  private isFunCommand(commandType: string): commandType is FunCommand {
-    return ['/roll', '/coinflip', '/8ball', '/joke', '/roulette'].includes(commandType);
-  }
-
-  private isGroupAdminCommand(commandType: string): commandType is GroupAdminCommand {
-    return new Set([
-      '/ban',
-      '/kick',
-      '/mute',
-      '/unmute',
-      '/warn',
-      '/warns',
-      '/clearwarns',
-      '/rules',
-      '/stats',
-      '/setwelcome',
-      '/setbye',
-      '/antispam',
-      '/filter',
-    ]).has(commandType);
-  }
-
-  private isSafeGroupCommand(commandType: string): commandType is GroupSafeCommand {
-    return new Set([
-      '/start',
-      '/help',
-      '/menu',
-      '/zavorth',
-      '/settings',
-      '/capabilities',
-      '/skills',
-      '/integrations',
-      '/status',
-      '/readiness',
-      '/ready',
-      '/stayonline',
-      '/agentonboarding',
-      '/agentimport',
-      '/agentmigration',
-      '/externalagent',
-      '/fixes',
-      '/zavorthControl',
-      '/dashboard',
-      '/demo',
-      '/echo',
-      '/echoapprovals',
-    ]).has(commandType);
-  }
-
-  // Certification matrix: Echo Mode handler
-  private async handleEchoCommand(ctx: Context, args: string): Promise<void> {
-    const store = this.deps.echoPreferenceStore;
-    if (!store) {
-      await ctx.reply('Echo mode is not available in this runtime.');
-      return;
-    }
-
-    const subcommand = String(args || '')
-      .trim()
-      .toLowerCase();
-
-    const operatorUserId = ctx.from?.id?.toString() || null;
-
-    if (subcommand === 'on') {
-      await store.setEchoMode(true, operatorUserId);
-      await ctx.reply(
-        '🎙️ *Echo mode activated.*\n\n' +
-          'From now on, I will respond with audio in addition to text.\n' +
-          'Use `/echo off` to deactivate.',
-        { parse_mode: 'Markdown' },
-      );
-      return;
-    }
-
-    if (subcommand === 'off') {
-      await store.setEchoMode(false, operatorUserId);
-      await ctx.reply('🔇 *Echo mode deactivated.*\n\nBack to default text mode.', { parse_mode: 'Markdown' });
-      return;
-    }
-
-    const isActive = await store.isEchoModeActive(operatorUserId);
-    const statusEmoji = isActive ? '🎙️' : '🔇';
-    const statusText = isActive ? 'ACTIVE' : 'INACTIVE';
-    await ctx.reply(
-      `${statusEmoji} *Echo Mode: ${statusText}*\n\n` +
-        'Commands:\n' +
-        '- `/echo on` — enable voice response\n' +
-        '- `/echo off` — disable voice response\n' +
-        '- `/echo` — show current status',
-      { parse_mode: 'Markdown' },
-    );
   }
 }

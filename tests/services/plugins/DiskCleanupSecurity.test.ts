@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { DiskCleanupService } from '../../../src/services/plugins/DiskCleanupService.js';
@@ -38,7 +38,7 @@ describe('DiskCleanupService security', () => {
     const tooLarge = path.join(owned, 'large.tmp');
     fs.writeFileSync(oldFile, Buffer.alloc(256));
     fs.writeFileSync(tooLarge, Buffer.alloc(2 * 1024 * 1024));
-    const old = new Date(Date.now() ? 2 * 86_400_000);
+    const old = new Date(Date.now() - 2 * 86_400_000);
     fs.utimesSync(oldFile, old, old);
     fs.utimesSync(tooLarge, old, old);
     const added = service.addRule({
@@ -61,7 +61,7 @@ describe('DiskCleanupService security', () => {
   it('invalidates approval when a candidate changes', () => {
     const file = path.join(owned, 'changing.tmp');
     fs.writeFileSync(file, 'before');
-    const old = new Date(Date.now() ? 2 * 86_400_000);
+    const old = new Date(Date.now() - 2 * 86_400_000);
     fs.utimesSync(file, old, old);
     const id = service.addRule({
       name: 'changing', pattern: '*.tmp', max_age_days: 1, max_size_mb: 1,

@@ -31,6 +31,8 @@ import {
 } from './VoiceAudioQuality.js';
 import { recordVoiceMetric } from './VoiceMetricsService.js';
 import { resolveVoiceIceConfig } from './VoiceWebRtcIceConfig.js';
+import { VoiceVadDecisionService, type VoiceVadPcmSample } from './VoiceVadDecisionService.js';
+import { VoiceSteeringBridge } from './VoiceSteeringBridge.js';
 
 export const VOICE_NATIVE_RTP_VERSION = 'voice-native-rtp/v1' as const;
 
@@ -51,6 +53,7 @@ export type NativePeerHandle = {
   closed: boolean;
   /** Last barge-in attempt (debounce) */
   lastBargeInAt: number;
+  steeringMode: boolean;
 };
 
 export type AcceptOfferResult = {
@@ -73,16 +76,24 @@ export class VoiceNativeRtpBridge {
   private readonly signaling: VoiceWebRtcSignalingService;
   private readonly duplex: VoiceRealtimeDuplexSessionService;
   private readonly stt: AudioTranscriptionService;
+  private readonly vad: VoiceVadDecisionService;
+  private readonly steeringBridge: VoiceSteeringBridge | null;
+  private readonly steeringMode: boolean;
   private readonly speechThreshold: number;
   private readonly silenceMs: number;
   private readonly maxUtteranceMs: number;
   /** Require continuous speech energy for this long before counting as speaking. */
   private readonly minSpeechMs: number;
+  /** Latest neural VAD verdict per signal (pipelined — one frame behind). */
+  private lastNeuralVerdict = new Map<string, VoiceVadPcmSample>();
 
   constructor(options: {
     signaling?: VoiceWebRtcSignalingService;
     duplex?: VoiceRealtimeDuplexSessionService;
     stt?: AudioTranscriptionService;
+    vad?: VoiceVadDecisionService;
+    steeringBridge?: VoiceSteeringBridge | null;
+    steeringMode?: boolean;
     speechThreshold?: number;
     silenceMs?: number;
     maxUtteranceMs?: number;
@@ -91,6 +102,9 @@ export class VoiceNativeRtpBridge {
     this.signaling = options.signaling || getVoiceWebRtcSignalingService();
     this.duplex = options.duplex || getVoiceRealtimeDuplexSessionService();
     this.stt = options.stt || new AudioTranscriptionService();
+    this.vad = options.vad || new VoiceVadDecisionService();
+    this.steeringBridge = options.steeringBridge || null;
+    this.steeringMode = options.steeringMode === true;
     this.speechThreshold = Number(options.speechThreshold || 0.015);
     this.silenceMs = Math.max(200, Number(options.silenceMs || 800));
     this.maxUtteranceMs = Math.max(this.silenceMs, Number(options.maxUtteranceMs || 8000));
@@ -108,6 +122,7 @@ export class VoiceNativeRtpBridge {
     signalId: string;
     offerSdp: string;
     duplexSessionId?: string | null;
+    steeringMode?: boolean;
   }): Promise<AcceptOfferResult> {
     const loaded = await loadWrtcModule();
     if (!loaded) {
@@ -148,6 +163,7 @@ export class VoiceNativeRtpBridge {
       flushing: false,
       closed: false,
       lastBargeInAt: 0,
+      steeringMode: input.steeringMode === true || this.steeringMode,
     };
     this.peers.set(signalId, handle);
 
@@ -271,6 +287,7 @@ export class VoiceNativeRtpBridge {
     const handle = this.peers.get(signalId);
     if (!handle) return;
     handle.closed = true;
+    this.lastNeuralVerdict.delete(signalId);
     for (const sink of handle.sinks) {
       try {
         sink.stop();
@@ -320,6 +337,7 @@ export class VoiceNativeRtpBridge {
         flushing: false,
         closed: false,
         lastBargeInAt: 0,
+        steeringMode: this.steeringMode,
       };
       this.peers.set(signalId, handle);
     }
@@ -386,9 +404,16 @@ export class VoiceNativeRtpBridge {
       data.numberOfFrames || Math.floor(data.samples.length / channelCount);
     const mono = downmixToMono(data.samples, channelCount, frames);
 
-    const rms = improvedSpeechRms(mono);
     const now = Date.now();
-    const isSpeech = rms >= this.speechThreshold;
+
+    // Neural VAD (Silero) runs pipelined: this frame is dispatched async and the
+    // previous verdict decides now. One 512-sample frame of latency (32 ms at
+    // 16 kHz) buys real speech detection instead of an RMS energy guess.
+    const neural = this.lastNeuralVerdict.get(handle.signalId) || null;
+    const isSpeech = neural && neural.engine === 'silero'
+      ? neural.speechLikely
+      : improvedSpeechRms(mono) >= this.speechThreshold;
+    void this.dispatchNeuralVad(handle, mono);
 
     if (isSpeech) {
       if (handle.speechCandidateAt == null) {
@@ -447,6 +472,22 @@ export class VoiceNativeRtpBridge {
   }
 
   /**
+   * Feed the frame to the neural VAD and store the verdict for the next tick.
+   * Failures fall back to the energy proxy inside the decision service, and a
+   * missing engine keeps the RMS path as the sole decider — never blocks.
+   */
+  private dispatchNeuralVad(handle: NativePeerHandle, mono: Int16Array): void {
+    void (async () => {
+      try {
+        const verdict = await this.vad.analyzePcm(mono, handle.sampleRate);
+        this.lastNeuralVerdict.set(handle.signalId, verdict);
+      } catch {
+        this.lastNeuralVerdict.delete(handle.signalId);
+      }
+    })();
+  }
+
+  /**
    * When user speech is confirmed while duplex is speaking/processing,
    * interrupt TTS path and notify Desktop via barge_in event.
    */
@@ -493,7 +534,10 @@ export class VoiceNativeRtpBridge {
 
     const total = chunks.reduce((a, c) => a + c.length, 0);
     if (total < handle.sampleRate * 0.15) {
-      // <150ms — skip
+      // <150ms — too short for a meaningful utterance: put the samples back at
+      // the front of the buffer (new chunks may have arrived meanwhile) instead
+      // of discarding them.
+      handle.pcmChunks = [...chunks, ...handle.pcmChunks];
       handle.flushing = false;
       return null;
     }
@@ -543,6 +587,31 @@ export class VoiceNativeRtpBridge {
     const lang = normalizeVoiceLanguage(pref.stt.language || 'auto');
     const t0 = Date.now();
 
+    // Speech-to-speech: when enabled, the utterance audio goes straight to the
+    // S2S engine. The duplex degrades honestly to the classic STT path inside
+    // completeListenAudio when the engine is missing or fails.
+    if (pref.s2s?.enabled && pref.s2s.provider !== 'none') {
+      try {
+        const session = await this.duplex.completeListenAudio(duplexSessionId, {
+          audio: wav,
+          mimeType: 'audio/wav',
+          language: lang.isAuto ? null : lang.whisper,
+        });
+        recordVoiceMetric({
+          kind: 'duplex',
+          ok: !session.lastError,
+          code: 'native_rtp_s2s_turn',
+          surface: session.surface,
+          latencyMs: Date.now() - t0,
+          source: 'native_wrtc',
+        });
+        return session;
+      } catch {
+        // completeListenAudio throws only for missing session/invalid input;
+        // fall through to the classic STT path below.
+      }
+    }
+
     try {
       const stt = await this.stt.transcribe({
         audio: wav,
@@ -563,6 +632,36 @@ export class VoiceNativeRtpBridge {
         });
         handle.flushing = false;
         return existing;
+      }
+
+      if (this.steeringBridge && handle.steeringMode) {
+        const steered = await this.steeringBridge.steer({
+          transcript: stt.text.trim(),
+          duplexSessionId,
+          steeringMode: true,
+        });
+        if (steered.steered) {
+          recordVoiceMetric({
+            kind: 'duplex',
+            ok: true,
+            code: 'native_rtp_utterance_steered',
+            surface: existing.surface,
+            chars: stt.text.trim().length,
+            source: 'native_wrtc',
+          });
+          handle.flushing = false;
+          return existing;
+        }
+        if (!steered.ok) {
+          recordVoiceMetric({
+            kind: 'duplex',
+            ok: false,
+            code: 'native_rtp_steering_failed',
+            message: steered.reason,
+            surface: existing.surface,
+            source: 'native_wrtc',
+          });
+        }
       }
 
       const session = await this.duplex.completeListen(duplexSessionId, {

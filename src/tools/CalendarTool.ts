@@ -1,4 +1,4 @@
-
+﻿
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
@@ -42,15 +42,15 @@ export class CalendarTool extends BaseTool {
       },
       end_time: {
         type: 'string',
-        description: 'Data/hora de fim (ISO 8601).',
+        description: 'End date/time (ISO 8601).',
       },
       description: {
         type: 'string',
-        description: 'Descricao do evento.',
+        description: 'Event description.',
       },
       location: {
         type: 'string',
-        description: 'Local do evento.',
+        description: 'Event location.',
       },
       attendees: {
         type: 'string',

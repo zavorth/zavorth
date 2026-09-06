@@ -19,6 +19,8 @@ import {
 
 import type { ZavorthGovernedSubagentProfileId } from '../contracts/runtime/ZavorthGovernedSubagentContract.js';
 import type { ZavorthSubagentRuntimeSnapshot } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
+import { decideRiskPolicy, type RiskPolicyPostureSource } from '../security/RiskPolicyEngine.js';
+import { getRiskPolicyPostureService } from '../security/RiskPolicyPostureService.js';
 
 type RouteIntent = {
   targetKind: ZavorthPerceptionTargetKind;
@@ -27,6 +29,7 @@ type RouteIntent = {
   confidence: number;
   mutationRequested: boolean;
   sensitive: boolean;
+  sensitivePolicy: { action: 'deny' | 'require_owner_approval' | 'allow'; posture: string; reason: string } | null;
   explicitSubagents: boolean;
 };
 
@@ -40,6 +43,17 @@ type RenderOptions = {
  * (tools / slash / UI). Free text is observation payload only.
  */
 export class ZavorthPerceptionInvocationRouter {
+  private readonly postureService: RiskPolicyPostureSource | null;
+
+  constructor(options: {
+    /** Operator posture source; defaults to the singleton risk policy service. */
+    postureService?: RiskPolicyPostureSource | null;
+  } = {}) {
+    this.postureService = options.postureService === undefined
+      ? getRiskPolicyPostureService()
+      : options.postureService;
+  }
+
   /**
    * Free text never activates perception as a feature router.
    * Structured callers should invoke plan() with explicit flags.
@@ -52,7 +66,7 @@ export class ZavorthPerceptionInvocationRouter {
     const text = String(input.text || '').trim();
     const channel = String(input.channel || input.sourceSurface || 'shared-surface').trim() || 'shared-surface';
     const actorId = String(input.actorId || '').trim() || null;
-    const intent = resolveIntent(input);
+    const intent = resolveIntent(input, this.postureService);
     const status = resolveStatus(intent, input.approvalId || null);
     const targetLabel = resolveTargetLabel(text, intent.targetKind);
     const sourceSurface = channel;
@@ -268,7 +282,10 @@ export class ZavorthPerceptionInvocationRouter {
   }
 }
 
-function resolveIntent(input: ZavorthPerceptionInvocationInput): RouteIntent {
+function resolveIntent(
+  input: ZavorthPerceptionInvocationInput,
+  postureService: RiskPolicyPostureSource | null,
+): RouteIntent {
   // Structured flags only — free text never activates routes or safety blocks.
   const explicitSubagents = input.requestSubagents === true || input.complexReview === true;
   const mutationRequested = input.mutationRequested === true;
@@ -279,14 +296,48 @@ function resolveIntent(input: ZavorthPerceptionInvocationInput): RouteIntent {
     explicitSubagents ? 'subagent_perception' : baseRoute,
     explicitSubagents ? baseRoute : null,
   ]);
+  // Sensitive structured flags resolve through the risk policy engine so the
+  // operator's postures (blocked/approval/allowed) govern perception too.
+  const sensitivePolicy = sensitive
+    ? resolveSensitivePerceptionPolicy(mutationRequested, postureService)
+    : null;
   return {
     targetKind,
-    primaryRoute: sensitive ? 'deny' : routes[0] || 'vision',
-    routes: sensitive ? ['deny', baseRoute] : routes,
+    primaryRoute: sensitivePolicy?.action === 'deny'
+      ? 'deny'
+      : sensitivePolicy?.action === 'require_owner_approval'
+        ? 'vision'
+        : routes[0] || 'vision',
+    routes: sensitivePolicy?.action === 'deny'
+      ? ['deny', baseRoute]
+      : routes,
     confidence: confidenceFor(targetKind, explicitSubagents),
     mutationRequested,
     sensitive,
+    sensitivePolicy,
     explicitSubagents,
+  };
+}
+
+function resolveSensitivePerceptionPolicy(
+  mutationRequested: boolean,
+  postureService: RiskPolicyPostureSource | null,
+): { action: 'deny' | 'require_owner_approval' | 'allow'; posture: string; reason: string } | null {
+  const decision = decideRiskPolicy({
+    category: 'banking-or-payment',
+    domain: 'desktop',
+    matchedRisks: ['banking-or-payment'],
+    reason: 'Sensitive perception target resolved through the risk policy engine.',
+    mutationRequested,
+    origin: 'operator',
+    postureSource: postureService || { getPosture: () => 'blocked' },
+  });
+  return {
+    action: decision.action === 'allow' || decision.action === 'allow_readonly'
+      ? 'allow'
+      : decision.action,
+    posture: decision.posture,
+    reason: decision.reason,
   };
 }
 
@@ -616,13 +667,20 @@ function buildInferences(intent: RouteIntent): string[] {
 
 function buildBlockedActions(intent: RouteIntent): string[] {
   const blocked = ['No click, tap, typing, keyevent, or intent is executed by the router.'];
-  if (intent.sensitive) blocked.push('Sensitive screen flagged; UI control was blocked.');
+  if (intent.sensitive && intent.sensitivePolicy?.action !== 'allow') {
+    blocked.push('Sensitive screen flagged; UI control was blocked or gated by the risk policy posture.');
+  }
   if (intent.mutationRequested) blocked.push('Mutation stays pending governed approval.');
   return blocked;
 }
 
 function nextStep(intent: RouteIntent): string {
-  if (intent.sensitive) return 'Choose a non-sensitive target or ask only for a safe explanation.';
+  if (intent.sensitive && intent.sensitivePolicy?.action === 'require_owner_approval') {
+    return 'Attach owner approval or relax the category posture (policy.risk.set) before sensitive perception.';
+  }
+  if (intent.sensitive && intent.sensitivePolicy?.action === 'deny') {
+    return 'Choose a non-sensitive target or ask only for a safe explanation.';
+  }
   if (intent.mutationRequested) return 'Generate a preview and request approval before tapping, clicking, or typing.';
   if (intent.routes.includes('subagent_perception'))
     return 'Run read-only subagents to review the evidence and synthesize risks.';
@@ -630,13 +688,19 @@ function nextStep(intent: RouteIntent): string {
 }
 
 function resolveStatus(intent: RouteIntent, approvalId: string | null): ZavorthPerceptionInvocationStatus {
-  if (intent.sensitive) return 'denied';
+  if (intent.sensitive && intent.sensitivePolicy?.action === 'deny') return 'denied';
+  if (intent.sensitive && intent.sensitivePolicy?.action === 'require_owner_approval' && !approvalId) {
+    return 'approval-required';
+  }
+  if (intent.sensitive && intent.sensitivePolicy?.action === 'allow' && intent.mutationRequested && !approvalId) {
+    return 'approval-required';
+  }
   if (intent.mutationRequested && !approvalId) return 'approval-required';
   return 'ready';
 }
 
 function statusReason(status: ZavorthPerceptionInvocationStatus, intent: RouteIntent): string {
-  if (status === 'denied') return 'Sensitive perception target is blocked for UI control.';
+  if (status === 'denied') return intent.sensitivePolicy?.reason || 'Sensitive perception target is blocked for UI control.';
   if (status === 'approval-required') return 'Mutation-like perception request requires owner approval.';
   return `Read-only ${intent.primaryRoute} route can proceed.`;
 }

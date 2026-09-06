@@ -1,4 +1,5 @@
 import path from 'node:path';
+import fs from 'node:fs';
 import { logger } from '../logger.js';
 import { resolveLearningRuntimePolicy } from './ZavorthLearningRuntimePolicy.js';
 import { ZavorthLearningRuntimeHubService } from './ZavorthLearningRuntimeHubService.js';
@@ -7,7 +8,7 @@ import { ZavorthHumanSuperpowersService } from './ZavorthHumanSuperpowersService
 import { ZavorthHumanReachService } from './ZavorthHumanReachService.js';
 import { canActorWriteLearning } from './ZavorthLearningWriteAuth.js';
 import { migrateLegacyLearningPreferencesToKnownUsers } from './ZavorthLearningLegacyMigration.js';
-import { UserModelFactStore } from './user-model/UserModelFactStore.js';
+import { UserModelFactStore, FactStoreLockContentionError } from './user-model/UserModelFactStore.js';
 import { UserModelTrajectoryReflectionService } from './user-model/UserModelTrajectoryReflectionService.js';
 import { UserModelMnemosProceduralBridgeService } from './user-model/UserModelMnemosProceduralBridgeService.js';
 
@@ -61,10 +62,49 @@ export type ProductSurfaceContextInput = {
 export class ZavorthProductSurfaceRuntimeService {
   private readonly projectRoot: string;
   private static legacyMigrationAttempted = new Set<string>();
+  /**
+   * In-flight background reflection tasks. The service owns them so teardown can
+   * await instead of racing, and so a removed workspace directory is recognized
+   * as a legitimate end-of-lifecycle instead of an unexpected failure.
+   */
+  private readonly pendingReflections = new Set<Promise<unknown>>();
+  private readonly userModelDataDir: string;
 
   public constructor(deps: { projectRoot?: string | null } = {}) {
     this.projectRoot = String(deps.projectRoot || process.cwd());
+    this.userModelDataDir = path.join(this.projectRoot, 'data', 'runtime', 'user-model');
     this.ensureLegacyLearningMigration();
+  }
+
+  /**
+   * A background task whose data directory disappeared mid-flight is a shutdown
+   * race, not a defect: the workspace was explicitly torn down, so there is no
+   * failure to report. Every other error is still surfaced loudly.
+   */
+  private logBackgroundTaskFailure(origin: string, err: unknown): void {
+    // Lock contention is a skipped round of best-effort reflection, not a
+    // failure: the next turn re-attempts. Reporting it would flood the channel
+    // with expected noise under parallel load.
+    if (err instanceof FactStoreLockContentionError) {
+      return;
+    }
+    if (!fs.existsSync(this.userModelDataDir)) {
+      const message = err instanceof Error ? err.message : String(err);
+      const code = (err as { code?: string } | null)?.code;
+      if (code === 'ENOENT' || /ENOENT/.test(message)) {
+        return;
+      }
+    }
+    logger.warn(`${origin} failed in background`, {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+
+  /** Awaits every scheduled background reflection before teardown. */
+  public async flushBackgroundWork(): Promise<void> {
+    while (this.pendingReflections.size > 0) {
+      await Promise.allSettled(Array.from(this.pendingReflections));
+    }
   }
 
   private ensureLegacyLearningMigration(): void {
@@ -171,7 +211,7 @@ export class ZavorthProductSurfaceRuntimeService {
         dataDir: path.join(this.projectRoot, 'data', 'runtime', 'user-model'),
       });
       const reflection = new UserModelTrajectoryReflectionService({ factStore });
-      void reflection
+      const reflectionTask = reflection
         .processTurn(input)
         .then(async () => {
           try {
@@ -202,16 +242,16 @@ export class ZavorthProductSurfaceRuntimeService {
               }
             }
           } catch (bridgeErr: unknown) {
-            logger.warn('UserModelMnemosProceduralBridgeService evaluation failed in background', {
-              error: bridgeErr instanceof Error ? bridgeErr.message : String(bridgeErr),
-            });
+            this.logBackgroundTaskFailure('UserModelMnemosProceduralBridgeService evaluation', bridgeErr);
           }
         })
         .catch((err: unknown) => {
-          logger.warn('UserModelTrajectoryReflectionService failed in background', {
-            error: err instanceof Error ? err.message : String(err),
-          });
+          this.logBackgroundTaskFailure('UserModelTrajectoryReflectionService', err);
         });
+      this.pendingReflections.add(reflectionTask);
+      void reflectionTask.finally(() => {
+        this.pendingReflections.delete(reflectionTask);
+      });
     } catch (err: unknown) {
       logger.warn('Failed to initiate UserModelTrajectoryReflectionService', {
         error: err instanceof Error ? err.message : String(err),

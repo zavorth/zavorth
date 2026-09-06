@@ -2,8 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
+import { PLATFORM_KEYS } from '../../src/contracts/core/PlatformContract.js';
 
 describe('ChannelGatewayFactory', () => {
+  it('mirrors PLATFORM_KEYS exactly — single source of truth', () => {
+    expect(ChannelGatewayFactory.listSupportedChannelIds().sort()).toEqual([...PLATFORM_KEYS].sort());
+  });
+
   it('registers every declared webhook channel with its canonical identifier', () => {
     const expectedIds = [
       'matrix', 'line', 'google-chat', 'feishu', 'irc', 'qq', 'zalo', 'wecom', 'weixin', 'yuanbao',
@@ -14,7 +19,7 @@ describe('ChannelGatewayFactory', () => {
 
     const registry = ChannelGatewayFactory.createAll();
 
-    expect(ChannelGatewayFactory.listSupportedChannelIds()).toEqual(expectedIds);
+    expect(ChannelGatewayFactory.listSupportedChannelIds().sort()).toEqual([...expectedIds].sort());
     expect(registry.listGateways().map((gateway) => gateway.id).sort()).toEqual([...expectedIds].sort());
   });
 

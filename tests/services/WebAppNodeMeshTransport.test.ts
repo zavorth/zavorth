@@ -7,6 +7,9 @@ import {
   fetchNoKeepAlive,
 } from '../helpers/dashboardWebTestUtils.js';
 
+// Real HTTP servers boot in these suites; give them room beyond the 5s default.
+jest.setTimeout(60_000);
+
 describe('Web app node mesh transport routes', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;
@@ -1341,8 +1344,8 @@ describe('Web app node mesh transport routes', () => {
 
     expect(approveResult.status).toBe(400);
     expect(revokeResult.status).toBe(400);
-    expect(approveResult.payload.error).toContain('Nao foi possivel validar');
-    expect(revokeResult.payload.error).toContain('Nao foi possivel revogar');
+    expect(approveResult.payload.error).toContain('Could not validate the provided pairing.');
+    expect(revokeResult.payload.error).toContain('Could not revoke the provided pairing.');
   });
 
   it('updates approved capabilities on the protected web surface', async () => {
