@@ -759,46 +759,51 @@
 .zvd-app .zvd-empty-thread,
 .zvd-app.theme-dark .zvd-empty-thread {
   min-height: auto !important;
-  max-width: 800px;
+  max-width: 800px !important;
   margin: auto auto !important;
-  gap: 12px;
-  padding: 24px 24px 20px !important;
+  gap: 0 !important;
+  padding: 16px 20px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
 }
 
 .zvd-app .zvd-empty-mascot {
-  width: 48px;
-  height: 48px;
-  margin-bottom: 4px;
-  padding: 6px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: none;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  width: 40px !important;
+  height: 40px !important;
+  margin-bottom: 20px !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.zvd-app .zvd-empty-mascot img {
+  width: 38px !important;
+  height: 38px !important;
+  opacity: 0.75 !important;
 }
 
 .zvd-app .zvd-empty-eyebrow {
-  margin: 0;
-  color: var(--zvd-accent-strong);
-  font-size: 9.5px;
-  font-weight: 760;
-  letter-spacing: 0.14em;
+  display: none !important;
 }
 
 .zvd-app .zvd-empty-thread h1,
 .zvd-app.theme-dark .zvd-empty-thread h1 {
-  margin: 2px 0 0;
-  color: var(--zvd-text);
-  font-size: clamp(1.75rem, 3.1vw, 2.35rem);
-  font-weight: 680;
-  letter-spacing: -0.048em;
+  margin: 0 0 24px 0 !important;
+  color: #f4f4f5 !important;
+  font-size: 22px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.02em !important;
 }
 
 .zvd-app .zvd-empty-thread > p,
 .zvd-app.theme-dark .zvd-empty-thread > p {
-  max-width: 50ch;
-  color: var(--zvd-muted);
-  font-size: 12.5px;
-  line-height: 1.6;
+  display: none !important;
 }
 
 .zvd-app .zvd-suggestion-stack {

@@ -237,15 +237,13 @@ export function ThreadView(props: {
             </p>
           ) : null}
           <div className="zvd-empty-mascot zvd-empty__icon" aria-hidden="true">
-            <img src="./zavorth-mascot.svg" alt="" width={64} height={64} />
+            <img src="./zavorth-mascot.svg" alt="" width={38} height={38} />
           </div>
-          <p className="zvd-empty-eyebrow">{t('thread.emptyEyebrow')}</p>
           <h1 className="zvd-empty__title">
             {props.workspaceLabel
               ? t('thread.emptyWorkspaceTitle').replace('{workspace}', props.workspaceLabel)
               : t('thread.emptyTitle')}
           </h1>
-          <p className="zvd-empty__description">{t('thread.emptyBody')}</p>
           <div className="zvd-quick-action-grid" aria-label={t('thread.suggestionsLabel')}>
             {semanticActions.map(action => (
               <button
@@ -260,7 +258,6 @@ export function ThreadView(props: {
                 </div>
                 <div className="zvd-action-card-text">
                   <span className="zvd-action-card-title">{action.title}</span>
-                  <span className="zvd-action-card-desc">{action.desc}</span>
                 </div>
               </button>
             ))}

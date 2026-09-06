@@ -16,10 +16,10 @@ export const defaultWorkspaceScopes: DesktopWorkspaceScope[] = [
   },
   {
     id: 'local',
-    label: 'local',
-    shortLabel: 'local',
+    label: 'DEV WORKSPACE',
+    shortLabel: 'DEV WORKSPACE',
     kind: 'folder',
-    path: null,
+    path: 'C:\\DEV WORKSPACE',
   },
 ];
 

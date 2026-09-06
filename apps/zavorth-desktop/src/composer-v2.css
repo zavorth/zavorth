@@ -2,7 +2,7 @@
    Zavorth Composer v2 — Minimalist Clean Design
    ═══════════════════════════════════════════════════════ */
 
-/* ── Floating Shell ─────────────────────────────────── */
+/* ── Floating Deck Container ────────────────────────── */
 .zvd-composer-wrapper {
   position: relative !important;
   flex-shrink: 0 !important;
@@ -13,39 +13,69 @@
   box-sizing: border-box !important;
 }
 
+.zvd-composer-deck {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  position: relative !important;
+}
+
+/* ── Top Workspace Tab Bar (Upper Card Strip) ────────── */
+.zvd-composer-tab-bar {
+  background: #1f1f23 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-bottom: none !important;
+  border-radius: 14px 14px 0 0 !important;
+  padding: 6px 14px 14px 14px !important;
+  margin-bottom: -8px !important;
+  display: flex !important;
+  align-items: center !important;
+  position: relative !important;
+  z-index: 1 !important;
+}
+
+.zvd-composer-tab-btn {
+  appearance: none !important;
+  background: transparent !important;
+  border: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 !important;
+  color: #a1a1aa !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em !important;
+  cursor: pointer !important;
+  transition: color 140ms ease !important;
+}
+
+.zvd-composer-tab-btn:hover {
+  color: #ffffff !important;
+}
+
+/* ── Main Composer Card ──────────────────────────────── */
 .zvd-composer-shell {
   position: relative !important;
-  left: auto !important;
-  bottom: auto !important;
-  transform: none !important;
+  z-index: 2 !important;
   width: 100% !important;
   max-width: 780px !important;
   margin: 0 auto !important;
+  box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 4px !important;
-  padding: 8px 14px 10px !important;
-  border-radius: 16px !important;
+  gap: 2px !important;
+  padding: 10px 14px 8px 14px !important;
+  border-radius: 14px !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  background: rgba(22, 24, 29, 0.96) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45) !important;
-  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease !important;
-  box-sizing: border-box !important;
+  background: #27272b !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35) !important;
+  transition: border-color 160ms ease, box-shadow 160ms ease !important;
 }
 
 .zvd-composer-shell:focus-within {
   border-color: rgba(255, 255, 255, 0.16) !important;
-  background: rgba(25, 28, 34, 0.98) !important;
-  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55) !important;
-}
-
-/* ── Top Workspace Context Row ──────────────────────── */
-.zvd-composer-top-row {
-  display: flex !important;
-  align-items: center !important;
-  padding: 2px 2px 0 2px !important;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45) !important;
 }
 
 /* ── Active Skill Pill ──────────────────────────────── */
@@ -91,22 +121,23 @@
 /* ── Textarea ──────────────────────────────────────── */
 .zvd-composer-shell textarea {
   width: 100% !important;
-  min-height: 28px !important;
+  min-height: 22px !important;
   max-height: 160px !important;
   resize: none !important;
   border: 0 !important;
-  padding: 2px 2px 4px 2px !important;
-  color: #f0f4f2 !important;
+  padding: 0 !important;
+  margin: 0 0 6px 0 !important;
+  color: #f4f4f5 !important;
   background: transparent !important;
-  font-size: 14px !important;
-  line-height: 1.45 !important;
+  font-size: 13.5px !important;
+  line-height: 1.4 !important;
   outline: none !important;
   box-shadow: none !important;
   font-family: inherit !important;
 }
 
 .zvd-composer-shell textarea::placeholder {
-  color: #636e68 !important;
+  color: #71717a !important;
   font-weight: 400 !important;
 }
 
@@ -171,15 +202,16 @@
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 8px !important;
-  padding-top: 2px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 .zvd-composer-controls-left,
 .zvd-composer-controls-right {
   display: flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 6px !important;
 }
 
 /* ── Minimalist Left Action Buttons ────────────────── */
@@ -188,15 +220,15 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 26px !important;
-  height: 26px !important;
-  border-radius: 6px !important;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 4px !important;
   background: transparent !important;
   border: none !important;
-  color: #8b9690 !important;
+  color: #a1a1aa !important;
   cursor: pointer !important;
   padding: 0 !important;
-  transition: all 140ms ease !important;
+  transition: color 120ms ease, background 120ms ease !important;
   flex-shrink: 0 !important;
 }
 
@@ -206,9 +238,7 @@
 }
 
 .zvd-composer-icon-btn.is-listening {
-  color: var(--zvd-accent, #00e88f) !important;
-  background: color-mix(in srgb, var(--zvd-accent, #00e88f) 14%, transparent) !important;
-  animation: zvd-voice-pulse 1.8s infinite ease-in-out !important;
+  color: #00e88f !important;
 }
 
 /* ── Context Meter Badge (Token Counter) ───────────── */
@@ -262,23 +292,23 @@
   appearance: none !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
-  height: 26px !important;
-  padding: 0 6px !important;
-  border-radius: 6px !important;
+  gap: 5px !important;
+  height: 24px !important;
+  padding: 0 4px !important;
+  border-radius: 4px !important;
   background: transparent !important;
   border: none !important;
   cursor: pointer !important;
-  transition: all 140ms ease !important;
-  color: #8b9690 !important;
+  transition: all 120ms ease !important;
+  color: #e4e4e7 !important;
   position: relative !important;
   overflow: hidden !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
 }
 
 .zvd-model-trigger.is-switching {
   animation: zvd-model-shimmer 600ms cubic-bezier(0.16, 1, 0.3, 1) !important;
-  background: rgba(0, 120, 255, 0.15) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
   color: #ffffff !important;
 }
 
@@ -300,15 +330,15 @@
 }
 
 .zvd-model-name {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
-  color: inherit !important;
+  color: #e4e4e7 !important;
 }
 
 .zvd-model-trigger small {
-  font-size: 10px !important;
+  font-size: 11.5px !important;
   font-weight: 400 !important;
-  color: #636e68 !important;
+  color: #71717a !important;
   margin-left: 1px !important;
 }
 
@@ -332,34 +362,35 @@
   min-width: 28px !important;
   min-height: 28px !important;
   border-radius: 50% !important;
-  background: #2a2d34 !important;
+  background: #52525b !important;
   border: none !important;
-  color: #8b9690 !important;
+  color: #ffffff !important;
   cursor: pointer !important;
   padding: 0 !important;
-  transition: all 140ms ease !important;
+  transition: background 140ms ease, color 140ms ease !important;
   flex-shrink: 0 !important;
 }
 
+.zvd-composer-send-btn.is-empty,
+.zvd-composer-send-btn:disabled {
+  background: #3f3f46 !important;
+  color: rgba(255, 255, 255, 0.35) !important;
+  cursor: not-allowed !important;
+  opacity: 1 !important;
+}
+
 .zvd-composer-send-btn.is-ready {
-  background: #00e88f !important;
-  color: #080c0a !important;
-  box-shadow: 0 2px 8px rgba(0, 232, 143, 0.25) !important;
+  background: #ffffff !important;
+  color: #18181b !important;
 }
 
 .zvd-composer-send-btn.is-ready:hover {
-  background: color-mix(in srgb, #00e88f 90%, #ffffff) !important;
-  transform: scale(1.05) !important;
+  background: #f4f4f5 !important;
 }
 
 .zvd-composer-send-btn.is-busy {
-  background: #e11d48 !important;
+  background: #ef4444 !important;
   color: #ffffff !important;
-}
-
-.zvd-composer-send-btn:disabled {
-  opacity: 0.3 !important;
-  cursor: not-allowed !important;
 }
 
 .zvd-composer-send-btn.is-stop {
@@ -514,16 +545,6 @@
   color: #717d8a !important;
 }
 
-.zvd-composer-permission-badge.is-trusted {
-  background: rgba(0, 232, 143, 0.08);
-  border-color: rgba(0, 232, 143, 0.22);
-  color: #d1fae5;
-}
-
-.zvd-composer-permission-badge.is-trusted svg {
-  color: #00e88f;
-}
-
 
 /* ── Below Workspace Trigger ───────────────────────── */
 .zvd-composer-below {
@@ -561,10 +582,10 @@
 .zvd-quick-action-grid {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: 10px !important;
+  gap: 12px !important;
   width: 100% !important;
   max-width: 800px !important;
-  margin: 20px auto 0 !important;
+  margin: 0 auto !important;
 }
 
 .zvd-quick-action-card {
@@ -573,22 +594,21 @@
   flex-direction: column !important;
   align-items: flex-start !important;
   justify-content: flex-start !important;
-  gap: 10px !important;
-  min-height: 82px !important;
-  padding: 14px 16px !important;
+  gap: 12px !important;
+  min-height: 80px !important;
+  padding: 16px 14px !important;
   border-radius: 12px !important;
-  background: rgba(255, 255, 255, 0.025) !important;
-  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: #1e1e22 !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
   text-align: left !important;
   cursor: pointer !important;
-  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease !important;
+  transition: all 140ms ease !important;
 }
 
 .zvd-quick-action-card:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  background: #25252a !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
   transform: translateY(-1px) !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3) !important;
 }
 
 .zvd-quick-action-card:active:not(:disabled) {
@@ -598,7 +618,7 @@
 .zvd-action-icon-wrap {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .zvd-action-icon {
@@ -606,47 +626,37 @@
 }
 
 .zvd-quick-action-card:hover:not(:disabled) .zvd-action-icon {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 
 .zvd-action-icon.is-explore {
-  color: #38bdf8 !important;
+  color: #3b82f6 !important;
 }
 
 .zvd-action-icon.is-build {
-  color: #c084fc !important;
+  color: #a855f7 !important;
 }
 
 .zvd-action-icon.is-review {
-  color: #34d399 !important;
+  color: #10b981 !important;
 }
 
 .zvd-action-icon.is-fix {
-  color: #fb923c !important;
+  color: #f97316 !important;
 }
 
 .zvd-action-card-text {
   display: flex !important;
   flex-direction: column !important;
-  gap: 4px !important;
-  text-align: left !important;
   width: 100% !important;
 }
 
 .zvd-action-card-title {
   display: block !important;
   font-size: 13px !important;
-  font-weight: 550 !important;
-  color: #f3f4f6 !important;
+  font-weight: 500 !important;
+  color: #f4f4f5 !important;
   line-height: 1.35 !important;
-}
-
-.zvd-action-card-desc {
-  display: block !important;
-  font-size: 11px !important;
-  font-weight: 400 !important;
-  color: #9ca3af !important;
-  line-height: 1.3 !important;
 }
 
 @media (max-width: 820px) {

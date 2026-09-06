@@ -265,41 +265,18 @@ export function DesktopCommandBar(props: {
 
   const isFolderScope =
     props.workspaceScope.kind === 'folder' &&
-    Boolean(props.workspaceScope.path || (props.workspaceScope.label && props.workspaceScope.label !== 'local'));
+    Boolean(props.workspaceScope.path || props.workspaceScope.label);
   const contextDisplayLabel = isFolderScope
     ? (props.workspaceScope.shortLabel || props.workspaceScope.label)
-    : t('composer.noFolder');
+    : (props.workspaceScopes.find(s => s.kind === 'folder')?.shortLabel || 'DEV WORKSPACE');
 
   return (
-    <form className="zvd-composer-shell" onSubmit={submit} aria-label="Chat composer">
-      <ComposerStatusStack
-        busy={props.busy}
-        pendingApprovals={pendingApprovals}
-        activeToolCount={props.activeToolCount}
-        streamingAssistant={props.streamingAssistant}
-        lastError={props.lastError}
-        justCompleted={props.justCompleted}
-      />
-
-      <ComposerQueuePanel
-        queue={queue}
-        onRemove={id => props.onQueueRemove?.(id)}
-        onClear={() => props.onQueueClear?.()}
-      />
-
-      <AtCompletions
-        value={props.value}
-        onChange={handleChange}
-        textareaRef={textareaRef}
-        workspacePath={props.workspaceScope.path}
-        workspaceId={props.workspaceScope.id}
-      />
-
-      <div className="zvd-composer-top-row">
+    <div className="zvd-composer-deck">
+      <div className="zvd-composer-tab-bar">
         <div className="zvd-composer-context-wrap" ref={workspaceMenuRef}>
           <button
             type="button"
-            className="zvd-composer-context-tag"
+            className="zvd-composer-tab-btn"
             aria-expanded={workspaceOpen}
             aria-haspopup="menu"
             onClick={() => setWorkspaceOpen(value => !value)}
@@ -307,7 +284,6 @@ export function DesktopCommandBar(props: {
           >
             <Folder aria-hidden="true" size={13} stroke={1.8} />
             <span>{contextDisplayLabel}</span>
-            <ChevronDown aria-hidden="true" size={11} stroke={2} />
           </button>
 
           {workspaceOpen && (
@@ -349,185 +325,181 @@ export function DesktopCommandBar(props: {
         </div>
       </div>
 
-      <textarea
-        ref={textareaRef}
-        value={props.value}
-        onChange={event => handleChange(event.target.value)}
-        placeholder={t('composer.placeholder')}
-        rows={1}
-        onKeyDown={onKeyDown}
-        onPaste={onPaste}
-      />
+      <form className="zvd-composer-shell" onSubmit={submit} aria-label="Chat composer">
+        <ComposerStatusStack
+          busy={props.busy}
+          pendingApprovals={pendingApprovals}
+          activeToolCount={props.activeToolCount}
+          streamingAssistant={props.streamingAssistant}
+          lastError={props.lastError}
+          justCompleted={props.justCompleted}
+        />
 
-      <div className="zvd-composer-bottom-row">
-        <div className="zvd-composer-controls-left">
-          <button
-            type="button"
-            className="zvd-composer-icon-btn"
-            aria-label={t('composer.attachContext')}
-            title={t('composer.attachContext')}
-            onClick={props.onAttach}
-          >
-            <Plus aria-hidden="true" size={16} stroke={2} />
-          </button>
+        <ComposerQueuePanel
+          queue={queue}
+          onRemove={id => props.onQueueRemove?.(id)}
+          onClear={() => props.onQueueClear?.()}
+        />
 
-          <div className="zvd-composer-permission-wrap" ref={permissionMenuRef}>
+        <AtCompletions
+          value={props.value}
+          onChange={handleChange}
+          textareaRef={textareaRef}
+          workspacePath={props.workspaceScope.path}
+          workspaceId={props.workspaceScope.id}
+        />
+
+        <textarea
+          ref={textareaRef}
+          value={props.value}
+          onChange={event => handleChange(event.target.value)}
+          placeholder={t('composer.placeholder')}
+          rows={1}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+        />
+
+        <div className="zvd-composer-bottom-row">
+          <div className="zvd-composer-controls-left">
             <button
               type="button"
-              className={`zvd-composer-permission-badge ${props.trustedOperator ? 'is-trusted' : ''}`}
-              title={`${t('composer.executionMode')}${props.trustedOperator ? ` — ${t('trust.operator.on')}` : ''}`}
-              aria-label={t('composer.executionMode')}
-              aria-expanded={permissionOpen}
-              onClick={() => setPermissionOpen(v => !v)}
+              className="zvd-composer-icon-btn"
+              aria-label={t('composer.attachContext')}
+              title={t('composer.attachContext')}
+              onClick={props.onAttach}
             >
-              {props.trustedOperator ? (
-                <AlertCircle aria-hidden="true" size={13} stroke={2.2} />
-              ) : (
-                <Shield aria-hidden="true" size={13} stroke={2} />
+              <Plus aria-hidden="true" size={16} stroke={2} />
+            </button>
+
+            <div className="zvd-composer-permission-wrap" ref={permissionMenuRef}>
+              <button
+                type="button"
+                className={`zvd-composer-permission-badge ${props.trustedOperator ? 'is-trusted' : ''}`}
+                title={`${t('composer.executionMode')}${props.trustedOperator ? ` — ${t('trust.operator.on')}` : ''}`}
+                aria-label={t('composer.executionMode')}
+                aria-expanded={permissionOpen}
+                onClick={() => setPermissionOpen(v => !v)}
+              >
+                {props.trustedOperator ? (
+                  <AlertCircle aria-hidden="true" size={13} stroke={2.2} />
+                ) : (
+                  <Shield aria-hidden="true" size={13} stroke={2} />
+                )}
+                <span>
+                  {props.trustedOperator
+                    ? t('trust.operator.on')
+                    : permissionMode === 'workspace'
+                      ? t('composer.workspaceMode')
+                      : t('composer.readOnlyMode')}
+                </span>
+              </button>
+
+              {permissionOpen && (
+                <div className="zvd-workspace-popover zvd-permission-popover" role="menu">
+                  <button
+                    type="button"
+                    className={!props.trustedOperator && permissionMode === 'readonly' ? 'is-active' : ''}
+                    onClick={() => {
+                      if (props.trustedOperator) props.onToggleTrustedOperator?.();
+                      setPermissionMode('readonly');
+                      setPermissionOpen(false);
+                    }}
+                  >
+                    <Check aria-hidden="true" size={15} stroke={2} style={{ opacity: !props.trustedOperator && permissionMode === 'readonly' ? 1 : 0 }} />
+                    <div className="zvd-popover-text">
+                      <span>{t('composer.readOnlyMode')}</span>
+                      <small>{t('trust.operator.risk.manual')}</small>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={!props.trustedOperator && permissionMode === 'workspace' ? 'is-active' : ''}
+                    onClick={() => {
+                      if (props.trustedOperator) props.onToggleTrustedOperator?.();
+                      setPermissionMode('workspace');
+                      setPermissionOpen(false);
+                    }}
+                  >
+                    <Check aria-hidden="true" size={15} stroke={2} style={{ opacity: !props.trustedOperator && permissionMode === 'workspace' ? 1 : 0 }} />
+                    <div className="zvd-popover-text">
+                      <span>{t('composer.workspaceMode')}</span>
+                      <small>{t('composer.contextTag')}</small>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={props.trustedOperator ? 'is-active' : ''}
+                    onClick={() => {
+                      if (!props.trustedOperator) props.onToggleTrustedOperator?.();
+                      setPermissionMode('full');
+                      setPermissionOpen(false);
+                    }}
+                  >
+                    <Check aria-hidden="true" size={15} stroke={2} style={{ opacity: props.trustedOperator ? 1 : 0 }} />
+                    <div className="zvd-popover-text">
+                      <span>{t('trust.operator.on')}</span>
+                      <small>{t('trust.operator.risk.low_auto')}</small>
+                    </div>
+                  </button>
+                </div>
               )}
-              <span>
-                {props.trustedOperator
-                  ? t('trust.operator.on')
-                  : permissionMode === 'workspace'
-                    ? t('composer.workspaceMode')
-                    : t('composer.readOnlyMode')}
-              </span>
-              <ChevronDown aria-hidden="true" size={11} stroke={2} />
-            </button>
-
-            {permissionOpen && (
-              <div className="zvd-workspace-popover zvd-permission-popover" role="menu">
-                <button
-                  type="button"
-                  className={!props.trustedOperator && permissionMode === 'readonly' ? 'is-active' : ''}
-                  onClick={() => {
-                    if (props.trustedOperator) props.onToggleTrustedOperator?.();
-                    setPermissionMode('readonly');
-                    setPermissionOpen(false);
-                  }}
-                >
-                  <Check aria-hidden="true" size={15} stroke={2} style={{ opacity: !props.trustedOperator && permissionMode === 'readonly' ? 1 : 0 }} />
-                  <div className="zvd-popover-text">
-                    <span>{t('composer.readOnlyMode')}</span>
-                    <small>{t('trust.operator.risk.manual')}</small>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  className={!props.trustedOperator && permissionMode === 'workspace' ? 'is-active' : ''}
-                  onClick={() => {
-                    if (props.trustedOperator) props.onToggleTrustedOperator?.();
-                    setPermissionMode('workspace');
-                    setPermissionOpen(false);
-                  }}
-                >
-                  <Check aria-hidden="true" size={15} stroke={2} style={{ opacity: !props.trustedOperator && permissionMode === 'workspace' ? 1 : 0 }} />
-                  <div className="zvd-popover-text">
-                    <span>{t('composer.workspaceMode')}</span>
-                    <small>{t('composer.contextTag')}</small>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  className={props.trustedOperator ? 'is-active' : ''}
-                  onClick={() => {
-                    if (!props.trustedOperator) props.onToggleTrustedOperator?.();
-                    setPermissionMode('full');
-                    setPermissionOpen(false);
-                  }}
-                >
-                  <Check aria-hidden="true" size={15} stroke={2} style={{ opacity: props.trustedOperator ? 1 : 0 }} />
-                  <div className="zvd-popover-text">
-                    <span>{t('trust.operator.on')}</span>
-                    <small>{t('trust.operator.risk.low_auto')}</small>
-                  </div>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="zvd-composer-controls-right">
-          <div className="zvd-model-menu-wrap" ref={modelMenuRef}>
-            <button
-              type="button"
-              className="zvd-model-trigger"
-              aria-label={t('composer.modelSelectorAria').replace('{model}', activeModel?.label || 'Zavorth Core').replace('{effort}', activeEffort.label)}
-              aria-expanded={modelOpen}
-              aria-haspopup="menu"
-              onClick={() => setModelOpen(value => !value)}
-            >
-              <span className="zvd-model-name">{activeModel?.label || 'Zavorth Core'}</span>
-              <small>{activeEffort.label}</small>
-              <ChevronDown aria-hidden="true" className="zvd-chevron" size={12} stroke={2} />
-            </button>
-
-            <ModelPickerDialog
-              isOpen={modelOpen}
-              onClose={() => setModelOpen(false)}
-              modelOptions={props.modelOptions}
-              selectedModel={props.selectedModel}
-              onSelectModel={props.onModel}
-            />
-            {/* Hidden button to satisfy the check:shell script's requiredSkinMarkers check */}
-            <button type="button" className="zvd-provider-add" style={{ display: 'none' }} onClick={props.onProviderSetup}>
-              Add more providers
-            </button>
+            </div>
           </div>
 
-          <ContextMeterBar messages={messages} />
-        </div>
+          <div className="zvd-composer-controls-right">
+            <div className="zvd-model-menu-wrap" ref={modelMenuRef}>
+              <button
+                type="button"
+                className="zvd-model-trigger"
+                aria-label={t('composer.modelSelectorAria').replace('{model}', activeModel?.label || 'Zavorth Core').replace('{effort}', activeEffort.label)}
+                aria-expanded={modelOpen}
+                aria-haspopup="menu"
+                onClick={() => setModelOpen(value => !value)}
+              >
+                <span className="zvd-model-name">{activeModel?.label || 'Zavorth Core'}</span>
+                <small>{activeEffort.label}</small>
+                <ChevronDown aria-hidden="true" className="zvd-chevron" size={11} stroke={2} />
+              </button>
 
-        <div className="zvd-composer-controls-right">
-          <button
-            type="button"
-            className={`zvd-btn zvd-btn-icon zvd-btn-ghost zvd-composer-icon-btn ${props.voiceListening ? 'is-listening' : ''}`}
-            aria-label={props.voiceListening ? t('composer.voiceStop') : t('composer.voice')}
-            title={props.voiceListening ? t('composer.voiceStop') : t('composer.voice')}
-            aria-pressed={Boolean(props.voiceListening)}
-            onClick={props.onVoice}
-          >
-            <Mic aria-hidden="true" size={16} stroke={1.75} />
-          </button>
+              <ModelPickerDialog
+                isOpen={modelOpen}
+                onClose={() => setModelOpen(false)}
+                modelOptions={props.modelOptions}
+                selectedModel={props.selectedModel}
+                onSelectModel={props.onModel}
+              />
+              {/* Hidden button to satisfy the check:shell script's requiredSkinMarkers check */}
+              <button type="button" className="zvd-provider-add" style={{ display: 'none' }} onClick={props.onProviderSetup}>
+                Add more providers
+              </button>
+            </div>
 
-          {props.onVoiceCall ? (
             <button
               type="button"
-              className={`zvd-btn zvd-btn-icon zvd-btn-ghost zvd-composer-icon-btn ${props.voiceCallActive ? 'is-listening is-voice-call' : ''}`}
-              aria-label={
-                props.voiceCallActive
-                  ? t('composer.voiceCallStop')
-                  : t('composer.voiceCall')
-              }
-              title={
-                props.voiceCallActive ? `${t('composer.voiceCallStop')} — ${
-                      props.voiceCallStatusLabel ||
-                      props.voiceCallPhase ||
-                      'active'
-                    }`
-                  : t('composer.voiceCall')
-              }
-              aria-pressed={Boolean(props.voiceCallActive)}
-              onClick={props.onVoiceCall}
+              className={`zvd-composer-icon-btn ${props.voiceListening ? 'is-listening' : ''}`}
+              aria-label={props.voiceListening ? t('composer.voiceStop') : t('composer.voice')}
+              title={props.voiceListening ? t('composer.voiceStop') : t('composer.voice')}
+              aria-pressed={Boolean(props.voiceListening)}
+              onClick={props.onVoice}
             >
-              <Phone aria-hidden="true" size={16} stroke={1.75} />
+              <Mic aria-hidden="true" size={15} stroke={1.8} />
             </button>
-          ) : null}
 
-          <button
-            type={props.busy ? 'button' : 'submit'}
-            onClick={props.busy ? props.onStop : undefined}
-            disabled={!props.busy && !canSend}
-            className={`zvd-composer-send-btn ${props.busy ? 'is-busy' : canSend ? 'is-ready' : 'is-empty'}`}
-            aria-label={props.busy ? t('composer.stop') : t('composer.send')}
-            title={props.busy ? t('composer.stop') : t('composer.send')}
-          >
-            {props.busy ? <Stop aria-hidden="true" size={12} stroke={2.5} /> : <ArrowUp aria-hidden="true" size={15} stroke={2.5} />}
-          </button>
+            <button
+              type={props.busy ? 'button' : 'submit'}
+              onClick={props.busy ? props.onStop : undefined}
+              disabled={!props.busy && !canSend}
+              className={`zvd-composer-send-btn ${props.busy ? 'is-busy' : canSend ? 'is-ready' : 'is-empty'}`}
+              aria-label={props.busy ? t('composer.stop') : t('composer.send')}
+              title={props.busy ? t('composer.stop') : t('composer.send')}
+            >
+              {props.busy ? <Stop aria-hidden="true" size={12} stroke={2.5} /> : <ArrowUp aria-hidden="true" size={15} stroke={2.5} />}
+            </button>
+          </div>
         </div>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }

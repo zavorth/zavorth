@@ -20,7 +20,7 @@
   overflow-y: auto !important;
   padding: 0 clamp(16px, 3vw, 40px) 16px !important;
   scroll-behavior: smooth !important;
-  background: radial-gradient(ellipse at 50% 25%, #15161a 0%, #0e0f13 60%, #0a0a0d 100%) !important;
+  background: #141416 !important;
 }
 
 .zvd-app .zvd-thread.is-empty,
