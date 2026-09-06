@@ -222,7 +222,7 @@ async function runOptionalLiveStt(): Promise<'ok' | 'skip' | 'fail'> {
   try {
     const wav = generateTinySineWav({ durationMs: 500, sampleRate: 16_000 });
     // Ensure ≥ MIN_AUDIO_BYTES (1024)
-    const payload = wav.length >= 1024 ? wav : Buffer.concat([wav, Buffer.alloc(1024 ? wav.length)]);
+    const payload = wav.length >= 1024 ? wav : Buffer.concat([wav, Buffer.alloc(1024 - wav.length)]);
     fs.writeFileSync(wavPath, payload);
 
     console.log(`  · calling AudioTranscriptionService on generated sine WAV (${payload.length} bytes)`);

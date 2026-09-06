@@ -1,11 +1,11 @@
 import type { Task } from '../../../src/contracts/TaskContract';
 import { TelegramTaskOrchestrationController } from '../../../src/telegram/controllers/TelegramTaskOrchestrationController';
-import { WorkspaceRoutingAdvisor } from '../../../src/services/workspace-routing-advisor/engine.js';
 
 jest.mock('../../../src/telegram/controllers/TelegramTaskPreparationService.js', () => {
+  const { WorkspaceRoutingAdvisor } = require('../../../src/services/workspace-routing-advisor/engine.js');
+  const advisor = new WorkspaceRoutingAdvisor();
   return {
     TelegramTaskPreparationService: class {
-      advisor = new WorkspaceRoutingAdvisor();
       buildSurfaceMetadata = jest.fn().mockReturnValue({});
       prepareTaskState: any;
       constructor(deps: any) {
@@ -21,7 +21,7 @@ jest.mock('../../../src/telegram/controllers/TelegramTaskPreparationService.js',
           const workspaceOperationalMemory = deps?.workspaceOperationalMemoryService?.getMemory
             ? await deps.workspaceOperationalMemoryService.getMemory(task.workspace, params.userId)
             : null;
-          const workspaceRoutingAdvice = this.advisor.recommend({
+          const workspaceRoutingAdvice = advisor.recommend({
             parsed: params.parsed,
             route: params.route,
             surface_source: 'telegram',
@@ -73,15 +73,16 @@ jest.mock('../../../src/telegram/controllers/TelegramTaskPreparationService.js',
               auto_route_strategy: learnedRoute.strategy || null,
             } : {}),
           };
+          const surfaceForceApproval = params.input?.surfaceMetadata?.forceApprovalForExecution === true
+            || params.surfaceSecurity?.requiresApproval === true;
           return {
             classification,
             workspaceRoutingAdvice,
             learnedRoute,
-            surfaceForceApproval: params.input?.surfaceMetadata?.forceApprovalForExecution === true
-          || params.surfaceSecurity?.requiresApproval === true,
+            surfaceForceApproval,
           };
         });
-      },
+      }
     },
   };
 });

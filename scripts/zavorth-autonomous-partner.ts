@@ -23,7 +23,7 @@ function readFlag(argv: string[], names: string[]): string | null {
 
 function readList(argv: string[], names: string[]): string[] {
   const value = readFlag(argv, names);
-  return value ? value.split(/\r...\n|,/u).map((entry) => entry.trim()).filter(Boolean) : [];
+  return value ? value.split(/\r?\n|,/u).map((entry) => entry.trim()).filter(Boolean) : [];
 }
 
 function readNumber(argv: string[], names: string[]): number | undefined {

@@ -93,7 +93,7 @@ rules.push({
   id: 'agent-os-dynamic-gate',
   status: gate.status === 0 ? 'passed' : 'failed',
   observed: gate.status === 0 ? 'dynamic gate passed' : `dynamic gate failed (${gate.status})`,
-  details: gate.status === 0 ? [] : [gate.stdout, gate.stderr].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 30),
+  details: gate.status === 0 ? [] : [gate.stdout, gate.stderr].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 30),
 });
 
 const failed = rules.filter((rule) => rule.status === 'failed');

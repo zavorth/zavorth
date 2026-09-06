@@ -118,7 +118,7 @@ function readTextFile(fullPath: string): string | null {
 
 function scanFile(relativePath: string, content: string): Finding[] {
   const findings: Finding[] = [];
-  const lines = content.split(/\r...\n/);
+  const lines = content.split(/\r?\n/);
 
   lines.forEach((line, index) => {
     for (const rule of RULES) {

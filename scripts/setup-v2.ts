@@ -696,7 +696,7 @@ async function checkCommand(command: string, args: string[], label: string): Pro
       timeout: 8000,
       windowsHide: true,
     });
-    const detail = String(result.stdout || result.stderr || '').trim().split(/\r...\n/)[0];
+    const detail = String(result.stdout || result.stderr || '').trim().split(/\r?\n/)[0];
     return { ok: true, label, detail };
   } catch (error: unknown) {
     const err = asErrorLike(error);

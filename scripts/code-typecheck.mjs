@@ -45,7 +45,7 @@ function resolveBun() {
   try {
     const where = spawnSync("where.exe", ["bun"], { encoding: "utf8", windowsHide: true })
     const lines = (where.stdout || "")
-      .split(/\r...\n/)
+      .split(/\r?\n/)
       .map((s) => s.trim())
       .filter(Boolean)
     const exe = lines.find((l) => /\.exe$/i.test(l) && !/\.cmd$/i.test(l))

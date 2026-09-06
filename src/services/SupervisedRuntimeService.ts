@@ -351,7 +351,7 @@ export class SupervisedRuntimeService {
           continue;
         }
 
-        if (code === '......') {
+        if (code === '??') {
           untrackedFiles.push(filePath);
           continue;
         }

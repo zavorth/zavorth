@@ -12,7 +12,7 @@ const envFile = path.resolve(projectRoot, '.env');
 
 const envMap = {};
 if (fs.existsSync(envFile)) {
-  for (const rawLine of fs.readFileSync(envFile, 'utf8').split(/\r...\n/u)) {
+  for (const rawLine of fs.readFileSync(envFile, 'utf8').split(/\r?\n/u)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) {
       continue;
@@ -179,7 +179,7 @@ const getListeningPidWindows = (port) => {
     return null;
   }
 
-  const lines = output.split(/\r...\n/u);
+  const lines = output.split(/\r?\n/u);
   for (const line of lines) {
     if (!line.includes(`:${port}`) || !/\bLISTENING\b/i.test(line)) {
       continue;

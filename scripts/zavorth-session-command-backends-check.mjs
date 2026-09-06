@@ -171,5 +171,5 @@ function safeRule(fn) {
 }
 
 function compact(...parts) {
-  return parts.join('\n').split(/\r...\n/).map((line) => line.trim()).filter(Boolean).slice(-20);
+  return parts.join('\n').split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(-20);
 }

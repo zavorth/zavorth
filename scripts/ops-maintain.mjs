@@ -129,7 +129,7 @@ async function main() {
       startedAt,
       finishedAt: new Date().toISOString(),
       status: 'completed',
-      outputPreview: output.split(/\r...\n/).slice(-8),
+      outputPreview: output.split(/\r?\n/).slice(-8),
     });
   }
 

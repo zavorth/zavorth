@@ -25,7 +25,7 @@ const pyrightCliPath = path.resolve(projectRoot, 'node_modules', 'pyright', 'ind
 
 function filterBenignWindowsPythonNoise(text) {
   return String(text || '')
-    .split(/\r...\n/u)
+    .split(/\r?\n/u)
     .filter((line) => {
       const normalized = line.trim();
       if (!normalized) {

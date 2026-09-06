@@ -78,7 +78,7 @@ function walk(dir: string): string[] {
 function collectExports(filePath: string, content: string): ExportEntry[] {
   const relPath = path.relative(workspaceRoot, filePath).replace(/\\/g, '/');
   const entries: ExportEntry[] = [];
-  const lines = content.split(/\r...\n/);
+  const lines = content.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -99,7 +99,7 @@ function collectExports(filePath: string, content: string): ExportEntry[] {
 function collectImports(filePath: string, content: string): ImportEntry[] {
   const relPath = path.relative(workspaceRoot, filePath).replace(/\\/g, '/');
   const entries: ImportEntry[] = [];
-  const lines = content.split(/\r...\n/);
+  const lines = content.split(/\r?\n/);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -124,7 +124,7 @@ function collectImports(filePath: string, content: string): ImportEntry[] {
 
 function collectTypeReferences(content: string): Set<string> {
   const refs = new Set<string>();
-  const lines = content.split(/\r...\n/);
+  const lines = content.split(/\r?\n/);
   for (const line of lines) {
     if (line.trimStart().startsWith('import ') || line.trimStart().startsWith('export ')) continue;
     let match: RegExpExecArray | null;
@@ -294,12 +294,12 @@ for (const imp of allImports) {
   if (!fs.existsSync(filePath)) continue;
 
   const content = fs.readFileSync(filePath, 'utf8');
-  const lines = content.split(/\r...\n/);
+  const lines = content.split(/\r?\n/);
   const importLine = lines[imp.line - 1] || '';
   const usagePattern = new RegExp(`\\b${imp.name}\\b`);
   let used = false;
   for (let i = 0; i < lines.length; i++) {
-    if (i === imp.line ? 1) continue;
+    if (i === imp.line - 1) continue;
     if (usagePattern.test(lines[i])) {
       used = true;
       break;

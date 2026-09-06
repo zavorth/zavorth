@@ -80,7 +80,7 @@ function ensureImport(source, importInfo) {
   }
   // agent/ and some packages may not resolve monorepo src — use inline helper fallback only if import would leave monorepo
   const line = `import { asErrorLike } from '${importInfo.path}';\n`;
-  const importBlock = source.match(/^(?:import[\s\S]*...;\r...\n)+/);
+  const importBlock = source.match(/^(?:import[\s\S]*?;\r?\n)+/);
   if (importBlock) {
     return source.slice(0, importBlock[0].length) + line + source.slice(importBlock[0].length);
   }
@@ -258,7 +258,7 @@ function rewriteBlock(param, body) {
     lines.push('const e = err;');
   }
 
-  const indentMatch = rest.match(/^\r...\n?([ \t]*)\S/);
+  const indentMatch = rest.match(/^\r?\n?([ \t]*)\S/);
   const indent = indentMatch ? indentMatch[1] : '  ';
   const bindingBlock =
     lines.length > 0 ? lines.map((l) => `${indent}${l}`).join('\n') + (rest.trim() ? '\n' : '') : '';
@@ -267,7 +267,7 @@ function rewriteBlock(param, body) {
   let newBody = rest;
   if (bindingBlock) {
     if (newBody.startsWith('\n')) {
-      newBody = '\n' + bindingBlock + newBody.replace(/^\r...\n/, '');
+      newBody = '\n' + bindingBlock + newBody.replace(/^\r?\n/, '');
     } else {
       newBody = '\n' + bindingBlock + newBody;
     }
@@ -387,7 +387,7 @@ function processFile(file) {
   return { message: 'Unexpected error' };
 }\n`;
         if (!source.includes('function asErrorLike(')) {
-          const importBlock = source.match(/^(?:import[\s\S]*...;\r...\n)+/);
+          const importBlock = source.match(/^(?:import[\s\S]*?;\r?\n)+/);
           if (importBlock) {
             source = source.slice(0, importBlock[0].length) + helper + source.slice(importBlock[0].length);
           } else {

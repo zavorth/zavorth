@@ -718,7 +718,7 @@ describe('TelegramExecutionController', () => {
   });
 
   it('routes /stitch through the execution gateway and sends generated artifacts', async () => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-stitch-test-');
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-stitch-test-'));
     const imagePath = path.join(tempDir, 'stitch-preview.png');
     fs.writeFileSync(imagePath, 'fake-image', 'utf8');
 

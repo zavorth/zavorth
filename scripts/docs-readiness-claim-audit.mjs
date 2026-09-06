@@ -33,7 +33,7 @@ else console.log(renderMarkdown(report));
 
 function runGitLsFiles() {
   const result = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' });
-  return new Set(result.stdout.split(/\r...\n/).filter(Boolean).map((entry) => entry.replace(/\\/g, '/')));
+  return new Set(result.stdout.split(/\r?\n/).filter(Boolean).map((entry) => entry.replace(/\\/g, '/')));
 }
 
 function listMarkdown(dir) {
@@ -180,7 +180,7 @@ function buildEvidence({ refs, checks, readinessSignals, text }) {
   const missing = refs.filter((ref) => !ref.exists).slice(0, 8).map(formatRef);
   const existingChecks = checks.filter((check) => check.exists).slice(0, 8).map((check) => `${check.kind}:${check.value}`);
   const missingChecks = checks.filter((check) => !check.exists).slice(0, 8).map((check) => `${check.kind}:${check.value}`);
-  const explicitNotImplementedLines = text.split(/\r...\n/)
+  const explicitNotImplementedLines = text.split(/\r?\n/)
     .filter((line) => /not implemented|fixture-consistency-covered|not implemented|not implemented|planned|future|pending|pending/i.test(line))
     .slice(0, 6)
     .map((line) => line.trim());
@@ -279,7 +279,7 @@ function count(text, term) {
 }
 
 function firstHeading(text) {
-  const line = text.split(/\r...\n/).find((entry) => /^#\s+/.test(entry));
+  const line = text.split(/\r?\n/).find((entry) => /^#\s+/.test(entry));
   return line ? line.replace(/^#\s+/, '').trim() : '';
 }
 

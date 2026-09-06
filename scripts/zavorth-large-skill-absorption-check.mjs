@@ -285,7 +285,7 @@ function read(relativePath) {
 function compact(...parts) {
   return parts
     .join('\n')
-    .split(/\r...\n/)
+    .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
     .slice(0, 16);

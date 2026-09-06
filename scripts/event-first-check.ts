@@ -76,7 +76,7 @@ for (const relativeFile of checkedFiles) {
     });
     continue;
   }
-  source.split(/\r...\n/).forEach((line, index) => {
+  source.split(/\r?\n/).forEach((line, index) => {
     for (const forbidden of forbiddenPatterns) {
       if (forbidden.pattern.test(line)) {
         violations.push({

@@ -58,7 +58,7 @@ function collectFiles() {
 const hits = [];
 for (const { rel, full } of collectFiles()) {
   const text = fs.readFileSync(full, 'utf8');
-  const lines = text.split(/\r...\n/);
+  const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     // Allow comments that explicitly say "not competitor-brand" etc. — still flag positive branding.

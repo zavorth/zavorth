@@ -492,7 +492,7 @@ describe('TelegramZavorthBridgeController', () => {
   it('surfaces ZavorthBridge task launch failures with a research fallback hint', async () => {
     const executePromptSpy = jest
       .spyOn(ZavorthBridgeCliAdapter.prototype, 'executePrompt')
-      .mockRejectedValue(new Error('O ZavorthBridge nao abriu uma sessao reutilizavel na workspace correta.');
+      .mockRejectedValue(new Error('O ZavorthBridge nao abriu uma sessao reutilizavel na workspace correta.'));
     const controller = createController();
     const ctx = createContext();
     const task = {
@@ -557,7 +557,7 @@ describe('TelegramZavorthBridgeController', () => {
   it('does not bypass ZavorthBridge for prompts about local folders even when they contain "pesquise"', async () => {
     const executePromptSpy = jest
       .spyOn(ZavorthBridgeCliAdapter.prototype, 'executePrompt')
-      .mockRejectedValue(new Error('workspace mismatch');
+      .mockRejectedValue(new Error('workspace mismatch'));
     const runResearchFallback = jest.fn().mockResolvedValue('*Resumo web*\n- Fonte A');
     const controller = createController({ runResearchFallback });
     const ctx = createContext();

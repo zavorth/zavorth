@@ -113,7 +113,7 @@ function rulePublicDocsHonestReadiness() {
     'Microsoft Teams',
     'Email',
   ];
-  const rows = text.split(/\r...\n/);
+  const rows = text.split(/\r?\n/);
   const badClaims = liveClaimChannels.filter((label) => {
     const row = rows.find((line) => line.trim().startsWith(`| **${label}** |`));
     if (!row) return false;
@@ -192,7 +192,7 @@ function printRules(items, prefix) {
 }
 
 function compact(...parts) {
-  return parts.join('\n').split(/\r...\n/).map((line) => line.trim()).filter(Boolean).slice(0, 12);
+  return parts.join('\n').split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 12);
 }
 
 function escapeRegExp(value) {

@@ -111,7 +111,7 @@ function runGate(input) {
       result.error ? String(result.error.message || result.error) : '',
       result.stdout,
       result.stderr,
-    ].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 20),
+    ].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 20),
   };
 }
 

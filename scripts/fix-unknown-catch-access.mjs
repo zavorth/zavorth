@@ -55,7 +55,7 @@ function ensureImport(source, fromFile) {
     const nl = source.indexOf('\n');
     const head = source.slice(0, nl + 1);
     const rest = source.slice(nl + 1);
-    const block = rest.match(/^(?:import[\s\S]*...;\r...\n)+/);
+    const block = rest.match(/^(?:import[\s\S]*?;\r?\n)+/);
     if (block) return head + block[0] + line + rest.slice(block[0].length);
     return head + line + rest;
   }
@@ -63,7 +63,7 @@ function ensureImport(source, fromFile) {
   const midImport = source.match(/\nimport\s+\{[^}]+\}\s+from\s+['"][^'"]+['"];\n/g);
   // First fix mid-file logger imports later
 
-  const block = source.match(/^(?:import[\s\S]*...;\r...\n)+/);
+  const block = source.match(/^(?:import[\s\S]*?;\r?\n)+/);
   if (block) return block[0] + line + source.slice(block[0].length);
   return line + source;
 }
@@ -132,7 +132,7 @@ function processFile(file) {
       const nl = source.indexOf('\n');
       source = source.slice(0, nl + 1) + unique + source.slice(nl + 1);
     } else {
-      const block = source.match(/^(?:import[\s\S]*...;\r...\n)+/);
+      const block = source.match(/^(?:import[\s\S]*?;\r?\n)+/);
       if (block) source = block[0] + unique + source.slice(block[0].length);
       else source = unique + source;
     }
@@ -194,7 +194,7 @@ function processFile(file) {
     // Cases where body uses param.message without binding
     if (usesProps && !new RegExp(`const\\s+\\w+\\s*=\\s*asErrorLike\\s*\\(\\s*${param}\\s*\\)`).test(body.slice(0, 400))) {
       // inject binding
-      const indentMatch = body.match(/^\r...\n?([ \t]*)/);
+      const indentMatch = body.match(/^\r?\n?([ \t]*)/);
       const indent = indentMatch ? indentMatch[1] || '  ' : '  ';
       // prefer err if free
       const bindName = param === 'error' ? 'err' : param === 'err' ? 'errorLike' : `${param}Like`;

@@ -86,11 +86,11 @@ function ensureLoggerImport(source, fromFile) {
     const nl = source.indexOf('\n');
     const head = source.slice(0, nl + 1);
     const rest = source.slice(nl + 1);
-    const block = rest.match(/^(?:import[\s\S]*...;\r...\n)+/);
+    const block = rest.match(/^(?:import[\s\S]*?;\r?\n)+/);
     if (block) return head + block[0] + imp + rest.slice(block[0].length);
     return head + imp + rest;
   }
-  const block = source.match(/^(?:import[\s\S]*...;\r...\n)+/);
+  const block = source.match(/^(?:import[\s\S]*?;\r?\n)+/);
   if (block) return block[0] + imp + source.slice(block[0].length);
   return imp + source;
 }

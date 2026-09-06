@@ -137,7 +137,7 @@ function scanFiles(files) {
     if (content === null) {
       continue;
     }
-    const lines = content.split(/\r...\n/);
+    const lines = content.split(/\r?\n/);
     lines.forEach((line, index) => {
       const lineNumber = index + 1;
       const envFinding = scanEnvAssignment(relativePath, line, lineNumber);

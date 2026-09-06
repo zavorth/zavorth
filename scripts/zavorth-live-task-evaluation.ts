@@ -91,7 +91,7 @@ await evaluateJson('typescript-debugging', [
 await evaluateToolSelection(provider);
 
 const passed = results.filter((result) => result.passed).length;
-const latencies = results.map((result) => result.latencyMs).sort((left, right) => left ? right);
+const latencies = results.map((result) => result.latencyMs).sort((left, right) => left - right);
 const report = {
   generatedAt: new Date().toISOString(),
   provider: providerName,

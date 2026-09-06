@@ -39,7 +39,7 @@ async function main() {
 
 function readFlag(argv: string[], name: string): string {
   const index = argv.indexOf(name);
-  if (index === -1 || index === argv.length ? 1) {
+  if (index === -1 || index === argv.length - 1) {
     return '';
   }
   return String(argv[index + 1] || '').trim();

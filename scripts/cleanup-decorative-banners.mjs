@@ -55,7 +55,7 @@ function isBannerLine(line) {
 }
 
 function cleanFile(source) {
-  const lines = source.split(/\r...\n/);
+  const lines = source.split(/\r?\n/);
   const out = [];
   let removed = 0;
   for (let i = 0; i < lines.length; i++) {

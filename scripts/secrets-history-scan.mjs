@@ -112,7 +112,7 @@ if (log.code !== 0 && !log.out) {
 
 let currentCommit = '';
 let currentFile = '';
-for (const line of log.out.split(/\r...\n/)) {
+for (const line of log.out.split(/\r?\n/)) {
   if (line.startsWith('COMMIT ')) {
     currentCommit = line.slice(7).trim();
     continue;
@@ -143,7 +143,7 @@ if (grepped.code > 1) {
   console.error('[secrets-history-scan] git grep failed before scan completion');
   process.exit(2);
 }
-for (const match of grepped.out.split(/\r...\n/).filter(Boolean)) {
+for (const match of grepped.out.split(/\r?\n/).filter(Boolean)) {
   const firstColon = match.indexOf(':');
   const secondColon = match.indexOf(':', firstColon + 1);
   if (firstColon < 0 || secondColon < 0) continue;

@@ -25,7 +25,7 @@ const missionsPath = path.join(root, 'docs', 'product', 'dogfood-missions-100.md
 if (fs.existsSync(missionsPath)) {
   const text = fs.readFileSync(missionsPath, 'utf8');
   const ids = [];
-  for (const line of text.split(/\r...\n/)) {
+  for (const line of text.split(/\r?\n/)) {
     const m = line.match(/\|\s*\d+\s*\|\s*`([^`]+)`/);
     if (m) ids.push(m[1]);
   }

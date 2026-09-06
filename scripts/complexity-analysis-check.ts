@@ -58,7 +58,7 @@ function walk(dir: string): string[] {
 
 function extractFunctions(content: string): { name: string; startLine: number; body: string }[] {
   const functions: { name: string; startLine: number; body: string }[] = [];
-  const lines = content.split(/\r...\n/);
+  const lines = content.split(/\r?\n/);
 
   const fnPatterns = [
     /(?:export\s+)...(?:default\s+)...(?:async\s+)...function\s+(\w+)/,
@@ -128,7 +128,7 @@ function calculateComplexity(body: string): number {
     /\...\.../g,
   ];
 
-  const lines = body.split(/\r...\n/);
+  const lines = body.split(/\r?\n/);
   for (const line of lines) {
     const trimmed = line.trim();
     if (trimmed.startsWith('//') || trimmed.startsWith('*')) continue;
@@ -166,7 +166,7 @@ for (const filePath of allFiles) {
 
 const violations = allFunctions
   .filter((fn) => fn.complexity > WARN_THRESHOLD)
-  .sort((a, b) => b.complexity ? a.complexity);
+  .sort((a, b) => b.complexity - a.complexity);
 
 const avgComplexity = allFunctions.length > 0
   ? allFunctions.reduce((sum, fn) => sum + fn.complexity, 0) / allFunctions.length

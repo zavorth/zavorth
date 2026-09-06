@@ -106,7 +106,7 @@ rules.push({
     gate.error ? String(gate.error.message || gate.error) : '',
     gate.stdout,
     gate.stderr,
-  ].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 30),
+  ].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 30),
 });
 
 const failed = rules.filter((rule) => rule.status === 'failed');

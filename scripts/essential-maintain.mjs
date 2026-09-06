@@ -144,7 +144,7 @@ function getListeningPidWindows(port) {
     return null;
   }
 
-  const lines = output.split(/\r...\n/);
+  const lines = output.split(/\r?\n/);
   for (const line of lines) {
     if (!line.includes(`:${port}`) || !/\bLISTENING\b/i.test(line)) {
       continue;

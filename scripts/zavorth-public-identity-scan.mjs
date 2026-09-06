@@ -122,7 +122,7 @@ function assertNoRetiredExecutorInLaunchFacingRuntimeFiles() {
       continue;
     }
 
-    const lines = fs.readFileSync(absolutePath, 'utf8').split(/\r...\n/);
+    const lines = fs.readFileSync(absolutePath, 'utf8').split(/\r?\n/);
     lines.forEach((line, index) => {
       if (ACTIVE_RETIRED_EXECUTOR_PATTERN.test(line)) {
         failures.push(`${relativePath}:${index + 1}: launch-facing runtime surface contains retired executor naming`);
@@ -182,7 +182,7 @@ function scanPublicPaths(paths) {
     }
 
     const content = fs.readFileSync(absolutePath, 'utf8');
-    const lines = content.split(/\r...\n/);
+    const lines = content.split(/\r?\n/);
     lines.forEach((line, index) => {
       if (LEGACY_IDENTITY_PATTERN.test(line) && !isAllowedHistoricalLine(line)) {
         failures.push(`${relativePath}:${index + 1}: legacy identity appears as active public copy`);

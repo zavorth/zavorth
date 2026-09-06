@@ -234,7 +234,7 @@ async function main(): Promise<void> {
     `tools.progressive.count=${progressive.activeTools.length} tokens≈${progressiveToolTokens} catalog=${progressive.activeTools.some((tool) => tool.name === PROGRESSIVE_TOOL_CATALOG_NAME)}`,
   );
   console.log(
-    `tools.savings≈${Math.max(0, fullToolTokens - progressiveToolTokens)} (${fullToolTokens > 0 ? Math.round((1 ? progressiveToolTokens / fullToolTokens) * 100) : 0}%)`,
+    `tools.savings≈${Math.max(0, fullToolTokens - progressiveToolTokens)} (${fullToolTokens > 0 ? Math.round((1 - progressiveToolTokens / fullToolTokens) * 100) : 0}%)`,
   );
   console.log(`history.before≈${beforeTokens}`);
   console.log(

@@ -252,7 +252,7 @@ function isPlaceholderValue(value) {
 function getTrackedFiles() {
   const output = capture('git', ['ls-files'], projectRoot);
   return output
-    .split(/\r...\n/)
+    .split(/\r?\n/)
     .map((entry) => entry.trim())
     .filter(Boolean);
 }
@@ -379,7 +379,7 @@ function getLineMatches(relativePath, matchers) {
   }
 
   const normalizedMatchers = Array.isArray(matchers) ? matchers : [matchers];
-  const lines = content.split(/\r...\n/);
+  const lines = content.split(/\r?\n/);
   const matches = [];
 
   lines.forEach((line, index) => {

@@ -91,4 +91,4 @@ describe('TelegramZavorthBridgePermissionAutomationService', () => {
       instanceId: null,
     });
   });
-}
+});

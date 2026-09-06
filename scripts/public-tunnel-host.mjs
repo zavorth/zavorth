@@ -4,7 +4,7 @@ import { spawn } from 'child_process';
 
 function readArg(name, fallback = '') {
   const index = process.argv.indexOf(name);
-  if (index === -1 || index === process.argv.length ? 1) {
+  if (index === -1 || index === process.argv.length - 1) {
     return fallback;
   }
   return String(process.argv[index + 1] || '').trim();
@@ -75,7 +75,7 @@ function consumeChunk(chunk, stream) {
   if (!text) {
     return;
   }
-  for (const rawLine of text.split(/\r...\n/)) {
+  for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line) {
       continue;

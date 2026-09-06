@@ -63,7 +63,7 @@ function resolveImport(fromFile: string, importPath: string): string | null {
 
 function extractImports(filePath: string, content: string): string[] {
   const imports: string[] = [];
-  const regex = /(?:import|export)\s+(?:.*...\s+from\s+)...['"]([^'"]+)['"]/g;
+  const regex = /(?:import|export)\s+(?:.*?\s+from\s+)?['"]([^'"]+)['"]/g;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(content)) !== null) {
     const resolved = resolveImport(filePath, match[1]);

@@ -1,4 +1,4 @@
-import { ZAVORTH_TRANSACTION_LIVE_ACTIVATION_REVIEW_OWNER_PHRASE } from '../src/contracts/ZavorthTransactionLiveActivationReviewContract.js';
+﻿import { ZAVORTH_TRANSACTION_LIVE_ACTIVATION_REVIEW_OWNER_PHRASE } from '../src/contracts/ZavorthTransactionLiveActivationReviewContract.js';
 import { ZAVORTH_TRANSACTION_LIVE_CANDIDATE_OWNER_PHRASE } from '../src/contracts/ZavorthTransactionLiveCandidateContract.js';
 import {
   ZAVORTH_TRANSACTION_LIVE_MICRO_ROLLOUT_CERTIFICATION_OWNER_PHRASE,
@@ -262,27 +262,27 @@ function parseArgs(args: string[]): CliOptions {
 }
 
 function ensureLimits(options: CliOptions): NonNullable<CliOptions['limits']> {
-  options.limits ......= {};
+  options.limits ??= {};
   return options.limits;
 }
 
 function ensureRolloutLimits(options: CliOptions): NonNullable<CliOptions['rolloutLimits']> {
-  options.rolloutLimits ......= {};
+  options.rolloutLimits ??= {};
   return options.rolloutLimits;
 }
 
 function ensureKillSwitch(options: CliOptions): NonNullable<CliOptions['killSwitch']> {
-  options.killSwitch ......= {};
+  options.killSwitch ??= {};
   return options.killSwitch;
 }
 
 function ensureRollbackDrill(options: CliOptions): NonNullable<CliOptions['rollbackDrill']> {
-  options.rollbackDrill ......= {};
+  options.rollbackDrill ??= {};
   return options.rollbackDrill;
 }
 
 function ensureAdapter(options: CliOptions): NonNullable<CliOptions['adapterManifest']> {
-  options.adapterManifest ......= {};
+  options.adapterManifest ??= {};
   return options.adapterManifest;
 }
 

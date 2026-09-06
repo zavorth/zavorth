@@ -210,9 +210,8 @@ class SetupWizard {
   private generateEnvFile(): void {
     const lines: string[] = [
       '# ============================================================',
-    console.log('  for Zavorth. Let us begin!');
-      '# Gerado automaticamente pelo Setup Wizard',
-      `# Data: ${new Date().toISOString()}`,
+      '# Generated automatically by the Setup Wizard',
+      `# Date: ${new Date().toISOString()}`,
       '# ============================================================',
       '',
       '# === Telegram ===',

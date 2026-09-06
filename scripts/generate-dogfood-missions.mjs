@@ -77,7 +77,7 @@ function renderMarkdown(missions) {
 
 function parseIds(text) {
   const ids = [];
-  for (const line of text.split(/\r...\n/)) {
+  for (const line of text.split(/\r?\n/)) {
     const m = line.match(/\|\s*\d+\s*\|\s*`([^`]+)`/);
     if (m) ids.push(m[1]);
   }

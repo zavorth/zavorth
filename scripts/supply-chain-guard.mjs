@@ -217,7 +217,7 @@ function findLine(raw, needle) {
   if (index < 0) {
     return 1;
   }
-  return raw.slice(0, index).split(/\r...\n/).length;
+  return raw.slice(0, index).split(/\r?\n/).length;
 }
 
 function escapeJson(value) {

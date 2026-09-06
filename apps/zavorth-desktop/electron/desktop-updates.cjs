@@ -23,7 +23,7 @@ function compareSemver(a, b) {
   const right = String(b || '0.0.0').replace(/^v/i, '').split('.').map(n => Number(n) || 0);
   const len = Math.max(left.length, right.length, 3);
   for (let i = 0; i < len; i += 1) {
-    const delta = (left[i] || 0) ? (right[i] || 0);
+    const delta = (left[i] || 0) - (right[i] || 0);
     if (delta !== 0) return delta > 0 ? 1 : -1;
   }
   return 0;

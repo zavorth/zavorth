@@ -172,7 +172,7 @@ function extractPackedPaths(stdout, stderr) {
   }
 
   // Text fallback: npm notice lines / plain listing
-  for (const line of raw.split(/\r...\n/)) {
+  for (const line of raw.split(/\r?\n/)) {
     const m =
       line.match(/npm notice\s+\d+\s+(.+)$/i) ||
       line.match(/^\s*([^\s].*...(?:bin[/\\]zavorth\.js|packages[/\\]code[/\\].*))$/i)

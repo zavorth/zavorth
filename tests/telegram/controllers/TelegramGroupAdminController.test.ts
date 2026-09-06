@@ -195,7 +195,7 @@ describe('TelegramGroupAdminController', () => {
     await controller.handleAntiSpam(ctx, 'antilink off');
 
     expect(deps.antiSpamService.enableAntiLink).toHaveBeenCalledWith('-1001', false);
-    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Antilink disabled.');
+    expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Antilink disabled.'));
   });
 
   it('delegates filter configuration and enables the selected message type', async () => {

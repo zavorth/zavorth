@@ -116,7 +116,7 @@ function listCodeFiles(root: string, topLevel: string): FileMetric[] {
     .filter((absolutePath) => /\.(ts|tsx|js|mjs|cjs)$/.test(absolutePath))
     .map((absolutePath) => {
       const relativePath = `${topLevel}/${path.relative(root, absolutePath).replace(/\\/g, '/')}`;
-      const lines = fs.readFileSync(absolutePath, 'utf8').split(/\r...\n/).length;
+      const lines = fs.readFileSync(absolutePath, 'utf8').split(/\r?\n/).length;
       return { relativePath, lines };
     });
 }
@@ -162,7 +162,7 @@ function formatBytes(bytes: number): string {
   const units = ['KB', 'MB', 'GB', 'TB'];
   let value = bytes / 1024;
   let index = 0;
-  while (value >= 1024 && index < units.length ? 1) {
+  while (value >= 1024 && index < units.length - 1) {
     value /= 1024;
     index += 1;
   }

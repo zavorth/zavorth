@@ -134,7 +134,7 @@ function collectChecks(text) {
 }
 
 function collectExplicitLines(text) {
-  return text.split(/\r...\n/)
+  return text.split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => /not implemented|not implemented|not implemented|fixture-consistency-covered|planned|future|future|planned|pending|pending|todo|tbd|next gate|future gate|future|next gate|next gate/i.test(line))
     .slice(0, 30);
@@ -252,7 +252,7 @@ function countBy(items, key) {
 
 function runGitLsFiles() {
   const result = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' });
-  return new Set(result.stdout.split(/\r...\n/).filter(Boolean).map((entry) => entry.replace(/\\/g, '/')));
+  return new Set(result.stdout.split(/\r?\n/).filter(Boolean).map((entry) => entry.replace(/\\/g, '/')));
 }
 
 function buildSourceTextIndex() {

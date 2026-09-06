@@ -208,7 +208,7 @@ describe('SharedSurfaceGatewayToolingCommandPack', () => {
           details: ['1 parametro(s).']}},
       narrative: {
         headline: 'Tool surface com 1 item visivel.',
-        operatorSummary: 'Item em foco.'}});
+        operatorSummary: 'Item em foco.'}}));
     const pack = buildPack({
       toolSurfaceService: { buildSnapshot } as any});
     const ctx = buildCtx('/tools read_file');

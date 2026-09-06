@@ -556,7 +556,7 @@ const dynamicRule = {
     dynamic.error ? String(dynamic.error.message || dynamic.error) : '',
     dynamic.stdout,
     dynamic.stderr,
-  ].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 30),
+  ].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 30),
 };
 
 const dynamicSurface = spawnSync(process.execPath, [tsxCli, 'scripts/intelligence-fabric-surface-default-gate.ts', '--json'], {
@@ -573,7 +573,7 @@ const dynamicSurfaceRule = {
     dynamicSurface.error ? String(dynamicSurface.error.message || dynamicSurface.error) : '',
     dynamicSurface.stdout,
     dynamicSurface.stderr,
-  ].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 30),
+  ].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 30),
 };
 
 const dynamicPromotion = spawnSync(process.execPath, [tsxCli, 'scripts/intelligence-fabric-promotion-gate.ts', '--json'], {
@@ -590,7 +590,7 @@ const dynamicPromotionRule = {
     dynamicPromotion.error ? String(dynamicPromotion.error.message || dynamicPromotion.error) : '',
     dynamicPromotion.stdout,
     dynamicPromotion.stderr,
-  ].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 30),
+  ].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 30),
 };
 
 const dynamicRelease = spawnSync(process.execPath, ['scripts/intelligence-fabric-release-snapshot.mjs', '--json'], {
@@ -607,7 +607,7 @@ const dynamicReleaseRule = {
     dynamicRelease.error ? String(dynamicRelease.error.message || dynamicRelease.error) : '',
     dynamicRelease.stdout,
     dynamicRelease.stderr,
-  ].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 30),
+  ].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 30),
 };
 
 const dynamicRollback = spawnSync(process.execPath, [tsxCli, 'scripts/intelligence-fabric-rollback-drill.ts', '--json'], {
@@ -624,7 +624,7 @@ const dynamicRollbackRule = {
     dynamicRollback.error ? String(dynamicRollback.error.message || dynamicRollback.error) : '',
     dynamicRollback.stdout,
     dynamicRollback.stderr,
-  ].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 30),
+  ].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 30),
 };
 
 const dynamicHealth = spawnSync(process.execPath, [tsxCli, 'scripts/intelligence-fabric-post-default-health-gate.ts', '--json'], {
@@ -641,7 +641,7 @@ const dynamicHealthRule = {
     dynamicHealth.error ? String(dynamicHealth.error.message || dynamicHealth.error) : '',
     dynamicHealth.stdout,
     dynamicHealth.stderr,
-  ].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 30),
+  ].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 30),
 };
 
 const dynamicOperationalCycle = spawnSync(process.execPath, [tsxCli, 'scripts/intelligence-fabric-operational-cycle-gate.ts', '--json'], {
@@ -658,7 +658,7 @@ const dynamicOperationalCycleRule = {
     dynamicOperationalCycle.error ? String(dynamicOperationalCycle.error.message || dynamicOperationalCycle.error) : '',
     dynamicOperationalCycle.stdout,
     dynamicOperationalCycle.stderr,
-  ].filter(Boolean).join('\n').split(/\r...\n/).slice(0, 30),
+  ].filter(Boolean).join('\n').split(/\r?\n/).slice(0, 30),
 };
 
 const rules = [

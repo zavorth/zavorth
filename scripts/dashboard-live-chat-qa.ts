@@ -44,7 +44,7 @@ function readCliValue(name: string): string {
 function readEnvTokenFromFile(filePath: string): string {
   if (!fs.existsSync(filePath)) return "";
   const raw = fs.readFileSync(filePath, "utf8");
-  for (const line of raw.split(/\r...\n/)) {
+  for (const line of raw.split(/\r?\n/)) {
     const match = line.match(/^\s*ZAVORTH_WEB_AUTH_TOKEN\s*=\s*(.+...)\s*$/);
     if (match) {
       return match[1].trim().replace(/^["']|["']$/g, "");
@@ -279,7 +279,7 @@ async function runQa(options: CliOptions): Promise<LiveChatQaReport> {
     pushCheck(
       report,
       "no-scroll-jump-after-send",
-      Number(simpleState.minTop) >= Math.max(0, Number(beforeSimple.top) ? 160)
+      Number(simpleState.minTop) >= Math.max(0, Number(beforeSimple.top) - 160)
         && Number(simpleState.maxBottomGap) <= Number(beforeSimple.bottomGap || 0) + 260,
       "Chat does not jump to the top before returning to the end.",
     );
