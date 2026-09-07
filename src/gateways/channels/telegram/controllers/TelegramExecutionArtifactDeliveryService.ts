@@ -40,9 +40,10 @@ export class TelegramExecutionArtifactDeliveryService {
       return;
     }
 
+    const metadataRecord = asRecordLike(task.metadata);
     const deliveredKeys = new Set(
-      Array.isArray(asRecordLike(task.metadata)?.deliveredArtifactKeys)
-        ? task.metadata.deliveredArtifactKeys.filter(
+      Array.isArray(metadataRecord?.deliveredArtifactKeys)
+        ? metadataRecord.deliveredArtifactKeys.filter(
             (value: unknown): value is string => typeof value === 'string',
           )
         : [],

@@ -15,6 +15,7 @@ RealZavorthBridgeWatcherDeps,
   ScopedCompanionUiTarget,
 } from './RealZavorthBridgeWatcherWorkflowTypes.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { asRecordLike, readString } from '../../utils/metadataAccess.js';
 
 const PERMISSION_NOTIFICATION_COOLDOWN_MS = 60_000;
 
@@ -334,7 +335,7 @@ export class RealZavorthBridgeWatcherPermissionSupport {
       if (
         existingPermission?.status === 'approved' &&
         this.isRecentTimestamp(
-          task.metadata?.zavorthBridgePermissionApprovedAt || existingPermission.updated_at,
+          readString(asRecordLike(task.metadata), 'zavorthBridgePermissionApprovedAt') || existingPermission.updated_at,
           15_000,
         )
       ) {

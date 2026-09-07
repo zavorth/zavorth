@@ -5,7 +5,7 @@ import { StateMachine } from '../../../../orchestrator/StateMachine.js';
 import { ArtifactPipelineService } from '@zavorth/runtime/artifacts/ArtifactPipelineService.js';
 import { SmartOutputService } from '@zavorth/services/SmartOutputService.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
-import { asRecordLike, readString } from '../../../../utils/metadataAccess.js';
+import { asRecordLike, readRecord, readString } from '../../../../utils/metadataAccess.js';
 
 type TaskListFilter = 'recent' | 'active' | 'approval' | 'failed' | 'completed';
 
@@ -246,7 +246,7 @@ export class TelegramInspectionTaskViewService {
       task.intent ||
       'no summary';
     const actionHint = this.buildTaskActionHint(task);
-    const lifecycle = asRecordLike(task.metadata)?.lifecycle;
+    const lifecycle = readRecord(asRecordLike(task.metadata), 'lifecycle');
     const activeFlag = lifecycle?.is_active || StateMachine.isActive(task.status) ? 'active' : 'finished';
     const statusLabel = this.describeTaskStatus(task.status);
     const commandLabel = this.describeTaskCommand(task.command_type);

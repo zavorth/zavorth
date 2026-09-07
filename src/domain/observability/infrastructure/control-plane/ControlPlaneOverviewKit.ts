@@ -1,4 +1,5 @@
 export type ControlPlaneOverviewPosture = 'healthy' | 'attention' | 'critical';
+import { readList, readString } from '../../../../utils/metadataAccess.js';
 export type ControlPlaneOverviewActionSeverity = 'info' | 'warn' | 'critical';
 
 export type ControlPlaneOverviewCard = {
@@ -121,9 +122,9 @@ export function collectOverviewActions(
 ): ControlPlaneOverviewAction[] {
   const deduped = new Map<string, ControlPlaneOverviewAction>();
   groups.forEach((group) => {
-    const actions = Array.isArray(group.actions) ? group.actions : [];
+    const actions = readList(group, 'actions');
     actions.forEach((entry) => {
-      const normalized = normalizeOverviewAction(entry, group.source);
+      const normalized = normalizeOverviewAction(entry as Parameters<typeof normalizeOverviewAction>[0], readString(group, 'source'));
       if (!normalized) {
         return;
       }

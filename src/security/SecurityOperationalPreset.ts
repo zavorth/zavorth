@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
+import { asRecordLike, readList } from '../utils/metadataAccess.js';
 export type SecurityOperationalPresetId = 'personal' | 'professional' | 'enterprise';
 export type PresetSecurityProfileId = 'personal' | 'professional' | 'enterprise';
 export type PresetMcpProfile = 'safe' | 'trusted' | 'dangerous';
@@ -520,11 +521,15 @@ function sameSkillRules(actual: unknown, expected: SecurityOperationalPresetDefi
   if (!Array.isArray(actual)) {
     return false;
   }
-  const normalize = (rules: unknown[]) => rules.map((rule) => ({
-    sourceId: String(rule.sourceId || ''),
-    mode: String(rule.mode || ''),
-    skillNames: Array.isArray(rule.skillNames) ? [...new Set(rule.skillNames.map(String))].sort() : [],
-  })).sort((left, right) =>
+  const normalize = (rules: unknown[]) => rules.map((rawRule) => {
+    const rule = asRecordLike(rawRule);
+    const skillNames = readList(rule, 'skillNames');
+    return {
+      sourceId: String(rule?.sourceId || ''),
+      mode: String(rule?.mode || ''),
+      skillNames: [...new Set(skillNames.map(String))].sort(),
+    };
+  }).sort((left, right) =>
     `${left.sourceId}:${left.mode}:${left.skillNames.join(',')}`.localeCompare(`${right.sourceId}:${right.mode}:${right.skillNames.join(',')}`),
   );
   return JSON.stringify(normalize(actual)) === JSON.stringify(normalize(expected));

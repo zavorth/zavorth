@@ -289,7 +289,7 @@ export function installAgentRunSwarmFlows(AgentRunServiceClass: { prototype: Age
     if (target !== 'swarm' && !this.shouldProposeSwarmEscalation(request, run)) {
       return null;
     }
-    if (normalizeText(proposal?.kind) === 'scale-plane') {
+    if (normalizeText(proposal?.kind) === 'scale-plane' && proposal) {
       return this.executeApprovedSwarmScaleProposal(run, request, proposal);
     }
 

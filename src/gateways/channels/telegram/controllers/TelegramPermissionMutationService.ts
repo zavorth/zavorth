@@ -6,6 +6,7 @@ import { TelegramPermissionDecisionService } from '../../../../gateways/channels
 import { TelegramPermissionPolicyService } from '../../../../gateways/channels/telegram/controllers/TelegramPermissionPolicyService.js';
 import { TelegramPermissionPresentationService } from '../../../../gateways/channels/telegram/controllers/TelegramPermissionPresentationService.js';
 import { replyWithTelegramSurfaceResponse } from '../../../../gateways/channels/telegram/TelegramSurfaceResponseSender.js';
+import type { TelegramPermissionApprovalPatch } from './TelegramPermissionDecisionService.js';
 
 export type TelegramPermissionMutationServiceDeps = {
   permissionService: PermissionService;
@@ -123,7 +124,7 @@ export class TelegramPermissionMutationService {
         String(permission.metadata?.suggested_agent_id || config.externalExecutorAgentId || 'main');
     }
 
-    await this.deps.permissionDecision.applyPermissionApproval(ctx, permission, patch, userId);
+    await this.deps.permissionDecision.applyPermissionApproval(ctx, permission, patch as unknown as TelegramPermissionApprovalPatch, userId);
   }
 
   public async handleRejectCommand(

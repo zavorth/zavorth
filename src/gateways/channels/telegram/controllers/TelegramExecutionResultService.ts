@@ -5,7 +5,7 @@ import { ArtifactPipelineService } from '../../../../runtime/artifacts/ArtifactP
 import { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import { TaskResponseEnvelopeService } from '../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../services/UserFacingResponseService.js';
-import { asRecordLike, readString } from '../../../../utils/metadataAccess.js';
+import { asRecordLike, readRecord, readString } from '../../../../utils/metadataAccess.js';
 
 type PersistTaskFn = (task: Task) => void;
 
@@ -27,7 +27,7 @@ export class TelegramExecutionResultService {
   }
 
   public captureExecutionEnvelope(task: Task, userFacingText: string, success: boolean): void {
-    const existingKind = String(asRecordLike(task.metadata)?.last_user_facing_response?.kind || '').trim();
+    const existingKind = String(readRecord(asRecordLike(task.metadata), 'last_user_facing_response')?.kind || '').trim();
     if (
       task.executor_used === 'web_research' &&
       (existingKind === 'research_success' || existingKind === 'research_failure')

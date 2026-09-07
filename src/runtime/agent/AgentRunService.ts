@@ -348,7 +348,7 @@ export class AgentRunService {
   declare public buildSwarmExecutionReply: (launchResult: DynamicHierarchyLaunchResult, summary: string) => string;
   declare public resolveSwarmScalePlan: (input: UniversalAgentRequest, run?: UniversalAgentRun | null) => SwarmScalePlan;
   declare public shouldUseSwarmScalePlane: (input: UniversalAgentRequest, run?: UniversalAgentRun | null, assessment?: SwarmWorkloadAssessment) => boolean;
-  declare public executeApprovedSwarmScaleProposal: (...args: unknown[]) => unknown;
+  declare public executeApprovedSwarmScaleProposal: (run: UniversalAgentRun, request: UniversalAgentRequest, proposal: Record<string, unknown>) => Promise<UniversalAgentRunResult | null>;
   declare public serializeSwarmScaleSnapshot: (snapshot: SwarmScaleSnapshot) => Record<string, unknown>;
   declare public buildSwarmScaleProposalReply: (decision: ExecutionEscalationDecision, approvalId: string, scalePlan: SwarmScalePlan) => string;
   declare public buildSwarmScaleExecutionReply: (snapshot: SwarmScaleSnapshot, summary: string) => string;

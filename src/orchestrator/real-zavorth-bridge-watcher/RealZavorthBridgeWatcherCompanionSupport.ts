@@ -3,6 +3,7 @@ import type { PendingZavorthBridgeSession } from '../AgentBridgeManager.js';
 import { config } from '../../config/index.js';
 import type { Task } from '../../contracts/TaskContract.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { asRecordLike, readString } from '../../utils/metadataAccess.js';
 
 export type RealZavorthBridgeWatcherCompanionSupportHost = {
   logRepo: { log(level: string, source: string, message: string, meta?: Record<string, unknown>): void };
@@ -159,10 +160,11 @@ export class RealZavorthBridgeWatcherCompanionSupport {
     }
 
     const actions: string[] = [];
-    const canOpenHandoff = Boolean(status?.capabilities?.canOpenHandoff);
-    const canSyncPendingHandoffs = Boolean(status?.capabilities?.canSyncPendingHandoffs);
-    const canOpenConversationPicker = Boolean(status?.capabilities?.canOpenConversationPicker);
-    const targetInstanceId = this.resolveCompanionTargetInstanceId(session) || status?.instanceId;
+    const capabilities = asRecordLike(status?.capabilities);
+    const canOpenHandoff = Boolean(capabilities?.canOpenHandoff);
+    const canSyncPendingHandoffs = Boolean(capabilities?.canSyncPendingHandoffs);
+    const canOpenConversationPicker = Boolean(capabilities?.canOpenConversationPicker);
+    const targetInstanceId = this.resolveCompanionTargetInstanceId(session) || readString(status, 'instanceId') || undefined;
 
     if (canOpenHandoff) {
       await this.host.companionBridge.openHandoff(session.handoffFile, session.taskId, 8000, targetInstanceId);

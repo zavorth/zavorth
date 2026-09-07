@@ -1,4 +1,5 @@
 import { buildApprovalCard, buildArtifactCard, buildRemoteMeshApprovalCard, deriveApprovalCapability } from './approval-artifact-cards';
+import { stashApprovalDiff, bindApprovalDiffPreview } from './components/approval/approval-diff-preview';
 import { buildConversationStateCard } from './chat-renderer';
 import { looksLikeUnifiedDiff, setDiffReviewContent } from './diff-review-rail';
 
@@ -218,6 +219,10 @@ export function createChatSurfaceRenderers({
       </div>
     `;
     neuralFeed.appendChild(group);
+    group.querySelectorAll<HTMLElement>('.zavorth-approval-card').forEach((card, index) => {
+      stashApprovalDiff(card, pending[index] ?? {});
+      bindApprovalDiffPreview(card);
+    });
     scrollFeedToEnd();
     updateDashboardGlass();
     return true;

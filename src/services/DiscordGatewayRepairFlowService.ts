@@ -2,6 +2,7 @@ import fs from 'fs';
 import { config } from '../config/index.js';
 import type { RuntimeAccessDiscordBridgeSnapshot } from '../runtime/access/RuntimeAccessReadinessService.js';
 import { logger } from '../logger.js';
+import { readRecord } from '../utils/metadataAccess.js';
 
 export type DiscordGatewayRepairFlowReport = {
   status: 'not_applicable' | 'healthy' | 'attention';
@@ -89,7 +90,7 @@ export class DiscordGatewayRepairFlowService {
       }
 
       const parsed = JSON.parse(this.readFileSync(this.capabilityLifecycleStateFile, 'utf8')) as Record<string, unknown>;
-      const capability = parsed?.capabilities?.[capabilityId];
+      const capability = readRecord(readRecord(parsed, 'capabilities'), capabilityId);
       if (!capability || typeof capability !== 'object') {
         return { dormant: false, notes: null };
       }

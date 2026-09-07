@@ -106,7 +106,7 @@ export class EngineeringRunLoopService {
           status: 'waiting_user',
           hostActions,
           repairProposal,
-          replySummary: `Stopped for approval before executing "${command}": ${action.errorMessage || action.decision.reason}`,
+          replySummary: `Stopped for approval before executing "${command}": ${action.errorMessage || action.decision?.reason}`,
           loop: this.buildLoop({
             status: 'waiting_approval',
             attempt: hostActions.length,
@@ -122,20 +122,20 @@ export class EngineeringRunLoopService {
       if (action.status === 'blocked' || action.status === 'failed') {
         repairProposal = this.repairPlanner.planFromFailure({
           command,
-          stderr: action.stderr || action.errorMessage || action.decision.reason,
+          stderr: action.stderr || action.errorMessage || action.decision?.reason,
         });
         return {
           status: 'failed',
           hostActions,
           repairProposal,
-          replySummary: `O loop supervised parou em "${command}": ${action.errorMessage || action.decision.reason}`,
+          replySummary: `O loop supervised parou em "${command}": ${action.errorMessage || action.decision?.reason}`,
           loop: this.buildLoop({
             status: 'failed',
             attempt: hostActions.length,
             maxAttempts,
             commandsPlanned,
             commandsExecuted,
-            lastFailureSummary: action.errorMessage || action.decision.reason,
+            lastFailureSummary: action.errorMessage || action.decision?.reason || null,
             nextStep: repairProposal.summary,
           }),
         };

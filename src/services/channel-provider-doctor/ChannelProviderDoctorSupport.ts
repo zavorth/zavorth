@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import type { ChannelProviderDoctorItem, ChannelProviderDoctorReport } from '../ChannelProviderDoctorService.js';
 import { logger } from '../../logger.js';
+import { readString } from '../../utils/metadataAccess.js';
 
 export type ChannelProviderDoctorEnvironment = {
   platform: NodeJS.Platform | string;
@@ -239,7 +240,7 @@ export function inspectTeamsChannel(environment: ChannelProviderDoctorEnvironmen
       configured: true,
       status: 'failed',
       summary: 'Teams recorded a bad runtime snapshot.',
-      error: status?.started === false ? 'O snapshot do Teams indica started=false.' : status?.lastError,
+      error: status?.started === false ? 'O snapshot do Teams indica started=false.' : readString(status, 'lastError') || null,
       recommendedAction: 'npm run test:channels:smoke',
       details: ['Revise o Bot Framework/Graph before abrir o channel em tenant real.'],
     };
@@ -301,7 +302,7 @@ export function inspectEmailChannel(environment: ChannelProviderDoctorEnvironmen
       configured: true,
       status: 'failed',
       summary: 'Email recorded a bad runtime snapshot.',
-      error: status?.started === false ? 'O snapshot de Email indica started=false.' : status?.lastError,
+      error: status?.started === false ? 'O snapshot de Email indica started=false.' : readString(status, 'lastError') || null,
       recommendedAction: 'npm run test:channels:smoke',
       details: ['Revise SMTP/IMAP before abrir approval por email.'],
     };

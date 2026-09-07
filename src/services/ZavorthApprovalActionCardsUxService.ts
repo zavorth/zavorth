@@ -29,6 +29,7 @@ export class ZavorthApprovalActionCardsUxService {
   public buildSnapshot(input: ZavorthApprovalActionCardsUxInput = {}): ZavorthApprovalActionCardsUxSnapshot {
     const generatedAt = this.now().toISOString();
     const sensitiveCard = asRecord(input.sensitiveActionFlowUx?.card);
+    const sensitiveApproval = asRecord(sensitiveCard?.approval);
     const receiptCards = Array.isArray(input.visualReceipts?.cards) ? input.visualReceipts?.cards as LooseRecord[] : [];
     const approvals = Array.isArray(input.approvals) ? input.approvals : [];
     const cards = approvals.length > 0
@@ -38,15 +39,15 @@ export class ZavorthApprovalActionCardsUxService {
           sensitiveCard,
           receiptCard: receiptCards[index] || receiptCards[0] || null,
         }))
-      : sensitiveCard?.approval?.required
+      : sensitiveApproval?.required
         ? [buildApprovalCard({
             approval: {
-              id: text(sensitiveCard.approval?.id) || text(sensitiveCard.id) || 'sensitive-flow-approval',
-              title: text(sensitiveCard.title) || 'Approval needed',
-              reason: text(sensitiveCard.approval?.simpleText) || text(sensitiveCard.subtitle) || 'Sensitive action requires approval.',
-              status: text(sensitiveCard.approval?.status) || 'pending',
-              risk: text(sensitiveCard.risk) || 'unknown',
-              scope: text(sensitiveCard.request) || 'sensitive-flow',
+              id: text(sensitiveApproval?.id) || text(sensitiveCard?.id) || 'sensitive-flow-approval',
+              title: text(sensitiveCard?.title) || 'Approval needed',
+              reason: text(sensitiveApproval?.simpleText) || text(sensitiveCard?.subtitle) || 'Sensitive action requires approval.',
+              status: text(sensitiveApproval?.status) || 'pending',
+              risk: text(sensitiveCard?.risk) || 'unknown',
+              scope: text(sensitiveCard?.request) || 'sensitive-flow',
             },
             index: 0,
             sensitiveCard,
@@ -118,13 +119,13 @@ function buildApprovalCard(input: {
   const previewCommand = findSensitiveActionCommand(input.sensitiveCard, 'preview')
     || `zavorth sensitive-flow --request="${escapeCommandValue(text(input.approval.scope || input.approval.reason || input.approval.title))}" --json`;
   const rollbackCommand = text(rollback?.command) || findSensitiveActionCommand(input.sensitiveCard, 'rollback') || null;
-  const receiptId = text(receipt?.id) || text(input.sensitiveCard?.receipt?.id) || null;
+  const receiptId = text(receipt?.id) || text(asRecord(input.sensitiveCard?.receipt)?.id) || null;
 
   const card: ZavorthApprovalActionCard = {
     id: approvalId,
     title: text(input.approval.title) || text(input.sensitiveCard?.title) || 'Approval needed',
     summary: text(input.sensitiveCard?.subtitle) || text(input.approval.summary) || 'Review before releasing a sensitive action.',
-    reason: text(input.approval.reason) || text(input.sensitiveCard?.approval?.simpleText) || 'Policy requires your decision.',
+    reason: text(input.approval.reason) || text(asRecord(input.sensitiveCard?.approval)?.simpleText) || 'Policy requires your decision.',
     status,
     risk,
     tone: toneForApproval(status, risk),

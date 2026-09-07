@@ -3,6 +3,7 @@ import { config } from '../../config/index.js';
 import type { ChannelProviderDoctorItem } from '../ChannelProviderDoctorService.js';
 import { logger } from '../../logger.js';
 import { errorMessage } from '../../utils/errorLike.js';
+import { asRecordLike } from '../../utils/metadataAccess.js';
 type ChannelCapabilityLifecycleHint = {
   dormant: boolean;
   notes: string | null;
@@ -70,7 +71,8 @@ export async function inspectTelegramChannel(
       },
     );
     const payload = await deps.safeReadJson(response);
-    if (!response.ok || payload?.ok !== true || !payload?.result?.id) {
+    const payloadResult = asRecordLike(payload?.result);
+if (!response.ok || payload?.ok !== true || !payloadResult?.id) {
       throw new Error(typeof payload?.description === 'string' ? payload.description : `HTTP ${response.status}`);
     }
 
@@ -84,7 +86,7 @@ export async function inspectTelegramChannel(
       error: null,
       recommendedAction: null,
       details: [
-        `Bot id: ${String(payload.result.id)}.`,
+        `Bot id: ${String(payloadResult?.id)}.`,
         `Operatores permitidos: ${config.allowedUserIds.length}.`,
       ],
     };
@@ -690,9 +692,10 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
     );
     const payload = await deps.safeReadJson(response);
     if (!response.ok || String(payload?.id || '').trim() !== phoneNumberId) {
+      const payloadError = asRecordLike(payload?.error);
       const message =
-        typeof payload?.error?.message === 'string'
-          ? payload.error.message
+        typeof payloadError?.message === 'string'
+          ? payloadError.message
           : `HTTP ${response.status}`;
       throw new Error(message);
     }

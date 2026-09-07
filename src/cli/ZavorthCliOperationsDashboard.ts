@@ -14,6 +14,7 @@ import { formatCliValue, formatCount, sanitizeHumanCliText } from './ZavorthCliT
 import { renderCliScreen, type CliVisualPanel } from './ZavorthCliVisualSystem.js';
 import { logger } from '../logger.js';
 import { asErrorLike, errorMessage } from '../utils/errorLike.js';
+import { readString } from '../utils/metadataAccess.js';
 type CliStage25DoctorSnapshot = Awaited<ReturnType<typeof buildCliOperationsDoctorSnapshot>>;
 
 type CliStage25MemorySummary = {
@@ -366,7 +367,7 @@ function buildCards(params: {
       tone: transports?.status === 'failed' || security?.posture === 'critical' ? 'danger' : 'neutral',
       lines: [
         gateway ? `- security: ${cleanHumanLine(gateway.securityPosture)}`
-          : security?.posture ? `- security: ${cleanHumanLine(security.posture)}`
+          : readString(security, 'posture') ? `- security: ${cleanHumanLine(readString(security, 'posture'))}`
             : '- security: not provided',
         transports ? `- remote: ${transports.healthy}/${transports.total} transports ready`
           : '- remote: no eligible transport in snapshot',

@@ -41,7 +41,7 @@ export class SharedSurfaceOpsCommandPack {
     }
 
     const sharedCtx: SharedOpsContext = {
-      reply: (text: string, options?: unknown) => input.context.reply(text, options),
+      reply: (text: string, options?: Record<string, unknown>) => input.context.reply(text, options),
       from: input.context.userId ? { id: input.context.userId } : undefined,
       chat: input.context.chatId ? { id: input.context.chatId } : undefined,
     };

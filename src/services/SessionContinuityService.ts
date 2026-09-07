@@ -13,6 +13,7 @@ import { SurfaceIdentityService } from './SurfaceIdentityService.js';
 
 
 import { TenantContextService, type TenantContext } from './TenantContextService.js';
+import { readRecord } from '../utils/metadataAccess.js';
 
 type TaskManagerLike = {
   getRecentTasks?(limit?: number, userId?: string): Task[];
@@ -306,7 +307,7 @@ export class SessionContinuityService {
         : null;
     const effectiveSurfaceSummary = genericSurfaceSummary || telegramSurfaceSummary;
     const summary =
-      String(effectiveSurfaceSummary?.summary || '').trim() ||
+      String(readRecord(effectiveSurfaceSummary, 'summary') !== undefined ? (effectiveSurfaceSummary as { summary?: unknown })?.summary : '').trim() ||
       task.result_summary ||
       task.error_summary ||
       task.raw_message ||

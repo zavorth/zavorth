@@ -1,3 +1,5 @@
+import { renderTokenMeter } from './components/composer/composer-enhancements';
+
 export function createHiddenFileInput(options: { directory?: boolean } = {}) {
   const input = document.createElement('input');
   input.type = 'file';
@@ -26,7 +28,8 @@ export function bindComposeInputEvents(options: {
     const text = composeInput.value.trim();
     const words = text.split(/\s+/).filter(Boolean).length;
     const tokens = Math.ceil(words * 1.3);
-    if (tokenCount) tokenCount.textContent = `${tokens} tokens`;
+    tokenCount.textContent = `${tokens} tokens`;
+    renderTokenMeter(tokenCount, tokens);
     onSendAffordance();
   });
 

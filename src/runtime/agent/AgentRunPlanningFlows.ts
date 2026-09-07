@@ -13,6 +13,8 @@ import type {
   UniversalApprovalRequest,
 } from './UniversalAgentRuntimeTypes.js';
 import { assessSwarmWorkload } from './SwarmWorkloadAssessmentService.js';
+import { asRecordLike, readList, readString } from '../../utils/metadataAccess.js';
+import type { UniversalAgentToolRuntime } from './AgentRunToolRuntimeHandsExecutor.js';
 import {
   type AgentRunFlowHost,
   type AgentRunFlowTarget,
@@ -509,7 +511,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       return true;
     }
     return request
-      ? this.toolRuntimeHandsExecutor.canExecute(request, options.toolRuntime ?? this.toolRuntime)
+      ? this.toolRuntimeHandsExecutor.canExecute(request, (options.toolRuntime ?? this.toolRuntime) as UniversalAgentToolRuntime | null)
       : false;
   };
 
@@ -600,7 +602,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
     }
     const normalized = normalizeText(toolId).toLowerCase();
     return this.collectResolvedToolIds(input, run).some(
-      (tool: { id?: unknown; risk?: unknown; requiresApproval?: unknown }) => tool === normalized,
+      (tool: string) => tool === normalized,
     );
   };
 
@@ -617,11 +619,11 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
           ...normalizeStringList(responseDecision?.requestedTools),
           ...this.collectNaturalCapabilityToolIds(input.metadata),
           ...this.collectNaturalCapabilityToolIds(run?.metadata),
-          ...(run?.toolExposure.tools.map(
-            (tool: { id?: unknown; risk?: unknown; requiresApproval?: unknown }) => tool.id,
-          ) || []),
+          ...(readList(run?.toolExposure as unknown, 'tools').map((tool) =>
+            readString(asRecordLike(tool), 'id'),
+          )),
         ]
-          .map((tool: { id?: unknown; risk?: unknown; requiresApproval?: unknown }) =>
+          .map((tool: string) =>
             normalizeText(tool).toLowerCase(),
           )
           .filter(Boolean),

@@ -95,6 +95,9 @@ import {
   writePromptQueueForSession,
 } from './prompt-queue';
 import { installZavorthShellIntegrations } from './shell/wiring';
+import { registerZavorthMascot, dispatchMascotMood } from './components/companion/zavorth-mascot.element';
+import type { MascotMoodId } from './components/companion/mascot-pose';
+import { renderProviderChip, renderTokenMeter, upgradeSuggestionChips } from './components/composer/composer-enhancements';
 
 const CHAT_EFFORT_LABELS = {
   low: 'Low',
@@ -107,6 +110,10 @@ export function initControlApp() {
   installControlLocale();
   initRuntimeEngineUi();
   installRuntimeTextSanitizer();
+
+  if (typeof window !== 'undefined') {
+    registerZavorthMascot();
+  }
 
   if (window.marked) {
     marked.setOptions({ breaks: true, gfm: true });
@@ -1593,12 +1600,26 @@ export function initControlApp() {
       stopRunTrigger.dataset.runtimeState = state;
     }
     composeDock?.classList.toggle('is-runtime-active', active);
+
+    switch (state) {
+      case 'running':
+        dispatchMascotMood('working' as MascotMoodId);
+        break;
+      case 'cancelling':
+        dispatchMascotMood('processing' as MascotMoodId);
+        break;
+      case 'idle':
+      default:
+        dispatchMascotMood('idle' as MascotMoodId);
+        break;
+    }
   }
 
   window.addEventListener('zavorth-control-locale-change', () => {
     applyComposerSettingsToUi();
     refreshAttachmentHint();
     updateDashboardGlass();
+    syncProviderChipIfLive();
   });
 
   const overlays = createOverlayController({
@@ -3874,6 +3895,7 @@ ${current}`
     state.bubble.innerHTML = renderMarkdown(nextText);
     state.group?.classList.toggle('is-streaming', !state.done);
     state.group?.classList.toggle('is-complete', state.done);
+    if (state.done) dispatchMascotMood('success' as MascotMoodId);
     if (window.Prism) window.Prism.highlightAllUnder?.(state.group);
     scrollFeedToEnd();
     return true;
@@ -3885,6 +3907,7 @@ ${current}`
     if (!runtimeType) return false;
 
     if (runtimeType === 'agent.execution.started' || runtimeType === 'agent.stream.lifecycle') {
+      dispatchMascotMood('working' as MascotMoodId);
       const state = ensureAgentStreamGroup({
         ...payload,
         title: payload.title || 'Generating response',
@@ -4374,6 +4397,52 @@ ${current}`
       type === 'success' ? 2200 : 4000,
     );
   };
+
+  const terminalView = document.querySelector('.terminal-view');
+  if (terminalView?.classList.contains('is-empty')) {
+    try {
+      upgradeSuggestionChips(terminalView.querySelector('.suggestion-chips'));
+    } catch (error) {
+      console.warn('Suggestion chips upgrade failed:', error);
+    }
+  }
+
+  const composerFooter = document.querySelector('.compose-dock__controls-left');
+  const composerFooterHost = composerFooter ?? null;
+  const activeEffortLabel = () =>
+    document.querySelector('[data-chat-effort].is-active')?.textContent?.trim() || 'Medium';
+
+  const openModelSector = () => {
+    const sectorNode = document.querySelector<HTMLElement>('[data-sector="usage"]');
+    if (sectorNode) {
+      sectorNode.click();
+      return;
+    }
+    const page = document.querySelector<HTMLElement>('[data-page="models"]');
+    if (page) {
+      page.click();
+    }
+  };
+
+  function syncProviderChipIfLive() {
+    if (!composerFooterHost) return;
+    const liveBridge = window.ZavorthRuntimeBridge as
+      | { getCurrentModelLabel?: () => string; getCurrentModelRouteLabel?: () => string; getCurrentProviderLabel?: () => string }
+      | undefined;
+    const provider = liveBridge?.getCurrentProviderLabel?.() || 'Runtime';
+    const model = liveBridge?.getCurrentModelLabel?.() || 'Auto';
+    const route = liveBridge?.getCurrentModelRouteLabel?.() || 'runtime';
+    const chip = renderProviderChip(
+      composerFooterHost,
+      { providerLabel: provider, modelLabel: model, effortLabel: activeEffortLabel(), routeLabel: route },
+      openModelSector,
+    );
+    if (!chip.isConnected) {
+      composerFooterHost.prepend(chip);
+    }
+  }
+
+  syncProviderChipIfLive();
 
   overlays.bind();
   dockNodes.forEach((node) => {

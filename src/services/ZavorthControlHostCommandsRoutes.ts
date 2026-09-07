@@ -9,6 +9,22 @@ import { HostCommandRunnerService } from './HostCommandRunnerService.js';
 import * as schemas from '../domain/validation/controlSchemas.js';
 import type { ZavorthControlCoreRouteDeps } from './ZavorthControlCoreRouteService.js';
 import { asErrorLike } from '../utils/errorLike';
+type HostCommandProposalRow = {
+  operation_id: string;
+  workspace_id: string;
+  command_preview_redacted: string;
+  args_preview_redacted: string;
+  cwd_suffix: string;
+  shell: number;
+  risk_level: number;
+  reason_redacted: string;
+  created_at: string;
+  expires_at: string;
+  requires_strong_confirmation: number;
+  strong_confirmation_phrase: string | null;
+};
+
+
 
 export async function handleHostCommandsRequest(
   req: http.IncomingMessage,
@@ -29,7 +45,7 @@ export async function handleHostCommandsRequest(
 
       let rows;
       if (workspaceId) {
-        rows = db.all<Record<string, unknown>>(
+        rows = db.all<HostCommandProposalRow>(
           `SELECT operation_id, workspace_id, command_preview_redacted, args_preview_redacted,
                   cwd_suffix, shell, risk_level, reason_redacted, created_at, expires_at,
                   requires_strong_confirmation, strong_confirmation_phrase
@@ -38,7 +54,7 @@ export async function handleHostCommandsRequest(
           [now, workspaceId]
         );
       } else {
-        rows = db.all<Record<string, unknown>>(
+        rows = db.all<HostCommandProposalRow>(
           `SELECT operation_id, workspace_id, command_preview_redacted, args_preview_redacted,
                   cwd_suffix, shell, risk_level, reason_redacted, created_at, expires_at,
                   requires_strong_confirmation, strong_confirmation_phrase
@@ -125,7 +141,7 @@ export async function handleHostCommandsRequest(
       const { operationId } = parsed.data;
 
       const db = await Database.getInstance();
-      const proposal = db.get<Record<string, unknown>>(
+      const proposal = db.get<{ workspace_id: string; risk_level: number; shell: number }>(
         'SELECT workspace_id, risk_level, shell FROM workspace_host_command_proposals WHERE operation_id = ? AND approved = 1',
         [operationId]
       );
@@ -184,7 +200,7 @@ export async function handleHostCommandsRequest(
         cached.args,
         cached.cwd,
         shell,
-        proposal.risk_level
+        String(proposal.risk_level)
       );
 
       if (!consumed) {
@@ -201,7 +217,7 @@ export async function handleHostCommandsRequest(
         cached.cwd,
         shell,
         30000,
-        proposal.risk_level
+        String(proposal.risk_level)
       );
 
       // Delete from payload cache

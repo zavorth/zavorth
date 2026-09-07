@@ -17,6 +17,7 @@ import type {
   ZavorthScheduledTaskSnapshot,
 } from '../contracts/ZavorthScheduledTaskContract.js';
 import { ZavorthGovernedScheduledTaskRegistryService } from './ZavorthGovernedScheduledTaskRegistryService.js';
+import { readString } from '../utils/metadataAccess.js';
 
 type GatewayLike = {
   submit(task: Task, plan: Plan, dryRun?: boolean): Promise<GatewayDecision>;
@@ -157,7 +158,7 @@ class ScheduledTaskDryRunGateway implements GatewayLike {
         traceId: `trace-${task.task_id}`,
         runId: `run-${task.task_id}`,
         sessionId: task.chat_id,
-        approvalId: task.metadata.scheduledTaskApprovalId || null,
+        approvalId: readString(task.metadata, 'scheduledTaskApprovalId') || null,
         artifactId: null,
       },
       lifecycle: [],

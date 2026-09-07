@@ -18,6 +18,7 @@ SkillRoutingService,
   type SkillRoutingDecision,
 } from '../services/SkillRoutingService.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { asRecordLike } from '../utils/metadataAccess.js';
 export type PlannerDecisionTrace = {
   intent: ExecutionIntentClassification;
   provider: ProviderStrategyDecision;
@@ -57,7 +58,7 @@ export class StructuredPlanner {
       taskSubtype: intentDecision.taskSubtype,
       configuredProviderName: (config.llmProvider || ''),
       isProviderUsable: (name) => this.isProviderAvailable(name),
-      workspaceMemory: task.metadata?.workspaceOperationalMemory,
+      workspaceMemory: asRecordLike(task.metadata?.workspaceOperationalMemory),
     });
     const skillDecision = this.skillRoutingService.recommend({
       taskGoal,

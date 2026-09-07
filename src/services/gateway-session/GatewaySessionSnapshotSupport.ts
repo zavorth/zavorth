@@ -4,6 +4,7 @@ import type { Task } from '../../contracts/core/TaskContract.js';
 import type { SessionContinuitySnapshot } from '../../runtime/context/SessionContinuityService.js';
 import { mergeWorkflowRunIntoWorkspaceContinuityContext } from '../../runtime/context/WorkspaceContinuityContext.js';
 import type { WorkflowRunSnapshot } from '../../runtime/workflows/WorkflowRunService.js';
+import { asRecordLike, readList, readRecord, readString } from '../../utils/metadataAccess.js';
 import { SurfaceIdentityService } from '../SurfaceIdentityService.js';
 import type { ExecutionLifecycleLinkService } from '../ExecutionLifecycleLinkService.js';
 import type { ToolRunRecord } from '../ToolRunRecordService.js';
@@ -296,8 +297,8 @@ export class GatewaySessionSnapshotSupport {
       stderr_summary: task?.stderr_summary || null,
       diff_summary: task?.diff_summary || null,
       updated_at: task?.updated_at || null,
-      pending_permission_id: task?.metadata?.pendingPermissionId || null,
-      actions_executed: Array.isArray(task?.actions_executed) ? task.actions_executed : [],
+      pending_permission_id: readString(asRecordLike(task?.metadata), 'pendingPermissionId') || null,
+      actions_executed: readList(asRecordLike(task), 'actions_executed').filter((item: unknown): item is Record<string, unknown> => item !== null && typeof item === 'object'),
       target_files: Array.isArray(task?.target_files) ? task.target_files : [],
       artifacts: Array.isArray(task?.artifacts) ? task.artifacts : [],
       metadata: task?.metadata && typeof task.metadata === 'object' ? { ...task.metadata } : {},
@@ -427,8 +428,8 @@ export class GatewaySessionSnapshotSupport {
 
   private resolveTaskRuntimeUserId(task: Task): string {
     return String(
-      task?.metadata?.runtime_user_id
-      || task?.metadata?.surface_identity?.runtime_user_id
+      readString(asRecordLike(task?.metadata), 'runtime_user_id')
+      || readString(readRecord(asRecordLike(task?.metadata), 'surface_identity'), 'runtime_user_id')
       || task?.user_id
       || '',
     ).trim();

@@ -3,6 +3,7 @@ import path from 'path';
 import { SpawnSyncReturns, spawnSync } from 'child_process';
 import { config } from '../config/index.js';
 import { SecureStorageService } from './SecureStorageService.js';
+import { asRecordLike } from '../utils/metadataAccess.js';
 import { Database } from '../storage/Database.js';
 import { logger } from '../logger.js';
 
@@ -75,10 +76,13 @@ export class ConfigVersioningService {
     fs.mkdirSync(exportsDir, { recursive: true });
 
     const snippets = this.safeQuery(db, 'SELECT user_id, name, content, created_at FROM snippets ORDER BY created_at DESC')
-      .map((row: Record<string, unknown>) => ({
-        ...row,
-        content: this.secureStorage.decryptString(row.content) || '',
-      }));
+      .map((rawRow) => {
+        const row = asRecordLike(rawRow) ?? {};
+        return {
+          ...row,
+          content: this.secureStorage.decryptString(typeof row.content === 'string' ? row.content : null) || '',
+        };
+      });
     const permissions = this.safeQuery(
       db,
       'SELECT permission_id, executor, kind, status, scope, workspace, requested_value, resolved_value, reason, created_at, updated_at, metadata FROM permission_requests ORDER BY updated_at DESC',
@@ -86,10 +90,13 @@ export class ConfigVersioningService {
     const memory = this.safeQuery(
       db,
       'SELECT user_id, key, value, category, updated_at FROM user_memory ORDER BY updated_at DESC LIMIT 200',
-    ).map((row: Record<string, unknown>) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
-      ...row,
-      value: this.secureStorage.decryptString(row.value) || '',
-    }));
+    ).map((rawRow) => {
+      const row = asRecordLike(rawRow) ?? {};
+      return {
+        ...row,
+        value: this.secureStorage.decryptString(typeof row.value === 'string' ? row.value : null) || '',
+      };
+    });
 
     fs.writeFileSync(path.join(exportsDir, 'snippets.json'), JSON.stringify(snippets, null, 2), 'utf8');
     fs.writeFileSync(path.join(exportsDir, 'permissions.json'), JSON.stringify(permissions, null, 2), 'utf8');

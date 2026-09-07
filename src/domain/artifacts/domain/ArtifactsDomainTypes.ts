@@ -1,4 +1,5 @@
 import type { MemoryStatusInput } from '../../memory/domain/MemoryDomainTypes.js';
+import type { ArtifactRecord } from '../../../contracts/ArtifactContract.js';
 
 export type ArtifactsMemoryPlanePort = {
   buildSnapshotFast: (input: MemoryStatusInput) => {
@@ -22,8 +23,8 @@ export type ArtifactManifestPort = {
 };
 
 export type ArtifactPipelinePort = {
-  normalizeArtifacts: (artifacts: unknown[], source: string) => any[];
-  buildManifest: (artifacts: unknown[], context: {
+  normalizeArtifacts: (artifacts: unknown[], source: string) => ArtifactRecord[];
+  buildManifest: (artifacts: ArtifactRecord[], context: {
     traceId: string;
     runId: string;
     sessionId?: string | null;

@@ -13,6 +13,7 @@ import {
 } from '../contracts/ZavorthHandoffEnvelopeContract.js';
 
 import { logger } from '../logger.js';
+import { asRecordLike, readList, readRecord, readString } from '../utils/metadataAccess.js';
 
 type HandoffFsRuntime = Pick<
   typeof fs,
@@ -58,9 +59,9 @@ export class ZavorthHandoffPreviewEngine {
     // 1. Active Mandate
     let activeMandate = input.activeMandate || null;
     if (!activeMandate) {
-      const activeWorkflow = events.find((e) => e.type === 'workflow' && e.payload.status === 'in_progress');
+      const activeWorkflow = events.find((e) => e.type === 'workflow' && readRecord(e, 'payload')?.status === 'in_progress');
       if (activeWorkflow) {
-        activeMandate = activeWorkflow.payload.objective || null;
+        activeMandate = readString(readRecord(activeWorkflow, 'payload'), 'objective') || null;
       }
     }
     if (!activeMandate) {
@@ -95,9 +96,9 @@ export class ZavorthHandoffPreviewEngine {
     if (!modifiedPaths) {
       const touchedFiles = new Set<string>();
       events
-        .filter((e) => e.type === 'tool' && Array.isArray(e.payload.filesTouched))
+        .filter((e) => e.type === 'tool' && Array.isArray(readRecord(e, 'payload')?.filesTouched))
         .forEach((e) => {
-          e.payload.filesTouched.forEach((file: string) => touchedFiles.add(file));
+          readList(readRecord(e, 'payload'), 'filesTouched').forEach((file) => touchedFiles.add(String(file)));
         });
       modifiedPaths = Array.from(touchedFiles);
     }

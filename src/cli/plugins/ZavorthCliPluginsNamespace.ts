@@ -187,10 +187,14 @@ export async function runPlugins(root: string, args: string[]) {
         const raw = (await readJson(stateFile, null)) as Record<string, unknown>;
         if (!raw || !raw.step) return wizard.start({ root });
         // rebuild from saved fields
+        const savedProfile = typeof raw.profile === 'string' ? raw.profile : undefined;
+        const savedOptionalIds = Array.isArray(raw.optionalIds)
+          ? raw.optionalIds.filter((id): id is string => typeof id === 'string')
+          : undefined;
         let state = wizard.start({
           root,
-          profile: raw.profile,
-          optionalIds: raw.optionalIds || [],
+          profile: savedProfile,
+          optionalIds: savedOptionalIds || [],
         });
         // advance to saved step index best-effort
         const target = String(raw.step || 'welcome');
@@ -201,8 +205,9 @@ export async function runPlugins(root: string, args: string[]) {
           state = next;
           guard += 1;
         }
-        if (raw.injectMode) {
-          state = wizard.setInject(state, raw.injectMode, Number(raw.injectSamplePercent || 100), { root });
+        if (typeof raw.injectMode === 'string' && raw.injectMode) {
+          const injectMode = raw.injectMode as 'full' | 'off' | 'standard' | 'compact' | 'ab';
+          state = wizard.setInject(state, injectMode, Number(raw.injectSamplePercent || 100), { root });
         }
         return state;
       } catch {

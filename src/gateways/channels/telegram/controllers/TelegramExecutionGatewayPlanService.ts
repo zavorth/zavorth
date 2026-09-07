@@ -3,6 +3,7 @@ import { config } from '../../../../config/index.js';
 import { Task } from '../../../../contracts/TaskContract.js';
 import { Plan } from '../../../../contracts/PlanContract.js';
 import { WorkspaceProfileService } from '../../../../services/WorkspaceProfileService.js';
+import type { WorkspaceProfile } from '../../../../services/WorkspaceProfileService.js';
 import { WorkspaceOperationalMemoryService } from '../../../../runtime/context/WorkspaceOperationalMemoryService.js';
 import { asRecordLike } from '../../../../utils/metadataAccess.js';
 import {
@@ -80,7 +81,7 @@ export class TelegramExecutionGatewayPlanService {
       rollback_condition: null,
       notes: [
         `Source: ${task.command_type}`,
-        ...this.workspaceProfileService.buildPlanNotes(workspaceProfile),
+        ...this.workspaceProfileService.buildPlanNotes(workspaceProfile as WorkspaceProfile | null),
         ...this.workspaceOperationalMemoryService.buildPlanNotes(workspaceOperationalMemory),
       ],
     };

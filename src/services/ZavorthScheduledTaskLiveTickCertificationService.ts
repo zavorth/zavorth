@@ -24,6 +24,7 @@ import type { ZavorthScheduledTaskInput } from '../contracts/ZavorthScheduledTas
 import type { ZavorthScheduledTaskOperationalGuardSnapshot } from '../contracts/ZavorthScheduledTaskOperationalGuardContract.js';
 import type { ZavorthScheduledTaskRuntimeSnapshot } from '../contracts/ZavorthScheduledTaskRuntimeContract.js';
 import { logger } from '../logger.js';
+import { readString } from '../utils/metadataAccess.js';
 
 type SchedulerLiveTickLike = {
   listTasks(includePaused?: boolean): ScheduledTask[];
@@ -275,7 +276,7 @@ class FixtureExecutionGateway implements GatewayLike {
         traceId: `trace-${task.task_id}`,
         runId: `run-${task.task_id}`,
         sessionId: task.chat_id,
-        approvalId: task.metadata.scheduledTaskApprovalId || null,
+        approvalId: readString(task.metadata, 'scheduledTaskApprovalId') || null,
         artifactId: null,
       },
       lifecycle: [],

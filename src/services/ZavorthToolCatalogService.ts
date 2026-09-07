@@ -2,6 +2,7 @@ import type { CapabilityDefinition } from '../contracts/CapabilityContract.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
 import type { IntegrationCatalogEntry } from '../contracts/core/IntegrationHubContract.js';
+import { asRecordLike } from '../utils/metadataAccess.js';
 import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import {
@@ -327,7 +328,8 @@ export class ZavorthToolCatalogService {
     entries: IntegrationCatalogEntry[]): ZavorthToolCatalogEntrySnapshot[] {
     return entries.map((entry) => {
       const manifest = asRecordLike(entry.manifest) ?? {};
-      const readiness = entry.readiness === 'ready' ? 'ready' : entry.readiness === 'partial' ? 'partial' : 'planned';
+      const binding = asRecordLike(manifest.binding);
+      const readiness: ZavorthToolCatalogEntrySnapshot['readiness'] = entry.readiness === 'ready' ? 'ready' : 'planned';
       return {
         id: String(manifest.id || '').trim(),
         label: String(manifest.label || manifest.id || 'integration').trim(),
@@ -337,18 +339,18 @@ export class ZavorthToolCatalogService {
         source: `integration:${manifest.category || 'generic'}`,
         readiness,
         summary: String(manifest.summary || 'Integration catalogada no Zavorth.').trim(),
-        command: manifest.connectCommand || null,
+        command: manifest.connectCommand ? String(manifest.connectCommand) : null,
         details: [
           manifest.category ? `Categoria: ${manifest.category}` : null,
-          manifest.binding?.kind ? `Binding: ${manifest.binding.kind}` : null,
+          binding?.kind ? `Binding: ${binding.kind}` : null,
           readiness ? `Readiness: ${readiness}` : null,
         ].filter((detail): detail is string => Boolean(detail)),
         searchText: [
-          manifest.id || '',
-          manifest.label || '',
-          manifest.summary || '',
-          manifest.category || '',
-          manifest.connectCommand || '',
+          String(manifest.id || ''),
+          String(manifest.label || ''),
+          String(manifest.summary || ''),
+          String(manifest.category || ''),
+          String(manifest.connectCommand || ''),
           'integration',
         ].join(' ').toLowerCase(),
       };

@@ -19,6 +19,7 @@ inspectEmailChannel,
   writeChannelProviderDoctorReport,
   type ChannelProviderDoctorEnvironment,
 } from './channel-provider-doctor/ChannelProviderDoctorSupport.js';
+import { asRecordLike, readRecord } from '../utils/metadataAccess.js';
 
 export type ChannelProviderDoctorItem = {
   channelId: 'slack' | 'whatsapp' | 'discord' | 'telegram' | 'signal' | 'imessage' | 'teams' | 'email' | string;
@@ -224,7 +225,7 @@ export class ChannelProviderDoctorService {
 
   private readCapabilityLifecycleHint(capabilityId: string): ChannelCapabilityLifecycleHint {
     const state = this.readStatusFile(config.capabilityLifecycleStateFile);
-    const capability = state?.capabilities?.[capabilityId];
+    const capability = readRecord(asRecordLike(state?.capabilities), capabilityId);
     if (!capability || typeof capability !== 'object') {
       return { dormant: false, notes: null };
     }

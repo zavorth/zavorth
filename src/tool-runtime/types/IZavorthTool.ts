@@ -23,7 +23,7 @@ export type ToolDangerLevel = 'safe' | 'moderate' | 'dangerous';
 export interface ToolExecutionResult {
   success: boolean;
   message?: string;
-  data?: any;
+  data?: unknown;
   error?: string;
 }
 

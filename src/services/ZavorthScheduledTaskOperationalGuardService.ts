@@ -14,6 +14,7 @@ ZAVORTH_SCHEDULED_TASK_OPERATIONAL_GUARD_CONTRACT_VERSION,
   type ZavorthScheduledTaskOperationalGuardTask,
   type ZavorthScheduledTaskOperationalTaskStatus,
 } from '../contracts/ZavorthScheduledTaskOperationalGuardContract.js';
+import { asRecordLike } from '../utils/metadataAccess.js';
 
 type SchedulerGuardLike = {
   listTasks(includePaused?: boolean): ScheduledTask[];
@@ -325,7 +326,7 @@ function readGuardrails(task: ScheduledTask): Record<string, unknown> {
 }
 
 function readGovernedMetadata(task: ScheduledTask): SchedulerGovernedScheduledTaskMetadata | null {
-  const metadata = readGuardrails(task).governedScheduledTask;
+  const metadata = asRecordLike(readGuardrails(task).governedScheduledTask);
   return metadata?.stage === 'checkpoint-3-persisted-scheduled-task-registration'
     ? metadata as SchedulerGovernedScheduledTaskMetadata
     : null;

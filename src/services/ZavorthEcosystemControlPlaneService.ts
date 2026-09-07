@@ -4,6 +4,7 @@ import { config } from '../config/index.js';
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
 import type { ZavorthPlatformRegistryRecipe } from './ZavorthPlatformRegistryService.js';
 import { logger } from '../logger.js';
+import { asRecordLike } from '../utils/metadataAccess.js';
 
 type EcosystemRuntime = {
   now?: () => Date;
@@ -502,8 +503,9 @@ export class ZavorthEcosystemControlPlaneService {
     try {
       const raw = String(this.readFileSync(filePath, 'utf8') || '');
       const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const warnings = Array.isArray(parsed?.validation?.warnings)
-        ? parsed.validation.warnings.length
+      const validation = asRecordLike(parsed?.validation);
+      const warnings = Array.isArray(validation?.warnings)
+        ? validation.warnings.length
         : 0;
       return {
         file: path.relative(this.workspaceRoot, filePath).replace(/\\/g, '/'),

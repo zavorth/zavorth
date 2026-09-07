@@ -36,6 +36,7 @@ import type {
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
 } from '../contracts/AutonomousEngineeringPartnerContract.js';
+import { readList, readRecord } from '../utils/metadataAccess.js';
 import {
   buildAuditId,
   buildEvidenceId,
@@ -892,10 +893,10 @@ export class ZavorthAutonomousEngineeringPartnerService {
           label: 'Skill evolution draft-first',
           plane: 'skill-evolution',
           required: false,
-          status: statusFromPosture(input.sources.skillEvolution?.summary?.posture),
-          summary:
-            input.sources.skillEvolution?.actions?.[0] ||
-            'Skill evolution must stay in draft, sandbox, or evaluation before install.',
+          status: statusFromPosture(readRecord(readRecord(input.sources.skillEvolution, 'summary'), 'posture')),
+      summary:
+        String(readRecord(input.sources.skillEvolution, 'actions')?.[0] || '') ||
+        'Skill evolution must stay in draft, sandbox, or evaluation before install.',
           command: 'npm run ops:skill-evolution',
         }),
       );

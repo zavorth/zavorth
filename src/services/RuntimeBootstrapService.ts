@@ -7,6 +7,7 @@ import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
 import { ModelPickerContractService } from '../domain/providers/index.js';
 import { PlatformCapabilityService } from './PlatformCapabilityService.js';
 import { logger } from '../logger.js';
+import { asRecordLike } from '../utils/metadataAccess.js';
 import {
 SupervisedRuntimeService,
   type SupervisedRuntimeInspection,
@@ -232,18 +233,20 @@ export class RuntimeBootstrapService {
     } else {
       try {
         const content = fs.readFileSync(configFile, 'utf8');
-        const doc = JSON.parse(content);
+        const doc = asRecordLike(JSON.parse(content));
         if (!doc || !Array.isArray(doc.sources)) {
           skillSourcesValid = false;
         } else {
-          doc.sources.forEach((source: Record<string, unknown>) => {
-            if (source.enabled && source.createIfMissing !== false && source.path) {
-              const targetDir = path.isAbsolute(source.path)
-                ? path.resolve(source.path)
-                : path.resolve(this.projectRoot, source.path);
+          doc.sources.forEach((rawSource) => {
+            const source = asRecordLike(rawSource);
+            if (source?.enabled && source.createIfMissing !== false && source.path) {
+              const sourcePath = String(source.path);
+              const targetDir = path.isAbsolute(sourcePath)
+                ? path.resolve(sourcePath)
+                : path.resolve(this.projectRoot, sourcePath);
               if (!fs.existsSync(targetDir)) {
                 skillSourcesMissingDirs = true;
-                missingDirsList.push(source.path);
+                missingDirsList.push(sourcePath);
               }
             }
           });

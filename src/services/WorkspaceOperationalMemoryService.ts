@@ -73,9 +73,8 @@ export class WorkspaceOperationalMemoryService {
   public buildTaskMetadata(memory: WorkspaceOperationalMemory): Record<string, any> { // eslint-disable-line @typescript-eslint/no-explicit-any
     return buildWorkspaceOperationalMemoryMetadata(memory);
   }
-
-  public buildPlanNotes(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    memory: WorkspaceOperationalMemory | Record<string, any> | null | undefined): string[] {
+  public buildPlanNotes(
+    memory: WorkspaceOperationalMemory | Record<string, unknown> | null | undefined): string[] {
     return this.notesBuilder.buildPlanNotes(memory);
   }
 

@@ -1,5 +1,6 @@
 import { escapeHtml } from './html-utils';
 import { compactTraceText } from './trace-utils';
+import { buildApprovalDiffPreview, stashApprovalDiff } from './components/approval/approval-diff-preview';
 
 export function deriveApprovalCapability(approval: any = {}) {
   const capability = approval.capability || approval.tool || approval.permission || {};
@@ -77,6 +78,7 @@ export function buildApprovalCard(approval: any) {
   const risk = escapeHtml(approval.risk || 'review');
   const ttl = escapeHtml(approvalTtlLabel(approval));
   const rollback = escapeHtml(approvalRollbackLabel(approval));
+  const diffPreviewHtml = buildApprovalDiffPreview(approval);
   const capabilityAttrs = [
     `data-capability-label="${capabilityLabel}"`,
     `data-capability-kind="${capabilityKind}"`,
@@ -102,6 +104,7 @@ export function buildApprovalCard(approval: any) {
         </div>
         <div class="zavorth-permission-card__title">${title}</div>
         <div class="zavorth-permission-card__summary">${summary}</div>
+        ${diffPreviewHtml}
         <div class="zavorth-approval-explain" aria-label="Approval explanation">
           <div><span>Will do</span><strong>${previewLabel}</strong><small>${approvalRiskCopy(risk, sideEffect)}</small></div>
           <div><span>Will not do</span><strong>Anything outside scope</strong><small>Changing the scope here updates the approval payload before Zavorth continues.</small></div>

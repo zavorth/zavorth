@@ -229,7 +229,7 @@ export class PermissionService {
         metadata: this.normalizePermissionMetadata(
           existing.executor,
           existing.kind,
-          { ...(existing.metadata || {}), ...(input.metadata || {}) },
+          { ...(existing.metadata || {}), ...(input.metadata || {}) } as Record<string, PermissionMetadataValue>,
           input.requested_value !== undefined ? input.requested_value : existing.requested_value,
           input.resolved_value !== undefined ? input.resolved_value : existing.resolved_value,
         ),
@@ -362,7 +362,12 @@ export class PermissionService {
       metadata: this.normalizePermissionMetadata(
         existing.executor,
         existing.kind,
-        patch.metadata ? { ...(existing.metadata || {}), ...patch.metadata } : existing.metadata,
+        Object.fromEntries(
+          Object.entries({ ...(existing.metadata || {}), ...(patch.metadata || {}) }).map(([key, value]) => [
+            key,
+            value as PermissionMetadataValue,
+          ]),
+        ),
         patch.requested_value !== undefined ? patch.requested_value : existing.requested_value,
         patch.resolved_value !== undefined ? patch.resolved_value : existing.resolved_value,
       ),

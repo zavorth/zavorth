@@ -29,12 +29,14 @@ import {
   isHighRiskTask,
   isRecoveredWorkflow,
 } from './readers.js';
+import { readString } from '../../utils/metadataAccess.js';
 
 
 export function collectWorkspaceStats(tasks: Task[], workflowRuns: WorkflowRunSnapshot[]): WeightedCount[] {
   const buckets = new Map<string, WeightedCount>();
   for (const task of tasks) {
-    const workspace = toRecord(task.metadata).workspace || task.workspace || 'without-workspace';
+    const metadataRecord = toRecord(task.metadata);
+    const workspace = readString(metadataRecord, 'workspace') || task.workspace || 'without-workspace';
     bumpWeightedCount(buckets, workspace, task.updated_at);
   }
   for (const run of workflowRuns) {

@@ -1,7 +1,7 @@
 import { Task } from '../../../../contracts/TaskContract.js';
 import { RouteIntent } from '../../../../orchestrator/IntentRouter.js';
 import type { WorkspaceRoutingAdvice } from '../../../../runtime/context/WorkspaceRoutingAdvisor.js';
-import { asRecordLike } from '../../../../utils/metadataAccess.js';
+import { asRecordLike, readRecord, readString } from '../../../../utils/metadataAccess.js';
 
 export type TelegramWorkspaceLearnedRouteLike = {
   executor: string;
@@ -65,7 +65,7 @@ export class TelegramTaskWorkflowRouteOutcomeService {
       task_kind: advice.task_kind,
       task_subtype: advice.task_subtype,
       source_surface: String(metadata.surface_platform || task.source || '').trim() || null,
-      tenant_id: String(metadata.tenant_id || metadata.tenant_context?.tenant_id || '').trim() || null,
+      tenant_id: String(metadata.tenant_id || readString(readRecord(metadata, 'tenant_context'), 'tenant_id') || '').trim() || null,
       final_status: task.status,
       approval_needed: Boolean(task.requires_approval),
       permission_needed: Boolean(metadata.pendingPermissionId),

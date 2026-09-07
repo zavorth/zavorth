@@ -99,7 +99,9 @@ export class PlaywrightActionTool implements IZavorthTool {
         private readonly profileAccessGate?: ProfileAccessGate | null,
     ) {}
 
-    public async execute(args: BrowserToolArgs, context?: BrowserToolContext): Promise<ToolExecutionResult> {
+    public async execute(params: Record<string, unknown>, rawContext?: Record<string, unknown>): Promise<ToolExecutionResult> {
+    const args = params as unknown as BrowserToolArgs;
+    const context = rawContext as unknown as BrowserToolContext | undefined;
         const sessionId = String(context?.sessionId || 'default_tenant').trim() || 'default_tenant';
         const action = String(args.action || '').trim().toLowerCase();
 

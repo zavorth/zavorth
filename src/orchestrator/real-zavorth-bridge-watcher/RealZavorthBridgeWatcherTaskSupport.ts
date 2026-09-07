@@ -8,6 +8,7 @@ isLocalDirectoryInspectionPrompt as isLocalDirectoryInspectionPromptImpl,
   normalizeComparisonValue as normalizeComparisonValueImpl,
   resolveDirectoryListingTarget as resolveDirectoryListingTargetImpl,
 } from './RealZavorthBridgeWatcherDirectoryHelpers.js';
+import { readString } from '../../utils/metadataAccess.js';
 export type RealZavorthBridgeWatcherTaskSupportHost = {
   logRepo: { log(level: string, source: string, message: string, meta?: Record<string, unknown>): void };
   deps: {
@@ -303,17 +304,15 @@ export class RealZavorthBridgeWatcherTaskSupport {
       session.taskId,
       path.basename(session.handoffFile),
       normalizeComparisonValueImpl(session.handoffFile),
-    ]
-      .map((value) => normalizeComparisonValueImpl(value))
+    ].map((value: string) => normalizeComparisonValueImpl(value))
       .filter(Boolean);
 
     const liveCandidates = [
-      liveStatus?.activeEditor,
-      liveStatus?.lastSyncedHandoff,
-      liveStatus?.lastOpenedHandoff,
-      liveStatus?.latestPendingHandoff,
-    ]
-      .map((value) => normalizeComparisonValueImpl(value))
+      readString(liveStatus, 'activeEditor'),
+      readString(liveStatus, 'lastSyncedHandoff'),
+      readString(liveStatus, 'lastOpenedHandoff'),
+      readString(liveStatus, 'latestPendingHandoff'),
+    ].map((value: string) => normalizeComparisonValueImpl(value))
       .filter(Boolean);
 
     if (liveCandidates.length === 0 || expectedNeedles.length === 0) {

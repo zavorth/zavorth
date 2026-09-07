@@ -210,7 +210,7 @@ export class SupervisedExecutionGatewayRecordBuilder {
     const summary = this.pickString([
       input.overrideSummary,
       input.errorMessage,
-      input.decision.reason,
+      input.decision?.reason,
       input.command,
       `${kind} ${lifecycleStatus}`,
     ]) || `${kind} ${lifecycleStatus}`;
@@ -253,7 +253,7 @@ export class SupervisedExecutionGatewayRecordBuilder {
       metadata: {
         actionStatus: input.status,
         capability: input.request.capability,
-        runtimeTarget: input.decision.runtimeTarget,
+        runtimeTarget: input.decision?.runtimeTarget,
         command: input.command,
         workspace: input.workspace,
         errorCode: input.errorCode,

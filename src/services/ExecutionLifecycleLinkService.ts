@@ -1,5 +1,5 @@
 import type { ArtifactRecord } from '../contracts/ArtifactContract.js';
-import { asRecordLike, readList } from '../utils/metadataAccess.js';
+import { asRecordLike, readList, readRecord, readString } from '../utils/metadataAccess.js';
 import {
   buildExecutionLifecycleRecord,
   createExecutionCorrelation,
@@ -189,8 +189,8 @@ export class ExecutionLifecycleLinkService {
       sessionId:
         metadata.sessionId
         || metadata.session_id
-        || metadata.surface_identity?.sessionId
-        || metadata.surface_identity?.session_id,
+        || readString(readRecord(metadata, 'surface_identity'), 'sessionId')
+        || readString(readRecord(metadata, 'surface_identity'), 'session_id'),
       approvalId:
         metadata.pendingPermissionId
         || metadata.pending_permission_id
@@ -226,7 +226,7 @@ export class ExecutionLifecycleLinkService {
       artifactId: record.artifactId || record.artifact_id || null,
       workflowRunId: record.workflow_run_id || record.runId || record.run_id,
       parentId:
-        record.resume_stage?.task_id
+        readString(readRecord(record, 'resume_stage'), 'task_id')
         || origin.origin_task_id
         || record.workflow_run_id
         || record.runId

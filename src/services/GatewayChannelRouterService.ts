@@ -17,6 +17,8 @@ import type {
   GatewaySessionListSnapshot,
   GatewaySessionSnapshot,
 } from '../runtime/sessions/GatewaySessionService.js';
+import { asRecordLike, readList } from '../utils/metadataAccess.js';
+import type { WebComposerMention } from '../contracts/ui/WebComposer.js';
 
 export type GatewaySessionSendResult = {
   ok: boolean;
@@ -125,7 +127,7 @@ export class GatewayChannelRouterService {
       fallbackRuntimeUserId: target.runtimeUserId,
       source: target.platform as TaskSource,
       sessionId: target.sessionId,
-      mentions: Array.isArray(input.mentions) ? input.mentions : [],
+      mentions: readList(asRecordLike(input), 'mentions') as WebComposerMention[],
       composerPayload: input.composerPayload || null,
     });
 

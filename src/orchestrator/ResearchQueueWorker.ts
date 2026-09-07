@@ -4,6 +4,7 @@ import { DeepSearchService } from '../services/DeepSearchService.js';
 import { SmartOutputService } from '../services/SmartOutputService.js';
 import { TaskManager } from './TaskManager.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { asRecordLike, readRecord } from '../utils/metadataAccess.js';
 
 type BotApiLike = {
   sendMessage(chatId: string | number, text: string, options?: { parse_mode?: 'Markdown' | 'HTML' }): Promise<unknown>;
@@ -90,7 +91,7 @@ export class ResearchQueueWorker {
         ...(task.metadata || {}),
         queue_lock: null,
         async_queue: {
-          ...(task.metadata?.async_queue || {}),
+          ...(asRecordLike(task.metadata?.async_queue) ?? {}),
           executed_at: new Date().toISOString(),
           worker_id: config.asyncQueueWorkerId,
         },
@@ -105,7 +106,7 @@ export class ResearchQueueWorker {
         ...(task.metadata || {}),
         queue_lock: null,
         async_queue: {
-          ...(task.metadata?.async_queue || {}),
+          ...(asRecordLike(task.metadata?.async_queue) ?? {}),
           failed_at: new Date().toISOString(),
           worker_id: config.asyncQueueWorkerId,
         },
@@ -138,9 +139,9 @@ export class ResearchQueueWorker {
         ...(task.metadata || {}),
         queue_lock: null,
         async_queue: {
-          ...(task.metadata?.async_queue || {}),
+          ...(asRecordLike(task.metadata?.async_queue) ?? {}),
           delivered_at: new Date().toISOString(),
-          delivery_retries: Number(task.metadata?.async_queue?.delivery_retries || 0) + (retryOnly ? 1 : 0),
+          delivery_retries: Number(readRecord(task.metadata, 'async_queue')?.delivery_retries || 0) + (retryOnly ? 1 : 0),
         },
       };
       this.deps.taskManager.saveTask(task);
@@ -150,8 +151,8 @@ export class ResearchQueueWorker {
       task.metadata = {
         ...(task.metadata || {}),
         async_queue: {
-          ...(task.metadata?.async_queue || {}),
-          delivery_retries: Number(task.metadata?.async_queue?.delivery_retries || 0) + 1,
+          ...(asRecordLike(task.metadata?.async_queue) ?? {}),
+          delivery_retries: Number(readRecord(task.metadata, 'async_queue')?.delivery_retries || 0) + 1,
           last_delivery_error: err.message || 'Failed to deliver response.',
         },
       };

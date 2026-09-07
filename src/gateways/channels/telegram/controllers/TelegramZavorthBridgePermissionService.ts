@@ -10,6 +10,7 @@ import {
   type ZavorthBridgeCompanionBridgeLike,
 } from '../../../../gateways/channels/telegram/controllers/TelegramZavorthBridgePermissionAutomationService.js';
 import type { TelegramPermissionApprovalPatch } from '../../../../gateways/channels/telegram/controllers/TelegramPermissionDecisionService.js';
+import type { PermissionMetadataValue } from '../../../../services/PermissionService.js';
 
 export type TelegramZavorthBridgePermissionServiceDeps = {
   permissionService: PermissionService;
@@ -90,7 +91,7 @@ export class TelegramZavorthBridgePermissionService {
     if (patch.scope === 'session' || permission.scope === 'session') {
       patch.metadata = {
         ...patch.metadata,
-        companion_instance_id: automationResult.instanceId || permission.metadata?.companion_instance_id || null,
+        companion_instance_id: (automationResult.instanceId || null) as PermissionMetadataValue | null,
       };
     }
 

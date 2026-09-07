@@ -109,7 +109,7 @@ export class DndService {
         for (const [chatId, messages] of Object.entries(groupedByChat)) {
           const combined = "🔇 **Do Not Disturb Summary** (Full Window Detected)\n\n" + messages.map((m, i) => `🔹 [Notification ${i+1}]\n${m}`).join("\n\n---\n");
           try {
-            await this.botApiAccessor.sendMessage(chatId, combined.substring(0, 3900));
+            await (this.botApiAccessor as { sendMessage?: (chatId: string, text: string) => Promise<unknown> }).sendMessage?.(chatId, combined.substring(0, 3900));
           } catch (error: unknown) { const err = asErrorLike(error); logger.warn("Failed to flush DND buffer: ", err);
           }
         }

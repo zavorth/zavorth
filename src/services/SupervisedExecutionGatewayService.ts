@@ -498,7 +498,14 @@ export class SupervisedExecutionGatewayService {
       throw new Error('This action does not report available supervised rollback.');
     }
 
-    const adapter = this.adapterRegistry.findAdapter(latest.request, latest.decision);
+    const rollbackRequest = latest.request ?? null;
+    if (!rollbackRequest) {
+      throw new Error('Supervised rollback target does not carry its original request.');
+    }
+    if (!latest.decision) {
+      throw new Error('Supervised rollback target does not carry its original decision.');
+    }
+    const adapter = this.adapterRegistry.findAdapter(rollbackRequest as SystemOverlordActionRequest, latest.decision);
     if (!adapter || typeof adapter.rollback !== 'function') {
       throw new Error('No supervised adapter registered a canonical rollback for this action.');
     }
@@ -512,13 +519,13 @@ export class SupervisedExecutionGatewayService {
       actionId: rollbackActionId,
       createdAt,
       request: {
-        ...latest.request,
+        ...(rollbackRequest as SystemOverlordActionRequest),
         actionId: rollbackActionId,
         requestedBy,
         dryRun: false,
         approved: true,
         metadata: {
-          ...(latest.request.metadata || {}),
+          ...(rollbackRequest.metadata || {}),
           rollbackOf: latest.actionId,
           rollbackReason: reason,
         },

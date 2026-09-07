@@ -610,15 +610,15 @@ export class EngineeringCoreService {
 
   private summarizeHostAction(action: SystemOverlordActionRecord): string {
     if (action.status === 'completed') {
-      return `Execution Gateway completed ${action.decision.capability} em ${action.decision.runtimeTarget}.`;
+      return `Execution Gateway completed ${action.decision?.capability} em ${action.decision?.runtimeTarget}.`;
     }
     if (action.status === 'dry_run') {
-      return `Execution Gateway validated in dry-run: ${action.decision.reason}`;
+      return `Execution Gateway validated in dry-run: ${action.decision?.reason}`;
     }
     if (action.status === 'pending_approval') {
-      return `Execution Gateway waiting for approval: ${action.decision.reason}`;
+      return `Execution Gateway waiting for approval: ${action.decision?.reason}`;
     }
-    return `Execution Gateway bloqueou/failed: ${action.errorMessage || action.decision.reason}`;
+    return `Execution Gateway bloqueou/failed: ${action.errorMessage || action.decision?.reason}`;
   }
 
   private shouldUseSupervisedLoop(run: EngineeringRunSnapshot): boolean {

@@ -3,6 +3,7 @@ import type { Task } from '../../contracts/TaskContract.js';
 import type { WorkflowRunSnapshot } from '../../runtime/workflows/WorkflowRunService.js';
 import type { ProductObservabilitySnapshot } from './types.js';
 import { normalizeOptionalString, toRecord } from './shared.js';
+import { readRecord } from '../../utils/metadataAccess.js';
 
 export function matchesTaskScope(task: Task, scope: ProductObservabilitySnapshot['scope']): boolean {
   if (scope.workspace && normalizeOptionalString(task.workspace) !== scope.workspace) {
@@ -133,7 +134,7 @@ export function computeApprovalWaitMs(
   const pending =
     String(task.approval_status || '').trim().toLowerCase() === 'pending'
     || String(task.status || '').trim().toLowerCase() === 'waiting_approval'
-    || Number(toRecord(task.metadata).workspace_route_outcome?.permission_pending_count || 0) > 0;
+    || Number(readRecord(readRecord(toRecord(task.metadata), 'workspace_route_outcome'), 'permission_pending_count') || 0) > 0;
   const referenceMs = gateTimes[0]
     || (pending ? Date.parse(String(task.updated_at || '')) : NaN);
   if (!Number.isFinite(referenceMs)) {
