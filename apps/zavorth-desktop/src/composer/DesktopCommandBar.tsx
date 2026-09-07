@@ -367,6 +367,8 @@ export function DesktopCommandBar(props: {
                     placeholder={t('composer.searchProjects')}
                     aria-label={t('composer.searchProjects')}
                     autoFocus
+                    autoComplete="off"
+                    spellCheck={false}
                   />
                 </div>
               )}
@@ -412,7 +414,7 @@ export function DesktopCommandBar(props: {
                               void props.onWorkspaceScopeRemove?.(scope.id);
                             }}
                           >
-                            <X aria-hidden="true" size={12} stroke={2} />
+                            <X aria-hidden="true" size={11} stroke={2.2} />
                           </button>
                         )}
                       </div>
