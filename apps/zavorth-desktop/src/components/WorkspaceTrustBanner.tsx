@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Shield, Check, X } from '../icons';
+import { Shield, Check, X, Folder } from '../icons';
 import { resolveWorkspaceTrust } from '../apiClient';
 import { t } from '../i18n';
 
@@ -67,8 +67,18 @@ export function WorkspaceTrustBanner(props: WorkspaceTrustBannerProps) {
       title={description}
     >
       <div className="zvd-trust-banner-lead">
-        <Shield size={14} stroke={2} className="zvd-trust-icon" aria-hidden="true" />
-        <span className="zvd-trust-banner-title">{t('trust.workspace.bannerTitle')}</span>
+        <div className="zvd-trust-icon-box">
+          <Shield size={14} stroke={2} className="zvd-trust-icon" aria-hidden="true" />
+        </div>
+        <div className="zvd-trust-text-group">
+          <span className="zvd-trust-banner-title">{t('trust.workspace.bannerTitle')}</span>
+          {props.workspaceLabel && (
+            <span className="zvd-trust-banner-folder" title={props.workspacePath || props.workspaceLabel}>
+              <Folder size={11} stroke={2} aria-hidden="true" />
+              <span>{props.workspaceLabel}</span>
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="zvd-trust-banner-actions">
