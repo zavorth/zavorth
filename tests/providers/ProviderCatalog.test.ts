@@ -122,6 +122,7 @@ const DISCOVERY_ADAPTER_FILES = [
   'OpenAiCompatibleModelDiscoveryAdapter.ts',
   'AnthropicCompatibleModelDiscoveryAdapter.ts',
   'StaticCatalogDiscoveryAdapter.ts',
+  'ModelTypeClassifier.ts',
 ];
 
 const DEDICATED_PROVIDERS = ['groq', 'xai', 'mistral', 'cerebras', 'together'];
