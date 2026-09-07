@@ -191,7 +191,7 @@ describe('ZavorthMemoryGraphTool', () => {
   });
   it('clears the graph', async () => {
     await tool.execute({ action: 'add_fact', subject: 'Delete Me', object: 'data', relation: 'has' });
-    const stats = await tool.execute({ action: 'stats' });
+await tool.execute({ action: 'stats' });
     const result = await tool.execute({ action: 'clear' });
     expect(result).toContain('cleared');
   });

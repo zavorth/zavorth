@@ -7,7 +7,6 @@ import {
 } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatComposer.js';
 import {
   ZavorthControlSlashPopover,
-  DEFAULT_SLASH_COMMANDS,
   type SlashCommandItem,
 } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlSlashPopover.js';
 import {

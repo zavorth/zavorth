@@ -261,7 +261,6 @@ describe('FeatureIntegration — Cross-module integration tests', () => {
       const data = sampleSessionData('ses_lineage');
       cloner.registerSession('ses_lineage', data);
 
-      const clone2 = cloner.cloneSession('ses_lineage');
 
       const lineage = cloner.getLineage('ses_lineage');
       expect(lineage).toHaveLength(2);

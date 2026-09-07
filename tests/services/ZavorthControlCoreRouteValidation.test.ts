@@ -1,5 +1,4 @@
 import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
-import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
 import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
 import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger';
 import { WorkspaceTaskMandateService } from '../../src/services/WorkspaceTaskMandateService';

@@ -1,6 +1,5 @@
 import http from 'http';
 import fs from 'fs';
-import path from 'path';
 import { config } from '../../../../../src/config/index.js';
 import { SkillLoader } from '../../../../../src/skills/SkillLoader.js';
 import { FirstRunPersonalizationService, type FirstRunPersonalizationServiceStatus } from '../../../../../src/services/FirstRunPersonalizationService.js';

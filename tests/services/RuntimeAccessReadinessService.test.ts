@@ -1390,7 +1390,7 @@ describe('RuntimeAccessReadinessService', () => {
       res.writeHead(204);
       res.end();
     });
-    await new Promise<void>((resolve) => reservedServer.listen(0, '127.0.0.1', () => path.resolve()));
+    await new Promise<void>((_resolve) => reservedServer.listen(0, '127.0.0.1', () => path.resolve()));
     const reservedAddress = reservedServer.address();
     const unavailablePort = typeof reservedAddress === 'object' && reservedAddress ? reservedAddress.port : 33333;
     await new Promise<void>((resolve, reject) => reservedServer.close((error) => (error ? reject(error) : path.resolve())));
@@ -1466,7 +1466,7 @@ describe('RuntimeAccessReadinessService', () => {
       res.end('missing');
     });
 
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => path.resolve()));
+    await new Promise<void>((_resolve) => server.listen(0, '127.0.0.1', () => path.resolve()));
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 33333;
 
@@ -1540,7 +1540,7 @@ describe('RuntimeAccessReadinessService', () => {
       res.end('missing');
     });
 
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => path.resolve()));
+    await new Promise<void>((_resolve) => server.listen(0, '127.0.0.1', () => path.resolve()));
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 33333;
 

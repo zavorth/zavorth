@@ -77,7 +77,7 @@ async function main(): Promise<void> {
     }
   } catch (error: unknown) {
     const err = asErrorLike(error);
-    process.stdout.write(`Error parsing --steps: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stdout.write(`Error parsing --steps: ${err instanceof Error ? err.message : String(err.message || err)}\n`);
     process.exitCode = 1;
     return;
   }
@@ -120,7 +120,7 @@ async function main(): Promise<void> {
     }
   } catch (error: unknown) {
     const err = asErrorLike(error);
-    process.stdout.write(`Chain execution failed: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stdout.write(`Chain execution failed: ${err instanceof Error ? err.message : String(err.message || err)}\n`);
     process.exitCode = 1;
   }
 }

@@ -36,7 +36,7 @@ import type {
   ZavorthAutonomyBudget,
   ZavorthAutonomyLevel,
 } from '../contracts/AutonomousEngineeringPartnerContract.js';
-import { readList, readRecord } from '../utils/metadataAccess.js';
+import { readRecord } from '../utils/metadataAccess.js';
 import {
   buildAuditId,
   buildEvidenceId,

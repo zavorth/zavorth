@@ -6,7 +6,6 @@ import type {
   CapabilitySetupQueueTicketStatus,
 } from '../src/contracts/CapabilitySetupQueueContract.js';
 import { ZavorthCapabilitySetupQueueApiService } from '../src/services/ZavorthCapabilitySetupQueueApiService.js';
-import { asErrorLike } from '../src/utils/errorLike';
 
 const args = process.argv.slice(2);
 const api = new ZavorthCapabilitySetupQueueApiService();

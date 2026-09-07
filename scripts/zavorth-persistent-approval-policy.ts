@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { asErrorLike } from '../src/utils/errorLike';
 
 import {
   ZAVORTH_BREAK_GLASS_CONFIRMATION_PHRASE,

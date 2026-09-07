@@ -2,7 +2,6 @@ import { Bot } from 'grammy';
 import { config } from '../src/config/index.js';
 import { TelegramMenuController } from '../src/telegram/controllers/TelegramMenuController.js';
 import dotenv from 'dotenv';
-import { asErrorLike } from '../src/utils/errorLike';
 
 dotenv.config();
 

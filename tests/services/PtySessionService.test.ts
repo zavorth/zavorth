@@ -1,6 +1,5 @@
 import { PtySessionService } from '../../src/services/PtySessionService';
 import { HostPowerModeService } from '../../src/services/HostPowerModeService';
-import { Database } from '../../src/storage/Database';
 import * as nodePty from 'node-pty';
 
 // Mock node-pty behavior

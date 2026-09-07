@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { asErrorLike } from '../src/utils/errorLike';
 
 import fs from "node:fs";
 import http from "node:http";

@@ -721,6 +721,7 @@ export function initRuntimeBridge() {
     });
 
     const runs = getRuns();
+    paintSessionsTree(section);
 
     if (runs.length === 0) {
       tbody.innerHTML = `
@@ -749,6 +750,13 @@ export function initRuntimeBridge() {
         <td><button class="bcc-trace-link" type="button" data-zavorth-trace-action="open" data-run-id="${escapeHtml(run.id || '')}" data-trace-id="${escapeHtml(run.traceId || '')}" data-session-id="${escapeHtml(run.sessionId || '')}">View trace</button></td>
       </tr>
     `).join('');
+  }
+
+  function paintSessionsTree(section: HTMLElement | null, runs: Array<Record<string, unknown>>) {
+    const host = section?.querySelector<HTMLElement>('[data-sessions-tree-host]');
+    if (!host) return;
+    sessionsHub.paint(host, { authRequired: Boolean(state.zavorthControl?.authRequired) });
+    void runs;
   }
 
   function updateTrustLoopSurface() {

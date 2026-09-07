@@ -4,7 +4,6 @@ import { ZavorthSandboxDebuggerService } from '../../src/services/ZavorthSandbox
 
 
 describe('ZavorthSandboxDebuggerService', () => {
-  const tempDir = '';
   let mockToolPath = '';
 
   beforeEach(() => {

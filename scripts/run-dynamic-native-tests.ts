@@ -9,7 +9,7 @@ import { ToolExposureAuditService } from "../src/mcp/ToolExposureAuditService";
 import { DynamicVoiceInteractionService } from "../src/voice/DynamicVoiceInteractionService";
 import { AdaptiveMultiModalMediaEngine } from "../src/gateways/media/AdaptiveMultiModalMediaEngine";
 import { SelfRepairingToolCallService } from "../src/autonomy/SelfRepairingToolCallService";
-import { MnemosGraphCurator, MemoryNode } from "../src/storage/MnemosGraphCurator";
+import { MnemosGraphCurator } from "../src/storage/MnemosGraphCurator";
 import { ZavorthSelfHealingDaemonSupervisor, ManagedTaskWorker } from "../src/services/ZavorthSelfHealingDaemonSupervisor";
 
 function assert(condition: boolean, message: string) {

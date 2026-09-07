@@ -912,7 +912,7 @@ describe('TelegramExecutionController', () => {
       status: 'running',
       workspace: 'C:/repo',
     });
-    const { controller, deps } = createController({
+    const { controller } = createController({
       executionGateway: {
         getModeManager: jest.fn().mockReturnValue({ getMode: jest.fn().mockReturnValue('BUILD') }),
         getPolicyEngine: jest.fn(),

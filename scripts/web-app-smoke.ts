@@ -229,7 +229,7 @@ async function smokeHtmlShell(baseUrl: string): Promise<SmokeResult> {
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    return makeResult('Dashboard shell', 'failed', error?.message || String(error));
+    return makeResult('Dashboard shell', 'failed', err?.message || String(err.message || err));
   }
 }
 
@@ -253,7 +253,7 @@ async function smokeAuth(baseUrl: string, token: string): Promise<SmokeResult> {
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    return makeResult('Auth web', 'failed', error?.message || String(error));
+    return makeResult('Auth web', 'failed', err?.message || String(err.message || err));
   }
 }
 
@@ -278,7 +278,7 @@ async function smokeHostStatus(baseUrl: string, token: string): Promise<SmokeRes
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    return makeResult('Host status', 'failed', error?.message || String(error));
+    return makeResult('Host status', 'failed', err?.message || String(err.message || err));
   }
 }
 
@@ -302,7 +302,7 @@ async function smokeSession(baseUrl: string, token: string): Promise<{ result: S
     const err = asErrorLike(error);
 
     return {
-      result: makeResult('Session web', 'failed', error?.message || String(error)),
+      result: makeResult('Session web', 'failed', err?.message || String(err.message || err)),
       sessionId: '',
       tasks: [],
       continuity: null,
@@ -331,7 +331,7 @@ async function smokeState(baseUrl: string, token: string, sessionId: string): Pr
     const err = asErrorLike(error);
 
     return {
-      result: makeResult('Estado web', 'failed', error?.message || String(error)),
+      result: makeResult('Estado web', 'failed', err?.message || String(err.message || err)),
       tasks: [],
     };
   }
@@ -354,7 +354,7 @@ async function smokeCatalog(baseUrl: string, token: string, sessionId: string): 
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    return makeResult('catalog', 'failed', error?.message || String(error));
+    return makeResult('catalog', 'failed', err?.message || String(err.message || err));
   }
 }
 
@@ -410,7 +410,7 @@ async function smokePreview(baseUrl: string, token: string, tasks: any[]): Promi
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    return makeResult('File preview', 'WARNING', error?.message || String(error), false);
+    return makeResult('File preview', 'WARNING', err?.message || String(err.message || err), false);
   }
 }
 
@@ -433,7 +433,7 @@ async function smokeEvents(baseUrl: string, token: string, sessionId: string): P
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    return makeResult('Stream SSE', 'WARNING', error?.message || String(error), false);
+    return makeResult('Stream SSE', 'WARNING', err?.message || String(err.message || err), false);
   }
 }
 

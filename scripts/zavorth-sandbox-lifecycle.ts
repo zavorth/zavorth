@@ -1,5 +1,4 @@
 #!/usr/bin/env tsx
-import { asErrorLike } from '../src/utils/errorLike';
 import { ZavorthSandboxLifecycleManager } from '../src/services/ZavorthSandboxLifecycleManager.js';
 
 type Args = {

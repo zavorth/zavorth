@@ -470,7 +470,7 @@ describe('WebSearchTool', () => {
   it('normalizes noisy STT brand names and seeds official AI release sources', async () => {
     (search as jest.Mock).mockResolvedValue({ noResults: true, results: [] });
 
-    const result = await makeTool(AI_NEWS_INTENT).execute({
+await makeTool(AI_NEWS_INTENT).execute({
       query: 'OpenAI Anthropic DeepMind releases',
       domainProfile: 'ai_news',
       deep: true,

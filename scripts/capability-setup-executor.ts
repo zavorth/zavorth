@@ -1,5 +1,4 @@
 import { ZavorthCapabilitySetupExecutorApiService } from '../src/services/ZavorthCapabilitySetupExecutorApiService.js';
-import { asErrorLike } from '../src/utils/errorLike';
 
 const args = process.argv.slice(2);
 const api = new ZavorthCapabilitySetupExecutorApiService();

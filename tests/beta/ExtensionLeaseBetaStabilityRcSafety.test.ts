@@ -54,7 +54,6 @@ describe('ExtensionLeaseBetaStabilityRcSafety', () => {
   }
 
   test('critical remains impossible and high risk remains disabled by default', () => {
-    const descHigh = makeDescriptor({ name: 'high_tool', riskClass: 'high' });
 
     // Validate critical fails validation
     expect(() => {

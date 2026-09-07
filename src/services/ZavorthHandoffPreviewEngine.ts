@@ -13,7 +13,7 @@ import {
 } from '../contracts/ZavorthHandoffEnvelopeContract.js';
 
 import { logger } from '../logger.js';
-import { asRecordLike, readList, readRecord, readString } from '../utils/metadataAccess.js';
+import { readList, readRecord, readString } from '../utils/metadataAccess.js';
 
 type HandoffFsRuntime = Pick<
   typeof fs,

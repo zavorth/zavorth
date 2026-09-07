@@ -10,7 +10,7 @@ async function main() {
     || process.env.ZAVORTH_PROFILE
     || 'minimal';
   const kernel = new MinimalRuntimeKernel({ profile, registerSignalHandlers: false });
-  const snapshot = await kernel.start();
+await kernel.start();
   await kernel.stop('event-doctor');
   const finalSnapshot = kernel.snapshot();
 

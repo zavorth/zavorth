@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { asErrorLike } from '../src/utils/errorLike';
 
 import fs from 'fs';
 import path from 'path';

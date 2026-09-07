@@ -56,7 +56,7 @@ describe('Voice barge-in (priority 4)', () => {
     });
 
     let resolveSpeak: (() => void) | null = null;
-    const speakStarted = new Promise<void>((r) => {
+    const speakStarted = new Promise<void>((_r) => {
       // delay speak so barge can interrupt
     });
 

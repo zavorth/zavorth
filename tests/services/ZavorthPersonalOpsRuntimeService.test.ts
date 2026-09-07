@@ -195,7 +195,7 @@ describe('ZavorthPersonalOpsRuntimeService', () => {
   });
 
   it('returns a preview and blocks adapters when email operations are missing explicit approval', async () => {
-    const { service, bus, adapter } = makeRuntime();
+    const { service, _bus, adapter } = makeRuntime();
     service.connectAccount({
       kind: 'email',
       provider: 'google',

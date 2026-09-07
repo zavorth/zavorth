@@ -4,7 +4,6 @@ import path from 'path';
 import { config } from '../src/config/index.js';
 import { ZavorthControlService } from '../src/services/ZavorthControlService.js';
 import { runNodeMeshHost } from './node-mesh-host.js';
-import { asErrorLike } from '../src/utils/errorLike';
 
 type ConfigSnapshot = {
   zavorthWebHost: string;

@@ -385,7 +385,7 @@ describe('ZavorthPluginActionService', () => {
     }));
     const service = new ZavorthPluginActionService({
       pluginRegistryService: {
-        buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+        buildSnapshot: jest.fn(({ _selectedId }: any = {}) => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           summary: {
             total: 1,

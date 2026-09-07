@@ -6,7 +6,7 @@ import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
 // Mock SwarmOrchestrator
 jest.mock('../../src/runtime/sessions/v2/SwarmOrchestrator', () => {
   return {
-    SwarmOrchestrator: jest.fn().mockImplementation((objective, roles, _options) => {
+    SwarmOrchestrator: jest.fn().mockImplementation((objective, _roles, _options) => {
       return {
         execute: jest.fn().mockResolvedValue({
           status: 'completed',

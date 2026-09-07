@@ -1,6 +1,5 @@
 import fs from 'fs';
 import { FirecrackerSandboxRuntime } from '../src/services/sandbox/FirecrackerSandboxRuntime.js';
-import { asErrorLike } from '../src/utils/errorLike';
 
 type StatusPayload = {
   mode: 'status';

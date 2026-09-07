@@ -73,7 +73,7 @@ describe('ZavorthAcpServer', () => {
 
   describe('JSON-RPC protocol', () => {
     it('should handle initialize', async () => {
-      const { server, stdin, stdout, stderr, outputLines } = createServerPair();
+      const { server, stdin, _stdout, _stderr, outputLines } = createServerPair();
 
       server.start();
       stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { clientInfo: { name: 'vscode' } } }) + '\n');

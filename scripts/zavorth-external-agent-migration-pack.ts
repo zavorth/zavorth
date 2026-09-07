@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { asErrorLike } from '../src/utils/errorLike';
 
 import { ZavorthExternalAgentMigrationPackService } from '../src/services/ZavorthExternalAgentMigrationPackService.js';
 import type { ZavorthExternalAgentMigrationPreset } from '../src/contracts/ZavorthExternalAgentMigrationPackContract.js';

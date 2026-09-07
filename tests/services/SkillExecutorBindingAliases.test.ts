@@ -15,7 +15,7 @@ describe('SkillExecutorBindingService aliases and guidance', () => {
   });
 
   it('marks unknown tools unresolved guidance-only', () => {
-    const b = resolveSkillToolName('totally_unknown_tool_xyz', { useKnownCatalog: true });
+resolveSkillToolName('totally_unknown_tool_xyz', { useKnownCatalog: true });
     // With known catalog + gateways present, may route to gateway instead of unresolved.
     // Force empty gateway + empty known for pure unresolved:
     const pure = resolveSkillToolName('totally_unknown_tool_xyz', {

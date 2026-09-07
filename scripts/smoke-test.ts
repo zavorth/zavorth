@@ -82,7 +82,7 @@ async function smokeMcpManifest(): Promise<SmokeResult> {
     return {
       name: 'God-Mode MCP',
       status: 'failed',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: true,
     };
   }
@@ -183,7 +183,7 @@ async function smokeGraphRuntime(): Promise<SmokeResult> {
     return {
       name: 'God-Mode Graph',
       status: 'failed',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: true,
     };
   }
@@ -232,7 +232,7 @@ async function smokeMemoryFallback(): Promise<SmokeResult> {
     return {
       name: 'God-Mode Memory',
       status: 'failed',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: true,
     };
   }
@@ -263,7 +263,7 @@ async function smokeSandboxPolicy(): Promise<SmokeResult> {
     return {
       name: 'God-Mode Sandbox',
       status: 'failed',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: true,
     };
   }
@@ -304,7 +304,7 @@ async function smokeDockerSandboxRuntime(): Promise<SmokeResult> {
     return {
       name: 'God-Mode Container',
       status: config.dockerSandboxRequired ? 'failed' : 'AVISO',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: Boolean(config.dockerSandboxRequired),
     };
   }
@@ -334,7 +334,7 @@ async function smokeNodeMesh(): Promise<SmokeResult> {
     return {
       name: 'God-Mode NodeMesh',
       status: 'failed',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: true,
     };
   }
@@ -373,7 +373,7 @@ async function smokeChannelProviders(): Promise<SmokeResult> {
     return {
       name: 'God-Mode Channels',
       status: 'AVISO',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: false,
     };
   }
@@ -432,7 +432,7 @@ async function smokePermissionTelemetry(): Promise<SmokeResult> {
     return {
       name: 'God-Mode Approval',
       status: 'failed',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: true,
     };
   }
@@ -475,7 +475,7 @@ async function smokeTelegramIntegration(): Promise<SmokeResult> {
     return {
       name: 'Telegram',
       status: 'failed',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: true,
     };
   }
@@ -507,7 +507,7 @@ async function smokeStitchIntegration(): Promise<SmokeResult> {
     return {
       name: 'Google Stitch',
       status: 'AVISO',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: false,
     };
   }
@@ -539,7 +539,7 @@ async function smokeAiStudioIntegration(): Promise<SmokeResult> {
     return {
       name: 'Google AI Studio',
       status: 'AVISO',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: false,
     };
   }
@@ -570,7 +570,7 @@ async function smokeExternalExecutorIntegration(): Promise<SmokeResult> {
     return {
       name: 'External Executor',
       status: 'AVISO',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: false,
     };
   }
@@ -619,7 +619,7 @@ async function smokeZavorthBridgeIntegration(): Promise<SmokeResult> {
     return {
       name: 'ZavorthBridge',
       status: 'AVISO',
-      detail: error.message || String(error),
+      detail: err.message || String(err.message || err),
       required: false,
     };
   }

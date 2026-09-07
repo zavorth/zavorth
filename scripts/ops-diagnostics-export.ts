@@ -44,7 +44,7 @@ async function main() {
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    console.error(`[zavorth-ops] Failed to export diagnostics: ${error?.message || String(error)}`);
+    console.err(`[zavorth-ops] Failed to export diagnostics: ${err?.message || String(err.message || err)}`);
     process.exit(1);
   }
 }

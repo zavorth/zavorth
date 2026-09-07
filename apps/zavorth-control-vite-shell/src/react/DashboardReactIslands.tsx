@@ -614,6 +614,7 @@ export function SessionsIsland() {
       <section className="daily-toolbar" aria-label="Session filters">
         <input type="search" placeholder="Search sessions" aria-label="Search sessions" data-session-search="" />
       </section>
+      <section className="daily-panel" data-sessions-tree-host aria-label="Sessions grouped by owner" />
       <section className="daily-panel daily-panel--flush">
         <div className="data-table-wrap">
           <table className="data-table" data-sessions-table="">

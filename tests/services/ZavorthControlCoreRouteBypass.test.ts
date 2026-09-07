@@ -1,5 +1,4 @@
 import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
-import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
 
 jest.mock('../../src/services/ProviderConfigService');
 jest.mock('../../src/services/ProviderSecretStore');

@@ -7,7 +7,6 @@ import { ZavorthChannelSendTool } from '../../src/tools/ZavorthChannelSendTool';
 import { ZavorthPolicyEnforcerTool } from '../../src/tools/ZavorthPolicyEnforcerTool';
 import { ZavorthReceiptSearchTool } from '../../src/tools/ZavorthReceiptSearchTool';
 import { ZavorthTrajectoryExportTool } from '../../src/tools/ZavorthTrajectoryExportTool';
-import { ZavorthApiClientTool } from '../../src/tools/ZavorthApiClientTool';
 import { ZavorthSessionSearchTool } from '../../src/tools/ZavorthSessionSearchTool';
 
 describe('ZavorthCronSchedulerTool — deep coverage', () => {

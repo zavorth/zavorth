@@ -616,7 +616,7 @@ describe('TelegramTaskOrchestrationController', () => {
       },
     } as any;
     const naturalConversationIngress = jest.fn().mockResolvedValue(undefined);
-    const { controller, deps } = createController(task, {
+    const { controller } = createController(task, {
       naturalConversationIngress,
       routeIntent: jest.fn().mockReturnValue({
         intent: 'hybrid_task',
@@ -969,7 +969,7 @@ describe('TelegramTaskOrchestrationController', () => {
         sendChatAction: jest.fn().mockResolvedValue(undefined),
       },
     } as any;
-    const { controller, deps } = createController(task, {
+    const { controller } = createController(task, {
       routeIntent: jest.fn().mockReturnValue({
         intent: 'hybrid_task',
         target: null,
@@ -1224,7 +1224,7 @@ describe('TelegramTaskOrchestrationController', () => {
         sendChatAction: jest.fn().mockResolvedValue(undefined),
       },
     } as any;
-    const { controller, deps } = createController(task, {
+    const { controller } = createController(task, {
       routeIntent: jest.fn().mockReturnValue({
         intent: 'web_research',
         target: null,
@@ -1282,7 +1282,7 @@ describe('TelegramTaskOrchestrationController', () => {
         sendChatAction: jest.fn().mockResolvedValue(undefined),
       },
     } as any;
-    const { controller, deps } = createController(task, {
+    const { controller } = createController(task, {
       routeIntent: jest.fn().mockReturnValue({
         intent: 'web_research',
         target: null,

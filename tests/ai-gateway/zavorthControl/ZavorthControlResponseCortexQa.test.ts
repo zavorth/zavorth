@@ -132,7 +132,7 @@ describe('ZavorthControl response cortex QA gate', () => {
   });
 
   it('routes simple conversation through the universal gateway without tasks, approvals, or artifacts', async () => {
-    const { service, realtime, sendToSession, agentGateway } = createConversationService({});
+    const { service, realtime, sendToSession } = createConversationService({});
 
     const result = await service.processChatSend({
       sessionId: 'qa-simple-chat',
@@ -147,7 +147,7 @@ describe('ZavorthControl response cortex QA gate', () => {
   });
 
   it('keeps natural folder inspection local and out of the artifact pipeline', async () => {
-    const { service, sendToSession, agentGateway } = createConversationService({});
+    const { service, sendToSession } = createConversationService({});
 
     const result = await service.processChatSend({
       sessionId: 'qa-downloads-inspection',
@@ -161,7 +161,7 @@ describe('ZavorthControl response cortex QA gate', () => {
   });
 
   it('preserves selected skills, text attachments and voice payloads while waiting for governed execution approval', async () => {
-    const { service, sendToSession, agentGateway } = createConversationService({});
+    const { service, sendToSession } = createConversationService({});
 
     const result = await service.processChatSend({
       sessionId: 'qa-rich-composer-payload',
@@ -194,7 +194,7 @@ describe('ZavorthControl response cortex QA gate', () => {
   });
 
   it('answers honestly for binary-only attachments instead of pretending to analyze them', async () => {
-    const { service, realtime, sendToSession, agentGateway } = createConversationService({});
+    const { service, _realtime, sendToSession } = createConversationService({});
 
     const result = await service.processChatSend({
       sessionId: 'qa-binary-only-attachment',
@@ -214,7 +214,7 @@ describe('ZavorthControl response cortex QA gate', () => {
   });
 
   it('stops dangerous operations at the universal approval gate before dispatch', async () => {
-    const { service, realtime, sendToSession, agentGateway } = createConversationService({});
+    const { service, _realtime, sendToSession } = createConversationService({});
 
     const result = await service.processChatSend({
       sessionId: 'qa-shell-approval',

@@ -32,7 +32,6 @@ import {
 import {
   ZavorthControlChatSurface,
   parseMessageSegments,
-  ZavorthControlEmptyChatGreeting,
   ZavorthControlChatContextStrip,
   ZavorthControlRunControls,
 } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.js';

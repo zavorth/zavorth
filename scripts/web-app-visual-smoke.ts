@@ -2,7 +2,6 @@ import { spawn, type ChildProcess } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
-import { asErrorLike } from '../src/utils/errorLike';
 
 type ConfigLike = {
   zavorthWebHost: string;

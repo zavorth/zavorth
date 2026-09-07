@@ -1,5 +1,4 @@
 import { getZavorthControlClassicClientCoreScript } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlClassicClientCoreScript.js';
-import { getZavorthControlClassicClientDataLogsScript } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlClassicClientDataLogsScript.js';
 import { getZavorthControlClassicClientDataSnippetsScript } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlClassicClientDataSnippetsScript.js';
 
 describe('classic dashboard rendering safety', () => {

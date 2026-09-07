@@ -8,7 +8,7 @@ import {
 
 describe('Zavorth premium CLI foundation', () => {
   it('renders a stable premium screen without ANSI when color is disabled', () => {
-    const theme = createZavorthPremiumCliTheme({ colorEnabled: false, columns: 72 });
+createZavorthPremiumCliTheme({ colorEnabled: false, columns: 72 });
     const output = renderZavorthPremiumCliScreen({
       title: 'Setup Studio',
       subtitle: 'Configure provider, channels and trust without leaving the terminal.',

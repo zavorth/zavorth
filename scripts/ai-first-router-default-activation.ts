@@ -1,5 +1,4 @@
 import { AiFirstOwnerControlledDefaultActivationService } from '../src/services/AiFirstOwnerControlledDefaultActivationService.js';
-import { asErrorLike } from '../src/utils/errorLike';
 
 const args = process.argv.slice(2);
 const action = String(args[0] || 'status').trim().toLowerCase();

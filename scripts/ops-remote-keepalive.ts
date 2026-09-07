@@ -239,7 +239,7 @@ async function ensureAIGatewayUpstream(processSpec: ManagedProcess, health: Proc
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    updateHealth(health, false, error instanceof Error ? error.message : String(error));
+    updateHealth(health, false, err instanceof Error ? err.message : String(err.message || err));
     if (processSpec.manageProcess) {
       spawnManaged(processSpec, health);
     }
@@ -256,7 +256,7 @@ async function ensureAIGatewayProxy(processSpec: ManagedProcess, health: Process
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    updateHealth(health, false, error instanceof Error ? error.message : String(error));
+    updateHealth(health, false, err instanceof Error ? err.message : String(err.message || err));
     spawnManaged(processSpec, health);
   }
 }
@@ -277,7 +277,7 @@ async function ensureNodeHost(
   } catch (error: unknown) {
     const err = asErrorLike(error);
 
-    updateHealth(health, false, error instanceof Error ? error.message : String(error));
+    updateHealth(health, false, err instanceof Error ? err.message : String(err.message || err));
     spawnManaged(processSpec, health);
   }
 }
@@ -297,7 +297,7 @@ async function main() {
       } catch (error: unknown) {
         const err = asErrorLike(error);
 
-        console.error('[ops-keepalive] failure ao encerrar PID ' + existingLock.pid + ': ' + (error instanceof Error ? error.message : String(error)));
+        console.err('[ops-keepalive] failure ao encerrar PID ' + existingLock.pid + ': ' + (err instanceof Error ? err.message : String(err.message || err)));
       }
     }
     clearLock(lockPath);
