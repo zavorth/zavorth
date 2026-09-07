@@ -25,19 +25,74 @@
   display: flex !important;
   flex-direction: column !important;
   gap: 2px !important;
-  padding: 10px 14px 8px 14px !important;
+  padding: 8px 14px 8px 14px !important;
   border-radius: 16px !important;
-  border: 1px solid rgba(255, 255, 255, 0.085) !important;
-  background: rgba(18, 20, 26, 0.86) !important;
-  backdrop-filter: blur(24px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
-  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(24, 25, 28, 0.95) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  box-shadow: 0 16px 40px -4px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   transition: border-color var(--zvd-motion-fast) ease, box-shadow var(--zvd-motion-fast) ease !important;
 }
 
 .zvd-composer-shell:focus-within {
-  border-color: rgba(255, 255, 255, 0.18) !important;
-  box-shadow: 0 16px 40px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px color-mix(in srgb, var(--zvd-accent) 25%, transparent) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 18px 44px -4px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* ── Codex-style Attached Project Bar ───────────────── */
+.zvd-composer-project-bar {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  padding: 0 0 4px 0 !important;
+  margin-bottom: 2px !important;
+  position: relative !important;
+}
+
+.zvd-composer-project-anchor {
+  position: relative !important;
+  display: inline-flex !important;
+}
+
+.zvd-composer-project-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 26px !important;
+  padding: 0 8px !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  border: none !important;
+  color: #9ea3ae !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: all 120ms ease !important;
+  user-select: none !important;
+}
+
+.zvd-composer-project-btn:hover,
+.zvd-composer-project-btn[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+}
+
+.zvd-composer-project-name {
+  max-width: 240px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.zvd-composer-project-caret {
+  opacity: 0.55 !important;
+  transition: transform 140ms ease !important;
+}
+
+.zvd-composer-project-btn[aria-expanded="true"] .zvd-composer-project-caret {
+  transform: rotate(180deg) !important;
+  opacity: 0.85 !important;
 }
 
 /* ── Active Skill Pill ──────────────────────────────── */
@@ -560,7 +615,7 @@
   min-height: 88px !important;
   padding: 16px !important;
   border-radius: 14px !important;
-  background: rgba(255, 255, 255, 0.025) !important;
+  background: #17181b !important;
   border: 1px solid rgba(255, 255, 255, 0.06) !important;
   text-align: left !important;
   cursor: pointer !important;
@@ -568,7 +623,7 @@
 }
 
 .zvd-quick-action-card:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.055) !important;
+  background: #1e1f23 !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
   transform: translateY(-2px) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;

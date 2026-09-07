@@ -172,6 +172,7 @@ export function DesktopShell(props: {
   onTheme(value: 'light' | 'dark' | 'system'): void;
   onWorkspaceFolder(): void | Promise<void>;
   onWorkspaceScope(value: string): void;
+  onWorkspaceScopeRemove?: (value: string) => void | Promise<void>;
   activeMandate?: TaskMandate | null;
   onRevokeMandate?: () => Promise<void>;
   currentSessionId?: string;
@@ -949,6 +950,7 @@ export function DesktopShell(props: {
                   voiceCallStatusLabel={voiceCall.statusLabel}
                   onWorkspaceFolder={props.onWorkspaceFolder}
                   onWorkspaceScope={props.onWorkspaceScope}
+                  onWorkspaceScopeRemove={props.onWorkspaceScopeRemove}
                   trustedOperator={trustedOperator}
                   onToggleTrustedOperator={handleToggleTrustedOperator}
                   messages={props.messages}

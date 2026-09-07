@@ -395,7 +395,7 @@
   padding: 8px 8px 10px 8px !important;
   border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
   flex-shrink: 0 !important;
-  background: #0d0f12 !important;
+  background: var(--zvd-sidebar, #0e0f11) !important;
   position: relative !important;
   z-index: 5 !important;
   box-sizing: border-box !important;

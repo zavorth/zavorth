@@ -132,6 +132,7 @@ import {
   setComposerInput,
   $workspaceScopes,
   setWorkspaceScopes,
+  removeWorkspaceScope,
   $workspaceScopeId,
   setWorkspaceScopeId,
   $nexusStatus,
@@ -1304,6 +1305,20 @@ export function useDesktopAppState() {
     });
   }, [applyRuntimeSelection]);
 
+  const handleWorkspaceScopeRemove = useCallback(
+    async (targetId: string) => {
+      removeWorkspaceScope(targetId);
+      const remaining = workspaceScopes.filter((s) => s.id !== targetId);
+      if (activeWorkspaceScope.id === targetId) {
+        const fallback = remaining.find((s) => s.kind === 'folder') || remaining[0];
+        if (fallback) {
+          await handleWorkspaceScopeSelection(fallback.id);
+        }
+      }
+    },
+    [activeWorkspaceScope.id, handleWorkspaceScopeSelection, workspaceScopes],
+  );
+
   async function handleWorkspaceWriteApprovalResolve(operationId: string, decision: 'approve' | 'deny') {
     setBusy(true);
     try {
@@ -1683,6 +1698,7 @@ export function useDesktopAppState() {
     handleModelSelection,
     handleWorkspaceScopeSelection,
     handleWorkspaceFolderSelection,
+    handleWorkspaceScopeRemove,
     handleWorkspaceWriteApprovalResolve,
     handleProposedMandateResolve,
     handleActiveMandateRevoke,

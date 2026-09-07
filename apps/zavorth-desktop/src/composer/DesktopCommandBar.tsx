@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ClipboardEvent } from 'react';
-import { AlertCircle, ArrowUp, Check, ChevronDown, Folder, Mic, Phone, Plus, Send, Shield, Sliders, Stop } from '../icons';
+import { AlertCircle, ArrowUp, Check, ChevronDown, Folder, Mic, Phone, Plus, Search, Send, Shield, Sliders, Stop, X } from '../icons';
 import type { ModelOption } from '../modelCatalog';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';
 import { browseHistoryBack, browseHistoryForward, pushToHistory } from '../store/composer';
@@ -57,6 +57,7 @@ export function DesktopCommandBar(props: {
   voiceCallStatusLabel?: string | null;
   onWorkspaceFolder(): void | Promise<void>;
   onWorkspaceScope(value: string): void;
+  onWorkspaceScopeRemove?(value: string): void | Promise<void>;
   trustedOperator?: boolean;
   onToggleTrustedOperator?(): void;
   /** Context meter + status */
@@ -77,6 +78,7 @@ export function DesktopCommandBar(props: {
   const [modelOpen, setModelOpen] = useState(false);
   const [effortOpen, setEffortOpen] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [permissionOpen, setPermissionOpen] = useState(false);
   const [permissionMode, setPermissionMode] = useState<'readonly' | 'workspace' | 'full'>(() => {
     return props.trustedOperator ? 'full' : 'workspace';
@@ -285,12 +287,33 @@ export function DesktopCommandBar(props: {
 
   const canSend = props.value.trim().length > 0;
 
-  const isFolderScope =
+  const toggleWorkspaceMenu = () => {
+    setWorkspaceOpen((prev) => {
+      if (!prev) setWorkspaceSearch('');
+      return !prev;
+    });
+  };
+
+  const folderScopes = useMemo(() => {
+    return props.workspaceScopes.filter((scope) => scope.kind === 'folder');
+  }, [props.workspaceScopes]);
+
+  const filteredWorkspaces = useMemo(() => {
+    if (!workspaceSearch.trim()) return folderScopes;
+    const q = workspaceSearch.toLowerCase().trim();
+    return folderScopes.filter((scope) =>
+      (scope.shortLabel || scope.label).toLowerCase().includes(q) ||
+      (scope.path || '').toLowerCase().includes(q),
+    );
+  }, [folderScopes, workspaceSearch]);
+
+  const hasSelectedFolder =
     props.workspaceScope.kind === 'folder' &&
     Boolean(props.workspaceScope.path || props.workspaceScope.label);
-  const contextDisplayLabel = isFolderScope
+
+  const projectBarLabel = hasSelectedFolder
     ? (props.workspaceScope.shortLabel || props.workspaceScope.label)
-    : (props.workspaceScopes.find(s => s.kind === 'folder')?.shortLabel || 'DEV WORKSPACE');
+    : (folderScopes[0]?.shortLabel || folderScopes[0]?.label || t('composer.selectProject'));
 
   return (
     <form className="zvd-composer-shell" onSubmit={submit} aria-label="Chat composer">
@@ -316,6 +339,122 @@ export function DesktopCommandBar(props: {
         workspacePath={props.workspaceScope.path}
         workspaceId={props.workspaceScope.id}
       />
+
+      <div className="zvd-composer-project-bar">
+        <div className="zvd-composer-project-anchor" ref={workspaceMenuRef}>
+          <button
+            type="button"
+            className="zvd-composer-project-btn"
+            aria-expanded={workspaceOpen}
+            aria-haspopup="menu"
+            onClick={toggleWorkspaceMenu}
+            title={props.workspaceScope.path || projectBarLabel}
+          >
+            <Folder aria-hidden="true" size={13} stroke={1.8} />
+            <span className="zvd-composer-project-name">{projectBarLabel}</span>
+            <ChevronDown aria-hidden="true" size={11} stroke={2} className="zvd-composer-project-caret" />
+          </button>
+
+          {workspaceOpen && (
+            <div className="zvd-workspace-popover" role="menu">
+              {folderScopes.length > 0 && (
+                <div className="zvd-workspace-popover-search">
+                  <Search aria-hidden="true" size={13} stroke={2} />
+                  <input
+                    type="text"
+                    value={workspaceSearch}
+                    onChange={(e) => setWorkspaceSearch(e.target.value)}
+                    placeholder={t('composer.searchProjects')}
+                    aria-label={t('composer.searchProjects')}
+                    autoFocus
+                  />
+                </div>
+              )}
+
+              {folderScopes.length > 0 && (
+                <div className="zvd-workspace-popover-list">
+                  {filteredWorkspaces.map((scope) => {
+                    const isActive = props.workspaceScope.id === scope.id;
+                    const scopeLabel = scope.shortLabel || scope.label;
+                    return (
+                      <div
+                        key={scope.id}
+                        className={`zvd-workspace-scope-row ${isActive ? 'is-active' : ''}`}
+                        onClick={() => {
+                          props.onWorkspaceScope(scope.id);
+                          setWorkspaceOpen(false);
+                        }}
+                        role="menuitem"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            props.onWorkspaceScope(scope.id);
+                            setWorkspaceOpen(false);
+                          }
+                        }}
+                      >
+                        <Folder aria-hidden="true" size={14} stroke={1.75} className="zvd-workspace-row-icon" />
+                        <span className="zvd-workspace-row-label" title={scope.path || scopeLabel}>
+                          {scopeLabel}
+                        </span>
+                        {isActive && (
+                          <Check aria-hidden="true" size={13} stroke={2.4} className="zvd-workspace-row-check" />
+                        )}
+                        {props.onWorkspaceScopeRemove && (
+                          <button
+                            type="button"
+                            className="zvd-workspace-remove-btn"
+                            title={t('composer.removeWorkspace')}
+                            aria-label={`${t('composer.removeWorkspace')}: ${scopeLabel}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void props.onWorkspaceScopeRemove?.(scope.id);
+                            }}
+                          >
+                            <X aria-hidden="true" size={12} stroke={2} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="zvd-workspace-popover-divider" />
+
+              <div className="zvd-workspace-popover-actions">
+                <button
+                  type="button"
+                  className="zvd-workspace-action-btn"
+                  onClick={() => {
+                    setWorkspaceOpen(false);
+                    void props.onWorkspaceFolder();
+                  }}
+                >
+                  <Plus aria-hidden="true" size={14} stroke={2} />
+                  <span>{t('composer.newProject')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`zvd-workspace-action-btn ${props.workspaceScope.kind === 'chat' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    const chatScope = props.workspaceScopes.find((s) => s.kind === 'chat') || props.workspaceScopes[0];
+                    if (chatScope) {
+                      props.onWorkspaceScope(chatScope.id);
+                    }
+                    setWorkspaceOpen(false);
+                  }}
+                >
+                  <X aria-hidden="true" size={13} stroke={2} />
+                  <span>{t('composer.workWithoutProject')}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       <ComposerAttachments value={props.value} onChange={handleChange} />
 
@@ -346,58 +485,6 @@ export function DesktopCommandBar(props: {
           >
             <Plus aria-hidden="true" size={16} stroke={2} />
           </button>
-
-          <div className="zvd-composer-context-wrap" ref={workspaceMenuRef}>
-            <button
-              type="button"
-              className="zvd-composer-context-tag"
-              aria-expanded={workspaceOpen}
-              aria-haspopup="menu"
-              onClick={() => setWorkspaceOpen(value => !value)}
-              title={props.workspaceScope.path || contextDisplayLabel}
-            >
-              <Folder aria-hidden="true" size={13} stroke={1.8} />
-              <span>{contextDisplayLabel}</span>
-              <ChevronDown aria-hidden="true" size={11} stroke={2} style={{ opacity: 0.6 }} />
-            </button>
-
-            {workspaceOpen && (
-              <div className="zvd-workspace-popover" role="menu">
-                {props.workspaceScopes.map(scope => {
-                  const isScopeChat = scope.kind === 'chat' || (!scope.path && scope.label === 'local');
-                  const scopeLabel = scope.shortLabel || scope.label;
-                  const detail = isScopeChat ? t('composer.noFolder') : (scope.path || scope.label);
-                  return (
-                    <button
-                      type="button"
-                      key={scope.id}
-                      className={`zvd-workspace-scope-row ${props.workspaceScope.id === scope.id ? 'is-active' : ''}`}
-                      onClick={() => {
-                        props.onWorkspaceScope(scope.id);
-                        setWorkspaceOpen(false);
-                      }}
-                    >
-                      <Folder aria-hidden="true" size={16} stroke={1.75} />
-                      <span>{scopeLabel}</span>
-                      <small>{detail}</small>
-                    </button>
-                  );
-                })}
-                <div className="zvd-model-menu-divider" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorkspaceOpen(false);
-                    void props.onWorkspaceFolder();
-                  }}
-                >
-                  <Plus aria-hidden="true" size={16} stroke={1.9} />
-                  <span>{t('composer.selectFolder')}</span>
-                  <small>{t('composer.folderPickerDetail')}</small>
-                </button>
-              </div>
-            )}
-          </div>
 
             <div className="zvd-composer-permission-wrap" ref={permissionMenuRef}>
               <button

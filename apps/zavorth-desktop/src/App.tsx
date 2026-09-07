@@ -94,6 +94,7 @@ export function App() {
     handleModelSelection,
     handleWorkspaceScopeSelection,
     handleWorkspaceFolderSelection,
+    handleWorkspaceScopeRemove,
     handleWorkspaceWriteApprovalResolve,
     handleProposedMandateResolve,
     handleActiveMandateRevoke,
@@ -327,6 +328,7 @@ export function App() {
           onTheme={setTheme}
           onWorkspaceFolder={handleWorkspaceFolderSelection}
           onWorkspaceScope={handleWorkspaceScopeSelection}
+          onWorkspaceScopeRemove={handleWorkspaceScopeRemove}
           activeMandate={activeMandate}
           onRevokeMandate={handleActiveMandateRevoke}
           subagents={subagents}

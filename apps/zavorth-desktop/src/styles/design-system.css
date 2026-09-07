@@ -148,12 +148,12 @@
 .zvd-app.theme-dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  --zvd-bg: var(--zvd-seed-dark-bg, #060809);
-  --zvd-surface: var(--zvd-seed-dark-surface, #0c1012);
-  --zvd-surface-panel: #101418;
-  --zvd-sidebar: var(--zvd-seed-dark-sidebar, #0a0d0f);
-  --zvd-border: rgba(255, 255, 255, 0.09);
-  --zvd-border-soft: rgba(255, 255, 255, 0.06);
+  --zvd-bg: var(--zvd-seed-dark-bg, #131416);
+  --zvd-surface: var(--zvd-seed-dark-surface, #18191c);
+  --zvd-surface-panel: #18191c;
+  --zvd-sidebar: var(--zvd-seed-dark-sidebar, #0e0f11);
+  --zvd-border: rgba(255, 255, 255, 0.07);
+  --zvd-border-soft: rgba(255, 255, 255, 0.04);
   --zvd-text: #eef2f0;
   --zvd-muted: #9aa6a0;
   --zvd-faint: #6f7a75;
