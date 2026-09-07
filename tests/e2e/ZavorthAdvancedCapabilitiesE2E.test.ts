@@ -11,39 +11,31 @@ import {
   ZavorthSubagentLifecycleSupervisor,
   type SubagentLifecyclePolicy,
   type SubagentHeartbeatPayload,
-  type SubagentExecutionStatus,
 } from '../../src/runtime/agents/ZavorthSubagentLifecycleSupervisor.js';
 
 import {
   ZavorthToolLoopGuard,
   type ToolCallRecord,
-  type CircuitBreakerState,
   type LoopEvaluationResult,
 } from '../../src/runtime/governance/ZavorthToolLoopGuard.js';
 
 import {
   ZavorthPromptCacheOptimizer,
   type CacheTierPartition,
-  type LlmProviderType,
-  type OptimizedPromptPayload,
 } from '../../src/runtime/llm/ZavorthPromptCacheOptimizer.js';
 
 import {
   ZavorthSkillLearningEngine,
   type TrajectoryTurn,
-  type SynthesizedSkillPackage,
 } from '../../src/skills/ZavorthSkillLearningEngine.js';
 
 import {
   ZavorthProcessKillswitch,
-  type TrackedProcessInfo,
 } from '../../src/execution/ZavorthProcessKillswitch.js';
 
 import {
   ZavorthControlCanvasPanel,
-  type CanvasPanelProps,
   type CanvasTabKind,
-  type CanvasEntity,
 } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.js';
 
 import {
@@ -55,7 +47,6 @@ import {
 import {
   ZavorthPackGenerator,
   type ZPackManifest,
-  type GeneratedZPack,
 } from '../../src/skills/packs/ZavorthPackGenerator.js';
 
 describe('Zavorth Advanced Capabilities E2E Integration Suite', () => {

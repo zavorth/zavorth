@@ -1,7 +1,6 @@
 import {
   ZavorthToolLoopGuard,
   type ToolCallRecord,
-  type LoopEvaluationResult,
 } from '../../../src/runtime/governance/ZavorthToolLoopGuard.js';
 
 describe('ZavorthToolLoopGuard', () => {

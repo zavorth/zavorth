@@ -4,13 +4,9 @@ import { config } from '../../../../../src/config/index.js';
 import { SkillLoader } from '../../../../../src/skills/SkillLoader.js';
 import { FirstRunPersonalizationService, type FirstRunPersonalizationServiceStatus } from '../../../../../src/services/FirstRunPersonalizationService.js';
 import { ZavorthControlService } from '../../../../../src/services/ZavorthControlService';
-import { ZavorthCapabilityCatalogService } from '../../../../../src/services/ZavorthCapabilityCatalogService';
-import { IntegrationHubService } from '../../../../../src/services/IntegrationHubService';
-import { ProviderControlPlaneService } from '../../../../../src/services/ProviderControlPlaneService';
 import { RuntimeInstallJourneyService } from '../../../../../src/runtime/access/RuntimeInstallJourneyService.js';
 import { RuntimeOfficialRemoteAccessService } from '../../../../../src/runtime/access/RuntimeOfficialRemoteAccessService.js';
 import { RuntimeRemoteAccessService } from '../../../../../src/runtime/access/RuntimeRemoteAccessService.js';
-import { WorkflowRunService } from '../../../../../src/services/WorkflowRunService';
 import {
   createTestLogRepo,
   fetchZavorthControlJson,

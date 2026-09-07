@@ -2,7 +2,6 @@ import { describe, it, expect } from '@jest/globals';
 
 import {
   ZavorthFirstBootDetectionService,
-  type FirstBootSnapshot,
   type WorkspaceHint,
 } from '../../src/services/ZavorthFirstBootDetectionService.js';
 

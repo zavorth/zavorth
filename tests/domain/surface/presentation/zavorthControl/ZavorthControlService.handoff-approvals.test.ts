@@ -5,7 +5,6 @@ import path from 'path';
 import { config } from '../../../../../src/config/index.js';
 import { SkillLoader } from '../../../../../src/skills/SkillLoader.js';
 import { ZavorthControlService } from '../../../../../src/services/ZavorthControlService';
-import { ProviderControlPlaneService } from '../../../../../src/services/ProviderControlPlaneService';
 import { RuntimeInstallJourneyService } from '../../../../../src/runtime/access/RuntimeInstallJourneyService.js';
 import { RuntimeOfficialRemoteAccessService } from '../../../../../src/runtime/access/RuntimeOfficialRemoteAccessService.js';
 import { RuntimeRemoteAccessService } from '../../../../../src/runtime/access/RuntimeRemoteAccessService.js';

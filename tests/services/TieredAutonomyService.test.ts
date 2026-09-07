@@ -1,7 +1,6 @@
 import {
   TieredAutonomyClassifier,
   TieredApplier,
-  type AutonomyTier,
 } from '../../src/services/TieredAutonomyService';
 import type { ZavorthNativeLearningLoopCandidate } from '../../src/contracts/native/ZavorthNativeLearningLoopContract';
 

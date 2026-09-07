@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   ZavorthControlChatComposer,
   type ComposerAttachment,
-  type ModelOption,
 } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatComposer.js';
 import {
   ZavorthControlSlashPopover,

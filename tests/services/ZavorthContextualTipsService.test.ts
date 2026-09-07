@@ -2,7 +2,6 @@ import { describe, it, expect } from '@jest/globals';
 import {
   ZavorthContextualTipsService,
   CONTEXTUAL_TIP_FLAGS,
-  type ContextualTipFlag,
 } from '../../src/services/ZavorthContextualTipsService.js';
 import type { Database } from '../../src/storage/Database.js';
 

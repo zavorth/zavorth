@@ -2,7 +2,6 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   ZavorthControlCanvasPanel,
-  type CanvasPanelProps,
   type CanvasActiveDocument,
   type CanvasLogItem,
   type CanvasWorkspaceSnapshot,

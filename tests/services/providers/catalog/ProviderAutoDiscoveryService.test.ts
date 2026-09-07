@@ -1,6 +1,5 @@
 import {
   ProviderAutoDiscoveryService,
-  type ProviderAutoDiscoveryInput,
 } from '../../../../src/services/providers/catalog/ProviderAutoDiscoveryService.js';
 
 function createMockFetch(response: any, status = 200) {

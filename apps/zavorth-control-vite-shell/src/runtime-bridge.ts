@@ -17,6 +17,7 @@ import { createRuntimeRefresh } from './runtime-refresh';
 import { createRuntimeRealtime } from './runtime-realtime';
 import { createRuntimeRunReplay } from './runtime-run-replay';
 import { createRuntimeSessionUi } from './runtime-session-ui';
+import { createSessionsHub } from './components/sessions/sessions-tree-view';
 import {
   buildControlReadinessItems,
   classifyControlReadiness,
@@ -335,6 +336,8 @@ export function initRuntimeBridge() {
     const snapshot = getGatewaySnapshot();
     return Array.isArray(snapshot.runs) ? snapshot.runs : [];
   }
+
+  const sessionsHub = createSessionsHub({ getRuns: () => getRuns() });
 
   function getWorkflowJobs() {
     const snapshot = getGatewaySnapshot();
@@ -752,11 +755,16 @@ export function initRuntimeBridge() {
     `).join('');
   }
 
-  function paintSessionsTree(section: HTMLElement | null, runs: Array<Record<string, unknown>>) {
+  let sessionsHubBound = false;
+
+  function paintSessionsTree(section: HTMLElement | null) {
     const host = section?.querySelector<HTMLElement>('[data-sessions-tree-host]');
     if (!host) return;
+    if (!sessionsHubBound) {
+      sessionsHub.bind(section as HTMLElement);
+      sessionsHubBound = true;
+    }
     sessionsHub.paint(host, { authRequired: Boolean(state.zavorthControl?.authRequired) });
-    void runs;
   }
 
   function updateTrustLoopSurface() {
