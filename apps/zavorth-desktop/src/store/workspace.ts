@@ -3,6 +3,7 @@ import { defaultWorkspaceScopes, type DesktopWorkspaceScope } from '../workspace
 import type { ChannelSetupSnapshot, GatewayResilienceSnapshot, RuntimeCapabilitiesSnapshot } from '../apiClient';
 
 const WORKSPACE_SCOPES_KEY = 'zvd:workspace-scopes';
+const ACTIVE_WORKSPACE_SCOPE_KEY = 'zvd:active-workspace-scope-id';
 
 function readStoredWorkspaceScopes(): DesktopWorkspaceScope[] {
   if (typeof localStorage === 'undefined') return defaultWorkspaceScopes;
@@ -16,6 +17,16 @@ function readStoredWorkspaceScopes(): DesktopWorkspaceScope[] {
   }
 }
 
+function readStoredWorkspaceScopeId(): string {
+  if (typeof localStorage === 'undefined') return 'local';
+  try {
+    const raw = localStorage.getItem(ACTIVE_WORKSPACE_SCOPE_KEY);
+    return raw && raw.trim() ? raw.trim() : 'local';
+  } catch {
+    return 'local';
+  }
+}
+
 function persistWorkspaceScopes(scopes: DesktopWorkspaceScope[]): void {
   if (typeof localStorage === 'undefined') return;
   try {
@@ -26,7 +37,7 @@ function persistWorkspaceScopes(scopes: DesktopWorkspaceScope[]): void {
 }
 
 export const $workspaceScopes = atom<DesktopWorkspaceScope[]>(readStoredWorkspaceScopes());
-export const $workspaceScopeId = atom('local');
+export const $workspaceScopeId = atom<string>(readStoredWorkspaceScopeId());
 export const $nexusStatus = atom<unknown>(null);
 export const $channelSetup = atom<ChannelSetupSnapshot | null>(null);
 export const $gatewayResilience = atom<GatewayResilienceSnapshot | null>(null);
@@ -38,7 +49,16 @@ export function setWorkspaceScopes(s: DesktopWorkspaceScope[] | ((current: Deskt
   persistWorkspaceScopes(next);
 }
 
-export function setWorkspaceScopeId(id: string) { $workspaceScopeId.set(id); }
+export function setWorkspaceScopeId(id: string) {
+  $workspaceScopeId.set(id);
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(ACTIVE_WORKSPACE_SCOPE_KEY, id);
+    } catch {
+      // Ignore storage quota or environment restrictions
+    }
+  }
+}
 
 export function addWorkspaceScope(scope: DesktopWorkspaceScope) {
   const current = $workspaceScopes.get();
@@ -57,7 +77,7 @@ export function removeWorkspaceScope(id: string) {
   persistWorkspaceScopes(ensured);
   if ($workspaceScopeId.get() === id) {
     const fallback = ensured.find(s => s.kind === 'folder') || ensured[0] || defaultWorkspaceScopes[0];
-    $workspaceScopeId.set(fallback.id);
+    setWorkspaceScopeId(fallback.id);
   }
 }
 

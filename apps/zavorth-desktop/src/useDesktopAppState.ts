@@ -132,6 +132,7 @@ import {
   setComposerInput,
   $workspaceScopes,
   setWorkspaceScopes,
+  addWorkspaceScope,
   removeWorkspaceScope,
   $workspaceScopeId,
   setWorkspaceScopeId,
@@ -1275,6 +1276,7 @@ export function useDesktopAppState() {
       if (!scope) {
         return;
       }
+      setWorkspaceScopeId(scope.id);
       await applyRuntimeSelection({
         type: 'set-workspace',
         payload: {
@@ -1297,6 +1299,8 @@ export function useDesktopAppState() {
       kind: 'folder',
       path: result.path,
     };
+    addWorkspaceScope(nextScope);
+    setWorkspaceScopeId(nextScope.id);
     await applyRuntimeSelection({
       type: 'set-workspace',
       payload: {

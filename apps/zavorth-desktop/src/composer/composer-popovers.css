@@ -180,24 +180,29 @@
   white-space: nowrap;
 }
 
-.zvd-model-popover__tone-badge {
-  font-size: 10px;
-  font-weight: 500;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #9ea3ae;
-  text-transform: capitalize;
-}
-
 .zvd-model-popover__check {
   color: #ffffff !important;
   flex-shrink: 0;
 }
 
+.zvd-model-popover__chevron-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  margin: -3px -2px -3px 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.zvd-model-popover__chevron-wrap:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
 .zvd-model-popover__chevron {
   color: #71717a;
-  opacity: 0.45;
+  opacity: 0.55;
   transition: opacity 120ms ease, color 120ms ease;
   flex-shrink: 0;
   display: inline-flex;
@@ -206,7 +211,8 @@
 }
 
 .zvd-model-popover__item:hover .zvd-model-popover__chevron,
-.zvd-model-popover__item.has-submenu-open .zvd-model-popover__chevron {
+.zvd-model-popover__item.has-submenu-open .zvd-model-popover__chevron,
+.zvd-model-popover__chevron-wrap:hover .zvd-model-popover__chevron {
   opacity: 1;
   color: #ffffff;
 }
@@ -221,8 +227,8 @@
 /* ── Hermes-Style Floating Effort Submenu (ModelEditSubmenu) ── */
 .zvd-model-effort-flyout {
   position: absolute;
-  right: calc(100% + 6px);
-  width: 165px;
+  right: calc(100% + 4px);
+  width: 168px;
   background: rgba(22, 23, 26, 0.98);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
@@ -233,6 +239,18 @@
   z-index: 70;
   animation: zvd-pop-in 120ms cubic-bezier(0.16, 1, 0.3, 1);
   box-sizing: border-box;
+}
+
+/* Seamless mouse bridge so moving diagonally to the flyout never loses hover tracking */
+.zvd-model-effort-flyout::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  right: -12px;
+  width: 16px;
+  pointer-events: auto;
+  background: transparent;
 }
 
 .zvd-model-effort-flyout__title {

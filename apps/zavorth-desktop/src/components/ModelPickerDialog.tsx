@@ -47,7 +47,8 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
   const popoverRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const submenuTimerRef = useRef<number | null>(null);
+  const hoverDebounceRef = useRef<number | null>(null);
+  const closeDebounceRef = useRef<number | null>(null);
 
   const effortOptions = useMemo(() => effortOptionsForLocale(), []);
   const activeEffortOption = effortOptions.find((opt) => opt.value === (effort || 'medium')) || effortOptions[1];
@@ -61,11 +62,17 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
     [filteredModels],
   );
 
+  function clearAllTimers() {
+    if (hoverDebounceRef.current) clearTimeout(hoverDebounceRef.current);
+    if (closeDebounceRef.current) clearTimeout(closeDebounceRef.current);
+  }
+
   useEffect(() => {
     if (!isOpen) return;
     setSearch('');
     setActiveIndex(0);
     setSubmenuModelId(null);
+    clearAllTimers();
   }, [isOpen]);
 
   useEffect(() => {
@@ -83,22 +90,19 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
 
   useEffect(() => {
     return () => {
-      if (submenuTimerRef.current) clearTimeout(submenuTimerRef.current);
+      clearAllTimers();
     };
   }, []);
 
   if (!isOpen) return null;
 
   function choose(modelId: string) {
+    clearAllTimers();
     onSelectModel(modelId);
     onClose();
   }
 
-  function handleRowMouseEnter(modelId: string, index: number, event: React.MouseEvent<HTMLButtonElement>) {
-    if (submenuTimerRef.current) clearTimeout(submenuTimerRef.current);
-    setActiveIndex(index);
-
-    const rowEl = event.currentTarget;
+  function computeSubmenuTop(rowEl: HTMLElement) {
     const popoverEl = popoverRef.current;
     if (popoverEl && rowEl) {
       const rowRect = rowEl.getBoundingClientRect();
@@ -106,18 +110,64 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
       const top = rowRect.top - popoverRect.top;
       setSubmenuTop(Math.max(4, Math.min(top, popoverRect.height - 145)));
     }
+  }
+
+  function openSubmenuNow(modelId: string, rowEl: HTMLElement) {
+    clearAllTimers();
+    computeSubmenuTop(rowEl);
     setSubmenuModelId(modelId);
   }
 
-  function handleRowMouseLeave() {
-    if (submenuTimerRef.current) clearTimeout(submenuTimerRef.current);
-    submenuTimerRef.current = window.setTimeout(() => {
-      setSubmenuModelId(null);
-    }, 160);
+  function handleRowMouseEnter(modelId: string, index: number, event: React.MouseEvent<HTMLButtonElement>) {
+    clearAllTimers();
+    setActiveIndex(index);
+    const rowEl = event.currentTarget;
+
+    if (submenuModelId === modelId) {
+      return;
+    }
+
+    if (submenuModelId !== null) {
+      hoverDebounceRef.current = window.setTimeout(() => {
+        computeSubmenuTop(rowEl);
+        setSubmenuModelId(modelId);
+      }, 140);
+    } else {
+      hoverDebounceRef.current = window.setTimeout(() => {
+        computeSubmenuTop(rowEl);
+        setSubmenuModelId(modelId);
+      }, 120);
+    }
   }
 
-  function cancelSubmenuClose() {
-    if (submenuTimerRef.current) clearTimeout(submenuTimerRef.current);
+  function handlePopoverMouseLeave() {
+    clearAllTimers();
+    closeDebounceRef.current = window.setTimeout(() => {
+      setSubmenuModelId(null);
+    }, 220);
+  }
+
+  function handleFlyoutMouseEnter() {
+    clearAllTimers();
+  }
+
+  function handleFlyoutMouseLeave() {
+    clearAllTimers();
+    closeDebounceRef.current = window.setTimeout(() => {
+      setSubmenuModelId(null);
+    }, 200);
+  }
+
+  function handleChevronClick(modelId: string, index: number, event: React.MouseEvent) {
+    event.stopPropagation();
+    setActiveIndex(index);
+    const target = event.currentTarget as HTMLElement;
+    const rowEl = (target.closest('button.zvd-model-popover__item') as HTMLElement) || target;
+    if (submenuModelId === modelId) {
+      setSubmenuModelId(null);
+    } else {
+      openSubmenuNow(modelId, rowEl);
+    }
   }
 
   function onInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -169,7 +219,7 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
       ref={popoverRef}
       role="menu"
       aria-label={t('modelPicker.search')}
-      onMouseLeave={handleRowMouseLeave}
+      onMouseLeave={handlePopoverMouseLeave}
     >
       <div className="zvd-model-popover__search">
         <SearchIcon aria-hidden="true" size={13} stroke={2} />
@@ -232,19 +282,25 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
                       {isSelected && (
                         <span className="zvd-model-popover__effort-tag">{activeEffortOption.label}</span>
                       )}
-                      {model.tone && (
-                        <span className="zvd-model-popover__tone-badge">{model.tone}</span>
-                      )}
                       {isSelected && (
                         <CheckIcon aria-hidden="true" size={13} stroke={2.4} className="zvd-model-popover__check" />
                       )}
                       {onEffort && (
-                        <ChevronRightIcon
-                          size={11}
-                          stroke={2}
-                          className="zvd-model-popover__chevron"
-                          aria-hidden="true"
-                        />
+                        <span
+                          role="button"
+                          tabIndex={-1}
+                          className="zvd-model-popover__chevron-wrap"
+                          title={t('effort.title')}
+                          aria-label={t('effort.title')}
+                          onClick={(e) => handleChevronClick(model.id, itemPosition, e)}
+                        >
+                          <ChevronRightIcon
+                            size={11}
+                            stroke={2}
+                            className="zvd-model-popover__chevron"
+                            aria-hidden="true"
+                          />
+                        </span>
                       )}
                     </div>
                   </button>
@@ -259,8 +315,8 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
         <div
           className="zvd-model-effort-flyout"
           style={{ top: `${submenuTop}px` }}
-          onMouseEnter={cancelSubmenuClose}
-          onMouseLeave={handleRowMouseLeave}
+          onMouseEnter={handleFlyoutMouseEnter}
+          onMouseLeave={handleFlyoutMouseLeave}
           role="menu"
           aria-label={t('effort.title')}
         >

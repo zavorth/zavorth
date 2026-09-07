@@ -47,7 +47,7 @@ export function DesktopStatusbar(props: {
   const runtimeLabel = props.status.running ? t('runtime.online') : t('runtime.offline');
   const modelLabel = statusRecord.model ? String(statusRecord.model) : props.modelLabel;
   const versionLabel = statusRecord.version ? String(statusRecord.version) : t('runtime.localDesktop');
-  const effortKey = ['low', 'medium', 'high', 'ultra'].includes(props.effort) ? props.effort : 'medium';
+  const effortKey = ['low', 'medium', 'high', 'max', 'ultra'].includes(props.effort) ? props.effort : 'medium';
   const effortLabel = t(`effort.${effortKey}`);
   const scopeLabel = props.workspaceScope.shortLabel || props.workspaceScope.label;
   const operate = (domain: string, operation: string, metadata?: Record<string, unknown>) => {

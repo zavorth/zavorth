@@ -68,16 +68,19 @@ export function WorkspaceTrustBanner(props: WorkspaceTrustBannerProps) {
     >
       <div className="zvd-trust-banner-lead">
         <div className="zvd-trust-icon-box">
-          <Shield size={14} stroke={2} className="zvd-trust-icon" aria-hidden="true" />
+          <Shield size={15} stroke={2} className="zvd-trust-icon" aria-hidden="true" />
         </div>
         <div className="zvd-trust-text-group">
-          <span className="zvd-trust-banner-title">{t('trust.workspace.bannerTitle')}</span>
-          {props.workspaceLabel && (
-            <span className="zvd-trust-banner-folder" title={props.workspacePath || props.workspaceLabel}>
-              <Folder size={11} stroke={2} aria-hidden="true" />
-              <span>{props.workspaceLabel}</span>
-            </span>
-          )}
+          <div className="zvd-trust-banner-heading">
+            <span className="zvd-trust-banner-title">{t('trust.workspace.bannerTitle')}</span>
+            {props.workspaceLabel && (
+              <span className="zvd-trust-banner-folder" title={props.workspacePath || props.workspaceLabel}>
+                <Folder size={11} stroke={1.8} aria-hidden="true" />
+                <span>{props.workspaceLabel}</span>
+              </span>
+            )}
+          </div>
+          <span className="zvd-trust-banner-desc">{description}</span>
         </div>
       </div>
 
