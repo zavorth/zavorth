@@ -2098,9 +2098,11 @@ input:focus-visible,
   gap: 4px;
   margin: 0 2px 6px;
   padding: 6px 8px;
-  border-radius: 10px;
-  border: 1px solid var(--zvd-border-soft, var(--zvd-border, #e4e7ec));
-  background: color-mix(in srgb, var(--zvd-bg, #f6f7f9) 70%, transparent);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 20, 26, 0.86);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 .zvd-composer-queue__header {
@@ -2113,7 +2115,7 @@ input:focus-visible,
 .zvd-composer-queue__header strong {
   font-size: 11px;
   font-weight: 650;
-  color: var(--zvd-text, #1a1d22);
+  color: var(--zvd-text, #f4f4f5);
 }
 
 .zvd-composer-queue__clear {
@@ -2127,8 +2129,8 @@ input:focus-visible,
 }
 
 .zvd-composer-queue__clear:hover {
-  color: var(--zvd-text, #1a1d22);
-  background: color-mix(in srgb, var(--zvd-border, #d5d9e0) 45%, transparent);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .zvd-composer-queue__list {
@@ -2147,9 +2149,9 @@ input:focus-visible,
   align-items: center;
   gap: 6px;
   min-height: 26px;
-  padding: 2px 4px;
+  padding: 2px 6px;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--zvd-surface, #fff) 80%, transparent);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .zvd-composer-queue__index {

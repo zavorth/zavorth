@@ -60,47 +60,48 @@ export function WorkspaceTrustBanner(props: WorkspaceTrustBannerProps) {
   const description = t('trust.workspace.bannerDesc').replace('{workspace}', props.workspaceLabel);
 
   return (
-    <div className="zvd-workspace-trust-banner" role="region" aria-label={t('trust.workspace.bannerTitle')}>
-      <div className="zvd-trust-banner-icon-wrap" aria-hidden="true">
-        <Shield size={20} stroke={2} />
+    <div
+      className="zvd-workspace-trust-banner"
+      role="region"
+      aria-label={t('trust.workspace.bannerTitle')}
+      title={description}
+    >
+      <div className="zvd-trust-banner-lead">
+        <Shield size={14} stroke={2} className="zvd-trust-icon" aria-hidden="true" />
+        <span className="zvd-trust-banner-title">{t('trust.workspace.bannerTitle')}</span>
       </div>
 
-      <div className="zvd-trust-banner-content">
-        <div className="zvd-trust-banner-header">
-          <h3 className="zvd-trust-banner-title">{t('trust.workspace.bannerTitle')}</h3>
-          <button
-            type="button"
-            className="zvd-trust-btn-close"
-            onClick={handleDismiss}
-            aria-label={t('common.close')}
-            title={t('common.close')}
-          >
-            <X size={15} stroke={2} />
-          </button>
-        </div>
+      <div className="zvd-trust-banner-actions">
+        <button
+          type="button"
+          className="zvd-trust-btn-primary"
+          onClick={handleTrust}
+          disabled={submitting}
+          title={t('trust.workspace.trustButton')}
+        >
+          <Check size={12} stroke={2.5} aria-hidden="true" />
+          <span>{t('trust.workspace.trustButton')}</span>
+        </button>
 
-        <p className="zvd-trust-banner-desc">{description}</p>
+        <button
+          type="button"
+          className="zvd-trust-btn-secondary"
+          onClick={handleDismiss}
+          disabled={submitting}
+          title={t('trust.workspace.restrictedButton')}
+        >
+          <span>{t('trust.workspace.restrictedButton')}</span>
+        </button>
 
-        <div className="zvd-trust-banner-actions">
-          <button
-            type="button"
-            className="zvd-trust-btn-primary"
-            onClick={handleTrust}
-            disabled={submitting}
-          >
-            <Check size={14} stroke={2.5} />
-            <span>{t('trust.workspace.trustButton')}</span>
-          </button>
-
-          <button
-            type="button"
-            className="zvd-trust-btn-secondary"
-            onClick={handleDismiss}
-            disabled={submitting}
-          >
-            {t('trust.workspace.restrictedButton')}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="zvd-trust-btn-close"
+          onClick={handleDismiss}
+          aria-label={t('common.close')}
+          title={t('common.close')}
+        >
+          <X size={13} stroke={2} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
