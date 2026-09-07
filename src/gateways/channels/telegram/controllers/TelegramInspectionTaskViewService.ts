@@ -5,7 +5,7 @@ import { StateMachine } from '../../../../orchestrator/StateMachine.js';
 import { ArtifactPipelineService } from '@zavorth/runtime/artifacts/ArtifactPipelineService.js';
 import { SmartOutputService } from '@zavorth/services/SmartOutputService.js';
 import { safeParseInt } from '../../../../ai-gateway/shared/utils/safeParseInt.js';
-import { asRecordLike } from '../../../../utils/metadataAccess.js';
+import { asRecordLike, readString } from '../../../../utils/metadataAccess.js';
 
 type TaskListFilter = 'recent' | 'active' | 'approval' | 'failed' | 'completed';
 

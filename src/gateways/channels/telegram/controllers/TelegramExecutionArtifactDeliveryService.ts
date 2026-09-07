@@ -5,7 +5,7 @@ import { Task } from '../../../../contracts/TaskContract.js';
 import { ArtifactRecord } from '../../../../contracts/ArtifactContract.js';
 import { ArtifactPipelineService } from '../../../../runtime/artifacts/ArtifactPipelineService.js';
 import { SmartOutputService } from '../../../../services/SmartOutputService.js';
-import { asRecordLike } from '../../../../utils/metadataAccess.js';
+import { asRecordLike, readString } from '../../../../utils/metadataAccess.js';
 type PersistTaskFn = (task: Task) => void;
 
 type ReplyWithPhotoFn = (photo: InputFile, options?: { caption?: string }) => Promise<unknown>;

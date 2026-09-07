@@ -5,7 +5,7 @@ import { ArtifactPipelineService } from '../../../../runtime/artifacts/ArtifactP
 import { PresentationModeService } from '../../../../services/PresentationModeService.js';
 import { TaskResponseEnvelopeService } from '../../../../services/TaskResponseEnvelopeService.js';
 import { UserFacingResponseService } from '../../../../services/UserFacingResponseService.js';
-import { asRecordLike } from '../../../../utils/metadataAccess.js';
+import { asRecordLike, readString } from '../../../../utils/metadataAccess.js';
 
 type PersistTaskFn = (task: Task) => void;
 
