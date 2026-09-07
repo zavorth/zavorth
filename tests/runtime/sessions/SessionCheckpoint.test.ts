@@ -267,7 +267,7 @@ describe('SessionCheckpoint', () => {
       const snap1 = cloner.createSnapshot('ses_1', 'original');
 
       data.messages.push({ role: 'user', content: 'edit-1', timestamp: '2026-06-28T01:00:00Z' });
-      const snap2 = cloner.createSnapshot('ses_1', 'after-edit');
+      cloner.createSnapshot('ses_1', 'after-edit');
 
       data.messages.push({ role: 'user', content: 'edit-2', timestamp: '2026-06-28T02:00:00Z' });
 
@@ -349,8 +349,8 @@ describe('SessionCheckpoint', () => {
       cloner.registerSession('ses_before', dataBefore);
       cloner.registerSession('ses_after', dataAfter);
 
-      const snap1 = cloner.createSnapshot('ses_before', 'before');
-      const snap2 = cloner.createSnapshot('ses_after', 'after');
+      cloner.createSnapshot('ses_before', 'before');
+      cloner.createSnapshot('ses_after', 'after');
 
       const diff = cloner.compareSessions('ses_before', 'ses_after');
       expect(diff.different.length).toBeGreaterThan(0);

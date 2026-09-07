@@ -3,7 +3,6 @@ import os from 'os';
 import path from 'path';
 import { NotificationCenterService } from '../../src/services/plugins/NotificationCenterService';
 import { VersionControlService } from '../../src/services/plugins/VersionControlService';
-import { HealthCheckService } from '../../src/services/plugins/HealthCheckService';
 import { BackupService } from '../../src/services/plugins/BackupService';
 import { AutoSkillGeneratorService } from '../../src/services/plugins/AutoSkillGeneratorService';
 import { MemorySupermemoryService } from '../../src/services/plugins/MemorySupermemoryService';

@@ -9,12 +9,10 @@ import {
   ToolClusterRegistry,
   ToolUsageTracker,
   ContextAwareInjector,
-  isCompact,
   resolveFull,
   buildToolRegistry,
-  calculateSavings,
 } from '../../src/cognitive-firewall';
-import type { ToolDefinition, CompactToolDefinition } from '../../src/providers/ILlmProvider';
+import type { ToolDefinition } from '../../src/providers/ILlmProvider';
 
 function buildTool(name: string, description?: string): ToolDefinition {
   return {

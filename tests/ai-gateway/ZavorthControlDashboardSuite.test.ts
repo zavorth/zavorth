@@ -32,7 +32,6 @@ import {
 import {
   ZavorthControlChatSurface,
   parseMessageSegments,
-  ZavorthControlChatContextStrip,
   ZavorthControlRunControls,
 } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlChatSurface.js';
 import type { ZavorthGoalModel } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlGoalsTracker.js';

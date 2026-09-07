@@ -45,7 +45,7 @@ describe('TaskManager multichannel readiness', () => {
     const taskRepo = buildTaskRepo();
     const taskManager = new TaskManager(taskRepo, { log: jest.fn() } as any);
 
-    const task = taskManager.createPendingTask('chat-3', 'user-3', 'bom dia', 'bom dia', '/auto', 'whatsapp');
+    taskManager.createPendingTask('chat-3', 'user-3', 'bom dia', 'bom dia', '/auto', 'whatsapp');
 
     expect(taskRepo.saved.at(-1)).toMatchObject({
       source: 'whatsapp',

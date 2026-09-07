@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
 import {
   SessionMergeStrategies,
-  MergeConflict,
   MergeHistoryEntry,
   FieldMergeConfig,
 } from '../../../src/runtime/sessions/SessionMergeStrategies.js';

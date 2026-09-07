@@ -1,4 +1,4 @@
-import { MessageBus, type Message, type Subscription } from '../../src/agents/MessageBus.js';
+import { MessageBus, type Message } from '../../src/agents/MessageBus.js';
 
 function createBus(overrides: ConstructorParameters<typeof MessageBus>[0] = {}): MessageBus {
   let tick = 0;

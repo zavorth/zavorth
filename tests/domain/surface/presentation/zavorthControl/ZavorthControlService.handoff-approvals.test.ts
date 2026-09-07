@@ -1,4 +1,3 @@
-import http from 'http';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -237,35 +236,6 @@ function createRemoteAccessFixture() {
   } as any;
 }
 
-function openEventStreamProbe(targetUrl: string, token: string): Promise<{
-  statusCode: number;
-  headers: http.IncomingHttpHeaders;
-  close: () => void;
-}> {
-  return new Promise((resolve, reject) => {
-    const request = http.request(
-      targetUrl,
-      {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-      (response) => {
-        resolve({
-          statusCode: response.statusCode || 0,
-          headers: response.headers,
-          close: () => {
-            request.destroy();
-            response.destroy();
-          },
-        });
-      },
-    );
-    request.once('error', reject);
-    request.end();
-  });
-}
 
 describe('ZavorthControlService', () => {
   const logRepo = createTestLogRepo();

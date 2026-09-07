@@ -297,7 +297,7 @@ describe('McpRuntimeService — drift protection', () => {
   });
 
   it('description drift: approved tool, same schema, changed description is demoted for review', async () => {
-    const registry = new ToolRegistry();
+    new ToolRegistry();
     // We let auto-migration approve the tool first, then simulate approved + same fingerprint + different description.
     // Strategy: set the tool as approved with the correct fingerprint (we don't know it upfront),
     // so instead test that the "description drift" branch fires when description differs.
@@ -511,7 +511,7 @@ describe('McpRuntimeService — drift protection', () => {
   });
 
   it('policy is NOT saved when no drift or new tools are detected', async () => {
-    const registry = new ToolRegistry();
+    new ToolRegistry();
     // Pre-approve the tool using the correct fingerprint obtained from auto-migration in a prior run.
     // Simulate this by having the policyDoc already contain an approved entry with the exact fingerprint.
     // Since we can't know the fingerprint before running, we use the auto-migration flow to capture it:

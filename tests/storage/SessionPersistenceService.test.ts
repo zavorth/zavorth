@@ -25,7 +25,7 @@ describe('SessionPersistenceService & SessionPickerModal', () => {
   });
 
   it('should list sessions sorted by update time', async () => {
-    const s1 = SessionPersistenceService.createSession({ title: 'Session 1' });
+    SessionPersistenceService.createSession({ title: 'Session 1' });
     await new Promise(r => setTimeout(r, 10));
     const s2 = SessionPersistenceService.createSession({ title: 'Session 2' });
 
@@ -72,7 +72,7 @@ describe('SessionPersistenceService & SessionPickerModal', () => {
   });
 
   it('should filter sessions and render SessionPickerModal view', () => {
-    const s1 = SessionPersistenceService.createSession({ title: 'Full Code Review', model: 'GPT-4o' });
+    SessionPersistenceService.createSession({ title: 'Full Code Review', model: 'GPT-4o' });
     const s2 = SessionPersistenceService.createSession({ title: 'Database Optimization', model: 'Claude 3.7' });
 
     const sessions = SessionPersistenceService.listSessions();

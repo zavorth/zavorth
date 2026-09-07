@@ -1,7 +1,5 @@
 import * as http from 'http';
-import * as os from 'os';
-import * as path from 'path';
-import { WebAppRuntimeRouteService, type WebAppRuntimeRouteDeps } from '../../../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
+import { WebAppRuntimeRouteService } from '../../../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
 describe('WebAppRuntimeRouteService', () => {
   it('hydrates the canonical gateway state payload with approvals, artifacts, resources, companions and selfmod planes', async () => {

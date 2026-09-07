@@ -62,10 +62,10 @@ export function sessionOwnerLabel(run: Record<string, unknown>): string {
 
 export function sessionStatusFrom(value: unknown): SessionRunStatus {
   const text = String(value ?? '').trim().toLowerCase();
-  if (text === 'running' || text === 'active' || text === 'live') return 'running';
-  if (text === 'waiting' || text === 'pending' || text === 'approval') return 'waiting';
-  if (text === 'done' || text === 'completed' || text === 'success') return 'done';
-  if (text === 'error' || text === 'failed' || text === 'cancelled') return 'error';
+  if (/run|live|active|think|queue/.test(text) && !/wait|error|fail|cancel/.test(text)) return 'running';
+  if (/wait|pending|approval/.test(text)) return 'waiting';
+  if (/done|complete|success/.test(text)) return 'done';
+  if (/error|fail|cancel/.test(text)) return 'error';
   return 'unknown';
 }
 
