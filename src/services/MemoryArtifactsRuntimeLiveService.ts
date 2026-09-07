@@ -153,11 +153,11 @@ export class MemoryArtifactsRuntimeLiveService {
       status: 'active',
     };
     const ledgerPath = path.join(memoryDir, 'memory-ledger.json');
-    const ledger = this.readJson<{ entries: unknown[]; history: unknown[] }>(ledgerPath, { entries: [], history: [] });
+    const ledger = this.readJson<{ entries: Array<Record<string, unknown>>; history: Array<Record<string, unknown>> }>(ledgerPath, { entries: [], history: [] });
     ledger.entries = ledger.entries.filter((item) => item.key !== entry.key).concat(entry);
     this.writeJson(ledgerPath, ledger);
 
-    const reloaded = this.readJson<{ entries: unknown[]; history: unknown[] }>(ledgerPath, { entries: [], history: [] });
+    const reloaded = this.readJson<{ entries: Array<Record<string, unknown>>; history: Array<Record<string, unknown>> }>(ledgerPath, { entries: [], history: [] });
     const recalled = reloaded.entries.find((item) =>
       String(item.key).includes('gate-12') && String(item.value).includes('recalls'));
     const citation = {
@@ -176,7 +176,7 @@ export class MemoryArtifactsRuntimeLiveService {
     });
     reloaded.entries = reloaded.entries.filter((item) => item.id !== entry.id);
     this.writeJson(ledgerPath, reloaded);
-    const afterForget = this.readJson<{ entries: unknown[] }>(ledgerPath, { entries: [] });
+    const afterForget = this.readJson<{ entries: Array<Record<string, unknown>> }>(ledgerPath, { entries: [] });
     const receiptPath = path.join(memoryDir, 'memory-proof-receipt.json');
     this.writeJson(receiptPath, {
       receiptId: 'intent-model2.memory-core.receipt',

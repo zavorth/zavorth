@@ -218,7 +218,10 @@ export class SelfModificationService {
 
   private parseModelProposal(rawResponse: string): ModelProposal {
     const fallbackText = String(rawResponse || '').trim();
-    const parsedJson = this.tryParseJson(fallbackText);
+    const parsed = this.tryParseJson(fallbackText);
+    const parsedJson = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : null;
 
     if (parsedJson) {
       const content =

@@ -6,6 +6,7 @@ import { LogRepository } from '../storage/LogRepository.js';
 import { StateMachine } from './StateMachine.js';
 import { ArtifactPipelineService } from '../runtime/artifacts/ArtifactPipelineService.js';
 import { TaskSecurityPostureService } from '../services/TaskSecurityPostureService.js';
+import { asRecordLike, readString } from '../utils/metadataAccess.js';
 
 interface MetadataPatch {
   [key: string]: unknown;
@@ -376,9 +377,9 @@ export class TaskManager {
       Array.isArray(task.artifacts) ? task.artifacts : [],
       task.executor_used || task.planner_used || 'task',
     );
-    const metadata = task.metadata || {};
+    const metadata = asRecordLike(task.metadata) ?? {};
     const lifecycleUpdatedAt = String(
-      metadata?.lifecycle?.updated_at ||
+      readString(asRecordLike(metadata?.lifecycle), 'updated_at') ||
       task.updated_at ||
       task.created_at ||
       new Date().toISOString(),
@@ -397,12 +398,12 @@ export class TaskManager {
         ...metadata,
         lifecycle: {
           ...StateMachine.buildLifecycleSnapshot(task.status, lifecycleUpdatedAt),
-          previous_status: metadata?.lifecycle?.previous_status || null,
+          previous_status: readString(asRecordLike(metadata?.lifecycle), 'previous_status') || null,
         },
         artifacts_manifest: this.artifactPipeline.buildManifest(artifacts, {
-          traceId: metadata.traceId || metadata.trace_id || null,
-          runId: metadata.runId || metadata.run_id || task.task_id,
-          sessionId: metadata.sessionId || metadata.session_id || task.chat_id || null,
+          traceId: readString(metadata, 'traceId') || readString(metadata, 'trace_id') || null,
+          runId: readString(metadata, 'runId') || readString(metadata, 'run_id') || task.task_id,
+          sessionId: readString(metadata, 'sessionId') || readString(metadata, 'session_id') || task.chat_id || null,
           taskId: task.task_id,
           surface: task.source,
           source: task.executor_used || task.planner_used || 'task',

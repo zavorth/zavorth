@@ -1,6 +1,7 @@
 import type { CapabilityDefinition } from '../contracts/CapabilityContract.js';
 import { getDefaultCapabilityRegistry, type CapabilityRegistry } from '../capabilities/CapabilityRegistry.js';
 import { IntegrationHubService } from './IntegrationHubService.js';
+import type { IntegrationCatalogEntry } from '../contracts/core/IntegrationHubContract.js';
 import { ZavorthSessionToolsService } from '../runtime/sessions/ZavorthSessionToolsService.js';
 import { ZavorthTeamCatalogService } from './ZavorthTeamCatalogService.js';
 import {
@@ -322,11 +323,11 @@ export class ZavorthToolCatalogService {
     }));
   }
 
-  private buildIntegrationEntries(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    entries: unknown[]): ZavorthToolCatalogEntrySnapshot[] {
+  private buildIntegrationEntries(
+    entries: IntegrationCatalogEntry[]): ZavorthToolCatalogEntrySnapshot[] {
     return entries.map((entry) => {
-      const manifest = entry?.manifest || {};
-      const readiness = entry?.readiness === 'ready' ? 'ready' : entry?.readiness === 'partial' ? 'partial' : 'planned';
+      const manifest = asRecordLike(entry.manifest) ?? {};
+      const readiness = entry.readiness === 'ready' ? 'ready' : entry.readiness === 'partial' ? 'partial' : 'planned';
       return {
         id: String(manifest.id || '').trim(),
         label: String(manifest.label || manifest.id || 'integration').trim(),
@@ -340,7 +341,7 @@ export class ZavorthToolCatalogService {
         details: [
           manifest.category ? `Categoria: ${manifest.category}` : null,
           manifest.binding?.kind ? `Binding: ${manifest.binding.kind}` : null,
-          entry?.readiness ? `Readiness: ${entry.readiness}` : null,
+          readiness ? `Readiness: ${readiness}` : null,
         ].filter((detail): detail is string => Boolean(detail)),
         searchText: [
           manifest.id || '',

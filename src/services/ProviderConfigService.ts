@@ -14,6 +14,37 @@ export interface ProviderConfig {
   updatedAt: string;
 }
 
+type ProviderConfigRow = {
+  provider_id: string;
+  type: string;
+  display_name: string;
+  base_url: string | null;
+  default_model: string | null;
+  enabled: number;
+  requires_api_key: number;
+  secret_ref: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+function mapProviderRow(r: ProviderConfigRow): ProviderConfig {
+  const rawType = String(r.type || '');
+  const knownType = rawType === 'openai' || rawType === 'anthropic' || rawType === 'google'
+    || rawType === 'openrouter' || rawType === 'ollama' || rawType === 'openai-compatible';
+  return {
+    providerId: String(r.provider_id),
+    type: knownType ? rawType as ProviderConfig['type'] : 'openai-compatible',
+    displayName: String(r.display_name),
+    baseUrl: r.base_url || undefined,
+    defaultModel: r.default_model || undefined,
+    enabled: r.enabled === 1,
+    requiresApiKey: r.requires_api_key === 1,
+    secretRef: r.secret_ref || undefined,
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+  };
+}
+
 export class ProviderConfigService {
   private static instance: ProviderConfigService;
 
@@ -76,38 +107,16 @@ export class ProviderConfigService {
 
   public async getProviders(): Promise<ProviderConfig[]> {
     const db = await Database.getInstance();
-    const rows = db.all<Record<string, unknown>>(`SELECT * FROM provider_config ORDER BY display_name ASC`);
-    return rows.map(r => ({
-      providerId: r.provider_id,
-      type: r.type,
-      displayName: r.display_name,
-      baseUrl: r.base_url || undefined,
-      defaultModel: r.default_model || undefined,
-      enabled: r.enabled === 1,
-      requiresApiKey: r.requires_api_key === 1,
-      secretRef: r.secret_ref || undefined,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at
-    }));
+    const rows = db.all<ProviderConfigRow>(`SELECT * FROM provider_config ORDER BY display_name ASC`);
+    return rows.map(mapProviderRow);
   }
 
   public async getProvider(providerId: string): Promise<ProviderConfig | null> {
     const db = await Database.getInstance();
-    const r = db.get<Record<string, unknown>>(`SELECT * FROM provider_config WHERE provider_id = ?`, [providerId]);
+    const r = db.get<ProviderConfigRow>(`SELECT * FROM provider_config WHERE provider_id = ?`, [providerId]);
     if (!r) return null;
 
-    return {
-      providerId: r.provider_id,
-      type: r.type,
-      displayName: r.display_name,
-      baseUrl: r.base_url || undefined,
-      defaultModel: r.default_model || undefined,
-      enabled: r.enabled === 1,
-      requiresApiKey: r.requires_api_key === 1,
-      secretRef: r.secret_ref || undefined,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at
-    };
+    return mapProviderRow(r);
   }
 
   public async createProvider(config: Partial<ProviderConfig>): Promise<ProviderConfig> {

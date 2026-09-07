@@ -12,7 +12,10 @@ import {
 
 export function parseAutoRepairPlannerResponse(rawContent: string): AutoRepairPlan {
   const parsed = tryParseAutoRepairJson(rawContent);
-  if (!parsed || typeof parsed !== 'object') {
+  const plan = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+    ? parsed as Record<string, unknown>
+    : null;
+  if (!plan) {
     return {
       needsCodeChange: false,
       targetFile: null,
@@ -24,16 +27,16 @@ export function parseAutoRepairPlannerResponse(rawContent: string): AutoRepairPl
     };
   }
 
-  const targetFile = readAutoRepairString(parsed.targetFile).replace(/\\/g, '/').trim() || null;
-  const instruction = readAutoRepairString(parsed.instruction).trim();
+  const targetFile = readAutoRepairString(plan.targetFile).replace(/\\/g, '/').trim() || null;
+  const instruction = readAutoRepairString(plan.instruction).trim();
   return {
-    needsCodeChange: Boolean(parsed.needsCodeChange) && Boolean(targetFile) && Boolean(instruction),
+    needsCodeChange: Boolean(plan.needsCodeChange) && Boolean(targetFile) && Boolean(instruction),
     targetFile,
     instruction,
-    summary: readAutoRepairString(parsed.summary).trim() || 'Self-repair plan generated without additional summary.',
-    confidence: readAutoRepairConfidence(parsed.confidence),
-    warnings: readAutoRepairStringArray(parsed.warnings),
-    validationHints: readAutoRepairStringArray(parsed.validationHints),
+    summary: readAutoRepairString(plan.summary).trim() || 'Self-repair plan generated without additional summary.',
+    confidence: readAutoRepairConfidence(plan.confidence),
+    warnings: readAutoRepairStringArray(plan.warnings),
+    validationHints: readAutoRepairStringArray(plan.validationHints),
   };
 }
 

@@ -1,6 +1,7 @@
 import { logger } from '../logger.js';
 import { Database } from './Database.js';
 import { SecureStorageService } from '../services/SecureStorageService.js';
+import { asRecordLike } from '../utils/metadataAccess.js';
 
 export interface SystemLog {
   id?: number;
@@ -49,10 +50,18 @@ export class LogRepository {
 
   public getRecentLogs(limit: number = 50): SystemLog[] {
     const raw = this.db.all('SELECT * FROM system_logs ORDER BY id DESC LIMIT ?', [limit]);
-    return raw.map((r: Record<string, unknown>) => ({
-      ...r,
-      message: this.secureStorage.decryptString(r.message) || '',
-      metadata: r.metadata ? this.secureStorage.decryptJson(r.metadata) : undefined
-    }));
+    return raw.map((r) => {
+      const row = asRecordLike(r) ?? {};
+      return {
+        id: typeof row.id === 'number' ? row.id : undefined,
+        timestamp: typeof row.timestamp === 'string' ? row.timestamp : undefined,
+        level: row.level === 'info' || row.level === 'warn' || row.level === 'error' || row.level === 'security'
+          ? row.level
+          : 'info',
+        category: typeof row.category === 'string' ? row.category : '',
+        message: this.secureStorage.decryptString(typeof row.message === 'string' ? row.message : null) || '',
+        metadata: row.metadata ? this.secureStorage.decryptJson(typeof row.metadata === 'string' ? row.metadata : null) : undefined,
+      };
+    });
   }
 }

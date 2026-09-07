@@ -1,4 +1,5 @@
 import type { ArtifactRecord } from '../contracts/ArtifactContract.js';
+import { asRecordLike, readList } from '../utils/metadataAccess.js';
 import {
   buildExecutionLifecycleRecord,
   createExecutionCorrelation,
@@ -180,8 +181,8 @@ export class ExecutionLifecycleLinkService {
     return this.buildContextLink({
       lifecycle: [
         ...this.readLifecycleArray(metadata.execution_lifecycle),
-        ...this.readLifecycleArray(metadata.artifacts_manifest?.lifecycle),
-        ...this.readLifecycleArray(metadata.artifact_manifest?.lifecycle),
+        ...this.readLifecycleArray(readList(asRecordLike(metadata.artifacts_manifest), 'lifecycle')),
+        ...this.readLifecycleArray(readList(asRecordLike(metadata.artifact_manifest), 'lifecycle')),
       ],
       traceId: metadata.traceId || metadata.trace_id,
       runId: metadata.runId || metadata.run_id || metadata.workflow_run_id || record.task_id || record.taskId,
@@ -216,7 +217,7 @@ export class ExecutionLifecycleLinkService {
     return this.buildContextLink({
       lifecycle: [
         ...this.readLifecycleArray(record.execution_lifecycle),
-        ...this.readLifecycleArray(record.artifacts_manifest?.lifecycle),
+        ...this.readLifecycleArray(readList(asRecordLike(record.artifacts_manifest), 'lifecycle')),
       ],
       traceId: record.traceId || record.trace_id,
       runId: record.workflow_run_id || record.runId || record.run_id,

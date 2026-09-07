@@ -1,4 +1,5 @@
 import { Task } from '../contracts/TaskContract.js';
+import { asRecordLike, readString } from '../utils/metadataAccess.js';
 
 type ApprovalDecisionEntry = {
   action: 'approve' | 'reject';
@@ -50,7 +51,7 @@ export type TaskSecurityPosture = {
 
 export class TaskSecurityPostureService {
   public buildSnapshot(task: Task): TaskSecurityPosture {
-    const metadata = task.metadata || {};
+    const metadata = asRecordLike(task.metadata) ?? {};
     const allowedPathPolicies = Array.isArray(metadata.extra_allowed_path_policies)
       ? metadata.extra_allowed_path_policies
       : [];
@@ -83,13 +84,14 @@ export class TaskSecurityPostureService {
     if (metadata.requiresHighRiskPin) {
       activeControls.push('pin_or_totp');
     }
-    if (String(metadata.tenant_context?.isolation_mode || metadata.tenant_isolation_mode || '').trim() === 'tenant') {
+    const tenantContext = asRecordLike(metadata.tenant_context);
+  if (String(readString(tenantContext, 'isolation_mode') || metadata.tenant_isolation_mode || '').trim() === 'tenant') {
       activeControls.push('tenant_isolation');
     }
 
     return {
       current_status: task.status,
-      lifecycle_stage: String(metadata?.lifecycle?.phase || '').trim() || null,
+      lifecycle_stage: String(readString(asRecordLike(metadata?.lifecycle), 'phase')).trim() || null,
       risk_level: Number(task.risk_level || 0),
       risk_band: this.resolveRiskBand(task.risk_level),
       requires_approval: Boolean(task.requires_approval),
@@ -100,11 +102,11 @@ export class TaskSecurityPostureService {
       route_task_kind: String(metadata.route_task_kind || '').trim() || null,
       route_task_subtype: String(metadata.route_task_subtype || '').trim() || null,
       route_executor: String(metadata.route_executor_preference || metadata.route_capability_id || '').trim() || null,
-      learned_executor: String(metadata.auto_route_executor || metadata.workspace_learned_route?.executor || '').trim() || null,
-      learned_strategy: String(metadata.auto_route_strategy || metadata.workspace_learned_route?.strategy || '').trim() || null,
-      tenant_id: String(metadata.tenant_id || metadata.tenant_context?.tenant_id || '').trim() || null,
-      tenant_isolation_mode: String(metadata.tenant_context?.isolation_mode || '').trim() || null,
-      tenant_policy_profile: String(metadata.tenant_context?.policy_profile || '').trim() || null,
+      learned_executor: String(metadata.auto_route_executor || readString(asRecordLike(metadata.workspace_learned_route), 'executor')).trim() || null,
+      learned_strategy: String(metadata.auto_route_strategy || readString(asRecordLike(metadata.workspace_learned_route), 'strategy')).trim() || null,
+      tenant_id: String(metadata.tenant_id || readString(tenantContext, 'tenant_id')).trim() || null,
+      tenant_isolation_mode: String(readString(tenantContext, 'isolation_mode')).trim() || null,
+      tenant_policy_profile: String(readString(tenantContext, 'policy_profile')).trim() || null,
       allowed_path_policy_count: allowedPathPolicies.length,
       allowed_command_policy_count: allowedCommandPolicies.length,
       approval_history_count: approvalHistory.length,
