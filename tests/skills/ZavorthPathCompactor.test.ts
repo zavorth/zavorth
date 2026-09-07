@@ -4,7 +4,6 @@ import { ZavorthPathCompactor } from '../../src/skills/ZavorthPathCompactor.js';
 
 describe('ZavorthPathCompactor', () => {
   let originalPlatform: string;
-  let homedirSpy: jest.SpyInstance;
 
   beforeAll(() => {
     originalPlatform = process.platform;

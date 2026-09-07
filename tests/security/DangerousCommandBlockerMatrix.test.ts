@@ -55,8 +55,6 @@ describe('DangerousCommandBlocker Combinatorial Matrix Tests', () => {
               const decision = DangerousCommandBlocker.explain(fullCommand);
 
               // Calculate expected behavior
-              let expectedSafe = true;
-
               // 1. Check dangerous patterns first (they take precedence)
               // Note: The specific dangerous patterns apply mainly if the root matches the pattern (e.g. rm -rf)
               // Since the Regex is applied to the full string, some payloads only trigger if the root is specific.
@@ -72,7 +70,7 @@ describe('DangerousCommandBlocker Combinatorial Matrix Tests', () => {
               if (payload.text.includes('| sh') && (root.cmd === 'curl' || root.cmd === 'wget')) triggersDangerousRegex = true;
 
               if (triggersDangerousRegex) {
-                expectedSafe = false;
+                expect(decision.safe).toBe(false);
                 expect(decision.safe).toBe(false);
                 expect(decision.reason).toBe('dangerous-pattern');
                 return; // Early return as this branch is tested
@@ -80,8 +78,7 @@ describe('DangerousCommandBlocker Combinatorial Matrix Tests', () => {
 
               // 2. Check shell metacharacters
               if (payload.hasMetachar) {
-                expectedSafe = false;
-                expect(decision.safe).toBe(false);
+                                expect(decision.safe).toBe(false);
                 expect(decision.reason).toBe('shell-composition-requires-sandbox');
                 return;
               }
@@ -92,8 +89,7 @@ describe('DangerousCommandBlocker Combinatorial Matrix Tests', () => {
 
               // 3. Check shell wrappers
               if (['bash', 'cmd', 'powershell', 'sh'].includes(root.cmd)) {
-                expectedSafe = false;
-                expect(decision.safe).toBe(false);
+                                expect(decision.safe).toBe(false);
                 if (hasUnquotedSpace) {
                   expect(decision.reason).toBe('command-not-allowlisted');
                 } else {
@@ -104,8 +100,7 @@ describe('DangerousCommandBlocker Combinatorial Matrix Tests', () => {
 
               // 4. Check allowlist
               if (!root.isAllowed || hasUnquotedSpace) {
-                expectedSafe = false;
-                expect(decision.safe).toBe(false);
+                                expect(decision.safe).toBe(false);
                 expect(decision.reason).toBe('command-not-allowlisted');
                 return;
               }

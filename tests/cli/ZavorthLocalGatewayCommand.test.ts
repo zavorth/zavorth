@@ -30,7 +30,6 @@ jest.mock('../../src/cli/ZavorthCliCommandHelpers.js', () => ({
 }));
 
 describe('runZavorthLocalGatewayCommand', () => {
-  let createInterfaceSpy: jest.SpyInstance;
   let stdoutWriteSpy: jest.SpyInstance;
 
   beforeEach(() => {

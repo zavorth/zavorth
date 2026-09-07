@@ -157,7 +157,7 @@ describe('DrainCoordinator & ScaleToZeroManager - Combinatorial Matrix Tests', (
               jest.advanceTimersByTime(idleTimeout + interval);
               await Promise.resolve(); // Flush microtasks
 
-              const state = manager.getState('test-gw');
+              manager.getState('test-gw');
 
               if (enabled) {
                 if (pattern === 'none') {

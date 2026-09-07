@@ -11,7 +11,7 @@ describe('CodexRemoteNotificationService', () => {
 
   it('formats runtime presence and guardrail details into Telegram notifications', async () => {
     config.telegramBotToken = 'test-token';
-    const fetchImpl = jest.fn(async (_url: string, init?: RequestInit) => ({
+    const fetchImpl = jest.fn(async (_url: string, _init?: RequestInit) => ({
       ok: true,
       status: 200,
       text: async () => '',

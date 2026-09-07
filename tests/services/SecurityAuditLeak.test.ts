@@ -2,7 +2,6 @@ import { ProviderConnectionTestService } from '../../src/services/ProviderConnec
 import { ProviderConfigService } from '../../src/services/ProviderConfigService';
 import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSecretStore';
 import { LogRepository } from '../../src/storage/LogRepository';
-import { asErrorLike } from '../../src/utils/errorLike';
 
 describe('Logs/Audit/Console Leak Test', () => {
   const testSecret = 'sk-zavorth-audit-leak-test-21H';
@@ -40,7 +39,7 @@ describe('Logs/Audit/Console Leak Test', () => {
     let errorResult: any;
     try {
       errorResult = await connectionTestSvc.testConnection('fake-id');
-    } catch (error: unknown) { const err = asErrorLike(error);
+    } catch (error: unknown) {
 errorResult = e;
     }
 

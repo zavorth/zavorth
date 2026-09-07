@@ -121,7 +121,7 @@ describe('Surface lifecycle F5a + select F5b + desktop F5c + numbered F5d + regi
       const projected = projectSemanticCard(card, RICH_SELECT_SURFACE_PROFILE);
       expect(projected.projection[0].mode).toBe('select_menu');
 
-      const out = projectResponseForChannel(
+      projectResponseForChannel(
         'discord',
         projected.surfaceResponse,
         {},

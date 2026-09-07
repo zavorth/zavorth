@@ -292,7 +292,9 @@ describe('ExtensionLeaseBetaOperatorChecklist', () => {
       currentTime: NOW,
     });
 
-    const errorHandler = (err: any) => {};
+    const errorHandler = (_err: unknown) => {
+  // Intentional no-op: suppresses unhandled rejections for this suite.
+};
     process.on('unhandledRejection', errorHandler);
 
     const badDecisionSink = {

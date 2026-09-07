@@ -131,7 +131,9 @@ describe('ExtensionLeaseAuditDogfood', () => {
     });
 
     // Suppress unhandled promise rejection trigger in node process for this test case
-    const errorHandler = (err: any) => {};
+    const errorHandler = (_err: unknown) => {
+  // Intentional no-op: suppresses unhandled rejections for this suite.
+};
     process.on('unhandledRejection', errorHandler);
 
     // An async-rejecting audit sink (returns a rejected Promise)

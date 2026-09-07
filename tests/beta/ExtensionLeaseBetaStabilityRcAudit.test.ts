@@ -11,7 +11,6 @@ import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseSer
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter.js';
 
 describe('ExtensionLeaseBetaStabilityRcAudit', () => {
-  let leaseService: ApprovalLeaseService;
   let mockLeaseAuditSink: any;
   let mockDecisionSink: any;
 

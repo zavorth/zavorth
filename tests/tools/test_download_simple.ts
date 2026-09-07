@@ -99,7 +99,7 @@ async function main() {
   assert(r10.includes('exists') || r10.includes('skip') || r10.includes('Skip') || r10.includes('Duplicate'), 'Duplicate detected');
 
   console.log('\n=== Test 7: Mirror mode ===');
-  const r11 = await tool.execute({ action: 'download', url: `${BASE_URL}/docs/file.pdf`, output_path: TEST_DIR, mirror: true, headless: true });
+  await tool.execute({ action: 'download', url: `${BASE_URL}/docs/file.pdf`, output_path: TEST_DIR, mirror: true, headless: true });
   assert(fs.existsSync(`${TEST_DIR}/mirror/docs/file.pdf`), 'Mirror creates directory structure');
 
   console.log('\n=== Test 8: Links extraction ===');

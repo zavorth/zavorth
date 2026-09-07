@@ -6,33 +6,12 @@ interface MockCapabilityLifecycleService {
   buildSnapshot: jest.Mock;
 }
 
-interface MockZavorthBridgePreferenceStore {
-  getPreferredModel: jest.Mock;
-}
 
-interface MockDemoModeService {
-  isEnabled: jest.Mock;
-}
 
-interface MockIntegrationHubService {
-  [key: string]: unknown;
-}
 
-interface MockOperatorModeService {
-  isEnabled: jest.Mock;
-}
 
-interface MockPresentationModeService {
-  isEnabled: jest.Mock;
-}
 
-interface MockProductObservabilityService {
-  buildSnapshot: jest.Mock;
-}
 
-interface MockRuntimeDiagnostics {
-  writeSnapshot: jest.Mock;
-}
 
 
 describe('TelegramOpsInsightService', () => {

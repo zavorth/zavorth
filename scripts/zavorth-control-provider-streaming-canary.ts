@@ -719,19 +719,6 @@ async function sendProviderCanary(page: Page, target: ProviderTarget, timeoutMs:
   })()`);
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
-  let timer: NodeJS.Timeout | null = null;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<T>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(message)), timeoutMs);
-      }),
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
 
 async function runProvider(browser: any, options: Options, target: ProviderTarget): Promise<ProviderResult> {
   const sessionId = providerSessionId(target.providerName);

@@ -75,7 +75,6 @@ describe('ZavorthGitConflictResolverService', () => {
     if (!tempRepoDir) return;
 
     const filePath = path.join(tempRepoDir, 'conflict.txt');
-    const relativePath = 'conflict.txt';
 
     fs.writeFileSync(filePath, 'Initial base line\n', 'utf-8');
     execFileSync('git', ['add', 'conflict.txt'], { cwd: tempRepoDir, stdio: 'ignore' });

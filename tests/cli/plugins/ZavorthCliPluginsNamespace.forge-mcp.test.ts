@@ -38,9 +38,7 @@ describe('ZavorthCliPluginsNamespace forge + mcp', () => {
     const root = makeRoot();
     const plan = await runPlugins(root, ['forge', 'plan', 'tool that echoes uppercase', '--id', 'cli-upper']);
     expect(plan).toBeTruthy();
-    const text = typeof plan === 'object' && plan && 'text' in plan
-      ? String((plan as any).text || '')
-      : String(plan || '');
+    expect(plan).toBeTruthy();
     // render returns structured payload — check filesystem side effects
     const previews = path.join(root, '.zavorth', 'plugin-forge', 'previews');
     expect(fs.existsSync(previews)).toBe(true);

@@ -44,7 +44,7 @@ describe('ExtensionDocumentationService', () => {
   });
   it('rejects invalid runtime status and duplicuntil examples/artifacts', () => {
     const service = new ExtensionDocumentationService();
-    const duplicuntil = manifest(); duplicate.examples.push({ ...duplicate.examples[0]! });
+    manifest(); duplicate.examples.push({ ...duplicate.examples[0]! });
     expect(() => service.generate([duplicate])).toThrow(/Duplicate documentation example/);
     expect(() => service.generate([{ ...manifest(), status: 'live' as never }])).toThrow(/Invalid documentation status/);
     const artifacts = service.generate([manifest()]);

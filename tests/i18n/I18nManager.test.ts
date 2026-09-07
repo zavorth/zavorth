@@ -468,7 +468,6 @@ describe('I18nManager', () => {
     it('should translate from all defined namespaces', () => {
       const svc = new ZavorthI18nService();
       for (const ns of NAMESPACE_LIST) {
-        const key = `${ns}.`;
         const namespaces = svc.getLoadedNamespaces();
         if (namespaces.includes(ns as LocaleNamespace)) {
           expect(typeof namespaces).toBe('object');

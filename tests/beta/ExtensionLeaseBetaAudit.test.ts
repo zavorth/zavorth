@@ -234,7 +234,9 @@ describe('ExtensionLeaseBetaAudit', () => {
       currentTime: NOW,
     });
 
-    const errorHandler = (err: any) => {};
+    const errorHandler = (_err: unknown) => {
+  // Intentional no-op error handler for this test path.
+};
     process.on('unhandledRejection', errorHandler);
 
     const badDecisionSink = {

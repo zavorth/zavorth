@@ -127,14 +127,14 @@ export function createSessionsHub(options: SessionsHubOptions) {
 
   function bind(root: HTMLElement) {
     root.addEventListener('input', (event) => {
-      const input = (event.target as HTMLElement | null)?.closest?.('[data-session-search]');
-      if (!(input instanceof HTMLInputElement)) return;
+      const input = (event.target as HTMLElement | null)?.closest?.('[data-session-search]') as HTMLInputElement | null;
+      if (!input || typeof input.value !== 'string') return;
       query = input.value;
     });
 
     root.addEventListener('click', (event) => {
       const toggle = (event.target as HTMLElement | null)?.closest?.('[data-zv-session-toggle]');
-      if (!(toggle instanceof HTMLButtonElement)) return;
+      if (!toggle || toggle.tagName !== 'BUTTON') return;
       const node = toggle.closest<HTMLElement>('.zv-session-node');
       if (!node) return;
       const sessionId = node.getAttribute('data-zavorth-session-id') || '';

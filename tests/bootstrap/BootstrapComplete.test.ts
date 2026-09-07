@@ -311,7 +311,7 @@ describe('BootstrapComplete — Bootstrap configuration validation', () => {
       const props = params.properties as Record<string, unknown>;
       expect(Object.keys(props).length).toBeGreaterThan(0);
 
-      for (const [key, prop] of Object.entries(props)) {
+      for (const [, prop] of Object.entries(props)) {
         const p = prop as Record<string, unknown>;
         expect(p.type).toBeDefined();
         expect(typeof p.description).toBe('string');

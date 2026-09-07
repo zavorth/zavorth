@@ -160,7 +160,6 @@ describe('AgentWorkflow — Integration tests across multiple components', () =>
 
   describe('Document Extraction + Memory storage', () => {
     let memory: ActiveMemoryService;
-    let docExtractor: ZavorthDocumentExtractorTool;
 
     beforeEach(() => {
       const tmpDir = makeTempDir();

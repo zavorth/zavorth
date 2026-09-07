@@ -206,7 +206,7 @@ describe('SessionMergeStrategies', () => {
       const addResolver = (source: unknown, target: unknown) =>
         (source as number) + (target as number);
 
-      const resolverId = merger.createCustomResolver(addResolver);
+      merger.createCustomResolver(addResolver);
 
       const fieldConfigs: FieldMergeConfig[] = [
         {

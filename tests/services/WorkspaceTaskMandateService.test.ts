@@ -218,7 +218,7 @@ describe('WorkspaceTaskMandateService', () => {
   });
 
   it('Date.now/Date.parse usado para expiração', () => {
-    const active = service.proposeMandate(workspaceId, {
+    service.proposeMandate(workspaceId, {
       description: 'Test mandate',
       targetDirectories: [path.join(tempDir, 'src')],
       allowedOperations: ['command.run'],

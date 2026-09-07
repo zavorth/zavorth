@@ -51,9 +51,6 @@ interface MockTaskManager {
   advanceState: jest.Mock;
 }
 
-interface MockBotApi {
-  sendMessage: jest.Mock;
-}
 
 
 function createWaitingApprovalTask(): MockTask {
