@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState, memo } from 'react';
 import { Check as CheckIcon, Search as SearchIcon, Server as ServerIcon } from '../icons';
 import type { ModelOption } from '../modelCatalog';
 import { t } from '../i18n';
-import { filterModelOptions, groupModelOptionsByFamily } from '../composer/modelPickerLogic';
+import {
+  effortOptionsForLocale,
+  filterModelOptions,
+  groupModelOptionsByFamily,
+} from '../composer/modelPickerLogic';
 
 interface ModelPickerDialogProps {
   isOpen: boolean;
@@ -11,6 +15,8 @@ interface ModelPickerDialogProps {
   selectedModel: string;
   onSelectModel: (modelId: string) => void;
   onProviderSetup?: () => void;
+  effort?: string;
+  onEffort?: (effort: string) => void;
 }
 
 /**
@@ -25,10 +31,14 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
   selectedModel,
   onSelectModel,
   onProviderSetup,
+  effort,
+  onEffort,
 }: ModelPickerDialogProps) {
   const [search, setSearch] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const effortOptions = useMemo(() => effortOptionsForLocale(), []);
 
   const filteredModels = useMemo(
     () => filterModelOptions(modelOptions, search),
@@ -85,7 +95,7 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
   return (
     <div className="zvd-model-popover" role="menu" aria-label={t('modelPicker.search')}>
       <div className="zvd-model-popover__search">
-        <SearchIcon aria-hidden="true" size={14} stroke={1.9} />
+        <SearchIcon aria-hidden="true" size={13} stroke={2} />
         <input
           type="text"
           placeholder={t('modelPicker.search')}
@@ -97,6 +107,8 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
           }}
           onKeyDown={onListKeyDown}
           autoFocus
+          autoComplete="off"
+          spellCheck={false}
         />
         {search.trim() ? (
           <span className="zvd-model-popover__count">
@@ -104,6 +116,27 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
           </span>
         ) : null}
       </div>
+
+      {onEffort && (
+        <div className="zvd-model-popover__effort-row" role="group" aria-label={t('effort.title')}>
+          <span className="zvd-model-popover__effort-label">{t('effort.title')}</span>
+          <div className="zvd-model-popover__effort-chips">
+            {effortOptions.map((opt) => {
+              const isEffortActive = (effort || 'medium') === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`zvd-model-popover__effort-chip ${isEffortActive ? 'is-active' : ''}`}
+                  onClick={() => onEffort(opt.value)}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="zvd-model-popover__list" ref={listRef}>
         {filteredModels.length === 0 ? (
@@ -130,11 +163,17 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
                     onMouseEnter={() => setActiveIndex(itemPosition)}
                     onClick={() => choose(model.id)}
                   >
-                    <span className="zvd-model-popover__item-text">
-                      <strong>{model.label}</strong>
-                      <small>{model.family}</small>
+                    <span className="zvd-model-popover__item-name">
+                      {model.label}
                     </span>
-                    {isSelected ? <CheckIcon aria-hidden="true" size={15} stroke={2.2} /> : null}
+                    <div className="zvd-model-popover__item-meta">
+                      {model.tone && (
+                        <span className="zvd-model-popover__tone-badge">{model.tone}</span>
+                      )}
+                      {isSelected && (
+                        <CheckIcon aria-hidden="true" size={13} stroke={2.4} className="zvd-model-popover__check" />
+                      )}
+                    </div>
                   </button>
                 );
               })}
@@ -153,11 +192,11 @@ export const ModelPickerDialog = memo(function ModelPickerDialog({
               onProviderSetup();
             }}
           >
-            <ServerIcon aria-hidden="true" size={15} stroke={1.8} />
-            <span className="zvd-provider-add-text">
+            <ServerIcon aria-hidden="true" size={14} stroke={1.8} />
+            <div className="zvd-provider-add-text">
               <strong>{t('modelPicker.addProvider')}</strong>
               <small>{t('modelPicker.addProviderDetail')}</small>
-            </span>
+            </div>
           </button>
         </div>
       ) : null}

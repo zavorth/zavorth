@@ -14,15 +14,7 @@ import { ComposerQueuePanel } from './ComposerQueuePanel';
 import { ComposerAttachments } from './ComposerAttachments';
 import { EffortSlider } from './EffortSlider';
 import { appendMentionTrigger } from './attachmentRefs';
-import { EFFORT_ORDER, type EffortValue } from './modelPickerLogic';
-
-function effortOptionsForLocale(): Array<{ value: EffortValue; label: string }> {
-  // Resolved per render (four items) so language switches apply instantly.
-  return EFFORT_ORDER.map((value: EffortValue) => ({
-    value,
-    label: t(`effort.${value}`),
-  }));
-}
+import { EFFORT_ORDER, effortOptionsForLocale, type EffortValue } from './modelPickerLogic';
 
 function storageOrNull(): Storage | null {
   try {
@@ -568,7 +560,7 @@ export function DesktopCommandBar(props: {
             <div className="zvd-model-menu-wrap" ref={modelMenuRef}>
               <button
                 type="button"
-                className="zvd-model-trigger"
+                className="zvd-model-trigger zvd-model-pill"
                 aria-label={t('composer.modelSelectorAria').replace('{model}', activeModel?.label || 'Zavorth Core').replace('{effort}', activeEffort.label)}
                 aria-expanded={modelOpen}
                 aria-haspopup="menu"
@@ -577,22 +569,10 @@ export function DesktopCommandBar(props: {
                   setModelOpen(value => !value);
                 }}
               >
-                <span className="zvd-model-name">{activeModel?.label || 'Zavorth Core'}</span>
-                <ChevronDown aria-hidden="true" className="zvd-chevron" size={11} stroke={2} />
-              </button>
-              <button
-                type="button"
-                className="zvd-effort-trigger"
-                aria-label={effortAria}
-                aria-expanded={effortOpen}
-                aria-haspopup="dialog"
-                onClick={() => {
-                  setModelOpen(false);
-                  setEffortOpen(value => !value);
-                }}
-              >
-                <small>{activeEffort.label}</small>
-                <ChevronDown aria-hidden="true" className="zvd-chevron" size={10} stroke={2} />
+                <span className="zvd-model-pill-name">{activeModel?.label || 'Zavorth Core'}</span>
+                <span className="zvd-model-pill-dot" aria-hidden="true">·</span>
+                <span className="zvd-model-pill-effort">{activeEffort.label}</span>
+                <ChevronDown aria-hidden="true" className="zvd-chevron zvd-model-pill-caret" size={10} stroke={2} />
               </button>
 
               <ModelPickerDialog
@@ -601,15 +581,19 @@ export function DesktopCommandBar(props: {
                 modelOptions={props.modelOptions}
                 selectedModel={props.selectedModel}
                 onSelectModel={props.onModel}
+                effort={props.effort}
+                onEffort={props.onEffort}
                 onProviderSetup={props.onProviderSetup}
               />
-              <EffortSlider
-                open={effortOpen}
-                effort={props.effort}
-                modelLabel={activeModel?.label || 'Zavorth Core'}
-                onSelect={(value) => props.onEffort(value)}
-                onClose={() => setEffortOpen(false)}
-              />
+              {effortOpen && (
+                <EffortSlider
+                  open={effortOpen}
+                  effort={props.effort}
+                  modelLabel={activeModel?.label || 'Zavorth Core'}
+                  onSelect={(value) => props.onEffort(value)}
+                  onClose={() => setEffortOpen(false)}
+                />
+              )}
             </div>
 
             <button

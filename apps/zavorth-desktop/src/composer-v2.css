@@ -322,23 +322,27 @@
   color: #6f7a75;
 }
 
-/* ── Model Selector Pill (Minimalist & Borderless) ─── */
+/* ── Model Selector Pill (Hermes Parity & Codex Obsidian Harmony) ─── */
 .zvd-model-trigger {
   appearance: none !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 5px !important;
-  height: 24px !important;
-  padding: 0 4px !important;
-  border-radius: 4px !important;
-  background: transparent !important;
-  border: none !important;
+  gap: 6px !important;
+  height: 26px !important;
+  padding: 0 9px 0 8px !important;
+  border-radius: 7px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #d1d5db !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
   cursor: pointer !important;
-  transition: all 120ms ease !important;
-  color: #e4e4e7 !important;
+  transition: all 120ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+  user-select: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
   position: relative !important;
   overflow: hidden !important;
-  font-size: 12px !important;
 }
 
 .zvd-model-trigger.is-switching {
@@ -360,29 +364,64 @@
 }
 
 .zvd-model-trigger:hover {
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
   color: #ffffff !important;
 }
 
-.zvd-model-name {
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  color: #e4e4e7 !important;
+.zvd-model-trigger[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
 }
 
-.zvd-model-trigger small {
+.zvd-model-name,
+.zvd-model-pill-name {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #f4f4f5 !important;
+  white-space: nowrap !important;
+}
+
+.zvd-model-pill-dot {
+  color: #71717a !important;
+  opacity: 0.7 !important;
+  font-size: 11px !important;
+  margin: 0 1px !important;
+  user-select: none !important;
+}
+
+.zvd-model-trigger small,
+.zvd-model-pill-effort {
   font-size: 11.5px !important;
   font-weight: 400 !important;
-  color: #71717a !important;
+  color: #9ea3ae !important;
+  white-space: nowrap !important;
+}
+
+.zvd-model-trigger:hover small,
+.zvd-model-trigger:hover .zvd-model-pill-effort,
+.zvd-model-trigger[aria-expanded="true"] small,
+.zvd-model-trigger[aria-expanded="true"] .zvd-model-pill-effort {
+  color: #d1d5db !important;
+}
+
+.zvd-chevron,
+.zvd-model-pill-caret {
+  color: #9ea3ae !important;
+  transition: transform 140ms ease, color 120ms ease !important;
   margin-left: 1px !important;
 }
 
-.zvd-chevron {
-  color: #5a6560 !important;
-  transition: transform 140ms ease !important;
+.zvd-model-trigger:hover .zvd-chevron,
+.zvd-model-trigger:hover .zvd-model-pill-caret,
+.zvd-model-trigger[aria-expanded="true"] .zvd-chevron,
+.zvd-model-trigger[aria-expanded="true"] .zvd-model-pill-caret {
+  color: #ffffff !important;
 }
 
-.zvd-model-trigger[aria-expanded="true"] .zvd-chevron {
+.zvd-model-trigger[aria-expanded="true"] .zvd-chevron,
+.zvd-model-trigger[aria-expanded="true"] .zvd-model-pill-caret {
   transform: rotate(180deg) !important;
 }
 

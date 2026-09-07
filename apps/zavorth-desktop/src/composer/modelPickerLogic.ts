@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { ModelOption } from '../modelCatalog';
 
 /** Case-insensitive search across label, family, and id. */
@@ -35,4 +36,11 @@ export function effortIndexFor(value: string): number {
 export function effortValueAt(index: number): EffortValue {
   const clamped = Math.min(Math.max(Math.trunc(index), 0), EFFORT_ORDER.length - 1);
   return EFFORT_ORDER[clamped];
+}
+
+export function effortOptionsForLocale(): Array<{ value: EffortValue; label: string }> {
+  return EFFORT_ORDER.map((value: EffortValue) => ({
+    value,
+    label: t(`effort.${value}`),
+  }));
 }
