@@ -852,40 +852,6 @@ export function DesktopShell(props: {
 
         <section id="zvd-main-content" className="zvd-content-stage" aria-label={t('shell.workspaceContent')} tabIndex={-1}>
           <div className="zvd-ambient-field" aria-hidden="true" />
-          {shellNoticeKind === 'setup' ? (
-            <div className="zvd-shell-notice is-setup" role="status">
-              <div className="zvd-shell-notice__text">
-                <strong>{!props.status.running ? t('runtime.offlineTitle') : t('runtime.tokenTitle')}</strong>
-                <span>
-                  {props.runtimeMessage ||
-                    (!props.status.running ? t('runtime.offlineBody') : t('runtime.tokenBody'))}
-                </span>
-              </div>
-              <div className="zvd-shell-notice__actions">
-                {!props.status.running ? (
-                  <button
-                    type="button"
-                    className="zvd-btn zvd-btn-default zvd-btn-sm"
-                    onClick={() => void props.onRuntimeStart()}
-                  >
-                    {t('runtime.start')}
-                  </button>
-                ) : !props.status.tokenReady ? (
-                  <button
-                    type="button"
-                    className="zvd-btn zvd-btn-default zvd-btn-sm"
-                    onClick={() => void props.onAccessRepair()}
-                  >
-                    {t('runtime.repairToken')}
-                  </button>
-                ) : (
-                  <button type="button" className="zvd-btn zvd-btn-default zvd-btn-sm" onClick={() => openSettings()}>
-                    {t('runtime.openSetup')}
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : null}
           {shellNoticeKind === 'info' ? (
             <div className="zvd-shell-notice is-info" role="status">
               <div className="zvd-shell-notice__text">
@@ -1167,6 +1133,7 @@ export function DesktopShell(props: {
             })
           }
           onOpenCodeBridge={() => setCodeBridgeOpen(true)}
+          onRuntimeStart={props.onRuntimeStart}
         />
       </section>
 

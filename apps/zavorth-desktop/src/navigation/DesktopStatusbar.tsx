@@ -17,6 +17,7 @@ export function DesktopStatusbar(props: {
   onPanel(panel: DesktopPanel): void;
   onToggleBottomPanel(): void;
   onOpenCodeBridge(): void;
+  onRuntimeStart?(): void | Promise<void>;
 }) {
   const statusRecord = props.status as RuntimeStatus & { model?: unknown; version?: unknown };
   const runtimeLabel = props.status.running ? t('runtime.online') : t('runtime.offline');
@@ -33,16 +34,32 @@ export function DesktopStatusbar(props: {
     <footer className="zvd-statusbar" aria-label={t('statusbar.label')}>
       <div className="zvd-statusbar-group">
         <button
-          className={`zvd-statusbar-item ${props.status.running ? 'is-live' : ''}`}
+          className={`zvd-statusbar-item ${props.status.running ? 'is-live' : 'is-offline'}`}
           type="button"
           onClick={() => {
             operate('gateway', 'sync', { control: 'runtime-status' });
+            if (!props.status.running && props.onRuntimeStart) {
+              void props.onRuntimeStart();
+              return;
+            }
             props.onOpenSettings();
           }}
-          title={props.status.message || runtimeLabel}
+          title={
+            !props.status.running
+              ? `${runtimeLabel} — ${t('runtime.start')}`
+              : (props.status.message || runtimeLabel)
+          }
+          aria-label={
+            !props.status.running
+              ? `${runtimeLabel} — ${t('runtime.start')}`
+              : (props.status.message || runtimeLabel)
+          }
         >
           <span aria-hidden="true" className="zvd-status-dot" />
           <span>{runtimeLabel}</span>
+          {!props.status.running && props.onRuntimeStart && (
+            <span className="zvd-statusbar-start-pill">{t('runtime.start')}</span>
+          )}
         </button>
         <button
           className={`zvd-statusbar-icon ${props.bottomPanelOpen ? 'is-active' : ''}`}

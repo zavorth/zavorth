@@ -252,7 +252,7 @@ export function ThreadView(props: {
             </p>
           ) : null}
           <div className="zvd-empty-mascot zvd-empty__icon" aria-hidden="true">
-            <img src="./zavorth-mascot.svg" alt="" width={38} height={38} />
+            <img src="./zavorth-mascot.svg" alt="" width={48} height={48} />
           </div>
           <h1 className="zvd-empty__title">
             {props.workspaceLabel

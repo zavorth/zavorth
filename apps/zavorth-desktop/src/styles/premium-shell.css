@@ -416,6 +416,29 @@
   font-size: 12px;
 }
 
+.zvd-statusbar-start-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(0, 232, 143, 0.16);
+  border: 1px solid rgba(0, 232, 143, 0.35);
+  color: #00e88f;
+  font-size: 10.5px;
+  font-weight: 600;
+  margin-left: 6px;
+  transition: all 120ms ease;
+  line-height: 1;
+}
+
+.zvd-statusbar-item:hover .zvd-statusbar-start-pill {
+  background: rgba(0, 232, 143, 0.28);
+  border-color: rgba(0, 232, 143, 0.55);
+  box-shadow: 0 0 8px rgba(0, 232, 143, 0.3);
+  color: #05ff9f;
+}
+
 /* Shared page composition */
 .zvd-app .zvd-page {
   width: min(1180px, 100%);
@@ -769,8 +792,8 @@
 }
 
 .zvd-app .zvd-empty-mascot {
-  width: 40px !important;
-  height: 40px !important;
+  width: 52px !important;
+  height: 52px !important;
   margin-bottom: 20px !important;
   padding: 0 !important;
   border-radius: 0 !important;
@@ -783,9 +806,9 @@
 }
 
 .zvd-app .zvd-empty-mascot img {
-  width: 38px !important;
-  height: 38px !important;
-  opacity: 0.75 !important;
+  width: 48px !important;
+  height: 48px !important;
+  opacity: 0.85 !important;
 }
 
 .zvd-app .zvd-empty-eyebrow {
