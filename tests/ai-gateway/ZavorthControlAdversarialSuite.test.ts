@@ -17,7 +17,6 @@ import {
 } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlDiffViewer.js';
 import {
   ZavorthControlArtifactsDrawer,
-  type SessionArtifactItem,
 } from '../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlArtifactsDrawer.js';
 import {
   ZavorthControlScrollPill,

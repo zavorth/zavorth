@@ -3,10 +3,6 @@ import { buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot } f
 import {
 } from '../../../src/runtime/agent/index.js';
 
-function createIdFactory() {
-  let index = 0;
-  return (prefix: string) => `${prefix}-cc-agent-self-config-${++index}`;
-}
 
 const sampleSnapshot = {
   contractVersion: '2026-05-03.agent-self-config',

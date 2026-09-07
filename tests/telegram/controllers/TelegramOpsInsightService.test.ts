@@ -34,16 +34,6 @@ interface MockRuntimeDiagnostics {
   writeSnapshot: jest.Mock;
 }
 
-interface MockControllerDeps {
-  capabilityLifecycleService?: MockCapabilityLifecycleService;
-  zavorthBridgePreferenceStore?: MockZavorthBridgePreferenceStore;
-  demoModeService?: MockDemoModeService;
-  integrationHubService?: MockIntegrationHubService;
-  operatorModeService?: MockOperatorModeService;
-  presentationModeService?: MockPresentationModeService;
-  productObservabilityService?: MockProductObservabilityService;
-  runtimeDiagnostics?: MockRuntimeDiagnostics;
-}
 
 describe('TelegramOpsInsightService', () => {
   function createService() {

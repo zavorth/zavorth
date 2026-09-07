@@ -14,11 +14,6 @@ interface MockCreateSwarm {
   (): MockSwarm;
 }
 
-interface MockControllerDeps {
-  botApi: MockBotApi;
-  getLlmRuntime: () => Record<string, unknown>;
-  createSwarm: MockCreateSwarm;
-}
 
 describe('TelegramSwarmController', () => {
   it('routes /swarm to a non-interactive orchestrator and sends a truncated final summary', async () => {

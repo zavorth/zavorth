@@ -55,18 +55,6 @@ interface MockBotApi {
   sendMessage: jest.Mock;
 }
 
-interface MockControllerDeps {
-  permissionService: {
-    listRequests: jest.Mock;
-  };
-  taskManager: MockTaskManager;
-  botApi: MockBotApi;
-  persistTask: jest.Mock;
-  getZavorthBridgeController: jest.Mock;
-  resumeTaskExecution: jest.Mock;
-  telemetryRuntime: MockTelemetryRuntime;
-  auditLogger?: MockAuditLogger;
-}
 
 function createWaitingApprovalTask(): MockTask {
   const now = new Date().toISOString();

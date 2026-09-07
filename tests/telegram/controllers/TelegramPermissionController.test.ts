@@ -22,9 +22,6 @@ interface MockBotApi {
   sendMessage: jest.Mock;
 }
 
-interface MockZavorthBridgeController {
-  finishPrompt: jest.Mock;
-}
 
 interface MockCompanionBridge {
   isOnline: jest.Mock;

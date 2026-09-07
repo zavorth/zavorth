@@ -1,6 +1,5 @@
 import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
 import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
-import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger';
 import { WorkspaceTaskMandateService } from '../../src/services/WorkspaceTaskMandateService';
 import { TemporaryDirectoryTrustService } from '../../src/services/TemporaryDirectoryTrustService';
 import { PtySessionApprovalService } from '../../src/services/PtySessionApprovalService';

@@ -10,9 +10,7 @@ import {
   ToolUsageTracker,
   ContextAwareInjector,
   resolveFull,
-  buildToolRegistry,
 } from '../../src/cognitive-firewall';
-import type { ToolDefinition } from '../../src/providers/ILlmProvider';
 
 function buildTool(name: string, description?: string): ToolDefinition {
   return {
