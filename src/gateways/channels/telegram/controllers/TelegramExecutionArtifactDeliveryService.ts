@@ -103,9 +103,9 @@ export class TelegramExecutionArtifactDeliveryService {
         ...(task.metadata || {}),
         deliveredArtifactKeys: Array.from(deliveredKeys),
         artifact_manifest: this.artifactPipeline.buildManifest(artifacts, {
-          traceId: asRecordLike(task.metadata)?.traceId || asRecordLike(task.metadata)?.trace_id || null,
-          runId: asRecordLike(task.metadata)?.runId || asRecordLike(task.metadata)?.run_id || task.task_id,
-          sessionId: asRecordLike(task.metadata)?.sessionId || asRecordLike(task.metadata)?.session_id || task.chat_id || null,
+          traceId: readString(task.metadata, 'traceId') || readString(task.metadata, 'trace_id') || null,
+          runId: readString(task.metadata, 'runId') || readString(task.metadata, 'run_id') || task.task_id,
+          sessionId: readString(task.metadata, 'sessionId') || readString(task.metadata, 'session_id') || task.chat_id || null,
           taskId: task.task_id,
           surface: task.source,
           source: task.executor_used || 'telegram-delivery',

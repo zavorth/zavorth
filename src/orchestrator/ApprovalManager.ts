@@ -89,9 +89,9 @@ export class ApprovalManager {
         },
       ],
       {
-        traceId: task.metadata?.traceId || task.metadata?.trace_id || null,
-        runId: task.metadata?.runId || task.metadata?.run_id || task.task_id,
-        sessionId: task.metadata?.sessionId || task.metadata?.session_id || task.chat_id || null,
+        traceId: readString(task.metadata, 'traceId') || readString(task.metadata, 'trace_id') || null,
+        runId: readString(task.metadata, 'runId') || readString(task.metadata, 'run_id') || task.task_id,
+        sessionId: readString(task.metadata, 'sessionId') || readString(task.metadata, 'session_id') || task.chat_id || null,
         approvalId,
         surface,
         source: 'approval-manager',
