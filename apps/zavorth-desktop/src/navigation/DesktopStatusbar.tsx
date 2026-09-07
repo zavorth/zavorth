@@ -1,4 +1,5 @@
-import { Core, Folder, Sliders, Terminal } from '../icons';
+import { useEffect, useRef, useState } from 'react';
+import { Core, Folder, Play, Settings, Sliders, Terminal } from '../icons';
 import { t } from '../i18n';
 import type { CodeBridgeSummary, RuntimeStatus } from '../global';
 import type { DesktopPanel } from '../slashCommands';
@@ -19,6 +20,29 @@ export function DesktopStatusbar(props: {
   onOpenCodeBridge(): void;
   onRuntimeStart?(): void | Promise<void>;
 }) {
+  const [runtimePopoverOpen, setRuntimePopoverOpen] = useState(false);
+  const runtimeAnchorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!runtimePopoverOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (runtimeAnchorRef.current && !runtimeAnchorRef.current.contains(event.target as Node)) {
+        setRuntimePopoverOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setRuntimePopoverOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [runtimePopoverOpen]);
+
   const statusRecord = props.status as RuntimeStatus & { model?: unknown; version?: unknown };
   const runtimeLabel = props.status.running ? t('runtime.online') : t('runtime.offline');
   const modelLabel = statusRecord.model ? String(statusRecord.model) : props.modelLabel;
@@ -30,37 +54,84 @@ export function DesktopStatusbar(props: {
     void props.onRuntimeStateAction({ domain, operation, metadata });
   };
 
+  const handleRuntimeClick = () => {
+    operate('gateway', 'sync', { control: 'runtime-status' });
+    setRuntimePopoverOpen((prev) => !prev);
+  };
+
   return (
     <footer className="zvd-statusbar" aria-label={t('statusbar.label')}>
       <div className="zvd-statusbar-group">
-        <button
-          className={`zvd-statusbar-item ${props.status.running ? 'is-live' : 'is-offline'}`}
-          type="button"
-          onClick={() => {
-            operate('gateway', 'sync', { control: 'runtime-status' });
-            if (!props.status.running && props.onRuntimeStart) {
-              void props.onRuntimeStart();
-              return;
+        <div className="zvd-statusbar-runtime-anchor" ref={runtimeAnchorRef}>
+          <button
+            className={`zvd-statusbar-item ${props.status.running ? 'is-live' : 'is-offline'}`}
+            type="button"
+            onClick={handleRuntimeClick}
+            title={
+              !props.status.running
+                ? `${runtimeLabel} — ${t('runtime.start')}`
+                : (props.status.message || runtimeLabel)
             }
-            props.onOpenSettings();
-          }}
-          title={
-            !props.status.running
-              ? `${runtimeLabel} — ${t('runtime.start')}`
-              : (props.status.message || runtimeLabel)
-          }
-          aria-label={
-            !props.status.running
-              ? `${runtimeLabel} — ${t('runtime.start')}`
-              : (props.status.message || runtimeLabel)
-          }
-        >
-          <span aria-hidden="true" className="zvd-status-dot" />
-          <span>{runtimeLabel}</span>
-          {!props.status.running && props.onRuntimeStart && (
-            <span className="zvd-statusbar-start-pill">{t('runtime.start')}</span>
+            aria-label={
+              !props.status.running
+                ? `${runtimeLabel} — ${t('runtime.start')}`
+                : (props.status.message || runtimeLabel)
+            }
+            aria-expanded={runtimePopoverOpen}
+          >
+            <span aria-hidden="true" className="zvd-status-dot" />
+            <span>{runtimeLabel}</span>
+          </button>
+
+          {runtimePopoverOpen && (
+            <div
+              className="zvd-runtime-popover"
+              role="dialog"
+              aria-label={t('runtime.offlineTitle')}
+            >
+              <div className="zvd-runtime-popover-header">
+                <span
+                  aria-hidden="true"
+                  className={`zvd-status-dot ${props.status.running ? 'is-live' : 'is-offline'}`}
+                />
+                <span className="zvd-runtime-popover-title">
+                  {props.status.running ? t('runtime.online') : t('runtime.offlineTitle')}
+                </span>
+              </div>
+              <p className="zvd-runtime-popover-desc">
+                {props.status.running
+                  ? (props.status.message || t('runtime.online'))
+                  : t('runtime.offlineBody')}
+              </p>
+              <div className="zvd-runtime-popover-actions">
+                {!props.status.running && props.onRuntimeStart && (
+                  <button
+                    type="button"
+                    className="zvd-runtime-popover-start-btn"
+                    onClick={() => {
+                      setRuntimePopoverOpen(false);
+                      void props.onRuntimeStart?.();
+                    }}
+                  >
+                    <Play size={13} stroke={2.2} aria-hidden="true" />
+                    <span>{t('runtime.start')}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="zvd-runtime-popover-settings-btn"
+                  onClick={() => {
+                    setRuntimePopoverOpen(false);
+                    props.onOpenSettings();
+                  }}
+                >
+                  <Settings size={13} stroke={1.8} aria-hidden="true" />
+                  <span>{t('sidebar.settings')}</span>
+                </button>
+              </div>
+            </div>
           )}
-        </button>
+        </div>
         <button
           className={`zvd-statusbar-icon ${props.bottomPanelOpen ? 'is-active' : ''}`}
           type="button"

@@ -30,6 +30,7 @@ import {
   IconMicrophone,
   IconPencil,
   IconPhone,
+  IconPlayerPlay,
   IconPlugConnected,
   IconPlus,
   IconReceipt,
@@ -172,6 +173,7 @@ export const Memory = IconBrain;
 export const Mic = IconMicrophone;
 export const Phone = IconPhone;
 export const Pencil = IconPencil;
+export const Play = IconPlayerPlay;
 export const Plugins = IconPlugConnected;
 export const Plus = IconPlus;
 export const Receipt = IconReceipt;

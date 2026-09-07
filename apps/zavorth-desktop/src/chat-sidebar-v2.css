@@ -392,12 +392,13 @@
 /* Pinned Bottom Footer for Settings */
 .zvd-app .zvd-sidebar-footer {
   margin-top: auto !important;
-  padding: 8px !important;
+  padding: 8px 8px 10px 8px !important;
   border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
   flex-shrink: 0 !important;
   background: #0d0f12 !important;
   position: relative !important;
   z-index: 5 !important;
+  box-sizing: border-box !important;
 }
 
 .zvd-app .zvd-sidebar-settings-btn {
