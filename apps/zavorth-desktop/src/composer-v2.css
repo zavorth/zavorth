@@ -322,27 +322,26 @@
   color: #6f7a75;
 }
 
-/* ── Model Selector Pill (Hermes Parity & Codex Obsidian Harmony) ─── */
+/* ── Model Selector Pill (Hermes Parity & Image 2 Borderless Trigger) ─── */
 .zvd-model-trigger {
   appearance: none !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 5px !important;
   height: 26px !important;
-  padding: 0 9px 0 8px !important;
-  border-radius: 7px !important;
-  background: rgba(255, 255, 255, 0.05) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 0 6px !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  border: none !important;
   color: #d1d5db !important;
   font-size: 12px !important;
   font-weight: 500 !important;
   letter-spacing: -0.01em !important;
   cursor: pointer !important;
-  transition: all 120ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: background 120ms cubic-bezier(0.16, 1, 0.3, 1), color 120ms cubic-bezier(0.16, 1, 0.3, 1) !important;
   user-select: none !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
+  box-shadow: none !important;
   position: relative !important;
-  overflow: hidden !important;
 }
 
 .zvd-model-trigger.is-switching {
@@ -364,14 +363,14 @@
 }
 
 .zvd-model-trigger:hover {
-  background: rgba(255, 255, 255, 0.09) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: none !important;
   color: #ffffff !important;
 }
 
 .zvd-model-trigger[aria-expanded="true"] {
-  background: rgba(255, 255, 255, 0.12) !important;
-  border-color: rgba(255, 255, 255, 0.2) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: none !important;
   color: #ffffff !important;
 }
 
@@ -384,11 +383,7 @@
 }
 
 .zvd-model-pill-dot {
-  color: #71717a !important;
-  opacity: 0.7 !important;
-  font-size: 11px !important;
-  margin: 0 1px !important;
-  user-select: none !important;
+  display: none !important;
 }
 
 .zvd-model-trigger small,
@@ -397,6 +392,7 @@
   font-weight: 400 !important;
   color: #9ea3ae !important;
   white-space: nowrap !important;
+  margin-left: 2px !important;
 }
 
 .zvd-model-trigger:hover small,
@@ -408,7 +404,7 @@
 
 .zvd-chevron,
 .zvd-model-pill-caret {
-  color: #9ea3ae !important;
+  color: #71717a !important;
   transition: transform 140ms ease, color 120ms ease !important;
   margin-left: 1px !important;
 }

@@ -570,9 +570,8 @@ export function DesktopCommandBar(props: {
                 }}
               >
                 <span className="zvd-model-pill-name">{activeModel?.label || 'Zavorth Core'}</span>
-                <span className="zvd-model-pill-dot" aria-hidden="true">·</span>
                 <span className="zvd-model-pill-effort">{activeEffort.label}</span>
-                <ChevronDown aria-hidden="true" className="zvd-chevron zvd-model-pill-caret" size={10} stroke={2} />
+                <ChevronDown aria-hidden="true" className="zvd-chevron zvd-model-pill-caret" size={11} stroke={2} />
               </button>
 
               <ModelPickerDialog
