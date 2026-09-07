@@ -1,4 +1,5 @@
 import { effortLabels, profileLabels } from '../../primitives/desktopPrimitives';
+import { t } from '../../i18n';
 import { DetailRows, PageFrame } from './panelPrimitives';
 
 export function PersonalizationPanel(props: {
@@ -19,9 +20,16 @@ export function PersonalizationPanel(props: {
       meta: props.profile,
       tone: 'muted' as const,
       actions: (
-        <select className="zvd-inline-select" value={props.profile} onChange={event => props.onProfile(event.target.value)} aria-label="Experience profile">
-          {profileLabels.map(profile => (
-            <option key={profile} value={profile}>{profile}</option>
+        <select
+          className="zvd-inline-select"
+          value={props.profile}
+          onChange={(event) => props.onProfile(event.target.value)}
+          aria-label={t('profile.select')}
+        >
+          {profileLabels.map((profile) => (
+            <option key={profile} value={profile}>
+              {t(`profile.${profile}`)}
+            </option>
           ))}
         </select>
       ),
@@ -33,9 +41,16 @@ export function PersonalizationPanel(props: {
       meta: props.effort,
       tone: 'muted' as const,
       actions: (
-        <select className="zvd-inline-select" value={props.effort} onChange={event => props.onEffort(event.target.value)} aria-label="Reasoning effort">
-          {effortLabels.map(effort => (
-            <option key={effort} value={effort}>{effort}</option>
+        <select
+          className="zvd-inline-select"
+          value={props.effort}
+          onChange={(event) => props.onEffort(event.target.value)}
+          aria-label={t('effort.title')}
+        >
+          {effortLabels.map((effort) => (
+            <option key={effort} value={effort}>
+              {t(`effort.${effort}`)}
+            </option>
           ))}
         </select>
       ),
@@ -50,12 +65,12 @@ export function PersonalizationPanel(props: {
         <select
           className="zvd-inline-select"
           value={props.theme}
-          onChange={event => props.onTheme(event.target.value as 'light' | 'dark' | 'system')}
-          aria-label="Theme"
+          onChange={(event) => props.onTheme(event.target.value as 'light' | 'dark' | 'system')}
+          aria-label={t('settingsOverlay.uiTheme')}
         >
-          <option value="system">system</option>
-          <option value="light">light</option>
-          <option value="dark">dark</option>
+          <option value="system">{t('theme.system')}</option>
+          <option value="light">{t('theme.light')}</option>
+          <option value="dark">{t('theme.dark')}</option>
         </select>
       ),
     },
@@ -69,12 +84,12 @@ export function PersonalizationPanel(props: {
         <select
           className="zvd-inline-select"
           value={props.accent}
-          onChange={event => props.onAccent(event.target.value as 'orange' | 'purple' | 'navy')}
-          aria-label="Accent"
+          onChange={(event) => props.onAccent(event.target.value as 'orange' | 'purple' | 'navy')}
+          aria-label={t('settingsOverlay.accent')}
         >
-          <option value="orange">orange</option>
-          <option value="purple">purple</option>
-          <option value="navy">navy</option>
+          <option value="orange">{t('accent.orange')}</option>
+          <option value="purple">{t('accent.purple')}</option>
+          <option value="navy">{t('accent.navy')}</option>
         </select>
       ),
     },
@@ -82,12 +97,12 @@ export function PersonalizationPanel(props: {
 
   return (
     <PageFrame
-      eyebrow="Personalizaction"
-      description="Profile, effort, theme, and desktop experience color."
-      meta="native preferences"
-      title="Personalizaction"
+      eyebrow={t('personalization.eyebrow')}
+      description={t('personalization.description')}
+      meta={t('personalization.meta')}
+      title={t('personalization.eyebrow')}
     >
-      <DetailRows rows={rows} empty="No personalization controls are available." />
+      <DetailRows rows={rows} empty={t('personalization.empty')} />
     </PageFrame>
   );
 }

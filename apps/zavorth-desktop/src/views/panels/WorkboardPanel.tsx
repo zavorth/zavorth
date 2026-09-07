@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
+import { t } from '../../i18n';
 import { PageFrame, SearchBox, TextTabs } from './panelPrimitives';
 import type { RuntimeWorkboardProjection } from '../../workboard/runtimeWorkboardProjection';
 import {
@@ -18,7 +19,7 @@ import {
   IconChartBar,
   IconClipboard,
   IconLayoutKanban,
-} from '@tabler/icons-react';
+} from '../../icons';
 
 export type CardPriority = 'low' | 'medium' | 'high' | 'critical';
 
@@ -82,12 +83,23 @@ const $filterAssignee = atom<string | null>(null);
 const $filterLabels = atom<string[]>([]);
 const $showFilters = atom(false);
 
-const PRIORITY_COLORS: Record<CardPriority, { bg: string; text: string; label: string }> = {
-  low: { bg: 'rgba(255, 255, 255, 0.035)', text: '#87928d', label: 'Low' },
-  medium: { bg: 'rgba(255, 255, 255, 0.05)', text: '#9aa49f', label: 'Medium' },
-  high: { bg: 'rgba(255, 255, 255, 0.065)', text: '#adb6b1', label: 'High' },
-  critical: { bg: 'rgba(255, 255, 255, 0.085)', text: '#c5cdc9', label: 'Critical' },
+const PRIORITY_LABEL_KEYS: Record<CardPriority, string> = {
+  low: 'workboard.priorityLow',
+  medium: 'workboard.priorityMedium',
+  high: 'workboard.priorityHigh',
+  critical: 'workboard.priorityCritical',
 };
+
+const PRIORITY_COLORS: Record<CardPriority, { bg: string; text: string }> = {
+  low: { bg: 'rgba(255, 255, 255, 0.035)', text: '#87928d' },
+  medium: { bg: 'rgba(255, 255, 255, 0.05)', text: '#9aa49f' },
+  high: { bg: 'rgba(255, 255, 255, 0.065)', text: '#adb6b1' },
+  critical: { bg: 'rgba(255, 255, 255, 0.085)', text: '#c5cdc9' },
+};
+
+function priorityLabel(priority: CardPriority): string {
+  return t(PRIORITY_LABEL_KEYS[priority]);
+}
 
 const COLUMN_COLORS = ['#59645f', '#626d68', '#6a756f', '#737d78', '#7b8580', '#848e89'];
 
@@ -98,15 +110,19 @@ function generateId(): string {
 function getInitials(name: string): string {
   return name
     .split(' ')
-    .map(w => w[0])
+    .map((w) => w[0])
     .join('')
     .toUpperCase()
     .slice(0, 2);
 }
 
-function formatDate(dateStr: string): string {
+export function formatCardDate(dateStr: string, locale?: string): string {
   const d = new Date(dateStr);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+}
+
+function formatDate(dateStr: string): string {
+  return formatCardDate(dateStr, undefined);
 }
 
 function PriorityBadge({ priority }: { priority: CardPriority }) {
@@ -128,7 +144,7 @@ function PriorityBadge({ priority }: { priority: CardPriority }) {
       }}
     >
       {priority === 'critical' && <IconAlertCircle size={10} />}
-      {style.label}
+      {priorityLabel(priority)}
     </span>
   );
 }
@@ -178,7 +194,7 @@ function LabelChip({ label, onRemove }: { label: string; onRemove?: () => void }
       {label}
       {onRemove && (
         <button
-          onClick={e => {
+          onClick={(e) => {
             e.stopPropagation();
             onRemove();
           }}
@@ -214,21 +230,19 @@ function KanbanCard({
   columnIndex: number;
 }) {
   return (
-    <div
-      className="zvd-kanban-card"
-      onClick={onClick}
-    >
+    <div className="zvd-kanban-card" onClick={onClick}>
       <div className="zvd-kanban-card-header">
         <PriorityBadge priority={card.priority} />
         <div className="zvd-kanban-card-actions">
           {columnIndex > 0 && onMoveLeft && (
             <button
               className="zvd-icon-btn-sm"
-              onClick={e => {
+              onClick={(e) => {
                 e.stopPropagation();
                 onMoveLeft();
               }}
-              title="Move left"
+              title={t('workboard.moveLeft')}
+              aria-label={t('workboard.moveLeft')}
             >
               <IconChevronLeft size={12} />
             </button>
@@ -236,11 +250,12 @@ function KanbanCard({
           {columnIndex < columnCount - 1 && onMoveRight && (
             <button
               className="zvd-icon-btn-sm"
-              onClick={e => {
+              onClick={(e) => {
                 e.stopPropagation();
                 onMoveRight();
               }}
-              title="Move right"
+              title={t('workboard.moveRight')}
+              aria-label={t('workboard.moveRight')}
             >
               <IconChevronRight size={12} />
             </button>
@@ -248,12 +263,10 @@ function KanbanCard({
         </div>
       </div>
       <p className="zvd-kanban-card-title">{card.title}</p>
-      {card.description && (
-        <p className="zvd-kanban-card-desc">{card.description}</p>
-      )}
+      {card.description && <p className="zvd-kanban-card-desc">{card.description}</p>}
       {card.labels && card.labels.length > 0 && (
         <div className="zvd-kanban-card-labels">
-          {card.labels.map(label => (
+          {card.labels.map((label) => (
             <LabelChip key={label} label={label} />
           ))}
         </div>
@@ -305,23 +318,21 @@ function KanbanColumn({
         {cards.length === 0 ? (
           <div className="zvd-kanban-column-empty">
             <IconClipboard size={20} style={{ opacity: 0.3 }} />
-            <span>No cards</span>
+            <span>{t('workboard.noCards')}</span>
           </div>
         ) : (
-          cards.map(card => (
+          cards.map((card) => (
             <KanbanCard
               key={card.id}
               card={card}
               onClick={() => onCardClick(card)}
               columnCount={allColumns.length}
               columnIndex={columnIndex}
-              onMoveLeft={!readOnly &&
-                columnIndex > 0
-                  ? () => onCardMove(card.id, allColumns[columnIndex - 1].id)
-                  : undefined
+              onMoveLeft={
+                !readOnly && columnIndex > 0 ? () => onCardMove(card.id, allColumns[columnIndex - 1].id) : undefined
               }
-              onMoveRight={!readOnly &&
-                columnIndex < allColumns.length - 1
+              onMoveRight={
+                !readOnly && columnIndex < allColumns.length - 1
                   ? () => onCardMove(card.id, allColumns[columnIndex + 1].id)
                   : undefined
               }
@@ -371,58 +382,58 @@ function CardDetailModal({
 
   return (
     <div className="zvd-modal-overlay" onClick={onClose}>
-      <div className="zvd-modal" onClick={e => e.stopPropagation()}>
+      <div className="zvd-modal" onClick={(e) => e.stopPropagation()}>
         <div className="zvd-modal-header">
-          <h3>{readOnly ? 'Runtime card' : 'Edit Card'}</h3>
-          <button className="zvd-icon-btn" onClick={onClose}>
+          <h3>{readOnly ? t('workboard.runtimeCard') : t('workboard.editCard')}</h3>
+          <button className="zvd-icon-btn" onClick={onClose} aria-label={t('shell.close')}>
             <IconX size={16} />
           </button>
         </div>
         <div className="zvd-modal-body">
           <div className="zvd-form-group">
-            <label>Title</label>
+            <label>{t('workboard.fieldTitle')}</label>
             <input
               className="zvd-input"
               value={editTitle}
               disabled={readOnly}
-              onChange={e => setEditTitle(e.target.value)}
+              onChange={(e) => setEditTitle(e.target.value)}
             />
           </div>
           <div className="zvd-form-group">
-            <label>Description</label>
+            <label>{t('workboard.fieldDescription')}</label>
             <textarea
               className="zvd-input zvd-textarea"
               value={editDesc}
               disabled={readOnly}
-              onChange={e => setEditDesc(e.target.value)}
+              onChange={(e) => setEditDesc(e.target.value)}
               rows={3}
             />
           </div>
           <div className="zvd-form-row">
             <div className="zvd-form-group" style={{ flex: 1 }}>
-              <label>Priority</label>
+              <label>{t('workboard.priority')}</label>
               <select
                 className="zvd-select"
                 value={editPriority}
                 disabled={readOnly}
-                onChange={e => setEditPriority(e.target.value as CardPriority)}
+                onChange={(e) => setEditPriority(e.target.value as CardPriority)}
               >
-                {Object.entries(PRIORITY_COLORS).map(([key, val]) => (
+                {Object.entries(PRIORITY_COLORS).map(([key]) => (
                   <option key={key} value={key}>
-                    {val.label}
+                    {priorityLabel(key as CardPriority)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="zvd-form-group" style={{ flex: 1 }}>
-              <label>Column</label>
+              <label>{t('workboard.column')}</label>
               <select
                 className="zvd-select"
                 value={editColumnId}
                 disabled={readOnly}
-                onChange={e => setEditColumnId(e.target.value)}
+                onChange={(e) => setEditColumnId(e.target.value)}
               >
-                {columns.map(col => (
+                {columns.map((col) => (
                   <option key={col.id} value={col.id}>
                     {col.name}
                   </option>
@@ -431,21 +442,25 @@ function CardDetailModal({
             </div>
           </div>
           <div className="zvd-form-group">
-            <label>Assignee</label>
+            <label>{t('workboard.assignee')}</label>
             <input
               className="zvd-input"
               value={editAssignee}
               disabled={readOnly}
-              onChange={e => setEditAssignee(e.target.value)}
-              placeholder="e.g. John Doe"
+              onChange={(e) => setEditAssignee(e.target.value)}
+              placeholder={t('workboard.assigneeExample')}
             />
           </div>
         </div>
         <div className="zvd-modal-footer">
-          {!readOnly ? <button className="zvd-btn-danger" onClick={onDelete}>
-            <IconTrash size={14} />
-            Delete
-          </button> : <span className="zvd-muted">Read-only projection</span>}
+          {!readOnly ? (
+            <button className="zvd-btn-danger" onClick={onDelete}>
+              <IconTrash size={14} />
+              {t('workboard.delete')}
+            </button>
+          ) : (
+            <span className="zvd-muted">{t('workboard.readOnlyProjection')}</span>
+          )}
           <div className="zvd-modal-footer-right">
             {onOpenInChat && (
               <button
@@ -456,16 +471,18 @@ function CardDetailModal({
                 }}
                 type="button"
               >
-                Open in chat
+                {t('workboard.openInChat')}
               </button>
             )}
             <button className="zvd-btn-secondary" onClick={onClose}>
-              Cancel
+              {t('workboard.cancel')}
             </button>
-            {!readOnly ? <button className="zvd-btn-primary" onClick={handleSave}>
-              <IconCheck size={14} />
-              Save
-            </button> : null}
+            {!readOnly ? (
+              <button className="zvd-btn-primary" onClick={handleSave}>
+                <IconCheck size={14} />
+                {t('workboard.save')}
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -504,57 +521,57 @@ function CreateCardModal({
 
   return (
     <div className="zvd-modal-overlay" onClick={onClose}>
-      <div className="zvd-modal" onClick={e => e.stopPropagation()}>
+      <div className="zvd-modal" onClick={(e) => e.stopPropagation()}>
         <div className="zvd-modal-header">
-          <h3>Create Card</h3>
-          <button className="zvd-icon-btn" onClick={onClose}>
+          <h3>{t('workboard.createCard')}</h3>
+          <button className="zvd-icon-btn" onClick={onClose} aria-label={t('shell.close')}>
             <IconX size={16} />
           </button>
         </div>
         <div className="zvd-modal-body">
           <div className="zvd-form-group">
-            <label>Title</label>
+            <label>{t('workboard.fieldTitle')}</label>
             <input
               className="zvd-input"
               value={title}
-              onChange={e => setTitle(e.target.value)}
-              placeholder="Card title..."
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={t('workboard.cardTitle')}
               autoFocus
             />
           </div>
           <div className="zvd-form-group">
-            <label>Description</label>
+            <label>{t('workboard.fieldDescription')}</label>
             <textarea
               className="zvd-input zvd-textarea"
               value={description}
-              onChange={e => setDescription(e.target.value)}
-              placeholder="Optional description..."
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={t('workboard.cardDescription')}
               rows={3}
             />
           </div>
           <div className="zvd-form-row">
             <div className="zvd-form-group" style={{ flex: 1 }}>
-              <label>Priority</label>
+              <label>{t('workboard.priority')}</label>
               <select
                 className="zvd-select"
                 value={priority}
-                onChange={e => setPriority(e.target.value as CardPriority)}
+                onChange={(e) => setPriority(e.target.value as CardPriority)}
               >
-                {Object.entries(PRIORITY_COLORS).map(([key, val]) => (
+                {Object.entries(PRIORITY_COLORS).map(([key]) => (
                   <option key={key} value={key}>
-                    {val.label}
+                    {priorityLabel(key as CardPriority)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="zvd-form-group" style={{ flex: 1 }}>
-              <label>Column</label>
+              <label>{t('workboard.column')}</label>
               <select
                 className="zvd-select"
                 value={selectedColumnId}
-                onChange={e => setSelectedColumnId(e.target.value)}
+                onChange={(e) => setSelectedColumnId(e.target.value)}
               >
-                {columns.map(col => (
+                {columns.map((col) => (
                   <option key={col.id} value={col.id}>
                     {col.name}
                   </option>
@@ -563,23 +580,23 @@ function CreateCardModal({
             </div>
           </div>
           <div className="zvd-form-group">
-            <label>Assignee</label>
+            <label>{t('workboard.assignee')}</label>
             <input
               className="zvd-input"
               value={assignee}
-              onChange={e => setAssignee(e.target.value)}
-              placeholder="e.g. John Doe"
+              onChange={(e) => setAssignee(e.target.value)}
+              placeholder={t('workboard.assigneeExample')}
             />
           </div>
         </div>
         <div className="zvd-modal-footer">
           <div className="zvd-modal-footer-right">
             <button className="zvd-btn-secondary" onClick={onClose}>
-              Cancel
+              {t('workboard.cancel')}
             </button>
             <button className="zvd-btn-primary" onClick={handleCreate} disabled={!title.trim()}>
               <IconPlus size={14} />
-              Create
+              {t('workboard.create')}
             </button>
           </div>
         </div>
@@ -592,27 +609,27 @@ function BoardStats({ board }: { board: WorkboardBoard }) {
   const stats = useMemo(() => {
     const total = board.cards.length;
     const byPriority = {
-      low: board.cards.filter(c => c.priority === 'low').length,
-      medium: board.cards.filter(c => c.priority === 'medium').length,
-      high: board.cards.filter(c => c.priority === 'high').length,
-      critical: board.cards.filter(c => c.priority === 'critical').length,
+      low: board.cards.filter((c) => c.priority === 'low').length,
+      medium: board.cards.filter((c) => c.priority === 'medium').length,
+      high: board.cards.filter((c) => c.priority === 'high').length,
+      critical: board.cards.filter((c) => c.priority === 'critical').length,
     };
-    const byColumn = board.columns.map(col => ({
+    const byColumn = board.columns.map((col) => ({
       column: col.name,
-      count: board.cards.filter(c => c.columnId === col.id).length,
+      count: board.cards.filter((c) => c.columnId === col.id).length,
     }));
     const completionRate =
       total > 0
         ? Math.round(
-            ((board.cards.filter(c => {
+            (board.cards.filter((c) => {
               const lastCol = board.columns[board.columns.length - 1];
               return lastCol && c.columnId === lastCol.id;
-            }).length) /
+            }).length /
               total) *
-              100
+              100,
           )
         : 0;
-    const assignees = [...new Set(board.cards.filter(c => c.assignee).map(c => c.assignee!))];
+    const assignees = [...new Set(board.cards.filter((c) => c.assignee).map((c) => c.assignee!))];
     return { total, byPriority, byColumn, completionRate, assignees };
   }, [board]);
 
@@ -622,27 +639,27 @@ function BoardStats({ board }: { board: WorkboardBoard }) {
         <div className="zvd-stat-card">
           <IconLayoutKanban size={20} style={{ color: '#60a5fa' }} />
           <div className="zvd-stat-value">{stats.total}</div>
-          <div className="zvd-stat-label">Total Cards</div>
+          <div className="zvd-stat-label">{t('workboard.totalCards')}</div>
         </div>
         <div className="zvd-stat-card">
           <IconCheck size={20} style={{ color: '#4ade80' }} />
           <div className="zvd-stat-value">{stats.completionRate}%</div>
-          <div className="zvd-stat-label">Completion Rate</div>
+          <div className="zvd-stat-label">{t('workboard.completionRate')}</div>
         </div>
         <div className="zvd-stat-card">
           <IconUser size={20} style={{ color: '#a78bfa' }} />
           <div className="zvd-stat-value">{stats.assignees.length}</div>
-          <div className="zvd-stat-label">Assignees</div>
+          <div className="zvd-stat-label">{t('workboard.assignees')}</div>
         </div>
         <div className="zvd-stat-card">
           <IconLayoutColumns size={20} style={{ color: '#f472b6' }} />
           <div className="zvd-stat-value">{board.columns.length}</div>
-          <div className="zvd-stat-label">Columns</div>
+          <div className="zvd-stat-label">{t('workboard.columns')}</div>
         </div>
       </div>
 
       <div className="zvd-stats-section">
-        <h4 className="zvd-stats-section-title">Cards per Column</h4>
+        <h4 className="zvd-stats-section-title">{t('workboard.cardsPerColumn')}</h4>
         <div className="zvd-stats-bars">
           {stats.byColumn.map((item, i) => (
             <div key={item.column} className="zvd-stats-bar-row">
@@ -663,11 +680,11 @@ function BoardStats({ board }: { board: WorkboardBoard }) {
       </div>
 
       <div className="zvd-stats-section">
-        <h4 className="zvd-stats-section-title">Priority Distribution</h4>
+        <h4 className="zvd-stats-section-title">{t('workboard.priorityDistribution')}</h4>
         <div className="zvd-stats-bars">
           {(Object.entries(stats.byPriority) as [CardPriority, number][]).map(([key, count]) => (
             <div key={key} className="zvd-stats-bar-row">
-              <span className="zvd-stats-bar-label">{PRIORITY_COLORS[key].label}</span>
+              <span className="zvd-stats-bar-label">{priorityLabel(key)}</span>
               <div className="zvd-stats-bar-track">
                 <div
                   className="zvd-stats-bar-fill"
@@ -700,10 +717,10 @@ function BoardsListView({
       {boards.length === 0 ? (
         <div className="zvd-empty-state">
           <IconLayoutKanban size={32} style={{ opacity: 0.3 }} />
-          <p>No boards available</p>
+          <p>{t('workboard.noBoards')}</p>
         </div>
       ) : (
-        boards.map(board => (
+        boards.map((board) => (
           <div
             key={board.id}
             className={`zvd-board-item ${selectedBoardId === board.id ? 'active' : ''}`}
@@ -713,9 +730,7 @@ function BoardsListView({
               <IconLayoutKanban size={18} style={{ color: selectedBoardId === board.id ? '#f16a21' : '#71717a' }} />
               <div>
                 <div className="zvd-board-item-name">{board.name}</div>
-                {board.description && (
-                  <div className="zvd-board-item-desc">{board.description}</div>
-                )}
+                {board.description && <div className="zvd-board-item-desc">{board.description}</div>}
               </div>
             </div>
             <div className="zvd-board-item-meta">
@@ -745,8 +760,8 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
   const boards = props.boards;
 
   const board = useMemo(
-    () => boards.find(b => b.id === selectedBoardId) || boards[0] || null,
-    [boards, selectedBoardId]
+    () => boards.find((b) => b.id === selectedBoardId) || boards[0] || null,
+    [boards, selectedBoardId],
   );
   const runtimeReadOnly = board?.id === 'runtime-workboard';
 
@@ -757,19 +772,19 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
     if (search) {
       const q = search.toLowerCase();
       cards = cards.filter(
-        c =>
+        (c) =>
           c.title.toLowerCase().includes(q) ||
           (c.description && c.description.toLowerCase().includes(q)) ||
-          (c.assignee && c.assignee.toLowerCase().includes(q))
+          (c.assignee && c.assignee.toLowerCase().includes(q)),
       );
     }
 
     if (filterPriority !== 'all') {
-      cards = cards.filter(c => c.priority === filterPriority);
+      cards = cards.filter((c) => c.priority === filterPriority);
     }
 
     if (filterAssignee) {
-      cards = cards.filter(c => c.assignee === filterAssignee);
+      cards = cards.filter((c) => c.assignee === filterAssignee);
     }
 
     return cards;
@@ -778,15 +793,15 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
   const cardsByColumn = useMemo(() => {
     if (!board) return {};
     const map: Record<string, WorkboardCard[]> = {};
-    board.columns.forEach(col => {
-      map[col.id] = filteredCards.filter(c => c.columnId === col.id);
+    board.columns.forEach((col) => {
+      map[col.id] = filteredCards.filter((c) => c.columnId === col.id);
     });
     return map;
   }, [board, filteredCards]);
 
   const uniqueAssignees = useMemo(() => {
     if (!board) return [];
-    return [...new Set(board.cards.filter(c => c.assignee).map(c => c.assignee!))];
+    return [...new Set(board.cards.filter((c) => c.assignee).map((c) => c.assignee!))];
   }, [board]);
 
   const handleSelectBoard = (id: string) => {
@@ -817,7 +832,7 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
 
   const handleMoveCard = (cardId: string, targetColumnId: string) => {
     if (!board || runtimeReadOnly) return;
-    const card = board.cards.find(c => c.id === cardId);
+    const card = board.cards.find((c) => c.id === cardId);
     if (!card) return;
     props.onCardUpdate?.(board.id, { ...card, columnId: targetColumnId });
   };
@@ -843,7 +858,7 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
   const getCardStats = () => {
     if (!board) return null;
     const total = board.cards.length;
-    const done = board.cards.filter(c => {
+    const done = board.cards.filter((c) => {
       const lastCol = board.columns[board.columns.length - 1];
       return lastCol && c.columnId === lastCol.id;
     }).length;
@@ -854,27 +869,28 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
 
   return (
     <PageFrame
-      eyebrow="Project Management"
-      description={props.syncDetail || 'Visualize and manage your workflow with Kanban boards. Local-first with optional runtime sync.'}
-      meta={props.syncLabel || (board ? `${board.cards.length} cards` : 'no board')}
-      title="Workboard"
-      actions={props.onSyncNow ? (
-        <button
-          type="button"
-          className="zvd-btn-secondary"
-          disabled={props.syncBusy || runtimeReadOnly}
-          onClick={() => void props.onSyncNow?.(board?.id)}
-          aria-label="Sync workboard to runtime"
-        >
-          {props.syncBusy ? 'Syncing…' : 'Sync now'}
-        </button>
-      ) : undefined}
+      eyebrow={t('workboard.eyebrow').toUpperCase()}
+      description={props.syncDetail || t('workboard.pageDesc')}
+      meta={
+        props.syncLabel ||
+        (board ? t('workboard.cardsMeta').replace('{count}', String(board.cards.length)) : t('workboard.noBoard'))
+      }
+      title={t('workboard.pageTitle')}
+      actions={
+        props.onSyncNow ? (
+          <button
+            type="button"
+            className="zvd-btn-secondary"
+            disabled={props.syncBusy || runtimeReadOnly}
+            onClick={() => void props.onSyncNow?.(board?.id)}
+            aria-label={t('workboard.sync')}
+          >
+            {props.syncBusy ? t('workboard.syncing') : t('settingsView.syncNow')}
+          </button>
+        ) : undefined
+      }
     >
-      {runtimeReadOnly ? (
-        <div className="zvd-inline-alert is-info">
-          This is the runtime projection. Open a chat card to act on it; direct edits stay disabled.
-        </div>
-      ) : null}
+      {runtimeReadOnly ? <div className="zvd-inline-alert is-info">{t('workboard.readOnlyAlert')}</div> : null}
       <style>{`
         .zvd-kanban-board {
           display: flex;
@@ -1227,7 +1243,7 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
           display: flex;
           align-items: center;
           justify-content: center;
-          z-index: 1000;
+          z-index: var(--zvd-z-modal);
           backdrop-filter: blur(4px);
         }
 
@@ -1472,11 +1488,7 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
 
       <div className="zvd-workboard-container">
         <div className="zvd-board-toolbar">
-          <SearchBox
-            value={search}
-            onChange={$searchQuery.set}
-            placeholder="Search cards..."
-          />
+          <SearchBox value={search} onChange={$searchQuery.set} placeholder={t('search.cards')} />
           <button
             className="zvd-icon-btn"
             onClick={() => $showFilters.set(!showFilters)}
@@ -1484,7 +1496,8 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
               background: showFilters ? 'rgba(241, 106, 33, 0.15)' : undefined,
               color: showFilters ? '#f16a21' : undefined,
             }}
-            title="Toggle filters"
+            title={t('workboard.toggleFilters')}
+            aria-label={t('workboard.toggleFilters')}
           >
             <IconFilter size={16} />
           </button>
@@ -1496,12 +1509,12 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
             <select
               className="zvd-filter-select"
               value={filterPriority}
-              onChange={e => $filterPriority.set(e.target.value as CardPriority | 'all')}
+              onChange={(e) => $filterPriority.set(e.target.value as CardPriority | 'all')}
             >
-              <option value="all">All Priorities</option>
-              {Object.entries(PRIORITY_COLORS).map(([key, val]) => (
+              <option value="all">{t('workboard.allPriorities')}</option>
+              {Object.entries(PRIORITY_COLORS).map(([key]) => (
                 <option key={key} value={key}>
-                  {val.label}
+                  {priorityLabel(key as CardPriority)}
                 </option>
               ))}
             </select>
@@ -1509,10 +1522,10 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
               <select
                 className="zvd-filter-select"
                 value={filterAssignee || ''}
-                onChange={e => $filterAssignee.set(e.target.value || null)}
+                onChange={(e) => $filterAssignee.set(e.target.value || null)}
               >
-                <option value="">All Assignees</option>
-                {uniqueAssignees.map(a => (
+                <option value="">{t('workboard.allAssignees')}</option>
+                {uniqueAssignees.map((a) => (
                   <option key={a} value={a}>
                     {a}
                   </option>
@@ -1526,7 +1539,8 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
                   $filterPriority.set('all');
                   $filterAssignee.set(null);
                 }}
-                title="Clear filters"
+                title={t('workboard.clearFilters')}
+                aria-label={t('workboard.clearFilters')}
               >
                 <IconX size={14} />
               </button>
@@ -1538,18 +1552,14 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
           value={tab}
           onChange={$selectedTab.set}
           items={[
-            { value: 'boards', label: 'Boards', count: boards.length },
-            { value: 'cards', label: 'Cards', count: board?.cards.length || 0 },
-            { value: 'stats', label: 'Stats' },
+            { value: 'boards', label: t('workboard.tabBoards'), count: boards.length },
+            { value: 'cards', label: t('workboard.tabCards'), count: board?.cards.length || 0 },
+            { value: 'stats', label: t('workboard.tabStats') },
           ]}
         />
 
         {tab === 'boards' && (
-          <BoardsListView
-            boards={boards}
-            selectedBoardId={selectedBoardId}
-            onSelectBoard={handleSelectBoard}
-          />
+          <BoardsListView boards={boards} selectedBoardId={selectedBoardId} onSelectBoard={handleSelectBoard} />
         )}
 
         {tab === 'cards' && board && (
@@ -1561,44 +1571,52 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
                 cards={cardsByColumn[col.id] || []}
                 allColumns={board.columns}
                 columnIndex={i}
-                onCardClick={card => $selectedCard.set(card)}
+                onCardClick={(card) => $selectedCard.set(card)}
                 onCardMove={handleMoveCard}
                 onAddCard={() => setCreateCardColumnId(col.id)}
                 readOnly={runtimeReadOnly}
               />
             ))}
-            {!runtimeReadOnly ? <div className="zvd-kanban-column" style={{ minWidth: '200px', maxWidth: '240px', borderStyle: 'dashed' }}>
-              <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <span style={{ fontSize: '12px', color: '#71717a', fontWeight: 500 }}>Add Column</span>
-                <div className="zvd-add-column-form">
-                  <input
-                    className="zvd-add-column-input"
-                    value={newColumnName}
-                    onChange={e => setNewColumnName(e.target.value)}
-                    placeholder="Column name"
-                    onKeyDown={e => e.key === 'Enter' && handleAddColumn()}
-                  />
-                  <button
-                    className="zvd-icon-btn-sm"
-                    onClick={handleAddColumn}
-                    disabled={!newColumnName.trim()}
-                    style={{
-                      color: newColumnName.trim() ? '#4ade80' : undefined,
-                    }}
-                    title="Add column"
-                  >
-                    <IconCheck size={14} />
-                  </button>
+            {!runtimeReadOnly ? (
+              <div
+                className="zvd-kanban-column"
+                style={{ minWidth: '200px', maxWidth: '240px', borderStyle: 'dashed' }}
+              >
+                <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <span style={{ fontSize: '12px', color: '#71717a', fontWeight: 500 }}>
+                    {t('workboard.addColumn')}
+                  </span>
+                  <div className="zvd-add-column-form">
+                    <input
+                      className="zvd-add-column-input"
+                      value={newColumnName}
+                      onChange={(e) => setNewColumnName(e.target.value)}
+                      placeholder={t('workboard.columnName')}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddColumn()}
+                    />
+                    <button
+                      className="zvd-icon-btn-sm"
+                      onClick={handleAddColumn}
+                      disabled={!newColumnName.trim()}
+                      style={{
+                        color: newColumnName.trim() ? '#4ade80' : undefined,
+                      }}
+                      title={t('workboard.addColumnTitle')}
+                      aria-label={t('workboard.addColumnTitle')}
+                    >
+                      <IconCheck size={14} />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div> : null}
+            ) : null}
           </div>
         )}
 
         {tab === 'cards' && !board && (
           <div className="zvd-empty-state">
             <IconLayoutKanban size={32} style={{ opacity: 0.3 }} />
-            <p>Select a board from the Boards tab to view cards.</p>
+            <p>{t('workboard.selectBoardCards')}</p>
           </div>
         )}
 
@@ -1607,7 +1625,7 @@ export function WorkboardPanel(props: WorkboardPanelProps) {
         {tab === 'stats' && !board && (
           <div className="zvd-empty-state">
             <IconChartBar size={32} style={{ opacity: 0.3 }} />
-            <p>Select a board from the Boards tab to view statistics.</p>
+            <p>{t('workboard.selectBoardStats')}</p>
           </div>
         )}
 

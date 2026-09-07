@@ -1,16 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Settings,
-  Plus,
-  Server,
-  Edit2,
-  Trash2,
-  Key,
-  CheckCircle2,
-  XCircle,
-  ChevronRight,
-  HelpCircle,
-} from 'lucide-react';
+import { IconChevronRight, IconCircleCheck, IconCircleX, IconEdit, IconPlus, IconServer, IconTrash } from '../icons';
+import { t } from '../i18n';
 import { ProviderConfigPayload } from '../components/ProviderSetupModal.js';
 import { errorMessage } from '../lib/errors';
 import { UserRouteSelectionPanel } from './UserRouteSelectionPanel.js';
@@ -58,7 +48,7 @@ export function ProviderSettingsPanel() {
   const fetchProviders = async () => {
     try {
       const res = await fetch('/api/v2/providers');
-      if (!res.ok) throw new Error('Failed to fetch providers');
+      if (!res.ok) throw new Error(t('providers.fetchFailed'));
       const data = await res.json();
       const list = data.data || [];
       setProviders(list);
@@ -70,7 +60,7 @@ export function ProviderSettingsPanel() {
         setDetailMode('view');
       }
     } catch (err: unknown) {
-      setError(errorMessage(err, 'Failed to load providers'));
+      setError(errorMessage(err, t('providers.loadFailed')));
     } finally {
       setLoading(false);
     }
@@ -91,7 +81,7 @@ export function ProviderSettingsPanel() {
     setSelectedProviderId(null);
     setFormData({
       type: 'openai',
-      displayName: 'New Provider',
+      displayName: t('providers.newProvider'),
       baseUrl: DEFAULT_URLS['openai'],
       defaultModel: '',
       enabled: true,
@@ -110,7 +100,7 @@ export function ProviderSettingsPanel() {
       baseUrl: DEFAULT_URLS[newType] || '',
       requiresApiKey: !isLocal,
       displayName:
-        prev.displayName && prev.displayName !== 'New Provider'
+        prev.displayName && prev.displayName !== t('providers.newProvider')
           ? prev.displayName
           : newType.charAt(0).toUpperCase() + newType.slice(1),
     }));
@@ -127,7 +117,7 @@ export function ProviderSettingsPanel() {
       });
       if (!res.ok) {
         const errData = await res.json().catch(() => null);
-        throw new Error(errData?.error || 'Failed to save provider');
+        throw new Error(errData?.error || t('providers.saveProviderFailed'));
       }
       const savedRes = await res.json();
       const savedProvider = savedRes.data;
@@ -140,24 +130,24 @@ export function ProviderSettingsPanel() {
       await fetchProviders();
       setDetailMode('view');
     } catch (err: unknown) {
-      alert('Failed to save: ' + errorMessage(err));
+      alert(t('providerSettings.saveFailed').replace('{error}', errorMessage(err)));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (providerId: string) => {
-    if (!confirm('Are you sure you want to remove this provider... The key will be deleted.')) return;
+    if (!confirm(t('providerSettings.confirmDelete'))) return;
     try {
       const res = await fetch(`/api/v2/providers/${providerId}`, {
         method: 'DELETE',
       });
-      if (!res.ok) throw new Error('Failed to delete provider');
+      if (!res.ok) throw new Error(t('providerSettings.deleteFailed'));
 
       setSelectedProviderId(null);
       await fetchProviders();
     } catch (err: unknown) {
-      alert('Failed to remove: ' + errorMessage(err));
+      alert(t('providerSettings.removeFailed').replace('{error}', errorMessage(err)));
     }
   };
 
@@ -172,12 +162,15 @@ export function ProviderSettingsPanel() {
       });
       const data = await res.json();
       if (data.ok && data.data?.ok) {
-        setTestResult({ ok: true, message: 'Connection tested successfully.' });
+        setTestResult({ ok: true, message: t('providers.testOk') });
       } else {
-        setTestResult({ ok: false, message: 'Connection failed: ' + (data.data?.message || data.error) });
+        setTestResult({
+          ok: false,
+          message: t('providers.testFailedConn').replace('{error}', String(data.data?.message || data.error || '')),
+        });
       }
     } catch (err: unknown) {
-      setTestResult({ ok: false, message: 'Failed to test: ' + errorMessage(err) });
+      setTestResult({ ok: false, message: t('providers.testError').replace('{error}', errorMessage(err)) });
     } finally {
       setTesting(false);
     }
@@ -489,7 +482,7 @@ export function ProviderSettingsPanel() {
   `;
 
   if (loading) {
-    return <div className="zvd-loading-text">Loading providers...</div>;
+    return <div className="zvd-loading-text">{t('providers.loading')}</div>;
   }
 
   const catalogTypes = listUserSelectionProviders();
@@ -514,14 +507,14 @@ export function ProviderSettingsPanel() {
                 className={`zvd-providers-tab-btn ${activeTab === 'keys' ? 'zvd-providers-tab-btn--active' : ''}`}
                 onClick={() => setActiveTab('keys')}
               >
-                API Keys
+                {t('providers.tabKeys')}
               </button>
               <button
                 type="button"
                 className={`zvd-providers-tab-btn ${activeTab === 'accounts' ? 'zvd-providers-tab-btn--active' : ''}`}
                 onClick={() => setActiveTab('accounts')}
               >
-                Accounts
+                {t('providers.tabAccounts')}
               </button>
             </div>
           </div>
@@ -543,21 +536,21 @@ export function ProviderSettingsPanel() {
                       <div className="zvd-provider-item-name">{p.displayName}</div>
                       <div className="zvd-provider-item-type">{p.type}</div>
                     </div>
-                    <ChevronRight size={14} className="opacity-40" />
+                    <IconChevronRight size={14} className="opacity-40" />
                   </button>
                 ))}
               </div>
               <div className="zvd-providers-master-footer">
                 <button type="button" className="zvd-providers-add-btn" onClick={handleNewProvider}>
-                  <Plus size={16} />
-                  Add Provider
+                  <IconPlus size={16} />
+                  {t('providers.addProvider')}
                 </button>
               </div>
             </>
           ) : (
             <div className="zvd-providers-list" style={{ padding: '16px' }}>
               <p style={{ fontSize: '12px', color: 'var(--zvd-muted)', lineHeight: '1.4' }}>
-                Manage cloud authentication profiles for automatic synchronization.
+                {t('providers.accountsHint')}
               </p>
             </div>
           )}
@@ -572,38 +565,40 @@ export function ProviderSettingsPanel() {
                 <div className="zvd-providers-detail-header">
                   <div className="zvd-providers-detail-title-block">
                     <h3>{selectedProvider.displayName}</h3>
-                    <p>Type: {selectedProvider.type}</p>
+                    <p>
+                      {t('providers.typeLabel')}: {selectedProvider.type}
+                    </p>
                   </div>
                   <div className="zvd-providers-detail-actions">
                     <button type="button" className="zvd-btn zvd-btn-secondary" onClick={() => setDetailMode('edit')}>
-                      <Edit2 size={14} />
-                      Edit
+                      <IconEdit size={14} />
+                      {t('providers.edit')}
                     </button>
                     <button
                       type="button"
                       className="zvd-btn zvd-btn-danger"
                       onClick={() => handleDelete(selectedProvider.providerId!)}
                     >
-                      <Trash2 size={14} />
-                      Delete
+                      <IconTrash size={14} />
+                      {t('providers.delete')}
                     </button>
                   </div>
                 </div>
 
                 <div className="zvd-providers-detail-body">
                   <div className="zvd-field-group">
-                    <label>Base URL</label>
+                    <label>{t('providerSetup.baseUrl')}</label>
                     <div
                       className="zvd-input"
                       style={{ display: 'flex', alignItems: 'center', background: 'var(--zvd-border-soft)' }}
                     >
-                      {selectedProvider.baseUrl || 'Default URL'}
+                      {selectedProvider.baseUrl || t('providers.defaultUrl')}
                     </div>
                   </div>
 
                   {selectedProvider.defaultModel && (
                     <div className="zvd-field-group">
-                      <label>Default Model</label>
+                      <label>{t('providers.defaultModel')}</label>
                       <div
                         className="zvd-input"
                         style={{ display: 'flex', alignItems: 'center', background: 'var(--zvd-border-soft)' }}
@@ -614,20 +609,20 @@ export function ProviderSettingsPanel() {
                   )}
 
                   <div className="zvd-field-group">
-                    <label>Authentication Status</label>
+                    <label>{t('providers.authStatus')}</label>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
                       {selectedProvider.requiresApiKey ? (
                         selectedProvider.configured ? (
                           <span style={{ color: '#22c55e', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <CheckCircle2 size={16} /> Configured
+                            <IconCircleCheck size={16} /> {t('providers.configured')}
                           </span>
                         ) : (
                           <span style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <XCircle size={16} /> Missing Credentials
+                            <IconCircleX size={16} /> {t('providers.missingCreds')}
                           </span>
                         )
                       ) : (
-                        <span style={{ color: 'var(--zvd-muted)' }}>No API Key Required</span>
+                        <span style={{ color: 'var(--zvd-muted)' }}>{t('providers.noKeyRequired')}</span>
                       )}
                     </div>
                   </div>
@@ -657,12 +652,12 @@ export function ProviderSettingsPanel() {
               <>
                 <div className="zvd-providers-detail-header">
                   <div className="zvd-providers-detail-title-block">
-                    <h3>{detailMode === 'create' ? 'Add AI Provider' : `Edit ${formData.displayName}`}</h3>
-                    <p>Specify connection options and model endpoints.</p>
+                    <h3>{detailMode === 'create' ? t('providers.addAiProvider') : t('providerSetup.titleEdit')}</h3>
+                    <p>{t('providers.connectionHint')}</p>
                   </div>
                   <div className="zvd-providers-detail-actions">
                     <button type="button" disabled={saving} className="zvd-btn zvd-btn-primary" onClick={handleSave}>
-                      {saving ? 'Saving...' : 'Save'}
+                      {saving ? t('providerSetup.saving') : t('providerSetup.save')}
                     </button>
                     <button
                       type="button"
@@ -684,7 +679,7 @@ export function ProviderSettingsPanel() {
 
                 <div className="zvd-providers-detail-body">
                   <div className="zvd-field-group">
-                    <label>Provider Type</label>
+                    <label>{t('providerSetup.type')}</label>
                     <select
                       className="zvd-select"
                       value={formData.type}
@@ -724,47 +719,47 @@ export function ProviderSettingsPanel() {
                   </div>
 
                   <div className="zvd-field-group">
-                    <label>Display Name</label>
+                    <label>{t('providerSetup.displayName')}</label>
                     <input
                       type="text"
                       className="zvd-input"
                       value={formData.displayName}
                       onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-                      placeholder="e.g. OpenAI Production"
+                      placeholder={t('providers.exampleName')}
                     />
                   </div>
 
                   <div className="zvd-field-group">
-                    <label>Base URL</label>
+                    <label>{t('providerSetup.baseUrl')}</label>
                     <input
                       type="text"
                       className="zvd-input"
                       value={formData.baseUrl || ''}
                       onChange={(e) => setFormData({ ...formData, baseUrl: e.target.value })}
-                      placeholder="e.g. https://api.openai.com/v1"
+                      placeholder={t('providers.exampleUrl')}
                     />
                   </div>
 
                   <div className="zvd-field-group">
-                    <label>Default Model</label>
+                    <label>{t('providers.defaultModel')}</label>
                     <input
                       type="text"
                       className="zvd-input"
                       value={formData.defaultModel || ''}
                       onChange={(e) => setFormData({ ...formData, defaultModel: e.target.value })}
-                      placeholder="e.g. gpt-4o"
+                      placeholder={t('providers.exampleModelShort')}
                     />
                   </div>
 
                   {formData.requiresApiKey && (
                     <div className="zvd-field-group">
-                      <label>API Key / Secret</label>
+                      <label>{t('providers.apiKeySecret')}</label>
                       <input
                         type="password"
                         className="zvd-input"
                         value={formData.apiKey || ''}
                         onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
-                        placeholder={detailMode === 'edit' ? '•••••••• (Leave blank to keep current)' : 'sk?...'}
+                        placeholder={detailMode === 'edit' ? t('providers.keepCurrent') : t('providers.secretExample')}
                       />
                     </div>
                   )}
@@ -776,7 +771,7 @@ export function ProviderSettingsPanel() {
                         checked={formData.enabled}
                         onChange={(e) => setFormData({ ...formData, enabled: e.target.checked })}
                       />
-                      <span>Enable this provider</span>
+                      <span>{t('providers.enableProvider')}</span>
                     </label>
 
                     <label className="zvd-checkbox-row">
@@ -785,15 +780,15 @@ export function ProviderSettingsPanel() {
                         checked={formData.requiresApiKey}
                         onChange={(e) => setFormData({ ...formData, requiresApiKey: e.target.checked })}
                       />
-                      <span>Requires API Key authentication</span>
+                      <span>{t('providers.requiresKeyAuth')}</span>
                     </label>
                   </div>
                 </div>
               </>
             ) : (
               <div className="zvd-providers-blank-state">
-                <Server size={48} className="mb-4 opacity-40" />
-                <p>Select a provider from the list to view settings.</p>
+                <IconServer size={48} className="mb-4 opacity-40" />
+                <p>{t('providers.selectPrompt')}</p>
               </div>
             )
           ) : (
@@ -801,8 +796,8 @@ export function ProviderSettingsPanel() {
             <>
               <div className="zvd-providers-detail-header">
                 <div className="zvd-providers-detail-title-block">
-                  <h3>Cloud Sync Accounts</h3>
-                  <p>Link profiles to sync models and preferences automatically.</p>
+                  <h3>{t('providers.oauthTitle')}</h3>
+                  <p>{t('providers.oauthDesc')}</p>
                 </div>
               </div>
               <div className="zvd-providers-detail-body">
@@ -810,30 +805,30 @@ export function ProviderSettingsPanel() {
                   <div className="zvd-oauth-row">
                     <div className="zvd-oauth-info">
                       <h4>Nous Profile</h4>
-                      <p>Sync all provider keys and settings configurations in one click.</p>
+                      <p>{t('providers.oauthNousDesc')}</p>
                     </div>
                     <button type="button" className="zvd-btn zvd-btn-secondary">
-                      Connect
+                      {t('providers.oauthConnect')}
                     </button>
                   </div>
 
                   <div className="zvd-oauth-row">
                     <div className="zvd-oauth-info">
                       <h4>Google Account</h4>
-                      <p>Used to read and write context files and search indexes on Drive.</p>
+                      <p>{t('providers.oauthGoogleDesc')}</p>
                     </div>
                     <button type="button" className="zvd-btn zvd-btn-secondary">
-                      Connect
+                      {t('providers.oauthConnect')}
                     </button>
                   </div>
 
                   <div className="zvd-oauth-row">
                     <div className="zvd-oauth-info">
                       <h4>GitHub OAuth</h4>
-                      <p>Authorize repository push, pull, and issue editing permissions.</p>
+                      <p>{t('providers.oauthGithubDesc')}</p>
                     </div>
                     <button type="button" className="zvd-btn zvd-btn-secondary">
-                      Connect
+                      {t('providers.oauthConnect')}
                     </button>
                   </div>
                 </div>

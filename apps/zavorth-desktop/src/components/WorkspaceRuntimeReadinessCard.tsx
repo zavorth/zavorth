@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '../i18n';
 import { StatusBadge, SurfaceCard } from './ProductPolishComponents';
 
 export interface WorkspaceRuntimeReadinessIssue {
@@ -20,7 +21,7 @@ export interface WorkspaceRuntimeReadiness {
 
 export const WorkspaceRuntimeReadinessCard: React.FC<{ readiness: WorkspaceRuntimeReadiness | null }> = ({ readiness }) => {
   if (!readiness) {
-    return <div className="readiness-card loading">Loading readiness status...</div>;
+    return <div className="readiness-card loading">{t('readiness.loading')}</div>;
   }
 
   // Prevent leaking any sensitive info by filtering message text just in case (though it should be sanitized at API level)

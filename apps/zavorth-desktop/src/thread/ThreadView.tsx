@@ -1,11 +1,11 @@
 import { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import type { ApprovalItem, ChatMessage } from '../apiClient';
-import { Bug, Compass, GitPullRequest, Hammer, Sparkles } from '../icons';
+import { Bug, ChevronRight, Compass, GitPullRequest, Hammer, Sparkles } from '../icons';
 import { t } from '../i18n';
-import {
-  consumeOnboardingCelebration,
-  DESKTOP_ONBOARDING_COMPLETE_EVENT,
-} from '../onboarding/desktopOnboarding';
+import { formatTurnDuration, groupMessagesIntoTurns, turnDurationMs, turnExcerpt } from './messageTurns';
+import { calmScrollBehavior } from './motion';
+import { resolveToolStatus } from './toolStatus';
+import { consumeOnboardingCelebration, DESKTOP_ONBOARDING_COMPLETE_EVENT } from '../onboarding/desktopOnboarding';
 import { InlineActivityStrip } from './InlineActivityStrip';
 import { parsePlanFromText } from './planCard';
 import { parseReceiptSummary } from './receiptSummary';
@@ -14,11 +14,7 @@ import { MarkdownContent } from '../lib/markdownRenderer';
 import { ToolCallBlock } from './ToolCallBlock';
 import { ScrollToBottomButton } from './ScrollToBottomButton';
 import { ReceiptChip } from './ReceiptChip';
-import {
-  DEFAULT_MESSAGE_WINDOW,
-  nextMessageWindow,
-  windowMessages,
-} from './messageWindow';
+import { DEFAULT_MESSAGE_WINDOW, nextMessageWindow, windowMessages } from './messageWindow';
 
 import { PlanCardView } from './PlanCardView';
 import { sliceStreamingMessages } from './streamIsolation';
@@ -26,10 +22,7 @@ import { HunkReviewCard } from './HunkReviewCard';
 import { RunTimeline } from './RunTimeline.tsx';
 import { AgentStrip } from './AgentStrip';
 import { looksLikeUnifiedDiff, type HunkReceipt } from '../trust/hunkApproval';
-import {
-  buildRunTimeline,
-  runTimelineHasActivity,
-} from './runTimeline';
+import { buildRunTimeline, runTimelineHasActivity } from './runTimeline';
 import type { AgentStripSource } from '../agents/agentStrip';
 import { agentStripVisible, buildAgentStrip } from '../agents/agentStrip';
 import { WorkspaceTrustBanner } from '../components/WorkspaceTrustBanner';
@@ -45,10 +38,7 @@ export function ThreadView(props: {
   approvals: ApprovalItem[];
   busy: boolean;
   messages: ChatMessage[];
-  onDecision(
-    id: string,
-    decision: 'once' | 'session' | 'always' | 'deny' | 'approve' | 'reject',
-  ): void | Promise<void>;
+  onDecision(id: string, decision: 'once' | 'session' | 'always' | 'deny' | 'approve' | 'reject'): void | Promise<void>;
   /** Free-text "other" escape; parity with the channel-mesh approval spine. */
   onDecisionWithAnswer?(id: string, answer: string): void | Promise<void>;
   onOpenReview(): void;
@@ -73,6 +63,7 @@ export function ThreadView(props: {
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [messageWindowSize, setMessageWindowSize] = useState(DEFAULT_MESSAGE_WINDOW);
+  const [expandedTurns, setExpandedTurns] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
     const syncCelebration = () => {
@@ -91,7 +82,6 @@ export function ThreadView(props: {
     t('thread.suggestion3'),
     t('thread.suggestion4'),
   ];
-
 
   const semanticActions = useMemo(
     () => [
@@ -136,7 +126,7 @@ export function ThreadView(props: {
     setShowScrollBottom(!nearBottom);
   }, []);
 
-  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = calmScrollBehavior()) => {
     const el = containerRef.current;
     if (!el) return;
     el.scrollTo({
@@ -149,7 +139,7 @@ export function ThreadView(props: {
 
   useEffect(() => {
     if (!stickToBottomRef.current) return;
-    scrollToBottom(props.messages.length <= 1 ? 'auto' : 'smooth');
+    scrollToBottom(props.messages.length <= 1 ? 'auto' : calmScrollBehavior());
   }, [props.messages.length, props.busy, scrollToBottom]);
 
   useEffect(() => {
@@ -173,10 +163,7 @@ export function ThreadView(props: {
     [windowed.visible, props.busy],
   );
 
-  const showProofChip =
-    Boolean(props.onOpenProof) &&
-    props.messages.length > 0 &&
-    (props.recentReceiptCount ?? 0) > 0;
+  const showProofChip = Boolean(props.onOpenProof) && props.messages.length > 0 && (props.recentReceiptCount ?? 0) > 0;
 
   const lastAssistantId = (() => {
     for (let i = props.messages.length - 1; i >= 0; i -= 1) {
@@ -192,16 +179,13 @@ export function ThreadView(props: {
     [props.onOpenPath],
   );
 
-  const agentItems = useMemo(
-    () => buildAgentStrip(props.agents || []),
-    [props.agents],
-  );
+  const agentItems = useMemo(() => buildAgentStrip(props.agents || []), [props.agents]);
   const showAgentStrip = agentStripVisible(agentItems);
 
   const timelineItems = useMemo(
     () =>
       buildRunTimeline({
-        messages: props.messages.map(message => ({
+        messages: props.messages.map((message) => ({
           id: message.id,
           role: message.role,
           content: message.content,
@@ -209,7 +193,7 @@ export function ThreadView(props: {
           at: message.at,
         })),
         approvals: props.approvals,
-        agents: (props.agents || []).map(agent => ({
+        agents: (props.agents || []).map((agent) => ({
           id: agent.id,
           role: agent.role,
           status: agent.status,
@@ -219,10 +203,24 @@ export function ThreadView(props: {
     [props.messages, props.approvals, props.agents],
   );
 
-  const hasTools = props.messages.some(message => message.role === 'tool');
+  const hasTools = props.messages.some((message) => message.role === 'tool');
   const showTimeline =
     timelineItems.length > 0 &&
     (props.busy || props.approvals.length > 0 || hasTools || runTimelineHasActivity(timelineItems));
+
+  const turns = useMemo(() => groupMessagesIntoTurns(windowed.visible), [windowed.visible]);
+
+  const toggleTurn = useCallback((id: string) => {
+    setExpandedTurns((current) => {
+      const next = new Set(current);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
 
   return (
     <div
@@ -262,7 +260,7 @@ export function ThreadView(props: {
               : t('thread.emptyTitle')}
           </h1>
           <div className="zvd-quick-action-grid" aria-label={t('thread.suggestionsLabel')}>
-            {semanticActions.map(action => (
+            {semanticActions.map((action) => (
               <button
                 disabled={props.busy}
                 key={action.id}
@@ -270,9 +268,7 @@ export function ThreadView(props: {
                 onClick={() => props.onSuggestion(action.prompt)}
                 type="button"
               >
-                <div className="zvd-action-icon-wrap">
-                  {action.icon}
-                </div>
+                <div className="zvd-action-icon-wrap">{action.icon}</div>
                 <div className="zvd-action-card-text">
                   <span className="zvd-action-card-title">{action.title}</span>
                 </div>
@@ -287,124 +283,147 @@ export function ThreadView(props: {
               <button
                 type="button"
                 className="zvd-btn zvd-btn-ghost zvd-btn-sm"
-                onClick={() => setMessageWindowSize(size => nextMessageWindow(size))}
+                onClick={() => setMessageWindowSize((size) => nextMessageWindow(size))}
               >
                 {t('thread.showEarlier').replace('{count}', String(windowed.hiddenCount))}
               </button>
             </div>
           ) : null}
-          {windowed.visible.map(message => {
-            const isStreaming =
-              Boolean(streamSlice.streamingId) && streamSlice.streamingId === message.id;
-
-            if (message.role === 'tool') {
-              const result = message.content || '';
-              const showHunks = looksLikeUnifiedDiff(result);
-              return (
-                <div key={message.id} className="zvd-thread-tool-group">
-                  <ToolCallBlock
-                    toolName={message.title || 'Tool'}
-                    result={result}
-                    status="success"
-                    onOpenPath={props.onOpenPath ? handleToolOpenPath : undefined}
-                  />
-                  {showHunks ? (
-                    <HunkReviewCard
-                      diffText={result}
-                      reviewId={`tool-${message.id}`}
-                      busy={props.busy}
-                      onHunkReceipt={props.onHunkReceipt}
-                    />
-                  ) : null}
-                </div>
-              );
-            }
-
-            const roleLabel =
-              message.role === 'user'
-                ? t('thread.you')
-                : message.role === 'system'
-                  ? 'System'
-                  : t('thread.zavorth');
-
-            const plan =
-              message.role === 'assistant'
-                ? parsePlanFromText(message.content, `plan-${message.id}`)
-                : null;
-
-            const messageHasDiff =
-              (message.role === 'assistant' || message.role === 'system') &&
-              looksLikeUnifiedDiff(message.content || '');
-
-            const receipt =
-              message.role === 'assistant' && !isStreaming
-                ? parseReceiptSummary(message.content)
-                : null;
-
+          {turns.map((turn, turnIndex) => {
+            const isLastTurn = turnIndex === turns.length - 1;
+            const isStreamingTurn =
+              Boolean(streamSlice.streamingId) &&
+              turn.messages.some((candidate) => candidate.id === streamSlice.streamingId);
+            const collapsedTurn = !isLastTurn && !isStreamingTurn && !expandedTurns.has(turn.id);
+            const turnDuration = formatTurnDuration(turnDurationMs(turn));
+            const excerpt = turnExcerpt(turn) || t('thread.turn.untitled');
             return (
-              <article
-                key={message.id}
-                className={`zvd-message zvd-message--${message.role}${isStreaming ? ' is-streaming' : ''}`}
-                data-streaming={isStreaming ? 'true' : undefined}
+              <section
+                key={turn.id}
+                className={`zvd-turn${turn.errorCount > 0 ? ' has-errors' : ''}`}
+                aria-label={excerpt}
               >
-                <span className="zvd-message__role">{roleLabel}</span>
-                <div className="zvd-message__body">
-                  {plan ? (
-                    <PlanCardView
-                      plan={plan}
-                      busy={props.busy}
-                      onApprove={
-                        plan.canApprove && props.onApprovePlan
-                          ? () => props.onApprovePlan?.(plan.id)
-                          : undefined
+                <button
+                  type="button"
+                  className="zvd-turn__header"
+                  aria-expanded={!collapsedTurn}
+                  aria-controls={`turn-body-${turn.id}`}
+                  onClick={() => toggleTurn(turn.id)}
+                >
+                  <span className="zvd-turn__title">{excerpt}</span>
+                  {turnDuration ? <span className="zvd-turn__meta">{turnDuration}</span> : null}
+                  {turn.errorCount > 0 ? <span className="zvd-turn__error-dot" aria-hidden="true" /> : null}
+                  <span className="zvd-turn__chevron" aria-hidden="true">
+                    <ChevronRight size={13} stroke={2} />
+                  </span>
+                </button>
+                {!collapsedTurn ? (
+                  <div className="zvd-turn__body" id={`turn-body-${turn.id}`}>
+                    {turn.messages.map((message) => {
+                      const isStreaming = Boolean(streamSlice.streamingId) && streamSlice.streamingId === message.id;
+
+                      if (message.role === 'tool') {
+                        const result = message.content || '';
+                        const showHunks = looksLikeUnifiedDiff(result);
+                        return (
+                          <div key={message.id} className="zvd-thread-tool-group">
+                            <ToolCallBlock
+                              toolName={message.title || 'Tool'}
+                              result={result}
+                              status={resolveToolStatus(result)}
+                              onOpenPath={props.onOpenPath ? handleToolOpenPath : undefined}
+                            />
+                            {showHunks ? (
+                              <HunkReviewCard
+                                diffText={result}
+                                reviewId={`tool-${message.id}`}
+                                busy={props.busy}
+                                onHunkReceipt={props.onHunkReceipt}
+                              />
+                            ) : null}
+                          </div>
+                        );
                       }
-                      onReject={
-                        plan.canReject && props.onRejectPlan
-                          ? () => props.onRejectPlan?.(plan.id)
-                          : undefined
-                      }
-                    />
-                  ) : null}
-                  <MarkdownContent content={receipt ? receipt.summary : message.content} />
-                  {receipt ? (
-                    <details className="zvd-receipt-details">
-                      <summary>{t('receipt.technicalTitle')}</summary>
-                      <ul>
-                        {receipt.technicalLines.map((line, index) => (
-                          <li key={`${message.id}-tech-${index}`}>{line.replace(/^- /, '')}</li>
-                        ))}
-                      </ul>
-                    </details>
-                  ) : null}
-                  {messageHasDiff ? (
-                    <HunkReviewCard
-                      diffText={message.content}
-                      reviewId={`msg-${message.id}`}
-                      busy={props.busy}
-                      onHunkReceipt={props.onHunkReceipt}
-                    />
-                  ) : null}
-                </div>
-                {showProofChip &&
-                message.role === 'assistant' &&
-                message.id === lastAssistantId &&
-                props.onOpenProof ? (
-                  <div className="zvd-message__meta">
-                    <ReceiptChip
-                      count={props.recentReceiptCount}
-                      onClick={props.onOpenProof}
-                    />
+
+                      const roleLabel =
+                        message.role === 'user'
+                          ? t('thread.you')
+                          : message.role === 'system'
+                            ? 'System'
+                            : t('thread.zavorth');
+
+                      const plan =
+                        message.role === 'assistant' ? parsePlanFromText(message.content, `plan-${message.id}`) : null;
+
+                      const messageHasDiff =
+                        (message.role === 'assistant' || message.role === 'system') &&
+                        looksLikeUnifiedDiff(message.content || '');
+
+                      const receipt =
+                        message.role === 'assistant' && !isStreaming ? parseReceiptSummary(message.content) : null;
+
+                      return (
+                        <article
+                          key={message.id}
+                          className={`zvd-message zvd-message--${message.role}${isStreaming ? ' is-streaming' : ''}`}
+                          data-streaming={isStreaming ? 'true' : undefined}
+                        >
+                          <span className="zvd-message__role">{roleLabel}</span>
+                          <div className="zvd-message__body">
+                            {plan ? (
+                              <PlanCardView
+                                plan={plan}
+                                busy={props.busy}
+                                onApprove={
+                                  plan.canApprove && props.onApprovePlan
+                                    ? () => props.onApprovePlan?.(plan.id)
+                                    : undefined
+                                }
+                                onReject={
+                                  plan.canReject && props.onRejectPlan ? () => props.onRejectPlan?.(plan.id) : undefined
+                                }
+                              />
+                            ) : null}
+                            <MarkdownContent content={receipt ? receipt.summary : message.content} />
+                            {receipt ? (
+                              <details className="zvd-receipt-details">
+                                <summary>{t('receipt.technicalTitle')}</summary>
+                                <ul>
+                                  {receipt.technicalLines.map((line, index) => (
+                                    <li key={`${message.id}-tech-${index}`}>{line.replace(/^- /, '')}</li>
+                                  ))}
+                                </ul>
+                              </details>
+                            ) : null}
+                            {messageHasDiff ? (
+                              <HunkReviewCard
+                                diffText={message.content}
+                                reviewId={`msg-${message.id}`}
+                                busy={props.busy}
+                                onHunkReceipt={props.onHunkReceipt}
+                              />
+                            ) : null}
+                          </div>
+                          {showProofChip &&
+                          message.role === 'assistant' &&
+                          message.id === lastAssistantId &&
+                          props.onOpenProof ? (
+                            <div className="zvd-message__meta">
+                              <ReceiptChip count={props.recentReceiptCount} onClick={props.onOpenProof} />
+                            </div>
+                          ) : null}
+                        </article>
+                      );
+                    })}
                   </div>
                 ) : null}
-              </article>
+              </section>
             );
           })}
         </div>
       )}
 
-      {showTimeline ? (
-        <RunTimeline items={timelineItems} busy={props.busy} compactLimit={8} />
-      ) : null}
+      {showTimeline ? <RunTimeline items={timelineItems} busy={props.busy} compactLimit={8} /> : null}
 
       <InlineActivityStrip
         approvals={props.approvals}
@@ -413,10 +432,7 @@ export function ThreadView(props: {
         onDecisionWithAnswer={props.onDecisionWithAnswer}
         onOpenReview={props.onOpenReview}
       />
-      <ScrollToBottomButton
-        containerRef={containerRef}
-        visible={showScrollBottom}
-      />
+      <ScrollToBottomButton containerRef={containerRef} visible={showScrollBottom} />
     </div>
   );
 }

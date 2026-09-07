@@ -22,6 +22,8 @@ import type {
   ToolItem,
 } from '../apiClient';
 import { DesktopCommandBar } from '../composer/DesktopCommandBar';
+import { X } from '../icons';
+import { resolveShellNotice, SHELL_NOTICE_AUTO_DISMISS_MS } from './shellNotice';
 import { DesktopInspector } from '../panels/DesktopInspector';
 import { ContinuityBanner, buildContinuityBannerModel } from '../components/ContinuityBanner';
 import { NextActionBanner } from '../components/NextActionBanner';
@@ -63,6 +65,7 @@ import { $rightRailOpenRequest } from '../store/layout';
 
 import type { DesktopPanel } from '../slashCommands';
 import { ThreadView } from '../thread/ThreadView';
+import { resolveToolStatus } from '../thread/toolStatus';
 import { DesktopWorkspaceView } from '../views/DesktopWorkspaceView';
 import { DesktopRightRail } from './DesktopRightRail';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';
@@ -382,6 +385,22 @@ export function DesktopShell(props: {
     props.runtimeCapabilities,
   ]);
 
+  const shellNoticeKind = useMemo(
+    () =>
+      resolveShellNotice({
+        showRuntimeSetup: props.showRuntimeSetup,
+        showNotice: props.showNotice,
+        notice: props.notice,
+      }),
+    [props.showRuntimeSetup, props.showNotice, props.notice],
+  );
+
+  useEffect(() => {
+    if (shellNoticeKind !== 'info') return;
+    const timer = window.setTimeout(() => props.onNotice?.(''), SHELL_NOTICE_AUTO_DISMISS_MS);
+    return () => window.clearTimeout(timer);
+  }, [shellNoticeKind, props.notice, props.onNotice]);
+
   const voice = useVoiceDictation({
     value: props.input,
     onChange: props.onInput,
@@ -401,14 +420,14 @@ export function DesktopShell(props: {
           role: 'user',
           content: turn.userText,
           at: now,
-          title: 'Voice call',
+          title: t('voice.callTitle'),
         },
         {
           id: `voice-call-agent-${Date.now() + 1}`,
           role: 'assistant',
           content: turn.agentText,
           at: now,
-          title: 'Voice call',
+          title: t('voice.callTitle'),
         },
       ]);
     },
@@ -590,6 +609,19 @@ export function DesktopShell(props: {
     [props.onPanel],
   );
 
+  /**
+   * Single settings entry: overlay when the app owns one, page fallback
+   * otherwise. Never both — opening settings must preserve the surface
+   * underneath so closing returns the user to the same context.
+   */
+  const openSettings = useCallback(() => {
+    if (props.onOpenSettingsOverlay) {
+      props.onOpenSettingsOverlay();
+      return;
+    }
+    props.onPanel('settings');
+  }, [props.onOpenSettingsOverlay, props.onPanel]);
+
   const handleCommandCenterAction = useCallback(
     (action: CommandCenterAction) => {
       setCommandCenterOpen(false);
@@ -684,7 +716,7 @@ export function DesktopShell(props: {
         .filter((message) => message.role === 'tool')
         .map((message) => ({
           name: message.title || t('thread.timeline.tool'),
-          success: !/\b(error|failed|failure)\b/i.test(message.content),
+          success: resolveToolStatus(message.content) === 'success',
           timestamp: Number.isFinite(Date.parse(message.at || '')) ? Date.parse(message.at || '') : undefined,
         })),
     [props.messages],
@@ -800,7 +832,7 @@ export function DesktopShell(props: {
           onToggleMascot={props.onToggleMascot}
           onCommandPalette={() => props.onCommandPalette(true)}
           onOpenCommandCenter={() => setCommandCenterOpen(true)}
-          onModel={() => props.onOpenSettingsOverlay?.() ?? props.onPanel('settings')}
+          onModel={() => openSettings()}
           onRuntime={() => {
             if (!props.status.running) {
               void props.onRuntimeStart();
@@ -810,7 +842,7 @@ export function DesktopShell(props: {
               void props.onAccessRepair();
               return;
             }
-            props.onOpenSettingsOverlay?.() ?? props.onPanel('settings');
+            openSettings();
           }}
           onRefresh={props.onRefresh}
           onStop={() => void props.onSubmit('/stop')}
@@ -820,6 +852,58 @@ export function DesktopShell(props: {
 
         <section id="zvd-main-content" className="zvd-content-stage" aria-label={t('shell.workspaceContent')} tabIndex={-1}>
           <div className="zvd-ambient-field" aria-hidden="true" />
+          {shellNoticeKind === 'setup' ? (
+            <div className="zvd-shell-notice is-setup" role="status">
+              <div className="zvd-shell-notice__text">
+                <strong>{!props.status.running ? t('runtime.offlineTitle') : t('runtime.tokenTitle')}</strong>
+                <span>
+                  {props.runtimeMessage ||
+                    (!props.status.running ? t('runtime.offlineBody') : t('runtime.tokenBody'))}
+                </span>
+              </div>
+              <div className="zvd-shell-notice__actions">
+                {!props.status.running ? (
+                  <button
+                    type="button"
+                    className="zvd-btn zvd-btn-default zvd-btn-sm"
+                    onClick={() => void props.onRuntimeStart()}
+                  >
+                    {t('runtime.start')}
+                  </button>
+                ) : !props.status.tokenReady ? (
+                  <button
+                    type="button"
+                    className="zvd-btn zvd-btn-default zvd-btn-sm"
+                    onClick={() => void props.onAccessRepair()}
+                  >
+                    {t('runtime.repairToken')}
+                  </button>
+                ) : (
+                  <button type="button" className="zvd-btn zvd-btn-default zvd-btn-sm" onClick={() => openSettings()}>
+                    {t('runtime.openSetup')}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : null}
+          {shellNoticeKind === 'info' ? (
+            <div className="zvd-shell-notice is-info" role="status">
+              <div className="zvd-shell-notice__text">
+                <span>{props.notice}</span>
+              </div>
+              <div className="zvd-shell-notice__actions">
+                <button
+                  type="button"
+                  className="zvd-icon-btn"
+                  aria-label={t('notice.dismiss')}
+                  title={t('notice.dismiss')}
+                  onClick={() => props.onNotice?.('')}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          ) : null}
           {props.activePanel === 'chat' ? (
             <>
               {pendingApprovalCount > 0 ? (
@@ -885,7 +969,7 @@ export function DesktopShell(props: {
                   onChange={props.onInput}
                   onEffort={props.onEffort}
                   onModel={props.onModel}
-                  onProviderSetup={() => props.onOpenSettingsOverlay?.() ?? props.onPanel('settings')}
+                  onProviderSetup={() => openSettings()}
                   onStop={() => void props.onSubmit('/stop')}
                   onSubmit={async (value) => {
                     await props.onSubmit(value);
@@ -922,7 +1006,7 @@ export function DesktopShell(props: {
             </>
           ) : (
             <>
-              {props.activePanel === 'receipts' || props.activePanel === 'approvals' ? (
+              {props.activePanel === 'receipts' ? (
                 <>
                   <ProofStrip
                     receipts={Array.isArray(props.receipts) ? props.receipts : []}
@@ -942,7 +1026,7 @@ export function DesktopShell(props: {
                         props.onPanel('chat');
                       }}
                       onStartChat={() => props.onPanel('chat')}
-                      onSetupProvider={() => props.onOpenSettingsOverlay?.() ?? props.onPanel('settings')}
+                      onSetupProvider={() => openSettings()}
                     />
                   ) : null}
                 </>
@@ -1073,7 +1157,7 @@ export function DesktopShell(props: {
           status={props.status}
           workspaceScope={props.workspaceScope}
           onOpenWorkspace={() => void props.onWorkspaceFolder()}
-          onOpenSettings={() => props.onOpenSettingsOverlay?.() ?? props.onPanel('settings')}
+          onOpenSettings={() => openSettings()}
           onRuntimeStateAction={props.onRuntimeStateAction}
           onPanel={props.onPanel}
           onToggleBottomPanel={() =>
@@ -1148,7 +1232,7 @@ export function DesktopShell(props: {
         }}
         onSwitchSession={props.onSwitchSession}
         onNewSession={props.onNewSession}
-        onOpenSettings={() => props.onOpenSettingsOverlay?.() ?? props.onPanel('settings')}
+        onOpenSettings={() => openSettings()}
         onOpenCommandCenter={() => setCommandCenterOpen(true)}
       />
 

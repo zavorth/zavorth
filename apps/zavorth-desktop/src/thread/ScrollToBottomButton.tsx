@@ -1,6 +1,7 @@
 import { useCallback, memo } from 'react';
-import { IconArrowDown } from '@tabler/icons-react';
+import { IconArrowDown } from '../icons';
 import { t } from '../i18n';
+import { calmScrollBehavior } from './motion';
 
 interface ScrollToBottomProps {
   containerRef: React.RefObject<HTMLElement | null>;
@@ -16,7 +17,7 @@ export const ScrollToBottomButton = memo(function ScrollToBottomButton({
     if (!el) return;
     el.scrollTo({
       top: el.scrollHeight,
-      behavior: 'smooth',
+      behavior: calmScrollBehavior(),
     });
   }, [containerRef]);
 

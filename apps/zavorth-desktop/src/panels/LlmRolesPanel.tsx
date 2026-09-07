@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { t } from '../i18n';
 
 type LlmRolesPayload = {
   ok?: boolean;
@@ -32,7 +33,7 @@ async function updateLlmRoles(body: Record<string, unknown>, userId = 'desktop')
   });
   if (!res.ok) {
     const payload = await res.json().catch(() => ({}));
-    throw new Error(payload?.error || `Failed to update LLM roles (${res.status})`);
+    throw new Error(payload?.error || t('llm.updateFailed').replace('{status}', String(res.status)));
   }
   return res.json();
 }
@@ -73,19 +74,19 @@ export function LlmRolesPanel({ userId = 'desktop' }: { userId?: string }) {
   };
 
   const fmt = (binding?: { provider: string; model: string } | null) =>
-    binding ? `${binding.provider}/${binding.model}` : 'not set';
+    binding ? `${binding.provider}/${binding.model}` : t('llm.notSet');
 
   return (
-    <section className="desktop-llm-roles-panel" aria-label="LLM roles">
+    <section className="desktop-llm-roles-panel" aria-label={t('llm.panelAria')}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <div>
-          <strong>LLM roles</strong>
+          <strong>{t('llm.panelAria')}</strong>
           <div className="muted" style={{ fontSize: 12 }}>
-            Shared across Telegram, Discord, CLI, Control, and Desktop
+            {t('llm.sharedAcross')}
           </div>
         </div>
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void reload()}>
-          Refresh
+          {t('common.refresh')}
         </button>
       </header>
 
@@ -97,16 +98,16 @@ export function LlmRolesPanel({ userId = 'desktop' }: { userId?: string }) {
 
       <div style={{ marginTop: 12, fontSize: 13, lineHeight: 1.5 }}>
         <div>
-          <strong>Default:</strong> {fmt(data?.roles?.default)}
+          <strong>{t('llm.roleDefault')}:</strong> {fmt(data?.roles?.default)}
         </div>
         <div>
-          <strong>Strong:</strong> {fmt(data?.roles?.strong)}
+          <strong>{t('llm.roleStrong')}:</strong> {fmt(data?.roles?.strong)}
         </div>
         <div>
-          <strong>Background:</strong> {fmt(data?.roles?.background)}
+          <strong>{t('llm.roleBackground')}:</strong> {fmt(data?.roles?.background)}
         </div>
         <div>
-          <strong>Force strong:</strong> {data?.forceStrongActive ? 'on' : 'off'}
+          <strong>{t('llm.forceStrong')}:</strong> {data?.forceStrongActive ? t('llm.on') : t('llm.off')}
         </div>
         {data?.scopeId ? (
           <div className="muted" style={{ fontSize: 11, marginTop: 4 }}>
@@ -127,7 +128,7 @@ export function LlmRolesPanel({ userId = 'desktop' }: { userId?: string }) {
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
         <button type="button" className="btn" disabled={busy} onClick={() => void run({ action: 'setup' })}>
-          Start setup
+          {t('llm.startSetup')}
         </button>
         <button
           type="button"
@@ -135,7 +136,7 @@ export function LlmRolesPanel({ userId = 'desktop' }: { userId?: string }) {
           disabled={busy}
           onClick={() => void run({ action: 'forceStrong', enabled: true })}
         >
-          Force strong on
+          {t('llm.forceStrongOn')}
         </button>
         <button
           type="button"
@@ -143,7 +144,7 @@ export function LlmRolesPanel({ userId = 'desktop' }: { userId?: string }) {
           disabled={busy}
           onClick={() => void run({ action: 'forceStrong', enabled: false })}
         >
-          Force strong off
+          {t('llm.forceStrongOff')}
         </button>
       </div>
 
@@ -256,15 +257,15 @@ function formatWhen(iso?: string | null): string {
 function pillarChip(pillar?: string): string {
   switch (pillar) {
     case 'workflows':
-      return 'Workflows';
+      return t('llm.pillarWorkflows');
     case 'conversation':
-      return 'Conversation';
+      return t('llm.pillarConversation');
     case 'about-you':
-      return 'About you';
+      return t('llm.pillarAboutYou');
     case 'knowledge':
-      return 'Knowledge';
+      return t('llm.pillarKnowledge');
     default:
-      return pillar || 'Event';
+      return pillar || t('llm.pillarEvent');
   }
 }
 
@@ -381,14 +382,16 @@ function PromoteDraftActions({
       }}
     >
       <p className="muted" style={{ fontSize: 11, margin: '0 0 4px 0' }}>
-        <strong>{drafts}</strong> {drafts === 1 ? 'skill draft ready to promote' : 'skill drafts ready to promote'}
+        {t('llm.draftsReady').replace('{count}', String(drafts))}
       </p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {Array.from({ length: Math.min(cap, 5) }, (_, idx) => {
           const i = idx + 1;
           const item = items[idx];
           const cmd = `/learn promote ${i}`;
-          const label = item?.title ? `Promote ${i} · ${String(item.title).slice(0, 28)}` : `Promote ${i}`;
+          const label = item?.title
+            ? `${t('llm.promote')} ${i} · ${String(item.title).slice(0, 28)}`
+            : `${t('llm.promote')} ${i}`;
           return (
             <button
               key={cmd}
@@ -399,7 +402,7 @@ function PromoteDraftActions({
               disabled={busyOrdinal != null}
               onClick={() => void onPromote(i)}
             >
-              {busyOrdinal === i ? 'Promoting…' : label}
+              {busyOrdinal === i ? t('llm.promoting') : label}
             </button>
           );
         })}
@@ -410,7 +413,7 @@ function PromoteDraftActions({
           title="/learn list"
           onClick={() => void onCopy('/learn list')}
         >
-          List drafts
+          {t('llm.listDrafts')}
         </button>
       </div>
       {flash ? (
@@ -427,7 +430,7 @@ function PromoteDraftActions({
 }
 
 function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string }) {
-  const [oneLiner, setOneLiner] = React.useState('Loading…');
+  const [oneLiner, setOneLiner] = React.useState(t('llm.loading'));
   const [cards, setCards] = React.useState<HubCard[]>([]);
   const [enabled, setEnabled] = React.useState(true);
   const [storyPreview, setStoryPreview] = React.useState<StoryPreview | null>(null);
@@ -460,7 +463,7 @@ function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string })
       .then(([data, loop]) => {
         if (cancelled) return;
         setEnabled(data?.enabled !== false);
-        setOneLiner(String(data?.oneLiner || 'Workflows, conversations, about you, and project knowledge.'));
+        setOneLiner(String(data?.oneLiner || t('llm.hubFallback')));
         setCards(Array.isArray(data?.cards) ? data.cards : []);
         setDraftItems(loop.items);
         setDraftCount(loop.drafts);
@@ -475,7 +478,7 @@ function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string })
       })
       .catch(() => {
         if (!cancelled) {
-          setOneLiner('Hub unavailable. Run zavorth knowledge status on this machine.');
+          setOneLiner(t('llm.hubUnavailable'));
           setCards([]);
           setStoryPreview(null);
           setAdvanced(null);
@@ -493,7 +496,7 @@ function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string })
   return (
     <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--zvd-stroke-hairline, #333)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <strong>Learned knowledge</strong>
+        <strong>{t('llm.learnedKnowledge')}</strong>
         <span
           style={{
             fontSize: 11,
@@ -502,7 +505,7 @@ function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string })
             border: '1px solid var(--zvd-stroke-hairline, #555)',
           }}
         >
-          {enabled ? 'On' : 'Off'}
+          {enabled ? t('llm.on') : t('llm.off')}
         </span>
       </div>
       <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>
@@ -524,7 +527,7 @@ function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string })
           >
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <strong style={{ fontSize: 12 }}>{c.label}</strong>
-              <span style={{ fontSize: 10, opacity: 0.8 }}>{c.ready ? 'Ready' : 'Setup'}</span>
+              <span style={{ fontSize: 10, opacity: 0.8 }}>{c.ready ? t('llm.ready') : t('llm.setup')}</span>
             </div>
             <p className="muted" style={{ fontSize: 11, marginTop: 4, marginBottom: 0 }}>
               {c.summary}
@@ -551,7 +554,7 @@ function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string })
           }}
         >
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <strong style={{ fontSize: 12 }}>This week</strong>
+            <strong style={{ fontSize: 12 }}>{t('llm.thisWeek')}</strong>
             {typeof storyPreview.eventCount === 'number' ? (
               <span className="muted" style={{ fontSize: 10 }}>
                 {storyPreview.eventCount} events
@@ -600,7 +603,7 @@ function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string })
             </ul>
           ) : (
             <p className="muted" style={{ fontSize: 11, marginTop: 6, marginBottom: 0 }}>
-              No events in this window yet.
+              {t('llm.noEvents')}
             </p>
           )}
           {storyPreview.cli ? (
@@ -626,21 +629,22 @@ function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string })
           }}
         >
           <summary style={{ cursor: 'pointer', fontSize: 12 }}>
-            <strong>Advanced</strong>
+            <strong>{t('llm.advanced')}</strong>
             <span className="muted" style={{ marginLeft: 6, fontSize: 11 }}>
-              Knowledge
+              {t('llm.knowledge')}
             </span>
           </summary>
           {advanced.fileIndex ? (
             <div style={{ marginTop: 8 }}>
-              <strong style={{ fontSize: 11 }}>{advanced.fileIndex.label || 'File index'}</strong>
+              <strong style={{ fontSize: 11 }}>{advanced.fileIndex.label || t('llm.fileIndex')}</strong>
               <span className="muted" style={{ marginLeft: 6, fontSize: 10 }}>
-                {advanced.fileIndex.available ? 'Ready' : 'Setup'}
+                {advanced.fileIndex.available ? t('llm.ready') : t('llm.setup')}
               </span>
               <p className="muted" style={{ fontSize: 10, marginTop: 2, marginBottom: 0 }}>
                 {[
                   typeof advanced.fileIndex.fileCount === 'number' ? `${advanced.fileIndex.fileCount} files` : null,
-                  typeof advanced.fileIndex.directoryCount === 'number' ? `${advanced.fileIndex.directoryCount} dirs`
+                  typeof advanced.fileIndex.directoryCount === 'number'
+                    ? `${advanced.fileIndex.directoryCount} dirs`
                     : null,
                   advanced.fileIndex.lastModifiedAt ? `changed ${formatWhen(advanced.fileIndex.lastModifiedAt)}` : null,
                   advanced.fileIndex.truncatedScan ? 'scan capped' : null,
@@ -677,15 +681,18 @@ function LearnedKnowledgeDesktopHub({ userId = 'desktop' }: { userId?: string })
           ) : null}
           {advanced.dreamCycle ? (
             <div style={{ marginTop: 8 }}>
-              <strong style={{ fontSize: 11 }}>{advanced.dreamCycle.label || 'Dream cycle'}</strong>
+              <strong style={{ fontSize: 11 }}>{advanced.dreamCycle.label || t('llm.dreamCycle')}</strong>
               <p className="muted" style={{ fontSize: 10, marginTop: 2, marginBottom: 0 }}>
                 {[
-                  advanced.dreamCycle.previewOnly ? 'Preview only' : null,
-                  advanced.dreamCycle.lastRunAt ? `last run ${formatWhen(advanced.dreamCycle.lastRunAt)}`
-                    : 'no preview run yet',
-                  typeof advanced.dreamCycle.lastCandidateCount === 'number' ? `candidates=${advanced.dreamCycle.lastCandidateCount}`
+                  advanced.dreamCycle.previewOnly ? t('llm.previewOnly') : null,
+                  advanced.dreamCycle.lastRunAt
+                    ? t('llm.lastRun').replace('{time}', formatWhen(advanced.dreamCycle.lastRunAt))
+                    : t('llm.noPreviewRun'),
+                  typeof advanced.dreamCycle.lastCandidateCount === 'number'
+                    ? `candidates=${advanced.dreamCycle.lastCandidateCount}`
                     : null,
-                  typeof advanced.dreamCycle.lastQuarantineCount === 'number' ? `quarantine=${advanced.dreamCycle.lastQuarantineCount}`
+                  typeof advanced.dreamCycle.lastQuarantineCount === 'number'
+                    ? `quarantine=${advanced.dreamCycle.lastQuarantineCount}`
                     : null,
                   advanced.dreamCycle.lastStatus || null,
                 ]

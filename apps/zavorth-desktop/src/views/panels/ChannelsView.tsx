@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../i18n';
 import type { ChannelItem, ChannelSetupOption, ChannelSetupSnapshot } from '../../apiClient';
 import { asRecord, panelLabels } from '../../primitives/desktopPrimitives';
 import { StatusBadge } from '../../primitives';
@@ -61,15 +62,15 @@ export function ChannelsView(props: {
 
   return (
     <PageFrame
-      description="Communication routes with honest readiness and delivery state."
-      meta={`${props.channels.length} routes`}
+      description={t('channels.description')}
+      meta={t('channels.routes').replace('{count}', String(props.channels.length))}
       title={panelLabels.channels}
-      actions={<SearchBox value={query} onChange={setQuery} placeholder="Search channels" />}
+      actions={<SearchBox value={query} onChange={setQuery} placeholder={t('search.channels')} />}
     >
-      <section className="zvd-settings-section" aria-label="Channel setup wizard">
-        <h2>Channel setup</h2>
+      <section className="zvd-settings-section" aria-label={t('channels.setupWizard')}>
+        <h2>{t('channels.setup')}</h2>
         {setupOptions.length === 0 ? (
-          <EmptyRows text="No channel setup options are available yet." />
+          <EmptyRows text={t('channels.noOptions')} />
         ) : (
           <div className="zvd-detail-list">
             {setupOptions.slice(0, 8).map((option: ChannelSetupOption) => {

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { t } from '../i18n';
 import type { CodeBridgeCheck, CodeBridgeSummary } from '../global';
 
 function yn(value: unknown): string {
@@ -63,18 +64,18 @@ export function CodeBridgeChecksPanel(props: {
         className="zvd-code-bridge-panel__frame"
         role="dialog"
         aria-modal="true"
-        aria-label="Zavorth Code bridge checks"
+        aria-label={t('codebridge.checks')}
       >
         <header className="zvd-code-bridge-panel__header">
           <div>
-            <div className="zvd-code-bridge-panel__eyebrow">Code bridge</div>
-            <h2 className="zvd-code-bridge-panel__title">Checks</h2>
+            <div className="zvd-code-bridge-panel__eyebrow">{t('codebridge.eyebrow')}</div>
+            <h2 className="zvd-code-bridge-panel__title">{t('codebridge.title')}</h2>
           </div>
           <button
             type="button"
             className="zvd-code-bridge-panel__close"
             onClick={props.onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
           >
             ×
           </button>
@@ -110,9 +111,9 @@ export function CodeBridgeChecksPanel(props: {
             </div>
           </dl>
 
-          <div className="zvd-code-bridge-panel__section">Checks</div>
+          <div className="zvd-code-bridge-panel__section">{t('codebridge.sectionChecks')}</div>
           {checks.length === 0 ? (
-            <div className="zvd-code-bridge-panel__empty">No checks in latest ops-bridge</div>
+            <div className="zvd-code-bridge-panel__empty">{t('codebridge.emptyChecks')}</div>
           ) : (
             <ul className="zvd-code-bridge-panel__checks" role="list">
               {checks.map((check, index) => {
@@ -139,7 +140,7 @@ export function CodeBridgeChecksPanel(props: {
             </ul>
           )}
 
-          <div className="zvd-code-bridge-panel__section">Next</div>
+          <div className="zvd-code-bridge-panel__section">{t('codebridge.nextSection')}</div>
           <div className="zvd-code-bridge-panel__next">
             <div className="zvd-code-bridge-panel__next-row">
               <span>headline</span>

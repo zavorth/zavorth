@@ -26,10 +26,10 @@ const STORAGE_KEY = 'zavorth-user-locale';
 const defaultLocalizationService = new ZavorthLocalizationService();
 
 const LocalizationContext = createContext<LocalizationContextValue>({
-  locale: 'en',
+  locale: defaultLocalizationService.getLocale(),
   setLocale: () => {},
   t: (keyPath: string) => keyPath,
-  catalog: defaultLocalizationService.getCatalog('en'),
+  catalog: defaultLocalizationService.getCatalog(),
   isRtl: false,
   hydrationTick: 0,
   availableLocales: defaultLocalizationService.getAvailableLocales(),
@@ -62,11 +62,13 @@ export function LocalizationProvider({ children, initialLocale }: LocalizationPr
 
   useEffect(() => {
     let alive = true;
-    void hydrateDesktopStrings(locale).then((hydrated) => {
-      if (alive && hydrated) setHydrationTick(tick => tick + 1);
-    }).catch(() => {
-      // Hydration stays best-effort; en fallback remains in place.
-    });
+    void hydrateDesktopStrings(locale)
+      .then((hydrated) => {
+        if (alive && hydrated) setHydrationTick((tick) => tick + 1);
+      })
+      .catch(() => {
+        // Hydration stays best-effort; the locales fallback chain remains in place.
+      });
     return () => {
       alive = false;
     };
@@ -119,11 +121,7 @@ export function LocalizationProvider({ children, initialLocale }: LocalizationPr
     [locale, setLocale, t, catalog, isRtl, hydrationTick, availableLocales],
   );
 
-  return (
-    <LocalizationContext.Provider value={value}>
-      {children}
-    </LocalizationContext.Provider>
-  );
+  return <LocalizationContext.Provider value={value}>{children}</LocalizationContext.Provider>;
 }
 
 export function useLocalization(): LocalizationContextValue {

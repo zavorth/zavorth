@@ -18,21 +18,18 @@ function riskTone(risk: SafeApprovalRecord['risk'] | string | undefined): BadgeT
 
 function riskLabel(risk: SafeApprovalRecord['risk'] | string | undefined): string {
   const value = String(risk || 'unknown').toLowerCase();
-  if (value === 'high') return 'High risk';
-  if (value === 'medium') return 'Medium risk';
-  if (value === 'low') return 'Low risk';
-  if (value === 'critical') return 'Critical risk';
-  if (value === 'danger') return 'Danger';
-  return 'Risk unknown';
+  if (value === 'high') return t('review.risk.high');
+  if (value === 'medium') return t('review.risk.medium');
+  if (value === 'low') return t('review.risk.low');
+  if (value === 'critical') return t('review.risk.critical');
+  if (value === 'danger') return t('review.risk.danger');
+  return t('review.risk.unknown');
 }
 
 export function ReviewView(props: {
   approvals: ApprovalItem[];
   busy: boolean;
-  onDecision(
-    id: string,
-    decision: 'once' | 'session' | 'always' | 'deny' | 'approve' | 'reject',
-  ): void | Promise<void>;
+  onDecision(id: string, decision: 'once' | 'session' | 'always' | 'deny' | 'approve' | 'reject'): void | Promise<void>;
   learning?: LearningItem[];
   onLearningDecision?(id: string, decision: 'approve' | 'reject' | 'forget'): void | Promise<void>;
 }) {
@@ -51,7 +48,7 @@ export function ReviewView(props: {
 
   const filteredApprovals = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return sanitizedApprovals.filter(record => {
+    return sanitizedApprovals.filter((record) => {
       if (!q) return true;
       return `${record.title} ${record.action} ${record.risk} ${record.status}`.toLowerCase().includes(q);
     });
@@ -59,9 +56,10 @@ export function ReviewView(props: {
 
   const filteredLearning = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return learning.filter(item => {
+    return learning.filter((item) => {
       if (!q) return true;
-      const haystack = `${item.title || ''} ${item.summary || ''} ${item.kind || ''} ${item.lane || ''} ${item.risk || ''} ${item.status || ''}`.toLowerCase();
+      const haystack =
+        `${item.title || ''} ${item.summary || ''} ${item.kind || ''} ${item.lane || ''} ${item.risk || ''} ${item.status || ''}`.toLowerCase();
       return haystack.includes(q);
     });
   }, [learning, query]);
@@ -69,8 +67,10 @@ export function ReviewView(props: {
   const pendingCount = sanitizedApprovals.length;
   const learningCount = learning.length;
   const metaParts = [
-    `${pendingCount} ${pendingCount === 1 ? 'approval' : 'approvals'}`,
-    canDecideLearning || learningCount > 0 ? `${learningCount} learning` : null,
+    pendingCount === 1
+      ? t('review.metaApproval').replace('{count}', String(pendingCount))
+      : t('review.metaApprovals').replace('{count}', String(pendingCount)),
+    canDecideLearning || learningCount > 0 ? t('review.metaLearning').replace('{count}', String(learningCount)) : null,
   ].filter(Boolean);
 
   return (
@@ -98,15 +98,12 @@ export function ReviewView(props: {
         />
       </div>
 
-      {tab === 'approvals' && (
-        filteredApprovals.length === 0 ? (
-          <EmptyState
-            title={t('review.emptyApprovals')}
-            description={t('review.emptyApprovalsBody')}
-          />
+      {tab === 'approvals' &&
+        (filteredApprovals.length === 0 ? (
+          <EmptyState title={t('review.emptyApprovals')} description={t('review.emptyApprovalsBody')} />
         ) : (
           <div className="zvd-approval-list" role="list">
-            {filteredApprovals.map(record => (
+            {filteredApprovals.map((record) => (
               <article key={record.id} className="zvd-approval-card" role="listitem">
                 <div className="zvd-approval-card__main">
                   <div className="zvd-approval-card__title-row">
@@ -127,7 +124,7 @@ export function ReviewView(props: {
                     variant="default"
                     disabled={props.busy}
                     onClick={() => void props.onDecision(record.id, 'once')}
-                    title="Allow once"
+                    title={t('review.allowOnce')}
                   >
                     {t('review.approve')}
                   </Button>
@@ -136,18 +133,18 @@ export function ReviewView(props: {
                     variant="secondary"
                     disabled={props.busy}
                     onClick={() => void props.onDecision(record.id, 'session')}
-                    title="Allow for this session"
+                    title={t('review.allowSession')}
                   >
-                    Session
+                    {t('review.sessionButton')}
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
                     disabled={props.busy}
                     onClick={() => void props.onDecision(record.id, 'always')}
-                    title="Always allow"
+                    title={t('review.allowAlways')}
                   >
-                    Always
+                    {t('review.alwaysButton')}
                   </Button>
                   <Button
                     size="sm"
@@ -161,15 +158,11 @@ export function ReviewView(props: {
               </article>
             ))}
           </div>
-        )
-      )}
+        ))}
 
-      {tab === 'learning' && (
-        filteredLearning.length === 0 ? (
-          <EmptyState
-            title={t('review.emptyLearning')}
-            description={t('review.emptyLearningBody')}
-          />
+      {tab === 'learning' &&
+        (filteredLearning.length === 0 ? (
+          <EmptyState title={t('review.emptyLearning')} description={t('review.emptyLearningBody')} />
         ) : (
           <div className="zvd-approval-list zvd-learning-list" role="list">
             {filteredLearning.map((item, index) => {
@@ -193,9 +186,7 @@ export function ReviewView(props: {
                     <div className="zvd-approval-card__meta">
                       {item.kind ? <span>{item.kind}</span> : null}
                       {item.lane ? <span>{item.lane}</span> : null}
-                      {typeof item.confidence === 'number' ? (
-                        <span>{Math.round(item.confidence * 100)}%</span>
-                      ) : null}
+                      {typeof item.confidence === 'number' ? <span>{Math.round(item.confidence * 100)}%</span> : null}
                     </div>
                   </div>
                   {canDecideLearning ? (
@@ -230,8 +221,7 @@ export function ReviewView(props: {
               );
             })}
           </div>
-        )
-      )}
+        ))}
     </PageFrame>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../../i18n';
 
 export type DetailRowTone = 'ready' | 'warning' | 'danger' | 'muted';
 
@@ -44,7 +45,7 @@ export function SearchBox(props: {
 }) {
   return (
     <label className="zvd-page-search">
-      <span>Search</span>
+      <span>{t('search.label')}</span>
       <input value={props.value} onChange={event => props.onChange(event.target.value)} placeholder={props.placeholder} />
     </label>
   );

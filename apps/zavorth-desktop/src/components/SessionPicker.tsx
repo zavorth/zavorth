@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { t } from '../i18n';
 import { RefreshCw, Search, Trash2 } from '../icons';
 
 export type SessionEntry = {
@@ -64,13 +65,14 @@ export function SessionPicker({ currentSessionId, onSwitch, onNewSession }: Sess
   return (
     <div className="session-picker">
       <div className="session-picker-header">
-        <span className="session-picker-title">Sessions</span>
+        <span className="session-picker-title">{t('session.title')}</span>
         <div className="session-picker-actions">
           <button
             className="session-picker-btn"
             onClick={() => void loadSessions()}
             disabled={loading}
-            title="Refresh"
+            title={t('common.refresh')}
+            aria-label={t('common.refresh')}
             type="button"
           >
             <RefreshCw size={14} stroke={2} />
@@ -78,7 +80,8 @@ export function SessionPicker({ currentSessionId, onSwitch, onNewSession }: Sess
           <button
             className="session-picker-btn session-picker-btn-new"
             onClick={onNewSession}
-            title="New session"
+            title={t('session.new')}
+            aria-label={t('session.new')}
             type="button"
           >
             +
@@ -90,7 +93,7 @@ export function SessionPicker({ currentSessionId, onSwitch, onNewSession }: Sess
         <Search size={13} stroke={2} />
         <input
           type="text"
-          placeholder="Filter sessions..."
+          placeholder={t('session.filter')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="session-picker-search-input"
@@ -101,10 +104,10 @@ export function SessionPicker({ currentSessionId, onSwitch, onNewSession }: Sess
 
       <div className="session-picker-list">
         {loading && sessions.length === 0 && (
-          <div className="session-picker-empty">Loading...</div>
+          <div className="session-picker-empty">{t('session.loading')}</div>
         )}
         {!loading && filtered.length === 0 && (
-          <div className="session-picker-empty">No sessions found.</div>
+          <div className="session-picker-empty">{t('session.empty')}</div>
         )}
         {filtered.map((session) => (
           <button

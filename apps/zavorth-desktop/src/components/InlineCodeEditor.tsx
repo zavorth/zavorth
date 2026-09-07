@@ -1,5 +1,8 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo, memo } from 'react';
+import { t } from '../i18n';
 import {
+  IconBrandGolang,
+  IconBrandPython,
   IconDeviceFloppy,
   IconX,
   IconFileTypeJs,
@@ -8,9 +11,7 @@ import {
   IconFileTypeJsx,
   IconFileTypeHtml,
   IconFileTypeCss,
-  IconFileTypePy,
   IconFileTypeRs,
-  IconFileTypeGo,
   IconFileTypePhp,
   IconFileCode,
   IconFileTypeSql,
@@ -19,7 +20,7 @@ import {
   IconMarkdown,
   IconJson,
   IconTerminal2,
-} from '@tabler/icons-react';
+} from '../icons';
 
 interface InlineCodeEditorProps {
   value: string;
@@ -121,9 +122,9 @@ const LANGUAGE_ICONS: Record<string, typeof IconFileCode> = {
   jsx: IconFileTypeJsx,
   html: IconFileTypeHtml,
   css: IconFileTypeCss,
-  python: IconFileTypePy,
+  python: IconBrandPython,
   rust: IconFileTypeRs,
-  go: IconFileTypeGo,
+  go: IconBrandGolang,
   php: IconFileTypePhp,
   sql: IconFileTypeSql,
   xml: IconFileTypeXml,
@@ -552,19 +553,21 @@ export default memo(function InlineCodeEditor({
               className="zvd-inline-editor__btn zvd-inline-editor__btn--cancel"
               onClick={onCancel}
               type="button"
-              title="Cancel (Esc)"
+              title={t('editor.cancelHint')}
+              aria-label={t('editor.cancelHint')}
             >
               <IconX size={14} />
-              Cancel
+              {t('editor.cancel')}
             </button>
             <button
               className="zvd-inline-editor__btn zvd-inline-editor__btn--save"
               onClick={() => onSave?.(value)}
               type="button"
-              title="Save (Ctrl+S)"
+              title={t('editor.saveHint')}
+              aria-label={t('editor.saveHint')}
             >
               <IconDeviceFloppy size={14} />
-              Save
+              {t('editor.save')}
             </button>
           </div>
         )}

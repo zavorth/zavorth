@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconArrowLeft, IconArrowRight, IconRefresh, IconExternalLink } from '@tabler/icons-react';
+import { t } from '../i18n';
+import { IconArrowLeft, IconArrowRight, IconRefresh, IconExternalLink } from '../icons';
 import { $previewRefreshNonce, $previewUrl, setPreviewUrl } from '../store/preview';
 import { DEFAULT_PREVIEW_URL, normalizePreviewUrl } from '../vibe/vibeScaffoldHints';
 
@@ -45,7 +46,7 @@ export function WebPreviewView(_props: {
   return (
     <section
       className="zvd-page"
-      aria-label="Web Preview"
+      aria-label={t('preview.pageLabel')}
       style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', height: '100%' }}
     >
       <style>{`
@@ -112,13 +113,13 @@ export function WebPreviewView(_props: {
       `}</style>
       <div className="zvd-preview-container">
         <div className="zvd-preview-toolbar">
-          <button type="button" className="zvd-preview-btn" onClick={() => window.history.back()} title="Back">
+          <button type="button" className="zvd-preview-btn" onClick={() => window.history.back()} title={t('preview.back')} aria-label={t('preview.back')}>
             <IconArrowLeft size={16} />
           </button>
-          <button type="button" className="zvd-preview-btn" onClick={() => window.history.forward()} title="Forward">
+          <button type="button" className="zvd-preview-btn" onClick={() => window.history.forward()} title={t('preview.forward')} aria-label={t('preview.forward')}>
             <IconArrowRight size={16} />
           </button>
-          <button type="button" className="zvd-preview-btn" onClick={handleRefresh} title="Refresh">
+          <button type="button" className="zvd-preview-btn" onClick={handleRefresh} title={t('preview.refresh')} aria-label={t('preview.refresh')}>
             <IconRefresh size={16} />
           </button>
 
@@ -128,11 +129,11 @@ export function WebPreviewView(_props: {
               className="zvd-preview-address-input"
               value={inputUrl}
               onChange={(e) => setInputUrl(e.target.value)}
-              placeholder="Local or external preview URL..."
+              placeholder={t('preview.urlPlaceholder')}
             />
           </form>
 
-          <a href={url} target="_blank" rel="noreferrer" className="zvd-preview-btn" title="Open in browser">
+          <a href={url} target="_blank" rel="noreferrer" className="zvd-preview-btn" title={t('preview.openBrowser')} aria-label={t('preview.openBrowser')}>
             <IconExternalLink size={16} />
           </a>
         </div>
@@ -142,7 +143,7 @@ export function WebPreviewView(_props: {
             ref={iframeRef}
             src={url}
             className="zvd-preview-iframe"
-            title="Web Preview Frame"
+            title={t('preview.frameLabel')}
             sandbox="allow-scripts allow-same-origin allow-forms"
           />
         </div>

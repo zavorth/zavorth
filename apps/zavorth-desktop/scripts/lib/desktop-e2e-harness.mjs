@@ -199,16 +199,27 @@ export function createLocalRuntimeFixtureServer() {
   };
 }
 
+/** Deterministic capture geometry: every machine screenshots the same pixels. */
+export const HARNESS_CONTENT_SIZE = { width: 1440, height: 900 };
+
 export async function launchDesktopHarness(options = {}) {
   const fixtureServer = createLocalRuntimeFixtureServer();
   const port = await fixtureServer.listen();
   const userDataDir = mkdtempSync(resolve(tmpdir(), 'zavorth-desktop-e2e-'));
   const app = await electron.launch({
     executablePath: electronExecutable,
-    args: [`--user-data-dir=${userDataDir}`, mainPath],
+    args: [
+      '--force-device-scale-factor=1',
+      '--lang=en-US',
+      `--user-data-dir=${userDataDir}`,
+      mainPath,
+    ],
     cwd: root,
     env: {
       ...process.env,
+      // Pin harness locale so text/aria selectors stay deterministic on any host.
+      LC_ALL: 'en-US.UTF-8',
+      LANG: 'en-US.UTF-8',
       ZAVORTH_ROOT: resolve(root, '..', '..'),
       ZAVORTH_HOME: userDataDir,
       ZAVORTH_WEB_HOST: '127.0.0.1',
@@ -220,6 +231,16 @@ export async function launchDesktopHarness(options = {}) {
   });
 
   const window = await app.firstWindow();
+  // Native captures report physical pixels, so both DPI and window geometry must
+  // be pinned before any scene runs; otherwise baselines only match one machine.
+  await app.evaluate(({ BrowserWindow }) => {
+    const target = { width: 1440, height: 900 };
+    const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+    if (!win) return false;
+    win.setContentSize(target.width, target.height);
+    win.center();
+    return true;
+  }).catch(() => false);
   if (options.logConsole) {
     window.on('console', (msg) => console.log('PAGE LOG:', msg.text()));
     window.on('pageerror', (err) => console.error('PAGE ERROR:', err.stack || err.message));

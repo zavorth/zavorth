@@ -134,6 +134,14 @@ const SCENES = [
     // Windows, BrowserWindow.capturePage can race a transient focus repaint.
     usePageCapture: true,
     prepare: async (page) => {
+      // Step 1 (Audience) shows no provider grid; advance the real flow first.
+      const audienceGrid = page.locator('.zvd-onboarding-overlay .zvd-onboarding-audience-grid').first();
+      if (await audienceGrid.count()) {
+        const audienceNext = page
+          .locator('.zvd-onboarding-overlay .zvd-onboarding-footer-actions .zvd-btn-primary')
+          .first();
+        await audienceNext.click({ force: true });
+      }
       await page.waitForSelector('.zvd-onboarding-overlay .zvd-onboarding-providers-grid', { timeout: 8000 });
       const providerCards = page.locator('.zvd-onboarding-provider-card');
       if (await providerCards.count() < 10) {
@@ -259,11 +267,15 @@ const SCENES = [
         state: 'hidden',
         timeout: 8000,
       });
+      // Run the real update check so the capture settles on resolved state,
+      // never on a loading skeleton or a stale "never checked" placeholder.
+      const checkButton = page.locator('.zvd-update-panel__actions .zvd-btn-primary').first();
+      await checkButton.click({ force: true });
       await page.waitForFunction(() => {
-        const updates = document.querySelector('[aria-label="Install and updates"]');
+        const updates = document.querySelector('.zvd-update-panel');
         const content = updates?.textContent || '';
         return Boolean(updates) && !content.includes('never') && !content.includes('\u2014');
-      }, { timeout: 8000 });
+      }, { timeout: 15000 });
       // Allow the native window to finish its focus repaint before capturePage.
       await page.waitForTimeout(300);
     },

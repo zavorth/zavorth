@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { t } from '../../i18n';
 import {
   getSkillRegistrySnapshot,
   postSkillRegistryAction,
@@ -83,12 +84,7 @@ export function SkillRegistryOpsPanel() {
           at: new Date().toISOString(),
           action,
           ok: Boolean(result?.ok ?? res.ok),
-          message:
-            result?.message ||
-            result?.error ||
-            res.error ||
-            res.data?.error ||
-            (ok ? 'ok' : 'failed'),
+          message: result?.message || result?.error || res.error || res.data?.error || (ok ? 'ok' : 'failed'),
         });
         if (res.data?.snapshot) {
           setSnapshot(res.data.snapshot);
@@ -129,44 +125,48 @@ export function SkillRegistryOpsPanel() {
   return (
     <PageFrame
       eyebrow="OPS"
-      title="Skill registry"
-      description="Sign, verify, export index, and dry-run publish plans. Live git push stays CLI/operator only."
-      meta={stats ? `${stats.total} skills · ${stats.signed} signed` : 'offline'}
+      title={t('skillsRegistry.pageTitle')}
+      description={t('skillsRegistry.pageDesc')}
+      meta={
+        stats
+          ? t('skillsRegistry.meta').replace('{total}', String(stats.total)).replace('{signed}', String(stats.signed))
+          : t('skillsRegistry.offline')
+      }
       actions={
         <button type="button" className="zvd-btn" disabled={busy} onClick={() => void refresh()}>
-          {busy ? '…' : 'Refresh'}
+          {busy ? '…' : t('common.refresh')}
         </button>
       }
     >
       {error ? (
         <div className="zvd-capability-empty" role="alert">
-          <strong>Registry API</strong>
+          <strong>{t('skillsRegistry.errorTitle')}</strong>
           <span>{error}</span>
-          <span className="zvd-muted">Expects runtime GET /api/skill-registry</span>
+          <span className="zvd-muted">{t('skillsRegistry.errorHint')}</span>
         </div>
       ) : null}
 
-      <div className="zvd-capability-summary" aria-label="Registry stats">
+      <div className="zvd-capability-summary" aria-label={t('skillsRegistry.stats')}>
         <div>
           <strong>{stats?.total ?? '—'}</strong>
-          <span>Total</span>
+          <span>{t('skillsRegistry.total')}</span>
         </div>
         <div>
           <strong>{stats?.signed ?? '—'}</strong>
-          <span>Signed</span>
+          <span>{t('skillsRegistry.signed')}</span>
         </div>
         <div>
           <strong>{stats?.packageValid ?? '—'}</strong>
-          <span>Valid pkg</span>
+          <span>{t('skillsRegistry.validPkg')}</span>
         </div>
         <div>
-          <strong>{snapshot?.env?.hasSigningKey ? 'yes' : 'no'}</strong>
-          <span>Env key</span>
+          <strong>{snapshot?.env?.hasSigningKey ? t('skillsRegistry.yes') : t('skillsRegistry.no')}</strong>
+          <span>{t('skillsRegistry.envKey')}</span>
         </div>
       </div>
 
       <div className="zvd-capability-layout">
-        <div className="zvd-capability-list" role="listbox" aria-label="Skills packages">
+        <div className="zvd-capability-list" role="listbox" aria-label={t('skillsRegistry.packages')}>
           {skills.length ? (
             skills.map((skill) => (
               <button
@@ -191,8 +191,8 @@ export function SkillRegistryOpsPanel() {
             ))
           ) : (
             <div className="zvd-capability-empty">
-              <strong>No skills/ packages</strong>
-              <span>Add a folder under skills/ with SKILL.md (see registry-ops-fixture).</span>
+              <strong>{t('skillsRegistry.noSkills')}</strong>
+              <span>{t('skillsRegistry.noSkillsBody')}</span>
             </div>
           )}
         </div>
@@ -209,30 +209,33 @@ export function SkillRegistryOpsPanel() {
                   <p>{selected.relativePath}</p>
                 </div>
               </div>
-              <p className="zvd-capability-description">
-                {selected.description || 'Skill package under skills/.'}
-              </p>
+              <p className="zvd-capability-description">{selected.description || t('skillsRegistry.detailDesc')}</p>
               <dl className="zvd-capability-meta">
                 <div>
-                  <dt>Signed</dt>
-                  <dd>{selected.signed ? `yes (${selected.signatureMode})` : 'no'}</dd>
-                </div>
-                <div>
-                  <dt>Package</dt>
+                  <dt>{t('skillsRegistry.detailSigned')}</dt>
                   <dd>
-                    {selected.packageValid ? 'valid'
-                      : (selected.packageErrors || []).join('; ') || 'invalid'}
+                    {selected.signed
+                      ? `${t('skillsRegistry.yes')} (${selected.signatureMode})`
+                      : t('skillsRegistry.no')}
                   </dd>
                 </div>
                 <div>
-                  <dt>Risk</dt>
+                  <dt>{t('skillsRegistry.detailPackage')}</dt>
+                  <dd>
+                    {selected.packageValid
+                      ? t('skillsRegistry.detailValid')
+                      : (selected.packageErrors || []).join('; ') || t('skillsRegistry.detailInvalid')}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('skillsRegistry.detailRisk')}</dt>
                   <dd>{selected.riskLevel}</dd>
                 </div>
               </dl>
 
               <div className="zvd-registry-ops-form" style={{ display: 'grid', gap: '0.5rem', marginTop: '0.75rem' }}>
                 <label>
-                  <span>Repo URL (plan only)</span>
+                  <span>{t('skillsRegistry.repoLabel')}</span>
                   <input
                     type="url"
                     value={repoUrl}
@@ -242,7 +245,7 @@ export function SkillRegistryOpsPanel() {
                   />
                 </label>
                 <label>
-                  <span>Signing key (optional if env set)</span>
+                  <span>{t('skillsRegistry.signingKey')}</span>
                   <input
                     type="password"
                     value={signingKey}
@@ -259,7 +262,7 @@ export function SkillRegistryOpsPanel() {
                     onChange={(e) => setOperatorConfirm(e.target.checked)}
                     disabled={busy}
                   />
-                  <span>Operator confirm (required for sign)</span>
+                  <span>{t('skillsRegistry.operatorConfirm')}</span>
                 </label>
               </div>
 
@@ -268,38 +271,38 @@ export function SkillRegistryOpsPanel() {
                 style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.75rem' }}
               >
                 <button type="button" disabled={busy || !selected} onClick={() => void runAction('verify')}>
-                  Verify
+                  {t('skillsRegistry.verify')}
                 </button>
                 <button
                   type="button"
                   disabled={busy || !selected || !operatorConfirm}
                   onClick={() => void runAction('sign')}
-                  title={!operatorConfirm ? 'Check operator confirm first' : 'Sign package'}
+                  title={!operatorConfirm ? t('skillsRegistry.checkConfirm') : t('skillsRegistry.signTitle')}
                 >
-                  Sign
+                  {t('skillsRegistry.sign')}
                 </button>
                 <button type="button" disabled={busy || !selected} onClick={() => void runAction('publish_plan')}>
-                  Publish plan
+                  {t('skillsRegistry.publishPlan')}
                 </button>
                 <button type="button" disabled={busy} onClick={() => void runAction('export')}>
-                  Export index
+                  {t('skillsRegistry.exportIndex')}
                 </button>
                 <button type="button" disabled={busy} onClick={() => void runAction('trusted_hosts')}>
-                  Trusted hosts
+                  {t('skillsRegistry.trustedHostsBtn')}
                 </button>
               </div>
             </>
           ) : (
             <div className="zvd-capability-empty">
-              <span>Select a skill package to run registry ops.</span>
+              <span>{t('skillsRegistry.selectSkill')}</span>
             </div>
           )}
         </aside>
       </div>
 
       {snapshot?.trustedGitDomains?.length ? (
-        <section style={{ marginTop: '1rem' }} aria-label="Trusted hosts">
-          <strong>Trusted hosts</strong>
+        <section style={{ marginTop: '1rem' }} aria-label={t('skillsRegistry.hosts')}>
+          <strong>{t('skillsRegistry.trustedHostsTitle')}</strong>
           <p className="zvd-muted" style={{ margin: '0.25rem 0' }}>
             {snapshot.trustedGitDomains.join(', ')}
           </p>
@@ -307,8 +310,8 @@ export function SkillRegistryOpsPanel() {
       ) : null}
 
       {log.length ? (
-        <section style={{ marginTop: '1rem' }} aria-label="Action log">
-          <strong>Recent actions</strong>
+        <section style={{ marginTop: '1rem' }} aria-label={t('skillsRegistry.log')}>
+          <strong>{t('skillsRegistry.recentActions')}</strong>
           <ul style={{ listStyle: 'none', padding: 0, margin: '0.5rem 0 0' }}>
             {log.map((entry, i) => (
               <li key={`${entry.at}-${i}`} style={{ fontSize: '0.85rem', opacity: 0.9 }}>

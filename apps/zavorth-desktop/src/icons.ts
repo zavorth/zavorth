@@ -32,9 +32,11 @@ import {
   IconPhone,
   IconPlugConnected,
   IconPlus,
+  IconReceipt,
   IconRefresh,
   IconSearch,
   IconSend2,
+  IconServer,
   IconSettings2,
   IconShield,
   IconSparkles,
@@ -47,6 +49,109 @@ import {
 
 
 export type IconComponent = TablerIcon;
+
+/**
+ * Single icon source for the desktop renderer. Feature code imports icon
+ * components from this module (original `Icon*` names), never from the
+ * icon package directly, so weight, sizing, and vocabulary stay unified.
+ */
+export {
+  IconActivity,
+  IconAdjustmentsHorizontal,
+  IconAlertCircle,
+  IconAlertTriangle,
+  IconArrowDown,
+  IconArrowLeft,
+  IconArrowRight,
+  IconBookmark,
+  IconBriefcase,
+  IconBroadcast,
+  IconCategory,
+  IconChartBar,
+  IconCheck,
+  IconCircleCheck,
+  IconCircleX,
+  IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
+  IconClipboard,
+  IconClock,
+  IconCode,
+  IconCoin,
+  IconCopy,
+  IconCpu,
+  IconDeviceFloppy,
+  IconDownload,
+  IconEdit,
+  IconExternalLink,
+  IconEye,
+  IconEyeOff,
+  IconFileCode,
+  IconFileText,
+  IconBrandGolang,
+  IconBrandPython,
+  IconFileTypeCss,
+  IconFileTypeCsv,
+  IconFileTypeHtml,
+  IconFileTypeJs,
+  IconFileTypeJsx,
+  IconFileTypePhp,
+  IconFileTypeRs,
+  IconFileTypeSql,
+  IconFileTypeTs,
+  IconFileTypeTsx,
+  IconFileTypeXml,
+  IconFilter,
+  IconFlask,
+  IconFocus,
+  IconFolder,
+  IconHelpCircle,
+  IconJson,
+  IconKeyboard,
+  IconLayoutColumns,
+  IconLayoutGrid,
+  IconLayoutKanban,
+  IconLayoutList,
+  IconLink,
+  IconKey,
+  IconLoader2,
+  IconMarkdown,
+  IconMaximize,
+  IconMessageCircle,
+  IconMicrophone,
+  IconMinus,
+  IconPalette,
+  IconPigMoney,
+  IconPlayerPlay,
+  IconPlug,
+  IconPlus,
+  IconReceipt,
+  IconRefresh,
+  IconRobot,
+  IconRoute,
+  IconSearch,
+  IconServer,
+  IconSettings,
+  IconShield,
+  IconShieldCheck,
+  IconShieldLock,
+  IconSparkles,
+  IconStack2,
+  IconStackPop,
+  IconStar,
+  IconStarFilled,
+  IconTag,
+  IconTerminal2,
+  IconTool,
+  IconTrash,
+  IconUpload,
+  IconUser,
+  IconUserCircle,
+  IconUsers,
+  IconWindow,
+  IconWorldWww,
+  IconX,
+} from '@tabler/icons-react';
 
 export const AppWindow = IconAppWindow;
 export const Auth = IconBrandOauth;
@@ -69,11 +174,13 @@ export const Phone = IconPhone;
 export const Pencil = IconPencil;
 export const Plugins = IconPlugConnected;
 export const Plus = IconPlus;
+export const Receipt = IconReceipt;
 export const Refresh = IconRefresh;
 export const RefreshCw = IconRefresh;
 export const Review = IconCircleCheck;
 export const Search = IconSearch;
 export const Send = IconSend2;
+export const Server = IconServer;
 export const Settings = IconSettings2;
 export const Shield = IconShield;
 export const Sidebar = IconLayoutSidebarLeftCollapse;

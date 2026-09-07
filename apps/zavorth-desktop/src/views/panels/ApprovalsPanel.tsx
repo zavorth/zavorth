@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { t } from '../../i18n';
 import type { ApprovalItem } from '../../apiClient';
 import { itemId, panelLabels } from '../../primitives/desktopPrimitives';
 import { DetailRows, PageFrame, SearchBox, TextTabs } from './panelPrimitives';
@@ -83,9 +84,9 @@ type ApprovalsPanelProps = {
 
 type TabValue = 'pending' | 'recent';
 
-const TAB_ITEMS: Array<{ value: TabValue; label: string }> = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'recent', label: 'Recent' },
+const TAB_ITEMS: Array<{ value: TabValue; labelKey: string }> = [
+  { value: 'pending', labelKey: 'approvals.tabPending' },
+  { value: 'recent', labelKey: 'approvals.tabRecent' },
 ];
 
 export function ApprovalsPanel(props: ApprovalsPanelProps) {
@@ -137,17 +138,18 @@ export function ApprovalsPanel(props: ApprovalsPanelProps) {
       }));
   }, [activeRecords, query]);
 
-  const tabsWithCount = TAB_ITEMS.map(t => ({
-    ...t,
-    count: t.value === 'pending' ? sanitizedPending.length : sanitizedRecent.length,
+  const tabsWithCount = TAB_ITEMS.map(item => ({
+    value: item.value,
+    label: t(item.labelKey),
+    count: item.value === 'pending' ? sanitizedPending.length : sanitizedRecent.length,
   }));
 
   return (
     <PageFrame
-      description="Operations waiting for explicit review before execution."
-      meta={`${sanitizedPending.length} pending`}
+      description={t('approvals.description')}
+      meta={t('approvals.pendingCount').replace('{count}', String(sanitizedPending.length))}
       title={panelLabels.approvals}
-      actions={<SearchBox value={query} onChange={setQuery} placeholder="Search approvals" />}
+      actions={<SearchBox value={query} onChange={setQuery} placeholder={t('review.searchApprovals')} />}
     >
       <div className="zavorth-approvals-panel">
         <TextTabs value={tab} items={tabsWithCount} onChange={value => setTab(value as TabValue)} />
@@ -156,8 +158,8 @@ export function ApprovalsPanel(props: ApprovalsPanelProps) {
             rows={rows}
             empty={
               tab === 'pending'
-                ? 'No pending approvals.'
-                : 'No recent approvals.'
+                ? t('approvals.emptyPending')
+                : t('approvals.emptyRecent')
             }
           />
         </div>

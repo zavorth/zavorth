@@ -1,0 +1,83 @@
+/*
+ * Zavorth Desktop — Shell notice channel.
+ * Calm, glassmorphic status notice inspired by Hermes-agent desktop aesthetics.
+ */
+
+.zvd-shell-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(820px, calc(100% - 32px));
+  margin: 10px auto 0;
+  padding: 8px 14px;
+  border-radius: var(--zvd-radius-control, 10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 20, 26, 0.82);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  animation: zvd-cc-pop-in var(--zvd-motion-normal, 180ms) var(--zvd-ease-out, ease-out);
+  box-sizing: border-box;
+}
+
+.zvd-shell-notice.is-setup {
+  border-color: rgba(234, 179, 8, 0.28);
+  background: rgba(24, 22, 16, 0.85);
+}
+
+.zvd-shell-notice.is-info {
+  border-color: rgba(56, 189, 248, 0.22);
+  background: rgba(14, 22, 30, 0.85);
+}
+
+.zvd-shell-notice__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #f4f4f5;
+  line-height: 1.4;
+}
+
+.zvd-shell-notice__text strong {
+  font-weight: 600;
+  color: #f4f4f5;
+  white-space: nowrap;
+}
+
+.zvd-shell-notice__text span {
+  color: #9aa6a1;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zvd-shell-notice__actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zvd-shell-notice__actions .zvd-btn {
+  font-size: 12px;
+  padding: 5px 12px;
+  min-height: 28px;
+}
+
+@media (max-width: 640px) {
+  .zvd-shell-notice__text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zvd-shell-notice {
+    animation: none;
+  }
+}

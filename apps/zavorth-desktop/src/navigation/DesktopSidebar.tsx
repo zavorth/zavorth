@@ -16,6 +16,7 @@ import {
   Memory,
   Pencil,
   Plus,
+  Receipt,
   Review,
   Search,
   Settings,
@@ -51,9 +52,9 @@ type SidebarItem = {
 };
 
 const itemMeta: Record<DesktopPanel, { labelKey: string; Icon: IconComponent }> = {
-  chat: { labelKey: 'chat', Icon: Chat },
+  chat: { labelKey: 'nav.chatHistory', Icon: Chat },
   approvals: { labelKey: 'nav.review', Icon: Review },
-  receipts: { labelKey: 'nav.proof', Icon: Review },
+  receipts: { labelKey: 'nav.proof', Icon: Receipt },
   files: { labelKey: 'files', Icon: Folder },
   workboard: { labelKey: 'workboard', Icon: LayoutGrid },
   memory: { labelKey: 'memory', Icon: Memory },
@@ -245,7 +246,7 @@ export function DesktopSidebar(props: {
           onClick={() => props.onPanel(item.panel)}
           type="button"
         >
-          <item.Icon className="zvd-nav-icon" aria-hidden="true" size={17} stroke={1.75} />
+          <item.Icon className="zvd-nav-icon" aria-hidden="true" size={18} stroke={1.75} />
           <span className="zvd-nav-label">{t(item.labelKey)}</span>
           {count ? <span className="zvd-nav-count">{count}</span> : null}
         </button>
@@ -330,7 +331,7 @@ export function DesktopSidebar(props: {
   );
 
   return (
-    <aside className={`zvd-sidebar ${props.collapsed ? 'is-collapsed' : ''}`} aria-label="Desktop navigation">
+    <aside className={`zvd-sidebar ${props.collapsed ? 'is-collapsed' : ''}`} aria-label={t('nav.sidebar')}>
       <div className="zvd-sidebar-top">
         {!props.collapsed ? (
           <>
@@ -349,7 +350,7 @@ export function DesktopSidebar(props: {
               type="button"
               title={t('nav.collapseSidebar')}
             >
-              <Sidebar aria-hidden="true" size={15} stroke={1.8} />
+              <Sidebar aria-hidden="true" size={17} stroke={1.8} />
             </button>
           </>
         ) : (
@@ -369,14 +370,14 @@ export function DesktopSidebar(props: {
               type="button"
               title={t('nav.expandSidebar')}
             >
-              <Sidebar aria-hidden="true" size={15} stroke={1.8} style={{ transform: 'rotate(180deg)' }} />
+              <Sidebar aria-hidden="true" size={17} stroke={1.8} style={{ transform: 'rotate(180deg)' }} />
             </button>
           </div>
         )}
       </div>
 
       <button className="zvd-new-session" onClick={props.onNewSession} type="button">
-        <Plus aria-hidden="true" size={16} stroke={2.2} />
+        <Plus aria-hidden="true" size={18} stroke={2.2} />
         <strong>{t('nav.newChat')}</strong>
       </button>
 
@@ -386,7 +387,7 @@ export function DesktopSidebar(props: {
         type="button"
         title={t('nav.searchTitle')}
       >
-        <Search aria-hidden="true" size={16} stroke={1.9} />
+        <Search aria-hidden="true" size={18} stroke={1.9} />
         <span>{t('nav.search')}</span>
       </button>
 
@@ -399,7 +400,7 @@ export function DesktopSidebar(props: {
             type="button"
             title={t('nav.chatHistory')}
           >
-            <Clock aria-hidden="true" size={16} stroke={1.8} />
+            <Clock aria-hidden="true" size={18} stroke={1.8} />
             <span>{t('nav.chatHistory')}</span>
           </button>
 
@@ -409,7 +410,7 @@ export function DesktopSidebar(props: {
             type="button"
             title={t('scheduledTasks')}
           >
-            <Clock aria-hidden="true" size={16} stroke={1.8} />
+            <Clock aria-hidden="true" size={18} stroke={1.8} />
             <span>{t('scheduledTasks')}</span>
           </button>
         </>
@@ -425,9 +426,9 @@ export function DesktopSidebar(props: {
             title={t('nav.more')}
           >
             {moreOpen ? (
-              <ChevronDown className="zvd-nav-icon" aria-hidden="true" size={16} stroke={1.75} />
+              <ChevronDown className="zvd-nav-icon" aria-hidden="true" size={17} stroke={1.75} />
             ) : (
-              <ChevronRight className="zvd-nav-icon" aria-hidden="true" size={16} stroke={1.75} />
+              <ChevronRight className="zvd-nav-icon" aria-hidden="true" size={17} stroke={1.75} />
             )}
             <span className="zvd-nav-label">{t('nav.more')}</span>
           </button>

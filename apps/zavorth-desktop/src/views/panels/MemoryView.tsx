@@ -146,7 +146,7 @@ export function MemoryView(props: {
       description="Learned context, reversible candidates, and local memory protection."
       meta={`${props.items.length} memories`}
       title={panelLabels.memory}
-      actions={<SearchBox value={query} onChange={setQuery} placeholder="Search memory" />}
+      actions={<SearchBox value={query} onChange={setQuery} placeholder={t('search.memory')} />}
     >
       <TextTabs<'learned' | 'candidates' | 'protection' | 'graph'>
         value={mode}

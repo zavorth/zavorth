@@ -5,7 +5,7 @@ import {
   IconTrash,
   IconPlayerPlay,
   IconUsers,
-} from '@tabler/icons-react';
+} from '../../icons';
 import type { ActiveSubagent } from '../../useDesktopAppState';
 import { isSafeStaticSvg } from '../../lib/safeHtml';
 import { t } from '../../i18n';
@@ -675,7 +675,7 @@ export function AgentsPanel(props: {
               <input
                 type="text"
                 className="zvd-input-text"
-                placeholder="Ex: Security Auditor..."
+                placeholder={t('agents.exampleName')}
                 value={roleInput}
                 onChange={e => setRoleInput(e.target.value)}
                 required
@@ -731,7 +731,8 @@ export function AgentsPanel(props: {
                         type="button"
                         className="zvd-icon-btn btn-delete"
                         onClick={() => props.onDeleteSubagent && props.onDeleteSubagent(agent.id)}
-                        title="Delete agent"
+                        title={t('agents.delete')}
+                        aria-label={t('agents.delete')}
                       >
                         <IconTrash size={14} />
                       </button>

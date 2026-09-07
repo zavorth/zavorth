@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
+import { t } from '../../i18n';
 import { PageFrame, SearchBox, TextTabs } from './panelPrimitives';
 import {
   IconStar,
@@ -18,17 +19,10 @@ import {
   IconCheck,
   IconAlertTriangle,
   IconExternalLink,
-} from '@tabler/icons-react';
+} from '../../icons';
 
 export type PluginCategory =
-  | 'productivity'
-  | 'development'
-  | 'design'
-  | 'communication'
-  | 'analytics'
-  | 'security'
-  | 'automation'
-  | 'other';
+  'productivity' | 'development' | 'design' | 'communication' | 'analytics' | 'security' | 'automation' | 'other';
 
 export type PluginStatus = 'available' | 'installed' | 'update_available' | 'deprecated';
 
@@ -104,7 +98,12 @@ function statusBadge(status: PluginStatus): { label: string; tone: string } {
   }
 }
 
-function StarRating(props: { rating: number; size?: number; interactive?: boolean; onChange?: (rating: number) => void }) {
+function StarRating(props: {
+  rating: number;
+  size?: number;
+  interactive?: boolean;
+  onChange?: (rating: number) => void;
+}) {
   const size = props.size || 14;
   const stars = [];
   for (let i = 1; i <= 5; i++) {
@@ -167,32 +166,20 @@ function PluginCard(props: {
 
       <div className="zvd-pm-card-footer">
         <span className="zvd-pm-card-version">v{plugin.version}</span>
-        <div className="zvd-pm-card-actions" onClick={e => e.stopPropagation()}>
+        <div className="zvd-pm-card-actions" onClick={(e) => e.stopPropagation()}>
           {plugin.status === 'update_available' && props.onUpdate && (
-            <button
-              type="button"
-              className="zvd-pm-btn is-update"
-              onClick={() => props.onUpdate?.(plugin.id)}
-            >
+            <button type="button" className="zvd-pm-btn is-update" onClick={() => props.onUpdate?.(plugin.id)}>
               <IconRefresh size={13} />
               Update
             </button>
           )}
           {plugin.status === 'installed' && props.onUninstall && (
-            <button
-              type="button"
-              className="zvd-pm-btn is-uninstall"
-              onClick={() => props.onUninstall?.(plugin.id)}
-            >
+            <button type="button" className="zvd-pm-btn is-uninstall" onClick={() => props.onUninstall?.(plugin.id)}>
               <IconTrash size={13} />
             </button>
           )}
           {plugin.status === 'available' && props.onInstall && (
-            <button
-              type="button"
-              className="zvd-pm-btn is-install"
-              onClick={() => props.onInstall?.(plugin.id)}
-            >
+            <button type="button" className="zvd-pm-btn is-install" onClick={() => props.onInstall?.(plugin.id)}>
               <IconDownload size={13} />
               Install
             </button>
@@ -216,7 +203,7 @@ function PluginDetailModal(props: {
 
   return (
     <div className="zvd-pm-modal-backdrop" onClick={props.onClose}>
-      <div className="zvd-pm-modal" onClick={e => e.stopPropagation()}>
+      <div className="zvd-pm-modal" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="zvd-pm-modal-close" onClick={props.onClose}>
           <IconX size={18} />
         </button>
@@ -254,16 +241,18 @@ function PluginDetailModal(props: {
         </div>
 
         <div className="zvd-pm-modal-section">
-          <h3>Description</h3>
+          <h3>{t('marketplace.details')}</h3>
           <p>{plugin.description}</p>
         </div>
 
         {plugin.tags && plugin.tags.length > 0 && (
           <div className="zvd-pm-modal-section">
-            <h3>Tags</h3>
+            <h3>{t('marketplace.tags')}</h3>
             <div className="zvd-pm-tags">
-              {plugin.tags.map(tag => (
-                <span key={tag} className="zvd-pm-tag">{tag}</span>
+              {plugin.tags.map((tag) => (
+                <span key={tag} className="zvd-pm-tag">
+                  {tag}
+                </span>
               ))}
             </div>
           </div>
@@ -271,10 +260,15 @@ function PluginDetailModal(props: {
 
         {plugin.screenshots && plugin.screenshots.length > 0 && (
           <div className="zvd-pm-modal-section">
-            <h3>Screenshots</h3>
+            <h3>{t('marketplace.screenshots')}</h3>
             <div className="zvd-pm-screenshots">
               {plugin.screenshots.map((src, i) => (
-                <img key={i} src={src} alt={`Screenshot ${i + 1}`} className="zvd-pm-screenshot" />
+                <img
+                  key={i}
+                  src={src}
+                  alt={t('marketplace.screenshotAlt').replace('{index}', String(i + 1))}
+                  className="zvd-pm-screenshot"
+                />
               ))}
             </div>
           </div>
@@ -282,7 +276,7 @@ function PluginDetailModal(props: {
 
         {plugin.reviews && plugin.reviews.length > 0 && (
           <div className="zvd-pm-modal-section">
-            <h3>Reviews</h3>
+            <h3>{t('marketplace.reviews')}</h3>
             <div className="zvd-pm-reviews">
               {plugin.reviews.slice(0, 5).map((review, i) => (
                 <div key={i} className="zvd-pm-review">
@@ -358,10 +352,10 @@ function CategoryNav(props: {
         onClick={() => props.onSelect('all')}
       >
         <IconCategory size={16} />
-        <span>All</span>
+        <span>{t('marketplace.allFilter')}</span>
         <span className="zvd-pm-cat-count">{props.plugins.length}</span>
       </button>
-      {(Object.keys(CATEGORY_META) as PluginCategory[]).map(cat => {
+      {(Object.keys(CATEGORY_META) as PluginCategory[]).map((cat) => {
         const meta = CATEGORY_META[cat];
         const count = counts.get(cat) || 0;
         if (count === 0) return null;
@@ -389,7 +383,8 @@ function ViewToggle(props: { mode: 'grid' | 'list'; onChange: (mode: 'grid' | 'l
         type="button"
         className={props.mode === 'grid' ? 'is-active' : ''}
         onClick={() => props.onChange('grid')}
-        title="Grid view"
+        title={t('marketplace.gridView')}
+        aria-label={t('marketplace.gridView')}
       >
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
           <rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="1.5" />
@@ -402,7 +397,8 @@ function ViewToggle(props: { mode: 'grid' | 'list'; onChange: (mode: 'grid' | 'l
         type="button"
         className={props.mode === 'list' ? 'is-active' : ''}
         onClick={() => props.onChange('list')}
-        title="List view"
+        title={t('marketplace.listView')}
+        aria-label={t('marketplace.listView')}
       >
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
           <rect x="1" y="1" width="12" height="3" rx="1" stroke="currentColor" strokeWidth="1.5" />
@@ -421,15 +417,21 @@ export default function PluginMarketplacePanel(props: PluginMarketplacePanelProp
   const selectedPlugin = useStore($selectedPlugin);
   const viewMode = useStore($viewMode);
 
-  const featuredPlugins = useMemo(() => props.plugins.filter(p => p.featured), [props.plugins]);
+  const featuredPlugins = useMemo(() => props.plugins.filter((p) => p.featured), [props.plugins]);
 
-  const installedPlugins = useMemo(() => props.plugins.filter(p => p.status === 'installed' || p.status === 'update_available'), [props.plugins]);
+  const installedPlugins = useMemo(
+    () => props.plugins.filter((p) => p.status === 'installed' || p.status === 'update_available'),
+    [props.plugins],
+  );
 
-  const updateCount = useMemo(() => props.plugins.filter(p => p.status === 'update_available').length, [props.plugins]);
+  const updateCount = useMemo(
+    () => props.plugins.filter((p) => p.status === 'update_available').length,
+    [props.plugins],
+  );
 
   const filteredPlugins = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return props.plugins.filter(p => {
+    return props.plugins.filter((p) => {
       if (tab === 'installed' && p.status !== 'installed' && p.status !== 'update_available') return false;
       if (category !== 'all' && p.category !== category) return false;
       if (q) {
@@ -443,32 +445,35 @@ export default function PluginMarketplacePanel(props: PluginMarketplacePanelProp
   // Under the Featured tab the rail above already shows featured plugins, so the
   // All Plugins grid lists everything else exactly once.
   const gridPlugins = useMemo(
-    () => (tab === 'featured' ? filteredPlugins.filter(p => !p.featured) : filteredPlugins),
+    () => (tab === 'featured' ? filteredPlugins.filter((p) => !p.featured) : filteredPlugins),
     [filteredPlugins, tab],
   );
 
-  const tabItems = useMemo(() => [
-    { value: 'featured' as const, label: 'Featured', count: featuredPlugins.length },
-    { value: 'all' as const, label: 'All Plugins', count: props.plugins.length },
-    { value: 'categories' as const, label: 'Categories' },
-    { value: 'installed' as const, label: 'Installed', count: installedPlugins.length },
-  ], [featuredPlugins.length, props.plugins.length, installedPlugins.length]);
+  const tabItems = useMemo(
+    () => [
+      { value: 'featured' as const, label: t('marketplace.tabFeatured'), count: featuredPlugins.length },
+      { value: 'all' as const, label: t('marketplace.tabAllPlugins'), count: props.plugins.length },
+      { value: 'categories' as const, label: t('marketplace.tabCategories') },
+      { value: 'installed' as const, label: t('marketplace.installed'), count: installedPlugins.length },
+    ],
+    [featuredPlugins.length, props.plugins.length, installedPlugins.length],
+  );
 
   return (
     <PageFrame
-      eyebrow="marketplace"
-      description="Discover, install, and manage plugins to extend your workspace capabilities."
-      meta={`${props.plugins.length} plugins`}
-      title="Plugin Marketplace"
+      eyebrow={t('marketplace.eyebrow').toLowerCase()}
+      description={t('marketplace.pageDescription')}
+      meta={t('marketplace.pluginsCount').replace('{count}', String(props.plugins.length))}
+      title={t('marketplace.panelTitle')}
       actions={
         <div className="zvd-pm-header-actions">
           {updateCount > 0 && (
             <span className="zvd-pm-update-badge">
               <IconAlertTriangle size={13} />
-              {updateCount} update{updateCount !== 1 ? 's' : ''}
+              {t('marketplace.updatesAvailable').replace('{count}', String(updateCount))}
             </span>
           )}
-          <SearchBox value={search} onChange={$searchQuery.set} placeholder="Search plugins..." />
+          <SearchBox value={search} onChange={$searchQuery.set} placeholder={t('search.plugins')} />
         </div>
       }
     >
@@ -879,7 +884,7 @@ export default function PluginMarketplacePanel(props: PluginMarketplacePanelProp
         .zvd-pm-modal-backdrop {
           position: fixed;
           inset: 0;
-          z-index: 1000;
+          z-index: var(--zvd-z-modal);
           background: rgba(0, 0, 0, 0.6);
           backdrop-filter: blur(4px);
           display: flex;
@@ -1121,11 +1126,7 @@ export default function PluginMarketplacePanel(props: PluginMarketplacePanelProp
         }
       `}</style>
 
-      <TextTabs
-        value={tab}
-        onChange={$selectedTab.set}
-        items={tabItems}
-      />
+      <TextTabs value={tab} onChange={$selectedTab.set} items={tabItems} />
 
       {tab === 'categories' && (
         <CategoryNav selected={category} onSelect={$selectedCategory.set} plugins={props.plugins} />
@@ -1133,9 +1134,9 @@ export default function PluginMarketplacePanel(props: PluginMarketplacePanelProp
 
       {tab !== 'categories' && tab !== 'installed' && featuredPlugins.length > 0 && tab === 'featured' && (
         <div className="zvd-pm-featured">
-          <div className="zvd-pm-featured-title">Featured Plugins</div>
+          <div className="zvd-pm-featured-title">{t('marketplace.featuredTitle')}</div>
           <div className="zvd-pm-featured-grid">
-            {featuredPlugins.map(plugin => (
+            {featuredPlugins.map((plugin) => (
               <PluginCard
                 key={plugin.id}
                 plugin={plugin}
@@ -1152,7 +1153,7 @@ export default function PluginMarketplacePanel(props: PluginMarketplacePanelProp
 
       {tab === 'featured' && (
         <>
-          <div className="zvd-pm-section-title">All Plugins</div>
+          <div className="zvd-pm-section-title">{t('marketplace.allTitle')}</div>
           <div className="zvd-pm-toolbar">
             <ViewToggle mode={viewMode} onChange={$viewMode.set} />
           </div>
@@ -1167,15 +1168,17 @@ export default function PluginMarketplacePanel(props: PluginMarketplacePanelProp
 
       {gridPlugins.length === 0 ? (
         <div className="zvd-pm-empty">
-          <div className="zvd-pm-empty-icon"><IconPlug size={32} /></div>
-          <div className="zvd-pm-empty-text">No plugins found</div>
+          <div className="zvd-pm-empty-icon">
+            <IconPlug size={32} />
+          </div>
+          <div className="zvd-pm-empty-text">{t('marketplace.emptyPlugins')}</div>
           <div className="zvd-pm-empty-hint">
-            {search ? 'Try a different search term' : 'No plugins available in this category'}
+            {search ? t('marketplace.emptySearchHint') : t('marketplace.emptyCategory')}
           </div>
         </div>
       ) : (
         <div className={`zvd-pm-grid ${viewMode === 'list' ? 'is-list' : ''}`}>
-          {gridPlugins.map(plugin => (
+          {gridPlugins.map((plugin) => (
             <PluginCard
               key={plugin.id}
               plugin={plugin}

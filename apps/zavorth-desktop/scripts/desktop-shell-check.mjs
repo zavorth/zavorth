@@ -126,10 +126,32 @@ const forbiddenMarkers = [
   'function EmptyPanel',
 ];
 
+const composerBar = readIfExists('src/composer/DesktopCommandBar.tsx');
+const modelPicker = readIfExists('src/components/ModelPickerDialog.tsx');
+
+const requiredProviderWiring = [
+  'onProviderSetup={props.onProviderSetup}',
+  'ModelPickerDialog',
+].filter(marker => !composerBar.includes(marker));
+
+const requiredProviderDialog = [
+  'onProviderSetup',
+  'zvd-provider-add',
+  'modelPicker.addProvider',
+].filter(marker => !modelPicker.includes(marker));
+
+const providerHackPresent =
+  composerBar.includes('zvd-provider-add') && composerBar.includes("display: 'none'")
+    ? ['hidden provider-button hack still present in DesktopCommandBar']
+    : [];
+
 const missing = [
   ...requiredFiles.filter(file => !existsSync(resolve(root, file))),
   ...requiredAppMarkers.filter(marker => !app.includes(marker)),
   ...requiredCssMarkers.filter(marker => !css.includes(marker)),
+  ...requiredProviderWiring.map(marker => `DesktopCommandBar provider wiring: ${marker}`),
+  ...requiredProviderDialog.map(marker => `ModelPickerDialog provider action: ${marker}`),
+  ...providerHackPresent,
   ...requiredSkinMarkers.filter(marker => !sourceText.includes(marker)),
   ...requiredRuntimeInstrumentMarkers.filter(marker => !sourceText.includes(marker)),
   ...[

@@ -21,7 +21,7 @@ export function DesktopPreviewRail(props: {
   const workspacePath = props.workspaceScope.path || '';
   const ragSources = props.runtimeCapabilities?.workspaceKnowledge?.ragSources ?? [];
   const latestAssistant = [...props.messages].reverse().find(message => message.role === 'assistant');
-  const latestSummary = latestAssistant?.content || 'Waiting for relevant runtime output.';
+  const latestSummary = latestAssistant?.content || t('preview.waitingOutput');
   const outputItems = [
     latestAssistant ? { kind: 'output', label: latestSummary.slice(0, 72) } : null,
     workspacePath ? { kind: 'folder', label: props.workspaceScope.shortLabel || props.workspaceScope.label } : null,
@@ -63,7 +63,7 @@ export function DesktopPreviewRail(props: {
         <div className="zvd-preview-section">
           <div className="zvd-preview-card-title">
             <Folder aria-hidden="true" size={16} stroke={1.8} />
-            <strong>Files</strong>
+            <strong>{t('preview.filesTitle')}</strong>
           </div>
           {workspacePath ? (
             <FileExplorer
@@ -71,7 +71,7 @@ export function DesktopPreviewRail(props: {
               onAttachFile={props.onAttachFile}
             />
           ) : (
-            <p>Select a trusted folder to browse files and attach references to chat.</p>
+            <p>{t('preview.browseFiles')}</p>
           )}
         </div>
       )}

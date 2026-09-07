@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, memo, type ReactNode } from 'react';
+import { t } from '../i18n';
 import {
   IconCode,
   IconExternalLink,
   IconShieldLock,
   IconAlertTriangle,
   IconLink,
-} from '@tabler/icons-react';
+} from '../icons';
 import { asErrorLike } from '../lib/errors';
 
 import { sanitizeSvgMarkup } from '../lib/safeHtml';
@@ -258,7 +259,7 @@ const YouTubeEmbed = memo(function YouTubeEmbed({
         <iframe
           className="zvd-embed-yt__iframe"
           src={`https://www.youtube.com/embed/${videoId}`}
-          title="YouTube video"
+          title={t('embed.youtube')}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
         />

@@ -1,5 +1,5 @@
 import { useMemo, memo } from 'react';
-import { IconFileCode } from '@tabler/icons-react';
+import { IconFileCode } from '../icons';
 
 interface DiffViewProps {
   content: string;

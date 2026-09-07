@@ -305,7 +305,7 @@ export function CommandPalette(props: {
     <div className="zvd-command-palette-backdrop" onMouseDown={props.onClose}>
       <section
         className="zvd-command-palette"
-        aria-label="Command palette"
+        aria-label={t('palette.hubLabel')}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <input

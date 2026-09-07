@@ -11,6 +11,7 @@ import {
   humanTrustLabel,
   summarizePluginOsPlane,
 } from '../../desktop-state/pluginOsBridge';
+import { t } from '../../i18n';
 import { PageFrame, SearchBox, TextTabs } from './panelPrimitives';
 import PluginOsOnboardingWizardPanel, {
   defaultPluginOsWizardProfiles,
@@ -417,7 +418,7 @@ export default function PluginOsPlanePanel(props: PluginOsPlanePanelProps) {
       ) : null}
 
       {!isEmpty && metrics ? (
-        <div className="zvd-capability-summary" aria-label="Plugin OS metrics">
+        <div className="zvd-capability-summary" aria-label={t('pluginOs.metrics')}>
           <div><strong>{metrics.health}</strong><span>{labels.health}</span></div>
           <div><strong>{metrics.loadEligible}/{metrics.discovered}</strong><span>{coverageLabel}</span></div>
           <div><strong>{metrics.firstPartyEnabled}/{metrics.firstPartyTotal}</strong><span>{labels.firstParty}</span></div>
@@ -425,7 +426,7 @@ export default function PluginOsPlanePanel(props: PluginOsPlanePanelProps) {
           <div><strong>{metrics.forgeReceipts}</strong><span>{labels.forge}</span></div>
         </div>
       ) : !isEmpty ? (
-        <div className="zvd-capability-summary" aria-label="Plugin OS summary">
+        <div className="zvd-capability-summary" aria-label={t('pluginOs.panelSummary')}>
           <div><strong>{summary.installed}</strong><span>{labels.installed}</span></div>
           <div><strong>{counts.enabled}</strong><span>{labels.enabled}</span></div>
           <div><strong>{counts.blocked}</strong><span>{labels.blocked}</span></div>
@@ -563,7 +564,7 @@ export default function PluginOsPlanePanel(props: PluginOsPlanePanelProps) {
 
           {filter === 'marketplace' ? (
             <div className="zvd-capability-layout">
-              <div className="zvd-capability-list" role="listbox" aria-label="Curated marketplace">
+              <div className="zvd-capability-list" role="listbox" aria-label={t('pluginOs.marketplace')}>
                 {marketplaceVisible.length > 0 ? marketplaceVisible.map((entry) => (
                   <button
                     type="button"
@@ -627,7 +628,7 @@ export default function PluginOsPlanePanel(props: PluginOsPlanePanelProps) {
             </div>
           ) : (
             <div className="zvd-capability-layout">
-              <div className="zvd-capability-list" role="listbox" aria-label="Plugin OS packages">
+              <div className="zvd-capability-list" role="listbox" aria-label={t('pluginOs.packages')}>
                 {visible.length > 0 ? visible.map((plugin) => (
                   <button
                     type="button"
@@ -664,7 +665,7 @@ export default function PluginOsPlanePanel(props: PluginOsPlanePanelProps) {
                       <div>
                         <h2>{selected.pluginId}</h2>
                         <p>{selected.sourceLocator || selected.packageDir || '—'}</p>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }} aria-label="Trust badges">
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }} aria-label={t('pluginOs.trustBadges')}>
                           <span className="zvd-badge zvd-badge-tone-neutral" title={labels.trust}>
                             {humanTrustLabel(selected.trust, trustLabels)}
                           </span>

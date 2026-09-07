@@ -23,6 +23,10 @@ export class Terminal {
     }
   }
 
+  public writeln(data: string): void {
+    this.write(data);
+  }
+
   public onData(_handler: (data: string) => void): { dispose: () => void } {
     return { dispose: () => {} };
   }

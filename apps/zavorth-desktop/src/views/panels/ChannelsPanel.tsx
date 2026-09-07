@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../i18n';
 import type { ChannelItem } from '../../apiClient';
 import { asRecord, panelLabels } from '../../primitives/desktopPrimitives';
 import { StatusBadge } from '../../primitives';
@@ -24,7 +25,7 @@ export function ChannelsPanel(props: { channels: ChannelItem[] }) {
         readiness: String(record.readiness || record.status || ''),
         summary: String(
           record.summary
-            || (record.outboxOnly ? 'Outbox or preview route only.' : '')
+            || (record.outboxOnly ? t('channels.outboxOnly') : '')
             || '',
         ),
       });
@@ -32,16 +33,16 @@ export function ChannelsPanel(props: { channels: ChannelItem[] }) {
       const detail =
         badge.detail
         || (badge.state === 'needs_setup'
-          ? 'Needs setup before it can send live messages.'
+          ? t('channels.needsSetup')
           : badge.state === 'available'
-            ? 'Catalog support — not proven live yet.'
+            ? t('channels.catalogOnly')
             : badge.state === 'live'
-              ? 'Live route is ready.'
+              ? t('channels.liveReady')
               : undefined);
 
       return {
         id,
-        title: String(record.name || record.channel || record.id || 'Channel'),
+        title: String(record.name || record.channel || record.id || t('channels.untitled')),
         description: detail,
         tone: badge.tone,
         actions: <StatusBadge state={badge.state} label={badge.label} />,
@@ -50,12 +51,12 @@ export function ChannelsPanel(props: { channels: ChannelItem[] }) {
 
   return (
     <PageFrame
-      description="Communication routes with honest readiness and delivery state."
-      meta={`${props.channels.length} routes`}
+      description={t('channels.description')}
+      meta={t('channels.routes').replace('{count}', String(props.channels.length))}
       title={panelLabels.channels}
-      actions={<SearchBox value={query} onChange={setQuery} placeholder="Search channels" />}
+      actions={<SearchBox value={query} onChange={setQuery} placeholder={t('search.channels')} />}
     >
-      <DetailRows rows={rows} empty="No channel readiness is projected yet." />
+      <DetailRows rows={rows} empty={t('channels.empty')} />
     </PageFrame>
   );
 }

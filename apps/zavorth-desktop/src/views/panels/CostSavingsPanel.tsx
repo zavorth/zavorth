@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { IconCoin, IconPigMoney, IconRefresh, IconRoute, IconStack2 } from '@tabler/icons-react';
+import { IconCoin, IconPigMoney, IconRefresh, IconRoute, IconStack2 } from '../../icons';
 import { loadCostSavingsDashboard } from '../../apiClient';
 import { t } from '../../i18n';
 import {

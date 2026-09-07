@@ -94,7 +94,7 @@ export function MemoryPanel(props: {
       description="Learned context, candidates, and local memory protection."
       meta={`${props.items.length} memories`}
       title={panelLabels.memory}
-      actions={<SearchBox value={query} onChange={setQuery} placeholder="Search memory" />}
+      actions={<SearchBox value={query} onChange={setQuery} placeholder={t('search.memory')} />}
     >
       <div className="zavorth-memory-panel">
         <TextTabs<'learned' | 'candidates' | 'protection' | 'graph'>

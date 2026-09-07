@@ -1,4 +1,5 @@
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { t } from '../i18n';
 
 type ZavorthPaneShellProps = {
   children: ReactNode;
@@ -32,7 +33,7 @@ export function ZavorthPaneShell({ children, className = '', dataThemeAccentVar,
 
 export function ZavorthPaneMain({ children }: { children: ReactNode }) {
   return (
-    <section className="zvd-pane-main" aria-label="Zavorth main workspace">
+    <section className="zvd-pane-main" aria-label={t('pane.main')}>
       {children}
     </section>
   );

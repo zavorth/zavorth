@@ -12,7 +12,7 @@ import {
   IconRobot,
   IconChartBar,
   IconActivity,
-} from '@tabler/icons-react';
+} from '../../icons';
 import { t } from '../../i18n';
 import { CostSavingsPanel } from './CostSavingsPanel';
 import { SessionExportPanel } from './SessionExportPanel';
@@ -286,9 +286,7 @@ export default function UsageAnalyticsPanel(props: UsageAnalyticsPanelProps) {
         description: s.model || 'default model',
         meta: s.endedAt ? formatDuration(s.endedAt - s.startedAt) : 'running',
         tone: (s.status === 'active' ? 'ready' : s.status === 'failed' ? 'danger' : 'muted') as
-          | 'ready'
-          | 'danger'
-          | 'muted',
+          'ready' | 'danger' | 'muted',
       }));
   }, [props.sessions, search]);
 
@@ -297,13 +295,13 @@ export default function UsageAnalyticsPanel(props: UsageAnalyticsPanelProps) {
   return (
     <PageFrame
       eyebrow="analytics"
-      description="Track token consumption, cost estimates, tool performance, and session activity across your workspace."
-      meta={`${formatNumber(totalTokensAll)} tokens`}
-      title="Usage Analytics"
+      description={t('analytics.pageDescription')}
+      meta={t('analytics.tokensMeta').replace('{count}', formatNumber(totalTokensAll))}
+      title={t('analytics.pageTitle')}
       actions={
         <button type="button" className="zvd-ua-export-btn" onClick={handleExport}>
           <IconDownload size={14} />
-          <span>Export JSON</span>
+          <span>{t('analytics.exportJson')}</span>
         </button>
       }
     >
@@ -516,10 +514,10 @@ export default function UsageAnalyticsPanel(props: UsageAnalyticsPanelProps) {
         value={tab}
         onChange={$selectedTab.set}
         items={[
-          { value: 'overview', label: 'Overview' },
-          { value: 'tools', label: 'Tools', count: props.toolCalls.length },
-          { value: 'models', label: 'Models', count: modelBreakdown.length },
-          { value: 'sessions', label: 'Sessions', count: props.sessions.length },
+          { value: 'overview', label: t('analytics.tabOverview') },
+          { value: 'tools', label: t('analytics.tabTools'), count: props.toolCalls.length },
+          { value: 'models', label: t('analytics.tabModels'), count: modelBreakdown.length },
+          { value: 'sessions', label: t('analytics.tabSessions'), count: props.sessions.length },
           { value: 'savings', label: t('costSavings.tab') },
           { value: 'export', label: t('sessionExport.tab') || 'Export' },
         ]}
@@ -531,51 +529,51 @@ export default function UsageAnalyticsPanel(props: UsageAnalyticsPanelProps) {
           <div className="zvd-ua-stats-grid">
             <StatCard
               icon={<IconStack2 size={18} />}
-              label="Total Tokens"
+              label={t('analytics.totalTokens')}
               value={formatNumber(tokenSummary.total)}
-              sub={`In: ${formatNumber(tokenSummary.input)} / Out: ${formatNumber(tokenSummary.output)}`}
+              sub={t('analytics.inOut')
+                .replace('{in}', formatNumber(tokenSummary.input))
+                .replace('{out}', formatNumber(tokenSummary.output))}
             />
             <StatCard
               icon={<IconCoin size={18} />}
-              label="Estimated Cost"
+              label={t('analytics.estimatedCost')}
               value={formatCost(totalCost)}
-              sub={`${modelBreakdown.length} model${modelBreakdown.length !== 1 ? 's' : ''}`}
+              sub={t('analytics.modelsSuffix').replace('{count}', String(modelBreakdown.length))}
               accent="#4ade80"
             />
             <StatCard
               icon={<IconActivity size={18} />}
-              label="Sessions"
+              label={t('analytics.tabSessions')}
               value={String(sessionStats.total)}
-              sub={`${sessionStats.active} active`}
+              sub={t('analytics.activeSessions').replace('{count}', String(sessionStats.active))}
               accent="#60a5fa"
             />
             <StatCard
               icon={<IconClock size={18} />}
-              label="Avg Duration"
+              label={t('analytics.avgDuration')}
               value={sessionStats.avgDuration > 0 ? formatDuration(sessionStats.avgDuration) : '--'}
-              sub="per completed session"
+              sub={t('analytics.perSession')}
               accent="#a78bfa"
             />
           </div>
 
           {/* Daily usage chart */}
-          <div className="zvd-ua-section-title">Token Usage (Last 7 Days)</div>
+          <div className="zvd-ua-section-title">{t('analytics.tokenUsage')}</div>
           <BarChart data={dailyUsage} />
 
           {/* Top tools quick view */}
-          <div className="zvd-ua-section-title">Top Tools</div>
+          <div className="zvd-ua-section-title">{t('analytics.topTools')}</div>
           <DetailRows
-            rows={toolRanking.slice(0, 5).map((t) => ({
-              id: `overview-tool-${t.name}`,
-              title: t.name,
-              description: `${t.total} calls`,
-              meta: `${(t.successRate * 100).toFixed(0)}% success`,
-              tone: (t.successRate >= 0.9 ? 'ready' : t.successRate >= 0.7 ? 'warning' : 'danger') as
-                | 'ready'
-                | 'warning'
-                | 'danger',
+            empty={t('analytics.noTools')}
+            rows={toolRanking.slice(0, 5).map((tool) => ({
+              id: `overview-tool-${tool.name}`,
+              title: tool.name,
+              description: t('analytics.callsSuffix').replace('{count}', String(tool.total)),
+              meta: t('analytics.successSuffix').replace('{rate}', (tool.successRate * 100).toFixed(0)),
+              tone: (tool.successRate >= 0.9 ? 'ready' : tool.successRate >= 0.7 ? 'warning' : 'danger') as
+                'ready' | 'warning' | 'danger',
             }))}
-            empty="No tool calls recorded yet."
           />
         </div>
       )}
@@ -583,28 +581,28 @@ export default function UsageAnalyticsPanel(props: UsageAnalyticsPanelProps) {
       {tab === 'tools' && (
         <div>
           <div className="zvd-ua-inline-search">
-            <SearchBox value={search} onChange={$searchQuery.set} placeholder="Search tools..." />
+            <SearchBox value={search} onChange={$searchQuery.set} placeholder={t('search.tools')} />
           </div>
-          <DetailRows rows={toolRows} empty="No tool calls match your search." />
+          <DetailRows rows={toolRows} empty={t('analytics.noToolsSearch')} />
         </div>
       )}
 
       {tab === 'models' && (
         <div>
-          <div className="zvd-ua-section-title">Cost Breakdown by Model</div>
+          <div className="zvd-ua-section-title">{t('analytics.costByModel')}</div>
           {modelBreakdown.length === 0 ? (
             <div style={{ padding: '24px', textAlign: 'center', color: '#71717a', fontSize: '13px' }}>
-              No model usage data available.
+              {t('analytics.noModels')}
             </div>
           ) : (
             <table className="zvd-ua-model-table">
               <thead>
                 <tr>
-                  <th>Model</th>
-                  <th>Calls</th>
-                  <th>Input Tokens</th>
-                  <th>Output Tokens</th>
-                  <th>Est. Cost</th>
+                  <th>{t('analytics.model')}</th>
+                  <th>{t('analytics.thCalls')}</th>
+                  <th>{t('analytics.thInput')}</th>
+                  <th>{t('analytics.thOutput')}</th>
+                  <th>{t('analytics.thCost')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -622,7 +620,7 @@ export default function UsageAnalyticsPanel(props: UsageAnalyticsPanelProps) {
           )}
 
           {/* Model token distribution chart */}
-          <div className="zvd-ua-section-title">Token Distribution</div>
+          <div className="zvd-ua-section-title">{t('analytics.tokenDistribution')}</div>
           <BarChart
             data={modelBreakdown.map((m) => ({
               label: m.model.length > 12 ? m.model.slice(0, 12) + '...' : m.model,
@@ -635,26 +633,30 @@ export default function UsageAnalyticsPanel(props: UsageAnalyticsPanelProps) {
       {tab === 'sessions' && (
         <div>
           <div className="zvd-ua-inline-search">
-            <SearchBox value={search} onChange={$searchQuery.set} placeholder="Search sessions..." />
+            <SearchBox value={search} onChange={$searchQuery.set} placeholder={t('search.sessions')} />
           </div>
 
           <div className="zvd-ua-stats-grid" style={{ marginBottom: '16px' }}>
-            <StatCard icon={<IconChartBar size={18} />} label="Total Sessions" value={String(sessionStats.total)} />
+            <StatCard
+              icon={<IconChartBar size={18} />}
+              label={t('analytics.totalSessions')}
+              value={String(sessionStats.total)}
+            />
             <StatCard
               icon={<IconFlask size={18} />}
-              label="Active Now"
+              label={t('analytics.activeNow')}
               value={String(sessionStats.active)}
               accent="#4ade80"
             />
             <StatCard
               icon={<IconRobot size={18} />}
-              label="Unique Models"
+              label={t('analytics.uniqueModels')}
               value={String(new Set(props.sessions.map((s) => s.model).filter(Boolean)).size)}
               accent="#60a5fa"
             />
           </div>
 
-          <DetailRows rows={sessionRows} empty="No sessions match your search." />
+          <DetailRows rows={sessionRows} empty={t('analytics.noSessionsSearch')} />
         </div>
       )}
 

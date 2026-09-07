@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { t } from '../i18n';
 import { panelLabels } from '../primitives/desktopPrimitives';
 import { slashCommands, type DesktopPanel } from '../slashCommands';
 
@@ -105,24 +106,24 @@ export function HubCommandPalette(props: {
 
   return (
     <div className="zvd-command-palette-backdrop" onMouseDown={props.onClose}>
-      <section className="zvd-command-palette zvd-hub-command-palette zvd-glass" aria-label="Command palette" onMouseDown={event => event.stopPropagation()}>
+      <section className="zvd-command-palette zvd-hub-command-palette zvd-glass" aria-label={t('palette.hubLabel')} onMouseDown={event => event.stopPropagation()}>
         <div className="zvd-command-input-wrap">
           <input
             autoFocus
             value={query}
             onChange={event => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search chats, sections, and commands"
+            placeholder={t('search.chats')}
           />
         </div>
 
         <div ref={listContainerRef} className="zvd-command-list">
           {allItems.length === 0 ? (
-            <div className="zvd-command-empty">No command found.</div>
+            <div className="zvd-command-empty">{t('palette.noCommand')}</div>
           ) : (
             <>
               {filteredPanels.length > 0 && (
-                <CommandGroup title="Recent sections">
+                <CommandGroup title={t('palette.recentSections')}>
                   {filteredPanels.map((item, index) => (
                     <CommandButton key={item.id} item={item} selected={selectedIndex === index} />
                   ))}
@@ -130,7 +131,7 @@ export function HubCommandPalette(props: {
               )}
 
               {slashesList.length > 0 && (
-                <CommandGroup title="Slash commands">
+                <CommandGroup title={t('palette.slashCommands')}>
                   {slashesList.map((item, index) => {
                     const globalIndex = filteredPanels.length + index;
                     return <CommandButton key={item.id} item={item} selected={selectedIndex === globalIndex} />;
@@ -141,7 +142,7 @@ export function HubCommandPalette(props: {
           )}
         </div>
 
-        <div className="zvd-hub-command-actions" aria-label="Quick actions">
+        <div className="zvd-hub-command-actions" aria-label={t('palette.hubActions')}>
           <button type="button" onClick={() => chooseCommand('/usage')}>Daily summary</button>
           <button type="button" onClick={() => props.onPanel('approvals')}>Weekly review</button>
           <button type="button" onClick={() => props.onPanel('settings')}>Monitor project</button>

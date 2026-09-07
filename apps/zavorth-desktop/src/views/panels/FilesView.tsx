@@ -65,8 +65,8 @@ export function FilesView(props: {
 
   return (
     <PageFrame
-      description="Browse the trusted workspace folder and attach file references to chat."
-      meta={props.workspaceScope.path || 'No path'}
+      description={t('files.browse')}
+      meta={props.workspaceScope.path || t('files.noPath')}
       title={t('files.workspaceTitle')}
       actions={
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -74,7 +74,8 @@ export function FilesView(props: {
             onClick={() => void loadFileTree()}
             className="session-picker-btn"
             disabled={loading}
-            title="Refresh"
+            title={t('common.refresh')}
+            aria-label={t('common.refresh')}
             type="button"
             style={{
               padding: '6px',
@@ -90,7 +91,7 @@ export function FilesView(props: {
           >
             <Refresh size={14} />
           </button>
-          <SearchBox value={query} onChange={setQuery} placeholder="Filter files..." />
+          <SearchBox value={query} onChange={setQuery} placeholder={t('search.files')} />
         </div>
       }
     >

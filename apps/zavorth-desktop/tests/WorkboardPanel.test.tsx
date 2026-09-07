@@ -19,7 +19,7 @@ import {
 import type { WorkboardBoard, WorkboardCard, WorkboardPanelProps } from '../src/views/panels/WorkboardPanel';
 import type { RuntimeWorkboardProjection } from '../src/workboard/runtimeWorkboardProjection';
 
-vi.mock('@tabler/icons-react', () => {
+vi.mock('../src/icons', () => {
   const createIconStub = () => {
     const Icon = () => null;
     return Icon;
@@ -172,6 +172,9 @@ async function loadPanelModule(): Promise<WorkboardPanelComponent> {
   // module registry gives every test a pristine store without mocking nanostores.
   vi.resetModules();
   const { default: WorkboardPanel } = await import('../src/views/panels/WorkboardPanel');
+  // UI copy follows the device locale; pin English so text assertions stay deterministic.
+  const { setActiveLocale } = await import('../src/i18n');
+  setActiveLocale('en');
   return WorkboardPanel;
 }
 
@@ -318,12 +321,13 @@ describe('WorkboardPanel', () => {
       expect(getByText(container, 'Critical')).toBeTruthy();
     });
 
-    it('displays card dates', async () => {
+    it('displays card dates in the device locale', async () => {
       const { container } = await renderWorkboard();
       await switchTab(container, /cards/i);
 
-      expect(getByText(container, 'Jan 10')).toBeTruthy();
-      expect(getByText(container, 'Jan 11')).toBeTruthy();
+      const { formatCardDate } = await import('../src/views/panels/WorkboardPanel');
+      expect(getByText(container, formatCardDate('2025-01-10T10:00:00Z'))).toBeTruthy();
+      expect(getByText(container, formatCardDate('2025-01-11T10:00:00Z'))).toBeTruthy();
     });
   });
 

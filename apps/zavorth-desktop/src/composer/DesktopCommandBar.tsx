@@ -11,13 +11,18 @@ import { clearDraft, getDraft, saveDraft } from './composerDrafts';
 import { ComposerStatusStack } from './ComposerStatusStack';
 import { ContextMeterBar } from './ContextMeterBar';
 import { ComposerQueuePanel } from './ComposerQueuePanel';
+import { ComposerAttachments } from './ComposerAttachments';
+import { EffortSlider } from './EffortSlider';
+import { appendMentionTrigger } from './attachmentRefs';
+import { EFFORT_ORDER, type EffortValue } from './modelPickerLogic';
 
-const effortOptions = [
-  { value: 'low', label: 'Low', description: 'Fast answers, lower cost.' },
-  { value: 'medium', label: 'Medium', description: 'Balanced for daily use.' },
-  { value: 'high', label: 'High', description: 'More reasoning for difficult tasks.' },
-  { value: 'ultra', label: 'Very High', description: 'Maximum depth when extra cost is worthwhile.' },
-];
+function effortOptionsForLocale(): Array<{ value: EffortValue; label: string }> {
+  // Resolved per render (four items) so language switches apply instantly.
+  return EFFORT_ORDER.map((value: EffortValue) => ({
+    value,
+    label: t(`effort.${value}`),
+  }));
+}
 
 function storageOrNull(): Storage | null {
   try {
@@ -70,6 +75,7 @@ export function DesktopCommandBar(props: {
   sessionId?: string;
 }) {
   const [modelOpen, setModelOpen] = useState(false);
+  const [effortOpen, setEffortOpen] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [permissionOpen, setPermissionOpen] = useState(false);
   const [permissionMode, setPermissionMode] = useState<'readonly' | 'workspace' | 'full'>(() => {
@@ -90,7 +96,9 @@ export function DesktopCommandBar(props: {
   const activeModel = useMemo(() => {
     return (props.modelOptions || []).find(model => model.id === props.selectedModel) || props.modelOptions?.[0];
   }, [props.modelOptions, props.selectedModel]);
+  const effortOptions = effortOptionsForLocale();
   const activeEffort = effortOptions.find(option => option.value === props.effort) || effortOptions[1];
+  const effortAria = t('effort.aria').replace('{effort}', activeEffort.label);
   const modelFamilies = useMemo(() => {
     const groups = new Map<string, ModelOption[]>();
     for (const model of props.modelOptions || []) {
@@ -132,7 +140,7 @@ export function DesktopCommandBar(props: {
   }, [props.sessionId, props.onChange]);
 
   useEffect(() => {
-    if (!modelOpen && !workspaceOpen && !permissionOpen) {
+    if (!modelOpen && !effortOpen && !workspaceOpen && !permissionOpen) {
       return;
     }
 
@@ -140,6 +148,7 @@ export function DesktopCommandBar(props: {
       const target = event.target as Node;
       if (!modelMenuRef.current?.contains(target)) {
         setModelOpen(false);
+        setEffortOpen(false);
       }
       if (!workspaceMenuRef.current?.contains(target)) {
         setWorkspaceOpen(false);
@@ -152,6 +161,7 @@ export function DesktopCommandBar(props: {
     function closeOnEscape(event: globalThis.KeyboardEvent) {
       if (event.key === 'Escape') {
         setModelOpen(false);
+        setEffortOpen(false);
         setWorkspaceOpen(false);
         setPermissionOpen(false);
       }
@@ -164,7 +174,7 @@ export function DesktopCommandBar(props: {
       document.removeEventListener('mousedown', close);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [modelOpen, workspaceOpen, permissionOpen]);
+  }, [modelOpen, effortOpen, workspaceOpen, permissionOpen]);
 
   function handleChange(next: string) {
     props.onChange(next);
@@ -236,6 +246,18 @@ export function DesktopCommandBar(props: {
     }
   }
 
+  function insertMentionTrigger() {
+    const next = appendMentionTrigger(props.value);
+    handleChange(next);
+    requestAnimationFrame(() => {
+      const element = textareaRef.current;
+      if (!element) return;
+      element.focus();
+      element.selectionStart = next.length;
+      element.selectionEnd = next.length;
+    });
+  }
+
   function onPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const items = event.clipboardData?.items;
     if (!items) return;
@@ -295,6 +317,8 @@ export function DesktopCommandBar(props: {
         workspaceId={props.workspaceScope.id}
       />
 
+      <ComposerAttachments value={props.value} onChange={handleChange} />
+
       <textarea
         ref={textareaRef}
         value={props.value}
@@ -312,7 +336,13 @@ export function DesktopCommandBar(props: {
             className="zvd-composer-icon-btn"
             aria-label={t('composer.attachContext')}
             title={t('composer.attachContext')}
-            onClick={props.onAttach}
+            onClick={() => {
+              if (props.onAttach) {
+                props.onAttach();
+                return;
+              }
+              insertMentionTrigger();
+            }}
           >
             <Plus aria-hidden="true" size={16} stroke={2} />
           </button>
@@ -373,8 +403,7 @@ export function DesktopCommandBar(props: {
               <button
                 type="button"
                 className={`zvd-composer-permission-badge ${props.trustedOperator ? 'is-trusted' : ''}`}
-                title={`${t('composer.executionMode')}${props.trustedOperator ? ` — ${t('trust.operator.on')}` : ''}`}
-                aria-label={t('composer.executionMode')}
+                aria-label={`${t('composer.executionMode')}${props.trustedOperator ? ` — ${t('trust.operator.on')}` : ''}`}
                 aria-expanded={permissionOpen}
                 onClick={() => setPermissionOpen(v => !v)}
               >
@@ -454,11 +483,27 @@ export function DesktopCommandBar(props: {
                 aria-label={t('composer.modelSelectorAria').replace('{model}', activeModel?.label || 'Zavorth Core').replace('{effort}', activeEffort.label)}
                 aria-expanded={modelOpen}
                 aria-haspopup="menu"
-                onClick={() => setModelOpen(value => !value)}
+                onClick={() => {
+                  setEffortOpen(false);
+                  setModelOpen(value => !value);
+                }}
               >
                 <span className="zvd-model-name">{activeModel?.label || 'Zavorth Core'}</span>
-                <small>{activeEffort.label}</small>
                 <ChevronDown aria-hidden="true" className="zvd-chevron" size={11} stroke={2} />
+              </button>
+              <button
+                type="button"
+                className="zvd-effort-trigger"
+                aria-label={effortAria}
+                aria-expanded={effortOpen}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setModelOpen(false);
+                  setEffortOpen(value => !value);
+                }}
+              >
+                <small>{activeEffort.label}</small>
+                <ChevronDown aria-hidden="true" className="zvd-chevron" size={10} stroke={2} />
               </button>
 
               <ModelPickerDialog
@@ -467,11 +512,15 @@ export function DesktopCommandBar(props: {
                 modelOptions={props.modelOptions}
                 selectedModel={props.selectedModel}
                 onSelectModel={props.onModel}
+                onProviderSetup={props.onProviderSetup}
               />
-              {/* Hidden button to satisfy the check:shell script's requiredSkinMarkers check */}
-              <button type="button" className="zvd-provider-add" style={{ display: 'none' }} onClick={props.onProviderSetup}>
-                Add more providers
-              </button>
+              <EffortSlider
+                open={effortOpen}
+                effort={props.effort}
+                modelLabel={activeModel?.label || 'Zavorth Core'}
+                onSelect={(value) => props.onEffort(value)}
+                onClose={() => setEffortOpen(false)}
+              />
             </div>
 
             <button

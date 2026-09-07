@@ -8,12 +8,13 @@ import type {
   ToolItem,
 } from '../apiClient';
 import type { BootEvent, RuntimeStatus } from '../global';
+import { t } from '../i18n';
 import { asRecord, EmptyPanel, itemId, panelLabels, PanelScaffold } from '../primitives/desktopPrimitives';
 import type { DesktopPanel } from '../slashCommands';
 
 function summarizeNexusStatus(value: unknown): string {
   if (!value) {
-    return 'Status unavailable.';
+    return t('inspector.statusUnavailable');
   }
   const serialized = JSON.stringify(value);
   return serialized.length > 220 ? `${serialized.slice(0, 220)}...` : serialized;
@@ -51,10 +52,12 @@ export function DesktopInspector(props: {
     <aside className="zvd-inspector" aria-label={`${panelLabels[props.activePanel]} inspector`}>
       <header className="zvd-inspector-header">
         <div>
-          <span>Inspector</span>
+          <span>{t('inspector.panelTitle')}</span>
           <strong>{panelLabels[props.activePanel]}</strong>
         </div>
-        <button onClick={props.onClose} aria-label="Close inspector">x</button>
+        <button onClick={props.onClose} aria-label={t('inspector.close')}>
+          x
+        </button>
       </header>
       <div className="zvd-inspector-body">
         {props.activePanel === 'approvals' && (
@@ -91,36 +94,37 @@ export function DesktopInspector(props: {
 function ApprovalsPanel(props: {
   approvals: ApprovalItem[];
   busy: boolean;
-  onDecision(
-    id: string,
-    decision: 'once' | 'session' | 'always' | 'deny' | 'approve' | 'reject',
-  ): void | Promise<void>;
+  onDecision(id: string, decision: 'once' | 'session' | 'always' | 'deny' | 'approve' | 'reject'): void | Promise<void>;
 }) {
   return (
-    <PanelScaffold title="Review" subtitle="Actions waiting for a decision.">
-      {props.approvals.length === 0 ? <EmptyPanel text="No pending approvals." /> : props.approvals.map((approval, index) => {
-        const id = itemId(approval, `approval-${index}`);
-        return (
-          <div className="zvd-panel-card" key={id}>
-            <strong>{approval.title || approval.action || 'Pending approval'}</strong>
-            <span>{approval.summary || approval.risk || approval.status || 'Review the requested action.'}</span>
-            <div className="zvd-card-actions">
-              <button disabled={props.busy} onClick={() => void props.onDecision(id, 'once')}>
-                Run
-              </button>
-              <button disabled={props.busy} onClick={() => void props.onDecision(id, 'session')}>
-                Session
-              </button>
-              <button disabled={props.busy} onClick={() => void props.onDecision(id, 'always')}>
-                Always
-              </button>
-              <button disabled={props.busy} onClick={() => void props.onDecision(id, 'deny')}>
-                Deny
-              </button>
+    <PanelScaffold title={t('inspector.reviewTitle')} subtitle={t('inspector.reviewSubtitle')}>
+      {props.approvals.length === 0 ? (
+        <EmptyPanel text={t('approvals.emptyPending')} />
+      ) : (
+        props.approvals.map((approval, index) => {
+          const id = itemId(approval, `approval-${index}`);
+          return (
+            <div className="zvd-panel-card" key={id}>
+              <strong>{approval.title || approval.action || t('inspector.pendingFallback')}</strong>
+              <span>{approval.summary || approval.risk || approval.status || t('inspector.reviewFallback')}</span>
+              <div className="zvd-card-actions">
+                <button disabled={props.busy} onClick={() => void props.onDecision(id, 'once')}>
+                  {t('inspector.run')}
+                </button>
+                <button disabled={props.busy} onClick={() => void props.onDecision(id, 'session')}>
+                  {t('inspector.sessionBtn')}
+                </button>
+                <button disabled={props.busy} onClick={() => void props.onDecision(id, 'always')}>
+                  {t('inspector.alwaysBtn')}
+                </button>
+                <button disabled={props.busy} onClick={() => void props.onDecision(id, 'deny')}>
+                  {t('inspector.denyBtn')}
+                </button>
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })
+      )}
     </PanelScaffold>
   );
 }
@@ -134,54 +138,75 @@ function MemoryPanel(props: {
   onLearningDecision(id: string, decision: 'approve' | 'reject' | 'forget'): void | Promise<void>;
   onEncryptionAction(action: 'preview' | 'apply' | 'rollback'): void | Promise<void>;
 }) {
-  const protectionLabel = props.encryptionStatus?.fullFileEncrypted ? 'Advanced memory protection'
-    : props.encryptionStatus?.contentEncrypted ? 'Standard memory protection'
-      : 'Memory protection';
+  const protectionLabel = props.encryptionStatus?.fullFileEncrypted
+    ? t('inspector.protectionAdvanced')
+    : props.encryptionStatus?.contentEncrypted
+      ? t('inspector.protectionStandard')
+      : t('inspector.memoryProtection');
   const protectionState = props.encryptionStatus
-    ? props.encryptionStatus.fullFileEncrypted ? 'Whole memory file is sealed.'
+    ? props.encryptionStatus.fullFileEncrypted
+      ? t('inspector.sealed')
       : props.encryptionStatus.guidance
-    : 'Status unavailable.';
+    : t('inspector.statusUnavailable');
   const canRollback = Boolean(props.encryptionReceipt?.backupPath && props.encryptionReceipt.status === 'applied');
 
   return (
-    <PanelScaffold title="Memory" subtitle="Learned context and reversible candidates.">
+    <PanelScaffold title={t('inspector.memoryTitle')} subtitle={t('inspector.memorySubtitle')}>
       <div className="zvd-panel-card">
-        <strong>Memory protection</strong>
+        <strong>{t('inspector.memoryProtection')}</strong>
         <span>{protectionLabel}</span>
         <span>{protectionState}</span>
         {props.encryptionStatus?.fullFileEncryptionDriverPackage && (
           <span>Driver: {props.encryptionStatus.fullFileEncryptionDriverPackage}</span>
         )}
         {props.encryptionReceipt && (
-          <span>{props.encryptionReceipt.status}: {props.encryptionReceipt.reason}</span>
+          <span>
+            {props.encryptionReceipt.status}: {props.encryptionReceipt.reason}
+          </span>
         )}
         <div className="zvd-card-actions">
-          <button disabled={props.busy} onClick={() => void props.onEncryptionAction('preview')}>Preview</button>
-          <button disabled={props.busy || props.encryptionStatus?.fullFileEncrypted} onClick={() => void props.onEncryptionAction('apply')}>
-            Enable advanced
+          <button disabled={props.busy} onClick={() => void props.onEncryptionAction('preview')}>
+            {t('inspector.preview')}
           </button>
-          <button disabled={props.busy || !canRollback} onClick={() => void props.onEncryptionAction('rollback')}>Rollback</button>
+          <button
+            disabled={props.busy || props.encryptionStatus?.fullFileEncrypted}
+            onClick={() => void props.onEncryptionAction('apply')}
+          >
+            {t('inspector.enableAdvanced')}
+          </button>
+          <button disabled={props.busy || !canRollback} onClick={() => void props.onEncryptionAction('rollback')}>
+            {t('inspector.rollback')}
+          </button>
         </div>
       </div>
-      {props.items.length === 0 && props.learning.length === 0 && <EmptyPanel text="No memory items are projected yet." />}
+      {props.items.length === 0 && props.learning.length === 0 && <EmptyPanel text={t('inspector.noMemory')} />}
       {props.learning.map((candidate, index) => {
         const id = itemId(candidate, `learning-${index}`);
         return (
           <div className="zvd-panel-card" key={id}>
-            <strong>{candidate.title || candidate.kind || 'Learning candidate'}</strong>
-            <span>{candidate.summary || `${candidate.lane || 'lane'} ? ${candidate.risk || 'risk unknown'}`}</span>
+            <strong>{candidate.title || candidate.kind || t('inspector.learningFallback')}</strong>
+            <span>
+              {candidate.summary ||
+                `${candidate.lane || t('inspector.laneFallback')} ? ${candidate.risk || t('inspector.riskFallback')}`}
+            </span>
             <div className="zvd-card-actions">
-              <button disabled={props.busy} onClick={() => void props.onLearningDecision(id, 'approve')}>Approve</button>
-              <button disabled={props.busy} onClick={() => void props.onLearningDecision(id, 'reject')}>Reject</button>
-              <button disabled={props.busy} onClick={() => void props.onLearningDecision(id, 'forget')}>Forget</button>
+              <button disabled={props.busy} onClick={() => void props.onLearningDecision(id, 'approve')}>
+                {t('inspector.approve')}
+              </button>
+              <button disabled={props.busy} onClick={() => void props.onLearningDecision(id, 'reject')}>
+                {t('inspector.reject')}
+              </button>
+              <button disabled={props.busy} onClick={() => void props.onLearningDecision(id, 'forget')}>
+                {t('inspector.forget')}
+              </button>
             </div>
           </div>
         );
       })}
       {props.items.map((item, index) => (
         <div className="zvd-panel-card" key={itemId(item, `memory-${index}`)}>
-          <strong>{item.title || item.kind || 'Memory receipt'}</strong>
-          <span>{item.summary || item.receiptId || 'Stored with provenance.'}</span>
+          <strong>{item.title || item.kind || t('inspector.memoryReceipt')}</strong>
+          <span>{item.summary || item.receiptId || t('inspector.storedProvenance')}</span>
         </div>
       ))}
     </PanelScaffold>
@@ -190,31 +215,46 @@ function MemoryPanel(props: {
 
 function SkillsPanel(props: { tools: ToolItem[] }) {
   return (
-    <PanelScaffold title="Skills" subtitle="Tools exposed by the local runtime.">
-      {props.tools.length === 0 ? <EmptyPanel text="No tools are projected yet." /> : props.tools.map((tool, index) => (
-        <div className="zvd-panel-card" key={itemId(tool, `tool-${index}`)}>
-          <strong>{tool.title || tool.name || tool.id || 'Tool'}</strong>
-          <span>{tool.description || tool.source || tool.status || 'Available through the runtime.'}</span>
-        </div>
-      ))}
+    <PanelScaffold title={t('inspector.skillsTitle')} subtitle={t('inspector.skillsSubtitle')}>
+      {props.tools.length === 0 ? (
+        <EmptyPanel text={t('inspector.noTools')} />
+      ) : (
+        props.tools.map((tool, index) => (
+          <div className="zvd-panel-card" key={itemId(tool, `tool-${index}`)}>
+            <strong>{tool.title || tool.name || tool.id || t('inspector.toolFallback')}</strong>
+            <span>{tool.description || tool.source || tool.status || t('inspector.toolAvailable')}</span>
+          </div>
+        ))
+      )}
     </PanelScaffold>
   );
 }
 
 function ChannelsPanel(props: { channels: ChannelItem[] }) {
   return (
-    <PanelScaffold title="Channels" subtitle="Configured routes and readiness.">
-      {props.channels.length === 0 ? <EmptyPanel text="No channel readiness is projected yet." /> : props.channels.map((channel, index) => {
-        const record = asRecord(channel);
-        return (
-          <div className="zvd-panel-card" key={String(record.id || record.channel || record.name || `channel-${index}`)}>
-            <strong>{String(record.name || record.channel || record.id || 'Channel')}</strong>
-            <span>
-              {record.liveReady ? 'Live ready' : record.outboxOnly ? 'Outbox only' : String(record.status || record.summary || 'Needs setup')}
-            </span>
-          </div>
-        );
-      })}
+    <PanelScaffold title={t('inspector.channelsTitle')} subtitle={t('inspector.channelsSubtitle')}>
+      {props.channels.length === 0 ? (
+        <EmptyPanel text={t('channels.empty')} />
+      ) : (
+        props.channels.map((channel, index) => {
+          const record = asRecord(channel);
+          return (
+            <div
+              className="zvd-panel-card"
+              key={String(record.id || record.channel || record.name || `channel-${index}`)}
+            >
+              <strong>{String(record.name || record.channel || record.id || t('channels.untitled'))}</strong>
+              <span>
+                {record.liveReady
+                  ? t('inspector.liveReady')
+                  : record.outboxOnly
+                    ? t('inspector.outboxOnly')
+                    : String(record.status || record.summary || t('inspector.needsSetup'))}
+              </span>
+            </div>
+          );
+        })
+      )}
     </PanelScaffold>
   );
 }
@@ -228,26 +268,32 @@ function SettingsPanel(props: {
   onRepair(): void | Promise<void>;
 }) {
   return (
-    <PanelScaffold title="Settings" subtitle="Runtime, provider route and desktop access.">
+    <PanelScaffold title={t('settings')} subtitle={t('inspector.subtitle')}>
       <div className="zvd-panel-card">
-        <strong>Runtime</strong>
-        <span>{props.status.running ? 'Reachable' : 'Not reachable yet'}</span>
+        <strong>{t('inspector.runtime')}</strong>
+        <span>{props.status.running ? t('inspector.reachable') : t('inspector.unreachable')}</span>
         <span>{props.status.baseUrl}</span>
         <div className="zvd-card-actions">
-          <button disabled={props.busy} onClick={() => void props.onStart()}>Start</button>
-          <button disabled={props.busy} onClick={() => void props.onRepair()}>Repair access</button>
-          <button disabled={!window.zavorthDesktop} onClick={() => void window.zavorthDesktop?.openLogs()}>Logs</button>
+          <button disabled={props.busy} onClick={() => void props.onStart()}>
+            {t('inspector.start')}
+          </button>
+          <button disabled={props.busy} onClick={() => void props.onRepair()}>
+            {t('inspector.repair')}
+          </button>
+          <button disabled={!window.zavorthDesktop} onClick={() => void window.zavorthDesktop?.openLogs()}>
+            {t('inspector.logs')}
+          </button>
         </div>
       </div>
       <div className="zvd-panel-card">
-        <strong>Provider route</strong>
-        <span>Model control is routed through the local runtime. Use /model to open this inspector.</span>
+        <strong>{t('inspector.providerRoute')}</strong>
+        <span>{t('inspector.providerRouteBody')}</span>
       </div>
       <div className="zvd-panel-card">
         <strong>Nexus</strong>
         <span>{summarizeNexusStatus(props.nexusStatus)}</span>
       </div>
-      {props.events.map(event => (
+      {props.events.map((event) => (
         <div className="zvd-event" key={`${event.at}-${event.message}`} data-tone={event.type}>
           <span>{event.message}</span>
           <time>{new Date(event.at).toLocaleTimeString()}</time>

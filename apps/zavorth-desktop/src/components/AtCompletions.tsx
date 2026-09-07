@@ -178,7 +178,7 @@ export const AtCompletions = memo(function AtCompletions({
           min-width: 200px;
           max-width: 320px;
           box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-          z-index: 99999;
+          z-index: var(--zvd-z-popover);
           animation: zvdAutocompleteFade 150ms ease;
         }
         .zvd-autocomplete-item {

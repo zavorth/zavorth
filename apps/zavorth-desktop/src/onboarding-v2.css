@@ -5,7 +5,7 @@
 .zvd-ob-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999999;
+  z-index: var(--zvd-z-boot);
   display: flex;
   flex-direction: row;
   background: #050708;

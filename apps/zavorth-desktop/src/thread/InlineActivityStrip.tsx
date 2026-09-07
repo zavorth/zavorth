@@ -18,10 +18,7 @@ export function synthesizeApprovalSurfaceProjection(id: string): ApprovalSurface
   };
 }
 
-function resolveSurfaceProjection(
-  item: ApprovalItem,
-  id: string,
-): ApprovalSurfaceProjection {
+function resolveSurfaceProjection(item: ApprovalItem, id: string): ApprovalSurfaceProjection {
   const existing = item.surfaceProjection;
   if (existing && Array.isArray(existing.shortcuts) && existing.shortcuts.length > 0) {
     return {
@@ -39,10 +36,7 @@ function resolveSurfaceProjection(
 export function InlineActivityStrip(props: {
   approvals: ApprovalItem[];
   busy: boolean;
-  onDecision(
-    id: string,
-    decision: 'once' | 'session' | 'always' | 'deny' | 'approve' | 'reject',
-  ): void | Promise<void>;
+  onDecision(id: string, decision: 'once' | 'session' | 'always' | 'deny' | 'approve' | 'reject'): void | Promise<void>;
   onDecisionWithAnswer?(id: string, answer: string): void | Promise<void>;
   onOpenReview(): void;
   onOpenReceipt?(approvalId: string): void;
@@ -55,11 +49,12 @@ export function InlineActivityStrip(props: {
 
   if (firstApproval) {
     const id = itemId(firstApproval, 'approval-0');
-    const title =
-      firstApproval.title || firstApproval.action || t('thread.approvalTitle');
+    const title = firstApproval.title || firstApproval.action || t('thread.approvalTitle');
     const surfaceProjection = resolveSurfaceProjection(firstApproval, id);
-    const embeddedDiff = [firstApproval.action, firstApproval.summary]
-      .find((value) => typeof value === 'string' && looksLikeUnifiedDiff(value)) || null;
+    const embeddedDiff =
+      [firstApproval.action, firstApproval.summary].find(
+        (value) => typeof value === 'string' && looksLikeUnifiedDiff(value),
+      ) || null;
 
     return (
       <div className="zvd-activity-footer">
@@ -81,21 +76,25 @@ export function InlineActivityStrip(props: {
           diffText={embeddedDiff}
           surfaceProjection={surfaceProjection}
           onDecide={(approvalId, choice) => void props.onDecision(approvalId, choice)}
-          onDecideOther={props.onDecisionWithAnswer ? (approvalId, answer) => void props.onDecisionWithAnswer?.(approvalId, answer) : undefined}
+          onDecideOther={
+            props.onDecisionWithAnswer
+              ? (approvalId, answer) => void props.onDecisionWithAnswer?.(approvalId, answer)
+              : undefined
+          }
           onOpenReview={props.onOpenReview}
           onOpenReceipt={props.onOpenReceipt}
         />
+        {props.approvals.length > 1 ? (
+          <button type="button" className="zvd-btn zvd-btn-ghost zvd-btn-sm" onClick={props.onOpenReview}>
+            {t('review.more').replace('{count}', String(props.approvals.length - 1))}
+          </button>
+        ) : null}
       </div>
     );
   }
 
   return (
-    <div
-      className="zvd-activity-strip zvd-activity-strip--running"
-      role="status"
-      aria-live="polite"
-      aria-busy="true"
-    >
+    <div className="zvd-activity-strip zvd-activity-strip--running" role="status" aria-live="polite" aria-busy="true">
       <span className="zvd-running-dot" aria-hidden="true" />
       <div className="zvd-activity-strip__copy">
         <strong>{t('thread.working')}</strong>

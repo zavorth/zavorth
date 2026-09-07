@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { t } from '../i18n';
 import { ErrorNormalizationService } from '../../../../src/services/ErrorNormalizationService.js';
 import { errorMessage } from '../lib/errors';
 
@@ -33,8 +34,12 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
     setLoading(true);
     setError(null);
     try {
-      const diagRes = await fetch(`/api/v2/workspace/agent-config/diagnostics...workspaceId=${encodeURIComponent(workspaceId)}`);
-      const checklistRes = await fetch(`/api/v2/workspace/agent-config/checklist...workspaceId=${encodeURIComponent(workspaceId)}`);
+      const diagRes = await fetch(
+        `/api/v2/workspace/agent-config/diagnostics...workspaceId=${encodeURIComponent(workspaceId)}`,
+      );
+      const checklistRes = await fetch(
+        `/api/v2/workspace/agent-config/checklist...workspaceId=${encodeURIComponent(workspaceId)}`,
+      );
 
       if (!diagRes.ok || !checklistRes.ok) {
         throw new Error('Failed to query local diagnostics.');
@@ -50,21 +55,27 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
       const sanitizedReport: DiagnosticsReport = {
         ...rawReport,
         checks: (rawReport.checks || []).map((c: unknown) => {
-          const check = (typeof c === 'object' && c !== null) ? c as DiagnosticsCheck : { id: '', status: 'fail' as const, message: '' };
+          const check =
+            typeof c === 'object' && c !== null
+              ? (c as DiagnosticsCheck)
+              : { id: '', status: 'fail' as const, message: '' };
           return {
             ...check,
             message: normalizer.sanitizeText(check.message),
-            remediation: check.remediation ? normalizer.sanitizeText(check.remediation) : undefined
+            remediation: check.remediation ? normalizer.sanitizeText(check.remediation) : undefined,
           };
-        })
+        }),
       };
 
       const sanitizedChecklist: ChecklistItem[] = (rawChecklist || []).map((item: unknown) => {
-        const checklistItem = (typeof item === 'object' && item !== null) ? item as ChecklistItem : { id: '', title: '', description: '', status: 'pending' as const, manual: false };
+        const checklistItem =
+          typeof item === 'object' && item !== null
+            ? (item as ChecklistItem)
+            : { id: '', title: '', description: '', status: 'pending' as const, manual: false };
         return {
           ...checklistItem,
           title: normalizer.sanitizeText(checklistItem.title),
-          description: normalizer.sanitizeText(checklistItem.description)
+          description: normalizer.sanitizeText(checklistItem.description),
         };
       });
 
@@ -101,7 +112,10 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
   }
 
   return (
-    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '24px' }} data-testid="diagnostics-panel">
+    <div
+      style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '24px' }}
+      data-testid="diagnostics-panel"
+    >
       {/* Overall Status Header */}
       <div
         style={{
@@ -113,7 +127,7 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
           color: report?.readyForInternalBeta ? '#3f8600' : '#d46b08',
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center'
+          alignItems: 'center',
         }}
         data-testid="overall-readiness"
       >
@@ -134,7 +148,7 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
             border: 'none',
             borderRadius: '4px',
             cursor: 'pointer',
-            fontWeight: 'bold'
+            fontWeight: 'bold',
           }}
           data-testid="btn-re-run"
         >
@@ -151,12 +165,9 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} data-testid="diagnostics-checks-list">
             {report?.checks.map((check) => {
               const statusColor =
-                check.status === 'pass' ? '#52c41a' :
-                check.status === 'warning' ? '#faad14' : '#ff4d4f';
+                check.status === 'pass' ? '#52c41a' : check.status === 'warning' ? '#faad14' : '#ff4d4f';
 
-              const statusSymbol =
-                check.status === 'pass' ? 'OK' :
-                check.status === 'warning' ? 'WARN' : 'FAIL';
+              const statusSymbol = check.status === 'pass' ? 'OK' : check.status === 'warning' ? 'WARN' : 'FAIL';
 
               return (
                 <div
@@ -165,7 +176,7 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
                     padding: '12px',
                     borderRadius: '6px',
                     borderLeft: `4px solid ${statusColor}`,
-                    backgroundColor: '#fafafa'
+                    backgroundColor: '#fafafa',
                   }}
                   data-testid={`check-item-${check.id}`}
                 >
@@ -200,7 +211,7 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
                     borderRadius: '6px',
                     border: '1px solid #e8e8e8',
                     backgroundColor: isCompleted ? '#f6ffed' : '#fff',
-                    borderColor: isCompleted ? '#b7eb8f' : '#e8e8e8'
+                    borderColor: isCompleted ? '#b7eb8f' : '#e8e8e8',
                   }}
                   data-testid={`checklist-item-${item.id}`}
                 >
@@ -216,9 +227,7 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
                       <strong style={{ fontSize: '14px', color: isCompleted ? '#389e0d' : '#333' }}>
                         {item.title} {item.manual ? '(Manual)' : ''}
                       </strong>
-                      <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#666' }}>
-                        {item.description}
-                      </p>
+                      <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#666' }}>{item.description}</p>
                     </div>
                   </div>
                 </div>
@@ -239,7 +248,7 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginTop: '24px'
+          marginTop: '24px',
         }}
       >
         <div>
@@ -256,12 +265,12 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
                 body: 'Success. Native notifications are configured and working correctly.',
               });
               if (res.ok) {
-                alert('Notification sent successfully.');
+                alert(t('diagnostics.notifySent'));
               } else {
-                alert(`Failed to send notification: ${res.error}`);
+                alert(t('diagnostics.notifyFailed').replace('{error}', String(res.error || '')));
               }
             } else {
-              alert('Notification API is not available in the browser.');
+              alert(t('diagnostics.notifyUnavailable'));
             }
           }}
           style={{
@@ -271,11 +280,11 @@ export const InternalBetaDiagnosticsPanel: React.FC<{ workspaceId: string }> = (
             border: '1px solid #30363d',
             borderRadius: '6px',
             cursor: 'pointer',
-            fontWeight: '600'
+            fontWeight: '600',
           }}
           type="button"
         >
-          Send Test
+          {t('diagnostics.sendTest')}
         </button>
       </div>
     </div>

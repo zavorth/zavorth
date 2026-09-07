@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Key } from 'lucide-react';
+import { t } from '../i18n';
+import { IconEye, IconEyeOff, IconKey } from '../icons';
 
 export interface ProviderSecretInputProps {
   value: string;
@@ -15,8 +16,8 @@ export function ProviderSecretInput({ value, onChange, hasExistingSecret, placeh
   return (
     <div className="flex flex-col gap-1">
       <label className="text-xs font-semibold text-gray-400 flex items-center gap-2">
-        <Key size={14} />
-        API Key (Secure)
+        <IconKey size={14} />
+        {t('providers.secretLabel')}
       </label>
       <div className="relative">
         <input
@@ -24,7 +25,7 @@ export function ProviderSecretInput({ value, onChange, hasExistingSecret, placeh
           value={value}
           onChange={e => onChange(e.target.value)}
           disabled={disabled}
-          placeholder={hasExistingSecret ? "Key already configured. Type to replace it." : (placeholder || "sk?... or token...")}
+          placeholder={hasExistingSecret ? t('providers.secretHint') : (placeholder || t('providers.secretExample'))}
           className={`w-full bg-gray-900 border border-gray-700 rounded-md py-2 px-3 pr-10 text-sm text-gray-100 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-gray-500 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
         />
         <button
@@ -33,13 +34,13 @@ export function ProviderSecretInput({ value, onChange, hasExistingSecret, placeh
           disabled={disabled}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
         >
-          {show ? <EyeOff size={16} /> : <Eye size={16} />}
+          {show ? <IconEyeOff size={16} /> : <IconEye size={16} />}
         </button>
       </div>
       {hasExistingSecret && !value && (
         <p className="text-xs text-green-400 mt-1 flex items-center gap-1">
           <span className="inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-          Chave salva e encriptada no fallback secret store (AES-256-GCM)
+          {t('providers.savedNote')}
         </p>
       )}
       {!hasExistingSecret && !value && !disabled && (

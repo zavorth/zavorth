@@ -12,7 +12,7 @@ import {
   IconSparkles,
   IconCode,
   IconBriefcase,
-} from '@tabler/icons-react';
+} from '../icons';
 import { ProviderSecretInput } from './ProviderSecretInput';
 
 import { apiRequest } from '../apiClient';
@@ -429,7 +429,7 @@ export function OnboardingOverlay({
                   <p className="zvd-onboarding-step-copy">{t('onboarding.providerPickBody')}</p>
                   <div className="zvd-onboarding-provider-toolbar">
                     <label className="zvd-onboarding-field-label">{t('onboarding.chooseProvider')}</label>
-                    <input className="zvd-onboarding-provider-search" value={providerQuery} onChange={event => setProviderQuery(event.target.value)} placeholder="Search provider" />
+                    <input className="zvd-onboarding-provider-search" value={providerQuery} onChange={event => setProviderQuery(event.target.value)} placeholder={t('search.providers')} aria-label={t('search.providers')} />
                   </div>
                   <div className="zvd-onboarding-providers-grid">
                     {visibleProviders.map(provider => (
@@ -499,7 +499,7 @@ export function OnboardingOverlay({
 
                   {providerType !== 'ollama' ? (
                     <div className="zvd-onboarding-form-group">
-                      <label htmlFor="zvd-onboarding-base-url">Endpoint</label>
+                      <label htmlFor="zvd-onboarding-base-url">{t('onboarding.endpoint')}</label>
                       <input id="zvd-onboarding-base-url" type="url" className="zvd-onboarding-input" value={baseUrl} onChange={e => setBaseUrl(e.target.value)} />
                     </div>
                   ) : null}

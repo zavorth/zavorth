@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { DesktopUpdateStatus } from '../desktop-state/desktopUpdate';
 
 export function UpdateControlPanel(props: {
@@ -13,13 +14,13 @@ export function UpdateControlPanel(props: {
 }) {
   const status = props.status;
   return (
-    <section className="zvd-update-panel" aria-label="Desktop updates">
+    <section className="zvd-update-panel" aria-label={t('updates.panel')}>
       <header className="zvd-update-panel__header">
         <div>
-          <strong>Install & updates</strong>
+          <strong>{t('settingsView.installSection')}</strong>
           <p>
             {status?.message
-              || 'Updates come from GitHub Releases (no custom website). Check for tags, open Releases, then install manually or via Setup.'}
+              || t('updates.description')}
           </p>
         </div>
         <span className={`zvd-readiness-badge tone-${toneForState(status?.state)}`}>
@@ -28,12 +29,12 @@ export function UpdateControlPanel(props: {
       </header>
 
       <div className="zvd-update-panel__meta">
-        <div><span>Current</span><strong>{status?.currentVersion || '0.1.0'}</strong></div>
-        <div><span>Latest</span><strong>{status?.latestVersion || '—'}</strong></div>
-        <div><span>Channel</span><strong>{status?.channel || 'github'}</strong></div>
-        <div><span>Source</span><strong>{status?.source || 'github'}</strong></div>
-        <div><span>Repo</span><strong>{status?.githubRepo || 'zavorth/zavorth'}</strong></div>
-        <div><span>Checked</span><strong>{status?.checkedAt ? new Date(status.checkedAt).toLocaleString() : 'never'}</strong></div>
+        <div><span>{t('updates.current')}</span><strong>{status?.currentVersion || '0.1.0'}</strong></div>
+        <div><span>{t('updates.latest')}</span><strong>{status?.latestVersion || '—'}</strong></div>
+        <div><span>{t('updates.channel')}</span><strong>{status?.channel || 'github'}</strong></div>
+        <div><span>{t('updates.source')}</span><strong>{status?.source || 'github'}</strong></div>
+        <div><span>{t('updates.repo')}</span><strong>{status?.githubRepo || 'zavorth/zavorth'}</strong></div>
+        <div><span>{t('updates.checked')}</span><strong>{status?.checkedAt ? new Date(status.checkedAt).toLocaleString() : t('updates.never')}</strong></div>
       </div>
 
       {status?.releaseNotes?.length ? (
@@ -44,7 +45,7 @@ export function UpdateControlPanel(props: {
 
       <div className="zvd-update-panel__actions">
         <button type="button" className="zvd-btn-primary" disabled={props.busy} onClick={() => void props.onCheck()}>
-          Check GitHub
+          {t('updates.checkGithub')}
         </button>
         {(props.onOpenGithub || props.onDownload) && (
           <button
@@ -53,32 +54,32 @@ export function UpdateControlPanel(props: {
             disabled={props.busy}
             onClick={() => void (props.onOpenGithub || props.onDownload)?.()}
           >
-            Open GitHub Releases
+            {t('updates.openReleases')}
           </button>
         )}
         {props.onDownload && status?.canDownloadLater && status?.state === 'available' && (
           <button type="button" className="zvd-btn-secondary" disabled={props.busy} onClick={() => void props.onDownload?.()}>
-            Open package / release
+            {t('updates.openPackage')}
           </button>
         )}
         {props.onInstall && (
           <button type="button" className="zvd-btn-secondary" disabled={props.busy} onClick={() => void props.onInstall?.()}>
-            Install via Setup + GitHub
+            {t('updates.installViaSetup')}
           </button>
         )}
         {props.onDefer && (status?.state === 'available' || status?.state === 'ready-to-install') && (
           <button type="button" className="zvd-btn-secondary" disabled={props.busy} onClick={() => void props.onDefer?.()}>
-            Defer 7 days
+            {t('updates.defer')}
           </button>
         )}
         {props.onRollback && status?.canRollback && (
           <button type="button" className="zvd-btn-secondary" disabled={props.busy} onClick={() => void props.onRollback?.()}>
-            Rollback info
+            {t('updates.rollbackInfo')}
           </button>
         )}
         {props.onOpenSetup && (
           <button type="button" className="zvd-btn-secondary" onClick={() => void props.onOpenSetup?.()}>
-            Open Setup
+            {t('updates.openSetup')}
           </button>
         )}
       </div>
@@ -88,15 +89,15 @@ export function UpdateControlPanel(props: {
 
 function labelForState(state?: DesktopUpdateStatus['state'] | null): string {
   switch (state) {
-    case 'available': return 'Update on GitHub';
-    case 'ready-to-install': return 'Ready to install';
-    case 'deferred': return 'Deferred';
-    case 'installing': return 'Installing';
-    case 'rollback-available': return 'Rollback ready';
-    case 'unconfigured': return 'Manual only';
-    case 'error': return 'Error';
-    case 'checking': return 'Checking';
-    default: return 'GitHub channel';
+    case 'available': return t('updates.state.available');
+    case 'ready-to-install': return t('updates.state.readyToInstall');
+    case 'deferred': return t('updates.state.deferred');
+    case 'installing': return t('updates.state.installing');
+    case 'rollback-available': return t('updates.state.rollbackAvailable');
+    case 'unconfigured': return t('updates.state.unconfigured');
+    case 'error': return t('updates.state.error');
+    case 'checking': return t('updates.state.checking');
+    default: return t('updates.state.channel');
   }
 }
 

@@ -85,11 +85,11 @@ export function ThemeStudioPanel(props: {
   };
 
   return (
-    <section className="zvd-theme-studio" aria-label="Theme Studio">
+    <section className="zvd-theme-studio" aria-label={t('themeStudio.title')}>
       <header className="zvd-theme-studio-header">
         <div>
           <span className="zvd-theme-eyebrow">{t('premiumTheme')}</span>
-          <h3>Theme Studio</h3>
+          <h3>{t('themeStudio.title')}</h3>
           <p>{t('themeStudioDescription')} {props.profile}.</p>
         </div>
         <div className="zvd-theme-studio-actions">
@@ -120,10 +120,10 @@ export function ThemeStudioPanel(props: {
         </label>
         <label>
           <span>{t('accentBase')}</span>
-          <select value={props.accent} onChange={event => props.onAccent(event.target.value as AccentPreset)}>
-            <option value="orange">Zavorth</option>
-            <option value="purple">Violeta</option>
-            <option value="navy">Navy</option>
+          <select value={props.accent} onChange={event => props.onAccent(event.target.value as AccentPreset)} aria-label={t('settingsOverlay.accent')}>
+            <option value="orange">{t('accent.orange')}</option>
+            <option value="purple">{t('accent.purple')}</option>
+            <option value="navy">{t('accent.navy')}</option>
           </select>
         </label>
         <label>

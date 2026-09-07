@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IconDownload, IconShieldCheck } from '@tabler/icons-react';
+import { IconDownload, IconShieldCheck } from '../../icons';
 import { PageFrame } from './panelPrimitives';
 import { exportSessionTranscript } from '../../apiClient';
 import { t } from '../../i18n';
@@ -64,7 +64,7 @@ export function SessionExportPanel(props: {
             >
               <option value="markdown">Markdown</option>
               <option value="html">HTML</option>
-              <option value="prompt">Prompt-only</option>
+              <option value="prompt">{t('sessionExport.promptOnly')}</option>
             </select>
           </label>
           <button

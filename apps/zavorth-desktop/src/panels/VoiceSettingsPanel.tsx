@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { t } from '../i18n';
 
 function useStore<T>(store: { get(): T; subscribe(cb: (val: T) => void): () => void }): T {
   const [val, setVal] = useState(() => store.get());
@@ -24,7 +25,7 @@ import { $sessionId, setMessages } from '../store/session';
 import { $runtimeCapabilities } from '../store/workspace';
 
 const STT_PROVIDERS = [
-  { id: 'none', label: 'None (disabled — type instead)' },
+  { id: 'none', labelKey: 'voice.sttNone' },
   { id: 'openai', label: 'OpenAI Whisper' },
   { id: 'gemini', label: 'Gemini' },
   { id: 'groq', label: 'Groq Whisper' },
@@ -33,16 +34,20 @@ const STT_PROVIDERS = [
 ];
 
 const TTS_PROVIDERS = [
-  { id: 'none', label: 'None' },
+  { id: 'none', labelKey: 'voice.ttsNone' },
   { id: 'edge-tts', label: 'Edge TTS (local)' },
   { id: 'gemini', label: 'Gemini TTS' },
 ];
 
 const MODES = [
-  { id: 'off', label: 'Off' },
-  { id: 'dictation', label: 'Dictation (hear → same agent as typing)' },
-  { id: 'conversation', label: 'Conversation (dictation + optional spoken reply)' },
+  { id: 'off', labelKey: 'voice.modeOff' },
+  { id: 'dictation', labelKey: 'voice.modeDictation' },
+  { id: 'conversation', labelKey: 'voice.modeConversation' },
 ];
+
+function providerLabel(entry: { id: string; label?: string; labelKey?: string }): string {
+  return entry.labelKey ? t(entry.labelKey) : entry.label || entry.id;
+}
 
 function speakInBrowser(text: string, language: string) {
   if (typeof window === 'undefined' || !window.speechSynthesis) {
@@ -63,8 +68,7 @@ export function VoiceSettingsPanel() {
   const runtimeCapabilities = useStore($runtimeCapabilities);
   const workspacePath =
     String(
-      (runtimeCapabilities as { workspace?: { path?: string; id?: string } } | null)?.workspace
-        ?.path ||
+      (runtimeCapabilities as { workspace?: { path?: string; id?: string } } | null)?.workspace?.path ||
         (runtimeCapabilities as { workspace?: { id?: string } } | null)?.workspace?.id ||
         '',
     ).trim() || null;
@@ -97,14 +101,14 @@ export function VoiceSettingsPanel() {
         role: 'user',
         content: turn.userText,
         at: now,
-        title: 'Voice',
+        title: t('voice.messageTitle'),
       },
       {
         id: `voice-agent-${Date.now() + 1}`,
         role: 'assistant',
         content: turn.agentText,
         at: now,
-        title: 'Voice',
+        title: t('voice.messageTitle'),
       },
     ]);
   }, []);
@@ -143,11 +147,9 @@ export function VoiceSettingsPanel() {
       setMetrics(metricsRes);
       setMediaPlane(planeRes);
       if (prefRes.resolve && prefRes.resolve.ok === false) {
-        setStatus(String(prefRes.resolve.message || 'STT not configured'));
+        setStatus(String(prefRes.resolve.message || t('voice.sttNotConfigured')));
       } else if (prefRes.resolve?.ok) {
-        setStatus(
-          `STT ready (${prefRes.resolve.source}): ${(prefRes.resolve.providers || []).join(', ')}`,
-        );
+        setStatus(`STT ready (${prefRes.resolve.source}): ${(prefRes.resolve.providers || []).join(', ')}`);
       } else {
         setStatus(null);
       }
@@ -181,7 +183,7 @@ export function VoiceSettingsPanel() {
       });
       applyPreference(res.preference);
       setDescribe(String(res.describe || ''));
-      setStatus('Saved.');
+      setStatus(t('voice.saved'));
       await refresh();
     } catch (err: unknown) {
       setError(errorMessage(err));
@@ -196,7 +198,7 @@ export function VoiceSettingsPanel() {
     try {
       await saveVoicePreference({ clear: true });
       await refresh();
-      setStatus('Cleared — STT disabled until you choose a provider.');
+      setStatus(t('voice.cleared'));
     } catch (err: unknown) {
       setError(errorMessage(err));
     } finally {
@@ -253,9 +255,7 @@ export function VoiceSettingsPanel() {
           }
         }
       } else {
-        setStatus(
-          `Probe: STT ${res.result?.stt?.ok ? 'ok' : 'fail'} · TTS ${res.result?.tts?.ok ? 'ok' : 'fail'}`,
-        );
+        setStatus(`Probe: STT ${res.result?.stt?.ok ? 'ok' : 'fail'} · TTS ${res.result?.tts?.ok ? 'ok' : 'fail'}`);
         if (res.result?.tts?.ok) {
           try {
             const synth = await synthesizeVoiceTts({
@@ -287,144 +287,130 @@ export function VoiceSettingsPanel() {
   };
 
   if (loading) {
-    return <div className="zvd-settings-card">Loading voice settings…</div>;
+    return <div className="zvd-settings-card">{t('voice.loading')}</div>;
   }
 
   return (
     <div className="flex flex-col gap-5">
       <div className="zvd-settings-card">
-        <div className="zvd-settings-card-title">Voice (you choose)</div>
-        <p className="zvd-settings-card-desc">
-          No automatic cascade of STT models. Pick provider/model yourself. Dictation uses the same agent
-          as typing; conversation may speak replies only if TTS is enabled below.
-        </p>
+        <div className="zvd-settings-card-title">{t('voice.card')}</div>
+        <p className="zvd-settings-card-desc">{t('voice.cardDesc')}</p>
         {status ? <p className="text-xs text-gray-500 mt-2">{status}</p> : null}
         {error ? <p className="text-xs text-red-500 mt-2">{error}</p> : null}
       </div>
 
       <div className="zvd-settings-form-group">
-        <label>Mode</label>
-        <select className="zvd-settings-select" value={mode} onChange={(e) => setMode(e.target.value)}>
+        <label>{t('voice.modeLabel')}</label>
+        <select
+          className="zvd-settings-select"
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
+          aria-label={t('voice.modeLabel')}
+        >
           {MODES.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.label}
+              {providerLabel(m)}
             </option>
           ))}
         </select>
       </div>
 
       <div className="zvd-settings-card">
-        <div className="zvd-settings-card-title">Speech-to-text (hear you)</div>
+        <div className="zvd-settings-card-title">{t('voice.sttCard')}</div>
         <div className="zvd-settings-form-group">
-          <label>STT provider</label>
+          <label>{t('voice.sttProvider')}</label>
           <select
             className="zvd-settings-select"
             value={sttProvider}
             onChange={(e) => setSttProvider(e.target.value)}
+            aria-label={t('voice.sttProvider')}
           >
             {STT_PROVIDERS.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.label}
+                {providerLabel(p)}
               </option>
             ))}
           </select>
         </div>
         <div className="zvd-settings-form-group">
-          <label>STT model (optional — provider default if empty)</label>
+          <label>{t('voice.sttModel')}</label>
           <input
             className="zvd-settings-select"
             value={sttModel}
             onChange={(e) => setSttModel(e.target.value)}
-            placeholder="e.g. whisper-1"
+            placeholder={t('voice.sttModelExample')}
+            aria-label={t('voice.sttModel')}
           />
         </div>
         <div className="zvd-settings-form-group">
-          <label>Language</label>
+          <label>{t('settings.language')}</label>
           <input
             className="zvd-settings-select"
             value={sttLanguage}
             onChange={(e) => setSttLanguage(e.target.value)}
             placeholder="auto | pt | en | es"
+            aria-label={t('settings.language')}
           />
         </div>
       </div>
 
       <div className="zvd-settings-card">
-        <div className="zvd-settings-card-title">Text-to-speech (agent speaks)</div>
+        <div className="zvd-settings-card-title">{t('voice.ttsCard')}</div>
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={ttsEnabled}
-            onChange={(e) => setTtsEnabled(e.target.checked)}
-          />
-          Enable TTS replies (conversation mode)
+          <input type="checkbox" checked={ttsEnabled} onChange={(e) => setTtsEnabled(e.target.checked)} />
+          {t('voice.ttsEnable')}
         </label>
         <div className="zvd-settings-form-group mt-3">
-          <label>TTS provider</label>
+          <label>{t('voice.ttsProvider')}</label>
           <select
             className="zvd-settings-select"
             value={ttsProvider}
             onChange={(e) => setTtsProvider(e.target.value)}
+            aria-label={t('voice.ttsProvider')}
           >
             {TTS_PROVIDERS.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.label}
+                {providerLabel(p)}
               </option>
             ))}
           </select>
         </div>
         <div className="zvd-settings-form-group">
-          <label>Voice id</label>
+          <label>{t('voice.voiceId')}</label>
           <input
             className="zvd-settings-select"
             value={ttsVoiceId}
             onChange={(e) => setTtsVoiceId(e.target.value)}
-            placeholder="e.g. en-US-JennyNeural or Kore"
+            placeholder={t('voice.voiceIdExample')}
+            aria-label={t('voice.voiceId')}
           />
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" className="zvd-settings-select" disabled={saving} onClick={() => void save()}>
-          {saving ? 'Saving…' : 'Save voice settings'}
+          {saving ? t('voice.saving') : t('voice.save')}
         </button>
         <button type="button" className="zvd-settings-select" disabled={saving} onClick={() => void clear()}>
-          Clear (disable STT)
+          {t('voice.clearStt')}
         </button>
         <button type="button" className="zvd-settings-select" onClick={() => void refresh()}>
-          Refresh
+          {t('common.refresh')}
         </button>
       </div>
 
       <div className="zvd-settings-card">
-        <div className="zvd-settings-card-title">Test configuration</div>
-        <p className="zvd-settings-card-desc">
-          Dry-run: validates STT resolve + TTS policy. TTS sample plays in the browser when ready.
-        </p>
+        <div className="zvd-settings-card-title">{t('voice.testCard')}</div>
+        <p className="zvd-settings-card-desc">{t('voice.testDesc')}</p>
         <div className="flex flex-wrap gap-2 mt-2">
-          <button
-            type="button"
-            className="zvd-settings-select"
-            disabled={testing}
-            onClick={() => void runProbe('stt')}
-          >
-            Test STT
+          <button type="button" className="zvd-settings-select" disabled={testing} onClick={() => void runProbe('stt')}>
+            {t('voice.testStt')}
           </button>
-          <button
-            type="button"
-            className="zvd-settings-select"
-            disabled={testing}
-            onClick={() => void runProbe('tts')}
-          >
-            Test TTS
+          <button type="button" className="zvd-settings-select" disabled={testing} onClick={() => void runProbe('tts')}>
+            {t('voice.testTts')}
           </button>
-          <button
-            type="button"
-            className="zvd-settings-select"
-            disabled={testing}
-            onClick={() => void runProbe('all')}
-          >
-            {testing ? 'Testing…' : 'Test all'}
+          <button type="button" className="zvd-settings-select" disabled={testing} onClick={() => void runProbe('all')}>
+            {testing ? t('voice.testing') : t('voice.testAll')}
           </button>
         </div>
         {probeLog ? (
@@ -433,39 +419,33 @@ export function VoiceSettingsPanel() {
       </div>
 
       {describe ? (
-        <pre className="text-xs bg-black/20 p-3 rounded overflow-auto max-h-40 whitespace-pre-wrap">
-          {describe}
-        </pre>
+        <pre className="text-xs bg-black/20 p-3 rounded overflow-auto max-h-40 whitespace-pre-wrap">{describe}</pre>
       ) : null}
 
       <div className="zvd-settings-card">
-        <div className="zvd-settings-card-title">Media plane</div>
+        <div className="zvd-settings-card-title">{t('voice.mediaPlane')}</div>
         {mediaPlane ? (
           <ul className="text-xs space-y-1">
             <li>
               Mode: <strong>{mediaPlane.mode || '—'}</strong>
             </li>
             <li>{mediaPlane.reason}</li>
-            {mediaPlane.installHint ? (
-              <li className="text-gray-500">{mediaPlane.installHint}</li>
-            ) : null}
+            {mediaPlane.installHint ? <li className="text-gray-500">{mediaPlane.installHint}</li> : null}
           </ul>
         ) : (
-          <p className="text-xs text-gray-500">Media plane info unavailable.</p>
+          <p className="text-xs text-gray-500">{t('voice.mediaUnavailable')}</p>
         )}
       </div>
 
       <div className="zvd-settings-card">
-        <div className="zvd-settings-card-title">Metrics</div>
+        <div className="zvd-settings-card-title">{t('voice.metrics')}</div>
         {metrics ? (
           <ul className="text-xs space-y-1">
             <li>
-              STT: {metrics.stt?.ok ?? 0} ok / {metrics.stt?.fail ?? 0} fail · avg{' '}
-              {metrics.stt?.avgLatencyMs ?? '—'} ms
+              STT: {metrics.stt?.ok ?? 0} ok / {metrics.stt?.fail ?? 0} fail · avg {metrics.stt?.avgLatencyMs ?? '—'} ms
             </li>
             <li>
-              TTS: {metrics.tts?.ok ?? 0} ok / {metrics.tts?.fail ?? 0} fail · avg{' '}
-              {metrics.tts?.avgLatencyMs ?? '—'} ms
+              TTS: {metrics.tts?.ok ?? 0} ok / {metrics.tts?.fail ?? 0} fail · avg {metrics.tts?.avgLatencyMs ?? '—'} ms
             </li>
             <li>
               Dictation: {metrics.dictation?.ok ?? 0} ok / {metrics.dictation?.fail ?? 0} fail
@@ -475,23 +455,19 @@ export function VoiceSettingsPanel() {
             </li>
           </ul>
         ) : (
-          <p className="text-xs text-gray-500">Metrics unavailable.</p>
+          <p className="text-xs text-gray-500">{t('voice.metricsUnavailable')}</p>
         )}
       </div>
 
       <div className="zvd-settings-card">
-        <div className="zvd-settings-card-title">Realtime duplex (VAD + WebRTC + agent)</div>
-        <p className="zvd-settings-card-desc">
-          Bound to Desktop thread session. MediaRecorder + browser VAD → server utterance assembly →
-          Experience agent → backend TTS. RTCPeerConnection offer/auto-answer/ICE runs in parallel.
-          Turns are injected into the chat transcript.
-        </p>
+        <div className="zvd-settings-card-title">{t('voice.realtime')}</div>
+        <p className="zvd-settings-card-desc">{t('voice.realtimeDesc')}</p>
         <p className="text-xs text-gray-500 mt-1">
-          Thread: <code>{experienceSessionId || 'desktop-main'}</code>
+          {t('voice.threadLabel')}: <code>{experienceSessionId || 'desktop-main'}</code>
           {workspacePath ? (
             <>
               {' '}
-              · workspace: <code>{workspacePath}</code>
+              · {t('voice.workspaceLabel')}: <code>{workspacePath}</code>
             </>
           ) : null}
         </p>
@@ -502,18 +478,18 @@ export function VoiceSettingsPanel() {
             disabled={duplex.active || duplex.busy}
             onClick={() => void duplex.start()}
           >
-            Start call session
+            {t('voice.startCall')}
           </button>
           <button
             type="button"
             className="zvd-settings-select"
             disabled={!duplex.active}
             onClick={() => {
-              const transcript = window.prompt('Manual listen turn (if mic unavailable):');
+              const transcript = window.prompt(t('voice.manualPrompt'));
               if (transcript) void duplex.manualTurn(transcript);
             }}
           >
-            Manual turn
+            {t('voice.manualTurn')}
           </button>
           <button
             type="button"
@@ -521,7 +497,7 @@ export function VoiceSettingsPanel() {
             disabled={!duplex.active}
             onClick={() => void duplex.end()}
           >
-            End
+            {t('voice.endCall')}
           </button>
         </div>
         {duplex.active ? (
@@ -536,8 +512,8 @@ export function VoiceSettingsPanel() {
               lastError={duplex.lastError}
               rms={duplex.rms}
               interim={duplex.interim}
-              titleLabel="Voice call"
-              endLabel="End"
+              titleLabel={t('voice.callTitle')}
+              endLabel={t('voice.endCall')}
               onEnd={() => void duplex.end()}
             />
             <p className="text-xs mt-2 text-gray-500">

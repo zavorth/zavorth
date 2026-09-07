@@ -5,6 +5,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
+import { t } from '../i18n';
 
 function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -157,7 +158,7 @@ export type SearchFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onCh
 };
 
 export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField(
-  { value, onChange, onClear, icon, label = 'Search', className, placeholder = 'Search…', id, ...rest },
+  { value, onChange, onClear, icon, label = t('search.label'), className, placeholder = t('search.placeholder'), id, ...rest },
   ref,
 ) {
   const inputId = id;
@@ -186,7 +187,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
         <button
           type="button"
           className="zvd-search-field__clear"
-          aria-label="Clear search"
+          aria-label={t('search.clear')}
           onClick={() => {
             if (onClear) onClear();
             else onChange('');

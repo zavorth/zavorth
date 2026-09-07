@@ -13,7 +13,7 @@ import {
 } from './helpers/uiHarness';
 import type { PluginItem, PluginMarketplacePanelProps } from '../src/views/panels/PluginMarketplacePanel';
 
-vi.mock('@tabler/icons-react', () => {
+vi.mock('../src/icons', () => {
   const createIconStub = () => {
     const Icon = () => null;
     return Icon;
@@ -103,6 +103,9 @@ async function loadPanelModule(): Promise<MarketplacePanelComponent> {
   // module registry gives every test a pristine store without mocking nanostores.
   vi.resetModules();
   const { default: PluginMarketplacePanel } = await import('../src/views/panels/PluginMarketplacePanel');
+  // UI copy follows the device locale; pin English so text assertions stay deterministic.
+  const { setActiveLocale } = await import('../src/i18n');
+  setActiveLocale('en');
   return PluginMarketplacePanel;
 }
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { t } from '../../i18n';
 import type { ToolItem } from '../../apiClient';
 import { readinessFromTool } from '../../desktop-state/readiness';
 import { PageFrame, SearchBox, TextTabs } from '../panelChrome';
@@ -19,19 +20,12 @@ export function SkillsView(props: { tools: ToolItem[] }) {
       if (mode === 'review' && badge.tone !== 'warning' && badge.tone !== 'danger') return false;
       if (mode === 'registry') return false;
       const id = tool.id || tool.name || `tool-${index}`;
-      return (
-        !q ||
-        `${id} ${tool.title || ''} ${tool.description || ''} ${tool.source || ''}`
-          .toLowerCase()
-          .includes(q)
-      );
+      return !q || `${id} ${tool.title || ''} ${tool.description || ''} ${tool.source || ''}`.toLowerCase().includes(q);
     });
   }, [mode, props.tools, query]);
 
   const selected =
-    visible.find((tool, index) => (tool.id || tool.name || `tool-${index}`) === selectedId) ||
-    visible[0] ||
-    null;
+    visible.find((tool, index) => (tool.id || tool.name || `tool-${index}`) === selectedId) || visible[0] || null;
   const liveCount = props.tools.filter(
     (tool) => readinessFromTool({ status: tool.status, risk: tool.risk }).state === 'live',
   ).length;
@@ -42,10 +36,10 @@ export function SkillsView(props: { tools: ToolItem[] }) {
       value={mode}
       onChange={setMode}
       items={[
-        { value: 'all', label: 'Todas', count: props.tools.length },
-        { value: 'live', label: 'Live', count: liveCount },
-        { value: 'review', label: 'Revisar', count: reviewCount },
-        { value: 'registry', label: 'Registry ops' },
+        { value: 'all', label: t('skills.tabAll'), count: props.tools.length },
+        { value: 'live', label: t('skills.tabLive'), count: liveCount },
+        { value: 'review', label: t('skills.tabReview'), count: reviewCount },
+        { value: 'registry', label: t('skills.tabRegistry') },
       ]}
     />
   );
@@ -62,30 +56,30 @@ export function SkillsView(props: { tools: ToolItem[] }) {
   return (
     <PageFrame
       eyebrow="RUNTIME"
-      title="Skills"
-      description="Tools and capabilities projected by the runtime, with source and trust visible. Registry ops tab: sign/verify/export/plan."
-      meta={`${props.tools.length} capabilitys`}
+      title={t('skills.pageTitle')}
+      description={t('skills.pageDesc')}
+      meta={t('skills.metaCount').replace('{count}', String(props.tools.length))}
     >
-      <div className="zvd-capability-summary" aria-label="Resumo das skills">
+      <div className="zvd-capability-summary" aria-label={t('skills.summary')}>
         <div>
           <strong>{props.tools.length}</strong>
-          <span>Total</span>
+          <span>{t('skills.total')}</span>
         </div>
         <div>
           <strong>{liveCount}</strong>
-          <span>Live</span>
+          <span>{t('skills.live')}</span>
         </div>
         <div>
           <strong>{reviewCount}</strong>
-          <span>Revisar</span>
+          <span>{t('skills.reviewTab')}</span>
         </div>
       </div>
       <div className="zvd-capability-toolbar">
         {modeTabs}
-        <SearchBox value={query} onChange={setQuery} placeholder="Buscar skill" />
+        <SearchBox value={query} onChange={setQuery} placeholder={t('search.skills')} />
       </div>
       <div className="zvd-capability-layout">
-        <div className="zvd-capability-list" role="listbox" aria-label="Skills">
+        <div className="zvd-capability-list" role="listbox" aria-label={t('skills.listLabel')}>
           {visible.length ? (
             visible.map((tool, index) => {
               const id = tool.id || tool.name || `tool-${index}`;
@@ -103,7 +97,7 @@ export function SkillsView(props: { tools: ToolItem[] }) {
                     {(tool.title || tool.name || 'S').slice(0, 1).toUpperCase()}
                   </span>
                   <span className="zvd-capability-row-copy">
-                    <strong>{tool.title || tool.name || tool.id || 'Skill'}</strong>
+                    <strong>{tool.title || tool.name || tool.id || t('skills.fallback')}</strong>
                     <small>{tool.source || 'runtime'}</small>
                   </span>
                   <span className="zvd-capability-row-status">{badge.label}</span>
@@ -112,8 +106,8 @@ export function SkillsView(props: { tools: ToolItem[] }) {
             })
           ) : (
             <div className="zvd-capability-empty">
-              <strong>No skill encontrada</strong>
-              <span>The runtime has not projected capabilities for this filter yet.</span>
+              <strong>{t('skills.noSkills')}</strong>
+              <span>{t('marketplace.emptyBody')}</span>
             </div>
           )}
         </div>
@@ -129,32 +123,30 @@ export function SkillsView(props: { tools: ToolItem[] }) {
                   <p>{selected.source || 'runtime'}</p>
                 </div>
               </div>
-              <p className="zvd-capability-description">
-                {selected.description || 'Capability exposed by the Zavorth runtime.'}
-              </p>
+              <p className="zvd-capability-description">{selected.description || t('skills.detailDescription')}</p>
               <dl className="zvd-capability-meta">
                 <div>
-                  <dt>Estado</dt>
+                  <dt>{t('skills.stateLabel')}</dt>
                   <dd>{readinessFromTool({ status: selected.status, risk: selected.risk }).label}</dd>
                 </div>
                 <div>
-                  <dt>Risk</dt>
+                  <dt>{t('skills.riskLabel')}</dt>
                   <dd>{selected.risk || 'default'}</dd>
                 </div>
                 <div>
-                  <dt>Origem</dt>
+                  <dt>{t('skills.originLabel')}</dt>
                   <dd>{selected.source || 'runtime'}</dd>
                 </div>
               </dl>
               <p style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
                 <button type="button" className="zvd-btn" onClick={() => setMode('registry')}>
-                  Open Registry ops →
+                  {t('skills.openRegistry')} →
                 </button>
               </p>
             </>
           ) : (
             <div className="zvd-capability-empty">
-              <span>Select a skill to see details.</span>
+              <span>{t('skills.selectDetail')}</span>
             </div>
           )}
         </aside>

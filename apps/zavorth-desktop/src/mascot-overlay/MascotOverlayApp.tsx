@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { t } from '../i18n';
 import { MascotSprite } from './MascotSprite';
 
 interface DragState {
@@ -162,7 +163,7 @@ export function MascotOverlayApp() {
         <form onSubmit={handleSubmitPrompt} className="mascot-mini-composer animate-composer-in">
           <input
             type="text"
-            placeholder="Ask Zavorth..."
+            placeholder={t('mascot.ask')}
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
             autoFocus

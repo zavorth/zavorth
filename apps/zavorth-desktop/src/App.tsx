@@ -243,6 +243,10 @@ export function App() {
         onStart={requestRuntimeStart}
         onRuntimeStateAction={requestRuntimeInstrument}
         onTheme={setTheme}
+        onPanel={(panel) => {
+          setSettingsOpen(false);
+          setActivePanel(panel);
+        }}
       /></Suspense> : null}
       <DropOverlay onFilesDropped={(paths) => {
         const currentInput = input;

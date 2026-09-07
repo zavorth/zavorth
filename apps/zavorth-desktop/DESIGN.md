@@ -65,6 +65,15 @@ Primary sidebar nav (`.zvd-sidebar-nav-primary`) holds ~6 first-class items max 
 ### 9. Chat home trust loop
 Daily home is **Thread + Next Action + Proof strip** (not a metrics dashboard). Primary CTA path: review approvals → open proof (receipts). Preferred keys when shortcuts gain panel bindings: **R** or `g p` for proof; until then use sidebar Proof, Command Center, or the strip CTA.
 
+### 10. Composer popovers
+Model picker, effort slider, and attachment chips live anchored to the composer (`src/composer/composer-popovers.css`), never as fullscreen takeovers. The picker lists exactly the runtime-connected models with search; the slider maps 1:1 onto `low/medium/high/ultra` runtime effort; chips mirror the `@file:`/`@image:` mentions in the submitted text, so removing a chip removes payload. Accent-colored text uses `--zvd-accent-strong` (AA in both themes); the raw `--zvd-accent` stays for fills and large graphics.
+
+### 11. Icons & tooltips
+`src/icons.ts` is the only module that imports the icon package. Feature code imports `Icon*` names from there. Icon-only buttons carry `aria-label`; native `title=` is reserved for chrome where hover teaches something the screen does not already show (truncated paths, icon-only actions). Labeled controls expose their state through `aria-label`, not tooltips.
+
+### 12. Thread turns
+The transcript groups flat messages into turns (`src/thread/messageTurns.ts`): a new turn starts at every user message. Superseded turns collapse to a header with the request excerpt and the real elapsed time; the live turn stays expanded. Tool outcomes derive from result text (`resolveToolStatus`) — success is never hardcoded. Durations render only when timestamps exist; nothing is estimated.
+
 ---
 
 ## Type scale

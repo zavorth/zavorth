@@ -2,6 +2,7 @@ import { marked, type MarkedOptions } from 'marked';
 import hljs from './highlight';
 import katex from 'katex';
 import { useEffect, useRef, memo } from 'react';
+import { t } from '../i18n';
 import { sanitizeHighlightedHtml, sanitizeMarkdownHtml } from './safeHtml';
 import './markdownStyles.css';
 
@@ -100,7 +101,7 @@ function createRenderer() {
     return `<div class="zvd-code-block">
       <div class="zvd-code-block__header">
         <span class="zvd-code-block__lang">${langLabel}</span>
-        <button class="zvd-code-block__copy" data-copy-code type="button">Copiar</button>
+        <button class="zvd-code-block__copy" data-copy-code type="button">${t('markdown.copy')}</button>
       </div>
       <div class="zvd-code-block__content">
         <pre><code class="hljs${language ? ` language-${language}` : ''}">${highlighted}</code></pre>

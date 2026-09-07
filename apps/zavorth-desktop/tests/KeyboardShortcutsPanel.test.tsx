@@ -11,8 +11,9 @@ import {
   getByPlaceholderText,
 } from './helpers/uiHarness';
 import KeyboardShortcutsPanel from '../src/components/KeyboardShortcutsPanel';
+import { setActiveLocale } from '../src/i18n';
 
-vi.mock('@tabler/icons-react', () => ({
+vi.mock('../src/icons', () => ({
   IconSearch: (props: Record<string, unknown>) => <span data-testid="icon-search" {...props} />,
   IconX: (props: Record<string, unknown>) => <span data-testid="icon-x" {...props} />,
   IconKeyboard: (props: Record<string, unknown>) => <span data-testid="icon-keyboard" {...props} />,
@@ -32,6 +33,8 @@ function renderPanel() {
 }
 
 beforeEach(() => {
+  // UI copy follows the device locale; pin English so text assertions stay deterministic.
+  setActiveLocale('en');
   cleanupUI();
 });
 
@@ -58,21 +61,29 @@ describe('KeyboardShortcutsPanel', () => {
       const { container } = renderPanel();
       const navGroup = queryAllByText(container, 'Navigation')[0].closest('.zvd-shortcuts-group');
       if (!navGroup) throw new Error('Navigation group not rendered');
-      expect(navGroup.querySelectorAll('.zvd-shortcuts-row').length).toBeGreaterThanOrEqual(4);
+      expect(navGroup.querySelectorAll('.zvd-shortcuts-row').length).toBe(3);
     });
 
-    it('renders description text for each shortcut', () => {
+    it('renders description text for each implemented shortcut', () => {
       const { container } = renderPanel();
       for (const description of [
-        'Command Palette',
-        'Toggle Sidebar',
-        'Toggle Terminal',
-        'Open Settings',
-        'Send Message',
-        'Show Shortcuts',
-        'Quit Application',
+        'Open command palette',
+        'Toggle terminal',
+        'Open settings',
+        'Send message',
+        'New line',
+        'Navigate history',
+        'Interrupt process',
+        'Close panel',
       ]) {
         expect(getByText(container, description)).toBeTruthy();
+      }
+    });
+
+    it('never lists shortcuts the desktop does not implement', () => {
+      const { container } = renderPanel();
+      for (const missing of ['Toggle Sidebar', 'Show Shortcuts', 'Quit Application', 'Execute Command', 'Clear Terminal']) {
+        expect(queryByText(container, missing)).toBeNull();
       }
     });
 
@@ -80,13 +91,13 @@ describe('KeyboardShortcutsPanel', () => {
       const { container } = renderPanel();
       const chatGroup = queryAllByText(container, 'Chat')[0].closest('.zvd-shortcuts-group');
       if (!chatGroup) throw new Error('Chat group not rendered');
-      const chatDescs = queryAllByText(chatGroup, /Send Message|New Line|Execute Command|Navigate History/);
-      expect(chatDescs.length).toBe(4);
+      const chatDescs = queryAllByText(chatGroup, /Send message|New line|Navigate history/);
+      expect(chatDescs.length).toBe(3);
 
       const termGroup = queryAllByText(container, 'Terminal')[0].closest('.zvd-shortcuts-group');
       if (!termGroup) throw new Error('Terminal group not rendered');
-      const termDescs = queryAllByText(termGroup, /Toggle Terminal|Interrupt Process|Clear Terminal/);
-      expect(termDescs.length).toBe(3);
+      const termDescs = queryAllByText(termGroup, /Toggle terminal|Interrupt process/);
+      expect(termDescs.length).toBe(2);
     });
   });
 
@@ -103,10 +114,9 @@ describe('KeyboardShortcutsPanel', () => {
       expect(allKbd.some(kbd => kbd.textContent === 'K')).toBe(true);
     });
 
-    it('renders single-key shortcuts like "..." and "Esc"', () => {
+    it('renders single-key shortcuts like "Esc"', () => {
       const { container } = renderPanel();
       const allKbd = Array.from(container.querySelectorAll('.zvd-kbd-chip'));
-      expect(allKbd.some(kbd => kbd.textContent === '...')).toBe(true);
       expect(allKbd.some(kbd => kbd.textContent === 'Esc')).toBe(true);
     });
 
@@ -135,11 +145,11 @@ describe('KeyboardShortcutsPanel', () => {
     it('filters shortcuts by description text', () => {
       const { container } = renderPanel();
       const input = getByPlaceholderText(container, 'Search shortcuts...');
-      typeText(input, 'sidebar');
+      typeText(input, 'terminal');
 
-      expect(queryByText(container, 'Toggle Sidebar')).not.toBeNull();
-      expect(queryByText(container, 'Command Palette')).toBeNull();
-      expect(queryByText(container, 'Send Message')).toBeNull();
+      expect(queryByText(container, 'Toggle terminal')).not.toBeNull();
+      expect(queryByText(container, 'Open command palette')).toBeNull();
+      expect(queryByText(container, 'Send message')).toBeNull();
     });
 
     it('filters shortcuts by key name', () => {
@@ -147,9 +157,9 @@ describe('KeyboardShortcutsPanel', () => {
       const input = getByPlaceholderText(container, 'Search shortcuts...');
       typeText(input, 'ctrl');
 
-      expect(queryByText(container, 'Command Palette')).not.toBeNull();
-      expect(queryByText(container, 'Quit Application')).not.toBeNull();
-      expect(queryByText(container, 'Send Message')).toBeNull();
+      expect(queryByText(container, 'Open command palette')).not.toBeNull();
+      expect(queryByText(container, 'Interrupt process')).not.toBeNull();
+      expect(queryByText(container, 'Send message')).toBeNull();
     });
 
     it('filters case-insensitively on shortcut text', () => {
@@ -159,13 +169,13 @@ describe('KeyboardShortcutsPanel', () => {
       const input = getByPlaceholderText(container, 'Search shortcuts...');
       typeText(input, 'NAVIGATE');
 
-      expect(queryByText(container, 'Navigate History')).not.toBeNull();
+      expect(queryByText(container, 'Navigate history')).not.toBeNull();
     });
 
     it('hides groups with no matching shortcuts', () => {
       const { container } = renderPanel();
       const input = getByPlaceholderText(container, 'Search shortcuts...');
-      typeText(input, 'sidebar');
+      typeText(input, 'interrupt');
 
       expect(queryByText(container, 'General')).toBeNull();
       expect(queryByText(container, 'Chat')).toBeNull();
@@ -175,8 +185,8 @@ describe('KeyboardShortcutsPanel', () => {
       const { container } = renderPanel();
       const input = getByPlaceholderText(container, 'Search shortcuts...');
 
-      typeText(input, 'sidebar');
-      expect(queryByText(container, 'Command Palette')).toBeNull();
+      typeText(input, 'interrupt');
+      expect(queryByText(container, 'Open command palette')).toBeNull();
 
       typeText(input, '');
       GROUPS.forEach(title => {

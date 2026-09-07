@@ -7,7 +7,7 @@ import {
   IconRefresh,
   IconTerminal2,
   IconWorldWww,
-} from '@tabler/icons-react';
+} from '../icons';
 import { t } from '../i18n';
 import { requestRightRailOpen } from '../store/layout';
 import { $previewUrl, requestPreviewRefresh, setPreviewUrl } from '../store/preview';

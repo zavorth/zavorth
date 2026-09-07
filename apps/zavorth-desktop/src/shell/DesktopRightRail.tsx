@@ -57,7 +57,13 @@ export function DesktopRightRail(props: {
   const tabMeta = RIGHT_RAIL_TABS.find(tab => tab.id === props.activeTab) || RIGHT_RAIL_TABS[0];
 
   return (
-    <aside className="zvd-right-rail" aria-label={t('workspaceSideRail')} style={{ width: props.width }}>
+    <>
+      <div
+        className="zvd-right-rail-backdrop"
+        onClick={props.onClose}
+        aria-hidden="true"
+      />
+      <aside className="zvd-right-rail" aria-label={t('workspaceSideRail')} style={{ width: props.width }}>
       <button
         aria-label={t('shell.resizeRail')}
         className="zvd-right-rail-resize-handle"
@@ -138,6 +144,7 @@ export function DesktopRightRail(props: {
         )}
       </section>
     </aside>
+  </>
   );
 }
 

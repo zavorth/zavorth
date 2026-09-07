@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { t } from '../i18n';
 import { apiRequest } from '../apiClient';
 
 interface ActiveTrust {
@@ -19,7 +20,7 @@ interface TemporaryDirectoryTrustStatusProps {
 
 function formatTimeLeft(expiresAt: string): string {
   const diff = Date.parse(expiresAt) - Date.now();
-  if (diff <= 0) return 'Expired';
+  if (diff <= 0) return t('trust.expired');
   const totalMinutes = Math.floor(diff / 60000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
@@ -106,7 +107,7 @@ export function TemporaryDirectoryTrustStatus({ workspaceId }: TemporaryDirector
         }}
       >
         <span>🗂️</span>
-        <span>Directory Trusts ({trusts.length})</span>
+        <span>{t('trust.tmpTitle').replace('{count}', String(trusts.length))}</span>
       </div>
 
       {trusts.map(trust => (
@@ -140,14 +141,15 @@ export function TemporaryDirectoryTrustStatus({ workspaceId }: TemporaryDirector
               {trust.displayName}
             </div>
             <div style={{ color: '#666', fontSize: '11px', marginTop: '2px' }}>
-              {trust.allowedOperations.map(op => op.replace('filesystem.', '')).join(', ')} · {formatTimeLeft(trust.expiresAt)} left
+              {trust.allowedOperations.map(op => op.replace('filesystem.', '')).join(', ')} · {t('trust.timeLeft').replace('{time}', formatTimeLeft(trust.expiresAt))}
             </div>
           </div>
           <button
             id={`tmp-trust-revoke-${trust.trustId}`}
             onClick={() => handleRevoke(trust.trustId)}
             disabled={revoking === trust.trustId}
-            title="Revoke this trust"
+            title={t('trust.revoke')}
+            aria-label={t('trust.revoke')}
             style={{
               flexShrink: 0,
               background: 'transparent',
@@ -160,7 +162,7 @@ export function TemporaryDirectoryTrustStatus({ workspaceId }: TemporaryDirector
               opacity: revoking === trust.trustId ? 0.5 : 1,
             }}
           >
-            Revoke
+            {t('trust.revokeButton')}
           </button>
         </div>
       ))}

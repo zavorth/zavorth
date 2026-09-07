@@ -1,6 +1,8 @@
-import { useState, useMemo, memo } from 'react';
-import { IconSearch, IconSparkles, IconCheck, IconServer } from '@tabler/icons-react';
+import { useEffect, useMemo, useRef, useState, memo } from 'react';
+import { Check as CheckIcon, Search as SearchIcon, Server as ServerIcon } from '../icons';
 import type { ModelOption } from '../modelCatalog';
+import { t } from '../i18n';
+import { filterModelOptions, groupModelOptionsByFamily } from '../composer/modelPickerLogic';
 
 interface ModelPickerDialogProps {
   isOpen: boolean;
@@ -8,199 +10,157 @@ interface ModelPickerDialogProps {
   modelOptions: ModelOption[];
   selectedModel: string;
   onSelectModel: (modelId: string) => void;
+  onProviderSetup?: () => void;
 }
 
+/**
+ * Compact model popover anchored to the composer trigger.
+ * Renders exactly the models the runtime reports as connected, with search
+ * across label, family, and id, so long provider lists stay navigable.
+ */
 export const ModelPickerDialog = memo(function ModelPickerDialog({
   isOpen,
   onClose,
   modelOptions,
   selectedModel,
   onSelectModel,
+  onProviderSetup,
 }: ModelPickerDialogProps) {
   const [search, setSearch] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const filteredModels = useMemo(() => {
-    return modelOptions.filter(model => {
-      const term = search.toLowerCase();
-      return (
-        model.label.toLowerCase().includes(term) ||
-        model.family.toLowerCase().includes(term) ||
-        model.id.toLowerCase().includes(term)
-      );
-    });
-  }, [modelOptions, search]);
+  const filteredModels = useMemo(
+    () => filterModelOptions(modelOptions, search),
+    [modelOptions, search],
+  );
+  const groupedModels = useMemo(
+    () => groupModelOptionsByFamily(filteredModels),
+    [filteredModels],
+  );
 
-  const groupedModels = useMemo(() => {
-    const groups = new Map<string, ModelOption[]>();
-    for (const model of filteredModels) {
-      const family = model.family || 'Outros';
-      groups.set(family, [...(groups.get(family) || []), model]);
-    }
-    return Array.from(groups.entries());
-  }, [filteredModels]);
+  useEffect(() => {
+    if (!isOpen) return;
+    setSearch('');
+    setActiveIndex(0);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const selectedPosition = filteredModels.findIndex((model) => model.id === selectedModel);
+    setActiveIndex(selectedPosition >= 0 ? selectedPosition : 0);
+  }, [isOpen, filteredModels, selectedModel]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    listRef.current
+      ?.querySelector('[data-active="true"]')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, isOpen]);
 
   if (!isOpen) return null;
 
-  return (
-    <div className="zvd-model-dialog-overlay" onClick={onClose}>
-      <style>{`
-        .zvd-model-dialog-overlay {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;
-          background: rgba(0, 0, 0, 0.6);
-          backdrop-filter: blur(8px);
-          z-index: 99999;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          animation: zvdFadeIn 200ms ease;
-        }
-        .zvd-model-dialog {
-          background: #18181a;
-          border: 1px solid #27272a;
-          border-radius: 16px;
-          width: 90%;
-          max-width: 480px;
-          max-height: 80vh;
-          display: flex;
-          flex-direction: column;
-          box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-          overflow: hidden;
-          animation: zvdPopUp 250ms cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .zvd-model-dialog__header {
-          padding: 16px 20px;
-          border-bottom: 1px solid #27272a;
-        }
-        .zvd-model-dialog__search-wrap {
-          position: relative;
-          display: flex;
-          align-items: center;
-        }
-        .zvd-model-dialog__search-icon {
-          position: absolute;
-          left: 12px;
-          color: #71717a;
-        }
-        .zvd-model-dialog__search-input {
-          width: 100%;
-          background: #202022;
-          border: 1px solid #27272a;
-          border-radius: 8px;
-          padding: 10px 12px 10px 38px;
-          color: #fff;
-          font-size: 14px;
-          outline: none;
-        }
-        .zvd-model-dialog__search-input:focus {
-          border-color: var(--zvd-accent, #d86b2a);
-        }
-        .zvd-model-dialog__body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 16px 20px;
-        }
-        .zvd-model-dialog__group {
-          margin-bottom: 20px;
-        }
-        .zvd-model-dialog__group-title {
-          font-size: 12px;
-          font-weight: 650;
-          color: #a1a1aa;
-          text-transform: uppercase;
-          margin-bottom: 8px;
-          letter-spacing: 0.05em;
-        }
-        .zvd-model-dialog__item {
-          display: flex;
-          align-items: center;
-          width: 100%;
-          background: transparent;
-          border: none;
-          padding: 10px 12px;
-          border-radius: 8px;
-          text-align: left;
-          cursor: pointer;
-          color: #e4e4e7;
-          transition: all 150ms ease;
-        }
-        .zvd-model-dialog__item:hover {
-          background: #202022;
-          color: #fff;
-        }
-        .zvd-model-dialog__item--active {
-          background: rgba(216, 107, 42, 0.08);
-          color: var(--zvd-accent, #d86b2a);
-        }
-        .zvd-model-dialog__item-info {
-          flex: 1;
-        }
-        .zvd-model-dialog__item-name {
-          font-weight: 600;
-          font-size: 14px;
-        }
-        .zvd-model-dialog__item-family {
-          font-size: 11px;
-          opacity: 0.6;
-        }
-        .zvd-model-dialog__item-check {
-          color: var(--zvd-accent, #d86b2a);
-        }
-      `}</style>
-      <div className="zvd-model-dialog" onClick={e => e.stopPropagation()}>
-        <div className="zvd-model-dialog__header">
-          <div className="zvd-model-dialog__search-wrap">
-            <IconSearch size={16} className="zvd-model-dialog__search-icon" />
-            <input
-              type="text"
-              className="zvd-model-dialog__search-input"
-              placeholder="Buscar modelo..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              autoFocus
-            />
-          </div>
-        </div>
+  function choose(modelId: string) {
+    onSelectModel(modelId);
+    onClose();
+  }
 
-        <div className="zvd-model-dialog__body">
-          {groupedModels.length === 0 ? (
-            <div className="text-center text-gray-500 py-8 text-sm">
-              No model found.
-            </div>
-          ) : (
-            groupedModels.map(([family, models]) => (
-              <div key={family} className="zvd-model-dialog__group">
-                <div className="zvd-model-dialog__group-title">{family}</div>
-                <div className="flex flex-col gap-1">
-                  {models.map(model => {
-                    const isActive = model.id === selectedModel;
-                    return (
-                      <button
-                        key={model.id}
-                        type="button"
-                        className={`zvd-model-dialog__item ${isActive ? 'zvd-model-dialog__item--active' : ''}`}
-                        onClick={() => {
-                          onSelectModel(model.id);
-                          onClose();
-                        }}
-                      >
-                        <div className="zvd-model-dialog__item-info">
-                          <div className="zvd-model-dialog__item-name">{model.label}</div>
-                          <div className="zvd-model-dialog__item-family">{model.family}</div>
-                        </div>
-                        {isActive && <IconCheck size={16} className="zvd-model-dialog__item-check" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+  function onListKeyDown(event: React.KeyboardEvent) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') return;
+    event.preventDefault();
+    if (event.key === 'Enter') {
+      const current = filteredModels[activeIndex];
+      if (current) choose(current.id);
+      return;
+    }
+    const delta = event.key === 'ArrowDown' ? 1 : -1;
+    setActiveIndex((current) => {
+      if (filteredModels.length === 0) return 0;
+      return (current + delta + filteredModels.length) % filteredModels.length;
+    });
+  }
+
+  let position = -1;
+
+  return (
+    <div className="zvd-model-popover" role="menu" aria-label={t('modelPicker.search')}>
+      <div className="zvd-model-popover__search">
+        <SearchIcon aria-hidden="true" size={14} stroke={1.9} />
+        <input
+          type="text"
+          placeholder={t('modelPicker.search')}
+          aria-label={t('modelPicker.search')}
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setActiveIndex(0);
+          }}
+          onKeyDown={onListKeyDown}
+          autoFocus
+        />
+        {search.trim() ? (
+          <span className="zvd-model-popover__count">
+            {t('modelPicker.results').replace('{count}', String(filteredModels.length))}
+          </span>
+        ) : null}
       </div>
+
+      <div className="zvd-model-popover__list" ref={listRef}>
+        {filteredModels.length === 0 ? (
+          <div className="zvd-model-popover__empty">{t('modelPicker.empty')}</div>
+        ) : (
+          groupedModels.map(([family, models]) => (
+            <div key={family || 'other'} className="zvd-model-popover__group">
+              {groupedModels.length > 1 && family ? (
+                <div className="zvd-model-popover__group-title">{family}</div>
+              ) : null}
+              {models.map((model) => {
+                position += 1;
+                const itemPosition = position;
+                const isActive = itemPosition === activeIndex;
+                const isSelected = model.id === selectedModel;
+                return (
+                  <button
+                    key={model.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={isSelected}
+                    data-active={isActive}
+                    className={`zvd-model-popover__item ${isSelected ? 'is-selected' : ''} ${isActive ? 'is-active' : ''}`}
+                    onMouseEnter={() => setActiveIndex(itemPosition)}
+                    onClick={() => choose(model.id)}
+                  >
+                    <span className="zvd-model-popover__item-text">
+                      <strong>{model.label}</strong>
+                      <small>{model.family}</small>
+                    </span>
+                    {isSelected ? <CheckIcon aria-hidden="true" size={15} stroke={2.2} /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          ))
+        )}
+      </div>
+
+      {onProviderSetup ? (
+        <div className="zvd-model-popover__footer">
+          <button
+            type="button"
+            className="zvd-provider-add"
+            onClick={() => {
+              onClose();
+              onProviderSetup();
+            }}
+          >
+            <ServerIcon aria-hidden="true" size={15} stroke={1.8} />
+            <span className="zvd-provider-add-text">
+              <strong>{t('modelPicker.addProvider')}</strong>
+              <small>{t('modelPicker.addProviderDetail')}</small>
+            </span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 });

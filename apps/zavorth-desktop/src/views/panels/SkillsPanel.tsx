@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { t } from '../../i18n';
 import type { ToolItem } from '../../apiClient';
 import { readinessFromTool } from '../../desktop-state/readiness';
 import { itemId, panelLabels } from '../../primitives/desktopPrimitives';
@@ -101,7 +102,7 @@ export function SkillsPanel(props: { tools: ToolItem[] }) {
       description="Runtime skills, plugin-like tools, sources, and trust state. Registry ops: sign / verify / export / publish-plan."
       meta={`${props.tools.length} projected`}
       title={panelLabels.skills}
-      actions={<SearchBox value={query} onChange={setQuery} placeholder="Search skills" />}
+      actions={<SearchBox value={query} onChange={setQuery} placeholder={t('search.skills')} />}
     >
       {tabs}
       <DetailRows rows={rows} empty="No skills are projected by the runtime yet." />

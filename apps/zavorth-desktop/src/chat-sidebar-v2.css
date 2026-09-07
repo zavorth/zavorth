@@ -1,39 +1,41 @@
 
 
-/* ── Thread & Chat Container ───────────────────────── */
+/* ── Thread & Chat Container ─────────────────────────
+   Surfaces resolve through --zvd-* tokens so light/dark/system themes
+   and premium presets stay in control. No forced hex here. */
 .zvd-app .zvd-workspace,
 .zvd-app.theme-dark .zvd-workspace {
-  background: #151619 !important;
+  background: var(--zvd-bg);
 }
 
 .zvd-app .zvd-content-stage,
 .zvd-app.theme-dark .zvd-content-stage {
-  display: flex !important;
-  flex-direction: column !important;
-  height: 100% !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
-  position: relative !important;
-  background: #151619 !important;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  background: transparent;
 }
 
 .zvd-app .zvd-thread {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 0% !important;
-  min-height: 0 !important;
-  height: 100% !important;
-  overflow-y: auto !important;
-  padding: 0 clamp(16px, 3vw, 40px) 16px !important;
-  scroll-behavior: smooth !important;
-  background: #151619 !important;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding: 0 clamp(16px, 3vw, 40px) 16px;
+  scroll-behavior: smooth;
+  background: transparent;
 }
 
 .zvd-app .zvd-thread.is-empty,
 .zvd-app .zvd-thread:has(.zvd-empty-thread) {
-  padding-bottom: 16px !important;
-  justify-content: center !important;
-  align-items: center !important;
+  padding-bottom: 16px;
+  justify-content: center;
+  align-items: center;
 }
 
 .zvd-topbar.is-win,
@@ -558,7 +560,7 @@
 .zvd-dropzone-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--zvd-z-toast);
   background: rgba(8, 10, 12, 0.85);
   backdrop-filter: blur(12px);
   display: flex;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { t } from '../i18n';
 import { loadWorkspaceWriteApprovalPayload } from '../apiClient';
 import { errorMessage } from '../lib/errors';
 
@@ -96,7 +97,7 @@ export function WorkspaceWriteApprovalModal({
     try {
       await onResolve(activeApproval.operationId, decision);
     } catch (err: unknown) {
-      setError(errorMessage(err, 'Failed to resolve write approval.'));
+      setError(errorMessage(err, t('writeApproval.resolveFailed')));
     } finally {
       setLoading(false);
     }
@@ -115,28 +116,28 @@ export function WorkspaceWriteApprovalModal({
           </div>
           <div className="write-approval-title-section">
             <h2 className="write-approval-title">
-              {isWrite ? 'Allow Zavorth to write this file...' : 'Allow Zavorth to create this directory...'}
+              {isWrite ? t('writeApproval.allowWrite') : t('writeApproval.allowMkdir')}
             </h2>
             <div className="write-approval-subtitle">
-              Security verification for file write operation
+              {t('writeApproval.securitySubtitle')}
             </div>
           </div>
           <div className="write-approval-timer">
-            Expires in <span className={`timer-count ${timeLeft < 30 ? 'critical' : ''}`}>{timeFormatted}</span>
+            {t('writeApproval.expiresIn')} <span className={`timer-count ${timeLeft < 30 ? 'critical' : ''}`}>{timeFormatted}</span>
           </div>
         </div>
 
         <div className="write-approval-body">
           <div className="write-approval-path-info">
-            <span className="path-label">Target File Path:</span>
+            <span className="path-label">{t('writeApproval.targetPath')}</span>
             <code className="path-value">{payload?.file || activeApproval.path || 'unknown'}</code>
           </div>
 
-          {loading && <div className="write-approval-loading">Loading preview...</div>}
+          {loading && <div className="write-approval-loading">{t('writeApproval.loadingPreview')}</div>}
 
           {error && (
             <div className="write-approval-error">
-              Error: {error}
+              {t('writeApproval.errorPrefix')}{error}
             </div>
           )}
 
@@ -147,25 +148,25 @@ export function WorkspaceWriteApprovalModal({
                   {payload.currentContentExists ? (
                     <div className="write-approval-diff-wrapper">
                       <div className="diff-pane current-pane">
-                        <div className="pane-header">Current Version</div>
-                        <pre className="code-block">{payload.currentContent || '(Empty File)'}</pre>
+                        <div className="pane-header">{t('writeApproval.currentVersion')}</div>
+                        <pre className="code-block">{payload.currentContent || t('writeApproval.emptyFile')}</pre>
                       </div>
                       <div className="diff-pane proposed-pane">
-                        <div className="pane-header">Proposed Version</div>
-                        <pre className="code-block">{payload.proposedContent || '(Empty Content)'}</pre>
+                        <div className="pane-header">{t('writeApproval.proposedVersion')}</div>
+                        <pre className="code-block">{payload.proposedContent || t('writeApproval.emptyContent')}</pre>
                       </div>
                     </div>
                   ) : (
                     <div className="write-approval-new-file-wrapper">
-                      <div className="pane-header">New File Content</div>
-                      <pre className="code-block">{payload.proposedContent || '(Empty File)'}</pre>
+                      <div className="pane-header">{t('writeApproval.newContent')}</div>
+                      <pre className="code-block">{payload.proposedContent || t('writeApproval.emptyFile')}</pre>
                     </div>
                   )}
                 </>
               )}
               {isMkdir && (
                 <div className="write-approval-mkdir-info">
-                  Zavorth is requesting permission to create a new directory at this path. No existing files will be modified.
+                  {t('writeApproval.mkdirInfo')}
                 </div>
               )}
             </div>

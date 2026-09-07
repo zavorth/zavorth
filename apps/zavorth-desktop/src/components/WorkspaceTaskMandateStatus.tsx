@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { t } from '../i18n';
 import { createLogger } from '../logger';
 import { asErrorLike } from '../lib/errors';
 
@@ -48,7 +49,7 @@ export function WorkspaceTaskMandateStatus({
       <div className="trust-control-card" style={{ padding: '12px', background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '6px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#888' }}>
           <span style={{ fontSize: '14px' }}>🛡️</span>
-          <span>No active Task Mandate</span>
+          <span>{t('mandate.none')}</span>
         </div>
       </div>
     );
@@ -76,7 +77,7 @@ export function WorkspaceTaskMandateStatus({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#2ecc71', fontWeight: 'bold' }}>
           <span style={{ fontSize: '14px' }}>🛡️</span>
-          <span>Task Mandate Active</span>
+          <span>{t('mandate.active')}</span>
         </div>
         <div style={{ fontSize: '12px', color: timeLeft < 60 ? '#e74c3c' : '#2ecc71', fontWeight: 'bold' }}>
           {timeFormatted}
@@ -88,7 +89,7 @@ export function WorkspaceTaskMandateStatus({
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginBottom: '8px' }}>
-        <div style={{ fontSize: '11px', color: '#888' }}>Allowed Directories:</div>
+        <div style={{ fontSize: '11px', color: '#888' }}>{t('mandate.allowedDirs')}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
           {activeMandate.targetDirectories.map((dir, i) => (
             <code key={i} style={{ fontSize: '10px', background: 'rgba(0,0,0,0.3)', padding: '2px 6px', borderRadius: '3px', color: '#aaa' }}>
@@ -114,7 +115,7 @@ export function WorkspaceTaskMandateStatus({
           transition: 'all 0.2s'
         }}
       >
-        Revoke Mandate
+        {t('mandate.revoke')}
       </button>
     </div>
   );

@@ -1,4 +1,5 @@
 import { Core, Folder, Sliders, Terminal } from '../icons';
+import { t } from '../i18n';
 import type { CodeBridgeSummary, RuntimeStatus } from '../global';
 import type { DesktopPanel } from '../slashCommands';
 import type { DesktopWorkspaceScope } from '../workspaceScopes';
@@ -18,23 +19,18 @@ export function DesktopStatusbar(props: {
   onOpenCodeBridge(): void;
 }) {
   const statusRecord = props.status as RuntimeStatus & { model?: unknown; version?: unknown };
-  const runtimeLabel = props.status.running ? 'Runtime online' : 'Runtime offline';
+  const runtimeLabel = props.status.running ? t('runtime.online') : t('runtime.offline');
   const modelLabel = statusRecord.model ? String(statusRecord.model) : props.modelLabel;
-  const versionLabel = statusRecord.version ? String(statusRecord.version) : 'Desktop local';
-  const effortLabel = props.effort === 'ultra'
-    ? 'Very High'
-    : props.effort === 'high'
-      ? 'Alta'
-      : props.effort === 'low'
-        ? 'Baixa'
-        : 'Medium';
+  const versionLabel = statusRecord.version ? String(statusRecord.version) : t('runtime.localDesktop');
+  const effortKey = ['low', 'medium', 'high', 'ultra'].includes(props.effort) ? props.effort : 'medium';
+  const effortLabel = t(`effort.${effortKey}`);
   const scopeLabel = props.workspaceScope.shortLabel || props.workspaceScope.label;
   const operate = (domain: string, operation: string, metadata?: Record<string, unknown>) => {
     void props.onRuntimeStateAction({ domain, operation, metadata });
   };
 
   return (
-    <footer className="zvd-statusbar" aria-label="Runtime status">
+    <footer className="zvd-statusbar" aria-label={t('statusbar.label')}>
       <div className="zvd-statusbar-group">
         <button
           className={`zvd-statusbar-item ${props.status.running ? 'is-live' : ''}`}
@@ -55,10 +51,10 @@ export function DesktopStatusbar(props: {
             operate('session', props.bottomPanelOpen ? 'sync' : 'open', { control: 'terminal' });
             props.onToggleBottomPanel();
           }}
-          aria-label="Toggle terminal"
-          title="Toggle terminal (Ctrl+J)"
+          aria-label={t('statusbar.toggleTerminal')}
+          title={`${t('statusbar.toggleTerminal')} (Ctrl+J)`}
         >
-          <Terminal aria-hidden="true" size={15} stroke={1.8} />
+          <Terminal aria-hidden="true" size={16} stroke={1.8} />
         </button>
       </div>
 
@@ -86,7 +82,7 @@ export function DesktopStatusbar(props: {
           }}
           title={props.workspaceScope.path || scopeLabel}
         >
-          <Folder aria-hidden="true" size={15} stroke={1.8} />
+          <Folder aria-hidden="true" size={16} stroke={1.8} />
           <span>{scopeLabel}</span>
         </button>
         <button
@@ -96,9 +92,10 @@ export function DesktopStatusbar(props: {
             operate('gateway', 'open', { control: 'model-picker', modelLabel });
             props.onPanel('settings');
           }}
-          title="Model settings"
+          title={t('statusbar.modelSettings')}
+          aria-label={t('statusbar.modelSettings')}
         >
-          <Core aria-hidden="true" size={15} stroke={1.8} />
+          <Core aria-hidden="true" size={16} stroke={1.8} />
           <span>{modelLabel}</span>
         </button>
         <button
@@ -108,9 +105,10 @@ export function DesktopStatusbar(props: {
             operate('agents', 'sync', { control: 'effort', effort: props.effort });
             props.onOpenSettings();
           }}
-          title="Effort settings"
+          title={t('statusbar.effortSettings')}
+          aria-label={t('statusbar.effortSettings')}
         >
-          <Sliders aria-hidden="true" size={15} stroke={1.8} />
+          <Sliders aria-hidden="true" size={16} stroke={1.8} />
           <span>{effortLabel}</span>
         </button>
         <span className="zvd-statusbar-text">{versionLabel}</span>

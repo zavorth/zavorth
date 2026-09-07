@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { t } from '../i18n';
 import { StatusBadge, RiskBadge, SurfaceCard, InlineAlert, ActionHint } from './ProductPolishComponents.js';
 import {
   getWorkspaceTrustStatus,
@@ -87,7 +88,7 @@ export function ProviderDashboard({
   if (loading) {
     return (
       <div style={{ padding: '24px', color: '#8c8c8c', textAlign: 'center' }}>
-        <span>Loading agent cockpit...</span>
+        <span>{t('dashboard.loading')}</span>
       </div>
     );
   }
@@ -129,11 +130,11 @@ export function ProviderDashboard({
         message={overallMessage}
       />
 
-      <SurfaceCard title="Pending Requests & Diagnostics" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <SurfaceCard title={t('dashboard.pending')} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '13px', color: 'var(--zvd-text-muted, #595959)' }}>Pending Approvals</span>
+          <span style={{ fontSize: '13px', color: 'var(--zvd-text-muted, #595959)' }}>{t('dashboard.pendingApprovals')}</span>
           <span style={{ fontSize: '14px', fontWeight: 'bold', color: approvalsCount > 0 ? '#ff4d4f' : '#52c41a' }}>
-            {approvalsCount} pending
+            {t('dashboard.pendingCount').replace('{count}', String(approvalsCount))}
           </span>
         </div>
 

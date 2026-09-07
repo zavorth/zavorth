@@ -270,9 +270,9 @@ export function SettingsPanel(props: {
 
   return (
     <PageFrame
-      description="Runtime, permissions, providers, workspace context, MCP trust and personal ops."
-      meta={props.status.running ? 'ready' : 'offline'}
-      title="Configurations"
+      description={t('settingsPanel.description')}
+      meta={props.status.running ? t('settingsPanel.ready') : t('settingsPanel.offline')}
+      title={t('settingsPanel.title')}
     >
       <div className="zavorth-settings-panel">
         <label className="zvd-language-picker">
@@ -290,16 +290,16 @@ export function SettingsPanel(props: {
           value={runtimeMode}
           onChange={setRuntimeMode}
           items={[
-            { value: 'overview', label: 'Overview' },
-            { value: 'permissions', label: 'Permissions', count: permissionRows.length },
-            { value: 'providers', label: 'Providers', count: providerRows.length },
-            { value: 'workspace', label: 'Workspace', count: workspaceRows.length },
-            { value: 'mcp', label: 'MCP', count: mcpRows.length },
-            { value: 'skills', label: 'Skills', count: skillRows.length },
-            { value: 'personal', label: 'Personal Ops', count: personalRows.length },
+            { value: 'overview', label: t('settingsView.tabOverview') },
+            { value: 'permissions', label: t('settingsView.tabPermissions'), count: permissionRows.length },
+            { value: 'providers', label: t('settingsView.tabProviders'), count: providerRows.length },
+            { value: 'workspace', label: t('settingsView.tabWorkspace'), count: workspaceRows.length },
+            { value: 'mcp', label: t('settingsView.tabMcp'), count: mcpRows.length },
+            { value: 'skills', label: t('settingsView.tabSkills'), count: skillRows.length },
+            { value: 'personal', label: t('settingsView.tabPersonal'), count: personalRows.length },
           ]}
         />
-        <DetailRows rows={rowsByMode[runtimeMode]} empty="No runtime status is available." />
+        <DetailRows rows={rowsByMode[runtimeMode]} empty={t('settingsPanel.empty')} />
       </div>
     </PageFrame>
   );

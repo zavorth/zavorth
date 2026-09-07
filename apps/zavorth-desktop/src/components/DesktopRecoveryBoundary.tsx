@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '../i18n';
 import { createLogger } from '../logger';
 import { RecoveryOverlay } from './ProductPolishComponents';
 
@@ -41,10 +42,10 @@ export class DesktopRecoveryBoundary extends React.Component<
     if (this.state.error) {
       return (
         <RecoveryOverlay
-          title="A interface encontrou um problema"
-          message="Zavorth isolated the visual failure to keep the desktop recoverable. Reopen the interface or review diagnostics."
-          retryLabel="Reabrir interface"
-          settingsLabel="Abrir diagnosticos"
+          title={t('recovery.title')}
+          message={t('recovery.message')}
+          retryLabel={t('recovery.retry')}
+          settingsLabel={t('recovery.diagnostics')}
           onRetry={this.handleRecover}
           onSettings={this.handleDiagnostics}
         />

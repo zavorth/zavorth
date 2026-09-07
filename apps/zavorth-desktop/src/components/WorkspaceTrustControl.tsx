@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { t } from '../i18n';
 import { getWorkspaceTrustStatus, resolveWorkspaceTrust } from '../apiClient';
 import { errorMessage } from '../lib/errors';
 
@@ -34,7 +35,7 @@ export function WorkspaceTrustControl({
         }
       }
     } catch (err: unknown) {
-      setError(errorMessage(err, 'Failed to fetch trust status.'));
+      setError(errorMessage(err, t('trustControl.fetchFailed')));
     } finally {
       setLoading(false);
     }
@@ -62,7 +63,7 @@ export function WorkspaceTrustControl({
         onStatusChange();
       }
     } catch (err: unknown) {
-      setError(errorMessage(err, 'Failed to update trust status.'));
+      setError(errorMessage(err, t('trustControl.updateStatusFailed')));
     } finally {
       setLoading(false);
     }
@@ -95,7 +96,7 @@ export function WorkspaceTrustControl({
         onStatusChange();
       }
     } catch (err: unknown) {
-      setError(errorMessage(err, 'Failed to update trust permissions.'));
+      setError(errorMessage(err, t('trustControl.updateFailed')));
     } finally {
       setLoading(false);
     }
@@ -113,7 +114,7 @@ export function WorkspaceTrustControl({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
         <span style={{ fontWeight: '600', color: trusted ? '#10b981' : '#f59e0b', display: 'flex', alignItems: 'center', gap: '6px' }}>
           <span>{trusted ? '🛡️' : '⚠️'}</span>
-          <span>{trusted ? 'Trusted Workspace' : 'Restricted Workspace'}</span>
+          <span>{trusted ? t('trustControl.trusted') : t('trustControl.restricted')}</span>
         </span>
         <button
           onClick={handleToggleTrust}
@@ -130,20 +131,20 @@ export function WorkspaceTrustControl({
             transition: 'background 0.2s'
           }}
         >
-          {trusted ? 'Revoke Trust' : 'Trust Workspace'}
+          {trusted ? t('trustControl.revokeTrust') : t('trustControl.trustWorkspace')}
         </button>
       </div>
 
       <p style={{ color: '#888', margin: '0 0 12px 0', fontSize: '11px', lineHeight: '1.4' }}>
-        {trusted ? 'Zavorth is allowed to run low/medium-risk commands automatically in this folder according to options below.'
-          : 'Zavorth runs commands in Restricted Mode. Every execution requires manual approval.'
+        {trusted ? t('trustControl.trustedDesc')
+          : t('trustControl.restrictedDesc')
         }
       </p>
 
       {trusted && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ color: '#aaa' }}>Max Auto Risk Level:</span>
+            <span style={{ color: '#aaa' }}>{t('trustControl.maxRisk')}</span>
             <select
               value={allowRiskUpTo}
               onChange={(e) => handleUpdatePermissions({ allowRiskUpTo: e.target.value as 'LOW' | 'MEDIUM' })}
@@ -157,8 +158,8 @@ export function WorkspaceTrustControl({
                 fontSize: '11px'
               }}
             >
-              <option value="LOW">LOW Risk</option>
-              <option value="MEDIUM">MEDIUM Risk</option>
+              <option value="LOW">{t('trustControl.lowRisk')}</option>
+              <option value="MEDIUM">{t('trustControl.mediumRisk')}</option>
             </select>
           </div>
 
@@ -170,7 +171,7 @@ export function WorkspaceTrustControl({
               disabled={loading}
               style={{ cursor: 'pointer' }}
             />
-            <span>Allow Package Installs (npm/pnpm/yarn)</span>
+            <span>{t('trustControl.allowPackages')}</span>
           </label>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#aaa', cursor: 'pointer' }}>
@@ -181,7 +182,7 @@ export function WorkspaceTrustControl({
               disabled={loading}
               style={{ cursor: 'pointer' }}
             />
-            <span>Allow Medium Network Commands</span>
+            <span>{t('trustControl.allowNetwork')}</span>
           </label>
         </div>
       )}

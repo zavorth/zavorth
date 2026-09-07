@@ -156,14 +156,17 @@ export class ZavorthLocalizationService {
 
   public normalizeLocaleTag(tag: string): SupportedLocale | null {
     const clean = (tag.toLowerCase().split('.')[0] ?? '').replace('_', '-');
-    if (this.isSupportedLocale(clean)) return clean;
-
     const prefix = clean.split('-')[0] ?? '';
     if (prefix === 'pt') return 'pt';
     if (prefix === 'zh') {
       return clean.includes('tw') || clean.includes('hk') || clean.includes('hant') ? 'zh-hant' : 'zh';
     }
-    if (this.isSupportedLocale(prefix)) return prefix;
+
+    const exact = (SUPPORTED_LOCALES as readonly string[]).find((loc) => loc.toLowerCase() === clean);
+    if (exact) return exact as SupportedLocale;
+
+    const prefixMatch = (SUPPORTED_LOCALES as readonly string[]).find((loc) => loc.toLowerCase() === prefix);
+    if (prefixMatch) return prefixMatch as SupportedLocale;
 
     return null;
   }

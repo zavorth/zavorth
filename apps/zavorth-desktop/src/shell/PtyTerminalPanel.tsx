@@ -230,23 +230,29 @@ export function PtyTerminalPanel({
 
   const renderSessionMeta = () => (
     <div className="zvd-pty-embedded__meta">
-      <span className="zvd-pty-dot" aria-hidden="true" />
-      <span>
-        PTY{' '}
-        {activeSession
-          ? `— ${activeSession.sessionId.slice(0, 8)}`
-          : `— ${t('shell.ptyNoSession')}`}
-      </span>
+      <div className="zvd-pty-meta-status">
+        <span
+          className={`zvd-pty-dot ${activeSession ? 'is-active' : 'is-idle'}`}
+          aria-hidden="true"
+        />
+        <strong className="zvd-pty-meta-title">
+          PTY{activeSession ? ` ${activeSession.sessionId.slice(0, 8)}` : ''}
+        </strong>
+      </div>
       {!activeSession && !sessionLookupDone ? (
-        <span className="zvd-pty-cwd">│ {t('loading')}</span>
+        <span className="zvd-pty-meta-hint">{t('loading')}</span>
       ) : null}
       {!activeSession && sessionLookupDone ? (
-        <span className="zvd-pty-cwd">│ {t('chooseWorkspaceToEnableShell')}</span>
+        <span className="zvd-pty-meta-hint">{t('chooseWorkspaceToEnableShell')}</span>
       ) : null}
-      {trustLabel ? <span className="zvd-pty-trust">│ {trustLabel}</span> : null}
-      {activeSession?.cwd ? <span className="zvd-pty-cwd">│ {activeSession.cwd}</span> : null}
+      {trustLabel ? <span className="zvd-pty-badge">{trustLabel}</span> : null}
+      {activeSession?.cwd ? (
+        <span className="zvd-pty-cwd" title={activeSession.cwd}>
+          {activeSession.cwd}
+        </span>
+      ) : null}
       {activeSession ? (
-        <button type="button" className="zvd-pty-trust" onClick={handleTerminate}>
+        <button type="button" className="zvd-pty-stop-btn" onClick={handleTerminate}>
           {t('runtime.stop')}
         </button>
       ) : null}

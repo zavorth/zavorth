@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconRefresh } from '@tabler/icons-react';
+import { IconRefresh } from '../../icons';
 import { loadMemoryGraph, type MemoryItem } from '../../apiClient';
 import { t } from '../../i18n';
 import {

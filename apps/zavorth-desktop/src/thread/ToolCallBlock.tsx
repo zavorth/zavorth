@@ -5,7 +5,7 @@ import {
   IconX,
   IconLoader2,
   IconChevronRight,
-} from '@tabler/icons-react';
+} from '../icons';
 import { t } from '../i18n';
 
 import {

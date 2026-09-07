@@ -5,15 +5,18 @@
  *
  * Relationship between the localization systems present in this repository:
  *
- * 1. `src/services/localization/` (INTELLIGENT SYSTEM — single source of truth):
- *    `ZavorthLocalizationService` serves typed builtin catalogs for every
- *    locale in the unified registry (localeContracts SUPPORTED_LOCALES)
+ * 1. `src/services/localization/` (CENTRAL LOCALES SYSTEM — single source of
+ *    truth): `ZavorthLocalizationService` serves typed builtin catalogs for
+ *    every locale in the unified registry (localeContracts SUPPORTED_LOCALES)
  *    plus dynamically registered catalogs; `ZavorthOnDemandTranslationService`
  *    synthesizes missing translations once through an LLM provider bridge and
  *    persists them under `~/.zavorth/locales/`, so they resolve offline
  *    thereafter. Exposed to the runtime over `GET/POST /api/v2/localization/*`.
  *    The migrated CLI/Telegram/surface/plugin-tip catalogs also live here
  *    (`legacy` and `pluginTips` sections) behind the src/i18n compat facade.
+ *    No language is primary: the active locale comes from the user setting,
+ *    falling back to the device locale. English seeds below exist only as a
+ *    last resort before the raw key.
  *
  * 2. `src/i18n/` (compatibility facade over system 1): CLI, Telegram, surface
  *    command packs, and services consumers resolve their historical
@@ -25,8 +28,8 @@
  *    desktop renderer.
  *
  * Resolution chain for `t(key)` on desktop: hydrated per-locale strings, then
- * the builtin desktop plane for the requested locale (aliased, then en), then
- * the universal typed catalog (locale, then en fallback), then the raw key.
+ * the desktop plane seed for the requested locale, then the universal typed
+ * catalog for the requested locale, then the English seed, then the raw key.
  * Missing strings hydrate once via the runtime translation endpoint and
  * persist locally, keeping subsequent launches fully offline.
  */
@@ -38,14 +41,8 @@ import {
   LOCALE_ENDONYMS,
   RTL_LOCALES,
 } from '../../../src/services/localization/localeContracts.js';
-import {
-  lookupDesktopPlaneString,
-} from './i18n/desktopPlane';
-import {
-  hydratedDesktopString,
-  hydrateDesktopStrings,
-  missingDesktopKeys,
-} from './i18n/hydration';
+import { lookupDesktopPlaneString } from './i18n/desktopPlane';
+import { hydratedDesktopString, hydrateDesktopStrings, missingDesktopKeys } from './i18n/hydration';
 import { tPluginOs as tPluginOsKey, resolveDesktopLocale as resolvePluginOsLocale } from './i18n/pluginOsPlane';
 
 export type AppLanguage = SupportedLocale;
@@ -56,7 +53,7 @@ const globalLocalizationService = new ZavorthLocalizationService();
 export function resolveLanguage(language?: string | null): SupportedLocale {
   if (!language) return globalLocalizationService.getLocale();
   const normalized = globalLocalizationService.normalizeLocaleTag(language);
-  return normalized || 'en';
+  return normalized || globalLocalizationService.getLocale();
 }
 
 /**
@@ -70,9 +67,7 @@ export function setActiveLocale(locale: SupportedLocale): void {
 /** Resolve one desktop UI string synchronously; returns the raw key when untranslated. */
 export function t(key: string, language?: string | null): string {
   const requestedTag =
-    typeof language === 'string' && language.trim()
-      ? language.trim().replace(/_/g, '-').toLowerCase()
-      : null;
+    typeof language === 'string' && language.trim() ? language.trim().replace(/_/g, '-').toLowerCase() : null;
 
   if (requestedTag) {
     const hydratedForTag = hydratedDesktopString(requestedTag, key);
@@ -88,13 +83,17 @@ export function t(key: string, language?: string | null): string {
     if (hydrated) return hydrated;
   }
 
-  const plane = lookupDesktopPlaneString(targetLocale, key) ?? lookupDesktopPlaneString('en', key);
+  const plane = lookupDesktopPlaneString(targetLocale, key);
   if (plane) return plane;
 
   const fromCatalog = globalLocalizationService.t(key, {}, targetLocale);
   if (fromCatalog && fromCatalog !== key) {
     return fromCatalog;
   }
+
+  // Last-resort seed before Plugin OS catalogs and the raw key.
+  const seedPlane = lookupDesktopPlaneString('en', key);
+  if (seedPlane) return seedPlane;
 
   // Fall through to Plugin OS catalogs
   const resolvedPluginOs = tPluginOsKey(key, resolvePluginOsLocale(language));
@@ -127,16 +126,9 @@ export function panelLabel(panel: string, language?: string | null): string {
   return t(map[panel] || panel, language);
 }
 
-export {
-  LocalizationProvider,
-  useLocalization,
-} from './i18n/LocalizationProvider';
+export { LocalizationProvider, useLocalization } from './i18n/LocalizationProvider';
 
-export {
-  SUPPORTED_LOCALES,
-  LOCALE_ENDONYMS,
-  RTL_LOCALES,
-};
+export { SUPPORTED_LOCALES, LOCALE_ENDONYMS, RTL_LOCALES };
 
 export {
   tPluginOs,

@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
+import { t } from '../i18n';
 import {
   IconWindow,
   IconPlus,
@@ -19,8 +20,7 @@ import {
   IconSearch,
   IconChevronDown,
   IconChevronRight,
-  IconSettings,
-} from '@tabler/icons-react';
+} from '../icons';
 
 export type WindowState = 'focused' | 'minimized' | 'maximized' | 'normal' | 'hidden';
 
@@ -147,12 +147,10 @@ function WindowRow({
   onGroupAssign: (groupId: string | undefined) => void;
 }) {
   const [showGroupMenu, setShowGroupMenu] = useState(false);
-  const group = groups.find(g => g.windowIds.includes(window.id));
+  const group = groups.find((g) => g.windowIds.includes(window.id));
 
   return (
-    <div
-      className={`zvd-wm-row ${isFocused ? 'zvd-wm-row--focused' : ''}`}
-    >
+    <div className={`zvd-wm-row ${isFocused ? 'zvd-wm-row--focused' : ''}`}>
       <div className="zvd-wm-row-main" onClick={onFocus}>
         <div className="zvd-wm-row-icon">
           <IconWindow size={14} style={{ color: isFocused ? '#4ade80' : '#71717a' }} />
@@ -184,11 +182,21 @@ function WindowRow({
       </div>
       <div className="zvd-wm-row-actions">
         {window.state === 'minimized' ? (
-          <button className="zvd-wm-icon-btn" onClick={onRestore} title="Restore">
+          <button
+            className="zvd-wm-icon-btn"
+            onClick={onRestore}
+            title={t('window.restore')}
+            aria-label={t('window.restore')}
+          >
             <IconDownload size={12} />
           </button>
         ) : (
-          <button className="zvd-wm-icon-btn" onClick={onMinimize} title="Minimize">
+          <button
+            className="zvd-wm-icon-btn"
+            onClick={onMinimize}
+            title={t('window.minimize')}
+            aria-label={t('window.minimize')}
+          >
             <IconMinus size={12} />
           </button>
         )}
@@ -196,7 +204,8 @@ function WindowRow({
           <button
             className="zvd-wm-icon-btn"
             onClick={() => setShowGroupMenu(!showGroupMenu)}
-            title="Assign to group"
+            title={t('window.assignGroup')}
+            aria-label={t('window.assignGroup')}
           >
             <IconStack2 size={12} />
           </button>
@@ -204,16 +213,22 @@ function WindowRow({
             <div className="zvd-wm-group-menu">
               <button
                 className="zvd-wm-group-menu-item"
-                onClick={() => { onGroupAssign(undefined); setShowGroupMenu(false); }}
+                onClick={() => {
+                  onGroupAssign(undefined);
+                  setShowGroupMenu(false);
+                }}
               >
                 <IconStackPop size={10} />
                 No group
               </button>
-              {groups.map(g => (
+              {groups.map((g) => (
                 <button
                   key={g.id}
                   className={`zvd-wm-group-menu-item ${group?.id === g.id ? 'active' : ''}`}
-                  onClick={() => { onGroupAssign(g.id); setShowGroupMenu(false); }}
+                  onClick={() => {
+                    onGroupAssign(g.id);
+                    setShowGroupMenu(false);
+                  }}
                 >
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: g.color, flexShrink: 0 }} />
                   {g.name}
@@ -222,7 +237,12 @@ function WindowRow({
             </div>
           )}
         </div>
-        <button className="zvd-wm-icon-btn zvd-wm-icon-btn--danger" onClick={onClose} title="Close">
+        <button
+          className="zvd-wm-icon-btn zvd-wm-icon-btn--danger"
+          onClick={onClose}
+          title={t('common.close')}
+          aria-label={t('common.close')}
+        >
           <IconX size={12} />
         </button>
       </div>
@@ -259,8 +279,13 @@ function GroupSection({
   return (
     <div className="zvd-wm-section">
       <div className="zvd-wm-section-header">
-        <span className="zvd-wm-section-title">Groups</span>
-        <button className="zvd-wm-icon-btn" onClick={() => setShowForm(!showForm)} title="Create group">
+        <span className="zvd-wm-section-title">{t('window.groups')}</span>
+        <button
+          className="zvd-wm-icon-btn"
+          onClick={() => setShowForm(!showForm)}
+          title={t('window.createGroup')}
+          aria-label={t('window.createGroup')}
+        >
           <IconPlus size={14} />
         </button>
       </div>
@@ -269,22 +294,20 @@ function GroupSection({
           <input
             className="zvd-wm-input"
             value={newName}
-            onChange={e => setNewName(e.target.value)}
-            placeholder="Group name"
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder={t('window.groupName')}
             autoFocus
-            onKeyDown={e => e.key === 'Enter' && handleCreate()}
+            onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
           />
           <button className="zvd-wm-icon-btn" onClick={handleCreate} disabled={!newName.trim()}>
             <IconDeviceFloppy size={12} />
           </button>
         </div>
       )}
-      {groups.length === 0 && !showForm && (
-        <div className="zvd-wm-empty">No groups created</div>
-      )}
-      {groups.map(group => {
+      {groups.length === 0 && !showForm && <div className="zvd-wm-empty">{t('window.noGroups')}</div>}
+      {groups.map((group) => {
         const isExpanded = expandedGroups.has(group.id);
-        const groupWindows = windows.filter(w => w.groupId === group.id);
+        const groupWindows = windows.filter((w) => w.groupId === group.id);
         return (
           <div key={group.id} className="zvd-wm-group">
             <div className="zvd-wm-group-header" onClick={() => toggleExpand(group.id)}>
@@ -296,8 +319,12 @@ function GroupSection({
               <span className="zvd-wm-group-count">{groupWindows.length}</span>
               <button
                 className="zvd-wm-icon-btn zvd-wm-icon-btn--danger"
-                onClick={e => { e.stopPropagation(); onGroupDelete(group.id); }}
-                title="Delete group"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onGroupDelete(group.id);
+                }}
+                title={t('window.deleteGroup')}
+                aria-label={t('window.deleteGroup')}
               >
                 <IconTrash size={10} />
               </button>
@@ -305,9 +332,11 @@ function GroupSection({
             {isExpanded && (
               <div className="zvd-wm-group-windows">
                 {groupWindows.length === 0 ? (
-                  <div className="zvd-wm-empty" style={{ padding: '8px 12px' }}>No windows in group</div>
+                  <div className="zvd-wm-empty" style={{ padding: '8px 12px' }}>
+                    {t('window.emptyGroup')}
+                  </div>
                 ) : (
-                  groupWindows.map(w => (
+                  groupWindows.map((w) => (
                     <div key={w.id} className="zvd-wm-group-window-item">
                       <IconWindow size={10} style={{ color: STATE_COLORS[w.state] }} />
                       <span>{w.title}</span>
@@ -348,8 +377,13 @@ function PresetSection({
   return (
     <div className="zvd-wm-section">
       <div className="zvd-wm-section-header">
-        <span className="zvd-wm-section-title">Presets</span>
-        <button className="zvd-wm-icon-btn" onClick={() => setShowForm(!showForm)} title="Save current layout">
+        <span className="zvd-wm-section-title">{t('window.presets')}</span>
+        <button
+          className="zvd-wm-icon-btn"
+          onClick={() => setShowForm(!showForm)}
+          title={t('window.saveLayout')}
+          aria-label={t('window.saveLayout')}
+        >
           <IconBookmark size={14} />
         </button>
       </div>
@@ -358,33 +392,43 @@ function PresetSection({
           <input
             className="zvd-wm-input"
             value={newName}
-            onChange={e => setNewName(e.target.value)}
-            placeholder="Preset name"
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder={t('window.presetName')}
             autoFocus
-            onKeyDown={e => e.key === 'Enter' && handleSave()}
+            onKeyDown={(e) => e.key === 'Enter' && handleSave()}
           />
           <button className="zvd-wm-icon-btn" onClick={handleSave} disabled={!newName.trim()}>
             <IconDeviceFloppy size={12} />
           </button>
         </div>
       )}
-      {presets.length === 0 && !showForm && (
-        <div className="zvd-wm-empty">No presets saved</div>
-      )}
-      {presets.map(preset => (
+      {presets.length === 0 && !showForm && <div className="zvd-wm-empty">{t('window.noPresets')}</div>}
+      {presets.map((preset) => (
         <div key={preset.id} className="zvd-wm-preset">
           <div className="zvd-wm-preset-info">
             <IconBookmark size={12} style={{ color: '#facc15' }} />
             <div>
               <span className="zvd-wm-preset-name">{preset.name}</span>
-              <span className="zvd-wm-preset-meta">{preset.windowConfig.length} windows</span>
+              <span className="zvd-wm-preset-meta">
+                {t('window.windowsCount').replace('{count}', String(preset.windowConfig.length))}
+              </span>
             </div>
           </div>
           <div className="zvd-wm-preset-actions">
-            <button className="zvd-wm-icon-btn" onClick={() => onPresetLoad(preset.id)} title="Load preset">
+            <button
+              className="zvd-wm-icon-btn"
+              onClick={() => onPresetLoad(preset.id)}
+              title={t('window.loadPreset')}
+              aria-label={t('window.loadPreset')}
+            >
               <IconDownload size={12} />
             </button>
-            <button className="zvd-wm-icon-btn zvd-wm-icon-btn--danger" onClick={() => onPresetDelete(preset.id)} title="Delete preset">
+            <button
+              className="zvd-wm-icon-btn zvd-wm-icon-btn--danger"
+              onClick={() => onPresetDelete(preset.id)}
+              title={t('window.deletePreset')}
+              aria-label={t('window.deletePreset')}
+            >
               <IconTrash size={10} />
             </button>
           </div>
@@ -403,17 +447,19 @@ function WindowManagerPanel(props: WindowManagerPanelProps) {
     if (!searchQuery.trim()) return props.windows;
     const q = searchQuery.toLowerCase();
     return props.windows.filter(
-      w =>
+      (w) =>
         w.title.toLowerCase().includes(q) ||
         w.state.toLowerCase().includes(q) ||
-        (w.groupId && props.groups.some(g => g.id === w.groupId && g.name.toLowerCase().includes(q)))
+        (w.groupId && props.groups.some((g) => g.id === w.groupId && g.name.toLowerCase().includes(q))),
     );
   }, [props.windows, props.groups, searchQuery]);
 
   const windowStats = useMemo(() => {
     const total = props.windows.length;
     const byState: Record<WindowState, number> = { focused: 0, minimized: 0, maximized: 0, normal: 0, hidden: 0 };
-    props.windows.forEach(w => { byState[w.state]++; });
+    props.windows.forEach((w) => {
+      byState[w.state]++;
+    });
     return { total, byState };
   }, [props.windows]);
 
@@ -819,7 +865,7 @@ function WindowManagerPanel(props: WindowManagerPanelProps) {
           position: absolute;
           top: 100%;
           right: 0;
-          z-index: 100;
+          z-index: var(--zvd-z-popover);
           background: #18181a;
           border: 1px solid rgba(255, 255, 255, 0.08);
           border-radius: 6px;
@@ -1004,7 +1050,7 @@ function WindowManagerPanel(props: WindowManagerPanelProps) {
           <span className="zvd-wm-header-icon">
             <IconLayoutList size={16} />
           </span>
-          <h2>Window Manager</h2>
+          <h2>{t('window.title')}</h2>
         </div>
       </div>
 
@@ -1012,34 +1058,34 @@ function WindowManagerPanel(props: WindowManagerPanelProps) {
         <div className="zvd-wm-stat">
           <IconWindow size={10} />
           <span className="zvd-wm-stat-value">{windowStats.total}</span>
-          windows
+          {t('window.statWindows')}
         </div>
         <span style={{ color: '#3f3f46' }}>|</span>
         <div className="zvd-wm-stat">
           <IconFocus size={10} style={{ color: '#4ade80' }} />
           <span className="zvd-wm-stat-value">{windowStats.byState.focused}</span>
-          focused
+          {t('window.statFocused')}
         </div>
         <div className="zvd-wm-stat">
           <IconMinus size={10} style={{ color: '#71717a' }} />
           <span className="zvd-wm-stat-value">{windowStats.byState.minimized}</span>
-          minimized
+          {t('window.statMinimized')}
         </div>
         <div className="zvd-wm-stat">
           <IconLayoutGrid size={10} style={{ color: '#60a5fa' }} />
           <span className="zvd-wm-stat-value">{windowStats.byState.maximized}</span>
-          maximized
+          {t('window.statMaximized')}
         </div>
         <span style={{ color: '#3f3f46' }}>|</span>
         <div className="zvd-wm-stat">
           <IconStack2 size={10} />
           <span className="zvd-wm-stat-value">{props.groups.length}</span>
-          groups
+          {t('window.statGroups')}
         </div>
       </div>
 
       <div className="zvd-wm-tabs">
-        {(['windows', 'groups', 'presets'] as const).map(tab => (
+        {(['windows', 'groups', 'presets'] as const).map((tab) => (
           <button
             key={tab}
             className={`zvd-wm-tab ${activeTab === tab ? 'active' : ''}`}
@@ -1048,11 +1094,9 @@ function WindowManagerPanel(props: WindowManagerPanelProps) {
             {tab === 'windows' && <IconWindow size={12} />}
             {tab === 'groups' && <IconStack2 size={12} />}
             {tab === 'presets' && <IconBookmark size={12} />}
-            {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            {tab === 'windows' ? t('window.tabWindows') : tab === 'groups' ? t('window.groups') : t('window.presets')}
             <span className="zvd-wm-tab-count">
-              {tab === 'windows' ? props.windows.length
-                : tab === 'groups' ? props.groups.length
-                : props.presets.length}
+              {tab === 'windows' ? props.windows.length : tab === 'groups' ? props.groups.length : props.presets.length}
             </span>
           </button>
         ))}
@@ -1064,20 +1108,20 @@ function WindowManagerPanel(props: WindowManagerPanelProps) {
             <IconSearch size={12} className="zvd-wm-search-icon" />
             <input
               type="text"
-              placeholder="Search windows..."
+              placeholder={t('search.windows')}
               className="zvd-wm-search-input"
               value={searchQuery}
-              onChange={e => $searchQuery.set(e.target.value)}
+              onChange={(e) => $searchQuery.set(e.target.value)}
             />
           </div>
           <div className="zvd-wm-body">
             {filteredWindows.length === 0 ? (
               <div className="zvd-wm-empty">
-                {props.windows.length === 0 ? 'No windows open' : 'No windows match your search'}
+                {props.windows.length === 0 ? t('window.noWindows') : t('window.noMatch')}
               </div>
             ) : (
               <div className="zvd-wm-list">
-                {filteredWindows.map(w => (
+                {filteredWindows.map((w) => (
                   <WindowRow
                     key={w.id}
                     window={w}
@@ -1087,14 +1131,14 @@ function WindowManagerPanel(props: WindowManagerPanelProps) {
                     onClose={() => props.onWindowClose?.(w.id)}
                     onMinimize={() => props.onWindowMinimize?.(w.id)}
                     onRestore={() => props.onWindowRestore?.(w.id)}
-                    onGroupAssign={groupId => props.onWindowGroupAssign?.(w.id, groupId)}
+                    onGroupAssign={(groupId) => props.onWindowGroupAssign?.(w.id, groupId)}
                   />
                 ))}
               </div>
             )}
             <button className="zvd-wm-create-btn" onClick={handleCreateWindow}>
               <IconPlus size={12} />
-              New Window
+              {t('window.newWindow')}
             </button>
           </div>
         </>
@@ -1126,11 +1170,11 @@ function WindowManagerPanel(props: WindowManagerPanelProps) {
 
       <div className="zvd-wm-footer">
         <span className="zvd-wm-footer-info">
-          {windowStats.total} window{windowStats.total !== 1 ? 's' : ''} · {props.groups.length} group{props.groups.length !== 1 ? 's' : ''} · {props.presets.length} preset{props.presets.length !== 1 ? 's' : ''}
+          {t('window.footerStats')
+            .replace('{total}', String(windowStats.total))
+            .replace('{groups}', String(props.groups.length))
+            .replace('{presets}', String(props.presets.length))}
         </span>
-        <button className="zvd-wm-icon-btn" title="Window manager settings">
-          <IconSettings size={12} />
-        </button>
       </div>
     </div>
   );

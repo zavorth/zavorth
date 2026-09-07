@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { t } from '../i18n';
 import { apiRequest } from '../apiClient';
 import { errorMessage } from '../lib/errors';
 
@@ -64,10 +65,10 @@ export function TemporaryDirectoryTrustModal({ workspaceId }: TemporaryDirectory
       if (result.ok && result.data?.ok) {
         setProposed(null);
       } else {
-        setError(result.error || result.data?.error || 'Failed to resolve trust.');
+        setError(result.error || result.data?.error || t('trustTmp.resolveFailed'));
       }
     } catch (err: unknown) {
-      setError(errorMessage(err, 'Network error.'));
+      setError(errorMessage(err, t('trustTmp.networkError')));
     } finally {
       setLoading(false);
     }
@@ -84,7 +85,7 @@ export function TemporaryDirectoryTrustModal({ workspaceId }: TemporaryDirectory
         position: 'fixed',
         inset: 0,
         background: 'rgba(0,0,0,0.65)',
-        zIndex: 10000,
+        zIndex: 'var(--zvd-z-modal)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -114,15 +115,15 @@ export function TemporaryDirectoryTrustModal({ workspaceId }: TemporaryDirectory
             id="tmp-dir-trust-title"
             style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#c9b8ff' }}
           >
-            {isExternal ? 'External Folder Trust Request' : 'Temporary Directory Trust Request'}
+            {isExternal ? t('trustTmp.titleExternal') : t('trustTmp.titleTemp')}
           </h2>
         </div>
 
         {/* Description */}
         <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#aaa', lineHeight: 1.6 }}>
-          The agent is requesting temporary filesystem access to {isExternal ? 'a user-selected external directory' : 'a system temporary directory'}.
-          This trust is valid for up to <strong style={{ color: '#e0e0f0' }}>4 hours</strong> (or requested duration) and
-          only covers filesystem operations listed below.
+          {t('trustTmp.desc')
+            .replace('{scope}', isExternal ? t('trustTmp.scopeExternal') : t('trustTmp.scopeTemp'))
+            .replace('{duration}', t('trustTmp.duration'))}
         </p>
 
         {/* Warning badge */}
@@ -137,9 +138,9 @@ export function TemporaryDirectoryTrustModal({ workspaceId }: TemporaryDirectory
             color: isExternal ? '#80cfff' : '#c9a0ff',
           }}
         >
-          <strong>Notice:</strong> This is a temporary directory trust.
-          Command execution is <strong>never</strong> authorized by this trust.
-          Files like <code>.env</code>, private keys, or <code>.git</code> folders remain strictly blocked.
+          <strong>{t('trustTmp.notice')}</strong> {t('trustTmp.noticeBody')}
+          {t('trustTmp.noExec')} <strong>{t('trustTmp.never')}</strong> {t('trustTmp.authorizedBy')}
+          {t('trustTmp.filesNoteStart')}<code>.env</code>{t('trustTmp.filesNoteMid')}<code>.git</code>{t('trustTmp.filesNoteEnd')}
         </div>
 
         {/* Trust details */}
@@ -154,7 +155,7 @@ export function TemporaryDirectoryTrustModal({ workspaceId }: TemporaryDirectory
           }}
         >
           <div style={{ marginBottom: '8px' }}>
-            <span style={{ color: '#888' }}>Directory: </span>
+            <span style={{ color: '#888' }}>{t('trustTmp.directory')} </span>
             <span
               style={{
                 fontFamily: 'monospace',
@@ -168,7 +169,7 @@ export function TemporaryDirectoryTrustModal({ workspaceId }: TemporaryDirectory
             </span>
           </div>
           <div style={{ marginBottom: '8px' }}>
-            <span style={{ color: '#888' }}>Trust ID: </span>
+            <span style={{ color: '#888' }}>{t('trustTmp.trustId')} </span>
             <span
               style={{
                 fontFamily: 'monospace',
@@ -180,7 +181,7 @@ export function TemporaryDirectoryTrustModal({ workspaceId }: TemporaryDirectory
             </span>
           </div>
           <div>
-            <span style={{ color: '#888' }}>Allowed operations: </span>
+            <span style={{ color: '#888' }}>{t('trustTmp.allowedOps')} </span>
             <div style={{ marginTop: '4px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {proposed.allowedOperations.map(op => (
                 <span
@@ -235,7 +236,7 @@ export function TemporaryDirectoryTrustModal({ workspaceId }: TemporaryDirectory
               opacity: loading ? 0.6 : 1,
             }}
           >
-            Deny
+            {t('trustTmp.deny')}
           </button>
           <button
             id="tmp-dir-trust-approve-btn"
@@ -253,7 +254,7 @@ export function TemporaryDirectoryTrustModal({ workspaceId }: TemporaryDirectory
               opacity: loading ? 0.7 : 1,
             }}
           >
-            {loading ? 'Processing…' : 'Approve'}
+            {loading ? t('trustTmp.processing') : t('trustTmp.approve')}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { IconSearch, IconX, IconKeyboard } from '@tabler/icons-react';
+import { t } from '../i18n';
+import { IconSearch, IconX, IconKeyboard } from '../icons';
 
 interface Shortcut {
   keys: string[];
@@ -11,42 +12,42 @@ interface ShortcutGroup {
   shortcuts: Shortcut[];
 }
 
-const SHORTCUT_GROUPS: ShortcutGroup[] = [
-  {
-    title: 'Navigation',
-    shortcuts: [
-      { keys: ['Ctrl', 'K'], description: 'Command Palette' },
-      { keys: ['Ctrl', 'B'], description: 'Toggle Sidebar' },
-      { keys: ['Ctrl', 'J'], description: 'Toggle Terminal' },
-      { keys: ['Ctrl', ','], description: 'Open Settings' },
-    ],
-  },
-  {
-    title: 'Chat',
-    shortcuts: [
-      { keys: ['Enter'], description: 'Send Message' },
-      { keys: ['Shift', 'Enter'], description: 'New Line' },
-      { keys: ['Ctrl', 'Enter'], description: 'Execute Command' },
-      { keys: ['↑', '↓'], description: 'Navigate History' },
-    ],
-  },
-  {
-    title: 'Terminal',
-    shortcuts: [
-      { keys: ['Ctrl', 'J'], description: 'Toggle Terminal' },
-      { keys: ['Ctrl', 'C'], description: 'Interrupt Process' },
-      { keys: ['Ctrl', 'L'], description: 'Clear Terminal' },
-    ],
-  },
-  {
-    title: 'General',
-    shortcuts: [
-      { keys: ['...'], description: 'Show Shortcuts' },
-      { keys: ['Esc'], description: 'Close Panel' },
-      { keys: ['Ctrl', 'Q'], description: 'Quit Application' },
-    ],
-  },
-];
+/**
+ * Only bindings the desktop actually implements. Each row must trace to a
+ * real handler (shell palette/terminal/settings hotkeys, composer input,
+ * terminal-native interrupt, Esc dismissal).
+ */
+function shortcutGroups(): ShortcutGroup[] {
+  return [
+    {
+      title: t('shortcuts.group.navigation'),
+      shortcuts: [
+        { keys: ['Ctrl', 'K'], description: t('settingsOverlay.shortcut.palette') },
+        { keys: ['Ctrl', 'J'], description: t('shortcuts.action.toggleTerminal') },
+        { keys: ['Ctrl', ','], description: t('settingsOverlay.shortcut.settings') },
+      ],
+    },
+    {
+      title: t('shortcuts.group.chat'),
+      shortcuts: [
+        { keys: ['Enter'], description: t('shortcuts.action.send') },
+        { keys: ['Shift', 'Enter'], description: t('shortcuts.action.newline') },
+        { keys: ['↑', '↓'], description: t('shortcuts.action.history') },
+      ],
+    },
+    {
+      title: t('shortcuts.group.terminal'),
+      shortcuts: [
+        { keys: ['Ctrl', 'J'], description: t('shortcuts.action.toggleTerminal') },
+        { keys: ['Ctrl', 'C'], description: t('shortcuts.action.interrupt') },
+      ],
+    },
+    {
+      title: t('shortcuts.group.general'),
+      shortcuts: [{ keys: ['Esc'], description: t('shortcuts.action.closePanel') }],
+    },
+  ];
+}
 
 function KbdChip({ label }: { label: string }) {
   return (
@@ -66,9 +67,10 @@ export default function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShor
 
   // Filtered groups based on search query
   const filteredGroups = useMemo(() => {
-    if (!searchQuery.trim()) return SHORTCUT_GROUPS;
+    const groups = shortcutGroups();
+    if (!searchQuery.trim()) return groups;
     const query = searchQuery.toLowerCase();
-    return SHORTCUT_GROUPS.map(group => ({
+    return groups.map(group => ({
       ...group,
       shortcuts: group.shortcuts.filter(
         s =>
@@ -141,7 +143,7 @@ export default function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShor
           height: 100vh;
           background: rgba(0, 0, 0, 0.7);
           backdrop-filter: blur(12px);
-          z-index: 9999;
+          z-index: var(--zvd-z-modal);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -372,7 +374,7 @@ export default function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShor
         className="zvd-shortcuts-panel"
         role="dialog"
         aria-modal="true"
-        aria-label="Keyboard Shortcuts"
+        aria-label={t('shortcuts.title')}
         onClick={e => e.stopPropagation()}
       >
         <div className="zvd-shortcuts-header">
@@ -380,9 +382,9 @@ export default function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShor
             <span className="zvd-shortcuts-header-icon">
               <IconKeyboard size={20} />
             </span>
-            <h2>Keyboard Shortcuts</h2>
+            <h2>{t('shortcuts.title')}</h2>
           </div>
-          <button className="zvd-shortcuts-close" onClick={onClose} aria-label="Close">
+          <button className="zvd-shortcuts-close" onClick={onClose} aria-label={t('common.close')}>
             <IconX size={18} />
           </button>
         </div>
@@ -392,17 +394,17 @@ export default function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShor
           <input
             ref={searchRef}
             type="text"
-            placeholder="Search shortcuts..."
+            placeholder={t('search.shortcuts')}
             className="zvd-shortcuts-search-input"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            aria-label="Search shortcuts"
+            aria-label={t('search.shortcutsAria')}
           />
         </div>
 
         <div className="zvd-shortcuts-body">
           {filteredGroups.length === 0 ? (
-            <div className="zvd-shortcuts-empty">No shortcuts match your search.</div>
+            <div className="zvd-shortcuts-empty">{t('shortcuts.noMatch')}</div>
           ) : (
             filteredGroups.map(group => (
               <div key={group.title} className="zvd-shortcuts-group">

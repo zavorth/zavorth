@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PageFrame } from './panelPrimitives';
-import { IconPlus, IconTrash, IconUserCircle, IconChevronDown } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconUserCircle, IconChevronDown } from '../../icons';
 import type { AgentProfile } from '../../useDesktopAppState';
 import { parseEffort } from '../../lib/typeGuards';
 import { t } from '../../i18n';
@@ -341,8 +341,8 @@ export function ProfilesPanel(props: {
                         type="button"
                         className="zvd-profile-delete-btn"
                         onClick={() => props.onDeleteCustomProfile?.(profile.id)}
-                        title="Excluir profile"
-                        aria-label={`Excluir profile ${profile.name}`}
+                        title={t('profiles.delete')}
+                        aria-label={`${t('profiles.delete')} ${profile.name}`}
                       >
                         <IconTrash size={15} />
                       </button>
@@ -374,7 +374,7 @@ export function ProfilesPanel(props: {
                 required
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="Ex: Security Auditor"
+                placeholder={t('agents.exampleName')}
                 className="zvd-form-input"
               />
             </div>
@@ -397,10 +397,10 @@ export function ProfilesPanel(props: {
                 onChange={e => setEffort(parseEffort(e.target.value))}
                 className="zvd-form-select"
               >
-                <option value="low">Low Effort</option>
-                <option value="medium">Medium Effort</option>
-                <option value="high">High Effort</option>
-                <option value="ultra">Ultra Effort</option>
+                <option value="low">{t('effort.low')} {t('profile.effortSuffix')}</option>
+                <option value="medium">{t('effort.medium')} {t('profile.effortSuffix')}</option>
+                <option value="high">{t('effort.high')} {t('profile.effortSuffix')}</option>
+                <option value="ultra">{t('effort.ultra')} {t('profile.effortSuffix')}</option>
               </select>
             </div>
 

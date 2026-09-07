@@ -9,6 +9,9 @@ import './styles/right-rail.css';
 import './styles/premium-shell.css';
 import './chat-sidebar-v2.css';
 import './composer-v2.css';
+import './composer/composer-popovers.css';
+import './thread/thread-turns.css';
+import './shell/shell-notice.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

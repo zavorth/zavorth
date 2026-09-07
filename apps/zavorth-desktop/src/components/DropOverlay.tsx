@@ -1,5 +1,6 @@
 import { useEffect, useState, memo } from 'react';
-import { IconUpload } from '@tabler/icons-react';
+import { t } from '../i18n';
+import { IconUpload } from '../icons';
 
 interface DropOverlayProps {
   onFilesDropped(paths: string[]): void;
@@ -79,7 +80,7 @@ export const DropOverlay = memo(function DropOverlay({ onFilesDropped }: DropOve
           height: 100vh;
           background: rgba(0, 0, 0, 0.7);
           backdrop-filter: blur(8px);
-          z-index: 99999;
+          z-index: var(--zvd-z-toast);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -127,8 +128,8 @@ export const DropOverlay = memo(function DropOverlay({ onFilesDropped }: DropOve
       `}</style>
       <div className="zvd-drop-overlay__card">
         <IconUpload size={48} stroke={1.5} className="zvd-drop-overlay__icon" />
-        <h3>Drop files here</h3>
-        <p>They will be added as references in your conversation.</p>
+        <h3>{t('drop.title')}</h3>
+        <p>{t('drop.body')}</p>
       </div>
     </div>
   );
