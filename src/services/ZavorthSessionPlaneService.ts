@@ -394,7 +394,7 @@ export class ZavorthSessionPlaneService {
     sessionId?: string | null;
     sourceUserId?: string | null;
     text: string;
-    ctx?: unknown;
+    ctx?: Record<string, unknown>;
     mentions?: unknown[];
     composerPayload?: Record<string, unknown> | null;
   }): Promise<GatewaySessionSendResult> {

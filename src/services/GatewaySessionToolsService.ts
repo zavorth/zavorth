@@ -157,7 +157,7 @@ export class GatewaySessionToolsService {
     sessionId?: string | null;
     sourceUserId?: string | null;
     text: string;
-    ctx?: unknown;
+    ctx?: Record<string, unknown>;
     mentions?: unknown[];
     composerPayload?: Record<string, unknown> | null;
     workspace?: string | null;

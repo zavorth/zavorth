@@ -492,7 +492,7 @@ export class ZavorthBridgeCliAdapter {
   }
 
   private isAutomationSurfaceReady(surface: unknown): boolean {
-    return isAutomationSurfaceReadySupport(surface as any);
+    return isAutomationSurfaceReadySupport(surface as unknown as Parameters<typeof isAutomationSurfaceReadySupport>[0]);
   }
 
   private buildDirectChatUnavailableError(message: string): Error {

@@ -86,7 +86,7 @@ export class GatewayChannelRouterService {
     sessionId?: string | null;
     sourceUserId?: string | null;
     text: string;
-    ctx?: any;
+    ctx?: Record<string, unknown>;
     mentions?: unknown[];
     composerPayload?: Record<string, unknown> | null;
   }): Promise<GatewaySessionSendResult> {

@@ -154,7 +154,7 @@ export class SharedSurfaceSessionNodeCommandPack {
         sessionId: target.sessionId || null,
         sourceUserId: target.sourceUserId || null,
         text: parsed.message,
-        ctx,
+        ctx: ctx as unknown as Record<string, unknown>,
       });
 
       await ctx.reply(

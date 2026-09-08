@@ -9,7 +9,7 @@ import { CapabilityId, DeviceCapabilityPolicy } from '../policy/DeviceCapability
 type CompanionFetchResponse = {
   ok: boolean;
   status: number;
-  json: () => Promise<any>;
+  json: () => Promise<Record<string, unknown>>;
 };
 
 type CompanionFetch = (url: string, init: {
@@ -265,9 +265,9 @@ export class CompanionBootstrapper {
       },
       body: JSON.stringify(body),
     });
-    const payload = await response.json().catch(() => ({}));
+    const payload = await response.json().catch(() => ({}) as Record<string, unknown>);
     if (!response.ok || payload?.ok === false) {
-      throw new Error(payload?.error || `HTTP ${response.status} failure while contacting Node Mesh.`);
+      throw new Error(String(payload?.error || `HTTP ${response.status} failure while contacting Node Mesh.`));
     }
     return payload;
   }

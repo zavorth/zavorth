@@ -361,7 +361,7 @@ class FixtureScheduler implements SchedulerLiveTickLike {
         outboxTtlMs: 604800000,
         outboxMaxBytes: 104857600,
         pauseCreatesInboxNotice: true,
-        governedScheduledTask: guardrails.governedScheduledTask || null,
+        governedScheduledTask: (guardrails.governedScheduledTask as SchedulerGovernedScheduledTaskMetadata | undefined) || null,
       },
       autoPause: {
         threshold: Number(guardrails.autoPauseAfterConsecutiveFailures || 3),
@@ -610,7 +610,7 @@ function readGovernedMetadata(task: ScheduledTask | null): SchedulerGovernedSche
   return null;
 }
 
-function readGuardrails(task: ScheduledTask): any {
+function readGuardrails(task: ScheduledTask): Record<string, unknown> {
   try {
     return JSON.parse(String(task.guardrail_json || '{}'));
   } catch (error: unknown) {logger.warn('[Zavorth Scheduled Task Live Tick Certification] JSON parse failed', error); return {}; }

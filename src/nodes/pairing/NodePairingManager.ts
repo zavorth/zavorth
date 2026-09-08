@@ -23,7 +23,7 @@ export interface NodeCredentials {
 type PairingFetchResponse = {
   ok: boolean;
   status: number;
-  json: () => Promise<any>;
+  json: () => Promise<Record<string, unknown>>;
 };
 
 type PairingFetch = (url: string, init: {
@@ -284,9 +284,9 @@ export class NodePairingManager {
           : null,
       }),
     });
-    const payload = await response.json().catch(() => ({}));
+    const payload = await response.json().catch(() => ({}) as Record<string, unknown>);
     if (!response.ok || payload?.ok === false) {
-      throw new Error(payload?.error || `HTTP ${response.status} failed to complete the Node Mesh claim.`);
+      throw new Error(String(payload?.error || `HTTP ${response.status} failed to complete the Node Mesh claim.`));
     }
     return payload;
   }

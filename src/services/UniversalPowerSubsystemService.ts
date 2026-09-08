@@ -266,7 +266,7 @@ export class UniversalPowerSubsystemService {
   public registerHarness(input: {
     id?: string;
     label: string;
-    kind?: any;
+    kind?: import('../contracts/capability/UniversalPowerFabricContract.js').ExternalHarnessKind;
     commandOrEndpoint?: string | null;
     notes?: string[];
   }) {

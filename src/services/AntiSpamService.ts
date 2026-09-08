@@ -162,7 +162,7 @@ export class AntiSpamService {
       params.push(chatId);
       this.db.run(`UPDATE group_antispam SET ${sets.join(', ')} WHERE chat_id = ?`, params);
     } else {
-      const all: any = {
+      const all: Record<string, unknown> = {
         chat_id: chatId,
         antilink_enabled: 0,
         flood_enabled: 0,
