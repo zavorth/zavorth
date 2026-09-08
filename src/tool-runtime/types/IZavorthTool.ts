@@ -35,7 +35,7 @@ export interface ToolExecutionResult {
 export interface IZavorthTool {
   name: string;
   description: string;
-  schema: z.ZodType<any, any, any>;
+  schema: z.ZodType<unknown, unknown>;
   category: ToolCategory;
   dangerLevel: ToolDangerLevel;
   requiresPermission: boolean;

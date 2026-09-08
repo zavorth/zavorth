@@ -348,7 +348,24 @@ function cleanTitleCandidate(value: string | null): string | null {
   return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : null;
 }
 
-function buildTitleHint(task: Task, continuityRecommendation: any, activeFocus: any, recentArtifact: any): string | null {
+type ContinuityRecommendation = NonNullable<
+  NonNullable<WorkspaceContinuityMetadata['workspace_operational_memory']>['continuity_recommendations']
+>[number] | null;
+
+type ActiveFocus = NonNullable<
+  NonNullable<WorkspaceContinuityMetadata['workspace_operational_memory']>['active_focuses']
+>[number] | null;
+
+type RecentArtifact = NonNullable<
+  NonNullable<WorkspaceContinuityMetadata['workspace_operational_memory']>['recent_artifacts']
+>[number] | null;
+
+function buildTitleHint(
+  task: Task,
+  continuityRecommendation: ContinuityRecommendation,
+  activeFocus: ActiveFocus,
+  recentArtifact: RecentArtifact,
+): string | null {
   return cleanTitleCandidate(
     asText(continuityRecommendation?.label) ||
       humanizeArtifactLabel(recentArtifact?.name || recentArtifact?.path) ||

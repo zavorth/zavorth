@@ -22,15 +22,24 @@ type WslBridgeReadyEnvelope = {
   event: 'ready';
 };
 
+// Envelope trocado com o runner WSL: data é o payload do modo solicitado
+// (status ou execute) e ainda é validado pelos callers antes do consumo.
 type WslBridgeResponseEnvelope = {
   id: string | null;
   ok: boolean;
-  data?: any;
+  data?: WslBridgeData;
   error?: string;
 };
 
+type WslBridgeStatusData = {
+  status?: FirecrackerSandboxStatus;
+  result?: SandboxResult;
+};
+
+type WslBridgeData = WslBridgeStatusData | Record<string, unknown> | null;
+
 type WslBridgePendingRequest = {
-  resolve: (value: any) => void;
+  resolve: (value: WslBridgeData) => void;
   reject: (error: Error) => void;
   timer: NodeJS.Timeout;
 };
@@ -68,13 +77,16 @@ export function getWslStatus(wslProjectRoot: string | null): FirecrackerSandboxS
 
   try {
     const response = runWslBridge({ mode: 'status' }, wslProjectRoot, 15000);
-    if (response && typeof response === 'object' && response.status) {
+    const statusData = response && typeof response === 'object' && 'status' in response
+      ? response as WslBridgeStatusData
+      : null;
+    if (statusData?.status) {
       const status = {
-        ...response.status,
+        ...statusData.status,
         transport: 'wsl' as const,
         bridgeReady: true,
         detail:
-          typeof response.status.detail === 'string' ? `${response.status.detail} (via WSL ${config.firecrackerWslDistro})`
+          typeof statusData.status.detail === 'string' ? `${statusData.status.detail} (via WSL ${config.firecrackerWslDistro})`
             : `Firecracker available via WSL ${config.firecrackerWslDistro}.`,
       } satisfies FirecrackerSandboxStatus;
       wslStatusCache = {
@@ -112,7 +124,7 @@ export async function executeViaWsl(
       bridgeTimeoutMs,
     );
 
-    if (response && typeof response === 'object' && response.result) {
+    if (response && typeof response === 'object' && 'result' in response && response.result) {
       wslStatusCache = {
         status: buildWslReadyStatus(
           `Firecracker MicroVM ready for safe code execution. (via WSL ${config.firecrackerWslDistro})`,
@@ -128,7 +140,7 @@ export async function executeViaWsl(
   }
 }
 
-function runWslBridge(payload: Record<string, unknown>, wslProjectRoot: string, timeoutMs: number): any {
+function runWslBridge(payload: Record<string, unknown>, wslProjectRoot: string, timeoutMs: number): WslBridgeData {
   const args = buildWslBridgeArgs(payload, wslProjectRoot);
   const raw = execNativeCommandSync(getWslExecutable(), args, {
     timeout: timeoutMs,
@@ -154,7 +166,7 @@ async function runWslBridgeAsync(
   payload: Record<string, unknown>,
   wslProjectRoot: string | null,
   timeoutMs: number,
-): Promise<any> {
+): Promise<WslBridgeData> {
   const bridge = await ensureWslBridge(wslProjectRoot);
   resetWslBridgeIdleTimer();
   const requestId = uuidv4();
@@ -320,7 +332,7 @@ function handleWslBridgeLine(
   resetWslBridgeIdleTimer();
 
   if (envelope.ok) {
-    pending.resolve(envelope.data);
+    pending.resolve(envelope.data ?? null);
     return;
   }
 

@@ -133,7 +133,7 @@ class McpAgentMeshDriver implements AgentMeshProtocolDriver {
 
   public async handshake(context: AgentMeshDriverContext): Promise<AgentMeshDriverHandshake> {
     const response = await runAgentMeshCommand(context.connectionValue, ['mcp', 'tools/list'], 5000);
-    const parsed = parseJsonOutput(response);
+    const parsed = asRecord(parseJsonOutput(response));
     const tools = Array.isArray(parsed?.tools)
       ? parsed.tools.map((tool: { name?: string; id?: string }) => sanitizeAgentMeshText(tool?.name || tool?.id || 'tool')).filter(Boolean)
       : [];
@@ -176,33 +176,42 @@ function createDefaultAgentMeshDrivers(): AgentMeshProtocolDriver[] {
 }
 
 function normalizeCapabilities(
-  value: any,
+  value: unknown,
   protocol: AgentMeshProtocol,
   discoverySource: AgentMeshDynamicCapabilities['discoverySource'],
 ): AgentMeshDynamicCapabilities {
-  const capabilities = value?.capabilities || value || {};
-  const discoveredTools = Array.isArray(capabilities.discoveredTools)
+  const root = asRecord(value);
+  const capabilities = asRecord(root?.capabilities ?? value);
+  const discoveredTools = Array.isArray(capabilities?.discoveredTools)
     ? capabilities.discoveredTools.map((tool: unknown) => sanitizeAgentMeshText(tool)).filter(Boolean)
     : [];
   return {
-    reportedToolCount: Number(capabilities.reportedToolCount ?? discoveredTools.length ?? 0),
-    reportedChannelCount: Number(capabilities.reportedChannelCount ?? 0),
-    primaryDomain: sanitizeAgentMeshText(capabilities.primaryDomain || 'runtime-adapter'),
+    reportedToolCount: Number(capabilities?.reportedToolCount ?? discoveredTools.length ?? 0),
+    reportedChannelCount: Number(capabilities?.reportedChannelCount ?? 0),
+    primaryDomain: sanitizeAgentMeshText(capabilities?.primaryDomain || 'runtime-adapter'),
     discoveredTools,
-    supportedProtocols: normalizeProtocols(capabilities.supportedProtocols, protocol),
-    supportsDryRun: Boolean(capabilities.supportsDryRun ?? true),
-    supportsCancellation: Boolean(capabilities.supportsCancellation ?? false),
+    supportedProtocols: normalizeProtocols(capabilities?.supportedProtocols, protocol),
+    supportsDryRun: Boolean(capabilities?.supportsDryRun ?? true),
+    supportsCancellation: Boolean(capabilities?.supportsCancellation ?? false),
     discoverySource,
     driverStatus: 'available',
   };
 }
 
-function normalizeExecution(value: any): AgentMeshDriverExecution {
+function normalizeExecution(value: unknown): AgentMeshDriverExecution {
+  const root = asRecord(value);
+  const metrics = asRecord(root?.metrics);
   return {
-    summary: sanitizeAgentMeshText(value?.summary || value?.finalResponseSummary || 'runtime adapter execution completed.'),
-    toolCallsMade: Math.max(0, Number(value?.toolCallsMade ?? value?.metrics?.toolCallsMade ?? 1)),
-    partial: Boolean(value?.partial),
+    summary: sanitizeAgentMeshText(root?.summary || root?.finalResponseSummary || 'runtime adapter execution completed.'),
+    toolCallsMade: Math.max(0, Number(root?.toolCallsMade ?? metrics?.toolCallsMade ?? 1)),
+    partial: Boolean(root?.partial),
   };
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
 }
 
 function normalizeProtocols(value: unknown, fallback: AgentMeshProtocol): AgentMeshProtocol[] {
@@ -316,7 +325,7 @@ function runAgentMeshCommand(
   });
 }
 
-function parseJsonOutput(output: string): any {
+function parseJsonOutput(output: string): unknown {
   try {
     return JSON.parse(output || '{}');
   } catch (error: unknown) {throw new Error('Agent Mesh driver returned invalid JSON.');
