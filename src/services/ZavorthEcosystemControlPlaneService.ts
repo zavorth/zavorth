@@ -2,7 +2,10 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
 import { ZavorthPlatformRegistryService } from './ZavorthPlatformRegistryService.js';
-import type { ZavorthPlatformRegistryRecipe } from './ZavorthPlatformRegistryService.js';
+import type {
+  ZavorthPlatformRegistryRecipe,
+  ZavorthPlatformRegistrySnapshot,
+} from './ZavorthPlatformRegistryService.js';
 import { logger } from '../logger.js';
 import { asRecordLike } from '../utils/metadataAccess.js';
 
@@ -88,7 +91,7 @@ export type ZavorthEcosystemControlPlaneSnapshot = {
     command: string | null;
   }>;
   sourceSnapshots: {
-    platform: any;
+    platform: ZavorthPlatformRegistrySnapshot;
   };
   narrative: {
     headline: string;
@@ -258,7 +261,7 @@ export class ZavorthEcosystemControlPlaneService {
   }
 
   private buildCards(input: {
-    platform: any;
+    platform: ZavorthPlatformRegistrySnapshot;
     sdkSummary: FileReadinessSummary;
     guides: ZavorthEcosystemGuide[];
     publishArtifacts: ZavorthEcosystemPublishArtifact[];
@@ -338,7 +341,7 @@ export class ZavorthEcosystemControlPlaneService {
   }
 
   private buildActions(input: {
-    platform: any;
+    platform: ZavorthPlatformRegistrySnapshot;
     sdkSummary: FileReadinessSummary;
     guides: ZavorthEcosystemGuide[];
     publishArtifacts: ZavorthEcosystemPublishArtifact[];

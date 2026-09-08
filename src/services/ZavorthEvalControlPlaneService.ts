@@ -22,13 +22,17 @@ buildEvalComparisons,
   resolveEvalOperatorCostState,
   resolveEvalPosture,
 } from './eval-control-plane/ZavorthEvalControlPlaneKit.js';
+import type {
+  OperatorBriefAttentionSource,
+  OperationsHealthAttentionSource,
+} from './eval-control-plane/ZavorthEvalControlPlaneKit.js';
 
 type ProductObservabilityLike = Pick<ProductObservabilityService, 'buildSnapshot'>;
 type TelemetryLedgerLike = {
   buildSnapshot: (input?: Date | Partial<{ referenceDate: Date; windowHours: number }>) => ZavorthTelemetryLedgerSnapshot;
 };
 type EvalHistoryLike = {
-  capture: (snapshot: any) => ZavorthEvalHistorySnapshot;
+  capture: (snapshot: ZavorthEvalControlPlaneSnapshot) => ZavorthEvalHistorySnapshot;
   readHistory?: (limit?: number) => ZavorthEvalHistorySnapshot;
 };
 
@@ -293,21 +297,21 @@ export class ZavorthEvalControlPlaneService {
     };
   }
 
-  private readOperatorBrief(): unknown {
+  private readOperatorBrief(): OperatorBriefAttentionSource | null {
     try {
       return typeof this.deps.operatorBriefService?.readSnapshot === 'function'
-        ? this.deps.operatorBriefService.readSnapshot()
+        ? this.deps.operatorBriefService.readSnapshot() as OperatorBriefAttentionSource
         : null;
     } catch (error: unknown) {logger.warn('[Zavorth Eval Control Plane] code compilation failed', error); return null; }
   }
 
-  private readOperationsHealth(): unknown {
+  private readOperationsHealth(): OperationsHealthAttentionSource | null {
     try {
       if (typeof this.deps.operationsHealthService?.readLastReport === 'function') {
-        return this.deps.operationsHealthService.readLastReport();
+        return this.deps.operationsHealthService.readLastReport() as OperationsHealthAttentionSource;
       }
       if (typeof this.deps.operationsHealthService?.readSnapshot === 'function') {
-        return this.deps.operationsHealthService.readSnapshot();
+        return this.deps.operationsHealthService.readSnapshot() as OperationsHealthAttentionSource;
       }
       return null;
     } catch (error: unknown) {logger.warn('[Zavorth Eval Control Plane] health check failed', error); return null; }

@@ -375,39 +375,40 @@ export class ZavorthPersistentApprovalPolicyService {
   }
 }
 
-function normalizePolicy(input: any): ZavorthPersistentApprovalPolicy | null {
+function normalizePolicy(input: unknown): ZavorthPersistentApprovalPolicy | null {
   if (!input || typeof input !== 'object') return null;
+  const record = input as Record<string, unknown>;
   return {
-    id: normalizeText(input.id, ''),
-    mode: input.mode === 'break-glass' ? 'break-glass' : 'standard',
-    label: normalizeText(input.label, 'Persistent approval policy'),
-    surface: normalizeText(input.surface, ''),
-    enabled: input.enabled === true,
-    actions: uniqueActions(Array.isArray(input.actions) ? input.actions : []),
-    maxRisk: normalizeRisk(input.maxRisk),
-    allowDestructivePreview: input.allowDestructivePreview === true,
-    expiresAt: typeof input.expiresAt === 'string' ? input.expiresAt : null,
-    createdAt: normalizeText(input.createdAt, new Date(0).toISOString()),
-    createdBy: normalizeText(input.createdBy, 'owner'),
-    reason: normalizeText(input.reason, ''),
-    receiptId: normalizeText(input.receiptId, `${normalizeText(input.id, 'policy')}.receipt`),
-    usageCount: Number.isFinite(input.usageCount) ? Math.max(0, Math.floor(input.usageCount)) : 0,
-    lastUsedAt: typeof input.lastUsedAt === 'string' ? input.lastUsedAt : null,
-    hardStops: Array.isArray(input.hardStops) ? uniqueActions(input.hardStops) : [],
+    id: normalizeText(record.id, ''),
+    mode: record.mode === 'break-glass' ? 'break-glass' : 'standard',
+    label: normalizeText(record.label, 'Persistent approval policy'),
+    surface: normalizeText(record.surface, ''),
+    enabled: record.enabled === true,
+    actions: uniqueActions(Array.isArray(record.actions) ? record.actions : []),
+    maxRisk: normalizeRisk(record.maxRisk),
+    allowDestructivePreview: record.allowDestructivePreview === true,
+    expiresAt: typeof record.expiresAt === 'string' ? record.expiresAt : null,
+    createdAt: normalizeText(record.createdAt, new Date(0).toISOString()),
+    createdBy: normalizeText(record.createdBy, 'owner'),
+    reason: normalizeText(record.reason, ''),
+    receiptId: normalizeText(record.receiptId, `${normalizeText(record.id, 'policy')}.receipt`),
+    usageCount: Number.isFinite(record.usageCount) ? Math.max(0, Math.floor(Number(record.usageCount))) : 0,
+    lastUsedAt: typeof record.lastUsedAt === 'string' ? record.lastUsedAt : null,
+    hardStops: Array.isArray(record.hardStops) ? uniqueActions(record.hardStops) : [],
   };
 }
 
-function normalizeRisk(value: any): ZavorthPersistentApprovalRisk {
+function normalizeRisk(value: unknown): ZavorthPersistentApprovalRisk {
   return ['none', 'low', 'medium', 'high', 'critical'].includes(String(value))
     ? String(value) as ZavorthPersistentApprovalRisk
     : 'low';
 }
 
-function uniqueActions(values: string[]): string[] {
+function uniqueActions(values: unknown[]): string[] {
   return Array.from(new Set(values.map((value) => normalizeText(value, '')).filter(Boolean)));
 }
 
-function normalizeText(value: any, fallback: string): string {
+function normalizeText(value: unknown, fallback: string): string {
   const text = String(value || '').trim();
   return text || fallback;
 }

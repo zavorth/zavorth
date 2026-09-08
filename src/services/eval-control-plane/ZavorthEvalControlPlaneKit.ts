@@ -2,16 +2,32 @@ import crypto from 'crypto';
 import type { ProductObservabilitySnapshot } from '../ProductObservabilityService.js';
 import type { ZavorthEvalHistorySnapshot } from '../ZavorthEvalHistoryFileService.js';
 import type { ZavorthTelemetryLedgerSnapshot } from '../ZavorthTelemetryLedgerService.js';
+
+
 import { logger } from '../../logger.js';
 import { tService } from '../../i18n/services.js';
 import type {
-ZavorthEvalControlPlaneSnapshot,
+  ZavorthEvalControlPlaneSnapshot,
   ZavorthEvalDataset,
   ZavorthEvalRegression,
   ZavorthEvalScorecard,
   ZavorthEvalScorecardStatus,
   ZavorthEvalSelfmodBinding,
 } from '../ZavorthEvalControlPlaneService.js';
+
+// Protocolos estruturais: o kit le apenas os campos que realmente usa de
+// briefs/health dinamicos, sem acoplar aos snapshots completos.
+export type OperationsHealthAttentionSource = {
+  summary?: { attentionMessage?: string | null } | null;
+  attentionMessage?: string | null;
+  status?: string | null;
+};
+
+export type OperatorBriefAttentionSource = {
+  operatorSummary?: string | null;
+  summary?: string | null;
+  narrative?: { operatorSummary?: string | null } | null;
+};
 
 type RouteStat = ProductObservabilitySnapshot['learning']['routes']['topSuccessful'][number];
 
@@ -255,7 +271,7 @@ function buildEvalDatasetManifest(input: {
 export function buildEvalRegressions(
   observability: ProductObservabilitySnapshot,
   scorecards: ZavorthEvalScorecard[],
-  operationsHealth: any,
+  operationsHealth: OperationsHealthAttentionSource | null | undefined,
   maxRegressions: number,
 ): ZavorthEvalRegression[] {
   const regressions: ZavorthEvalRegression[] = [];
@@ -512,7 +528,7 @@ export function buildEvalSelfmodBinding(
 export function buildEvalNarrative(input: {
   scorecards: ZavorthEvalScorecard[];
   regressions: ZavorthEvalRegression[];
-  operatorBrief: any;
+  operatorBrief: OperatorBriefAttentionSource | null;
   summary: EvaluationSummary;
 }): ZavorthEvalControlPlaneSnapshot['narrative'] {
   const topHealthy = input.scorecards.find((entry) => entry.status === 'healthy') || null;
@@ -713,7 +729,7 @@ export function buildEvalFallbackHistory(
 }
 
 export function captureEvalHistorySnapshot(
-  evalHistoryService: { capture: (snapshot: any) => ZavorthEvalHistorySnapshot } | null | undefined,
+  evalHistoryService: { capture: (snapshot: ZavorthEvalControlPlaneSnapshot) => ZavorthEvalHistorySnapshot } | null | undefined,
   snapshot: ZavorthEvalControlPlaneSnapshot,
 ): ZavorthEvalHistorySnapshot {
   try {

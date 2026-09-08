@@ -347,7 +347,7 @@ describe('ZavorthEvalControlPlaneService', () => {
       entries: 2,
       latestPosture: 'critical',
     }));
-    expect(snapshot.narrative.operatorSummary).toContain('Datasets ativos');
+    expect(snapshot.narrative.operatorSummary).toContain('Datasets actives');
   });
 
   it('treats routes without enough terminal evidence as insufficient data instead of critical regression', async () => {
@@ -527,6 +527,6 @@ describe('ZavorthEvalControlPlaneService', () => {
     const legacyCard = scorecards.find((entry) => entry.executor === 'echo');
 
     expect(legacyCard?.status).toBe('attention');
-    expect(legacyCard?.recommendation).toContain('rota legada');
+    expect(legacyCard?.recommendation).toContain('legacy route');
   });
 });

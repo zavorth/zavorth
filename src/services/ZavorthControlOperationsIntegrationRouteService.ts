@@ -1,7 +1,8 @@
 import * as http from 'http';
 import { errorMessage } from '../utils/errorLike.js';
+import type { IntegrationHubService } from './IntegrationHubService.js';
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
-type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>;
 type EnsureAuthorized = (
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -9,10 +10,7 @@ type EnsureAuthorized = (
   statusCode: number,
 ) => boolean;
 
-type IntegrationHubLike = {
-  buildCatalogSnapshot: (selectedId?: string | null) => any;
-  executeGuidedAction: (integrationId: string, actionId: string, context: any) => Promise<any>;
-};
+type IntegrationHubLike = Pick<IntegrationHubService, 'buildCatalogSnapshot' | 'executeGuidedAction'>;
 
 export type ZavorthControlOperationsIntegrationRouteDeps = {
   integrationHub: IntegrationHubLike;
