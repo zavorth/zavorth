@@ -6,6 +6,13 @@ import { ZavorthBridgeMobileAccessService } from '../../src/services/ZavorthBrid
 import { ZavorthBridgeAccessLeaseService } from '../../src/services/ZavorthBridgeAccessLeaseService.js';
 import { ZavorthBridgeTunnelBrokerService } from '../../src/services/ZavorthBridgeTunnelBrokerService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthBridgeMobileAccessService', () => {
   const tempDirs: string[] = [];
   const originalPassword = config.ZavorthTerminalAppPassword;
@@ -35,7 +42,7 @@ describe('ZavorthBridgeMobileAccessService', () => {
       tunnelBroker: new ZavorthBridgeTunnelBrokerService({
         publicUrl: 'https://ag.example.com',
       }),
-      verificationService: {
+      verificationService: asPartial({
         verify: jest.fn(async () => ({
           checkedAt: '2026-04-05T12:00:00.000Z',
           targetUrl: 'https://ag.example.com',
@@ -45,8 +52,8 @@ describe('ZavorthBridgeMobileAccessService', () => {
           summary: 'URL final validada com HTTP 200 na rota principal.',
           error: null,
         })),
-      } as any,
-      publicTunnelService: {
+      }),
+      publicTunnelService: asPartial({
         ensureStarted: jest.fn(async () => ({
           started: false,
           ready: false,
@@ -54,8 +61,8 @@ describe('ZavorthBridgeMobileAccessService', () => {
           publicUrl: null,
         })),
         stop: jest.fn(async () => undefined),
-      } as any,
-      doctorService: {
+      }),
+      doctorService: asPartial({
         run: jest.fn(async () => ({
           summary: 'Doctor concluiu e deixou o remoto pronto.',
           playbook: {
@@ -77,7 +84,7 @@ describe('ZavorthBridgeMobileAccessService', () => {
             },
           },
         })),
-      } as any,
+      }),
     });
 
     const result = await service.start({ requestedBy: 'operator-1' });
@@ -102,10 +109,10 @@ describe('ZavorthBridgeMobileAccessService', () => {
     });
     const service = new ZavorthBridgeMobileAccessService({
       leaseService,
-      verificationService: {
+      verificationService: asPartial({
         verify: jest.fn(),
-      } as any,
-      publicTunnelService: {
+      }),
+      publicTunnelService: asPartial({
         ensureStarted: jest.fn(async () => ({
           started: false,
           ready: false,
@@ -113,8 +120,8 @@ describe('ZavorthBridgeMobileAccessService', () => {
           publicUrl: null,
         })),
         stop: jest.fn(async () => undefined),
-      } as any,
-      doctorService: {
+      }),
+      doctorService: asPartial({
         run: jest.fn(async () => ({
           summary: 'Ainda existem pendencias no remoto.',
           playbook: {
@@ -136,7 +143,7 @@ describe('ZavorthBridgeMobileAccessService', () => {
             },
           },
         })),
-      } as any,
+      }),
     });
 
     const result = await service.start();
@@ -171,20 +178,20 @@ describe('ZavorthBridgeMobileAccessService', () => {
     const stopPublicTunnel = jest.fn(async () => undefined);
     const service = new ZavorthBridgeMobileAccessService({
       leaseService,
-      sidecarService: {
+      sidecarService: asPartial({
         stop: stopSidecar,
-      } as any,
-      verificationService: {
+      }),
+      verificationService: asPartial({
         verify: jest.fn(),
-      } as any,
-      publicTunnelService: {
+      }),
+      publicTunnelService: asPartial({
         ensureStarted: jest.fn(),
         stop: stopPublicTunnel,
-      } as any,
-      remoteModeManager: {
+      }),
+      remoteModeManager: asPartial({
         restore: restoreRemoteMode,
-      } as any,
-      nativeService: {
+      }),
+      nativeService: asPartial({
         getStatus: jest.fn(async () => ({
           access: {
             readyForRemoteUse: false,
@@ -194,7 +201,7 @@ describe('ZavorthBridgeMobileAccessService', () => {
             localUrl: 'http://192.168.0.20:4747',
           },
         })),
-      } as any,
+      }),
       tunnelBroker: new ZavorthBridgeTunnelBrokerService(),
     });
 
@@ -235,7 +242,7 @@ describe('ZavorthBridgeMobileAccessService', () => {
     }));
     const service = new ZavorthBridgeMobileAccessService({
       leaseService,
-      verificationService: {
+      verificationService: asPartial({
         verify: jest.fn(async () => ({
           checkedAt: '2026-04-05T12:00:01.000Z',
           targetUrl: 'https://ag-public.trycloudflare.com',
@@ -245,13 +252,13 @@ describe('ZavorthBridgeMobileAccessService', () => {
           summary: 'URL final validada com HTTP 200 na rota principal.',
           error: null,
         })),
-      } as any,
-      publicTunnelService: {
+      }),
+      publicTunnelService: asPartial({
         ensureStarted,
         stop: jest.fn(async () => undefined),
-      } as any,
+      }),
       tunnelBroker: new ZavorthBridgeTunnelBrokerService({
-        publicTunnelService: {
+        publicTunnelService: asPartial({
           readStatus: jest.fn(() => ({
             enabled: true,
             running: true,
@@ -267,9 +274,9 @@ describe('ZavorthBridgeMobileAccessService', () => {
             stateFile: path.join(root, 'ag-tunnel.json'),
             logFile: path.join(root, 'ag-tunnel.log'),
           })),
-        } as any,
+        }),
       }),
-      doctorService: {
+      doctorService: asPartial({
         run: jest.fn(async () => ({
           summary: 'Doctor concluiu e deixou o remoto pronto.',
           playbook: { manualSteps: [] },
@@ -289,7 +296,7 @@ describe('ZavorthBridgeMobileAccessService', () => {
             },
           },
         })),
-      } as any,
+      }),
     });
 
     const result = await service.start({ requestedBy: 'operator-2' });

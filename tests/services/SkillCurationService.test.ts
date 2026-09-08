@@ -5,6 +5,14 @@ import { SkillCurationService } from '../../src/skills/SkillCurationService.js';
 import { Database } from '../../src/storage/Database.js';
 import { config } from '../../src/config/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('SkillCurationService', () => {
   let db: Database;
   let curationService: SkillCurationService;
@@ -124,15 +132,15 @@ describe('SkillCurationService', () => {
 });
 
 function serviceWithCatalog(skillId: string, dirPath: string, sourceId: string): SkillCurationService {
-  return new SkillCurationService({
+  return new SkillCurationService(asPartial({
     listEntries: () => [
-      {
+      asPartial({
         name: skillId,
         dirPath,
         sourceId,
         sourceLabel: 'Workspace skill library',
-      } as any,
+      }),
     ],
-    buildSnapshot: () => ({}) as any,
-  } as any);
+    buildSnapshot: () => asPartial(({})),
+  }));
 }

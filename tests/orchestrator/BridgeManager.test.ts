@@ -4,12 +4,19 @@ import path from 'path';
 import { BridgeManager } from '../../src/orchestrator/BridgeManager';
 import { MailboxProtocol } from '../../src/orchestrator/MailboxProtocol';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTask() {
-  return {
+  return asPartial({
     task_id: 'task-bridge-1',
     normalized_message: 'ajuste o runtime',
     workspace: 'core',
-  } as any;
+  });
 }
 
 describe('BridgeManager', () => {

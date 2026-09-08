@@ -1,5 +1,12 @@
 import { RuntimeBootstrapRepairService } from '../../src/services/RuntimeBootstrapRepairService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeBootstrapRepairService', () => {
   function buildBaseReport() {
     return {
@@ -259,7 +266,7 @@ describe('RuntimeBootstrapRepairService', () => {
     const runCommand = jest.fn().mockReturnValueOnce('installed');
 
     const repair = new RuntimeBootstrapRepairService({
-      bootstrapService: { inspect, inspectLive } as any,
+      bootstrapService: asPartial({ inspect, inspectLive }),
       runCommand,
     });
 

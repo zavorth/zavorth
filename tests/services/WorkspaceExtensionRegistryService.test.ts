@@ -1,13 +1,20 @@
 import { WorkspaceExtensionRegistryService } from '../../src/services/WorkspaceExtensionRegistryService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WorkspaceExtensionRegistryService', () => {
   it('builds a searchable snapshot with selected entry and summary', () => {
     const service = new WorkspaceExtensionRegistryService({
       now: () => new Date('2026-04-05T12:00:00.000Z'),
       profilesDir: 'C:/profiles',
       existsSync: () => true,
-      readdirSync: () => ['repo-alpha.json', 'repo-beta.json'] as any,
-      readFileSync: ((filePath: string) => {
+      readdirSync: () => asPartial(['repo-alpha.json', 'repo-beta.json']),
+      readFileSync: asPartial(((filePath: string) => {
         if (String(filePath).includes('repo-alpha.json')) {
           return JSON.stringify({
             workspace: 'C:/repo-alpha',
@@ -37,7 +44,7 @@ describe('WorkspaceExtensionRegistryService', () => {
           workspace_hooks: [],
           last_refreshed: '2026-04-05T11:30:00.000Z',
         });
-      }) as any,
+      })),
     });
 
     const snapshot = service.buildSnapshot({

@@ -1,12 +1,19 @@
 import { PermissionService } from '../../../src/services/PermissionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('PermissionService telemetry', () => {
   function createRepo() {
     const store = new Map<string, any>();
 
     return {
       init: jest.fn().mockResolvedValue(undefined),
-      save: jest.fn((permission: any) => {
+      save: jest.fn((permission: unknown) => {
         store.set(permission.permission_id, permission);
       }),
       getById: jest.fn((permissionId: string) => store.get(permissionId)),
@@ -20,10 +27,10 @@ describe('PermissionService telemetry', () => {
 
   it('records creation and approval events with a stable task trace id', async () => {
     const repo = createRepo();
-    const telemetryRuntime = {
+    const telemetryRuntime = asPartial({
       record: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const service = new PermissionService(repo as any, telemetryRuntime);
+    });
+    const service = new PermissionService(asPartial(repo), telemetryRuntime);
 
     const created = await service.createRequest({
       task_id: 'task-telemetry',

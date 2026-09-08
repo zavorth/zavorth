@@ -1,6 +1,13 @@
 import { ZavorthBridgeCliAdapter } from '../../src/agents/ZavorthBridgeCliAdapter';
 import { config } from '../../src/config/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthBridgeCliAdapter', () => {
   const workspace = config.defaultWorkspace.replace(/\\/g, '/');
   const workspaceRoot = config.workspaceRoot.replace(/\\/g, '/');
@@ -11,11 +18,11 @@ describe('ZavorthBridgeCliAdapter', () => {
   });
 
   function createTask() {
-    return {
+    return asPartial({
       task_id: 'task-123',
       chat_id: 'chat-1',
       user_id: 'user-1',
-    } as any;
+    });
   }
 
   function createHandoff() {
@@ -31,7 +38,7 @@ describe('ZavorthBridgeCliAdapter', () => {
   }
 
   it('treats a parent workspace folder as compatible for ZavorthBridge reuse', () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
 
     expect(
       adapter.isWorkspaceCompatible([workspaceRoot], workspace),
@@ -39,7 +46,7 @@ describe('ZavorthBridgeCliAdapter', () => {
   });
 
   it('bootstraps the workspace and reuses the live companion session', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-1',
@@ -117,7 +124,7 @@ responseText: 'previous response',
   });
 
   it('prefers prompt delivery through the companion bridge when send-agent-prompt is available', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-send-1',
@@ -175,7 +182,7 @@ responseText: 'previous response',
   });
 
   it('falls back to window automation when bridge prompt delivery succeeds but no new ZavorthBridge activity is observed', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-send-3',
@@ -236,7 +243,7 @@ responseText: 'previous response',
   });
 
   it('falls back to window automation when bridge prompt delivery is available but fails', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-send-2',
@@ -289,7 +296,7 @@ responseText: 'previous response',
   });
 
   it('fails explicitly when no reusable workspace session becomes available', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
 
     adapter.bridgeManager = {
@@ -321,7 +328,7 @@ responseText: 'previous response',
   });
 
   it('accepts the visible ZavorthBridge window as compatible when the bridge workspace snapshot is empty', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const bridgeStatus = {
       instanceId: 'bridge-window-fallback',
@@ -376,7 +383,7 @@ responseText: 'previous response',
   });
 
   it('respects the configured new-window strategy during workspace bootstrap', () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     config.zavorthBridgeWindowStrategy = 'new-window';
 
     expect(adapter.buildWorkspaceBootstrapArgs(workspace)).toEqual([
@@ -388,7 +395,7 @@ responseText: 'previous response',
   });
 
   it('fails fast when the conversation surface is not automation-ready', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-3',
@@ -447,7 +454,7 @@ responseText: 'previous response',
   });
 
   it('accepts a home-screen surface when the prompt input is available', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-9',
@@ -499,7 +506,7 @@ responseText: 'previous response',
   });
 
   it('reuses the current ZavorthBridge conversation by default instead of starting a new one per task', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-7',
@@ -556,7 +563,7 @@ responseText: 'previous response',
   });
 
   it('cleans old Zavorth editors before starting a fresh conversation', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
     const handoff = createHandoff();
     const reusableStatus = {
       instanceId: 'bridge-8',
@@ -636,7 +643,7 @@ responseText: 'previous response',
   });
 
   it('blocks a new task while another ZavorthBridge handoff is still active', async () => {
-    const adapter = new ZavorthBridgeCliAdapter() as any;
+    const adapter = asPartial(new ZavorthBridgeCliAdapter());
 
     adapter.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([

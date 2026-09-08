@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebApp ZavorthBridge mobile access', () => {
   const logRepo = createTestLogRepo();
   const tempDirs: string[] = [];
@@ -51,7 +58,7 @@ describe('WebApp ZavorthBridge mobile access', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      zavorthBridgeMobileAccessService: zavorthBridgeMobileAccessService as any,
+      zavorthBridgeMobileAccessService: asPartial(zavorthBridgeMobileAccessService),
     });
 
     await service.start();
@@ -113,7 +120,7 @@ describe('WebApp ZavorthBridge mobile access', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      zavorthBridgeMobileAccessService: zavorthBridgeMobileAccessService as any,
+      zavorthBridgeMobileAccessService: asPartial(zavorthBridgeMobileAccessService),
     });
 
     await service.start();

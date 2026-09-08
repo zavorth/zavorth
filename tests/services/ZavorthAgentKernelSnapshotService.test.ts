@@ -93,7 +93,7 @@ describe('ZavorthAgentKernelSnapshotService', () => {
   });
 });
 
-function providerActivationStub(): any {
+function providerActivationStub(): unknown {
   return {
     status: 'ready',
     summary: {
@@ -107,7 +107,7 @@ function providerActivationStub(): any {
   };
 }
 
-function channelSnapshotStub(): any {
+function channelSnapshotStub(): unknown {
   return {
     generatedAt: '2026-06-02T12:00:00.000Z',
     summary: {

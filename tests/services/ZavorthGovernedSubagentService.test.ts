@@ -3,6 +3,13 @@ import {
 } from '../../src/contracts/ZavorthGovernedSubagentContract.js';
 import { ZavorthGovernedSubagentService } from '../../src/services/ZavorthGovernedSubagentService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthGovernedSubagentService Preview engine', () => {
   it('prepares governed subagents from native skills without launching anything', () => {
     const snapshot = new ZavorthGovernedSubagentService({
@@ -82,7 +89,7 @@ describe('ZavorthGovernedSubagentService Preview engine', () => {
     };
     const snapshot = new ZavorthGovernedSubagentService({
       now: () => new Date('2026-05-10T12:00:00.000Z'),
-      nativePackService: nativePackService as any,
+      nativePackService: asPartial(nativePackService),
     }).buildSnapshot({
       roleIds: ['planner'],
       prepare: true,

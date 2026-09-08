@@ -31,8 +31,8 @@ const CORR = 'corr-beta-audit';
 
 describe('ExtensionLeaseBetaAudit', () => {
   let leaseService: ApprovalLeaseService;
-  let mockLeaseAuditSink: any;
-  let mockDecisionSink: any;
+  let mockLeaseAuditSink: unknown;
+  let mockDecisionSink: unknown;
   let decisionEvents: any[];
   let leaseEvents: any[];
 
@@ -45,13 +45,13 @@ describe('ExtensionLeaseBetaAudit', () => {
 
     leaseEvents = [];
     mockLeaseAuditSink = {
-      logApprovalLeaseEvent: (e: any) => { leaseEvents.push(e); },
+      logApprovalLeaseEvent: (e: unknown) => { leaseEvents.push(e); },
     };
     leaseService = new ApprovalLeaseService(mockLeaseAuditSink);
 
     decisionEvents = [];
     mockDecisionSink = {
-      logIntegrationEvent: (e: any) => { decisionEvents.push(e); },
+      logIntegrationEvent: (e: unknown) => { decisionEvents.push(e); },
     };
   });
 

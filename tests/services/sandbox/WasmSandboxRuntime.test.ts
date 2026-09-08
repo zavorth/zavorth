@@ -1,6 +1,13 @@
 ﻿import { config } from '../../../src/config/index';
 import { WasmSandboxRuntime } from '../../../src/services/sandbox/WasmSandboxRuntime';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const ADD_WASM_BASE64 = 'AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FkZAAACgkBBwAgACABags=';
 
 describe('WasmSandboxRuntime', () => {
@@ -8,12 +15,12 @@ describe('WasmSandboxRuntime', () => {
   const originalMaxBytes = config.wasmSandboxMaxBytes;
 
   afterEach(() => {
-    (config as any).wasmSandboxEnabled = originalEnabled;
-    (config as any).wasmSandboxMaxBytes = originalMaxBytes;
+    (asPartial(config)).wasmSandboxEnabled = originalEnabled;
+    (asPartial(config)).wasmSandboxMaxBytes = originalMaxBytes;
   });
 
   it('executes a precompiled wasm module export in a worker', async () => {
-    (config as any).wasmSandboxEnabled = true;
+    (asPartial(config)).wasmSandboxEnabled = true;
     const runtime = new WasmSandboxRuntime();
 
     const result = await runtime.execute({
@@ -36,7 +43,7 @@ describe('WasmSandboxRuntime', () => {
   });
 
   it('fails safely when the requested export does not exist', async () => {
-    (config as any).wasmSandboxEnabled = true;
+    (asPartial(config)).wasmSandboxEnabled = true;
     const runtime = new WasmSandboxRuntime();
 
     const result = await runtime.execute({

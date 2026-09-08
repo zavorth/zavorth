@@ -8,6 +8,14 @@ import { IntegrationInstallerService } from '../../src/services/IntegrationInsta
 import { IntegrationProbeService } from '../../src/services/IntegrationProbeService';
 import { IntegrationRegistryService } from '../../src/services/IntegrationRegistryService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 
 describe('IntegrationActionService', () => {
   const originalDbEncryptionKey = config.dbEncryptionKey;
@@ -15,16 +23,16 @@ describe('IntegrationActionService', () => {
   const originalEnvOpenRouterApiKey = process.env.OPENROUTER_API_KEY;
   const originalEnvOllamaHost = process.env.OLLAMA_HOST;
   const originalEnvOllamaBaseUrl = process.env.OLLAMA_BASE_URL;
-  const originalSlackEnabled = (config as any).slackEnabled;
-  const originalSlackTransport = (config as any).slackTransport;
-  const originalSlackWorkspaceId = (config as any).slackWorkspaceId;
-  const originalSlackAllowedChannelIds = (config as any).slackAllowedChannelIds;
+  const originalSlackEnabled = (asPartial(config)).slackEnabled;
+  const originalSlackTransport = (asPartial(config)).slackTransport;
+  const originalSlackWorkspaceId = (asPartial(config)).slackWorkspaceId;
+  const originalSlackAllowedChannelIds = (asPartial(config)).slackAllowedChannelIds;
   const originalEnvSlackEnabled = process.env.SLACK_ENABLED;
   const originalEnvSlackTransport = process.env.SLACK_TRANSPORT;
   const originalEnvSlackWorkspaceId = process.env.SLACK_WORKSPACE_ID;
   const originalEnvSlackAllowedChannelIds = process.env.SLACK_ALLOWED_CHANNEL_IDS;
-  const originalAIGatewaySidecarEnabled = (config as any).AIGatewaySidecarEnabled;
-  const originalZavorthTerminalSidecarEnabled = (config as any).ZavorthTerminalSidecarEnabled;
+  const originalAIGatewaySidecarEnabled = (asPartial(config)).AIGatewaySidecarEnabled;
+  const originalZavorthTerminalSidecarEnabled = (asPartial(config)).ZavorthTerminalSidecarEnabled;
 
   function createRuntime() {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-integration-actions-'));
@@ -38,11 +46,11 @@ describe('IntegrationActionService', () => {
       registryService: registry,
       stateFile: path.join(tempDir, 'probes.json'),
       now: () => new Date('2026-04-01T15:00:00.000Z'),
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
         status: 200,
         text: async () => '{"ok":true}',
-      })) as any,
+      }))),
     });
     const health = new IntegrationHealthService({
       installerService: installer,
@@ -62,10 +70,10 @@ describe('IntegrationActionService', () => {
   }
 
   beforeEach(() => {
-    (config as any).dbEncryptionKey = 'integration-action-test-key';
-    (config as any).openRouterApiKey = '';
-    (config as any).AIGatewaySidecarEnabled = true;
-    (config as any).ZavorthTerminalSidecarEnabled = true;
+    (asPartial(config)).dbEncryptionKey = 'integration-action-test-key';
+    (asPartial(config)).openRouterApiKey = '';
+    (asPartial(config)).AIGatewaySidecarEnabled = true;
+    (asPartial(config)).ZavorthTerminalSidecarEnabled = true;
     delete process.env.OPENROUTER_API_KEY;
     delete process.env.SLACK_ENABLED;
     delete process.env.SLACK_TRANSPORT;
@@ -74,8 +82,8 @@ describe('IntegrationActionService', () => {
   });
 
   afterEach(() => {
-    (config as any).dbEncryptionKey = originalDbEncryptionKey;
-    (config as any).openRouterApiKey = originalOpenRouterApiKey;
+    (asPartial(config)).dbEncryptionKey = originalDbEncryptionKey;
+    (asPartial(config)).openRouterApiKey = originalOpenRouterApiKey;
     if (typeof originalEnvOpenRouterApiKey === 'string') {
       process.env.OPENROUTER_API_KEY = originalEnvOpenRouterApiKey;
     } else {
@@ -91,12 +99,12 @@ describe('IntegrationActionService', () => {
     } else {
       delete process.env.OLLAMA_BASE_URL;
     }
-    (config as any).slackEnabled = originalSlackEnabled;
-    (config as any).slackTransport = originalSlackTransport;
-    (config as any).slackWorkspaceId = originalSlackWorkspaceId;
-    (config as any).slackAllowedChannelIds = originalSlackAllowedChannelIds;
-    (config as any).AIGatewaySidecarEnabled = originalAIGatewaySidecarEnabled;
-    (config as any).ZavorthTerminalSidecarEnabled = originalZavorthTerminalSidecarEnabled;
+    (asPartial(config)).slackEnabled = originalSlackEnabled;
+    (asPartial(config)).slackTransport = originalSlackTransport;
+    (asPartial(config)).slackWorkspaceId = originalSlackWorkspaceId;
+    (asPartial(config)).slackAllowedChannelIds = originalSlackAllowedChannelIds;
+    (asPartial(config)).AIGatewaySidecarEnabled = originalAIGatewaySidecarEnabled;
+    (asPartial(config)).ZavorthTerminalSidecarEnabled = originalZavorthTerminalSidecarEnabled;
     if (typeof originalEnvSlackEnabled === 'string') {
       process.env.SLACK_ENABLED = originalEnvSlackEnabled;
     } else {
@@ -147,14 +155,14 @@ describe('IntegrationActionService', () => {
   it('executes a safelisted guided action in background', async () => {
     const { installer, registry, health, tempDir, envFilePath, probe } = createRuntime();
     let exitHandler: ((code: number | null) => void) | null = null;
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: true,
       event,
       workspace: __dirname,
       listenerCount: 0,
       workspaceHookCount: 0,
     }));
-    const spawn = jest.fn(() => ({
+    const spawn = asPartial(jest.fn(() => ({
       pid: 4242,
       unref: jest.fn(),
       once: jest.fn((event: string, handler: (code: number | null) => void) => {
@@ -162,7 +170,7 @@ describe('IntegrationActionService', () => {
           exitHandler = handler;
         }
       }),
-    })) as any;
+    })));
     const service = new IntegrationActionService({
       installerService: installer,
       registryService: registry,
@@ -171,9 +179,9 @@ describe('IntegrationActionService', () => {
       now: () => new Date('2026-04-01T15:00:00.000Z'),
       spawn,
       envFilePath,
-      hookPipelineService: {
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     const plan = service.buildActionPlan('openrouter');
@@ -297,8 +305,8 @@ describe('IntegrationActionService', () => {
     expect(envContents).toContain('SLACK_WORKSPACE_ID=T-ops');
     expect(process.env.SLACK_ENABLED).toBe('true');
     expect(process.env.SLACK_TRANSPORT).toBe('stub');
-    expect((config as any).slackEnabled).toBe(true);
-    expect((config as any).slackTransport).toBe('stub');
+    expect((asPartial(config)).slackEnabled).toBe(true);
+    expect((asPartial(config)).slackTransport).toBe('stub');
     expect(record.probe).toEqual(
       expect.objectContaining({
         status: 'ok',
@@ -347,7 +355,7 @@ describe('IntegrationActionService', () => {
   it('offers and executes a real AIGateway start recipe through the hub', async () => {
     const { installer, registry, envFilePath } = createRuntime();
     let ready = false;
-    const sidecarStatusService = {
+    const sidecarStatusService = asPartial({
       readSummary: () => ({
         AIGateway: {
           id: 'AIGateway',
@@ -363,19 +371,19 @@ describe('IntegrationActionService', () => {
           checkedAt: '2026-04-01T15:00:00.000Z',
           message: ready ? 'AIGateway iniciado pelo teste.' : 'Sidecar ainda nao esta pronto.',
         },
-        ZavorthTerminal: {} as any,
+        ZavorthTerminal: asPartial({}),
       }),
-    } as any;
+    });
     const probe = new IntegrationProbeService({
       registryService: registry,
       sidecarStatusService,
       stateFile: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-integration-actions-')), 'probes.json'),
       now: () => new Date('2026-04-01T15:00:00.000Z'),
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
         status: 200,
         text: async () => '{"data":[]}',
-      })) as any,
+      }))),
     });
     const health = new IntegrationHealthService({
       installerService: installer,
@@ -384,7 +392,7 @@ describe('IntegrationActionService', () => {
       sidecarStatusService,
       now: () => new Date('2026-04-01T15:00:00.000Z'),
     });
-    const sidecarService = {
+    const sidecarService = asPartial({
       start: jest.fn(async () => {
         ready = true;
         return {
@@ -399,7 +407,7 @@ describe('IntegrationActionService', () => {
           message: 'AIGateway iniciado pelo Zavorth.',
         };
       }),
-    } as any;
+    });
 
     const service = new IntegrationActionService({
       installerService: installer,
@@ -435,7 +443,7 @@ describe('IntegrationActionService', () => {
 
   it('offers and executes AIGateway upstream sync/promote/rollback recipes through the hub', async () => {
     const { installer, registry, envFilePath } = createRuntime();
-    const sidecarStatusService = {
+    const sidecarStatusService = asPartial({
       readSummary: () => ({
         AIGateway: {
           id: 'AIGateway',
@@ -451,19 +459,19 @@ describe('IntegrationActionService', () => {
           checkedAt: '2026-04-01T15:00:00.000Z',
           message: 'Gateway proprio do AIGateway ativo.',
         },
-        ZavorthTerminal: {} as any,
+        ZavorthTerminal: asPartial({}),
       }),
-    } as any;
+    });
     const probe = new IntegrationProbeService({
       registryService: registry,
       sidecarStatusService,
       stateFile: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-integration-actions-')), 'probes.json'),
       now: () => new Date('2026-04-01T15:00:00.000Z'),
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
         status: 200,
         text: async () => '{"data":[]}',
-      })) as any,
+      }))),
     });
     const health = new IntegrationHealthService({
       installerService: installer,
@@ -472,7 +480,7 @@ describe('IntegrationActionService', () => {
       sidecarStatusService,
       now: () => new Date('2026-04-01T15:00:00.000Z'),
     });
-    const GatewayUpstreamSyncService = {
+    const GatewayUpstreamSyncService = asPartial({
       sync: jest.fn(async () => ({
         ok: true,
         action: 'sync',
@@ -506,7 +514,7 @@ describe('IntegrationActionService', () => {
         },
         error: null,
       })),
-    } as any;
+    });
 
     const service = new IntegrationActionService({
       installerService: installer,
@@ -542,9 +550,9 @@ describe('IntegrationActionService', () => {
   it('offers and executes ZavorthBridge Remote start and upstream recipes through the hub', async () => {
     const { installer, registry, envFilePath } = createRuntime();
     let ready = false;
-    const sidecarStatusService = {
+    const sidecarStatusService = asPartial({
       readSummary: () => ({
-        AIGateway: {} as any,
+        AIGateway: asPartial({}),
         ZavorthTerminal: {
           id: 'omni-zavorth-bridge-remote',
           name: 'ZavorthBridge Remote',
@@ -560,17 +568,17 @@ describe('IntegrationActionService', () => {
           message: ready ? 'ZavorthBridge Remote iniciado.' : 'Sidecar ainda nao esta pronto.',
         },
       }),
-    } as any;
+    });
     const probe = new IntegrationProbeService({
       registryService: registry,
       sidecarStatusService,
       stateFile: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-integration-actions-')), 'probes.json'),
       now: () => new Date('2026-04-01T15:00:00.000Z'),
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
         status: 200,
         text: async () => '{"ok":true}',
-      })) as any,
+      }))),
     });
     const health = new IntegrationHealthService({
       installerService: installer,
@@ -579,7 +587,7 @@ describe('IntegrationActionService', () => {
       sidecarStatusService,
       now: () => new Date('2026-04-01T15:00:00.000Z'),
     });
-    const sidecarService = {
+    const sidecarService = asPartial({
       start: jest.fn(async () => {
         ready = true;
         return {
@@ -595,8 +603,8 @@ describe('IntegrationActionService', () => {
           message: 'ZavorthBridge Remote iniciado pelo Zavorth.',
         };
       }),
-    } as any;
-    const upstreamSyncService = {
+    });
+    const upstreamSyncService = asPartial({
       sync: jest.fn(async () => ({
         ok: true,
         action: 'sync',
@@ -621,7 +629,7 @@ describe('IntegrationActionService', () => {
         command: 'vendor-toolkit rollback --target=omni-zavorth-bridge-remote-chat',
         error: null,
       })),
-    } as any;
+    });
 
     const service = new IntegrationActionService({
       installerService: installer,
@@ -668,11 +676,11 @@ describe('IntegrationActionService', () => {
       registryService: registry,
       stateFile: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-integration-actions-')), 'probes.json'),
       now: () => new Date('2026-04-01T15:00:00.000Z'),
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
         status: 200,
         text: async () => '{"models":[]}',
-      })) as any,
+      }))),
     });
     const health = new IntegrationHealthService({
       installerService: installer,
@@ -717,7 +725,7 @@ describe('IntegrationActionService', () => {
   it('records a blocked integration action when a before hook vetoes execution', async () => {
     const { installer, registry, health, probe } = createRuntime();
     const spawn = jest.fn();
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: event !== 'integration.before_action' ? true : false,
       event,
       workspace: __dirname,
@@ -731,9 +739,9 @@ describe('IntegrationActionService', () => {
       healthService: health,
       now: () => new Date('2026-04-01T15:00:00.000Z'),
       spawn,
-      hookPipelineService: {
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     const record = await service.execute('openrouter', 'validate-now');
@@ -746,7 +754,7 @@ describe('IntegrationActionService', () => {
 
   it('runs integration after_action hooks with the final action status', async () => {
     const { installer, registry, health, probe } = createRuntime();
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: true,
       event,
       workspace: __dirname,
@@ -759,9 +767,9 @@ describe('IntegrationActionService', () => {
       probeService: probe,
       healthService: health,
       now: () => new Date('2026-04-01T15:00:00.000Z'),
-      hookPipelineService: {
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     const record = await service.execute('openrouter', 'validate-now', {

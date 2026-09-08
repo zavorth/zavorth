@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { TrustedDeviceAccessService } from '../../src/services/TrustedDeviceAccessService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TrustedDeviceAccessService', () => {
   const tempDirs: string[] = [];
   let now = new Date('2026-06-07T12:00:00.000Z');
@@ -187,7 +194,7 @@ describe('TrustedDeviceAccessService', () => {
 
     expect(() => service.createPairingRequest({
       deviceName: 'Bad scope',
-      requestedScopes: ['chat:send', 'policy:override'] as any,
+      requestedScopes: asPartial(['chat:send', 'policy:override']),
       requestedBy: 'local-owner',
     })).toThrow(/unsupported trusted-device scope/i);
   });

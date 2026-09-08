@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-ask-policy-${++index}`;
@@ -39,7 +46,7 @@ describe('ZavorthControl Ask Before Assumption Policy Channel mesh2', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      askBeforeAssumptionPolicy: run.metadata.askBeforeAssumptionPolicy as any,
+      askBeforeAssumptionPolicy: asPartial(run.metadata.askBeforeAssumptionPolicy),
     });
 
     expect(viewModel.askBeforeAssumptionPolicy).toEqual(expect.objectContaining({

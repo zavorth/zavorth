@@ -1,6 +1,13 @@
 import { formatZavorthGoReport } from '../../src/cli/ZavorthCliGoRenderer';
 import { formatCliHelp } from '../../src/cli/ZavorthCliSurfaceHelpers';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Zavorth onboarding standardization', () => {
   it('documents setup as the First Light entrypoint', () => {
     const help = formatCliHelp('onboard');
@@ -55,7 +62,7 @@ describe('Zavorth onboarding standardization', () => {
 });
 
 function mockGoReport() {
-  return {
+  return asPartial({
     local: {
       ready: true,
       appUrl: 'http://127.0.0.1:3333/dashboard',
@@ -77,5 +84,5 @@ function mockGoReport() {
       summary: 'Zavorth ready.',
     },
     nextSteps: [],
-  } as any;
+  });
 }

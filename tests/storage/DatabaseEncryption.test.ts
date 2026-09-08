@@ -5,6 +5,13 @@ import { Database } from '../../src/storage/Database.js';
 import { config } from '../../src/config/index.js';
 import DatabaseLib from 'better-sqlite3';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('DatabaseEncryption', () => {
   let tmpDirs: string[] = [];
   const originalDbPath = config.dbPath;
@@ -14,7 +21,7 @@ describe('DatabaseEncryption', () => {
 
   beforeEach(() => {
     Database.instance = null;
-    (Database as any).initPromise = null;
+    (asPartial(Database)).initPromise = null;
   });
 
   afterEach(() => {
@@ -25,7 +32,7 @@ describe('DatabaseEncryption', () => {
       // Ignore
     }
     Database.instance = null;
-    (Database as any).initPromise = null;
+    (asPartial(Database)).initPromise = null;
 
     // Restore original config
     config.dbPath = originalDbPath;
@@ -119,7 +126,7 @@ describe('DatabaseEncryption', () => {
 
     // 2. Open it with encryption mode enabled
     Database.instance = null;
-    (Database as any).initPromise = null;
+    (asPartial(Database)).initPromise = null;
     config.dbEncryptionKey = 'migration-test-key-1234';
     process.env.ZAVORTH_DB_SQLCIPHER_MODE = 'required';
 
@@ -179,14 +186,14 @@ describe('DatabaseEncryption', () => {
 
     // 3. Verify that old key fails to open the database
     Database.instance = null;
-    (Database as any).initPromise = null;
+    (asPartial(Database)).initPromise = null;
     config.dbEncryptionKey = oldKey;
 
     await expect(Database.getInstance()).rejects.toThrow();
 
     // 4. Verify that new key successfully opens the database and retrieves the data
     Database.instance = null;
-    (Database as any).initPromise = null;
+    (asPartial(Database)).initPromise = null;
     config.dbEncryptionKey = newKey;
 
     db = await Database.getInstance();

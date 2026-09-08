@@ -4,6 +4,13 @@ import path from 'path';
 import { config } from '../../src/config/index.js';
 import { GatewayCompatibilityDoctorService } from '../../src/services/GatewayCompatibilityDoctorService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GatewayCompatibilityDoctorService', () => {
   const originalCompatibilityStatusFile = config.AIGatewayCompatibilityStatusFile;
   const originalGatewayBaseUrl = config.zavorthAIGatewayGatewayBaseUrl;
@@ -33,7 +40,7 @@ describe('GatewayCompatibilityDoctorService', () => {
     config.AIGatewayOverlayFile = path.join(root, 'AIGateway-overlay.json');
 
     const service = new GatewayCompatibilityDoctorService({
-      gatewayService: {
+      gatewayService: asPartial({
         readStatus: () => ({
           enabled: true,
           ready: true,
@@ -48,11 +55,11 @@ describe('GatewayCompatibilityDoctorService', () => {
           checkedAt: '2026-04-04T16:00:00.000Z',
           message: 'Gateway proprio do AIGateway ativo.',
         }),
-      } as any,
-      fetchImpl: jest.fn(async () => ({
+      }),
+      fetchImpl: asPartial(jest.fn(async () => ({
         status: 200,
         ok: true,
-      })) as any,
+      }))),
     });
 
     const report = await service.run();

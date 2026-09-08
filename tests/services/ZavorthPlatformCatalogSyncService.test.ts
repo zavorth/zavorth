@@ -6,12 +6,19 @@ import {
   ZavorthPlatformCatalogSyncService,
 } from '../../src/services/ZavorthPlatformCatalogSyncService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthPlatformCatalogSyncService', () => {
   it('syncs a remote platform registry into local cache and status files', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-platform-sync-'));
     const cacheFile = path.join(root, 'platform-registry-remote-cache.json');
     const statusFile = path.join(root, 'platform-registry-remote-status.json');
-    const fetchImpl = jest.fn(async () => ({
+    const fetchImpl = asPartial(jest.fn(async () => ({
       ok: true,
       text: async () => JSON.stringify({
         version: 1,
@@ -19,7 +26,7 @@ describe('ZavorthPlatformCatalogSyncService', () => {
         collections: [{ id: 'collection:remote-gateways', label: 'Remote Gateways' }],
         recipes: [{ id: 'recipe:remote-provider-rollout', label: 'Remote Provider Rollout' }],
       }),
-    })) as any;
+    })));
     const service = new ZavorthPlatformCatalogSyncService({
       now: () => new Date('2026-04-04T18:00:00.000Z'),
       remoteUrl: 'https://registry.example.com/platform.json',
@@ -138,10 +145,10 @@ describe('ZavorthPlatformCatalogSyncService', () => {
       expectedSha256: wrongSha,
       cacheFile,
       statusFile,
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
         text: async () => rawBody,
-      })) as any,
+      }))),
     });
 
     const result = await service.sync();

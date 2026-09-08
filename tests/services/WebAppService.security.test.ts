@@ -16,7 +16,7 @@ describe('WebAppService security hardening', () => {
     config.zavorthWebPort = originalWebPort;
   });
 
-  function createSecurityOnlyWebAppService(): any {
+  function createSecurityOnlyWebAppService(): unknown {
     const service = Object.create(WebAppService.prototype);
     service.composition = {
       webSecurity: new WebAppSecurityService(new DashboardAuthService()),

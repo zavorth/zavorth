@@ -1,5 +1,12 @@
 import { RuntimeStartupService } from '../../src/services/RuntimeStartupService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeStartupService', () => {
   it('waits until the local console is usable even when mutable access is still pending', async () => {
     const prepareRuntime = jest.fn(async () => undefined);
@@ -66,9 +73,9 @@ describe('RuntimeStartupService', () => {
     const service = new RuntimeStartupService({
       prepareRuntime,
       launchRuntime,
-      readinessService: { inspectLive } as any,
-      manifestService: { buildManifest } as any,
-      recoveryService: { assess } as any,
+      readinessService: asPartial({ inspectLive }),
+      manifestService: asPartial({ buildManifest }),
+      recoveryService: asPartial({ assess }),
       sleep: async () => {
         clock += 2_000;
       },
@@ -136,9 +143,9 @@ describe('RuntimeStartupService', () => {
     const service = new RuntimeStartupService({
       prepareRuntime,
       launchRuntime,
-      readinessService: { inspectLive } as any,
-      manifestService: { buildManifest } as any,
-      recoveryService: { assess } as any,
+      readinessService: asPartial({ inspectLive }),
+      manifestService: asPartial({ buildManifest }),
+      recoveryService: asPartial({ assess }),
       sleep: async () => {
         clock += 2_000;
       },
@@ -199,9 +206,9 @@ const assess = jest.fn().mockReturnValue({
 
     const service = new RuntimeStartupService({
       launchRuntime,
-      readinessService: { inspectLive } as any,
-      manifestService: { buildManifest } as any,
-      recoveryService: { assess } as any,
+      readinessService: asPartial({ inspectLive }),
+      manifestService: asPartial({ buildManifest }),
+      recoveryService: asPartial({ assess }),
       sleep: async () => undefined,
       now: () => 0,
     });
@@ -256,9 +263,9 @@ const assess = jest.fn().mockReturnValue({
       launchRuntime: async () => {
         callOrder.push('launch');
       },
-      readinessService: { inspectLive } as any,
-      manifestService: { buildManifest } as any,
-      recoveryService: { assess } as any,
+      readinessService: asPartial({ inspectLive }),
+      manifestService: asPartial({ buildManifest }),
+      recoveryService: asPartial({ assess }),
       sleep: async () => undefined,
       now: () => 0,
     });

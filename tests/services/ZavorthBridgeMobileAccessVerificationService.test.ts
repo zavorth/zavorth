@@ -1,12 +1,19 @@
 import { ZavorthBridgeMobileAccessVerificationService } from '../../src/services/ZavorthBridgeMobileAccessVerificationService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthBridgeMobileAccessVerificationService', () => {
   it('accepts a public URL when the root route responds with HTTP 200', async () => {
     const service = new ZavorthBridgeMobileAccessVerificationService({
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
         status: 200,
-      })) as any,
+      }))),
       now: () => new Date('2026-04-05T12:00:00.000Z'),
     });
 
@@ -31,7 +38,7 @@ describe('ZavorthBridgeMobileAccessVerificationService', () => {
         status: 200,
       });
     const service = new ZavorthBridgeMobileAccessVerificationService({
-      fetchImpl: fetchImpl as any,
+      fetchImpl: asPartial(fetchImpl),
       now: () => new Date('2026-04-05T12:00:00.000Z'),
     });
 

@@ -1,11 +1,18 @@
 import { SharedSurfaceCommandService } from '../../../src/services/SharedSurfaceCommandService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SharedSurfaceCommandService smart commands', () => {
   function buildService(): SharedSurfaceCommandService {
     return new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
     });
   }
 
@@ -25,7 +32,7 @@ describe('SharedSurfaceCommandService smart commands', () => {
     const service = buildService();
     const ctx = buildContext('/model gemini:gemini-2.5-pro');
 
-    await expect(service.maybeHandle(ctx as any)).resolves.toBe(true);
+    await expect(service.maybeHandle(asPartial(ctx))).resolves.toBe(true);
 
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Command: /model'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Status: preview'));
@@ -36,7 +43,7 @@ describe('SharedSurfaceCommandService smart commands', () => {
     const service = buildService();
     const ctx = buildContext('/sethome C:/Users/ermys/Documents --apply');
 
-    await expect(service.maybeHandle(ctx as any)).resolves.toBe(true);
+    await expect(service.maybeHandle(asPartial(ctx))).resolves.toBe(true);
 
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Status: approval-required'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Persistent writes require approval'));

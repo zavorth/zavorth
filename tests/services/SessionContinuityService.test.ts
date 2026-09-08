@@ -1,11 +1,18 @@
 import { SessionContinuityService } from '../../src/services/SessionContinuityService';
 import { SurfaceIdentityService } from '../../src/services/SurfaceIdentityService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SessionContinuityService', () => {
   it('builds a cross-surface continuity snapshot for the same user', () => {
     const now = '2026-03-31T20:00:00.000Z';
     const service = new SessionContinuityService(
-      {
+      asPartial({
         getRecentTasks: jest.fn(() => [
           {
             task_id: 'task-running-12345678',
@@ -114,7 +121,7 @@ describe('SessionContinuityService', () => {
             metadata: {},
           },
         ]),
-      } as any,
+      }),
       {
         now: () => new Date(now),
       },
@@ -197,7 +204,7 @@ describe('SessionContinuityService', () => {
       writeFileSync: (_path, content) => {
         persisted = String(content);
       },
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
     });
     surfaceIdentity.linkIdentity({
       source: 'discord',
@@ -209,7 +216,7 @@ describe('SessionContinuityService', () => {
     });
 
     const service = new SessionContinuityService(
-      {
+      asPartial({
         getRecentTasksByUsers: jest.fn(() => [
           {
             task_id: 'task-discord-running',
@@ -266,7 +273,7 @@ describe('SessionContinuityService', () => {
             metadata: {},
           },
         ]),
-      } as any,
+      }),
       {
         now: () => new Date('2026-04-01T10:00:00.000Z'),
         surfaceIdentityService: surfaceIdentity,
@@ -329,10 +336,10 @@ describe('SessionContinuityService', () => {
       },
     ]);
     const service = new SessionContinuityService(
-      {
+      asPartial({
         getRecentTasksByUsersAndTenant,
         getRecentTasksByChat: jest.fn(() => []),
-      } as any,
+      }),
       {
         now: () => new Date('2026-04-01T10:00:00.000Z'),
       },
@@ -392,7 +399,7 @@ describe('SessionContinuityService', () => {
       },
     ]);
     const service = new SessionContinuityService(
-      {
+      asPartial({
         getRecentTasksByUsers,
         getRecentTasksByChat: jest.fn(() => [
           {
@@ -411,7 +418,7 @@ describe('SessionContinuityService', () => {
             },
           },
         ]),
-      } as any,
+      }),
       {
         now: () => new Date('2026-04-01T10:00:00.000Z'),
       },

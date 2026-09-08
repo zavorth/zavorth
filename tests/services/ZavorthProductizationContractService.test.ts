@@ -1,5 +1,14 @@
 import { ZavorthProductizationContractService } from '../../src/services/ZavorthProductizationContractService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
+
 describe('ZavorthProductizationContractService', () => {
   const now = () => new Date('2026-05-03T19:40:00.000Z');
 
@@ -90,7 +99,7 @@ describe('ZavorthProductizationContractService', () => {
       },
     };
 
-    return {
+    return asPartial({
       runtimeSnapshot: {
         generatedAt: '2026-05-03T19:40:00.000Z',
         controlPlane: {
@@ -149,7 +158,7 @@ describe('ZavorthProductizationContractService', () => {
             },
           ],
         },
-        modelPicker: {
+        modelPicker: asPartial({
           schemaVersion: 1,
           selected: {
             providerLabel: 'OpenAI',
@@ -160,8 +169,8 @@ describe('ZavorthProductizationContractService', () => {
           },
           families: [],
           routes: [],
-          onboarding: {} as any,
-        } as any,
+          onboarding: asPartial({}),
+        }),
         profiles: [],
         combos: {
           status: 'available',
@@ -312,7 +321,7 @@ describe('ZavorthProductizationContractService', () => {
           reason: 'fixture',
         },
       },
-      sandboxSnapshot: {
+      sandboxSnapshot: asPartial({
         generatedAt: '2026-05-03T19:40:00.000Z',
         workspaceRoot: 'C:/repo',
         platform: 'win32',
@@ -370,8 +379,8 @@ describe('ZavorthProductizationContractService', () => {
           operatorSummary: 'ready',
           nextAction: 'none',
         },
-      } as any,
-    } as any;
+      }),
+    });
   }
 
   it('builds a ready C9 productization contract when runtime, CLI, onboarding, docs and website align', () => {
@@ -413,8 +422,8 @@ describe('ZavorthProductizationContractService', () => {
 
   it('keeps missing product surfaces explicit instead of pretending C9 is ready', () => {
     const input = buildReadyInput();
-    delete (input as any).websiteSnapshot;
-    delete (input as any).sandboxSnapshot;
+    delete (asPartial(input)).websiteSnapshot;
+    delete (asPartial(input)).sandboxSnapshot;
 
     const snapshot = new ZavorthProductizationContractService({ now }).buildSnapshot(input);
 

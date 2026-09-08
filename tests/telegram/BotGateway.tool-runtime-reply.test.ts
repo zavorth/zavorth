@@ -1,8 +1,15 @@
 import { buildSharedSurfaceTelegramContext } from '../../src/telegram/bot-gateway/support/BotGatewayMessageProcessing';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('BotGateway shared surface Echo reply', () => {
   function createRuntime() {
-    return {
+    return asPartial({
       telegramChannelContractService: {
         buildContract: jest.fn().mockReturnValue({ threadId: null }),
       },
@@ -13,7 +20,7 @@ describe('BotGateway shared surface Echo reply', () => {
         synthesize: jest.fn().mockResolvedValue('C:/tmp/echo.mp3'),
         cleanup: jest.fn(),
       },
-    } as any;
+    });
   }
 
   function createRuntimeWithEchoInactive() {
@@ -23,7 +30,7 @@ describe('BotGateway shared surface Echo reply', () => {
   }
 
   function createContext() {
-    return {
+    return asPartial({
       chat: { id: 456, type: 'private' },
       msg: { message_id: 99 },
       api: {
@@ -32,7 +39,7 @@ describe('BotGateway shared surface Echo reply', () => {
       },
       reply: jest.fn().mockResolvedValue(undefined),
       replyWithVoice: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
   }
 
   it('does not send a duplicate text message after voice succeeds', async () => {

@@ -1,6 +1,13 @@
 import { ZavorthCli, parseZavorthCliFlags, runZavorthCli } from '../../src/cli/ZavorthCli';
 import { resolveZavorthSimpleCommand } from '../../src/cli/SimpleCommandRouter';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthCli public surface', () => {
   it('parses chat as the official terminal entrypoint', () => {
     const parsed = parseZavorthCliFlags(['chat']);
@@ -67,7 +74,7 @@ describe('ZavorthCli public surface', () => {
       if (descriptor) {
         Object.defineProperty(process.stdin, 'isTTY', descriptor);
       } else {
-        delete (process.stdin as any).isTTY;
+        delete (asPartial(process.stdin)).isTTY;
       }
     }
   });
@@ -82,7 +89,7 @@ describe('ZavorthCli public surface', () => {
         error: () => undefined,
       },
       {
-        commandService: { maybeHandle: jest.fn(async () => false) } as any,
+        commandService: asPartial({ maybeHandle: jest.fn(async () => false) }),
       },
     );
 
@@ -103,7 +110,7 @@ describe('ZavorthCli public surface', () => {
         error: () => undefined,
       },
       {
-        commandService: { maybeHandle: jest.fn(async () => false) } as any,
+        commandService: asPartial({ maybeHandle: jest.fn(async () => false) }),
       },
     );
 
@@ -135,7 +142,7 @@ describe('ZavorthCli public surface', () => {
   it('routes shared slash commands through the canonical surface API when available', async () => {
     const writes: string[] = [];
     const surfaceApi = {
-      handleCommand: jest.fn(async (input: any) => {
+      handleCommand: jest.fn(async (input: unknown) => {
         await input.context.reply(`Boundary ${input.request.surface}: ${input.context.rawText}`);
         return {
           ok: true,
@@ -163,8 +170,8 @@ describe('ZavorthCli public surface', () => {
         error: () => undefined,
       },
       {
-        commandService: surfaceApi as any,
-        hookPlane: false as any,
+        commandService: asPartial(surfaceApi),
+        hookPlane: asPartial(false),
       },
     );
 

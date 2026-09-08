@@ -6,10 +6,17 @@ import { NodeInvocationStoreService } from '../../src/services/NodeInvocationSto
 import { NodeInvokeService } from '../../src/services/NodeInvokeService';
 import { NodeRegistryService } from '../../src/services/NodeRegistryService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function mutationPlaneMock() {
-  let plan: any = null;
+  let plan: unknown = null;
   return {
-    createPlan: jest.fn((input: any) => {
+    createPlan: jest.fn((input: unknown) => {
       plan = {
         id: 'federated-mesh-plan-1',
         domain: input.domain,
@@ -30,7 +37,7 @@ function mutationPlaneMock() {
       };
       return plan;
     }),
-    attachApproval: jest.fn((_planId: string, approval: any) => {
+    attachApproval: jest.fn((_planId: string, approval: unknown) => {
       plan = {
         ...plan,
         approval: {
@@ -50,10 +57,10 @@ function buildService(root: string, now = () => new Date('2026-04-21T10:00:00.00
     now,
     stateFile: path.join(root, 'node-mesh-state.json'),
     secretsFile: path.join(root, 'node-mesh-secrets.json'),
-    secureStorageService: {
+    secureStorageService: asPartial({
       encryptString: jest.fn((value: string) => `enc:${value}`),
       decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-    } as any,
+    }),
   });
   const invocationStore = new NodeInvocationStoreService({
     now,
@@ -82,13 +89,13 @@ function buildService(root: string, now = () => new Date('2026-04-21T10:00:00.00
     localNodeId: 'local-test',
     registryService: registry,
     invokeService,
-    mutationPlaneService: mutationPlane as any,
-    trustDecisionService: trustDecisionService as any,
-    distributedRuntimeService: {
+    mutationPlaneService: asPartial(mutationPlane),
+    trustDecisionService: asPartial(trustDecisionService),
+    distributedRuntimeService: asPartial({
       buildSnapshot: jest.fn(async () => ({
         summary: { posture: 'attention' },
       })),
-    } as any,
+    }),
   });
   return { service, registry, invokeService, invocationStore, mutationPlane, trustDecisionService };
 }

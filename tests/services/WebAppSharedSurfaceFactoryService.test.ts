@@ -1,12 +1,19 @@
 import { SharedSurfaceCommandService } from '../../src/services/SharedSurfaceCommandService.js';
 import { WebAppSharedSurfaceFactoryService } from '../../src/domain/surface/presentation/web-app/WebAppSharedSurfaceFactoryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppSharedSurfaceFactoryService', () => {
   it('builds a shared-surface command service with the expected runtime adapters', () => {
     const factory = new WebAppSharedSurfaceFactoryService();
     const handleApproval = jest.fn();
     const handleRejection = jest.fn();
-    const source = {
+    const source = asPartial({
       runtime: {
         permissionService: { id: 'permissionService' },
         surfaceTaskDispatcher: { id: 'dispatcher' },
@@ -79,10 +86,10 @@ describe('WebAppSharedSurfaceFactoryService', () => {
       selfModificationCommandService: { id: 'selfModification' },
       systemOverlordControl: { id: 'systemOverlordControl' },
       engineeringCore: { id: 'engineeringCore' },
-    } as any;
+    });
 
     const service = factory.build(source);
-    const deps = (service as any).deps;
+    const deps = (asPartial(service)).deps;
 
     expect(service).toBeInstanceOf(SharedSurfaceCommandService);
     expect(deps.channelActionService).toBe(source.operations.channelActions);

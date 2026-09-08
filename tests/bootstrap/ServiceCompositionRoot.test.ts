@@ -3,6 +3,13 @@ import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { ServiceCompositionRoot } from '../../src/bootstrap/ServiceCompositionRoot.js';
 import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ServiceCompositionRoot Tests', () => {
   beforeEach(() => {
     ServiceRegistry.resetForTests();
@@ -70,7 +77,7 @@ describe('ServiceCompositionRoot Tests', () => {
     ];
 
     for (const sym of forbiddenTokens) {
-      const fakeToken = { id: sym, description: 'Fake' } as any;
+      const fakeToken = asPartial({ id: sym, description: 'Fake' });
       expect(ServiceRegistry.has(fakeToken)).toBe(false);
     }
   });

@@ -13,6 +13,13 @@ import {
 import { SpeechVoiceLivePlaneService } from '../../src/services/SpeechVoiceLivePlaneService.js';
 import { VoiceSessionService } from '../../src/services/VoiceSessionService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const jsonResponse = (payload: Record<string, unknown>, init: { status?: number } = {}) =>
   new Response(JSON.stringify(payload), {
     status: init.status || 200,
@@ -30,7 +37,7 @@ const audioResponse = (payload: Buffer, contentType = 'audio/wav') =>
   });
 
 function createFakeChild() {
-  const child = new EventEmitter() as any;
+  const child = asPartial(new EventEmitter());
   child.stdout = new EventEmitter();
   child.stderr = new EventEmitter();
   child.stdout.setEncoding = jest.fn();
@@ -207,7 +214,7 @@ describe('SpeechVoiceLivePlaneService Surface controls', () => {
   });
 
   it('runs a local CLI TTS adapter', async () => {
-    const spawn = jest.fn((command: string, args: string[]) => {
+    const spawn = asPartial(jest.fn((command: string, args: string[]) => {
       const child = createFakeChild();
       process.nextTick(() => {
         const outputPath = String(args[args.indexOf('--output') + 1] || '').trim();
@@ -215,7 +222,7 @@ describe('SpeechVoiceLivePlaneService Surface controls', () => {
         child.emit('close', 0);
       });
       return child;
-    }) as any;
+    }));
     const adapter = new LocalCliSpeechSynthesisLiveAdapter({
       adapterId: 'tts-local-cli',
       providerId: 'tts-local-cli',

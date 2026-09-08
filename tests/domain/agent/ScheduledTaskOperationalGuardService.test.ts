@@ -117,7 +117,7 @@ class MemoryScheduler {
   }
 }
 
-function makeTask(id: string, metadata: any): ScheduledTask {
+function makeTask(id: string, metadata: unknown): ScheduledTask {
   return {
     id,
     command: '/status',

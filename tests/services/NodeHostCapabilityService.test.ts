@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { NodeHostCapabilityService } from '../../src/services/NodeHostCapabilityService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NodeHostCapabilityService', () => {
   const tempDirs: string[] = [];
 
@@ -476,7 +483,7 @@ describe('NodeHostCapabilityService', () => {
       run: jest.fn(),
     };
     const service = new NodeHostCapabilityService({
-      commandRunner: commandRunner as any,
+      commandRunner: asPartial(commandRunner),
     });
 
     const result = await service.executeAssignment({

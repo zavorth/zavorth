@@ -1,12 +1,19 @@
 import { HighRiskConfirmationService } from '../../src/services/HighRiskConfirmationService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('HighRiskConfirmationService', () => {
   it('labels high-risk tasks without requiring authenticator codes', () => {
     const service = new HighRiskConfirmationService();
-    const task = {
+    const task = asPartial({
       risk_level: 3,
       metadata: { requiresHighRiskPin: true },
-    } as any;
+    });
 
     expect(service.requiresPin(task)).toBe(true);
     expect(service.isConfigured()).toBe(false);
@@ -17,10 +24,10 @@ describe('HighRiskConfirmationService', () => {
 
   it('assertApprovalGate only requires explicit approve (one click)', () => {
     const service = new HighRiskConfirmationService();
-    const task = {
+    const task = asPartial({
       risk_level: 5,
       metadata: { requiresHighRiskPin: true },
-    } as any;
+    });
 
     expect(service.assertApprovalGate({ task, approvalGranted: false }).ok).toBe(false);
     expect(service.assertApprovalGate({ task, approvalGranted: true }).ok).toBe(true);

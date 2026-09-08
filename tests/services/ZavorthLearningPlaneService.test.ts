@@ -1,6 +1,13 @@
 import { ZavorthLearningPlaneService } from '../../src/services/ZavorthLearningPlaneService.js';
 import type { UniversalAgentRun } from '../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createWorkflowRun(overrides: Record<string, any> = {}) {
   const phases = [
     {
@@ -179,9 +186,9 @@ describe('ZavorthLearningPlaneService', () => {
   it('derives reviewed candidates from successful workflow history', () => {
     const service = new ZavorthLearningPlaneService({
       now: () => new Date('2026-04-09T14:00:00.000Z'),
-      workflowRunService: {
+      workflowRunService: asPartial({
         listRuns: jest.fn(() => [createWorkflowRun()]),
-      } as any,
+      }),
       existsSync: jest.fn(() => false),
     });
 
@@ -211,9 +218,9 @@ describe('ZavorthLearningPlaneService', () => {
     let storedState: string | null = null;
     const service = new ZavorthLearningPlaneService({
       now: () => new Date('2026-04-09T14:00:00.000Z'),
-      workflowRunService: {
+      workflowRunService: asPartial({
         listRuns: jest.fn(() => [createWorkflowRun()]),
-      } as any,
+      }),
       skillPromotionGate: null,
       stateFile: 'C:/tmp/learning-plane.json',
       existsSync: jest.fn(() => storedState !== null),
@@ -256,9 +263,9 @@ describe('ZavorthLearningPlaneService', () => {
     let storedState: string | null = null;
     const service = new ZavorthLearningPlaneService({
       now: () => new Date('2026-04-09T14:00:00.000Z'),
-      workflowRunService: {
+      workflowRunService: asPartial({
         listRuns: jest.fn(() => [createWorkflowRun()]),
-      } as any,
+      }),
       skillPromotionGate: null,
       stateFile: 'C:/tmp/learning-plane.json',
       existsSync: jest.fn(() => storedState !== null),
@@ -342,9 +349,9 @@ describe('ZavorthLearningPlaneService', () => {
     }));
     const service = new ZavorthLearningPlaneService({
       now: () => new Date('2026-04-09T14:00:00.000Z'),
-      workflowRunService: {
+      workflowRunService: asPartial({
         listRuns: jest.fn(() => [createWorkflowRun()]),
-      } as any,
+      }),
       skillPromotionGate: { materializeCandidate, preview, apply },
       stateFile: 'C:/tmp/learning-plane.json',
       existsSync: jest.fn(() => storedState !== null),
@@ -390,7 +397,7 @@ describe('ZavorthLearningPlaneService', () => {
   it('emits stable learning quality metrics from candidate history', () => {
     const service = new ZavorthLearningPlaneService({
       now: () => new Date('2026-04-09T14:00:00.000Z'),
-      workflowRunService: {
+      workflowRunService: asPartial({
         listRuns: jest.fn(() => [
           createWorkflowRun(),
           createWorkflowRun({
@@ -403,7 +410,7 @@ describe('ZavorthLearningPlaneService', () => {
             },
           }),
         ]),
-      } as any,
+      }),
       existsSync: jest.fn(() => true),
       readFileSync: jest.fn(() => JSON.stringify({
         version: 1,
@@ -440,9 +447,9 @@ describe('ZavorthLearningPlaneService', () => {
   it('projects native autonomy spine turn learning into the reviewable learning plane without raw secrets', () => {
     const service = new ZavorthLearningPlaneService({
       now: () => new Date('2026-04-09T14:00:00.000Z'),
-      workflowRunService: {
+      workflowRunService: asPartial({
         listRuns: jest.fn(() => []),
-      } as any,
+      }),
       nativeRunStore: {
         loadRuns: jest.fn(() => [createNativeAutonomyRun()]),
       },

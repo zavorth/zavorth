@@ -3,6 +3,13 @@ import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/PluginManifes
 import type { ZavorthDiscoveredPlugin } from '../../src/contracts/core/PluginRuntimeContract.js';
 import { PluginLoadService } from '../../src/services/PluginLoadService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const FIXED_NOW = () => new Date('2026-07-12T16:00:00.000Z');
 
 const baseManifest = (overrides: Partial<ZavorthPluginManifest> = {}): ZavorthPluginManifest => ({
@@ -182,7 +189,7 @@ describe('PluginLoadService', () => {
       pluginId: 'echo-plugin',
       capabilityId: 'echo.run',
       input: { text: 'yo' },
-    }, {} as any);
+    }, asPartial({}));
     expect(invoked).toEqual({ echoed: 'yo' });
   });
 

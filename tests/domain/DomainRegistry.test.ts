@@ -12,6 +12,13 @@ import { SecurityFacade } from '../../src/domain/security/SecurityFacade.js';
 import { SessionsFacade } from '../../src/domain/sessions/SessionsFacade.js';
 import { TransportsFacade } from '../../src/domain/transports/TransportsFacade.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('DomainRegistry', () => {
   it('initializes all architectural domains and exposes summaries without a global singleton dependency', async () => {
     const registry = new DomainRegistry({
@@ -29,7 +36,7 @@ describe('DomainRegistry', () => {
         approvalLinked: true,
       }),
       sessionsFacade: new SessionsFacade({
-        sessionPlaneService: {
+        sessionPlaneService: asPartial({
           buildStatusSummaryFast: () => ({
             generatedAt: new Date().toISOString(),
             summary: { sessions: 3, historyItems: 5, sendReady: true, spawnReady: true },
@@ -38,10 +45,10 @@ describe('DomainRegistry', () => {
               operatorSummary: 'Session plane ready.',
             },
           }),
-        } as any,
+        }),
       }),
       memoryFacade: new MemoryFacade({
-        memoryPlaneService: {
+        memoryPlaneService: asPartial({
           buildSnapshotFast: () => ({
             summary: {
               persistedMemories: 2,
@@ -55,10 +62,10 @@ describe('DomainRegistry', () => {
               operatorSummary: 'Memory plane ready.',
             },
           }),
-        } as any,
+        }),
       }),
       artifactsFacade: new ArtifactsFacade({
-        memoryPlaneService: {
+        memoryPlaneService: asPartial({
           buildSnapshotFast: () => ({
             artifacts: {
               recent: [
@@ -77,8 +84,8 @@ describe('DomainRegistry', () => {
               latestLabel: 'report.md',
             },
           }),
-        } as any,
-        artifactPipelineService: {
+        }),
+        artifactPipelineService: asPartial({
           normalizeArtifacts: () => [
             {
               id: 'artifact-1',
@@ -114,10 +121,10 @@ describe('DomainRegistry', () => {
             remote_urls: [],
             package_mode: 'single',
           }),
-        } as any,
+        }),
       }),
       platformFacade: new PlatformFacade({
-        platformRegistryService: {
+        platformRegistryService: asPartial({
           buildStatusSummarySnapshot: () => ({
             generatedAt: new Date().toISOString(),
             summary: {
@@ -134,10 +141,10 @@ describe('DomainRegistry', () => {
               operatorSummary: 'Platform plane ready.',
             },
           }),
-        } as any,
+        }),
       }),
       channelsFacade: new ChannelsFacade({
-        channelMeshService: {
+        channelMeshService: asPartial({
           buildSnapshot: () => ({
             generatedAt: new Date().toISOString(),
             summary: {
@@ -154,10 +161,10 @@ describe('DomainRegistry', () => {
               operatorSummary: 'Channel mesh ready.',
             },
           }),
-        } as any,
+        }),
       }),
       nodesFacade: new NodesFacade({
-        nodeMeshService: {
+        nodeMeshService: asPartial({
           buildSnapshot: () => ({
             summary: {
               total: 1,
@@ -173,10 +180,10 @@ describe('DomainRegistry', () => {
               operatorSummary: 'Node mesh pronto.',
             },
           }),
-        } as any,
+        }),
       }),
       transportsFacade: new TransportsFacade({
-        remoteTransportService: {
+        remoteTransportService: asPartial({
           buildSnapshot: () => ({
             summary: {
               total: 2,
@@ -191,10 +198,10 @@ describe('DomainRegistry', () => {
               operatorSummary: 'Remote transports ready.',
             },
           }),
-        } as any,
+        }),
       }),
       securityFacade: new SecurityFacade({
-        securityMeshService: {
+        securityMeshService: asPartial({
           buildSnapshot: () => ({
             summary: {
               totalModes: 4,
@@ -210,10 +217,10 @@ describe('DomainRegistry', () => {
               trustBoundary: 'Trust boundary clara.',
             },
           }),
-        } as any,
+        }),
       }),
       opsFacade: new OpsFacade({
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshotFast: () => ({
             sidecars: {
               AIGateway: { enabled: true, ready: true },
@@ -232,10 +239,10 @@ describe('DomainRegistry', () => {
             publish: { available: false, publishedAt: null },
             remoteTransportDoctor: { summary: 'Remote doctor ok.' },
           }),
-        } as any,
+        }),
       }),
       providersFacade: new ProvidersFacade({
-        providerControlPlaneService: {
+        providerControlPlaneService: asPartial({
           listProviders: () => [
             { ready: true },
             { ready: false },
@@ -243,7 +250,7 @@ describe('DomainRegistry', () => {
           listProfiles: () => [{ label: 'Coding' }, { label: 'Research' }],
           getCurrentConversationalProvider: () => 'openai',
           getCurrentConversationalModel: () => 'gpt-5.4',
-        } as any,
+        }),
       }),
     });
 

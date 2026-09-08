@@ -1,5 +1,12 @@
 import { GatewaySessionReadModelService } from '../../src/services/GatewaySessionReadModelService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GatewaySessionReadModelService', () => {
   it('resolves canonical targets through the shared session store before reading history', async () => {
     const buildSessionSnapshot = jest.fn(async () => ({
@@ -8,11 +15,11 @@ describe('GatewaySessionReadModelService', () => {
       runtimeUserId: 'telegram-admin',
     }));
     const service = new GatewaySessionReadModelService(
-      {
+      asPartial({
         buildSessionSnapshot,
-      } as any,
+      }),
       {
-        sessionStoreService: {
+        sessionStoreService: asPartial({
           resolveTarget: jest.fn(() => ({
             platform: 'web',
             chatId: 'web:session-web-1',
@@ -21,7 +28,7 @@ describe('GatewaySessionReadModelService', () => {
             sourceUserId: 'session-web-1',
             label: 'web:session-web-1',
           })),
-        } as any,
+        }),
       },
     );
 
@@ -66,11 +73,11 @@ describe('GatewaySessionReadModelService', () => {
         .mockReturnValueOnce(null),
     };
     const service = new GatewaySessionReadModelService(
-      {
+      asPartial({
         buildSessionSnapshotFast,
-      } as any,
+      }),
       {
-        sessionStoreService: sessionStore as any,
+        sessionStoreService: asPartial(sessionStore),
       },
     );
 
@@ -110,11 +117,11 @@ describe('GatewaySessionReadModelService', () => {
       sourceUserId: 'user-1',
     }));
     const service = new GatewaySessionReadModelService(
-      {
+      asPartial({
         buildSessionSnapshot,
-      } as any,
+      }),
       {
-        sessionStoreService: {
+        sessionStoreService: asPartial({
           resolveTarget: jest.fn(() => ({
             platform: 'telegram',
             chatId: 'chat-1',
@@ -123,7 +130,7 @@ describe('GatewaySessionReadModelService', () => {
             sourceUserId: 'user-1',
             label: 'telegram:chat-1',
           })),
-        } as any,
+        }),
       },
     );
 
@@ -152,11 +159,11 @@ describe('GatewaySessionReadModelService', () => {
       updatedAt: '2026-04-13T10:00:00.000Z',
     }));
     const service = new GatewaySessionReadModelService(
-      {
+      asPartial({
         patchSessionMetadata,
-      } as any,
+      }),
       {
-        sessionStoreService: {
+        sessionStoreService: asPartial({
           resolveTarget: jest.fn(() => ({
             platform: 'web',
             chatId: 'web:session-web-1',
@@ -165,7 +172,7 @@ describe('GatewaySessionReadModelService', () => {
             sourceUserId: 'session-web-1',
             label: 'web:session-web-1',
           })),
-        } as any,
+        }),
       },
     );
 

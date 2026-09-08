@@ -1,18 +1,26 @@
 import { ZavorthTeamCatalogService } from '../../src/services/ZavorthTeamCatalogService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('ZavorthTeamCatalogService', () => {
   it('builds a visible product snapshot for workflow teams', () => {
     const service = new ZavorthTeamCatalogService({
       now: () => new Date('2026-04-02T15:00:00.000Z'),
-      discordSurfacePolicyService: {
+      discordSurfacePolicyService: asPartial({
         getCommandExposure: () => 'minimal',
         getAllowedChannelIds: () => [],
         getOwnerUserIds: () => ['956344010224586822'],
         isPublicServerMode: () => true,
         requiresOwnerForOperational: () => true,
-      } as any,
-      workflowRunService: {
-        listRuns: () => ([
+      }),
+      workflowRunService: asPartial({
+        listRuns: () => (asPartial([
           {
             workflow_run_id: 'wf-ship-001',
             workflow_name: 'ship',
@@ -68,8 +76,8 @@ describe('ZavorthTeamCatalogService', () => {
             created_at: '2026-04-02T12:40:00.000Z',
             resume_prompt: null,
           },
-        ] as any),
-      } as any,
+        ])),
+      }),
     });
 
     const snapshot = service.buildSnapshot();

@@ -1,5 +1,12 @@
 import { ZavorthRolloutReadinessControlPlaneService } from '../../src/services/ZavorthRolloutReadinessControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const NOW = '2026-04-12T22:00:00.000Z';
 const WORKSPACE = 'C:\\TESTES DEV\\zavorth-core\\Zavorth';
 
@@ -106,25 +113,25 @@ function createService(overrides: Record<string, any> = {}) {
   const service = new ZavorthRolloutReadinessControlPlaneService({
     now: () => new Date(NOW),
     workspaceRoot: WORKSPACE,
-    qaControlPlaneService: {
+    qaControlPlaneService: asPartial({
       buildSnapshot: jest.fn(() => healthyQa(overrides.qa)),
-    } as any,
-    distributedRuntimeControlPlaneService: {
+    }),
+    distributedRuntimeControlPlaneService: asPartial({
       buildSnapshot: jest.fn(() => distributedRuntime(overrides.distributedRuntime)),
-    } as any,
-    runtimeStabilityControlPlaneService: runtimeStabilityControlPlaneService as any,
-    evalControlPlaneService: {
+    }),
+    runtimeStabilityControlPlaneService: asPartial(runtimeStabilityControlPlaneService),
+    evalControlPlaneService: asPartial({
       buildSnapshot: jest.fn(() => overrides.evals ?? { regressions: [] }),
-    } as any,
-    keepaliveStatusService: {
+    }),
+    keepaliveStatusService: asPartial({
       readSnapshot: jest.fn(() => keepalive(overrides.keepalive)),
-    } as any,
-    publishHistoryService: {
+    }),
+    publishHistoryService: asPartial({
       readHistory: jest.fn(() => publishEntries),
       summarize: jest.fn(() => publishSummaries),
-    } as any,
-    existsSync: jest.fn(() => maintenance !== null) as any,
-    readFileSync: jest.fn(() => JSON.stringify(maintenance)) as any,
+    }),
+    existsSync: asPartial(jest.fn(() => maintenance !== null)),
+    readFileSync: asPartial(jest.fn(() => JSON.stringify(maintenance))),
   });
 
   return { service, runtimeStabilityControlPlaneService };

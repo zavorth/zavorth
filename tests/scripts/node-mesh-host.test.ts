@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { runNodeMeshHost } from '../../scripts/node-mesh-host.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('node-mesh-host script flow', () => {
   const tempDirs: string[] = [];
 
@@ -19,7 +26,7 @@ describe('node-mesh-host script flow', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-node-host-script-'));
     tempDirs.push(root);
     const stateFile = path.join(root, 'node-host-state.json');
-    const apiPostImpl = jest.fn(async (_baseUrl: string, endpoint: string, _token: string | null, body: any) => {
+    const apiPostImpl = jest.fn(async (_baseUrl: string, endpoint: string, _token: string | null, body: unknown) => {
       expect(endpoint).toBe('/api/node-mesh/heartbeat');
       if (apiPostImpl.mock.calls.length === 1) {
         expect(body.results).toEqual([]);
@@ -83,7 +90,7 @@ describe('node-mesh-host script flow', () => {
       },
       {
         apiPostImpl,
-        capabilityService: capabilityService as any,
+        capabilityService: asPartial(capabilityService),
         sleep: async () => undefined,
       },
     );

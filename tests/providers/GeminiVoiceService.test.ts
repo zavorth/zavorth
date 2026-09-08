@@ -4,6 +4,13 @@ import os from 'os';
 import path from 'path';
 import { GeminiVoiceService } from '../../src/providers/GeminiVoiceService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GeminiVoiceService', () => {
   it('gera um arquivo wav a partir do payload inlineData do Gemini TTS', async () => {
     const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'zavorth-gemini-voice-'));
@@ -31,7 +38,7 @@ describe('GeminiVoiceService', () => {
     const service = new GeminiVoiceService({
       apiKey: 'gemini-test-key',
       tmpDir: tempDir,
-      fetchImpl: fetchImpl as any,
+      fetchImpl: asPartial(fetchImpl),
       model: 'gemini-2.5-flash',
       voiceName: 'Kore',
       languageCode: 'en-US',

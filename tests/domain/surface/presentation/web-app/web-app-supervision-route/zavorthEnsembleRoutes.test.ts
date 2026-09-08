@@ -1,8 +1,15 @@
 import { handleZavorthEnsembleRoutes } from '../../../../../../src/domain/surface/presentation/web-app/web-app-supervision-route/zavorthEnsembleRoutes.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('handleZavorthEnsembleRoutes swarm scale dynamic configuration', () => {
   it('configures a swarm scale run through the gateway surface', async () => {
-    const writes: Array<{ payload: any; status: number }> = [];
+    const writes: Array<{ payload: unknown; status: number }> = [];
     const configureRun = jest.fn().mockReturnValue({
       runId: 'swarm-run-1',
       status: 'paused',
@@ -16,11 +23,11 @@ describe('handleZavorthEnsembleRoutes swarm scale dynamic configuration', () => 
     });
 
     const handled = await handleZavorthEnsembleRoutes({
-      req: { method: 'POST' } as any,
-      res: {} as any,
+      req: asPartial({ method: 'POST' }),
+      res: asPartial({}),
       url: new URL('http://localhost/api/web/gateway/swarm-scale/configure'),
       pathname: '/api/web/gateway/swarm-scale/configure',
-      deps: {
+      deps: asPartial({
         readJsonBody: async () => ({
           runId: 'swarm-run-1',
           sourceSurface: 'dashboard',
@@ -32,8 +39,8 @@ describe('handleZavorthEnsembleRoutes swarm scale dynamic configuration', () => 
           cloudSandbox: 'on',
           deviceRouting: 'on',
         }),
-        writeJson: (_res: unknown, payload: any, status: number) => writes.push({ payload, status }),
-      } as any,
+        writeJson: (_res: unknown, payload: unknown, status: number) => writes.push({ payload, status }),
+      }),
       experimentalAlias: false,
       zavorthEnsembleService: null,
       sessionV2Service: null,

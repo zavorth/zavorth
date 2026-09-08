@@ -3,6 +3,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AudioHandler transcription normalization', () => {
   it('removes Gemini narration and Markdown wrappers from STT output', () => {
     const handler = new AudioHandler({
@@ -13,7 +20,7 @@ describe('AudioHandler transcription normalization', () => {
       },
     });
 
-    const normalized = (handler as any).normalizeTranscriptionText([
+    const normalized = (asPartial(handler)).normalizeTranscriptionText([
       'Aqui esta a transcricao do audio:',
       '# Transcricao de audio do Telegram',
       '[00:00] Ola, tudo bem?',
@@ -49,7 +56,7 @@ describe('AudioHandler transcription normalization', () => {
         attempts: [{ provider: 'openai', status: 'succeeded', latencyMs: 10 }],
         error: null,
       });
-    const handler = new AudioHandler({
+    const handler = asPartial(new AudioHandler({
       geminiVoiceService: {
         isConfigured: () => false,
         synthesize: jest.fn(),
@@ -58,7 +65,7 @@ describe('AudioHandler transcription normalization', () => {
       audioTranscriptionService: {
         transcribe: mockTranscribe,
       },
-    }) as any;
+    }));
     const audioPath = path.join(os.tmpdir(), `zavorth-audio-test-${Date.now()}.ogg`);
     fs.writeFileSync(audioPath, Buffer.alloc(2048, 0x42));
 

@@ -2,6 +2,13 @@ import fs from 'fs';
 import { ZavorthBridgeControlService } from '../../src/services/ZavorthBridgeControlService';
 import { config } from '../../src/config/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthBridgeControlService', () => {
   afterEach(() => {
     jest.restoreAllMocks();
@@ -9,7 +16,7 @@ describe('ZavorthBridgeControlService', () => {
   });
 
   it('parses noisy script output by extracting the JSON payload', () => {
-    const service = Object.create(ZavorthBridgeControlService.prototype) as any;
+    const service = asPartial(Object.create(ZavorthBridgeControlService.prototype));
 
     const parsed = service.parseJsonPayload(
       'Starting ZavorthBridge...\n{"ok":true,"stage":"status"}\nDone.',
@@ -20,15 +27,15 @@ describe('ZavorthBridgeControlService', () => {
   });
 
   it('returns an empty allowlist when the models file is malformed', async () => {
-    const service = Object.create(ZavorthBridgeControlService.prototype) as any;
+    const service = asPartial(Object.create(ZavorthBridgeControlService.prototype));
     jest.spyOn(fs, 'existsSync').mockReturnValue(true);
-    jest.spyOn(fs.promises, 'readFile').mockResolvedValue('{invalid json' as any);
+    jest.spyOn(fs.promises, 'readFile').mockResolvedValue(asPartial('{invalid json'));
 
     await expect(service.getAllowedModels()).resolves.toEqual([]);
   });
 
   it('keeps the current prompt conversation by default when stabilizing the surface', async () => {
-    const service = Object.create(ZavorthBridgeControlService.prototype) as any;
+    const service = asPartial(Object.create(ZavorthBridgeControlService.prototype));
     config.zavorthBridgeStartNewConversationPerTask = false;
     service.bridge = {
       isOnline: jest.fn().mockResolvedValue(true),

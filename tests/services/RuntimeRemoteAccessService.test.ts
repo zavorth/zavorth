@@ -1,9 +1,16 @@
 import { RuntimeRemoteAccessService } from '../../src/runtime/access/RuntimeRemoteAccessService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeRemoteAccessService', () => {
   it('prefers the official path when the remote app is already validated', async () => {
     const service = new RuntimeRemoteAccessService({
-      officialAccessService: {
+      officialAccessService: asPartial({
         prepare: jest.fn().mockResolvedValue({
           nextSteps: [],
           manifest: {
@@ -27,21 +34,21 @@ describe('RuntimeRemoteAccessService', () => {
             },
           },
         }),
-      } as any,
-      localCloudflareRolloutService: {
+      }),
+      localCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForPlanB: false,
           summary: 'pending',
           steps: [],
         }),
-      } as any,
-      oracleCloudflareRolloutService: {
+      }),
+      oracleCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForRemoteRollout: false,
           summary: 'pending',
           steps: [],
         }),
-      } as any,
+      }),
       platform: 'win32',
     });
 
@@ -54,7 +61,7 @@ describe('RuntimeRemoteAccessService', () => {
 
   it('recommends the Windows local + Cloudflare path when official remote is still pending', async () => {
     const service = new RuntimeRemoteAccessService({
-      officialAccessService: {
+      officialAccessService: asPartial({
         prepare: jest.fn().mockResolvedValue({
           nextSteps: ['Valide a URL publica e o token web com npm run ops:remote:official.'],
           manifest: {
@@ -73,8 +80,8 @@ describe('RuntimeRemoteAccessService', () => {
             authProbe: { ok: false, targetUrl: 'https://zavorth.example.com/api/auth/validate', statusCode: null, error: 'timeout' },
           },
         }),
-      } as any,
-      localCloudflareRolloutService: {
+      }),
+      localCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForPlanB: true,
           summary: 'Plano B local com Cloudflare e Gemini/Gemma pronto para rollout.',
@@ -88,14 +95,14 @@ describe('RuntimeRemoteAccessService', () => {
             },
           ],
         }),
-      } as any,
-      oracleCloudflareRolloutService: {
+      }),
+      oracleCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForRemoteRollout: false,
           summary: 'Rollout Oracle ainda pendente.',
           steps: [],
         }),
-      } as any,
+      }),
       platform: 'win32',
     });
 

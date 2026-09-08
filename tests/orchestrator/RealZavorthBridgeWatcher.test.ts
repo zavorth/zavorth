@@ -4,6 +4,14 @@ import path from 'path';
 import { RealZavorthBridgeWatcher } from '../../src/orchestrator/RealZavorthBridgeWatcher';
 import type { Task } from '../../src/contracts/TaskContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 function createTask(overrides: Partial<Task> = {}): Task {
   return {
     task_id: 'task-123',
@@ -124,17 +132,17 @@ describe('RealZavorthBridgeWatcher', () => {
       sendMessage: jest.fn().mockResolvedValue(undefined),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
-        permissionService: permissionService as any,
-        botApi: botApi as any,
+        taskManager: asPartial(taskManager),
+        permissionService: asPartial(permissionService),
+        botApi: asPartial(botApi),
         formatPermissionCreatedMessage: jest.fn().mockReturnValue('perm msg'),
         buildPermissionKeyboard: jest.fn().mockReturnValue({ inline_keyboard: [] }),
       },
-    ) as any;
+    ));
 
     watcher.logsDir = root;
     watcher.bridgeManager = {
@@ -225,17 +233,17 @@ describe('RealZavorthBridgeWatcher', () => {
       sendMessage: jest.fn().mockResolvedValue(undefined),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
-        permissionService: permissionService as any,
-        botApi: botApi as any,
+        taskManager: asPartial(taskManager),
+        permissionService: asPartial(permissionService),
+        botApi: asPartial(botApi),
         formatPermissionCreatedMessage: jest.fn().mockReturnValue('perm msg'),
         buildPermissionKeyboard: jest.fn().mockReturnValue({ inline_keyboard: [] }),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -335,24 +343,24 @@ describe('RealZavorthBridgeWatcher', () => {
       listApprovedRequests: jest.fn().mockResolvedValue([]),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      {
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
         sendToChat: jest.fn().mockResolvedValue(undefined),
-      } as any,
+      }),
       {
-        taskManager: {
+        taskManager: asPartial({
           getTask: jest.fn().mockReturnValue(task),
           saveTask: jest.fn(),
           advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
             targetTask.status = nextStatus;
           }),
-        } as any,
-        permissionService: permissionService as any,
-        botApi: botApi as any,
+        }),
+        permissionService: asPartial(permissionService),
+        botApi: asPartial(botApi),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -430,24 +438,24 @@ describe('RealZavorthBridgeWatcher', () => {
       listApprovedRequests: jest.fn().mockResolvedValue([]),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      {
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
         sendToChat: jest.fn().mockResolvedValue(undefined),
-      } as any,
+      }),
       {
-        taskManager: {
+        taskManager: asPartial({
           getTask: jest.fn().mockReturnValue(task),
           saveTask: jest.fn(),
           advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
             targetTask.status = nextStatus;
           }),
-        } as any,
-        permissionService: permissionService as any,
-        botApi: botApi as any,
+        }),
+        permissionService: asPartial(permissionService),
+        botApi: asPartial(botApi),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -500,19 +508,19 @@ describe('RealZavorthBridgeWatcher', () => {
       stableVisibleResponseCount: 0,
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      {
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
         sendToChat: jest.fn().mockResolvedValue(undefined),
-      } as any,
+      }),
       {
-        taskManager: {
+        taskManager: asPartial({
           getTask: jest.fn().mockReturnValue(task),
           saveTask: jest.fn(),
           advanceState: jest.fn(),
-        } as any,
-        permissionService: {
+        }),
+        permissionService: asPartial({
           listApprovedRequests: jest.fn().mockResolvedValue([
             {
               permission_id: 'perm-session-1',
@@ -526,9 +534,9 @@ describe('RealZavorthBridgeWatcher', () => {
             },
           ]),
           createRequest: jest.fn(),
-        } as any,
+        }),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -588,11 +596,11 @@ describe('RealZavorthBridgeWatcher', () => {
       status: 'pending',
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      { broadcast: jest.fn().mockResolvedValue(undefined), sendToChat: jest.fn().mockResolvedValue(undefined) } as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({ broadcast: jest.fn().mockResolvedValue(undefined), sendToChat: jest.fn().mockResolvedValue(undefined) }),
       {
-        permissionService: {
+        permissionService: asPartial({
           listApprovedRequests: jest.fn().mockResolvedValue([
             {
               permission_id: 'perm-session-2',
@@ -606,21 +614,21 @@ describe('RealZavorthBridgeWatcher', () => {
             },
           ]),
           createRequest: jest.fn().mockResolvedValue(permission),
-        } as any,
-        taskManager: {
+        }),
+        taskManager: asPartial({
           getTask: jest.fn().mockReturnValue(task),
-          saveTask: jest.fn((targetTask: any) => targetTask),
-          advanceState: jest.fn((targetTask: any, nextStatus: string) => {
+          saveTask: jest.fn((targetTask: unknown) => targetTask),
+          advanceState: jest.fn((targetTask: unknown, nextStatus: string) => {
             targetTask.status = nextStatus;
           }),
-        } as any,
-        botApi: {
+        }),
+        botApi: asPartial({
           sendMessage: jest.fn().mockResolvedValue(undefined),
-        } as any,
+        }),
         formatPermissionCreatedMessage: jest.fn().mockReturnValue('perm msg'),
         buildPermissionKeyboard: jest.fn().mockReturnValue({ inline_keyboard: [] }),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -704,17 +712,17 @@ describe('RealZavorthBridgeWatcher', () => {
       sendMessage: jest.fn().mockRejectedValue(new Error('telegram unavailable')),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
-        permissionService: permissionService as any,
-        botApi: botApi as any,
+        taskManager: asPartial(taskManager),
+        permissionService: asPartial(permissionService),
+        botApi: asPartial(botApi),
         formatPermissionCreatedMessage: jest.fn().mockReturnValue('perm msg'),
         buildPermissionKeyboard: jest.fn().mockReturnValue({ inline_keyboard: [] }),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -766,27 +774,27 @@ describe('RealZavorthBridgeWatcher', () => {
       lastPermissionNotificationAt: new Date().toISOString(),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      {
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
         sendToChat: jest.fn().mockResolvedValue(undefined),
-      } as any,
+      }),
       {
-        taskManager: {
+        taskManager: asPartial({
           getTask: jest.fn().mockReturnValue(task),
           saveTask: jest.fn(),
           advanceState: jest.fn(),
-        } as any,
-        permissionService: {
+        }),
+        permissionService: asPartial({
           getRequest: jest.fn().mockResolvedValue(permission),
-        } as any,
-        botApi: {
+        }),
+        botApi: asPartial({
           sendMessage: jest.fn().mockResolvedValue(undefined),
-        } as any,
+        }),
         formatPermissionCreatedMessage: jest.fn().mockReturnValue('perm msg'),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -832,15 +840,15 @@ describe('RealZavorthBridgeWatcher', () => {
       advanceState: jest.fn(),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      {
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
         sendToChat: jest.fn().mockResolvedValue(undefined),
-      } as any,
+      }),
       {
-        taskManager: taskManager as any,
-        permissionService: {
+        taskManager: asPartial(taskManager),
+        permissionService: asPartial({
           getRequest: jest.fn().mockResolvedValue({
             permission_id: 'perm-approved-123',
             executor: 'zavorthBridge',
@@ -848,13 +856,13 @@ describe('RealZavorthBridgeWatcher', () => {
             scope: 'once',
             status: 'approved',
           }),
-        } as any,
-        botApi: {
+        }),
+        botApi: asPartial({
           sendMessage: jest.fn().mockResolvedValue(undefined),
-        } as any,
+        }),
         formatPermissionCreatedMessage: jest.fn().mockReturnValue('perm msg'),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -910,17 +918,17 @@ describe('RealZavorthBridgeWatcher', () => {
       rejectRequest: jest.fn().mockResolvedValue(undefined),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      {
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({
         broadcast: jest.fn().mockResolvedValue(undefined),
         sendToChat: jest.fn().mockResolvedValue(undefined),
-      } as any,
+      }),
       {
-        taskManager: taskManager as any,
-        permissionService: permissionService as any,
+        taskManager: asPartial(taskManager),
+        permissionService: asPartial(permissionService),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([]),
@@ -965,22 +973,22 @@ describe('RealZavorthBridgeWatcher', () => {
       deliveryAttempts: 0,
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      {
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({
         broadcast: jest.fn().mockRejectedValue(new Error('broadcast down')),
         sendToChat: jest.fn().mockRejectedValue(new Error('chat down')),
-      } as any,
+      }),
       {
-        taskManager: {
+        taskManager: asPartial({
           getTask: jest.fn().mockReturnValue(task),
           saveTask: jest.fn(),
           advanceState: jest.fn((targetTask: Task, nextStatus: Task['status']) => {
             targetTask.status = nextStatus;
           }),
-        } as any,
+        }),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1019,7 +1027,7 @@ describe('RealZavorthBridgeWatcher', () => {
       broadcast: jest.fn().mockResolvedValue(undefined),
       sendToChat: jest.fn().mockResolvedValue(undefined),
     };
-    const watcher = new RealZavorthBridgeWatcher({ log: jest.fn() } as any, broadcaster as any) as any;
+    const watcher = asPartial(new RealZavorthBridgeWatcher(asPartial({ log: jest.fn() }), asPartial(broadcaster)));
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
       saveSession: jest.fn().mockResolvedValue(undefined),
@@ -1102,13 +1110,13 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
+        taskManager: asPartial(taskManager),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1175,13 +1183,13 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
+        taskManager: asPartial(taskManager),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1241,13 +1249,13 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
+        taskManager: asPartial(taskManager),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1327,13 +1335,13 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
+        taskManager: asPartial(taskManager),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1429,13 +1437,13 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
+        taskManager: asPartial(taskManager),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1504,13 +1512,13 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
+        taskManager: asPartial(taskManager),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1585,13 +1593,13 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
+        taskManager: asPartial(taskManager),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1675,13 +1683,13 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
+        taskManager: asPartial(taskManager),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1716,10 +1724,10 @@ describe('RealZavorthBridgeWatcher', () => {
   });
 
   it('does not auto-accept permission prompts during companion rescue', async () => {
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      { broadcast: jest.fn().mockResolvedValue(undefined) } as any,
-    ) as any;
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({ broadcast: jest.fn().mockResolvedValue(undefined) }),
+    ));
 
     watcher.companionBridge = {
       openHandoff: jest.fn().mockResolvedValue(undefined),
@@ -1800,13 +1808,13 @@ describe('RealZavorthBridgeWatcher', () => {
       }),
     };
 
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      broadcaster as any,
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial(broadcaster),
       {
-        taskManager: taskManager as any,
+        taskManager: asPartial(taskManager),
       },
-    ) as any;
+    ));
 
     watcher.bridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([session]),
@@ -1827,10 +1835,10 @@ describe('RealZavorthBridgeWatcher', () => {
   });
 
   it('formats AG directory-style replies into structured Telegram bullets', () => {
-    const watcher = new RealZavorthBridgeWatcher(
-      { log: jest.fn() } as any,
-      { broadcast: jest.fn().mockResolvedValue(undefined) } as any,
-    ) as any;
+    const watcher = asPartial(new RealZavorthBridgeWatcher(
+      asPartial({ log: jest.fn() }),
+      asPartial({ broadcast: jest.fn().mockResolvedValue(undefined) }),
+    ));
 
     const session = {
       taskId: 'bf0f80cb-1234-5678-9999-abcdefabcdef',

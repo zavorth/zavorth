@@ -27,7 +27,7 @@ describe('UnifiedSlashCommandHandler & VariantPickerModal', () => {
     approvalMode: null,
   };
 
-  const dummyRuntime: any = {};
+  const dummyRuntime: unknown = {};
 
   beforeEach(() => {
     SessionPersistenceService.resetForTesting();

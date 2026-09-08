@@ -5,6 +5,13 @@ import { config } from '../../../../../src/config/index.js';
 import { WebAppHostRouteService } from '../../../../../src/domain/surface/presentation/web-app/WebAppHostRouteService.js';
 import { ZavorthGitWorkflowService, type ZavorthGitWorkflowCommandRunner } from '../../../../../src/services/ZavorthGitWorkflowService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppHostRouteService git workflow routes', () => {
   const originalWorkspaceRoot = config.workspaceRoot;
   let workspaceRoot: string;
@@ -27,23 +34,23 @@ describe('WebAppHostRouteService git workflow routes', () => {
       if (text === 'git status --short --branch') return { command, args, stdout: '## main\n M src/a.ts\n', stderr: '', exitCode: 0 };
       return { command, args, stdout: '', stderr: `Unexpected ${text}`, exitCode: 1 };
     };
-    (service as any).gitWorkflow = new ZavorthGitWorkflowService({ runner });
+    (asPartial(service)).gitWorkflow = new ZavorthGitWorkflowService({ runner });
 
-    let response: { status: number; payload: any } | null = null;
-    const deps = {
+    let response: { status: number; payload: unknown } | null = null;
+    const deps = asPartial({
       runtime: { webUserId: 'route-test' },
       readJsonBody: jest.fn(async () => ({
         workspaceRoot,
         args: 'feature/web-route',
       })),
-      writeJson: jest.fn((_res: unknown, payload: any, status: number) => {
+      writeJson: jest.fn((_res: unknown, payload: unknown, status: number) => {
         response = { status, payload };
       }),
-    } as any;
+    });
 
     await service.handleRequest(
-      { method: 'POST' } as any,
-      {} as any,
+      asPartial({ method: 'POST' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/git/branch'),
       '/api/web/git/branch',
       deps,
@@ -65,7 +72,7 @@ describe('WebAppHostRouteService git workflow routes', () => {
 
   it('exposes /api/web/review through the Agent Review service', async () => {
     const service = new WebAppHostRouteService();
-    (service as any).agentReview = {
+    (asPartial(service)).agentReview = {
       run: jest.fn(async () => ({
         surface: 'zavorth-agent-review',
         status: 'completed',
@@ -75,21 +82,21 @@ describe('WebAppHostRouteService git workflow routes', () => {
       })),
     };
 
-    let response: { status: number; payload: any } | null = null;
-    const deps = {
+    let response: { status: number; payload: unknown } | null = null;
+    const deps = asPartial({
       runtime: { webUserId: 'route-test' },
       readJsonBody: jest.fn(async () => ({
         workspaceRoot,
         args: 'review current branch',
       })),
-      writeJson: jest.fn((_res: unknown, payload: any, status: number) => {
+      writeJson: jest.fn((_res: unknown, payload: unknown, status: number) => {
         response = { status, payload };
       }),
-    } as any;
+    });
 
     await service.handleRequest(
-      { method: 'POST' } as any,
-      {} as any,
+      asPartial({ method: 'POST' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/review'),
       '/api/web/review',
       deps,
@@ -100,7 +107,7 @@ describe('WebAppHostRouteService git workflow routes', () => {
       surface: 'zavorth-agent-review',
       status: 'completed',
     }));
-    expect((service as any).agentReview.run).toHaveBeenCalledWith(expect.objectContaining({
+    expect((asPartial(service)).agentReview.run).toHaveBeenCalledWith(expect.objectContaining({
       objective: 'review current branch',
       workspace: workspaceRoot,
       userId: 'route-test',

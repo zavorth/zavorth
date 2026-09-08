@@ -1,8 +1,15 @@
 import { SchedulerService } from '../../../src/services/SchedulerService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SchedulerService schedule expressions', () => {
   function makeService(): SchedulerService {
-    return new SchedulerService({
+    return new SchedulerService(asPartial({
       listActiveTasks: jest.fn(),
       listTasks: jest.fn(),
       updateLastRun: jest.fn(),
@@ -10,7 +17,7 @@ describe('SchedulerService schedule expressions', () => {
       getTask: jest.fn(),
       updateStatus: jest.fn(),
       deleteTask: jest.fn(),
-    } as any);
+    }));
   }
 
   it('accepts canonical JSON schedule expressions only', () => {

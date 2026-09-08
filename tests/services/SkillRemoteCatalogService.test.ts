@@ -8,6 +8,13 @@ import {
   normalizeSkillCatalogEntry,
 } from '../../src/services/SkillRemoteCatalogService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SkillRemoteCatalogService', () => {
   const tempRoots: string[] = [];
   const prevUrl = process.env.ZAVORTH_SKILL_CATALOG_URL;
@@ -55,7 +62,7 @@ describe('SkillRemoteCatalogService', () => {
     tempRoots.push(root);
 
     const fetchImpl = async () =>
-      ({
+      asPartial(({
         ok: true,
         status: 200,
         text: async () =>
@@ -72,7 +79,7 @@ describe('SkillRemoteCatalogService', () => {
               },
             ],
           }),
-      }) as any;
+      }));
 
     const svc = new SkillRemoteCatalogService({
       projectRoot: root,

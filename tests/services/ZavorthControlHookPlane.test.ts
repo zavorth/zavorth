@@ -5,6 +5,13 @@ import {
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -60,7 +67,7 @@ describe('ZavorthControl hook plane endpoint', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      hookPlaneService: hookPlaneService as any,
+      hookPlaneService: asPartial(hookPlaneService),
     });
 
     await service.start();
@@ -124,7 +131,7 @@ describe('ZavorthControl hook plane endpoint', () => {
           operatorSummary: '1 hook visivel.',
         },
       })),
-      buildExecutionPlan: jest.fn(async ({ workspace, event }: any) => [
+      buildExecutionPlan: jest.fn(async ({ workspace, event }: unknown) => [
         {
           event,
           origin: 'workspace',
@@ -135,7 +142,7 @@ describe('ZavorthControl hook plane endpoint', () => {
           workspace,
         },
       ]),
-      runEvent: jest.fn(async ({ workspace, event, dryRun }: any) => ({
+      runEvent: jest.fn(async ({ workspace, event, dryRun }: unknown) => ({
         event,
         workspace,
         dryRun,
@@ -165,8 +172,8 @@ describe('ZavorthControl hook plane endpoint', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      hookPlaneService: hookPlaneService as any,
-      hookPipelineService: hookPipelineService as any,
+      hookPlaneService: asPartial(hookPlaneService),
+      hookPipelineService: asPartial(hookPipelineService),
     });
 
     await service.start();

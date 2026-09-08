@@ -1,6 +1,13 @@
 import * as http from 'http';
 import { WebAppRuntimeRouteService, type WebAppRuntimeRouteDeps } from '../../../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppRuntimeRouteService', () => {
   it('serves protected learning and layered memory routes for the shell', async () => {
     const routeService = new WebAppRuntimeRouteService();
@@ -53,16 +60,16 @@ describe('WebAppRuntimeRouteService', () => {
       details: ['trusted local'],
     }));
     const baseDeps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {} as any,
-      installJourney: {} as any,
-      officialRemoteAccess: { inspect: jest.fn(), runAction: jest.fn() } as any,
-      remoteAccess: { inspect: jest.fn() } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {} as any,
-      realtime: {} as any,
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({}),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({ inspect: jest.fn(), runAction: jest.fn() }),
+      remoteAccess: asPartial({ inspect: jest.fn() }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({}),
+      realtime: asPartial({}),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,
@@ -355,37 +362,37 @@ describe('WebAppRuntimeRouteService', () => {
     const url = new URL('http://localhost/api/web/host/install-journey/actions');
 
     const deps: WebAppRuntimeRouteDeps = {
-      auth: {
+      auth: asPartial({
         getStatus: jest.fn(() => ({
           enabled: true,
           source: 'env',
           tokenFile: null,
         })),
-      } as any,
-      accessReadiness: {
+      }),
+      accessReadiness: asPartial({
         inspectLive: inspectReadiness,
-      } as any,
-      accessManifest: {
+      }),
+      accessManifest: asPartial({
         buildManifestFromReadiness: jest.fn(() => installJourneyReport.manifest),
-      } as any,
-      installJourney: {
+      }),
+      installJourney: asPartial({
         run: runInstallJourney,
-      } as any,
-      officialRemoteAccess: {
+      }),
+      officialRemoteAccess: asPartial({
         inspect: inspectOfficialRemote,
         runAction: jest.fn(),
-      } as any,
-      remoteAccess: {
+      }),
+      remoteAccess: asPartial({
         inspect: inspectRemote,
-      } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {
+      }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({
         hostIdentityService: {
           getStatus: jest.fn(() => ({ authorized: true })),
         },
-      } as any,
-      realtime: {} as any,
+      }),
+      realtime: asPartial({}),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,
@@ -472,21 +479,21 @@ describe('WebAppRuntimeRouteService', () => {
     const url = new URL('http://localhost/api/web/host/install-journey/actions');
 
     const deps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {} as any,
-      installJourney: {} as any,
-      officialRemoteAccess: {
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({}),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({
         inspect: jest.fn(),
         runAction: jest.fn(),
-      } as any,
-      remoteAccess: {
+      }),
+      remoteAccess: asPartial({
         inspect: jest.fn(),
-      } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {} as any,
-      realtime: {} as any,
+      }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({}),
+      realtime: asPartial({}),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,
@@ -640,27 +647,27 @@ describe('WebAppRuntimeRouteService', () => {
     }));
 
     const deps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({
         buildManifest: jest.fn(async () => accessManifest),
-      } as any,
-      installJourney: {} as any,
-      officialRemoteAccess: {
+      }),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({
         inspect: jest.fn(),
         runAction: jest.fn(),
-      } as any,
-      remoteAccess: {
+      }),
+      remoteAccess: asPartial({
         inspect: jest.fn(),
-      } as any,
-      surfaceConsistency: {
+      }),
+      surfaceConsistency: asPartial({
         buildManifest,
-      } as any,
-      consoleAssets: {} as any,
-      runtime: {} as any,
-      realtime: {
+      }),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({}),
+      realtime: asPartial({
         getResolvedSnapshot,
-      } as any,
+      }),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,
@@ -763,41 +770,41 @@ describe('WebAppRuntimeRouteService', () => {
     const res = {} as http.ServerResponse;
 
     const deps: WebAppRuntimeRouteDeps = {
-      auth: {
+      auth: asPartial({
         getStatus: jest.fn(() => ({
           enabled: true,
           source: 'env',
           tokenFile: '/runtime/web-token.txt',
         })),
-      } as any,
-      accessReadiness: {
+      }),
+      accessReadiness: asPartial({
         inspectLive: jest.fn(async () => ({
           local: { ready: true, appUrl: 'http://127.0.0.1:33333/app' },
           remote: { ready: false, appUrl: null, baseUrl: null, issues: [] },
           summary: 'pending',
         })),
-      } as any,
-      accessManifest: {
+      }),
+      accessManifest: asPartial({
         buildManifest: jest.fn(async () => ({ local: { ready: true }, remote: { ready: false } })),
-      } as any,
-      installJourney: {
+      }),
+      installJourney: asPartial({
         run: jest.fn(async () => ({ summary: 'journey ok' })),
-      } as any,
-      officialRemoteAccess: {
+      }),
+      officialRemoteAccess: asPartial({
         inspect,
         runAction,
-      } as any,
-      remoteAccess: {
+      }),
+      remoteAccess: asPartial({
         inspect: jest.fn(async () => ({ summary: 'compat' })),
-      } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {
+      }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({
         hostIdentityService: {
           getStatus: jest.fn(() => ({ authorized: true })),
         },
-      } as any,
-      realtime: {} as any,
+      }),
+      realtime: asPartial({}),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,
@@ -887,21 +894,21 @@ describe('WebAppRuntimeRouteService', () => {
       state: { status: 'ready', provider: 'local-cloudflare' },
     }));
     const deps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {} as any,
-      installJourney: {} as any,
-      officialRemoteAccess: {
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({}),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({
         inspect,
         runAction: jest.fn(),
-      } as any,
-      remoteAccess: {
+      }),
+      remoteAccess: asPartial({
         inspect: jest.fn(),
-      } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {} as any,
-      realtime: {} as any,
+      }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({}),
+      realtime: asPartial({}),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,

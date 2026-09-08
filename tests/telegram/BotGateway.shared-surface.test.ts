@@ -1,9 +1,16 @@
 import { ChannelCommandParser } from '../../src/channels/commands/ChannelCommandParser';
 import { BotGateway } from '../../src/telegram/BotGateway';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('BotGateway shared surface fallback', () => {
-  function createGatewayHarness(sharedSurfaceCommandService: any) {
-    const gateway = Object.create(BotGateway.prototype) as any;
+  function createGatewayHarness(sharedSurfaceCommandService: unknown) {
+    const gateway = asPartial(Object.create(BotGateway.prototype));
     gateway.parser = new ChannelCommandParser();
     gateway.surfaceIdentityService = {
       linkIdentity: jest.fn(),
@@ -53,7 +60,7 @@ describe('BotGateway shared surface fallback', () => {
   }
 
   function createTelegramContext() {
-    return {
+    return asPartial({
       chat: { id: 99, type: 'private' },
       from: { id: 42 },
       msg: { message_id: 777 },
@@ -61,7 +68,7 @@ describe('BotGateway shared surface fallback', () => {
         editMessageText: jest.fn().mockResolvedValue(undefined),
       },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
   }
 
   it('routes /codexremote through the shared surface before generic task dispatch', async () => {
@@ -92,7 +99,7 @@ describe('BotGateway shared surface fallback', () => {
 
   it('routes Telegram shared commands through the canonical Surface API when available', async () => {
     const surfaceApi = {
-      handleCommand: jest.fn(async (input: any) => {
+      handleCommand: jest.fn(async (input: unknown) => {
         await input.context.reply(`Boundary ${input.request.surface}: ${input.context.rawText}`);
         return {
           ok: true,
@@ -141,7 +148,7 @@ describe('BotGateway shared surface fallback', () => {
   it('uses LegacyUnifiedGatewayAdapter only as a fallback when AgentGateway is absent', async () => {
     const gateway = createGatewayHarness(null);
     gateway.legacyUnifiedGateway = {
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Resposta pelo gateway unificado.');
         return {
           responseText: 'Resposta pelo gateway unificado.',
@@ -174,7 +181,7 @@ describe('BotGateway shared surface fallback', () => {
   it('marks voice ingress as voice input even without forwarding raw audio', async () => {
     const gateway = createGatewayHarness(null);
     gateway.legacyUnifiedGateway = {
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Resposta pelo gateway unificado.');
         return {
           responseText: 'Resposta pelo gateway unificado.',

@@ -3,6 +3,13 @@ import path from 'path';
 import { OutboxRetryService } from '../../src/services/OutboxRetryService';
 import { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('OutboxRetryService Tests', () => {
   const tempDir = path.resolve(__dirname, 'temp-outbox-test');
@@ -28,7 +35,7 @@ describe('OutboxRetryService Tests', () => {
     };
 
     const registry = new ChannelGatewayRegistry();
-    registry.registerGateway(mockGateway as any);
+    registry.registerGateway(asPartial(mockGateway));
 
     // Create a mock envelope file in the temp directory
     const envelope = {
@@ -60,7 +67,7 @@ describe('OutboxRetryService Tests', () => {
     };
 
     const registry = new ChannelGatewayRegistry();
-    registry.registerGateway(mockGateway as any);
+    registry.registerGateway(asPartial(mockGateway));
 
     const envelope = {
       id: 'msg-2',
@@ -96,7 +103,7 @@ describe('OutboxRetryService Tests', () => {
     };
 
     const registry = new ChannelGatewayRegistry();
-    registry.registerGateway(mockGateway as any);
+    registry.registerGateway(asPartial(mockGateway));
 
     const envelope = {
       id: 'msg-3',

@@ -10,8 +10,15 @@ import {
   MAX_TRANSCRIPT_EXCERPT_CHARS,
 } from '../../src/services/media/video-handler/VideoHandlerTypes';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('../../src/security/SafeFetchService.js', () => ({
-  safeFetch: jest.fn().mockImplementation(async (url: string, init?: any) => {
+  safeFetch: jest.fn().mockImplementation(async (url: string, init?: unknown) => {
     return globalThis.fetch(url, init);
   }),
 }));
@@ -60,7 +67,7 @@ describe('VideoHandler hardening', () => {
     config.tmpDir = root;
     const bytes = Buffer.from('fake video bytes');
     const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-    jest.spyOn(global, 'fetch' as any).mockResolvedValue({
+    jest.spyOn(global, asPartial('fetch')).mockResolvedValue(asPartial({
       ok: true,
       status: 200,
       headers: new Headers({
@@ -68,7 +75,7 @@ describe('VideoHandler hardening', () => {
         'content-length': String(bytes.length),
       }),
       arrayBuffer: jest.fn().mockResolvedValue(arrayBuffer),
-    } as any);
+    }));
 
     const downloaded = await VideoHandlerFetchSupport.downloadRemoteVideo(
       'https://cdn.example.com/%2e%2e/%2e%2e/evil.mp4?download_id=abc',
@@ -83,7 +90,7 @@ describe('VideoHandler hardening', () => {
 
   it('rejects remote videos above the declared content-length limit before reading the body', async () => {
     const arrayBuffer = jest.fn();
-    jest.spyOn(global, 'fetch' as any).mockResolvedValue({
+    jest.spyOn(global, asPartial('fetch')).mockResolvedValue(asPartial({
       ok: true,
       status: 200,
       headers: new Headers({
@@ -91,7 +98,7 @@ describe('VideoHandler hardening', () => {
         'content-length': String(MAX_REMOTE_DOWNLOAD_BYTES + 1),
       }),
       arrayBuffer,
-    } as any);
+    }));
 
     await expect(
       VideoHandlerFetchSupport.downloadRemoteVideo('https://cdn.example.com/large.mp4'),

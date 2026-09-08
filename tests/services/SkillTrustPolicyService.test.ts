@@ -1,5 +1,12 @@
 import { SkillTrustPolicyService } from '../../src/services/SkillTrustPolicyService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SkillTrustPolicyService', () => {
   it('allows workspace sources by default and denies unknown sources', () => {
     const service = new SkillTrustPolicyService({
@@ -30,7 +37,7 @@ describe('SkillTrustPolicyService', () => {
     const service = new SkillTrustPolicyService({
       policyFile: 'X:/tmp/skill-allowlist.json',
       existsSync: jest.fn(() => true),
-      readFileSync: jest.fn(() =>
+      readFileSync: asPartial(jest.fn(() =>
         JSON.stringify({
           version: 1,
           defaultPolicy: 'deny',
@@ -42,7 +49,7 @@ describe('SkillTrustPolicyService', () => {
             },
           ],
         }),
-      ) as any,
+      )),
     });
 
     expect(service.evaluateSource('external-review-source')).toEqual(
@@ -71,8 +78,8 @@ describe('SkillTrustPolicyService', () => {
     const service = new SkillTrustPolicyService({
       policyFile: 'X:/tmp/skill-allowlist.json',
       existsSync: jest.fn(() => false),
-      writeFileSync: writeFileSync as any,
-      mkdirSync: jest.fn() as any,
+      writeFileSync: asPartial(writeFileSync),
+      mkdirSync: asPartial(jest.fn()),
       now: () => new Date('2026-04-12T11:30:00.000Z'),
     });
 

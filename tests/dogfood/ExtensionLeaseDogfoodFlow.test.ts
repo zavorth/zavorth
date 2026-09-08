@@ -28,11 +28,11 @@ const NOW = '2026-06-15T12:00:00.000Z';
 const CORR = 'corr-dogfood-flow';
 
 describe('ExtensionLeaseDogfoodFlow', () => {
-  let mockAuditLogger: any;
-  let mockLeaseAuditSink: any;
+  let mockAuditLogger: unknown;
+  let mockLeaseAuditSink: unknown;
   let leaseService: ApprovalLeaseService;
   let decisionEvents: ApprovalLeaseIntegrationAuditEvent[];
-  let mockDecisionSink: any;
+  let mockDecisionSink: unknown;
 
   beforeEach(() => {
     ServiceRegistry.resetForTests();

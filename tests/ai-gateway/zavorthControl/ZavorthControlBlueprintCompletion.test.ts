@@ -6,6 +6,13 @@ import {
 } from '../../../src/runtime/agent/index.js';
 import { blueprintMetadata } from '../../runtime/agent/BlueprintCompletionGateService.test.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-blueprint-${++index}`;
@@ -15,12 +22,12 @@ function agentService() {
   return new AgentRunService({
     now: () => new Date('2026-05-04T07:00:00.000Z'),
     idFactory: createIdFactory(),
-    releaseCandidatePreCanaryGate: {
+    releaseCandidatePreCanaryGate: asPartial({
       buildSnapshot: () => ({
         status: 'pre-canary-ready',
         readiness: { canOpenPreCanary: true },
       }),
-    } as any,
+    }),
   });
 }
 
@@ -40,7 +47,7 @@ describe('ZavorthControl Blueprint Completion final gate', () => {
       runtime: { status: 'ready' },
       wsStatus: 'connected',
       agentRun: { id: run.id, status: 'completed', metadata: run.metadata },
-      blueprintCompletionGate: run.metadata.blueprintCompletionGate as any,
+      blueprintCompletionGate: asPartial(run.metadata.blueprintCompletionGate),
     });
 
     expect(viewModel.blueprintCompletionGate).toEqual(expect.objectContaining({
@@ -64,7 +71,7 @@ describe('ZavorthControl Blueprint Completion final gate', () => {
   });
 
   it('maps gateway snapshots with blueprint completion into runtime projection', async () => {
-    const gateway = new ZavorthAgentGateway({
+    const gateway = new ZavorthAgentGateway(asPartial({
       now: () => new Date('2026-05-04T07:00:00.000Z'),
       idFactory: createIdFactory(),
       releaseCandidatePreCanaryGate: {
@@ -74,7 +81,7 @@ describe('ZavorthControl Blueprint Completion final gate', () => {
         }),
       },
       executor: () => ({ status: 'completed', summary: 'ok blueprint completo', replyText: 'ok' }),
-    } as any);
+    }));
 
     const result = await gateway.handle({
       userId: 'grey',

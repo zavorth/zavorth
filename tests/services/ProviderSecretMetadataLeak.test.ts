@@ -1,6 +1,13 @@
 import { ZavorthControlCoreRouteService } from '../../src/services/ZavorthControlCoreRouteService';
 import { ProviderConfigService } from '../../src/services/ProviderConfigService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('../../src/services/ProviderConfigService');
 jest.mock('../../src/security/WorkspaceResolver');
 
@@ -43,7 +50,7 @@ describe('ProviderSecretMetadataLeak', () => {
     
     const deps = {
       readJsonBody: async () => ({}),
-      writeJson: (resObj: any, data: any, status = 200) => {
+      writeJson: (resObj: unknown, data: unknown, status = 200) => {
         responseStatus = status;
         responseBody = JSON.stringify(data);
       },
@@ -53,7 +60,7 @@ describe('ProviderSecretMetadataLeak', () => {
     };
 
     const urlObj = new URL(path, 'http://localhost');
-    await service.handleRequest(req as any, res as any, urlObj, urlObj.pathname, deps as any);
+    await service.handleRequest(asPartial(req), asPartial(res), urlObj, urlObj.pathname, asPartial(deps));
     return { responseStatus, responseBody };
   };
 

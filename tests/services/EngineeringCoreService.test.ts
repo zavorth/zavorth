@@ -7,6 +7,13 @@ import { EngineeringRunLedgerService } from '../../src/services/EngineeringRunLe
 import { EngineeringSessionService } from '../../src/services/EngineeringSessionService.js';
 import { RequirementGapService } from '../../src/services/RequirementGapService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('EngineeringCoreService', () => {
   const tempDirs: string[] = [];
 
@@ -41,7 +48,7 @@ describe('EngineeringCoreService', () => {
         ledgerDir: path.join(root, 'data', 'engineering-runs'),
       }),
       sessionService: new EngineeringSessionService({
-        experimentalSessionV2: {
+        experimentalSessionV2: asPartial({
           createSession: jest.fn(() => ({
             sessionId: 'engineering-eng-1',
             state: { status: 'IDLE' },
@@ -49,21 +56,21 @@ describe('EngineeringCoreService', () => {
           })),
           getSession: jest.fn(() => null),
           listRecordings: jest.fn(() => []),
-        } as any,
+        }),
       }),
       requirementGapService: new RequirementGapService({
-        sandboxExecutionService: {
+        sandboxExecutionService: asPartial({
           isDockerAvailable: () => true,
           getDockerImageForLanguage: () => 'node:22-bullseye',
-        } as any,
+        }),
       }),
     });
 
     const run = await service.startRun({
       rawText: 'crie um servidor Express',
       scope: { platform: 'telegram', chatId: 'telegram:chat-1', userId: 'telegram-user' },
-      dispatcher: dispatcher as any,
-      dispatchContext: {
+      dispatcher: asPartial(dispatcher),
+      dispatchContext: asPartial({
         platform: 'telegram',
         userId: 'telegram-user',
         chatId: 'telegram:chat-1',
@@ -71,7 +78,7 @@ describe('EngineeringCoreService', () => {
         rawText: 'crie um servidor Express',
         reply: jest.fn(async () => undefined),
         editMessage: jest.fn(async () => undefined),
-      } as any,
+      }),
       autoDispatch: true,
     });
 
@@ -96,10 +103,10 @@ describe('EngineeringCoreService', () => {
         ledgerDir: path.join(root, 'data', 'engineering-runs'),
       }),
       requirementGapService: new RequirementGapService({
-        sandboxExecutionService: {
+        sandboxExecutionService: asPartial({
           isDockerAvailable: () => false,
           getDockerImageForLanguage: () => 'node:22-bullseye',
-        } as any,
+        }),
       }),
     });
 
@@ -113,7 +120,7 @@ describe('EngineeringCoreService', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await service.maybeHandleSurfaceRequest(ctx as any, null);
+    const handled = await service.maybeHandleSurfaceRequest(asPartial(ctx), null);
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Docker'));
@@ -156,12 +163,12 @@ describe('EngineeringCoreService', () => {
         ledgerDir: path.join(root, 'data', 'engineering-runs'),
       }),
       requirementGapService: new RequirementGapService({
-        sandboxExecutionService: {
+        sandboxExecutionService: asPartial({
           isDockerAvailable: () => true,
           getDockerImageForLanguage: () => 'node:22-bullseye',
-        } as any,
+        }),
       }),
-      selfModificationCommandService: selfModificationCommandService as any,
+      selfModificationCommandService: asPartial(selfModificationCommandService),
     });
 
     const run = await service.startRun({
@@ -245,12 +252,12 @@ describe('EngineeringCoreService', () => {
         ledgerDir: path.join(root, 'data', 'engineering-runs'),
       }),
       requirementGapService: new RequirementGapService({
-        sandboxExecutionService: {
+        sandboxExecutionService: asPartial({
           isDockerAvailable: () => true,
           getDockerImageForLanguage: () => 'node:22-bullseye',
-        } as any,
+        }),
       }),
-      executionGatewayService: executionGatewayService as any,
+      executionGatewayService: asPartial(executionGatewayService),
     });
 
     const run = await service.startRun({
@@ -292,7 +299,7 @@ describe('EngineeringCoreService', () => {
     const executionGatewayService = {
       inferCapabilityFromCommand: jest.fn(() => 'host.shell'),
       listActions: jest.fn(() => []),
-      execute: jest.fn(async ({ command }: any) => ({
+      execute: jest.fn(async ({ command }: unknown) => ({
         actionId: `host-action-${command}`,
         runId: 'eng-1',
         requestedBy: 'web-user',
@@ -331,12 +338,12 @@ describe('EngineeringCoreService', () => {
         ledgerDir: path.join(root, 'data', 'engineering-runs'),
       }),
       requirementGapService: new RequirementGapService({
-        sandboxExecutionService: {
+        sandboxExecutionService: asPartial({
           isDockerAvailable: () => true,
           getDockerImageForLanguage: () => 'node:22-bullseye',
-        } as any,
+        }),
       }),
-      executionGatewayService: executionGatewayService as any,
+      executionGatewayService: asPartial(executionGatewayService),
     });
 
     const run = await service.startRun({
@@ -373,10 +380,10 @@ describe('EngineeringCoreService', () => {
         ledgerDir: path.join(root, 'data', 'engineering-runs'),
       }),
       requirementGapService: new RequirementGapService({
-        sandboxExecutionService: {
+        sandboxExecutionService: asPartial({
           isDockerAvailable: () => false,
           getDockerImageForLanguage: () => 'node:22-bullseye',
-        } as any,
+        }),
       }),
     });
 
@@ -398,7 +405,7 @@ describe('EngineeringCoreService', () => {
     const executionGatewayService = {
       inferCapabilityFromCommand: jest.fn(() => 'host.shell'),
       listActions: jest.fn(() => []),
-      execute: jest.fn(async ({ capability, command }: any) => ({
+      execute: jest.fn(async ({ capability, command }: unknown) => ({
         actionId: `host-action-${capability}`,
         runId: 'eng-1',
         requestedBy: 'web-user',
@@ -437,12 +444,12 @@ describe('EngineeringCoreService', () => {
         ledgerDir: path.join(root, 'data', 'engineering-runs'),
       }),
       requirementGapService: new RequirementGapService({
-        sandboxExecutionService: {
+        sandboxExecutionService: asPartial({
           isDockerAvailable: () => false,
           getDockerImageForLanguage: () => 'node:22-bullseye',
-        } as any,
+        }),
       }),
-      executionGatewayService: executionGatewayService as any,
+      executionGatewayService: asPartial(executionGatewayService),
     });
 
     const run = await service.startRun({

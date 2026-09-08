@@ -122,6 +122,12 @@ export function escapeHtml(value: unknown) {
     .replace(/'/g, '&#39;');
 }
 
+declare global {
+  interface Window {
+    marked?: { parse: (text: string) => string };
+  }
+}
+
 export function renderMarkdown(text: unknown) {
   if (window.marked) return sanitizeRenderedHtml(window.marked.parse(String(text ?? '')));
   return sanitizeRenderedHtml(String(text ?? '')

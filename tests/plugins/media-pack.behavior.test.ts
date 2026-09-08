@@ -8,13 +8,13 @@ const requireFromTest = createRequire(__filename);
 const PLUGINS = path.resolve(__dirname, '../../plugins');
 
 function createMockCtx(workspace: string, permission = true) {
-  const capabilities = new Map<string, (args: any) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
   const specialized: string[] = [];
   return {
     capabilities,
     specialized,
     ctx: {
-      bindCapability(id: string, handler: (args: any) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
         capabilities.set(id, handler);
       },
       registerImageGenProvider() {

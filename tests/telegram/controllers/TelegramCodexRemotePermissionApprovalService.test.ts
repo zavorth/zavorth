@@ -1,5 +1,12 @@
 import { TelegramCodexRemotePermissionApprovalService } from '../../../src/telegram/controllers/TelegramCodexRemotePermissionApprovalService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramCodexRemotePermissionApprovalService', () => {
   it('executes approved Codex Remote permissions and replies with the result', async () => {
     const execute = jest.fn(async () => ({
@@ -20,18 +27,18 @@ describe('TelegramCodexRemotePermissionApprovalService', () => {
       },
     }));
     const service = new TelegramCodexRemotePermissionApprovalService({
-      codexRemoteActionService: { execute } as any,
+      codexRemoteActionService: asPartial({ execute }),
     });
     const ctx = {
       reply: jest.fn(async () => undefined),
     };
 
     const handled = await service.finalizeApproval(
-      ctx as any,
-      {
+      asPartial(ctx),
+      asPartial({
         permission_id: 'perm-1',
         executor: 'codex_remote',
-      } as any,
+      }),
       'telegram-user',
     );
 
@@ -49,15 +56,15 @@ describe('TelegramCodexRemotePermissionApprovalService', () => {
   it('ignores non-Codex Remote permissions', async () => {
     const execute = jest.fn();
     const service = new TelegramCodexRemotePermissionApprovalService({
-      codexRemoteActionService: { execute } as any,
+      codexRemoteActionService: asPartial({ execute }),
     });
 
     const handled = await service.finalizeApproval(
-      { reply: jest.fn(async () => undefined) } as any,
-      {
+      asPartial({ reply: jest.fn(async () => undefined) }),
+      asPartial({
         permission_id: 'perm-1',
         executor: 'external_executor',
-      } as any,
+      }),
       'telegram-user',
     );
 

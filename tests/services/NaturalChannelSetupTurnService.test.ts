@@ -5,6 +5,13 @@ import { ChannelInstallScaffoldService } from '../../src/services/ChannelInstall
 import { ChannelSetupAssistantService } from '../../src/services/ChannelSetupAssistantService.js';
 import { NaturalChannelSetupTurnService } from '../../src/services/NaturalChannelSetupTurnService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NaturalChannelSetupTurnService', () => {
   const tempDirs: string[] = [];
 
@@ -72,7 +79,7 @@ describe('NaturalChannelSetupTurnService', () => {
     };
     const assistant = new ChannelSetupAssistantService({
       installService,
-      providerDoctorService: providerDoctorService as any,
+      providerDoctorService: asPartial(providerDoctorService),
       now: () => new Date('2026-04-11T12:00:00.000Z'),
     });
 
@@ -82,7 +89,7 @@ describe('NaturalChannelSetupTurnService', () => {
       channelActions,
       service: new NaturalChannelSetupTurnService({
         assistant,
-        channelActions: channelActions as any,
+        channelActions: asPartial(channelActions),
         now: () => new Date('2026-04-11T12:00:00.000Z'),
       }),
     };

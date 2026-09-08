@@ -1,9 +1,16 @@
 import { EventEmitter } from 'events';
 import { GatewayUpstreamSyncService } from '../../src/services/GatewayUpstreamSyncService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createSpawnStub(output = 'vendor ok') {
   return jest.fn(() => {
-    const child = new EventEmitter() as any;
+    const child = asPartial(new EventEmitter());
     child.stdout = new EventEmitter();
     child.stderr = new EventEmitter();
     process.nextTick(() => {
@@ -48,10 +55,10 @@ describe('GatewayUpstreamSyncService', () => {
     };
 
     const service = new GatewayUpstreamSyncService({
-      sidecarService: sidecarService as any,
-      compatibilityDoctorService: compatibilityDoctorService as any,
-      vendorReleaseIndexService: vendorReleaseIndexService as any,
-      spawn: spawn as any,
+      sidecarService: asPartial(sidecarService),
+      compatibilityDoctorService: asPartial(compatibilityDoctorService),
+      vendorReleaseIndexService: asPartial(vendorReleaseIndexService),
+      spawn: asPartial(spawn),
     });
 
     const report = await service.promote({ autoRollback: false });

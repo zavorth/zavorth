@@ -1,6 +1,14 @@
 import { AgentRunService } from '../../../src/runtime/agent/AgentRunService.js';
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-auto-skill-${++index}`;
@@ -14,7 +22,7 @@ describe('AgentRunService automatic skill path', () => {
   it('runs automatic skill invocation before the executor sees the run', async () => {
     const order: string[] = [];
     const autoSkillInvocation = {
-      apply: jest.fn(async ({ run }: any) => {
+      apply: jest.fn(async ({ run }: unknown) => {
         order.push('auto-skill');
         run.metadata = {
           ...run.metadata,
@@ -41,12 +49,12 @@ describe('AgentRunService automatic skill path', () => {
         replyText: 'auto skill reached executor',
       };
     });
-    const service = new AgentRunService({
+    const service = new AgentRunService(asPartial({
       now: () => new Date('2026-06-10T15:10:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      autoSkillInvocation: autoSkillInvocation as any,
-    } as any);
+      autoSkillInvocation: asPartial(autoSkillInvocation),
+    }));
 
     const result = await service.run({
       userId: 'operator',

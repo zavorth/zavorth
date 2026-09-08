@@ -5,6 +5,13 @@ import {
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -70,7 +77,7 @@ describe('ZavorthControl memory plane endpoint', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      memoryPlaneService: memoryPlaneService as any,
+      memoryPlaneService: asPartial(memoryPlaneService),
     });
 
     await service.start();

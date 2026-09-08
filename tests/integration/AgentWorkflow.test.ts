@@ -106,6 +106,38 @@ describe('AgentWorkflow — Integration tests across multiple components', () =>
       const tmpDir = makeTempDir();
       tempDirs.push(tmpDir);
       router = new LLMRouterService({ costBudgetDaily: 10.0 });
+    // Register test model profiles: the router no longer hardcodes model names
+    // (c8030542b), so each suite must seed its own routing candidates.
+    router.addModelProfile({
+      id: 'test-frontier-coder',
+      provider: 'test-openai',
+      model: 'test-model-frontier',
+      capabilities: ['code', 'tools'],
+      cost_per_1k_input: 0.01,
+      cost_per_1k_output: 0.03,
+      max_context_tokens: 128000,
+      supports_streaming: true,
+      supports_vision: false,
+      supports_function_calling: true,
+      reasoning_effort: 'high',
+      latency_tier: 'fast',
+      quality_tier: 'frontier',
+    });
+    router.addModelProfile({
+      id: 'test-standard-chat',
+      provider: 'test-openai',
+      model: 'test-model-standard',
+      capabilities: ['chat'],
+      cost_per_1k_input: 0.001,
+      cost_per_1k_output: 0.002,
+      max_context_tokens: 64000,
+      supports_streaming: true,
+      supports_vision: false,
+      supports_function_calling: false,
+      reasoning_effort: 'low',
+      latency_tier: 'fast',
+      quality_tier: 'standard',
+    });
       reasoning = new ReasoningEffortService();
       cache = new PromptCacheService({ storageDir: path.join(tmpDir, 'cache') });
     });

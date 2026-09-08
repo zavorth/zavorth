@@ -1,5 +1,12 @@
 import { SupervisedNetworkTunnelAdapter } from '../../../src/adapters/supervisor/SupervisedNetworkTunnelAdapter.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SupervisedNetworkTunnelAdapter', () => {
   it('inspects the canonical tunnel status by default', async () => {
     const tunnelService = {
@@ -22,7 +29,7 @@ describe('SupervisedNetworkTunnelAdapter', () => {
       stop: jest.fn(),
     };
     const adapter = new SupervisedNetworkTunnelAdapter({
-      tunnelService: tunnelService as any,
+      tunnelService: asPartial(tunnelService),
     });
 
     const result = await adapter.execute(
@@ -30,9 +37,9 @@ describe('SupervisedNetworkTunnelAdapter', () => {
         capability: 'network.tunnel',
         command: '',
       },
-      {
+      asPartial({
         runtimeTarget: 'host',
-      } as any,
+      }),
     );
 
     expect(tunnelService.readStatus).toHaveBeenCalledTimes(1);
@@ -62,7 +69,7 @@ describe('SupervisedNetworkTunnelAdapter', () => {
       stop: jest.fn(),
     };
     const adapter = new SupervisedNetworkTunnelAdapter({
-      tunnelService: tunnelService as any,
+      tunnelService: asPartial(tunnelService),
     });
 
     const result = await adapter.execute(
@@ -73,9 +80,9 @@ describe('SupervisedNetworkTunnelAdapter', () => {
           targetUrl: 'http://127.0.0.1:3333',
         }),
       },
-      {
+      asPartial({
         runtimeTarget: 'host',
-      } as any,
+      }),
     );
 
     expect(tunnelService.ensureStarted).toHaveBeenCalledWith({
@@ -122,7 +129,7 @@ describe('SupervisedNetworkTunnelAdapter', () => {
       })),
     };
     const adapter = new SupervisedNetworkTunnelAdapter({
-      tunnelService: tunnelService as any,
+      tunnelService: asPartial(tunnelService),
     });
 
     const result = await adapter.execute(
@@ -130,9 +137,9 @@ describe('SupervisedNetworkTunnelAdapter', () => {
         capability: 'network.tunnel',
         command: JSON.stringify({ action: 'restart' }),
       },
-      {
+      asPartial({
         runtimeTarget: 'host',
-      } as any,
+      }),
     );
 
     expect(tunnelService.stop).toHaveBeenCalledTimes(1);
@@ -143,11 +150,11 @@ describe('SupervisedNetworkTunnelAdapter', () => {
 
   it('rejects unsupported tunnel actions', async () => {
     const adapter = new SupervisedNetworkTunnelAdapter({
-      tunnelService: {
+      tunnelService: asPartial({
         readStatus: jest.fn(),
         ensureStarted: jest.fn(),
         stop: jest.fn(),
-      } as any,
+      }),
     });
 
     const result = await adapter.execute(
@@ -155,9 +162,9 @@ describe('SupervisedNetworkTunnelAdapter', () => {
         capability: 'network.tunnel',
         command: JSON.stringify({ action: 'open-portal' }),
       },
-      {
+      asPartial({
         runtimeTarget: 'host',
-      } as any,
+      }),
     );
 
     expect(result.ok).toBe(false);

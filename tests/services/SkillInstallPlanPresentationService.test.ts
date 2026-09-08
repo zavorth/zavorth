@@ -1,10 +1,18 @@
 import { SkillInstallPlanPresentationService } from '../../src/services/SkillInstallPlanPresentationService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('SkillInstallPlanPresentationService', () => {
   it('builds a recipe-focused plan with steps and caution', () => {
     const service = new SkillInstallPlanPresentationService({
       now: () => new Date('2026-04-08T13:00:00.000Z'),
-      skillLibraryPresentationService: {
+      skillLibraryPresentationService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-08T12:59:00.000Z',
           catalog: {
@@ -40,7 +48,7 @@ describe('SkillInstallPlanPresentationService', () => {
                 skillFilePath: 'C:/skills/security-threat-model/SKILL.md',
                 searchText: 'security threat model',
                 provenance: null,
-                metadata: {} as any,
+                metadata: asPartial({}),
               },
               {
                 id: 'skill:web-quality-audit',
@@ -57,7 +65,7 @@ describe('SkillInstallPlanPresentationService', () => {
                 skillFilePath: 'C:/skills/web-quality-audit/SKILL.md',
                 searchText: 'web quality audit',
                 provenance: null,
-                metadata: {} as any,
+                metadata: asPartial({}),
               },
             ],
             recipes: [],
@@ -117,7 +125,7 @@ describe('SkillInstallPlanPresentationService', () => {
             nextAction: '/skills plan recipe security-hardening',
           },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ recipeId: 'security-hardening' });

@@ -1,10 +1,17 @@
 import fs from 'fs';
 import { RuntimeOfficialRemoteAccessService } from '../../src/runtime/access/RuntimeOfficialRemoteAccessService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeOfficialRemoteAccessService', () => {
   it('prefers the most advanced rollout when remote access is not ready', async () => {
     const service = new RuntimeOfficialRemoteAccessService({
-      officialAccessService: {
+      officialAccessService: asPartial({
         prepare: jest.fn().mockResolvedValue({
           remote: {
             ready: false,
@@ -14,8 +21,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
   nextSteps: ['Valide a URL publica e o token web com npm run ops:remote:official.'],
         }),
-      } as any,
-      localCloudflareRolloutService: {
+      }),
+      localCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForPlanB: true,
           summary: 'Plano B local com Cloudflare e Gemini/Gemma pronto para rollout.',
@@ -27,8 +34,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
             { id: 'startup', title: 'Startup', status: 'done', detail: 'ok', command: 'cmd-b' },
           ],
         }),
-      } as any,
-      oracleCloudflareRolloutService: {
+      }),
+      oracleCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForRemoteRollout: false,
           summary: 'Rollout Oracle ainda pendente.',
@@ -40,7 +47,7 @@ describe('RuntimeOfficialRemoteAccessService', () => {
             { id: 'cloudflare', title: 'Cloudflare', status: 'pending', detail: 'faltando hostname', command: 'cmd-d' },
           ],
         }),
-      } as any,
+      }),
       existsSync: jest.fn(() => false),
       readFileSync: jest.fn(),
     });
@@ -60,7 +67,7 @@ describe('RuntimeOfficialRemoteAccessService', () => {
 
   it('keeps the remote report clean when the official path is already ready', async () => {
     const service = new RuntimeOfficialRemoteAccessService({
-      officialAccessService: {
+      officialAccessService: asPartial({
         prepare: jest.fn().mockResolvedValue({
           remote: {
             ready: true,
@@ -70,8 +77,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
           nextSteps: ['Abra o app oficial.'],
         }),
-      } as any,
-      localCloudflareRolloutService: {
+      }),
+      localCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForPlanB: false,
           summary: 'Plano B local pendente.',
@@ -80,8 +87,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
           steps: [],
         }),
-      } as any,
-      oracleCloudflareRolloutService: {
+      }),
+      oracleCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForRemoteRollout: false,
           summary: 'Oracle pendente.',
@@ -90,7 +97,7 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
           steps: [],
         }),
-      } as any,
+      }),
     });
 
     const report = await service.prepare();
@@ -103,7 +110,7 @@ describe('RuntimeOfficialRemoteAccessService', () => {
   it('persists the selected provider when applying the guided remote rollout', async () => {
     let persisted = '';
     const service = new RuntimeOfficialRemoteAccessService({
-      officialAccessService: {
+      officialAccessService: asPartial({
         prepare: jest.fn().mockResolvedValue({
           manifest: {
             remote: {
@@ -119,8 +126,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
     nextSteps: ['Validar a URL publica e o token web com npm run ops:remote:official.'],
         }),
-      } as any,
-      localCloudflareRolloutService: {
+      }),
+      localCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForPlanB: true,
           summary: 'Plano B local com Cloudflare e Gemini/Gemma pronto para rollout.',
@@ -131,8 +138,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
             { id: 'launcher', title: 'Launcher', status: 'done', detail: 'ok', command: 'cmd-a' },
           ],
         }),
-      } as any,
-      oracleCloudflareRolloutService: {
+      }),
+      oracleCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForRemoteRollout: false,
           summary: 'Rollout Oracle ainda pendente.',
@@ -141,14 +148,14 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
           steps: [],
         }),
-      } as any,
+      }),
       stateFilePath: 'C:/repo/data/runtime/official-remote-access.json',
       existsSync: jest.fn(() => false),
       readFileSync: jest.fn(),
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn((target: fs.PathOrFileDescriptor, content: string | NodeJS.ArrayBufferView) => {
+      writeFileSync: asPartial(jest.fn((target: fs.PathOrFileDescriptor, content: string | NodeJS.ArrayBufferView) => {
         persisted = String(content);
-      }) as any,
+      })),
     });
 
     const report = await service.apply({ provider: 'local-cloudflare' });
@@ -162,7 +169,7 @@ describe('RuntimeOfficialRemoteAccessService', () => {
   it('can close the guided remote path in one action', async () => {
     let persisted = '';
     const service = new RuntimeOfficialRemoteAccessService({
-      officialAccessService: {
+      officialAccessService: asPartial({
         prepare: jest.fn().mockResolvedValue({
           manifest: {
             commands: {
@@ -181,8 +188,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
           nextSteps: ['Feche o remoto oficial em um comando com npm run ops:remote:go.'],
         }),
-      } as any,
-      localCloudflareRolloutService: {
+      }),
+      localCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForPlanB: true,
           summary: 'Plano B local com Cloudflare e Gemini/Gemma pronto para rollout.',
@@ -193,8 +200,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
             { id: 'launcher', title: 'Launcher', status: 'done', detail: 'ok', command: 'cmd-a' },
           ],
         }),
-      } as any,
-      oracleCloudflareRolloutService: {
+      }),
+      oracleCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForRemoteRollout: false,
           summary: 'Rollout Oracle ainda pendente.',
@@ -203,14 +210,14 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
           steps: [],
         }),
-      } as any,
+      }),
       stateFilePath: 'C:/repo/data/runtime/official-remote-access.json',
       existsSync: jest.fn(() => false),
       readFileSync: jest.fn(),
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn((target: fs.PathOrFileDescriptor, content: string | NodeJS.ArrayBufferView) => {
+      writeFileSync: asPartial(jest.fn((target: fs.PathOrFileDescriptor, content: string | NodeJS.ArrayBufferView) => {
         persisted = String(content);
-      }) as any,
+      })),
     });
 
     const report = await service.go();
@@ -230,7 +237,7 @@ describe('RuntimeOfficialRemoteAccessService', () => {
       status: 'provisioning',
     });
     const service = new RuntimeOfficialRemoteAccessService({
-      officialAccessService: {
+      officialAccessService: asPartial({
         prepare: jest.fn().mockResolvedValue({
           manifest: {
             remote: {
@@ -246,8 +253,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
           nextSteps: ['Defina ZAVORTH_PUBLIC_BASE_URL para expor o runtime por HTTPS.'],
         }),
-      } as any,
-      localCloudflareRolloutService: {
+      }),
+      localCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForPlanB: false,
           summary: 'Plano B local pendente.',
@@ -256,8 +263,8 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
           steps: [],
         }),
-      } as any,
-      oracleCloudflareRolloutService: {
+      }),
+      oracleCloudflareRolloutService: asPartial({
         inspect: jest.fn().mockReturnValue({
           readyForRemoteRollout: false,
           summary: 'Oracle pendente.',
@@ -266,14 +273,14 @@ describe('RuntimeOfficialRemoteAccessService', () => {
           },
           steps: [],
         }),
-      } as any,
+      }),
       stateFilePath: 'C:/repo/data/runtime/official-remote-access.json',
       existsSync: jest.fn(() => true),
-      readFileSync: jest.fn(() => persisted) as any,
+      readFileSync: asPartial(jest.fn(() => persisted)),
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn((target: fs.PathOrFileDescriptor, content: string | NodeJS.ArrayBufferView) => {
+      writeFileSync: asPartial(jest.fn((target: fs.PathOrFileDescriptor, content: string | NodeJS.ArrayBufferView) => {
         persisted = String(content);
-      }) as any,
+      })),
     });
 
     const report = await service.rollback();

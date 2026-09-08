@@ -4,6 +4,13 @@ import path from 'path';
 import { CodexRemoteSessionStoreService } from '../../src/services/CodexRemoteSessionStoreService';
 import { CodexRemoteSessionBrokerService } from '../../src/services/CodexRemoteSessionBrokerService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CodexRemoteSessionBrokerService', () => {
   it('creates a session through the broker and exposes live presence and guardrail details', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-codex-remote-broker-'));
@@ -12,7 +19,7 @@ describe('CodexRemoteSessionBrokerService', () => {
       stateFilePath: path.join(tempDir, 'codex-remote-sessions', 'index.json'),
     });
     const broker = new CodexRemoteSessionBrokerService({
-      profileRegistryService: {
+      profileRegistryService: asPartial({
         resolveExecutionProfile: jest.fn(() => ({
           id: 'default',
           label: 'Default Codex',
@@ -28,9 +35,9 @@ describe('CodexRemoteSessionBrokerService', () => {
           activeProfileId: 'default',
           profiles: [{ id: 'default', enabled: true }],
         })),
-      } as any,
+      }),
       sessionStoreService: store,
-      sidecarService: {
+      sidecarService: asPartial({
         startSession: jest.fn(async ({ sessionId }) => store.updateSession(sessionId, {
           status: 'running',
           pid: 4242,
@@ -65,8 +72,8 @@ describe('CodexRemoteSessionBrokerService', () => {
           lastError: null,
         })),
         ensureSessionFresh: jest.fn(async (sessionId) => store.getSession(sessionId)!),
-      } as any,
-      gatewaySessionStoreService: {
+      }),
+      gatewaySessionStoreService: asPartial({
         canSpawn: jest.fn(() => true),
         createSession: jest.fn(() => ({
           ok: true,
@@ -77,7 +84,7 @@ describe('CodexRemoteSessionBrokerService', () => {
           runtimeUserId: 'web-user',
           handoffCommand: '/open-session session-web-1',
         })),
-      } as any,
+      }),
     });
 
     const started = await broker.startSession({

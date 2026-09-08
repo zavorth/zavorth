@@ -2,10 +2,17 @@ import {
   DefaultTrustPolicy,
 } from '../../src/platform/trust/ZavorthTrustPolicy.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('DefaultTrustPolicy', () => {
   it('validates deterministic signatures for local catalog entries', async () => {
     const policy = new DefaultTrustPolicy({
-      catalogSourceService: {
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'plugin:openrouter',
@@ -45,7 +52,7 @@ describe('DefaultTrustPolicy', () => {
           command: 'zavorth platform sync',
           summary: 'disabled',
         }),
-      } as any,
+      }),
     });
 
     const signature = policy.buildExpectedSignature?.('plugin:openrouter', 'catalog-local');
@@ -60,7 +67,7 @@ describe('DefaultTrustPolicy', () => {
 
   it('blocks remote signatures when the sync source is stale or failed', async () => {
     const policy = new DefaultTrustPolicy({
-      catalogSourceService: {
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'skill:playwright-interactive',
@@ -100,7 +107,7 @@ describe('DefaultTrustPolicy', () => {
           command: 'zavorth platform sync',
           summary: 'stale',
         }),
-      } as any,
+      }),
     });
 
     const signature = policy.buildExpectedSignature?.('skill:playwright-interactive', 'registry-abc123');
@@ -114,7 +121,7 @@ describe('DefaultTrustPolicy', () => {
   it('returns provenance from sync or local state', async () => {
     const policy = new DefaultTrustPolicy({
       now: () => new Date('2026-04-08T12:00:00.000Z'),
-      catalogSourceService: {
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'mcp:filesystem',
@@ -154,7 +161,7 @@ describe('DefaultTrustPolicy', () => {
           command: 'zavorth platform sync',
           summary: 'ready',
         }),
-      } as any,
+      }),
     });
 
     await expect(policy.getProvenance('mcp:filesystem')).resolves.toEqual(

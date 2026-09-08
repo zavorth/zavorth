@@ -8,6 +8,13 @@ import { safeFetch } from '../../../src/security/SafeFetchService';
 import { assertPublicHttpTargetAllowed } from '../../../src/security/EgressGuard';
 import { MinimalBrowserSidecarClient } from '../../../src/core/MinimalBrowserSidecarClient';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('../../../src/services/SearchQueryService');
 jest.mock('../../../src/security/SafeFetchService');
 jest.mock('../../../src/security/EgressGuard');
@@ -56,12 +63,12 @@ describe('Web & Browser Actions Harness', () => {
       ],
     });
 
-    mockSafeFetch.mockResolvedValue({
+    mockSafeFetch.mockResolvedValue(asPartial({
       ok: true,
       status: 200,
       statusText: 'OK',
       text: async () => '<html><body>Hello Web</body></html>',
-    } as any);
+    }));
 
     mockAssertAllowed.mockResolvedValue(new URL('https://example.com'));
 

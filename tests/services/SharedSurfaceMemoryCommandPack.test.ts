@@ -1,5 +1,12 @@
 import { SharedSurfaceMemoryCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceMemoryCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/memory') {
   return {
     platform: 'telegram',
@@ -78,10 +85,10 @@ function buildMemoryPlaneSnapshot(overrides: Record<string, any> = {}) {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceMemoryCommandPack {
   return new SharedSurfaceMemoryCommandPack({
-    memoryPlaneService: {
+    memoryPlaneService: asPartial({
       buildSnapshot: jest.fn(async () => buildMemoryPlaneSnapshot()),
-    } as any,
-    layeredMemoryService: {
+    }),
+    layeredMemoryService: asPartial({
       buildStatus: jest.fn(async () => ({
         generatedAt: '2026-04-15T12:00:00.000Z',
         summary: {
@@ -133,7 +140,7 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceMemoryComm
           },
         ],
       })),
-    } as any,
+    }),
     ...overrides,
   });
 }
@@ -145,7 +152,7 @@ describe('SharedSurfaceMemoryCommandPack', () => {
     });
     const ctx = buildCtx('/memoryplane');
 
-    const handled = await pack.maybeHandle(ctx as any, '/memoryplane', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/memoryplane', '');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith('Memory plane unavailable in this shared runtime.');
@@ -154,13 +161,13 @@ describe('SharedSurfaceMemoryCommandPack', () => {
   it('renders the memory plane snapshot with artifacts, memories and suggested actions', async () => {
     const buildSnapshot = jest.fn(async () => buildMemoryPlaneSnapshot());
     const pack = buildPack({
-      memoryPlaneService: {
+      memoryPlaneService: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
     const ctx = buildCtx('/memoryplane');
 
-    const handled = await pack.maybeHandle(ctx as any, '/memoryplane', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/memoryplane', '');
 
     expect(handled).toBe(true);
     expect(buildSnapshot).toHaveBeenCalledWith(
@@ -199,15 +206,15 @@ describe('SharedSurfaceMemoryCommandPack', () => {
       },
     }));
     const pack = buildPack({
-      layeredMemoryService: {
+      layeredMemoryService: asPartial({
         buildStatus,
         search: jest.fn(),
         readProcedures: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/memory');
 
-    const handled = await pack.maybeHandle(ctx as any, '/memory', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/memory', '');
 
     expect(handled).toBe(true);
     expect(buildStatus).toHaveBeenCalledWith(
@@ -241,15 +248,15 @@ describe('SharedSurfaceMemoryCommandPack', () => {
       ],
     }));
     const pack = buildPack({
-      layeredMemoryService: {
+      layeredMemoryService: asPartial({
         buildStatus: jest.fn(),
         search,
         readProcedures: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/memory search gateway');
 
-    const handled = await pack.maybeHandle(ctx as any, '/memory', 'search gateway');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/memory', 'search gateway');
 
     expect(handled).toBe(true);
     expect(search).toHaveBeenCalledWith(
@@ -280,15 +287,15 @@ describe('SharedSurfaceMemoryCommandPack', () => {
       ],
     }));
     const pack = buildPack({
-      layeredMemoryService: {
+      layeredMemoryService: asPartial({
         buildStatus: jest.fn(),
         search: jest.fn(),
         readProcedures,
-      } as any,
+      }),
     });
     const ctx = buildCtx('/memory procedures');
 
-    const handled = await pack.maybeHandle(ctx as any, '/memory', 'procedures');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/memory', 'procedures');
 
     expect(handled).toBe(true);
     expect(readProcedures).toHaveBeenCalledWith({
@@ -308,13 +315,13 @@ describe('SharedSurfaceMemoryCommandPack', () => {
       }),
     );
     const pack = buildPack({
-      memoryPlaneService: {
+      memoryPlaneService: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
     const ctx = buildCtx('mostre a memoria recente');
 
-    const handled = await pack.maybeHandle(ctx as any, '/memoryplane', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/memoryplane', '');
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Retomada natural pronta.'));
   });
@@ -323,7 +330,7 @@ describe('SharedSurfaceMemoryCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/platform');
 
-    const handled = await pack.maybeHandle(ctx as any, '/platform', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/platform', '');
 
     expect(handled).toBe(false);
     expect(ctx.reply).not.toHaveBeenCalled();

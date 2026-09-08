@@ -5,6 +5,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-integration-showcase-${++index}`;
@@ -84,7 +91,7 @@ describe('ZavorthControl Integration Showcase Partner Surface Integration Showca
     const run = new AgentRunService({
       now: () => new Date('2026-05-04T05:52:00.000Z'),
       idFactory: createIdFactory(),
-      publicAdoptionPilotLoop: { buildSnapshot: () => pilotReadySnapshot() } as any,
+      publicAdoptionPilotLoop: asPartial({ buildSnapshot: () => pilotReadySnapshot() }),
     }).createRun({
       userId: 'grey',
       channel: 'web',
@@ -99,7 +106,7 @@ describe('ZavorthControl Integration Showcase Partner Surface Integration Showca
       runtime: { status: 'ready' },
       wsStatus: 'connected',
       agentRun: { id: run.id, status: 'completed', metadata: run.metadata },
-      integrationShowcasePartnerSurface: run.metadata.integrationShowcasePartnerSurface as any,
+      integrationShowcasePartnerSurface: asPartial(run.metadata.integrationShowcasePartnerSurface),
     });
 
     expect(viewModel.integrationShowcasePartnerSurface).toEqual(expect.objectContaining({
@@ -124,12 +131,12 @@ describe('ZavorthControl Integration Showcase Partner Surface Integration Showca
   });
 
   it('maps gateway snapshots with Integration Showcase into runtime projection', async () => {
-    const gateway = new ZavorthAgentGateway({
+    const gateway = new ZavorthAgentGateway(asPartial({
       now: () => new Date('2026-05-04T05:52:00.000Z'),
       idFactory: createIdFactory(),
       publicAdoptionPilotLoop: { buildSnapshot: () => pilotReadySnapshot() },
       executor: () => ({ status: 'completed', summary: 'ok com integration showcase', replyText: 'ok' }),
-    } as any);
+    }));
 
     const result = await gateway.handle({
       userId: 'grey',

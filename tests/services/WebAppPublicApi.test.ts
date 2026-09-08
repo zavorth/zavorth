@@ -2,6 +2,13 @@
 import { DashboardService } from '../../src/services/DashboardService.js';
 import { createTestLogRepo, fetchJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 /** Meets isWeakZavorthControlToken floor (length >= 32). */
 const STRONG_PUBLIC_API_TOKEN = 'dashboard-secret-test-token-32chars!!';
 
@@ -447,14 +454,14 @@ describe('Web app canonical public api', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      operationsHealthService: operationsHealthService as any,
-      sessionPlaneService: sessionPlaneService as any,
-      platformRegistryService: platformRegistryService as any,
-      nodeMeshService: nodeMeshService as any,
-      remoteTransportService: remoteTransportService as any,
-      gatewayService: gatewayService as any,
-      learningPlaneService: learningPlaneService as any,
-      layeredMemoryService: layeredMemoryService as any,
+      operationsHealthService: asPartial(operationsHealthService),
+      sessionPlaneService: asPartial(sessionPlaneService),
+      platformRegistryService: asPartial(platformRegistryService),
+      nodeMeshService: asPartial(nodeMeshService),
+      remoteTransportService: asPartial(remoteTransportService),
+      gatewayService: asPartial(gatewayService),
+      learningPlaneService: asPartial(learningPlaneService),
+      layeredMemoryService: asPartial(layeredMemoryService),
     });
 
     await service.start();
@@ -884,9 +891,9 @@ describe('Web app canonical public api', () => {
   it('rejects sensitive canonical endpoints without public api auth', async () => {
     config.zavorthWebAuthToken = STRONG_PUBLIC_API_TOKEN;
     const service = new DashboardService(logRepo, {
-      sessionPlaneService: {
+      sessionPlaneService: asPartial({
         buildSnapshot: jest.fn(),
-      } as any,
+      }),
     });
 
     await service.start();
@@ -914,9 +921,9 @@ describe('Web app canonical public api', () => {
   it('keeps artifacts empty when the canonical request is not scoped to a session', async () => {
     config.zavorthWebAuthToken = STRONG_PUBLIC_API_TOKEN;
     const service = new DashboardService(logRepo, {
-      gatewayService: {
+      gatewayService: asPartial({
         buildHydratedSnapshot: jest.fn(),
-      } as any,
+      }),
     });
 
     await service.start();

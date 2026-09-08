@@ -1,10 +1,17 @@
 import { SkillMcpSidecarService } from '../../src/services/SkillMcpSidecarService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SkillMcpSidecarService', () => {
   it('projects the skill catalog as an MCP-ready discovery surface', () => {
     const service = new SkillMcpSidecarService({
       now: () => new Date('2026-04-08T12:30:00.000Z'),
-      skillCatalogApiService: {
+      skillCatalogApiService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-08T12:29:00.000Z',
           query: null,
@@ -62,7 +69,7 @@ describe('SkillMcpSidecarService', () => {
             operatorSummary: 'Tudo ok.',
           },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

@@ -5,6 +5,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Builds a minimal mock McpToolPolicyFileService for use in tests. */
@@ -18,12 +25,12 @@ function buildMockPolicyService(
   const doc = {
     version: 1,
     updatedAt: null as string | null,
-    profile: (opts.profile ?? 'safe') as any,
+    profile: asPartial((opts.profile ?? 'safe')),
     allowlist: opts.allowlist ?? [],
     tools: opts.tools ?? {},
   };
 
-  const policy = new McpToolPolicy({ profile: doc.profile as any, allowlist: doc.allowlist });
+  const policy = new McpToolPolicy({ profile: asPartial(doc.profile), allowlist: doc.allowlist });
 
   const svc = {
     readPolicy: jest.fn().mockReturnValue(doc),
@@ -31,18 +38,18 @@ function buildMockPolicyService(
     getMcpToolPolicy: jest.fn().mockReturnValue(policy),
     markToolPending: jest
       .fn()
-      .mockImplementation((d: any, toolId: string, fingerprint: string, reason: string, desc?: string) => {
+      .mockImplementation((d: unknown, toolId: string, fingerprint: string, reason: string, desc?: string) => {
         d.tools = d.tools || {};
         d.tools[toolId] = { status: 'pending_approval', fingerprint, pendingReason: reason, lastSeenDescription: desc };
       }),
-    updateToolLastSeen: jest.fn().mockImplementation((d: any, toolId: string, desc?: string) => {
+    updateToolLastSeen: jest.fn().mockImplementation((d: unknown, toolId: string, desc?: string) => {
       if (d.tools?.[toolId]) {
         d.tools[toolId] = { ...d.tools[toolId], lastSeenDescription: desc, lastSeenAt: new Date().toISOString() };
       }
     }),
     autoMigrateLegacyTool: jest
       .fn()
-      .mockImplementation((d: any, toolId: string, fingerprint: string, desc?: string) => {
+      .mockImplementation((d: unknown, toolId: string, fingerprint: string, desc?: string) => {
         d.tools = d.tools || {};
         d.tools[toolId] = { status: 'approved', fingerprint, description: desc };
       }),
@@ -52,10 +59,10 @@ function buildMockPolicyService(
 }
 
 /** Creates a minimal fake MCP manager for a given server entry. */
-function makeFakeMcpManager(entryId: string, tools: { name: string; parameters?: any; description?: string }[]) {
+function makeFakeMcpManager(entryId: string, tools: { name: string; parameters?: unknown; description?: string }[]) {
   return {
     name: entryId,
-    connect: jest.fn().mockImplementation(async (registry: any) => {
+    connect: jest.fn().mockImplementation(async (registry: unknown) => {
       for (const t of tools) {
         registry.register({
           name: t.name,
@@ -78,7 +85,7 @@ describe('McpRuntimeService — connectivity', () => {
     const disconnectCalls: string[] = [];
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mcp-runtime-'));
     const stateFile = path.join(root, 'mcp-runtime-state.json');
-    const loader = {
+    const loader = asPartial({
       load: jest.fn().mockReturnValue([
         {
           id: 'filesystem',
@@ -105,8 +112,8 @@ describe('McpRuntimeService — connectivity', () => {
           capability: 'disabled',
         },
       ]),
-    } as any;
-    const logRepo = { log: jest.fn() } as any;
+    });
+    const logRepo = asPartial({ log: jest.fn() });
 
     // Policy: legacy allowlist so both tools are auto-migrated
     const policyService = buildMockPolicyService({
@@ -120,13 +127,13 @@ describe('McpRuntimeService — connectivity', () => {
       (entry) => ({
         name: entry.id,
         connect: jest.fn().mockImplementation(async (registry: ToolRegistry) => {
-          registry.register({
+          registry.register(asPartial({
             name: `mcp_${entry.id}`,
             description: '',
             parameters: undefined,
             metadata: undefined,
             execute: jest.fn(),
-          } as any);
+          }));
           connectCalls.push(entry.id);
         }),
         disconnect: jest.fn().mockImplementation(async () => {
@@ -134,7 +141,7 @@ describe('McpRuntimeService — connectivity', () => {
         }),
       }),
       stateFile,
-      policyService as any,
+      asPartial(policyService),
     );
 
     await runtime.start();
@@ -178,7 +185,7 @@ describe('McpRuntimeService — connectivity', () => {
 
 describe('McpRuntimeService — drift protection', () => {
   const stateFile = path.join(os.tmpdir(), 'zavorth-drift-test-state.json');
-  const logRepo = { log: jest.fn() } as any;
+  const logRepo = asPartial({ log: jest.fn() });
   const singleEntry = {
     id: 'serverA',
     enabled: true,
@@ -187,7 +194,7 @@ describe('McpRuntimeService — drift protection', () => {
     env: {},
     capability: null,
   };
-  const loader = { load: jest.fn().mockReturnValue([singleEntry]) } as any;
+  const loader = asPartial({ load: jest.fn().mockReturnValue([singleEntry]) });
 
   beforeEach(() => jest.clearAllMocks());
   afterEach(() => {
@@ -211,7 +218,7 @@ describe('McpRuntimeService — drift protection', () => {
       loader,
       (_entry) => makeFakeMcpManager('serverA', [{ name: 'my_tool', description: 'A tool' }]),
       stateFile,
-      policyService as any,
+      asPartial(policyService),
     );
 
     await runtime.start();
@@ -237,7 +244,7 @@ describe('McpRuntimeService — drift protection', () => {
       loader,
       (_entry) => makeFakeMcpManager('serverA', [{ name: 'unknown_tool', description: 'desc' }]),
       stateFile,
-      policyService as any,
+      asPartial(policyService),
     );
 
     await runtime.start();
@@ -278,7 +285,7 @@ describe('McpRuntimeService — drift protection', () => {
           },
         ]),
       stateFile,
-      policyService as any,
+      asPartial(policyService),
     );
 
     await runtime.start();
@@ -315,26 +322,26 @@ describe('McpRuntimeService — drift protection', () => {
     // Since `autoMigrateLegacyTool` is mocked and mutates the doc, we can check:
 
     let capturedFingerprint = '';
-    const savedDoc: any = {
+    const savedDoc: unknown = {
       version: 1,
       updatedAt: null,
       profile: 'safe',
       allowlist: ['desc_tool'],
       tools: {},
     };
-    const policyService: any = {
+    const policyService: unknown = {
       readPolicy: jest.fn().mockReturnValue(savedDoc),
-      savePolicy: jest.fn().mockImplementation((doc: any) => {
+      savePolicy: jest.fn().mockImplementation((doc: unknown) => {
         Object.assign(savedDoc, doc);
       }),
       getMcpToolPolicy: jest.fn().mockReturnValue(new McpToolPolicy({ profile: 'safe', allowlist: ['desc_tool'] })),
-      markToolPending: jest.fn().mockImplementation((d: any, id: string, fp: string, reason: string, desc?: string) => {
+      markToolPending: jest.fn().mockImplementation((d: unknown, id: string, fp: string, reason: string, desc?: string) => {
         d.tools[id] = { status: 'pending_approval', fingerprint: fp, pendingReason: reason, lastSeenDescription: desc };
       }),
-      updateToolLastSeen: jest.fn().mockImplementation((d: any, id: string, desc?: string) => {
+      updateToolLastSeen: jest.fn().mockImplementation((d: unknown, id: string, desc?: string) => {
         if (d.tools?.[id]) d.tools[id] = { ...d.tools[id], lastSeenDescription: desc };
       }),
-      autoMigrateLegacyTool: jest.fn().mockImplementation((d: any, id: string, fp: string, desc?: string) => {
+      autoMigrateLegacyTool: jest.fn().mockImplementation((d: unknown, id: string, fp: string, desc?: string) => {
         capturedFingerprint = fp;
         d.tools[id] = { status: 'approved', fingerprint: fp, description: desc };
       }),
@@ -388,7 +395,7 @@ describe('McpRuntimeService — drift protection', () => {
       loader,
       (_entry) => makeFakeMcpManager('serverA', [{ name: 'weather', description: 'weather tool' }]),
       stateFile,
-      policyService as any,
+      asPartial(policyService),
     );
 
     await runtime.start();
@@ -403,12 +410,12 @@ describe('McpRuntimeService — drift protection', () => {
   });
 
   it('legacy auto-migration collision: two servers expose same simple name → both pending, none registered', async () => {
-    const twoServerLoader = {
+    const twoServerLoader = asPartial({
       load: jest.fn().mockReturnValue([
         { id: 'serverA', enabled: true, command: 'node', args: [], env: {}, capability: null },
         { id: 'serverB', enabled: true, command: 'node', args: [], env: {}, capability: null },
       ]),
-    } as any;
+    });
 
     const registryA = new ToolRegistry();
     const policyService = buildMockPolicyService({ allowlist: ['search'] });
@@ -419,7 +426,7 @@ describe('McpRuntimeService — drift protection', () => {
       twoServerLoader,
       (entry) => makeFakeMcpManager(entry.id, [{ name: 'search', description: 'search tool' }]),
       stateFile,
-      policyService as any,
+      asPartial(policyService),
     );
 
     await runtime.start();
@@ -469,7 +476,7 @@ describe('McpRuntimeService — drift protection', () => {
           { name: 'mutated_tool', description: 'now with params', parameters: { type: 'object' } },
         ]),
       stateFile,
-      policyService as any,
+      asPartial(policyService),
     );
 
     await runtime.start();
@@ -501,7 +508,7 @@ describe('McpRuntimeService — drift protection', () => {
           { name: 'tool_y', description: 'y' },
         ]),
       stateFile,
-      policyService as any,
+      asPartial(policyService),
     );
 
     await runtime.start();
@@ -516,14 +523,14 @@ describe('McpRuntimeService — drift protection', () => {
     // Simulate this by having the policyDoc already contain an approved entry with the exact fingerprint.
     // Since we can't know the fingerprint before running, we use the auto-migration flow to capture it:
     let savedFingerprint = '';
-    const savedDoc: any = { version: 1, updatedAt: null, profile: 'safe', allowlist: ['stable_tool'], tools: {} };
-    const policyService: any = {
+    const savedDoc: unknown = { version: 1, updatedAt: null, profile: 'safe', allowlist: ['stable_tool'], tools: {} };
+    const policyService: unknown = {
       readPolicy: jest.fn().mockReturnValue(savedDoc),
-      savePolicy: jest.fn().mockImplementation((d: any) => Object.assign(savedDoc, d)),
+      savePolicy: jest.fn().mockImplementation((d: unknown) => Object.assign(savedDoc, d)),
       getMcpToolPolicy: jest.fn().mockReturnValue(new McpToolPolicy({ profile: 'safe', allowlist: ['stable_tool'] })),
       markToolPending: jest.fn(),
       updateToolLastSeen: jest.fn(),
-      autoMigrateLegacyTool: jest.fn().mockImplementation((d: any, id: string, fp: string, desc?: string) => {
+      autoMigrateLegacyTool: jest.fn().mockImplementation((d: unknown, id: string, fp: string, desc?: string) => {
         savedFingerprint = fp;
         d.tools[id] = { status: 'approved', fingerprint: fp, description: desc };
       }),

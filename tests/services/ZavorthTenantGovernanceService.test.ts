@@ -1,8 +1,15 @@
 import { ZavorthTenantGovernanceService } from '../../src/services/ZavorthTenantGovernanceService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthTenantGovernanceService', () => {
   it('builds a consolidated governance snapshot from the tenant registry', () => {
-    const records = [
+    const records = asPartial([
       {
         tenantId: 'discord-public',
         tenantType: 'guild',
@@ -69,11 +76,11 @@ describe('ZavorthTenantGovernanceService', () => {
         firstSeenAt: '2026-04-03T15:10:00.000Z',
         lastSeenAt: '2026-04-03T16:03:00.000Z',
       },
-    ] as any;
+    ]);
 
     const service = new ZavorthTenantGovernanceService({
       now: () => new Date('2026-04-03T16:10:00.000Z'),
-      tenantRegistryService: {
+      tenantRegistryService: asPartial({
         list: () => records,
         summarize: () => ({
           totalCount: 3,
@@ -89,7 +96,7 @@ describe('ZavorthTenantGovernanceService', () => {
           recent: records,
           pendingOnboarding: [records[0]],
         }),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

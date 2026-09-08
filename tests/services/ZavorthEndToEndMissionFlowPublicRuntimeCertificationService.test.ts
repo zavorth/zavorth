@@ -1,11 +1,18 @@
 import { ZavorthEndToEndMissionFlowPublicRuntimeCertificationService } from '../../src/services/ZavorthEndToEndMissionFlowPublicRuntimeCertificationService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthEndToEndMissionFlowPublicRuntimeCertificationService Dashboard controls', () => {
   it('certifies the public daily mission flow without execution bypass', async () => {
     const snapshot = await new ZavorthEndToEndMissionFlowPublicRuntimeCertificationService({
       now: () => new Date('2026-05-14T14:00:00.000Z'),
       subagentSkillCompletion: {
-        buildSnapshot: async () => ({
+        buildSnapshot: async () => asPartial(({
           status: 'passed',
           summary: {
             entries: 7,
@@ -17,10 +24,10 @@ describe('ZavorthEndToEndMissionFlowPublicRuntimeCertificationService Dashboard 
           liveCompletion: {
             skillLiveUseRequiresOwnerApproval: true,
           },
-        }) as any,
+        })),
       },
       schedulerPerceptionDeviceCompletion: {
-        buildSnapshot: async () => ({
+        buildSnapshot: async () => asPartial(({
           status: 'passed',
           summary: {
             entries: 6,
@@ -34,7 +41,7 @@ describe('ZavorthEndToEndMissionFlowPublicRuntimeCertificationService Dashboard 
           safety: {
             deviceActionsOwnerGated: true,
           },
-        }) as any,
+        })),
       },
     }).buildSnapshot({
       request: 'Review this workspace safely and produce a receipt.',

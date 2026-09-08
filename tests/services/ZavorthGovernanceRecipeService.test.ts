@@ -2,6 +2,13 @@ import { ZavorthGovernanceRecipeApiService } from '../../src/services/ZavorthGov
 import { ZavorthGovernanceRecipeService } from '../../src/services/ZavorthGovernanceRecipeService';
 import { GOVERNANCE_RECIPE_CONTRACT_VERSION } from '../../src/contracts/GovernanceRecipeContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthGovernanceRecipeService', () => {
   it('builds governance plans with permission, budget, sandbox, receipts and rollback', () => {
     const service = new ZavorthGovernanceRecipeService({
@@ -106,7 +113,7 @@ describe('ZavorthGovernanceRecipeService', () => {
 function buildHubRuntime() {
   return {
     capabilityRegistry: {
-      getAll: () => ([
+      getAll: () => (asPartial([
         {
           id: 'runtime-research',
           label: 'Runtime Research',
@@ -130,7 +137,7 @@ function buildHubRuntime() {
           },
           source: 'builtin',
         },
-      ] as any),
+      ])),
     },
     channelRegistryService: {
       buildSnapshot: () => ({
@@ -168,7 +175,7 @@ function buildHubRuntime() {
       }),
     },
     integrationHubService: {
-      buildCatalogSnapshot: () => ({
+      buildCatalogSnapshot: () => (asPartial({
         generatedAt: '2026-05-07T13:00:00.000Z',
         entries: [],
         featuredIds: [],
@@ -225,10 +232,10 @@ function buildHubRuntime() {
           },
         },
         selected: null,
-      } as any),
+      })),
     },
     skillCatalogService: {
-      buildSnapshot: () => ({
+      buildSnapshot: () => (asPartial({
         generatedAt: '2026-05-07T13:00:00.000Z',
         summary: {
           total: 1,
@@ -268,7 +275,7 @@ function buildHubRuntime() {
             metadata: {},
           },
         ],
-      } as any),
+      })),
     },
     skillRecipeService: {
       buildRecipes: () => ([

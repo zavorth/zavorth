@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { VendorReleaseIndexService } from '../../src/services/VendorReleaseIndexService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('VendorReleaseIndexService', () => {
   it('builds a vendor snapshot with diff, runtime and license metadata', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-vendor-index-'));
@@ -111,7 +118,7 @@ describe('VendorReleaseIndexService', () => {
 
       const service = new VendorReleaseIndexService({
         projectRoot: root,
-        sidecarStatusService: {
+        sidecarStatusService: asPartial({
           readSummary: () => ({
             AIGateway: {
               id: 'AIGateway',
@@ -142,8 +149,8 @@ describe('VendorReleaseIndexService', () => {
               message: 'offline',
             },
           }),
-        } as any,
-        licenseGuardService: {
+        }),
+        licenseGuardService: asPartial({
           getDecision: jest.fn((vendorId: string) => {
             if (String(vendorId).toLowerCase() === 'aigateway') {
               return {
@@ -174,8 +181,8 @@ describe('VendorReleaseIndexService', () => {
               summary: 'Zavorth Remote Terminal Sidecar deve permanecer isolado.',
             };
           }),
-        } as any,
-        runGit: runGit as any,
+        }),
+        runGit: asPartial(runGit),
       });
 
       const snapshot = service.buildSnapshot();

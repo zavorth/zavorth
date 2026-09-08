@@ -4,6 +4,13 @@ import {
   type WebAppSurfaceRouteDeps,
 } from '../../../../../src/services/WebAppSurfaceRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppSurfaceRouteService', () => {
   const makeChannelSnapshot = (selectedId: string | null = null) => {
     const entries = [
@@ -223,7 +230,7 @@ describe('WebAppSurfaceRouteService', () => {
             }
           : null;
       }),
-      sendToSession: jest.fn(async (input: any) => ({
+      sendToSession: jest.fn(async (input: unknown) => ({
         ok: true,
         taskId: 'task-1',
         chatId: `${input?.platform || 'web'}:room-1`,
@@ -244,9 +251,9 @@ describe('WebAppSurfaceRouteService', () => {
         handoffCommand: '/open-session session-web-1',
       })),
     },
-    runtime: {
+    runtime: asPartial({
       webUserId: 'web-user',
-    } as any,
+    }),
     realtime: null,
     buildMemoryPlaneSnapshot: jest.fn(async () => null),
     resolveSessionId: jest.fn(() => 'session-web-1'),
@@ -313,7 +320,7 @@ describe('WebAppSurfaceRouteService', () => {
           },
         ],
       })),
-      applyScaffold: jest.fn((input: any) => ({
+      applyScaffold: jest.fn((input: unknown) => ({
         generatedAt: '2026-04-09T12:01:00.000Z',
         channelId: input.channelId,
         mode: input.mode,
@@ -401,7 +408,7 @@ describe('WebAppSurfaceRouteService', () => {
     const res = {} as http.ServerResponse;
     const req = { method: 'GET' } as http.IncomingMessage;
     const writeJson = jest.fn();
-    const buildSnapshot = jest.fn(async (input: any = {}) => ({
+    const buildSnapshot = jest.fn(async (input: unknown = {}) => ({
       generatedAt: '2026-04-12T20:40:00.000Z',
       selectedChannelId: input.channelId || 'discord',
       intentText: input.intentText || 'Quero conectar ao Discord',
@@ -423,9 +430,9 @@ describe('WebAppSurfaceRouteService', () => {
     }));
     const deps = createDeps({
       writeJson,
-      naturalSetupControlPlane: {
+      naturalSetupControlPlane: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(
@@ -493,9 +500,9 @@ describe('WebAppSurfaceRouteService', () => {
     }));
     const deps = createDeps({
       writeJson,
-      automationControlPlane: {
+      automationControlPlane: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(
@@ -556,14 +563,14 @@ describe('WebAppSurfaceRouteService', () => {
         actionId: 'create',
         intentText: 'todo dia as 9h verifique meus canais no app',
       })),
-      automationControlPlane: {
+      automationControlPlane: asPartial({
         buildSnapshot: jest.fn(async () => ({
           summary: { posture: 'healthy' },
         })),
-      } as any,
-      automationActions: {
+      }),
+      automationActions: asPartial({
         execute,
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(
@@ -634,9 +641,9 @@ describe('WebAppSurfaceRouteService', () => {
     }));
     const deps = createDeps({
       writeJson,
-      watchModeControlPlane: {
+      watchModeControlPlane: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(
@@ -674,7 +681,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      qaControlPlane: {
+      qaControlPlane: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-12T16:00:00.000Z',
           profile: 'alpha',
@@ -694,7 +701,7 @@ describe('WebAppSurfaceRouteService', () => {
             nextAction: 'Rodar release alpha.',
           },
         })),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/operations/qa?profile=beta');
 
@@ -752,9 +759,9 @@ describe('WebAppSurfaceRouteService', () => {
     }));
     const deps = createDeps({
       writeJson,
-      governanceControlPlane: {
+      governanceControlPlane: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/operations/governance?limit=12');
 
@@ -809,10 +816,10 @@ describe('WebAppSurfaceRouteService', () => {
     }));
     const deps = createDeps({
       writeJson,
-      realtime: { getChatId: jest.fn(() => 'web:session-web-1') } as any,
-      replayLearningControlPlane: {
+      realtime: asPartial({ getChatId: jest.fn(() => 'web:session-web-1') }),
+      replayLearningControlPlane: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/operations/replay-learning?limit=12');
 
@@ -859,7 +866,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const channelInstall = {
       buildReport: jest.fn(() => ({ channels: [] })),
-      applyScaffold: jest.fn((input: any) => ({
+      applyScaffold: jest.fn((input: unknown) => ({
         generatedAt: '2026-04-09T12:01:00.000Z',
         channelId: input.channelId,
         mode: input.mode,
@@ -875,7 +882,7 @@ describe('WebAppSurfaceRouteService', () => {
     };
     const deps = createDeps({
       writeJson,
-      channelInstall: channelInstall as any,
+      channelInstall: asPartial(channelInstall),
       readJsonBody: jest.fn(async () => ({
         channelId: 'slack',
         mode: 'native',
@@ -931,7 +938,7 @@ describe('WebAppSurfaceRouteService', () => {
     };
     const deps = createDeps({
       writeJson,
-      channelProviderDoctor: channelProviderDoctor as any,
+      channelProviderDoctor: asPartial(channelProviderDoctor),
       readJsonBody: jest.fn(async () => ({
         selectedId: 'telegram',
       })),
@@ -974,7 +981,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      codexRemote: {
+      codexRemote: asPartial({
         buildSnapshot: jest.fn(async () => ({
           generatedAt: '2026-04-07T13:30:00.000Z',
           summary: {
@@ -1001,7 +1008,7 @@ describe('WebAppSurfaceRouteService', () => {
             },
           },
         })),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/codex-remote');
 

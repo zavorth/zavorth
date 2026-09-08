@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { RemoteTransportDoctorService } from '../../src/services/RemoteTransportDoctorService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -48,12 +55,12 @@ describe('RemoteTransportDoctorService', () => {
     const service = new RemoteTransportDoctorService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
       reportFilePath: reportFile,
-      fetchImpl: jest.fn(async () => {
+      fetchImpl: asPartial(jest.fn(async () => {
         throw new Error('connect ECONNREFUSED 127.0.0.1:4100');
-      }) as any,
-      aiGatewaySidecar: aiGatewaySidecar as any,
-      gatewayLauncher: gatewayLauncher as any,
-      remoteTransportService: {
+      })),
+      aiGatewaySidecar: asPartial(aiGatewaySidecar),
+      gatewayLauncher: asPartial(gatewayLauncher),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T11:59:00.000Z',
           summary: {
@@ -156,7 +163,7 @@ describe('RemoteTransportDoctorService', () => {
             operatorSummary: 'Remote summary.',
           },
         })),
-      } as any,
+      }),
     });
 
     const report = await service.run();
@@ -198,7 +205,7 @@ describe('RemoteTransportDoctorService', () => {
     const service = new RemoteTransportDoctorService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
       reportFilePath: reportFile,
-      remoteTransportService: {
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T11:59:00.000Z',
           summary: {
@@ -241,7 +248,7 @@ describe('RemoteTransportDoctorService', () => {
             operatorSummary: 'Remote summary.',
           },
         })),
-      } as any,
+      }),
     });
 
     const report = await service.run();
@@ -260,7 +267,7 @@ describe('RemoteTransportDoctorService', () => {
     const service = new RemoteTransportDoctorService({
       now: () => new Date('2026-04-02T12:10:00.000Z'),
       reportFilePath: reportFile,
-      remoteTransportService: {
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T12:09:00.000Z',
           summary: {
@@ -303,7 +310,7 @@ describe('RemoteTransportDoctorService', () => {
             operatorSummary: 'Resumo remoto.',
           },
         })),
-      } as any,
+      }),
     });
 
     const report = await service.run();
@@ -320,15 +327,15 @@ describe('RemoteTransportDoctorService', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-remote-transport-doctor-probe-'));
     tempDirs.push(root);
     const reportFile = path.join(root, 'remote-transport-doctor-last.json');
-    const fetchImpl = jest.fn(async () => ({
+    const fetchImpl = asPartial(jest.fn(async () => ({
       status: 200,
-    })) as any;
+    })));
 
     const service = new RemoteTransportDoctorService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
       reportFilePath: reportFile,
       fetchImpl,
-      remoteTransportService: {
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T11:59:00.000Z',
           summary: {
@@ -371,7 +378,7 @@ describe('RemoteTransportDoctorService', () => {
             operatorSummary: 'Remote summary.',
           },
         })),
-      } as any,
+      }),
     });
 
     const report = await service.run();
@@ -397,10 +404,10 @@ describe('RemoteTransportDoctorService', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-remote-transport-doctor-autostart-'));
     tempDirs.push(root);
     const reportFile = path.join(root, 'remote-transport-doctor-last.json');
-    const fetchImpl = jest
+    const fetchImpl = asPartial(jest
       .fn()
       .mockRejectedValueOnce(new Error('connect ECONNREFUSED 127.0.0.1:21128'))
-      .mockResolvedValueOnce({ status: 200 }) as any;
+      .mockResolvedValueOnce({ status: 200 }));
     const aiGatewaySidecar = {
       start: jest.fn(async () => ({
         ready: true,
@@ -428,9 +435,9 @@ describe('RemoteTransportDoctorService', () => {
       now: () => new Date('2026-04-02T12:00:00.000Z'),
       reportFilePath: reportFile,
       fetchImpl,
-      aiGatewaySidecar: aiGatewaySidecar as any,
-      gatewayLauncher: gatewayLauncher as any,
-      remoteTransportService: {
+      aiGatewaySidecar: asPartial(aiGatewaySidecar),
+      gatewayLauncher: asPartial(gatewayLauncher),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T11:59:00.000Z',
           summary: {
@@ -473,7 +480,7 @@ describe('RemoteTransportDoctorService', () => {
             operatorSummary: 'Remote summary.',
           },
         })),
-      } as any,
+      }),
     });
 
     const report = await service.run();
@@ -495,7 +502,7 @@ describe('RemoteTransportDoctorService', () => {
     const service = new RemoteTransportDoctorService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
       reportFilePath: reportFile,
-      remoteTransportService: {
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T11:59:00.000Z',
           summary: {
@@ -558,10 +565,10 @@ describe('RemoteTransportDoctorService', () => {
             operatorSummary: 'Remote summary.',
           },
         })),
-      } as any,
-      fetchImpl: jest.fn(async () => ({
+      }),
+      fetchImpl: asPartial(jest.fn(async () => ({
         status: 200,
-      })) as any,
+      }))),
     });
 
     await service.run();

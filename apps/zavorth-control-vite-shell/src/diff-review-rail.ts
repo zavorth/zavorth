@@ -122,7 +122,7 @@ export function parseUnifiedDiff(
 
     const minusMatch = /^--- a\/(.+)$/.exec(line);
     if (minusMatch && (filePath === 'unknown' || !filePath)) {
-      filePath = minusMatch[1];
+      filePath = minusMatch[1] || filePath;
       if (fileIndex === 0) fileIndex = 1;
       continue;
     }
@@ -234,9 +234,9 @@ function dispatchDecision(detail: DiffDecisionDetail) {
         ? translate('Hunk approved')
         : translate('Hunk rejected');
   const summaryLine = [
-    translateCount('1 approved', '{n} approved', detail.summary.approved),
-    translateCount('1 rejected', '{n} rejected', detail.summary.rejected),
-    translateCount('1 pending', '{n} pending', detail.summary.pending),
+    translateCount(detail.summary.approved, '1 approved', '{count} approved'),
+    translateCount(detail.summary.rejected, '1 rejected', '{count} rejected'),
+    translateCount(detail.summary.pending, '1 pending', '{count} pending'),
   ].join(' · ');
   emitToast(
     detail.decision === 'reject' ? 'info' : 'success',
@@ -346,10 +346,10 @@ function renderRailHtml() {
         <strong class="diff-review-rail__title">${escapeHtml(title)}</strong>
         ${fileLine}
         <div class="diff-review-rail__summary">
-          <span>${escapeHtml(translateCount('1 hunk', '{n} hunks', summary.total))}</span>
-          <span data-diff-pending-count>${escapeHtml(translateCount('1 pending', '{n} pending', pending))}</span>
-          <span>${escapeHtml(translateCount('1 approved', '{n} approved', summary.approved))}</span>
-          <span>${escapeHtml(translateCount('1 rejected', '{n} rejected', summary.rejected))}</span>
+          <span>${escapeHtml(translateCount(summary.total, '1 hunk', '{count} hunks'))}</span>
+          <span data-diff-pending-count>${escapeHtml(translateCount(pending, '1 pending', '{count} pending'))}</span>
+          <span>${escapeHtml(translateCount(summary.approved, '1 approved', '{count} approved'))}</span>
+          <span>${escapeHtml(translateCount(summary.rejected, '1 rejected', '{count} rejected'))}</span>
         </div>
       </div>
       <div class="diff-review-rail__toolbar-actions">
@@ -550,7 +550,7 @@ export function getDiffReviewHunks(): DiffHunk[] {
 
 declare global {
   interface Window {
-    emitSignal?: (type: string, title: string, detail: string) => void;
+    emitSignal?: (type: string, title: string, detail?: string) => void;
     ZavorthDiffReview?: {
       initDiffReviewRail: typeof initDiffReviewRail;
       setDiffReviewContent: typeof setDiffReviewContent;

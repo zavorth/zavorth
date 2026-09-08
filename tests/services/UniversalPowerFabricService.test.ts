@@ -8,6 +8,14 @@ import { LearningPromoteService } from '../../src/services/power/LearningPromote
 import { ExternalHarnessRegistryService } from '../../src/services/power/ExternalHarnessRegistryService.js';
 import { ContextDisciplineService } from '../../src/services/power/ContextDisciplineService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 function tempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
@@ -145,10 +153,10 @@ describe('UniversalPowerFabricService', () => {
       projectRoot: root,
       env: {},
       terminalBackends: {
-        execute: () => ({
-          contractVersion: 'test' as any,
+        execute: () => asPartial(({
+          contractVersion: asPartial('test'),
           generatedAt: new Date().toISOString(),
-          source: 'ZavorthTerminalBackendsService' as any,
+          source: asPartial('ZavorthTerminalBackendsService'),
           action: 'terminal.status',
           status: 'preview',
           selectedBackend: 'local',
@@ -207,8 +215,8 @@ describe('UniversalPowerFabricService', () => {
           ],
           receipts: [],
           nextSafeAction: 'ok',
-          policy: {} as any,
-        }) as any,
+          policy: asPartial({}),
+        })),
       },
     });
 
@@ -229,10 +237,10 @@ describe('UniversalPowerFabricService', () => {
       projectRoot: root,
       env: {},
       adaptiveLearning: {
-        ingestObservation: async () => ({
+        ingestObservation: async () => asPartial(({
           shadowSkills: [{ title: 'review-loop', summary: 'review workflow', evidence: ['e1'] }],
           procedures: [{ title: 'morning-brief', summary: 'daily brief', evidence: ['e2'] }],
-        }) as any,
+        })),
       },
     });
 

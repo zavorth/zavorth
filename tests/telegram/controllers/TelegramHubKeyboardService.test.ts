@@ -5,7 +5,7 @@ function callbacksFor(section: HubSection): string[] {
   const keyboard = new TelegramHubKeyboardService().buildHubKeyboard(section);
   return keyboard.inline_keyboard
     .flat()
-    .map((button: any) => button.callback_data)
+    .map((button: unknown) => button.callback_data)
     .filter(Boolean);
 }
 

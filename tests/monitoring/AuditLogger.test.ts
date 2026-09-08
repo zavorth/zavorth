@@ -1,29 +1,36 @@
 import { AuditLogger } from '../../src/monitoring/AuditLogger.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AuditLogger', () => {
   it('writes to the database and appends the tamper-evident audit trail', async () => {
     const run = jest.fn();
-    const trailService = {
+    const trailService = asPartial({
       append: jest.fn(),
       recordFailure: jest.fn(),
-    } as any;
+    });
     const logger = new AuditLogger({
-      secureStorage: {
+      secureStorage: asPartial({
         encryptString: jest.fn((value: string | null) => value),
         encryptJson: jest.fn((value: unknown) => JSON.stringify(value)),
         decryptString: jest.fn(),
         decryptJson: jest.fn(),
-      } as any,
-      dbProvider: {
+      }),
+      dbProvider: asPartial({
         getInstance: jest.fn().mockResolvedValue({
           run,
           all: jest.fn(),
         }),
-      } as any,
+      }),
       trailService,
     });
 
-    await logger.logApprovalDecision({
+    await logger.logApprovalDecision(asPartial({
       task_id: 'task-approval-1',
       intent: 'ship',
       risk_level: 3,
@@ -33,7 +40,7 @@ describe('AuditLogger', () => {
       metadata: {
         operator_mode_gate: true,
       },
-    } as any, 'approve', '42', {
+    }), 'approve', '42', {
       source: 'telegram',
     });
 
@@ -54,25 +61,25 @@ describe('AuditLogger', () => {
 
   it('keeps the audit flow alive and records failure status when the chain append fails', async () => {
     const run = jest.fn();
-    const trailService = {
+    const trailService = asPartial({
       append: jest.fn(() => {
         throw new Error('append failed');
       }),
       recordFailure: jest.fn(),
-    } as any;
+    });
     const logger = new AuditLogger({
-      secureStorage: {
+      secureStorage: asPartial({
         encryptString: jest.fn((value: string | null) => value),
         encryptJson: jest.fn((value: unknown) => JSON.stringify(value)),
         decryptString: jest.fn(),
         decryptJson: jest.fn(),
-      } as any,
-      dbProvider: {
+      }),
+      dbProvider: asPartial({
         getInstance: jest.fn().mockResolvedValue({
           run,
           all: jest.fn(),
         }),
-      } as any,
+      }),
       trailService,
     });
 

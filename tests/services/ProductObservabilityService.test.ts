@@ -3,6 +3,13 @@ import type { Task } from '../../src/contracts/TaskContract.js';
 import type { PermissionRequest } from '../../src/contracts/PermissionRequest.js';
 import type { WorkflowRunSnapshot } from '../../src/services/WorkflowRunService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function makeTask(overrides: Partial<Task>): Task {
   return {
     task_id: overrides.task_id || 'task-1',
@@ -139,13 +146,13 @@ describe('ProductObservabilityService', () => {
         status: 'completed',
         approval_status: 'approved',
         artifacts: [
-          {
+          asPartial({
             artifact_id: 'artifact-1',
             name: 'briefing-final.md',
             kind: 'doc',
             type: 'markdown',
             created_at: '2026-04-02T10:05:00.000Z',
-          } as any,
+          }),
         ],
         metadata: {
           auto_route_strategy: 'workflow_memory',
@@ -230,7 +237,7 @@ describe('ProductObservabilityService', () => {
             artifact_count: 1,
           },
         ],
-        externalized_state: {
+        externalized_state: asPartial({
           checkpoint_count: 3,
           last_event: 'stage_completed',
           latest_chain_hash: 'wf-2-hash',
@@ -256,7 +263,7 @@ describe('ProductObservabilityService', () => {
               previous_chain_hash: 'wf-2-hash-1',
             },
           ],
-        } as any,
+        }),
       }),
     ];
 
@@ -448,7 +455,7 @@ describe('ProductObservabilityService', () => {
         artifacts_manifest: {
           primary_artifact_name: 'briefing-final.md',
         },
-        externalized_state: {
+        externalized_state: asPartial({
           checkpoint_count: 3,
           last_event: 'stage_completed',
           latest_chain_hash: 'wf-route-recovery-hash',
@@ -474,7 +481,7 @@ describe('ProductObservabilityService', () => {
               previous_chain_hash: 'wf-route-recovery-hash-1',
             },
           ],
-        } as any,
+        }),
       }),
     ];
 

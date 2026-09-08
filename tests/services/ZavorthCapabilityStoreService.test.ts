@@ -2,8 +2,15 @@ import { describe, expect, it } from '@jest/globals';
 import { CAPABILITY_HUB_CONTRACT_VERSION, type CapabilityHubSnapshot } from '../../src/contracts/CapabilityHubContract';
 import { ZavorthCapabilityStoreService } from '../../src/services/ZavorthCapabilityStoreService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function hubSnapshot(): CapabilityHubSnapshot {
-  const base: any = {
+  const base: unknown = {
     requirements: {
       secretRefs: [],
       envKeys: [],
@@ -69,7 +76,7 @@ function hubSnapshot(): CapabilityHubSnapshot {
       operatorSummary: 'test',
       nextAction: 'test',
     },
-    items: [
+    items: asPartial([
       {
         ...base,
         id: 'channel:telegram',
@@ -112,7 +119,7 @@ function hubSnapshot(): CapabilityHubSnapshot {
         tags: ['pdf', 'document'],
         readiness: 'ready',
       },
-    ] as any,
+    ]),
   };
 }
 

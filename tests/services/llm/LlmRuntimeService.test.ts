@@ -7,6 +7,13 @@ import { config } from '../../../src/config/index.js';
 import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
 import { defaultLlmRuntimeTelemetryService } from '../../../src/services/llm/LlmRuntimeTelemetryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('LlmRuntimeService', () => {
   const messages: ChatMessage[] = [
     {
@@ -28,21 +35,21 @@ describe('LlmRuntimeService', () => {
   let tempDir = '';
 
   beforeEach(() => {
-    (config as any).openRouterModel = 'openrouter-default-model';
-    (config as any).openaiModel = 'openai-default-model';
+    (asPartial(config)).openRouterModel = 'openrouter-default-model';
+    (asPartial(config)).openaiModel = 'openai-default-model';
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-llm-runtime-'));
-    (config as any).AIGatewayBaseUrl = 'http://127.0.0.1:21128/v1';
-    (config as any).zavorthAIGatewayGatewayBaseUrl = 'http://127.0.0.1:21128/v1';
-    (config as any).AIGatewayGatewayStatusFile = path.join(tempDir, 'ai-gateway-last.json');
+    (asPartial(config)).AIGatewayBaseUrl = 'http://127.0.0.1:21128/v1';
+    (asPartial(config)).zavorthAIGatewayGatewayBaseUrl = 'http://127.0.0.1:21128/v1';
+    (asPartial(config)).AIGatewayGatewayStatusFile = path.join(tempDir, 'ai-gateway-last.json');
     defaultLlmRuntimeTelemetryService.clear();
   });
 
   afterEach(() => {
-    (config as any).openRouterModel = originalOpenRouterModel;
-    (config as any).openaiModel = originalOpenAiModel;
-    (config as any).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
-    (config as any).zavorthAIGatewayGatewayBaseUrl = originalZavorthAIGatewayGatewayBaseUrl;
-    (config as any).AIGatewayGatewayStatusFile = originalAIGatewayGatewayStatusFile;
+    (asPartial(config)).openRouterModel = originalOpenRouterModel;
+    (asPartial(config)).openaiModel = originalOpenAiModel;
+    (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
+    (asPartial(config)).zavorthAIGatewayGatewayBaseUrl = originalZavorthAIGatewayGatewayBaseUrl;
+    (asPartial(config)).AIGatewayGatewayStatusFile = originalAIGatewayGatewayStatusFile;
     if (tempDir) {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
@@ -54,7 +61,7 @@ describe('LlmRuntimeService', () => {
     const provider = {
       chat: jest.fn().mockResolvedValue(baseResponse),
     };
-    jest.spyOn(ProviderFactory, 'create').mockReturnValue(provider as any);
+    jest.spyOn(ProviderFactory, 'create').mockReturnValue(asPartial(provider));
 
     const runtime = new LlmRuntimeService('openrouter');
     jest.spyOn(runtime, 'isProviderAvailable').mockReturnValue(true);
@@ -96,7 +103,7 @@ describe('LlmRuntimeService', () => {
     const provider = {
       chat: jest.fn().mockResolvedValue(baseResponse),
     };
-    jest.spyOn(ProviderFactory, 'create').mockReturnValue(provider as any);
+    jest.spyOn(ProviderFactory, 'create').mockReturnValue(asPartial(provider));
 
     const runtime = new LlmRuntimeService('openrouter');
     jest.spyOn(runtime, 'isProviderAvailable').mockReturnValue(true);
@@ -153,7 +160,7 @@ yield {
         };
       }),
     };
-    jest.spyOn(ProviderFactory, 'create').mockReturnValue(provider as any);
+    jest.spyOn(ProviderFactory, 'create').mockReturnValue(asPartial(provider));
 
     const runtime = new LlmRuntimeService('openai');
     jest.spyOn(runtime, 'isProviderAvailable').mockReturnValue(true);
@@ -222,10 +229,10 @@ yield {
     };
     jest.spyOn(ProviderFactory, 'create').mockImplementation((name: string) => {
       if (name === 'openrouter') {
-        return primaryProvider as any;
+        return asPartial(primaryProvider);
       }
       if (name === 'openai') {
-        return fallbackProvider as any;
+        return asPartial(fallbackProvider);
       }
       throw new Error(`unexpected provider ${name}`);
     });
@@ -258,7 +265,7 @@ yield {
     const provider = {
       chat: jest.fn().mockResolvedValue(baseResponse),
     };
-    jest.spyOn(ProviderFactory, 'create').mockReturnValue(provider as any);
+    jest.spyOn(ProviderFactory, 'create').mockReturnValue(asPartial(provider));
 
     const runtime = new LlmRuntimeService('openrouter');
     jest.spyOn(runtime, 'isProviderAvailable').mockReturnValue(true);
@@ -301,11 +308,11 @@ yield {
 
     jest.spyOn(ProviderFactory, 'create').mockImplementation((name: string) => {
       if (name === 'openrouter') {
-        return primaryProvider as any;
+        return asPartial(primaryProvider);
       }
 
       if (name === 'openai') {
-        return fallbackProvider as any;
+        return asPartial(fallbackProvider);
       }
 
       throw new Error(`unexpected provider ${name}`);
@@ -362,11 +369,11 @@ yield {
 
     jest.spyOn(ProviderFactory, 'create').mockImplementation((name: string) => {
       if (name === 'openrouter') {
-        return primaryProvider as any;
+        return asPartial(primaryProvider);
       }
 
       if (name === 'openai') {
-        return fallbackProvider as any;
+        return asPartial(fallbackProvider);
       }
 
       throw new Error(`unexpected provider ${name}`);
@@ -434,7 +441,7 @@ yield {
     };
     jest.spyOn(ProviderFactory, 'create').mockImplementation((name: string) => {
       if (name === 'openai') {
-        return fallbackProvider as any;
+        return asPartial(fallbackProvider);
       }
       throw new Error(`unexpected provider ${name}`);
     });

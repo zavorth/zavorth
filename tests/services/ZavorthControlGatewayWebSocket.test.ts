@@ -4,6 +4,14 @@ import { config } from '../../src/config/index.js';
 import { ZavorthControlService } from '../../src/services/ZavorthControlService.js';
 import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 async function waitForZavorthControlSocketMessage(
   messages: Array<Record<string, any>>,
   matcher: (payload: Record<string, any>) => boolean,
@@ -37,39 +45,39 @@ describe('ZavorthControlService gateway websocket', () => {
     let client: WebSocket | null = null;
 
     try {
-      service.attachChatRuntime({
-        permissionService: {
+      service.attachChatRuntime(asPartial({
+        permissionService: asPartial({
           listRequests: jest.fn().mockResolvedValue([]),
-        } as any,
-        taskManager: {
+        }),
+        taskManager: asPartial({
           getRecentTasks: jest.fn(() => []),
           getRecentTasksByChat: jest.fn(() => []),
           getTask: jest.fn(() => null),
-        } as any,
-        parser: {
+        }),
+        parser: asPartial({
           parse: jest.fn(),
-        } as any,
-        taskOrchestrationController: {
+        }),
+        taskOrchestrationController: asPartial({
           handleTaskMessage: jest.fn(),
-        } as any,
-        permissionController: {
+        }),
+        permissionController: asPartial({
           resolvePermissionReference: jest.fn(),
           shortPermissionId: jest.fn(),
           handlePermissionCallback: jest.fn(),
           handleApproval: jest.fn(),
           handleRejection: jest.fn(),
           formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-        } as any,
-        hostIdentityService: {
+        }),
+        hostIdentityService: asPartial({
           getStatus: jest.fn(() => ({
             authorized: true,
             firstRun: false,
             currentFingerprint: 'host-current',
             storedFingerprint: 'host-current',
           })),
-        } as any,
+        }),
         webUserId: 'zavorthControl-web-user',
-      } as any);
+      }));
       await service.start();
       const query = new URLSearchParams({
         token: 'zavorthControl-gateway-secret',

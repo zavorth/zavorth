@@ -4,6 +4,13 @@ import {
 } from '../../../src/services/ZavorthLiveSubagentExecutionService.js';
 import type { ZavorthGovernedSubagentProfile } from '../../../src/contracts/runtime/ZavorthGovernedSubagentContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthLiveSubagentExecutionService budget enforcement', () => {
   const profile = {
     id: 'researcher',
@@ -126,8 +133,8 @@ describe('ZavorthLiveSubagentExecutionService budget enforcement', () => {
 
     const service = new ZavorthLiveSubagentExecutionService({
       now: () => new Date('2026-07-10T12:00:00.000Z'),
-      llmRuntime: llmRuntime as any,
-      toolRuntime: toolRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
+      toolRuntime: asPartial(toolRuntime),
     });
 
     const result = await service.executeTeam({

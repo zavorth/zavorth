@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-product-entry-${++index}`;
@@ -15,7 +22,7 @@ function productEntryRuntime() {
   return new ProductEntryRuntimeService({
     now: () => new Date('2026-05-04T02:47:00.000Z'),
     firstRunProfileService: {
-      buildPlan: () => ({
+      buildPlan: () => (asPartial({
         nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
         generatedAt: '2026-05-04T02:47:00.000Z',
         mode: 'dry-run',
@@ -33,8 +40,8 @@ function productEntryRuntime() {
         questions: [],
         writes: [{ path: 'data/runtime/first-run/profile.json', action: 'skip', reason: 'profile existente' }],
         summary: ['Profile pronto.'],
-      } as any),
-      buildWorkspaceIdentitySnapshot: () => ({
+      })),
+      buildWorkspaceIdentitySnapshot: () => (asPartial({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
         configured: true,
         profilePath: 'data/runtime/first-run/profile.json',
@@ -45,8 +52,8 @@ function productEntryRuntime() {
         memoryMode: 'local-metadata',
         safetyPosture: 'preview-first',
         providerStatus: 'deferred',
-      } as any),
-      resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+      })),
+      resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
     },
     personalizationService: {
       getStatus: () => ({
@@ -107,7 +114,7 @@ describe('ZavorthControl Product Entry Runtime Channel mesh7', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      productEntryRuntime: run.metadata.productEntryRuntime as any,
+      productEntryRuntime: asPartial(run.metadata.productEntryRuntime),
     });
 
     expect(viewModel.productEntryRuntime).toEqual(expect.objectContaining({
@@ -130,7 +137,7 @@ describe('ZavorthControl Product Entry Runtime Channel mesh7', () => {
   });
 
   it('maps gateway snapshots with Product Entry Runtime into runtime projection', async () => {
-    const gateway = new ZavorthAgentGateway({
+    const gateway = new ZavorthAgentGateway(asPartial({
       now: () => new Date('2026-05-04T02:47:00.000Z'),
       idFactory: createIdFactory(),
       productEntryRuntime: productEntryRuntime(),
@@ -139,7 +146,7 @@ describe('ZavorthControl Product Entry Runtime Channel mesh7', () => {
         summary: 'ok com product entry',
         replyText: 'ok',
       }),
-    } as any);
+    }));
 
     const result = await gateway.handle({
       userId: 'grey',

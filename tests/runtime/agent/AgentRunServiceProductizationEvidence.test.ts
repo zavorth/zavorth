@@ -3,6 +3,13 @@ import {
   PRODUCTIZATION_EVIDENCE_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-productization-evidence-${++index}`;
@@ -59,7 +66,7 @@ describe('AgentRunService productization evidence Channel mesh6', () => {
       },
     });
 
-    const evidence = result.run.metadata.productizationEvidence as any;
+    const evidence = asPartial(result.run.metadata.productizationEvidence);
     expect(result.run.status).toBe('completed');
     expect(result.run.metadata.runArtifactReceiptReplay).toBeTruthy();
     expect(evidence).toEqual(expect.objectContaining({

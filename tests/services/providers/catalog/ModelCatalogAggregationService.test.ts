@@ -5,6 +5,13 @@ import { OpenAiCompatibleModelDiscoveryAdapter } from '../../../../src/services/
 
 import { AnthropicCompatibleModelDiscoveryAdapter } from '../../../../src/services/providers/catalog/discovery/AnthropicCompatibleModelDiscoveryAdapter.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ModelCatalogAggregationService', () => {
   it('aggregates live, local, custom and fallback catalog sources with explicit origin', () => {
     const service = new ModelCatalogAggregationService();
@@ -122,13 +129,13 @@ describe('Model catalog discovery adapters', () => {
   it('discovers OpenAI-compatible live models from the first healthy endpoint', async () => {
     const fetchImpl = jest.fn(async (url: string) => {
       if (url.endsWith('/v1/models')) {
-        return {
+        return asPartial({
           ok: true,
           status: 200,
           json: async () => ({ data: [{ id: 'model-a', name: 'Model A' }] }),
-        } as any;
+        });
       }
-      return { ok: false, status: 404, json: async () => ({}) } as any;
+      return asPartial({ ok: false, status: 404, json: async () => ({}) });
     });
 
     const result = await new OpenAiCompatibleModelDiscoveryAdapter().discover({
@@ -137,7 +144,7 @@ describe('Model catalog discovery adapters', () => {
       label: 'Acme',
       baseUrl: 'https://acme.example/v1',
       apiKey: 'test',
-      fetchImpl: fetchImpl as any,
+      fetchImpl: asPartial(fetchImpl),
       egressGuard: jest.fn(async () => undefined),
     });
 
@@ -162,7 +169,7 @@ describe('Model catalog discovery adapters', () => {
       label: 'Acme Claude',
       baseUrl: 'https://acme.example/messages',
       apiKey: 'test',
-      fetchImpl: fetchImpl as any,
+      fetchImpl: asPartial(fetchImpl),
       egressGuard: jest.fn(async () => undefined),
     });
 
@@ -180,7 +187,7 @@ describe('Model catalog discovery adapters', () => {
     const result = await new OpenAiCompatibleModelDiscoveryAdapter().discover({
       providerId: 'local-metadata',
       baseUrl: 'http://169.254.169.254/v1',
-      fetchImpl: fetchImpl as any,
+      fetchImpl: asPartial(fetchImpl),
     });
 
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -193,7 +200,7 @@ describe('Model catalog discovery adapters', () => {
     const result = await new AnthropicCompatibleModelDiscoveryAdapter().discover({
       providerId: 'local-anthropic',
       baseUrl: 'http://127.0.0.1:11434/messages',
-      fetchImpl: fetchImpl as any,
+      fetchImpl: asPartial(fetchImpl),
     });
 
     expect(fetchImpl).not.toHaveBeenCalled();

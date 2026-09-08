@@ -1,6 +1,13 @@
 import { AgentRunService, SAFETY_NARRATIVE_CONTRACT_VERSION } from '../../../src/runtime/agent/index.js';
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-safety-narrative-${++index}`;
@@ -66,7 +73,7 @@ describe('AgentRunService Safety Narrative Safety Narrative', () => {
       now: () => new Date('2026-05-03T22:05:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      providerMeshConsolidation: providerMeshConsolidation as any,
+      providerMeshConsolidation: asPartial(providerMeshConsolidation),
     });
 
     const result = await service.run({
@@ -103,7 +110,7 @@ describe('AgentRunService Safety Narrative Safety Narrative', () => {
       now: () => new Date('2026-05-03T22:05:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      providerMeshConsolidation: providerMeshConsolidation as any,
+      providerMeshConsolidation: asPartial(providerMeshConsolidation),
     });
 
     const result = await service.run({
@@ -146,7 +153,7 @@ describe('AgentRunService Safety Narrative Safety Narrative', () => {
       },
     });
 
-    const narrative = result.run.metadata.safetyNarrative as any;
+    const narrative = asPartial(result.run.metadata.safetyNarrative);
     expect(result.run.status).toBe('failed');
     expect(narrative).toEqual(
       expect.objectContaining({

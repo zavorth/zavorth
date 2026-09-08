@@ -7,6 +7,13 @@ import { NodeInvokeService } from '../../src/services/NodeInvokeService.js';
 import { NodePairingService } from '../../src/services/NodePairingService.js';
 import { NodeRegistryService } from '../../src/services/NodeRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NodeHeartbeatService', () => {
   const tempDirs: string[] = [];
 
@@ -27,10 +34,10 @@ describe('NodeHeartbeatService', () => {
       now,
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
     const pairing = new NodePairingService({ now, registryService: registry });
     const store = new NodeInvocationStoreService({

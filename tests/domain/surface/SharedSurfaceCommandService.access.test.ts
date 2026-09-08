@@ -2,6 +2,13 @@ import { SharedSurfaceCommandService } from '../../../src/services/SharedSurface
 import { DiscordSurfacePolicyService } from '../../../src/services/DiscordSurfacePolicyService';
 import { config } from '../../../src/config/index';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('SharedSurfaceCommandService', () => {
   const originalProvider = config.llmProvider;
@@ -12,12 +19,12 @@ describe('SharedSurfaceCommandService', () => {
   const originalSelfmodPolicy = config.zavorthSelfmodPolicy;
 
   afterEach(() => {
-    (config as any).llmProvider = originalProvider;
-    (config as any).geminiApiKeys = [...originalGeminiKeys];
-    (config as any).openaiApiKey = originalOpenAiKey;
-    (config as any).openRouterApiKey = originalOpenRouterKey;
-    (config as any).telegramUserRoles = originalTelegramUserRoles;
-    (config as any).zavorthSelfmodPolicy = originalSelfmodPolicy;
+    (asPartial(config)).llmProvider = originalProvider;
+    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    (asPartial(config)).openaiApiKey = originalOpenAiKey;
+    (asPartial(config)).openRouterApiKey = originalOpenRouterKey;
+    (asPartial(config)).telegramUserRoles = originalTelegramUserRoles;
+    (asPartial(config)).zavorthSelfmodPolicy = originalSelfmodPolicy;
   });
 
   it('blocks Discord operational commands for non-owner users', async () => {
@@ -35,16 +42,16 @@ describe('SharedSurfaceCommandService', () => {
       requestReload: jest.fn(async () => ({ accepted: true, summary: 'ok', requestId: '1' })),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: supervisedRuntimeService as any,
-      autoRepairService: { summarizeLastRun: jest.fn(() => 'status'), run: jest.fn() } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial(supervisedRuntimeService),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(() => 'status'), run: jest.fn() }),
       discordSurfacePolicyService: new DiscordSurfacePolicyService({
         commandExposure: 'operator',
         ownerUserIds: ['discord-owner'],
       }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('not exposed in this Discord channel'));
@@ -62,10 +69,10 @@ describe('SharedSurfaceCommandService', () => {
       editMessage: jest.fn(async () => undefined),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteControlPlaneService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteControlPlaneService: asPartial({
         buildSnapshot: jest.fn(async () => ({
           narrative: {
             headline: 'Codex Remote pronto.',
@@ -89,10 +96,10 @@ describe('SharedSurfaceCommandService', () => {
             telegramSummary: 'Codex Remote no Telegram\n\n/codexremote\n/codexremote sessions',
           },
         })),
-      } as any,
+      }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('/codexremote sessions'));
@@ -114,20 +121,20 @@ describe('SharedSurfaceCommandService', () => {
       buildSnapshot: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      hubControlPlaneService: hubControlPlaneService as any,
-      hubActionService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      hubControlPlaneService: asPartial(hubControlPlaneService),
+      hubActionService: asPartial({
         execute: jest.fn(async () => {
           const error = new Error('Hub action openrouter not found');
           error.name = 'UnknownActionError';
           throw error;
         }),
-      } as any,
+      }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(hubControlPlaneService.renderReport).toHaveBeenCalledWith({
@@ -149,19 +156,19 @@ describe('SharedSurfaceCommandService', () => {
       editMessage: jest.fn(async () => undefined),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      desktopResourcePlaneService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      desktopResourcePlaneService: asPartial({
         inspectLive: jest.fn(async () => ({
           generatedAt: '2026-04-14T14:10:00.000Z',
         })),
         readLatest: jest.fn(),
         renderReport: jest.fn(() => 'Desktop Resource Plane\n\nDocker Desktop em destaque.'),
-      } as any,
+      }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Desktop Resource Plane'));
@@ -205,10 +212,10 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      capabilityLifecycleService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      capabilityLifecycleService: asPartial({
         buildSnapshot: jest.fn(),
         buildProductModeSnapshot: jest.fn(() => ({
           id: 'builder',
@@ -229,11 +236,11 @@ describe('SharedSurfaceCommandService', () => {
           },
         })),
         setProductMode,
-      } as any,
+      }),
     });
 
-    const handledStatus = await service.maybeHandle(statusCtx as any);
-    const handledSet = await service.maybeHandle(setCtx as any);
+    const handledStatus = await service.maybeHandle(asPartial(statusCtx));
+    const handledSet = await service.maybeHandle(asPartial(setCtx));
 
     expect(handledStatus).toBe(true);
     expect(handledSet).toBe(true);
@@ -257,10 +264,10 @@ describe('SharedSurfaceCommandService', () => {
       editMessage: jest.fn(async () => undefined),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      capabilityLifecycleService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      capabilityLifecycleService: asPartial({
         buildSnapshot: jest.fn(),
         buildProductModeSnapshot: jest.fn(() => ({
           id: 'chat',
@@ -281,8 +288,8 @@ describe('SharedSurfaceCommandService', () => {
           },
         })),
         setProductMode: jest.fn(),
-      } as any,
-      modeEscalationService: {
+      }),
+      modeEscalationService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-14T18:00:00.000Z',
           sessionId: 'session-mode-1',
@@ -310,10 +317,10 @@ describe('SharedSurfaceCommandService', () => {
           },
           summary: 'Escalonamento aprovado para builder com escopo session.',
         })),
-      } as any,
+      }),
     });
 
-    const handled = await service.maybeHandle(approveCtx as any);
+    const handled = await service.maybeHandle(asPartial(approveCtx));
 
     expect(handled).toBe(true);
     expect(approveCtx.reply).toHaveBeenCalledWith(expect.stringContaining('Escalonamento aprovado'));
@@ -352,14 +359,14 @@ describe('SharedSurfaceCommandService', () => {
       renderActionResult: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      companionControlService: companionControlService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      companionControlService: asPartial(companionControlService),
     });
 
-    const handledList = await service.maybeHandle(listCtx as any);
-    const handledInspect = await service.maybeHandle(inspectCtx as any);
+    const handledList = await service.maybeHandle(asPartial(listCtx));
+    const handledInspect = await service.maybeHandle(asPartial(inspectCtx));
 
     expect(handledList).toBe(true);
     expect(handledInspect).toBe(true);
@@ -403,14 +410,14 @@ describe('SharedSurfaceCommandService', () => {
       renderApplyResult: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      workspaceOptimizerService: workspaceOptimizerService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      workspaceOptimizerService: asPartial(workspaceOptimizerService),
     });
 
-    const handledDoctor = await service.maybeHandle(doctorCtx as any);
-    const handledOptimize = await service.maybeHandle(optimizeCtx as any);
+    const handledDoctor = await service.maybeHandle(asPartial(doctorCtx));
+    const handledOptimize = await service.maybeHandle(asPartial(optimizeCtx));
 
     expect(handledDoctor).toBe(true);
     expect(handledOptimize).toBe(true);
@@ -451,14 +458,14 @@ describe('SharedSurfaceCommandService', () => {
       renderActionResult: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      workspaceOptimizerService: workspaceOptimizerService as any,
-      companionControlService: companionControlService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      workspaceOptimizerService: asPartial(workspaceOptimizerService),
+      companionControlService: asPartial(companionControlService),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(workspaceOptimizerService.previewOptimization).toHaveBeenCalledWith(
@@ -480,10 +487,10 @@ describe('SharedSurfaceCommandService', () => {
       editMessage: jest.fn(async () => undefined),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      capabilityLifecycleService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      capabilityLifecycleService: asPartial({
         getManifest: jest.fn(() => ({
           id: 'sandbox',
           label: 'Sandbox',
@@ -500,8 +507,8 @@ describe('SharedSurfaceCommandService', () => {
         disableCapability: jest.fn(),
         markCapabilityState: jest.fn(),
         registerCapabilityUsage: jest.fn(),
-      } as any,
-      taskResourcePlannerService: {
+      }),
+      taskResourcePlannerService: asPartial({
         planCapabilityEnable: jest.fn(async () => ({
           generatedAt: '2026-04-14T16:10:00.000Z',
           taskKind: 'capability',
@@ -535,17 +542,17 @@ describe('SharedSurfaceCommandService', () => {
           recurring: false,
           notes: ['Sandbox pesada.'],
         })),
-      } as any,
-      permissionService: {
+      }),
+      permissionService: asPartial({
         findApprovedRequest: jest.fn(async () => null),
         createRequest: jest.fn(async () => ({
           permission_id: 'perm-1',
           status: 'pending',
         })),
-      } as any,
+      }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('awaiting approval'));
@@ -576,17 +583,17 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      hubControlPlaneService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      hubControlPlaneService: asPartial({
         renderReport: jest.fn(),
         buildSnapshot: jest.fn(),
-      } as any,
-      hubActionService: { execute } as any,
+      }),
+      hubActionService: asPartial({ execute }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(execute).toHaveBeenCalledWith({
@@ -613,13 +620,13 @@ describe('SharedSurfaceCommandService', () => {
       buildSnapshot: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      qaControlPlaneService: qaControlPlaneService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      qaControlPlaneService: asPartial(qaControlPlaneService),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(qaControlPlaneService.renderReport).toHaveBeenCalledWith({ profile: 'beta' });
@@ -649,14 +656,14 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteActionService: { execute } as any,
-      codexRemoteControlPlaneService: { buildSnapshot: jest.fn() } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteActionService: asPartial({ execute }),
+      codexRemoteControlPlaneService: asPartial({ buildSnapshot: jest.fn() }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(execute).toHaveBeenCalledWith(
@@ -687,10 +694,10 @@ describe('SharedSurfaceCommandService', () => {
       editMessage: jest.fn(async () => undefined),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteActionService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteActionService: asPartial({
         execute: jest.fn(async () => ({
           action: {
             status: 'pending-approval',
@@ -705,13 +712,13 @@ describe('SharedSurfaceCommandService', () => {
           session: null,
           permission,
         })),
-      } as any,
-      codexRemoteControlPlaneService: { buildSnapshot: jest.fn() } as any,
+      }),
+      codexRemoteControlPlaneService: asPartial({ buildSnapshot: jest.fn() }),
       formatPermissionCreatedMessage: jest.fn(() => 'Permissao criada para o Codex Remote.'),
       buildPermissionKeyboard: jest.fn(() => keyboard),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(
@@ -743,14 +750,14 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteActionService: { execute } as any,
-      codexRemoteControlPlaneService: { buildSnapshot: jest.fn() } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteActionService: asPartial({ execute }),
+      codexRemoteControlPlaneService: asPartial({ buildSnapshot: jest.fn() }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(execute).toHaveBeenCalledWith(
@@ -783,14 +790,14 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteActionService: { execute } as any,
-      codexRemoteControlPlaneService: { buildSnapshot: jest.fn() } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteActionService: asPartial({ execute }),
+      codexRemoteControlPlaneService: asPartial({ buildSnapshot: jest.fn() }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(false);
     expect(execute).not.toHaveBeenCalled();
@@ -817,14 +824,14 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteActionService: { execute } as any,
-      codexRemoteControlPlaneService: { buildSnapshot: jest.fn() } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteActionService: asPartial({ execute }),
+      codexRemoteControlPlaneService: asPartial({ buildSnapshot: jest.fn() }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(execute).toHaveBeenCalledWith(
@@ -858,14 +865,14 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteActionService: { execute } as any,
-      codexRemoteControlPlaneService: { buildSnapshot: jest.fn() } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteActionService: asPartial({ execute }),
+      codexRemoteControlPlaneService: asPartial({ buildSnapshot: jest.fn() }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(false);
     expect(execute).not.toHaveBeenCalled();
@@ -895,14 +902,14 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteActionService: { execute } as any,
-      codexRemoteControlPlaneService: { buildSnapshot: jest.fn() } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteActionService: asPartial({ execute }),
+      codexRemoteControlPlaneService: asPartial({ buildSnapshot: jest.fn() }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(execute).toHaveBeenCalledWith(
@@ -953,14 +960,14 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteActionService: { execute: jest.fn() } as any,
-      codexRemoteControlPlaneService: { buildSnapshot } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteActionService: asPartial({ execute: jest.fn() }),
+      codexRemoteControlPlaneService: asPartial({ buildSnapshot }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(false);
     expect(buildSnapshot).not.toHaveBeenCalled();
@@ -1007,14 +1014,14 @@ describe('SharedSurfaceCommandService', () => {
       },
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      codexRemoteActionService: { execute: jest.fn() } as any,
-      codexRemoteControlPlaneService: { buildSnapshot } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      codexRemoteActionService: asPartial({ execute: jest.fn() }),
+      codexRemoteControlPlaneService: asPartial({ buildSnapshot }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(buildSnapshot).toHaveBeenCalledWith(
@@ -1053,18 +1060,18 @@ describe('SharedSurfaceCommandService', () => {
       naturalReply: 'Slack pronto para continuar.',
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      naturalChannelSetupTurnService: { buildTurn } as any,
-      channelActionService: { execute: jest.fn() } as any,
-      integrationHubService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      naturalChannelSetupTurnService: asPartial({ buildTurn }),
+      channelActionService: asPartial({ execute: jest.fn() }),
+      integrationHubService: asPartial({
         buildIntegrationSnapshot: jest.fn(() => null),
         renderConnectReport: jest.fn(),
-      } as any,
+      }),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(false);
     expect(buildTurn).not.toHaveBeenCalled();
@@ -1088,15 +1095,15 @@ describe('SharedSurfaceCommandService', () => {
       naturalReply: 'Discord pronto.',
     }));
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      naturalChannelSetupTurnService: { buildTurn } as any,
-      channelActionService: { execute: jest.fn() } as any,
-      integrationHubService: {
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      naturalChannelSetupTurnService: asPartial({ buildTurn }),
+      channelActionService: asPartial({ execute: jest.fn() }),
+      integrationHubService: asPartial({
         buildIntegrationSnapshot: jest.fn(() => null),
         renderConnectReport: jest.fn(),
-      } as any,
+      }),
     });
     const firstCtx = {
       platform: 'telegram',
@@ -1113,8 +1120,8 @@ describe('SharedSurfaceCommandService', () => {
       reply: jest.fn(async () => undefined),
     };
 
-    expect(await service.maybeHandle(firstCtx as any)).toBe(false);
-    expect(await service.maybeHandle(secondCtx as any)).toBe(false);
+    expect(await service.maybeHandle(asPartial(firstCtx))).toBe(false);
+    expect(await service.maybeHandle(asPartial(secondCtx))).toBe(false);
     expect(buildTurn).not.toHaveBeenCalled();
     expect(firstCtx.reply).not.toHaveBeenCalled();
     expect(secondCtx.reply).not.toHaveBeenCalled();
@@ -1145,13 +1152,13 @@ describe('SharedSurfaceCommandService', () => {
       rejectRequest: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      permissionService: permissionService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      permissionService: asPartial(permissionService),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(false);
     expect(permissionService.listRequests).not.toHaveBeenCalled();
@@ -1190,13 +1197,13 @@ describe('SharedSurfaceCommandService', () => {
       rejectRequest: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      permissionService: permissionService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      permissionService: asPartial(permissionService),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(permissionService.listRequests).toHaveBeenCalledWith('pending', 10);
@@ -1239,13 +1246,13 @@ describe('SharedSurfaceCommandService', () => {
       rejectRequest: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      permissionService: permissionService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      permissionService: asPartial(permissionService),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(false);
     expect(permissionService.approveRequest).not.toHaveBeenCalled();
@@ -1287,13 +1294,13 @@ describe('SharedSurfaceCommandService', () => {
       rejectRequest: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      permissionService: permissionService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      permissionService: asPartial(permissionService),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(permissionService.approveRequest).toHaveBeenCalledWith('perm-123', 'telegram-user', {});
@@ -1325,13 +1332,13 @@ describe('SharedSurfaceCommandService', () => {
       rollbackChangeSet: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      selfModificationCommandService: selfModificationCommandService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      selfModificationCommandService: asPartial(selfModificationCommandService),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(false);
     expect(selfModificationCommandService.createPreview).not.toHaveBeenCalled();
@@ -1363,13 +1370,13 @@ describe('SharedSurfaceCommandService', () => {
       rollbackChangeSet: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      selfModificationCommandService: selfModificationCommandService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      selfModificationCommandService: asPartial(selfModificationCommandService),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(selfModificationCommandService.createPreview).toHaveBeenCalledWith('src/sample.ts', 'ajuste o guard', '42');
@@ -1446,13 +1453,13 @@ describe('SharedSurfaceCommandService', () => {
       rollbackChangeSet: jest.fn(),
     };
     const service = new SharedSurfaceCommandService({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-      supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-      autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
-      selfModificationCommandService: selfModificationCommandService as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+      supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+      autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
+      selfModificationCommandService: asPartial(selfModificationCommandService),
     });
 
-    const handled = await service.maybeHandle(ctx as any);
+    const handled = await service.maybeHandle(asPartial(ctx));
 
     expect(handled).toBe(true);
     expect(selfModificationCommandService.createGoalPreview).toHaveBeenCalledWith('melhorar o gateway', '42');

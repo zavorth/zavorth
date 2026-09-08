@@ -7,6 +7,13 @@ import { McpRuntimeService } from '../../src/mcp/McpRuntimeService.js';
 import { ToolRegistry } from '../../src/tools/ToolRegistry.js';
 import { BaseTool } from '../../src/tools/BaseTool.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 class StubTool extends BaseTool {
   public readonly name: string;
   public readonly description = 'stub';
@@ -37,7 +44,7 @@ describe('PluginOsMcpRuntimeAccess', () => {
   it('invokes tools through the live McpRuntimeService handle', async () => {
     const registry = new ToolRegistry();
     registry.register(new StubTool('filesystem:read_file', 'file-contents'));
-    const logRepo = { log: jest.fn() } as any;
+    const logRepo = asPartial({ log: jest.fn() });
     const runtime = new McpRuntimeService(registry, logRepo);
     setPluginOsMcpRuntime(runtime);
 

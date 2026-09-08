@@ -6,6 +6,13 @@ import { NodeInvokeService } from '../../src/services/NodeInvokeService.js';
 import { NodeInvocationStoreService } from '../../src/services/NodeInvocationStoreService.js';
 import { NodeRegistryService } from '../../src/services/NodeRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthNodeMeshService', () => {
   const tempDirs: string[] = [];
 
@@ -25,10 +32,10 @@ describe('ZavorthNodeMeshService', () => {
       now: () => new Date('2026-04-02T18:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     registry.upsertNode({
@@ -169,10 +176,10 @@ describe('ZavorthNodeMeshService', () => {
       now: () => new Date('2026-04-02T19:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     registry.upsertNode({
@@ -262,10 +269,10 @@ describe('ZavorthNodeMeshService', () => {
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
       pairingDraftStaleMs: 1000 * 60 * 30,
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     registry.upsertNode({
@@ -321,7 +328,7 @@ describe('ZavorthNodeMeshService', () => {
     const invokeService = new NodeInvokeService({
       now: () => new Date('2026-04-02T23:00:00.000Z'),
       registryService: registry,
-      invocationStoreService: {
+      invocationStoreService: asPartial({
         listActive: jest.fn(() => []),
         listRecent: jest.fn(() => []),
         summarizeNode: jest.fn((nodeId: string) => ({
@@ -335,7 +342,7 @@ describe('ZavorthNodeMeshService', () => {
         enqueue: jest.fn(),
         claimPending: jest.fn(() => []),
         complete: jest.fn(),
-      } as any,
+      }),
     });
 
     const service = new ZavorthNodeMeshService({
@@ -375,10 +382,10 @@ describe('ZavorthNodeMeshService', () => {
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
       pairingDraftStaleMs: 1000 * 60 * 30,
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     registry.upsertNode({
@@ -433,7 +440,7 @@ describe('ZavorthNodeMeshService', () => {
     const invokeService = new NodeInvokeService({
       now: () => new Date('2026-04-02T22:00:00.000Z'),
       registryService: registry,
-      invocationStoreService: {
+      invocationStoreService: asPartial({
         listRecent: jest.fn(() => []),
         listActive: jest.fn(() => []),
         summarizeNode: jest.fn((nodeId: string) => nodeId === 'oracle-node'
@@ -453,7 +460,7 @@ describe('ZavorthNodeMeshService', () => {
               staleClaimed: 0,
               recent: null,
             }),
-      } as any,
+      }),
     });
     const service = new ZavorthNodeMeshService({
       now: () => new Date('2026-04-02T22:00:00.000Z'),
@@ -490,10 +497,10 @@ describe('ZavorthNodeMeshService', () => {
       now: () => new Date('2026-04-02T22:30:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     registry.upsertNode({
@@ -524,7 +531,7 @@ describe('ZavorthNodeMeshService', () => {
     const invokeService = new NodeInvokeService({
       now: () => new Date('2026-04-02T22:30:00.000Z'),
       registryService: registry,
-      invocationStoreService: {
+      invocationStoreService: asPartial({
         listRecent: jest.fn(() => []),
         listActive: jest.fn(() => []),
         summarizeNode: jest.fn(() => ({
@@ -535,7 +542,7 @@ describe('ZavorthNodeMeshService', () => {
           staleClaimed: 1,
           recent: null,
         })),
-      } as any,
+      }),
     });
     const service = new ZavorthNodeMeshService({
       now: () => new Date('2026-04-02T22:30:00.000Z'),
@@ -588,10 +595,10 @@ describe('ZavorthNodeMeshService', () => {
       now: () => new Date('2026-04-03T02:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     registry.upsertNode({
@@ -622,7 +629,7 @@ describe('ZavorthNodeMeshService', () => {
     const invokeService = new NodeInvokeService({
       now: () => new Date('2026-04-03T02:00:00.000Z'),
       registryService: registry,
-      invocationStoreService: {
+      invocationStoreService: asPartial({
         listRecent: jest.fn(() => []),
         listActive: jest.fn(() => []),
         summarizeNode: jest.fn(() => ({
@@ -633,7 +640,7 @@ describe('ZavorthNodeMeshService', () => {
           staleClaimed: 1,
           recent: null,
         })),
-      } as any,
+      }),
     });
 
     const service = new ZavorthNodeMeshService({
@@ -671,10 +678,10 @@ describe('ZavorthNodeMeshService', () => {
       now: () => new Date('2026-04-03T03:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     registry.upsertNode({
@@ -725,7 +732,7 @@ describe('ZavorthNodeMeshService', () => {
     const invokeService = new NodeInvokeService({
       now: () => new Date('2026-04-03T03:00:00.000Z'),
       registryService: registry,
-      invocationStoreService: {
+      invocationStoreService: asPartial({
         listRecent: jest.fn(() => [maintenanceRecord]),
         listActive: jest.fn(() => []),
         summarizeNode: jest.fn(() => ({
@@ -736,7 +743,7 @@ describe('ZavorthNodeMeshService', () => {
           staleClaimed: 0,
           recent: maintenanceRecord,
         })),
-      } as any,
+      }),
     });
 
     const service = new ZavorthNodeMeshService({

@@ -1,5 +1,12 @@
 import { TenantContextService } from '../../src/services/TenantContextService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TenantContextService', () => {
   it('resolves Discord guild traffic into a tenant-scoped context', () => {
     const service = new TenantContextService({
@@ -92,17 +99,17 @@ describe('TenantContextService', () => {
 
     expect(TenantContextService.extractTenantId(metadata)).toBe('discord:guild:guild-1');
     expect(
-      TenantContextService.buildPermissionMetadataMatchFromTask({
+      TenantContextService.buildPermissionMetadataMatchFromTask(asPartial({
         metadata,
-      } as any),
+      })),
     ).toEqual({
       tenant_id: 'discord:guild:guild-1',
       tenant_policy_profile: 'discord-public-guild',
     });
     expect(
-      TenantContextService.buildPermissionMetadataFromTask({
+      TenantContextService.buildPermissionMetadataFromTask(asPartial({
         metadata,
-      } as any),
+      })),
     ).toEqual(
       expect.objectContaining({
         tenant_id: 'discord:guild:guild-1',

@@ -9,6 +9,13 @@ import {
   ZavorthActionGateway,
 } from '../../../src/runtime/actions';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.setTimeout(30000);
 
 function makeRoot(): string {
@@ -243,7 +250,7 @@ describe('Zavorth Action Harness', () => {
     const root = makeRoot();
     roots.push(root);
     const goalLoopAgentRunner = {
-      run: jest.fn(async (request: any) => ({
+      run: jest.fn(async (request: unknown) => ({
         ok: true,
         run: {
           id: `run-${request.requestId}`,
@@ -369,13 +376,13 @@ describe('Zavorth Action Harness', () => {
     roots.push(root);
     process.env.N8N_EXECUTE_URL = 'http://127.0.0.1:5678/webhook/private-secret-path';
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = jest.fn(async () => new Response(JSON.stringify({
+    globalThis.fetch = asPartial(jest.fn(async () => new Response(JSON.stringify({
       ok: true,
       token: 'response-secret',
     }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
-    })) as any;
+    })));
     const gateway = new ZavorthActionGateway({ root });
 
     try {
@@ -530,10 +537,10 @@ describe('Zavorth Action Harness', () => {
     roots.push(root);
     process.env.SLACK_WEBHOOK_URL = 'https://example.com/private-token';
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = jest.fn(async () => new Response(JSON.stringify({ ok: true, secret: 'response-secret' }), {
+    globalThis.fetch = asPartial(jest.fn(async () => new Response(JSON.stringify({ ok: true, secret: 'response-secret' }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
-    })) as any;
+    })));
     const gateway = new ZavorthActionGateway({ root });
 
     try {
@@ -565,7 +572,7 @@ describe('Zavorth Action Harness', () => {
     roots.push(root);
     process.env.ZAVORTH_MATRIX_WEBHOOK_URL = 'https://example.com/matrix-private-token';
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = jest.fn(async () => new Response('', { status: 200 })) as any;
+    globalThis.fetch = asPartial(jest.fn(async () => new Response('', { status: 200 })));
     const gateway = new ZavorthActionGateway({ root });
 
     try {

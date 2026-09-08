@@ -150,7 +150,5 @@ export function createSessionsHub(options: SessionsHubOptions) {
   return {
     paint,
     bind,
-    readQuery: () => query,
-    readCollapsed: () => collapsed,
   };
 }

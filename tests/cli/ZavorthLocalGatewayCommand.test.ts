@@ -2,6 +2,13 @@ import readline from 'readline/promises';
 import { runZavorthLocalGatewayCommand } from '../../src/cli/ZavorthLocalGatewayCommand.js';
 import { SlackGateway } from '../../src/gateways/channels/slack/SlackGateway.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('../../src/storage/Database.js', () => ({
   Database: {
     getInstance: jest.fn().mockResolvedValue({
@@ -48,10 +55,10 @@ describe('runZavorthLocalGatewayCommand', () => {
 
     const closeMock = jest.fn();
 
-    createInterfaceSpy = jest.spyOn(readline, 'createInterface').mockReturnValue({
+    createInterfaceSpy = jest.spyOn(readline, 'createInterface').mockReturnValue(asPartial({
       question: questionMock,
       close: closeMock,
-    } as any);
+    }));
 
     // Spy on SlackGateway start and stop
     const startSpy = jest.spyOn(SlackGateway.prototype, 'start').mockResolvedValue(undefined);

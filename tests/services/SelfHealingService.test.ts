@@ -1,5 +1,12 @@
 import { SelfHealingService } from '../../src/services/SelfHealingService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SelfHealingService', () => {
   it('extracts the command from fenced markdown even when prose comes first', async () => {
     const service = Object.create(SelfHealingService.prototype) as SelfHealingService & {
@@ -13,15 +20,15 @@ describe('SelfHealingService', () => {
     };
 
     const result = await service.analyzeAndProposeFix(
-      {
+      asPartial({
         executor: 'local',
         workspace: 'C:/repo',
         objective: 'Corrigir dependencias',
         instructions: ['npm test'],
-      } as any,
-      {
+      }),
+      asPartial({
         stderr: 'npm ERR! missing dependency',
-      } as any,
+      }),
       'win32',
     );
 
@@ -40,15 +47,15 @@ describe('SelfHealingService', () => {
     };
 
     const result = await service.analyzeAndProposeFix(
-      {
+      asPartial({
         executor: 'local',
         workspace: 'C:/repo',
         objective: 'Corrigir ambiente',
         instructions: ['npm test'],
-      } as any,
-      {
+      }),
+      asPartial({
         stderr: 'algum erro',
-      } as any,
+      }),
       'win32',
     );
 
@@ -67,15 +74,15 @@ describe('SelfHealingService', () => {
     };
 
     const result = await service.analyzeAndProposeFix(
-      {
+      asPartial({
         executor: 'local',
         workspace: 'C:/repo',
         objective: 'Corrigir dependencias',
         instructions: ['npm test'],
-      } as any,
-      {
+      }),
+      asPartial({
         stderr: 'npm ERR! missing dependency',
-      } as any,
+      }),
       'win32',
     );
 

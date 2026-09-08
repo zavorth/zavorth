@@ -5,19 +5,26 @@ import crypto from 'crypto';
 import { ZavorthInspectService } from '../../src/services/ZavorthInspectService.js';
 import { ZavorthManagedConfigService } from '../../src/services/ZavorthManagedConfigService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('premium distribution secret safety', () => {
   it('does not serialize provider secret values in inspect snapshots', () => {
     process.env.OPENAI_API_KEY = 'fixture_distribution_secret_value';
     const root = mkdtempSync(path.join(os.tmpdir(), 'zavorth-secret-safety-'));
     writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0' }));
-    const snapshot = new ZavorthInspectService(root, {
+    const snapshot = new ZavorthInspectService(root, asPartial({
       projectRoot: root,
       llmProvider: 'openai',
       modelSelectionModelId: 'gpt-test',
       modelSelectionRouteId: '',
       modelSelectionFamilyId: '',
       openaiModel: 'gpt-test',
-    } as any).buildSnapshot();
+    })).buildSnapshot();
 
     expect(JSON.stringify(snapshot)).not.toContain('fixture_distribution_secret_value');
     delete process.env.OPENAI_API_KEY;

@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { TelegramExecutionArtifactDeliveryService } from '../../src/telegram/controllers/TelegramExecutionArtifactDeliveryService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const tempDirs: string[] = [];
 
 function removeTempDirWithRetry(targetPath: string): Promise<void> {
@@ -40,13 +47,13 @@ describe('TelegramExecutionArtifactDeliveryService', () => {
 
     const persistTask = jest.fn();
     const service = new TelegramExecutionArtifactDeliveryService({ persistTask });
-    const ctx = {
+    const ctx = asPartial({
       replyWithAudio: jest.fn().mockResolvedValue(undefined),
       replyWithDocument: jest.fn().mockResolvedValue(undefined),
       replyWithPhoto: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
-    const task = {
+    const task = asPartial({
       task_id: 'task-audio-12345678',
       command_type: '/echo',
       executor_used: 'telegram-audio',
@@ -61,7 +68,7 @@ describe('TelegramExecutionArtifactDeliveryService', () => {
           source: 'telegram-audio',
         },
       ],
-    } as any;
+    });
 
     await service.sendTaskArtifacts(ctx, task);
 

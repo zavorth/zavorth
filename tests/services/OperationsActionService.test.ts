@@ -1,6 +1,13 @@
 import { OperationsActionService } from '../../src/services/OperationsActionService';
 import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('OperationsActionService', () => {
   const logRepo = createTestLogRepo();
 
@@ -20,13 +27,13 @@ describe('OperationsActionService', () => {
     const appendFileSync = jest.fn();
 
     const service = new OperationsActionService(logRepo, {
-      spawn: spawn as any,
+      spawn: asPartial(spawn),
       now: () => new Date('2026-03-29T12:00:00.000Z'),
-      mkdirSync: mkdirSync as any,
-      openSync: openSync as any,
-      closeSync: closeSync as any,
-      writeFileSync: writeFileSync as any,
-      appendFileSync: appendFileSync as any,
+      mkdirSync: asPartial(mkdirSync),
+      openSync: asPartial(openSync),
+      closeSync: asPartial(closeSync),
+      writeFileSync: asPartial(writeFileSync),
+      appendFileSync: asPartial(appendFileSync),
     });
 
     const result = service.execute('maintenance');
@@ -55,7 +62,7 @@ describe('OperationsActionService', () => {
 
   it('rejects unknown action ids', () => {
     const service = new OperationsActionService(logRepo, {
-      spawn: jest.fn() as any,
+      spawn: asPartial(jest.fn()),
     });
 
     expect(() => service.execute('unknown-action')).toThrow('Acao operacional desconhecida');
@@ -68,13 +75,13 @@ describe('OperationsActionService', () => {
     }));
 
     const service = new OperationsActionService(logRepo, {
-      spawn: spawn as any,
+      spawn: asPartial(spawn),
       now: () => new Date('2026-04-04T01:00:00.000Z'),
-      mkdirSync: jest.fn() as any,
-      openSync: jest.fn(() => 88) as any,
-      closeSync: jest.fn() as any,
-      writeFileSync: jest.fn() as any,
-      appendFileSync: jest.fn() as any,
+      mkdirSync: asPartial(jest.fn()),
+      openSync: asPartial(jest.fn(() => 88)),
+      closeSync: asPartial(jest.fn()),
+      writeFileSync: asPartial(jest.fn()),
+      appendFileSync: asPartial(jest.fn()),
     });
 
     const result = service.execute('validate-node-mesh-smoke');
@@ -98,13 +105,13 @@ describe('OperationsActionService', () => {
     }));
 
     const service = new OperationsActionService(logRepo, {
-      spawn: spawn as any,
+      spawn: asPartial(spawn),
       now: () => new Date('2026-04-04T01:05:00.000Z'),
-      mkdirSync: jest.fn() as any,
-      openSync: jest.fn(() => 89) as any,
-      closeSync: jest.fn() as any,
-      writeFileSync: jest.fn() as any,
-      appendFileSync: jest.fn() as any,
+      mkdirSync: asPartial(jest.fn()),
+      openSync: asPartial(jest.fn(() => 89)),
+      closeSync: asPartial(jest.fn()),
+      writeFileSync: asPartial(jest.fn()),
+      appendFileSync: asPartial(jest.fn()),
     });
 
     const result = service.execute('validate-wasm-smoke');
@@ -128,13 +135,13 @@ describe('OperationsActionService', () => {
     }));
 
     const service = new OperationsActionService(logRepo, {
-      spawn: spawn as any,
+      spawn: asPartial(spawn),
       now: () => new Date('2026-04-04T01:10:00.000Z'),
-      mkdirSync: jest.fn() as any,
-      openSync: jest.fn(() => 90) as any,
-      closeSync: jest.fn() as any,
-      writeFileSync: jest.fn() as any,
-      appendFileSync: jest.fn() as any,
+      mkdirSync: asPartial(jest.fn()),
+      openSync: asPartial(jest.fn(() => 90)),
+      closeSync: asPartial(jest.fn()),
+      writeFileSync: asPartial(jest.fn()),
+      appendFileSync: asPartial(jest.fn()),
     });
 
     const result = service.execute('validate-channel-providers');
@@ -158,13 +165,13 @@ describe('OperationsActionService', () => {
     }));
 
     const service = new OperationsActionService(logRepo, {
-      spawn: spawn as any,
+      spawn: asPartial(spawn),
       now: () => new Date('2026-04-04T01:15:00.000Z'),
-      mkdirSync: jest.fn() as any,
-      openSync: jest.fn(() => 91) as any,
-      closeSync: jest.fn() as any,
-      writeFileSync: jest.fn() as any,
-      appendFileSync: jest.fn() as any,
+      mkdirSync: asPartial(jest.fn()),
+      openSync: asPartial(jest.fn(() => 91)),
+      closeSync: asPartial(jest.fn()),
+      writeFileSync: asPartial(jest.fn()),
+      appendFileSync: asPartial(jest.fn()),
     });
 
     const result = service.execute('validate-remote-transports');
@@ -191,13 +198,13 @@ describe('OperationsActionService', () => {
     });
 
     const service = new OperationsActionService(logRepo, {
-      spawn: spawn as any,
+      spawn: asPartial(spawn),
       now: () => new Date('2026-03-29T12:15:00.000Z'),
-      mkdirSync: jest.fn() as any,
-      openSync: openSync as any,
-      closeSync: closeSync as any,
-      writeFileSync: writeFileSync as any,
-      appendFileSync: appendFileSync as any,
+      mkdirSync: asPartial(jest.fn()),
+      openSync: asPartial(openSync),
+      closeSync: asPartial(closeSync),
+      writeFileSync: asPartial(writeFileSync),
+      appendFileSync: asPartial(appendFileSync),
     });
 
     const result = service.execute('scheduled-maintenance');

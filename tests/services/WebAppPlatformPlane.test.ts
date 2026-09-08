@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildPlatformSnapshot(selectedId: string | null = 'plugin:openrouter') {
   const collections = [
     {
@@ -142,11 +149,11 @@ describe('WebApp platform plane', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const platformRegistryService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
     };
 
     const service = new DashboardService(logRepo, {
-      platformRegistryService: platformRegistryService as any,
+      platformRegistryService: asPartial(platformRegistryService),
     });
 
     await service.start();
@@ -182,7 +189,7 @@ describe('WebApp platform plane', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const platformRegistryService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
     };
     const pluginRegistryService = {
       buildSnapshot: jest.fn(() => ({
@@ -213,9 +220,9 @@ describe('WebApp platform plane', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      pluginRegistryService: pluginRegistryService as any,
-      platformRegistryService: platformRegistryService as any,
-      platformActionService: platformActionService as any,
+      pluginRegistryService: asPartial(pluginRegistryService),
+      platformRegistryService: asPartial(platformRegistryService),
+      platformActionService: asPartial(platformActionService),
     });
 
     await service.start();
@@ -267,7 +274,7 @@ describe('WebApp platform plane', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const platformRegistryService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
     };
     const platformActionService = {
       execute: jest.fn(() => ({
@@ -286,8 +293,8 @@ describe('WebApp platform plane', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      platformRegistryService: platformRegistryService as any,
-      platformActionService: platformActionService as any,
+      platformRegistryService: asPartial(platformRegistryService),
+      platformActionService: asPartial(platformActionService),
     });
 
     await service.start();
@@ -350,8 +357,8 @@ describe('WebApp platform plane', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      platformRegistryService: platformRegistryService as any,
-      platformCatalogSyncService: platformCatalogSyncService as any,
+      platformRegistryService: asPartial(platformRegistryService),
+      platformCatalogSyncService: asPartial(platformCatalogSyncService),
     });
 
     await service.start();
@@ -412,8 +419,8 @@ describe('WebApp platform plane', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      platformRegistryService: platformRegistryService as any,
-      platformPublisherService: platformPublisherService as any,
+      platformRegistryService: asPartial(platformRegistryService),
+      platformPublisherService: asPartial(platformPublisherService),
     });
 
     await service.start();

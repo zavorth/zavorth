@@ -9,6 +9,13 @@ import {
   fetchNoKeepAlive,
 } from '../../../../helpers/zavorthControlWebTestUtils';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.setTimeout(30000);
 
 async function getFreePort(): Promise<number> {
@@ -40,8 +47,8 @@ describe('ZavorthControlService hardening', () => {
 
   it('presents 0.0.0.0 listeners through a local browser-safe URL', () => {
     const service = new ZavorthControlService(createTestLogRepo());
-    (service as any).host = '0.0.0.0';
-    (service as any).port = 45678;
+    (asPartial(service)).host = '0.0.0.0';
+    (asPartial(service)).port = 45678;
 
     expect(service.getUrl()).toBe('http://127.0.0.1:45678');
   });
@@ -52,9 +59,9 @@ describe('ZavorthControlService hardening', () => {
     config.zavorthControlRuntimeStateFile = path.join(root, 'zavorthControl-runtime.json');
     const logRepo = createTestLogRepo();
     const service = new ZavorthControlService(logRepo);
-    (service as any).host = '127.0.0.1';
-    (service as any).port = await getFreePort();
-    (service as any).routeRequest = jest.fn().mockRejectedValue(new Error('forced route failure'));
+    (asPartial(service)).host = '127.0.0.1';
+    (asPartial(service)).port = await getFreePort();
+    (asPartial(service)).routeRequest = jest.fn().mockRejectedValue(new Error('forced route failure'));
 
     await service.start();
     const response = await fetchNoKeepAlive(`${service.getUrl()}/anything`);

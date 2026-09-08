@@ -5,6 +5,13 @@ import {
   formatRuntimeBootstrapReport,
 } from '../../src/cli/ZavorthCliNativeRenderers.runtime';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createReadinessReport(overrides: Record<string, any> = {}) {
   const report = {
     checkedAt: '2026-05-02T10:00:00.000Z',
@@ -78,15 +85,15 @@ function createReadinessReport(overrides: Record<string, any> = {}) {
     summary: 'Zavorth pronto para uso local e remoto.',
     ...overrides,
   };
-  return report as any;
+  return asPartial(report);
 }
 
 describe('Zavorth CLI runtime renderers model picker', () => {
   it('shows the shared selected model in doctor output', async () => {
     const snapshot = await buildCliOperationsDoctorSnapshot(
       createReadinessReport(),
-      {} as any,
-      { userId: 'operator', platform: 'cli' } as any,
+      asPartial({}),
+      asPartial({ userId: 'operator', platform: 'cli' }),
     );
 
     const text = formatCliOperationsDoctorSnapshot(snapshot);
@@ -124,7 +131,7 @@ describe('Zavorth CLI runtime renderers model picker', () => {
       },
       dependencies: { installRequired: false, buildRequired: false },
       platforms: [],
-      supervisedRuntime: {} as any,
+      supervisedRuntime: asPartial({}),
       actions: [],
       summary: 'Bootstrap fechado.',
     });

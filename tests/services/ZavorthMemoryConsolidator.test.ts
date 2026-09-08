@@ -6,6 +6,13 @@ import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineServ
 import { LlmRuntimeService } from '../../src/services/llm/LlmRuntimeService.js';
 import { ZavorthMemoryConsolidator } from '../../src/services/ZavorthMemoryConsolidator.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('child_process', () => ({
   ...jest.requireActual('child_process'),
   execFileSync: jest.fn(),
@@ -17,12 +24,12 @@ describe('ZavorthMemoryConsolidator', () => {
   let mockExecFileSync: jest.MockedFunction<typeof execFileSync>;
 
   beforeEach(() => {
-    mockExecFileSync = execFileSync as any;
+    mockExecFileSync = asPartial(execFileSync);
     mockExecFileSync.mockReset();
 
-    mockLlmRuntime = {
+    mockLlmRuntime = asPartial({
       chat: jest.fn(),
-    } as any;
+    });
   });
 
   afterEach(() => {

@@ -14,7 +14,7 @@ jest.mock('@modelcontextprotocol/sdk/client/index.js', () => ({
 }));
 
 jest.mock('@modelcontextprotocol/sdk/client/stdio.js', () => ({
-  StdioClientTransport: jest.fn().mockImplementation((config: any) => ({ config })),
+  StdioClientTransport: jest.fn().mockImplementation((config: unknown) => ({ config })),
 }));
 
 

@@ -1,5 +1,12 @@
 import { SharedSurfaceIntegrationCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceIntegrationCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SharedSurfaceIntegrationCommandPack', () => {
   it('routes /plugins actions through the extracted pack', async () => {
     const pluginActionService = {
@@ -14,12 +21,12 @@ describe('SharedSurfaceIntegrationCommandPack', () => {
       })),
     };
     const pack = new SharedSurfaceIntegrationCommandPack({
-      channelActionService: { execute: jest.fn() } as any,
-      channelMeshService: { renderReport: jest.fn() } as any,
-      pluginActionService: pluginActionService as any,
-      pluginRegistryService: { renderCatalogReport: jest.fn() } as any,
-      remoteTransportActionService: { execute: jest.fn() } as any,
-      remoteTransportService: { buildSnapshot: jest.fn() } as any,
+      channelActionService: asPartial({ execute: jest.fn() }),
+      channelMeshService: asPartial({ renderReport: jest.fn() }),
+      pluginActionService: asPartial(pluginActionService),
+      pluginRegistryService: asPartial({ renderCatalogReport: jest.fn() }),
+      remoteTransportActionService: asPartial({ execute: jest.fn() }),
+      remoteTransportService: asPartial({ buildSnapshot: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -31,7 +38,7 @@ describe('SharedSurfaceIntegrationCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/plugins', 'trust openrouter');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/plugins', 'trust openrouter');
 
     expect(handled).toBe(true);
     expect(pluginActionService.execute).toHaveBeenCalledWith(
@@ -63,14 +70,14 @@ describe('SharedSurfaceIntegrationCommandPack', () => {
       })),
     };
     const pack = new SharedSurfaceIntegrationCommandPack({
-      channelActionService: initialChannelActionService as any,
-      channelMeshService: { renderReport: jest.fn() } as any,
-      pluginActionService: { execute: jest.fn() } as any,
-      pluginRegistryService: { renderCatalogReport: jest.fn() } as any,
-      remoteTransportActionService: { execute: jest.fn() } as any,
-      remoteTransportService: { buildSnapshot: jest.fn() } as any,
+      channelActionService: asPartial(initialChannelActionService),
+      channelMeshService: asPartial({ renderReport: jest.fn() }),
+      pluginActionService: asPartial({ execute: jest.fn() }),
+      pluginRegistryService: asPartial({ renderCatalogReport: jest.fn() }),
+      remoteTransportActionService: asPartial({ execute: jest.fn() }),
+      remoteTransportService: asPartial({ buildSnapshot: jest.fn() }),
     });
-    pack.setChannelActionService(reboundChannelActionService as any);
+    pack.setChannelActionService(asPartial(reboundChannelActionService));
     const ctx = {
       platform: 'telegram',
       userId: 'telegram-user',
@@ -81,7 +88,7 @@ describe('SharedSurfaceIntegrationCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/channels', 'broadcast-test discord');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/channels', 'broadcast-test discord');
 
     expect(handled).toBe(true);
     expect(initialChannelActionService.execute).not.toHaveBeenCalled();
@@ -107,12 +114,12 @@ describe('SharedSurfaceIntegrationCommandPack', () => {
       })),
     };
     const pack = new SharedSurfaceIntegrationCommandPack({
-      channelActionService: channelActionService as any,
-      channelMeshService: { renderReport: jest.fn() } as any,
-      pluginActionService: { execute: jest.fn() } as any,
-      pluginRegistryService: { renderCatalogReport: jest.fn() } as any,
-      remoteTransportActionService: { execute: jest.fn() } as any,
-      remoteTransportService: { buildSnapshot: jest.fn() } as any,
+      channelActionService: asPartial(channelActionService),
+      channelMeshService: asPartial({ renderReport: jest.fn() }),
+      pluginActionService: asPartial({ execute: jest.fn() }),
+      pluginRegistryService: asPartial({ renderCatalogReport: jest.fn() }),
+      remoteTransportActionService: asPartial({ execute: jest.fn() }),
+      remoteTransportService: asPartial({ buildSnapshot: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -124,7 +131,7 @@ describe('SharedSurfaceIntegrationCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/channels', 'policy-reload telegram');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/channels', 'policy-reload telegram');
 
     expect(handled).toBe(true);
     expect(channelActionService.execute).toHaveBeenCalledWith(
@@ -178,12 +185,12 @@ describe('SharedSurfaceIntegrationCommandPack', () => {
       })),
     };
     const pack = new SharedSurfaceIntegrationCommandPack({
-      channelActionService: { execute: jest.fn() } as any,
-      channelMeshService: { renderReport: jest.fn() } as any,
-      pluginActionService: { execute: jest.fn() } as any,
-      pluginRegistryService: { renderCatalogReport: jest.fn() } as any,
-      remoteTransportActionService: { execute: jest.fn() } as any,
-      remoteTransportService: remoteTransportService as any,
+      channelActionService: asPartial({ execute: jest.fn() }),
+      channelMeshService: asPartial({ renderReport: jest.fn() }),
+      pluginActionService: asPartial({ execute: jest.fn() }),
+      pluginRegistryService: asPartial({ renderCatalogReport: jest.fn() }),
+      remoteTransportActionService: asPartial({ execute: jest.fn() }),
+      remoteTransportService: asPartial(remoteTransportService),
     });
     const ctx = {
       platform: 'telegram',
@@ -195,7 +202,7 @@ describe('SharedSurfaceIntegrationCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/transports', 'node-host');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/transports', 'node-host');
 
     expect(handled).toBe(true);
     expect(remoteTransportService.buildSnapshot).toHaveBeenCalledWith(

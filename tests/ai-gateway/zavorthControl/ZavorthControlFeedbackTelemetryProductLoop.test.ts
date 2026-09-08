@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-feedback-loop-${++index}`;
@@ -15,7 +22,7 @@ function productEntryRuntime() {
   return new ProductEntryRuntimeService({
     now: () => new Date('2026-05-04T03:50:00.000Z'),
     firstRunProfileService: {
-      buildPlan: () => ({
+      buildPlan: () => (asPartial({
         nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
         generatedAt: '2026-05-04T03:50:00.000Z',
         mode: 'dry-run',
@@ -33,8 +40,8 @@ function productEntryRuntime() {
         questions: [],
         writes: [],
         summary: ['Profile pronto.'],
-      } as any),
-      buildWorkspaceIdentitySnapshot: () => ({
+      })),
+      buildWorkspaceIdentitySnapshot: () => (asPartial({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
         configured: true,
         profilePath: 'data/runtime/first-run/profile.json',
@@ -45,8 +52,8 @@ function productEntryRuntime() {
         memoryMode: 'local-metadata',
         safetyPosture: 'preview-first',
         providerStatus: 'deferred',
-      } as any),
-      resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+      })),
+      resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
     },
     personalizationService: {
       getStatus: () => ({
@@ -193,8 +200,8 @@ describe('ZavorthControl Feedback Telemetry Product Loop Feedback Telemetry', ()
         status: 'completed',
         metadata: run.metadata,
       },
-      publicSiteDocsDemoSync: run.metadata.publicSiteDocsDemoSync as any,
-      feedbackTelemetryProductLoop: run.metadata.feedbackTelemetryProductLoop as any,
+      publicSiteDocsDemoSync: asPartial(run.metadata.publicSiteDocsDemoSync),
+      feedbackTelemetryProductLoop: asPartial(run.metadata.feedbackTelemetryProductLoop),
     });
 
     expect(viewModel.feedbackTelemetryProductLoop).toEqual(expect.objectContaining({
@@ -218,7 +225,7 @@ describe('ZavorthControl Feedback Telemetry Product Loop Feedback Telemetry', ()
   });
 
   it('maps gateway snapshots with Feedback Telemetry Product Loop into runtime projection', async () => {
-    const gateway = new ZavorthAgentGateway({
+    const gateway = new ZavorthAgentGateway(asPartial({
       now: () => new Date('2026-05-04T03:50:00.000Z'),
       idFactory: createIdFactory(),
       productEntryRuntime: productEntryRuntime(),
@@ -227,7 +234,7 @@ describe('ZavorthControl Feedback Telemetry Product Loop Feedback Telemetry', ()
         summary: 'ok com feedback loop',
         replyText: 'ok',
       }),
-    } as any);
+    }));
 
     const result = await gateway.handle({
       userId: 'grey',

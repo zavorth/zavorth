@@ -1,12 +1,19 @@
 import { config } from '../../../src/config/index.js';
 import { GraphRuntimeService } from '../../../src/services/graph/GraphRuntimeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GraphRuntimeService', () => {
   it('completes a simple autonomous task when the critic approves on the first pass', async () => {
-    const telemetryRuntime = {
+    const telemetryRuntime = asPartial({
       record: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const llmRuntime = {
+    });
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
@@ -21,7 +28,7 @@ describe('GraphRuntimeService', () => {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -42,7 +49,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('executes registered tools before asking the critic to review the final answer', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
@@ -68,8 +75,8 @@ describe('GraphRuntimeService', () => {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
-    const toolRuntime = {
+    });
+    const toolRuntime = asPartial({
       getToolDefinitions: jest.fn().mockReturnValue([
         {
           name: 'read_file',
@@ -87,7 +94,7 @@ describe('GraphRuntimeService', () => {
         },
       ]),
       executeTool: jest.fn().mockResolvedValue('file content'),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -114,7 +121,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('stops after the configured max iterations when the critic keeps rejecting the work', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
@@ -139,7 +146,7 @@ describe('GraphRuntimeService', () => {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -157,7 +164,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('builds strategy hints from workspace profile and operational memory before invoking the graph', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
@@ -172,7 +179,7 @@ describe('GraphRuntimeService', () => {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -180,12 +187,12 @@ describe('GraphRuntimeService', () => {
       maxToolRounds: 1,
     });
 
-    const initialMessages = [
+    const initialMessages = asPartial([
       {
         role: 'system',
         content: 'Additional context for autonomous task.\n\nCURRENT WORKSPACE:\n- C:/repo',
       },
-    ] as any;
+    ]);
 
     const result = await runtime.runAutonomousTask('review the project', {
       initialMessages,
@@ -279,7 +286,7 @@ describe('GraphRuntimeService', () => {
   });
 
   it('adds comparison-specific quality guidance for research tasks', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -294,7 +301,7 @@ describe('GraphRuntimeService', () => {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -343,7 +350,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('adds summarization-specific quality guidance for research synthesis tasks', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'AIGateway', 'openrouter', 'openai'].includes(name)),
       chat: jest
@@ -358,7 +365,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -404,7 +411,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('prefers learned provider and model from workspace memory when the workspace has enough successful history', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['deepseek', 'openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -419,7 +426,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -464,7 +471,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('expands tool rounds automatically for deep comparison tasks', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -493,8 +500,8 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
-    const toolRuntime = {
+    });
+    const toolRuntime = asPartial({
       getToolDefinitions: jest.fn().mockReturnValue([
         {
           name: 'search_web',
@@ -503,7 +510,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
         },
       ]),
       executeTool: jest.fn().mockResolvedValue('result'),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -534,7 +541,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('expands iteration depth automatically for deep comparison tasks', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -559,7 +566,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -580,7 +587,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('curates research tools for comparison tasks and hides mutating tools', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['openrouter', 'AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -595,8 +602,8 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
-    const toolRuntime = {
+    });
+    const toolRuntime = asPartial({
       getToolDefinitions: jest.fn().mockReturnValue([
         { name: 'web_search', description: '', parameters: { type: 'object', properties: {} } },
         { name: 'query_external_ai', description: '', parameters: { type: 'object', properties: {} } },
@@ -606,7 +613,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
         { name: 'remote_shell', description: '', parameters: { type: 'object', properties: {} } },
       ]),
       executeTool: jest.fn(),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -623,7 +630,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
     });
 
     const advertisedTools = llmRuntime.chat.mock.calls[0][1];
-    const advertisedNames = advertisedTools.map((tool: any) => tool.name);
+    const advertisedNames = advertisedTools.map((tool: unknown) => tool.name);
 
     expect(advertisedNames).toEqual(
       expect.arrayContaining(['web_search', 'query_external_ai', 'read_file', 'list_directory']),
@@ -633,7 +640,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('blocks mutating or shell tools during readonly review tasks even if the model hallucinates them', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['AIGateway', 'openai', 'openrouter', 'gemini'].includes(name)),
       chat: jest
@@ -659,14 +666,14 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
-    const toolRuntime = {
+    });
+    const toolRuntime = asPartial({
       getToolDefinitions: jest.fn().mockReturnValue([
         { name: 'read_file', description: '', parameters: { type: 'object', properties: {} } },
         { name: 'create_file', description: '', parameters: { type: 'object', properties: {} } },
       ]),
       executeTool: jest.fn().mockResolvedValue('file created'),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -688,7 +695,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('prioritizes control tools for automation tasks', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -703,8 +710,8 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
-    const toolRuntime = {
+    });
+    const toolRuntime = asPartial({
       getToolDefinitions: jest.fn().mockReturnValue([
         { name: 'web_search', description: '', parameters: { type: 'object', properties: {} } },
         { name: 'remote_shell', description: '', parameters: { type: 'object', properties: {} } },
@@ -713,7 +720,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
         { name: 'read_file', description: '', parameters: { type: 'object', properties: {} } },
       ]),
       executeTool: jest.fn(),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -730,7 +737,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
     });
 
     const advertisedTools = llmRuntime.chat.mock.calls[0][1];
-    const advertisedNames = advertisedTools.map((tool: any) => tool.name);
+    const advertisedNames = advertisedTools.map((tool: unknown) => tool.name);
 
     expect(advertisedNames.slice(0, 3)).toEqual(
       expect.arrayContaining(['remote_shell', 'run_sandbox_code', 'read_file']),
@@ -739,7 +746,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('enforces findings-first delivery and strict review verification for code review tasks', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['AIGateway', 'openai', 'openrouter', 'gemini'].includes(name)),
       chat: jest
@@ -754,7 +761,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -795,7 +802,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('enforces checkpointed delivery and stepwise verification for automation tasks', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
       isProviderAvailable: jest.fn((name: string) => ['AIGateway', 'gemini', 'openai'].includes(name)),
       chat: jest
@@ -810,7 +817,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,
@@ -851,7 +858,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
   });
 
   it('records a traceable decision with provider and skill routing hints', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       getPreferredProviderName: jest.fn().mockReturnValue('gemini'),
       isProviderAvailable: jest.fn().mockReturnValue(true),
       chat: jest
@@ -866,7 +873,7 @@ await runtime.runAutonomousTask('compare GPT and Claude for code review', {
           toolCalls: [],
           finishReason: 'stop',
         }),
-    } as any;
+    });
 
     const runtime = new GraphRuntimeService({
       llmRuntime,

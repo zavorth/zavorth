@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { ZavorthQaControlPlaneService } from '../../src/services/ZavorthQaControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthQaControlPlaneService', () => {
   const tempDirs: string[] = [];
 
@@ -124,7 +131,7 @@ describe('ZavorthQaControlPlaneService', () => {
       qaRuntimeDir,
       qaBudgetsDir,
       buildArchitectureSnapshot: () => ({
-        summary: { posture: 'healthy' } as any,
+        summary: asPartial({ posture: 'healthy' }),
         gate: { status: 'passed', canProceed: true, blockingReasons: [], warnings: [] },
         narrative: {
           headline: 'Architecture',
@@ -201,7 +208,7 @@ describe('ZavorthQaControlPlaneService', () => {
       qaRuntimeDir,
       qaBudgetsDir,
       buildArchitectureSnapshot: () => ({
-        summary: { posture: 'healthy' } as any,
+        summary: asPartial({ posture: 'healthy' }),
         gate: { status: 'passed', canProceed: true, blockingReasons: [], warnings: [] },
         narrative: {
           headline: 'Architecture',
@@ -274,7 +281,7 @@ describe('ZavorthQaControlPlaneService', () => {
       qaRuntimeDir,
       qaBudgetsDir,
       buildArchitectureSnapshot: () => ({
-        summary: { posture: 'healthy' } as any,
+        summary: asPartial({ posture: 'healthy' }),
         gate: { status: 'passed', canProceed: true, blockingReasons: [], warnings: [] },
         narrative: {
           headline: 'Architecture',
@@ -313,7 +320,7 @@ describe('ZavorthQaControlPlaneService', () => {
       qaRuntimeDir,
       qaBudgetsDir,
       buildArchitectureSnapshot: () => ({
-        summary: { posture: 'attention' } as any,
+        summary: asPartial({ posture: 'attention' }),
         gate: { status: 'warning', canProceed: true, blockingReasons: [], warnings: ['fan-out alto'] },
         narrative: {
           headline: 'Architecture',

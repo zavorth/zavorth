@@ -1,5 +1,12 @@
 import { ZavorthAutomationActionService } from '../../src/services/ZavorthAutomationActionService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthAutomationActionService', () => {
   it('creates a mutation preview before scheduling natural-language automation', async () => {
     const scheduleTask = jest.fn(() => ({
@@ -26,31 +33,31 @@ describe('ZavorthAutomationActionService', () => {
       },
     }));
     const service = new ZavorthAutomationActionService({
-      loadSchedulerService: async () => ({
+      loadSchedulerService: async () => (asPartial({
         scheduleTask,
         findTaskByPrefix: jest.fn(),
         pauseTask: jest.fn(),
         resumeTask: jest.fn(),
         removeTask: jest.fn(),
-      } as any),
-      loadMaintenanceService: async () => ({
+      })),
+      loadMaintenanceService: async () => (asPartial({
         enable: jest.fn(),
         disable: jest.fn(),
         triggerNow: jest.fn(),
         getStatus: jest.fn(),
-      } as any),
-      controlPlaneService: {
+      })),
+      controlPlaneService: asPartial({
         buildSnapshot: jest.fn(async () => ({
           narrative: {
             operatorSummary: 'Nenhuma automacao nova aplicada.',
             nextAction: 'Aprovar plano antes de ativar recorrencia.',
           },
         })),
-      } as any,
-      mutationPlaneService: {
+      }),
+      mutationPlaneService: asPartial({
         createPlan,
         readPlan: jest.fn(),
-        attachApproval: jest.fn((planId: string, approval: any) => ({
+        attachApproval: jest.fn((planId: string, approval: unknown) => ({
           id: planId,
           status: 'waiting_approval',
           approval: { required: true, status: 'pending', permissionId: approval.permissionId },
@@ -64,8 +71,8 @@ describe('ZavorthAutomationActionService', () => {
         approvePlan: jest.fn(),
         markApplied: jest.fn(),
         markBlocked: jest.fn(),
-      } as any,
-      trustDecisionService: {
+      }),
+      trustDecisionService: asPartial({
         evaluate: jest.fn(async () => ({
           generatedAt: '2026-04-12T10:00:00.000Z',
           decision: 'requires_approval',
@@ -76,7 +83,7 @@ describe('ZavorthAutomationActionService', () => {
           capabilityId: 'recurring-automation',
           recommendedScope: 'once',
         })),
-      } as any,
+      }),
     });
 
     const execution = await service.execute({

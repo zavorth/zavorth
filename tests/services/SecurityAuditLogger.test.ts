@@ -1,6 +1,13 @@
 import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../src/storage/LogRepository.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SecurityAuditLogger', () => {
   let mockLogRepo: jest.Mocked<LogRepository>;
   let logger: SecurityAuditLogger;
@@ -80,7 +87,7 @@ describe('SecurityAuditLogger', () => {
   describe('Runtime Validation & Defenses', () => {
     it('should reject extra payload keys', () => {
       expect(() => {
-        logger.logChannelAccessDecision({
+        logger.logChannelAccessDecision(asPartial({
           event: 'channel_message_accepted',
           decision: 'allowed',
           channel: 'whatsapp',
@@ -90,13 +97,13 @@ describe('SecurityAuditLogger', () => {
           channelUserIdAllowed: true,
           triggerType: 'dm',
           extraKey: 'not-allowed',
-        } as any);
+        }));
       }).toThrow('Unexpected key "extraKey" detected in audit event metadata.');
     });
 
     it('should reject forbidden payload keys', () => {
       expect(() => {
-        logger.logChannelAccessDecision({
+        logger.logChannelAccessDecision(asPartial({
           event: 'channel_message_accepted',
           decision: 'allowed',
           channel: 'whatsapp',
@@ -106,7 +113,7 @@ describe('SecurityAuditLogger', () => {
           channelUserIdAllowed: true,
           triggerType: 'dm',
           messageBody: 'should not be logged',
-        } as any);
+        }));
       }).toThrow('Forbidden key "messageBody" detected in audit event metadata.');
     });
 

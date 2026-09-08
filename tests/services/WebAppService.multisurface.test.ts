@@ -7,12 +7,19 @@ import { SurfaceIdentityService } from '../../src/services/SurfaceIdentityServic
 import { SurfaceTaskDispatchService } from '../../src/orchestrator/SurfaceTaskDispatchService';
 import { createTestLogRepo, fetchNoKeepAlive } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 async function webJson(
   baseUrl: string,
   token: string,
   route: string,
   init: RequestInit = {},
-): Promise<{ status: number; payload: any }> {
+): Promise<{ status: number; payload: unknown }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   const headers = new Headers(init.headers || {});
@@ -100,7 +107,7 @@ describe('Web app multisurface flow', () => {
     ];
     const pendingPermissions: any[] = [];
 
-    const taskManager = {
+    const taskManager = asPartial({
       getRecentTasksByChat: jest.fn((chatId: string) =>
         tasks
           .filter((task) => task.chat_id === chatId)
@@ -120,7 +127,7 @@ describe('Web app multisurface flow', () => {
           .slice(0, limit || 10),
       ),
       getTask: jest.fn((taskId: string) => tasks.find((task) => task.task_id === taskId) || null),
-    } as any;
+    });
 
     const parser = {
       parse: jest.fn((text: string) => ({
@@ -129,7 +136,7 @@ describe('Web app multisurface flow', () => {
       })),
     };
     const taskOrchestrationController = {
-      handleTaskMessage: jest.fn(async (_ctx: any, input: any) => {
+      handleTaskMessage: jest.fn(async (_ctx: unknown, input: unknown) => {
         const task = {
           task_id: 'task-web-1',
           created_at: '2026-04-01T10:00:00.000Z',
@@ -186,29 +193,29 @@ describe('Web app multisurface flow', () => {
         return task;
       }),
     };
-    const permissionService = {
+    const permissionService = asPartial({
       listRequests: jest.fn(async (status: string, limit: number) =>
         pendingPermissions.filter((permission) => permission.status === status).slice(0, limit),
       ),
-    } as any;
-    const permissionController = {
-      formatPermissionCreatedMessage: jest.fn((permission: any) => `Permissao ${permission.permission_id}`),
+    });
+    const permissionController = asPartial({
+      formatPermissionCreatedMessage: jest.fn((permission: unknown) => `Permissao ${permission.permission_id}`),
       resolvePermissionReference: jest.fn(),
       handlePermissionCallback: jest.fn(),
-      shortPermissionId: jest.fn((permission: any) => permission.permission_id),
+      shortPermissionId: jest.fn((permission: unknown) => permission.permission_id),
       handleApproval: jest.fn(),
       handleRejection: jest.fn(),
-    } as any;
+    });
     const surfaceTaskDispatcher = new SurfaceTaskDispatchService({
-      parser: parser as any,
-      taskOrchestrationController: taskOrchestrationController as any,
+      parser: asPartial(parser),
+      taskOrchestrationController: asPartial(taskOrchestrationController),
       surfaceIdentityService: new SurfaceIdentityService({
         filePath: config.surfaceIdentityStateFile,
       }),
     });
 
     const service = new DashboardService(logRepo, {
-      memoryPlaneService: {
+      memoryPlaneService: asPartial({
         buildSnapshot: jest.fn(async () => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           summary: {
@@ -306,8 +313,8 @@ describe('Web app multisurface flow', () => {
             operatorSummary: 'Snapshot canônico de retomada e entregas.',
           },
         })),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           summary: {
@@ -335,8 +342,8 @@ describe('Web app multisurface flow', () => {
             operatorSummary: '3 modos prontos e 2 em preparo.',
           },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           summary: {
@@ -429,22 +436,22 @@ describe('Web app multisurface flow', () => {
             operatorSummary: '1 node pareado e online.',
           },
         })),
-      } as any,
+      }),
       taskManager,
       permissionService,
-      parser: parser as any,
-      taskOrchestrationController: taskOrchestrationController as any,
+      parser: asPartial(parser),
+      taskOrchestrationController: asPartial(taskOrchestrationController),
       permissionController,
-      surfaceTaskDispatcher: surfaceTaskDispatcher as any,
+      surfaceTaskDispatcher: asPartial(surfaceTaskDispatcher),
       webUserId: 'telegram-admin',
-      agentGateway: {
+      agentGateway: asPartial({
         handle: jest.fn(async () => null),
         resolveApprovalIntent: jest.fn(async () => ({
           resolution: { status: 'not_approval_intent' },
         })),
         addRuntimeEventBus: jest.fn(),
         attachWatchModeService: jest.fn(),
-      } as any,
+      }),
     });
 
     try {

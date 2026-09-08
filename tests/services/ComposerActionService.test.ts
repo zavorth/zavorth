@@ -1,5 +1,12 @@
 import { ComposerActionService } from '../../src/services/ComposerActionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ComposerActionService', () => {
   it('approves a permission action through the permission controller', async () => {
     const permissionController = {
@@ -16,15 +23,15 @@ describe('ComposerActionService', () => {
       recordAssistantMessage: jest.fn(),
     };
     const service = new ComposerActionService({
-      permissionController: permissionController as any,
-      taskManager: { getTask: jest.fn() } as any,
-      realtime: realtime as any,
+      permissionController: asPartial(permissionController),
+      taskManager: asPartial({ getTask: jest.fn() }),
+      realtime: asPartial(realtime),
     });
 
     const result = await service.maybeHandle({
       sessionId: 'session-1',
       webContext: { reply: jest.fn(async () => ({})) },
-      mentions: [
+      mentions: asPartial([
         {
           id: 'action:approve:perm-123456789',
           type: 'action',
@@ -35,7 +42,7 @@ describe('ComposerActionService', () => {
             scope: 'once',
           },
         },
-      ] as any,
+      ]),
     });
 
     expect(result).toMatchObject({
@@ -57,12 +64,12 @@ describe('ComposerActionService', () => {
       recordAssistantMessage: jest.fn(),
     };
     const service = new ComposerActionService({
-      permissionController: {
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getTask: jest.fn(() => ({
           task_id: 'task-123456789',
           status: 'completed',
@@ -72,14 +79,14 @@ describe('ComposerActionService', () => {
           error_summary: null,
           metadata: {},
         })),
-      } as any,
-      realtime: realtime as any,
+      }),
+      realtime: asPartial(realtime),
     });
 
     const result = await service.maybeHandle({
       sessionId: 'session-2',
       webContext: {},
-      mentions: [
+      mentions: asPartial([
         {
           id: 'action:resume:task-123456789',
           type: 'action',
@@ -89,7 +96,7 @@ describe('ComposerActionService', () => {
             taskId: 'task-123456789',
           },
         },
-      ] as any,
+      ]),
     });
 
     expect(result).toMatchObject({
@@ -120,20 +127,20 @@ describe('ComposerActionService', () => {
       handleWorkflow: jest.fn(async () => undefined),
     };
     const service = new ComposerActionService({
-      permissionController: {
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
-      } as any,
-      workflowController: workflowController as any,
-      taskManager: { getTask: jest.fn() } as any,
-      realtime: realtime as any,
+      }),
+      workflowController: asPartial(workflowController),
+      taskManager: asPartial({ getTask: jest.fn() }),
+      realtime: asPartial(realtime),
     });
 
     const result = await service.maybeHandle({
       sessionId: 'session-workflow',
       webContext: { reply: jest.fn(async () => ({})) },
-      mentions: [
+      mentions: asPartial([
         {
           id: 'action:resume-workflow:wf-ship-demo-001',
           type: 'action',
@@ -144,7 +151,7 @@ describe('ComposerActionService', () => {
             taskId: 'task-123456789',
           },
         },
-      ] as any,
+      ]),
     });
 
     expect(result).toMatchObject({
@@ -168,20 +175,20 @@ describe('ComposerActionService', () => {
       handleWorkflow: jest.fn(async () => undefined),
     };
     const service = new ComposerActionService({
-      permissionController: {
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
-      } as any,
-      workflowController: workflowController as any,
-      taskManager: { getTask: jest.fn() } as any,
-      realtime: realtime as any,
+      }),
+      workflowController: asPartial(workflowController),
+      taskManager: asPartial({ getTask: jest.fn() }),
+      realtime: asPartial(realtime),
     });
 
     const result = await service.maybeHandle({
       sessionId: 'session-workflow-stage',
       webContext: { reply: jest.fn(async () => ({})) },
-      mentions: [
+      mentions: asPartial([
         {
           id: 'action:resume-workflow-stage:wf-ship-demo-001:review',
           type: 'action',
@@ -193,7 +200,7 @@ describe('ComposerActionService', () => {
             taskId: 'task-123456789',
           },
         },
-      ] as any,
+      ]),
     });
 
     expect(result).toMatchObject({
@@ -217,20 +224,20 @@ describe('ComposerActionService', () => {
       handleWorkflow: jest.fn(async () => undefined),
     };
     const service = new ComposerActionService({
-      permissionController: {
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
-      } as any,
-      workflowController: workflowController as any,
-      taskManager: { getTask: jest.fn() } as any,
-      realtime: realtime as any,
+      }),
+      workflowController: asPartial(workflowController),
+      taskManager: asPartial({ getTask: jest.fn() }),
+      realtime: asPartial(realtime),
     });
 
     const result = await service.maybeHandle({
       sessionId: 'session-workflow-restart',
       webContext: { reply: jest.fn(async () => ({})) },
-      mentions: [
+      mentions: asPartial([
         {
           id: 'action:resume-workflow-stage:wf-ship-demo-001:maker:completed',
           type: 'action',
@@ -242,7 +249,7 @@ describe('ComposerActionService', () => {
             taskId: 'task-123456789',
           },
         },
-      ] as any,
+      ]),
     });
 
     expect(result).toMatchObject({
@@ -266,20 +273,20 @@ describe('ComposerActionService', () => {
       handleWorkflow: jest.fn(async () => undefined),
     };
     const service = new ComposerActionService({
-      permissionController: {
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
-      } as any,
-      workflowController: workflowController as any,
-      taskManager: { getTask: jest.fn() } as any,
-      realtime: realtime as any,
+      }),
+      workflowController: asPartial(workflowController),
+      taskManager: asPartial({ getTask: jest.fn() }),
+      realtime: asPartial(realtime),
     });
 
     const result = await service.maybeHandle({
       sessionId: 'session-workflow-close',
       webContext: { reply: jest.fn(async () => ({})) },
-      mentions: [
+      mentions: asPartial([
         {
           id: 'action:close-workflow:wf-ship-demo-001',
           type: 'action',
@@ -290,7 +297,7 @@ describe('ComposerActionService', () => {
             taskId: 'task-123456789',
           },
         },
-      ] as any,
+      ]),
     });
 
     expect(result).toMatchObject({
@@ -311,21 +318,21 @@ describe('ComposerActionService', () => {
       recordAssistantMessage: jest.fn(),
     };
     const service = new ComposerActionService({
-      permissionController: {
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getTask: jest.fn(),
-      } as any,
-      realtime: realtime as any,
+      }),
+      realtime: asPartial(realtime),
     });
 
     const artifactResult = await service.maybeHandle({
       sessionId: 'session-3',
       webContext: {},
-      mentions: [
+      mentions: asPartial([
         {
           id: 'action:artifact:artifact-123',
           type: 'action',
@@ -338,13 +345,13 @@ describe('ComposerActionService', () => {
             deliveryChannel: 'document',
           },
         },
-      ] as any,
+      ]),
     });
 
     const fileResult = await service.maybeHandle({
       sessionId: 'session-4',
       webContext: {},
-      mentions: [
+      mentions: asPartial([
         {
           id: 'action:file:file-123',
           type: 'action',
@@ -358,7 +365,7 @@ describe('ComposerActionService', () => {
             status: 'completed',
           },
         },
-      ] as any,
+      ]),
     });
 
     expect(artifactResult).toMatchObject({ handled: true, taskId: 'task-123456789' });
@@ -386,19 +393,19 @@ describe('ComposerActionService', () => {
       recordAssistantMessage: jest.fn(),
     };
     const service = new ComposerActionService({
-      permissionController: {
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
-      } as any,
-      taskManager: { getTask: jest.fn() } as any,
-      realtime: realtime as any,
+      }),
+      taskManager: asPartial({ getTask: jest.fn() }),
+      realtime: asPartial(realtime),
     });
 
     const result = await service.maybeHandle({
       sessionId: 'session-5',
       webContext: {},
-      mentions: [
+      mentions: asPartial([
         {
           id: 'action:redeliver:artifact-123',
           type: 'action',
@@ -415,7 +422,7 @@ describe('ComposerActionService', () => {
             deliveryChannel: 'document',
           },
         },
-      ] as any,
+      ]),
     });
 
     expect(result).toMatchObject({ handled: true, taskId: 'task-123456789' });

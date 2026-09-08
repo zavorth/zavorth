@@ -8,6 +8,14 @@ import type {
 } from '../../src/services/ZavorthBridgePromptService';
 import type { Task } from '../../src/contracts/TaskContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 const createTask = (): Task => ({
   task_id: 'task-123',
   created_at: new Date().toISOString(),
@@ -84,7 +92,7 @@ describe('ZavorthBridgePromptService', () => {
   });
 
   it('returns prompt_required when the prompt is empty', async () => {
-    const service = new ZavorthBridgePromptService({} as any);
+    const service = new ZavorthBridgePromptService(asPartial({}));
 
     const result = await service.start(createTask(), 'gemini-3.1-flash', '   ');
 
@@ -94,7 +102,7 @@ describe('ZavorthBridgePromptService', () => {
   });
 
   it('maps a model preparation failure before trying to use the bridge', async () => {
-    const service = new ZavorthBridgePromptService({} as any) as any;
+    const service = asPartial(new ZavorthBridgePromptService(asPartial({})));
     service.controlService = {
       setModel: jest.fn().mockResolvedValue({
         ok: false,
@@ -125,7 +133,7 @@ describe('ZavorthBridgePromptService', () => {
   });
 
   it('returns bridge_offline when the model is ready but the bridge is unavailable', async () => {
-    const service = new ZavorthBridgePromptService({} as any) as any;
+    const service = asPartial(new ZavorthBridgePromptService(asPartial({})));
     service.controlService = {
       setModel: jest.fn().mockResolvedValue({
         ok: true,
@@ -152,7 +160,7 @@ describe('ZavorthBridgePromptService', () => {
   });
 
   it('returns prompt_sent and persists session metadata on the happy path', async () => {
-    const service = new ZavorthBridgePromptService({} as any) as any;
+    const service = asPartial(new ZavorthBridgePromptService(asPartial({})));
     const saveSession = jest.fn().mockResolvedValue(undefined);
     const session = {
       taskId: 'task-123',
@@ -220,7 +228,7 @@ describe('ZavorthBridgePromptService', () => {
   });
 
   it('returns response-file content and promotes it to .processed.md', async () => {
-    const service = new ZavorthBridgePromptService({} as any) as any;
+    const service = asPartial(new ZavorthBridgePromptService(asPartial({})));
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ag-prompt-'));
     tempDirs.push(tempDir);
     const responseFile = path.join(tempDir, 'response.md');
@@ -245,7 +253,7 @@ describe('ZavorthBridgePromptService', () => {
   });
 
   it('returns permission_prompt_visible when the UI shows a permission request', async () => {
-    const service = new ZavorthBridgePromptService({} as any) as any;
+    const service = asPartial(new ZavorthBridgePromptService(asPartial({})));
     service.tryReadResponseFile = jest.fn().mockResolvedValue(null);
     service.readSession = jest.fn().mockResolvedValue(null);
     service.ensureConversationSurfaceVisible = jest.fn().mockResolvedValue({ ready: true });
@@ -266,7 +274,7 @@ describe('ZavorthBridgePromptService', () => {
   });
 
   it('does not start a new ZavorthBridge conversation while recovering the prompt surface by default', async () => {
-    const service = new ZavorthBridgePromptService({} as any) as any;
+    const service = asPartial(new ZavorthBridgePromptService(asPartial({})));
     config.zavorthBridgeStartNewConversationPerTask = false;
     service.bridge = {
       isOnline: jest.fn().mockResolvedValue(true),
@@ -306,7 +314,7 @@ describe('ZavorthBridgePromptService', () => {
   });
 
   it('returns timeout when no output appears before the deadline', async () => {
-    const service = new ZavorthBridgePromptService({} as any) as any;
+    const service = asPartial(new ZavorthBridgePromptService(asPartial({})));
 
     const result = await service.waitForCompletion(createStartResult(), 0);
 

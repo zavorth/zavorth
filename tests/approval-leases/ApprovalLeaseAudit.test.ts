@@ -22,7 +22,7 @@ describe('ApprovalLeaseAudit Tests', () => {
   });
 
   test('audit rejects Authorization and Bearer patterns', () => {
-    const badEvent: any = {
+    const badEvent: unknown = {
       ...safeEvent,
       reason: 'Bearer mytoken123',
     };
@@ -32,7 +32,7 @@ describe('ApprovalLeaseAudit Tests', () => {
   });
 
   test('audit rejects secretRef, rawKey, ciphertext, authTag key presence', () => {
-    const badEvent1: any = {
+    const badEvent1: unknown = {
       ...safeEvent,
       secretRef: 'something',
     };
@@ -40,7 +40,7 @@ describe('ApprovalLeaseAudit Tests', () => {
       'Security Violation: Forbidden secret-bearing key "secretRef" detected.'
     );
 
-    const badEvent2: any = {
+    const badEvent2: unknown = {
       ...safeEvent,
       rawKey: 'something',
     };
@@ -48,7 +48,7 @@ describe('ApprovalLeaseAudit Tests', () => {
       'Security Violation: Forbidden secret-bearing key "rawKey" detected.'
     );
 
-    const badEvent3: any = {
+    const badEvent3: unknown = {
       ...safeEvent,
       ciphertext: 'something',
     };
@@ -56,7 +56,7 @@ describe('ApprovalLeaseAudit Tests', () => {
       'Security Violation: Forbidden secret-bearing key "ciphertext" detected.'
     );
 
-    const badEvent4: any = {
+    const badEvent4: unknown = {
       ...safeEvent,
       authTag: 'something',
     };
@@ -66,7 +66,7 @@ describe('ApprovalLeaseAudit Tests', () => {
   });
 
   test('audit rejects raw prompt / message body keys', () => {
-    const badEvent: any = {
+    const badEvent: unknown = {
       ...safeEvent,
       prompt: 'tell me my api key',
     };
@@ -76,7 +76,7 @@ describe('ApprovalLeaseAudit Tests', () => {
   });
 
   test('audit scanner recursively checks nested objects and arrays', () => {
-    const nestedBadEvent: any = {
+    const nestedBadEvent: unknown = {
       ...safeEvent,
       allowedOperations: ['read', 'write'],
       nestedObj: {

@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { ZavorthBridgeRemoteDoctorService } from '../../src/services/ZavorthBridgeRemoteDoctorService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthBridgeRemoteDoctorService', () => {
   it('returns a diagnostic report without repair when repair is not requested', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-zavorth-bridge-doctor-'));
@@ -46,18 +53,18 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
       };
 
       const service = new ZavorthBridgeRemoteDoctorService({
-        nativeService: {
+        nativeService: asPartial({
           getStatus: jest.fn().mockResolvedValue(initialStatus),
-        } as any,
-        sidecarService: {
+        }),
+        sidecarService: asPartial({
           start: jest.fn(),
-        } as any,
-        remoteModeManager: {
+        }),
+        remoteModeManager: asPartial({
           activate: jest.fn(),
-        } as any,
-        appLauncher: {
+        }),
+        appLauncher: asPartial({
           launch: jest.fn(),
-        } as any,
+        }),
         reportFilePath,
         historyFilePath,
       });
@@ -184,18 +191,18 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
       });
 
       const service = new ZavorthBridgeRemoteDoctorService({
-        nativeService: {
+        nativeService: asPartial({
           getStatus,
-        } as any,
-        sidecarService: {
+        }),
+        sidecarService: asPartial({
           start: sidecarStart,
-        } as any,
-        remoteModeManager: {
+        }),
+        remoteModeManager: asPartial({
           activate,
-        } as any,
-        appLauncher: {
+        }),
+        appLauncher: asPartial({
           launch,
-        } as any,
+        }),
         reportFilePath,
         historyFilePath,
       });
@@ -314,18 +321,18 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
 
       const activate = jest.fn();
       const service = new ZavorthBridgeRemoteDoctorService({
-        nativeService: {
+        nativeService: asPartial({
           getStatus: jest.fn().mockResolvedValue(initialStatus),
-        } as any,
-        sidecarService: {
+        }),
+        sidecarService: asPartial({
           start: jest.fn(),
-        } as any,
-        remoteModeManager: {
+        }),
+        remoteModeManager: asPartial({
           activate,
-        } as any,
-        appLauncher: {
+        }),
+        appLauncher: asPartial({
           launch: jest.fn(),
-        } as any,
+        }),
         reportFilePath,
         historyFilePath,
       });
@@ -422,18 +429,18 @@ describe('ZavorthBridgeRemoteDoctorService', () => {
         message: 'Modo remoto ativo.',
       });
       const service = new ZavorthBridgeRemoteDoctorService({
-        nativeService: {
+        nativeService: asPartial({
           getStatus: jest.fn().mockResolvedValueOnce(initialStatus).mockResolvedValueOnce(finalStatus),
-        } as any,
-        sidecarService: {
+        }),
+        sidecarService: asPartial({
           start: jest.fn(),
-        } as any,
-        remoteModeManager: {
+        }),
+        remoteModeManager: asPartial({
           activate,
-        } as any,
-        appLauncher: {
+        }),
+        appLauncher: asPartial({
           launch: jest.fn(),
-        } as any,
+        }),
         reportFilePath,
         historyFilePath,
       });

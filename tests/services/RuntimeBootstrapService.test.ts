@@ -1,12 +1,19 @@
 import { RuntimeBootstrapService } from '../../src/services/RuntimeBootstrapService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeBootstrapService', () => {
   it('reports a healthy bootstrap when env, dependencies and runtime are ready', () => {
     const service = new RuntimeBootstrapService({
-      existsSync: (target: any) => String(target).endsWith('.env') || String(target).endsWith('skill-sources.json'),
+      existsSync: (target: unknown) => String(target).endsWith('.env') || String(target).endsWith('skill-sources.json'),
       llmProvider: 'gemini',
       llmCredentialReady: true,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         inspect: () => ({
           projectRoot: 'C:/tmp/zavorth',
           gitAvailable: true,
@@ -49,8 +56,8 @@ summary: 'Zavorth ready for local and remote use.',
           },
           lastReloadReport: null,
         }),
-      } as any,
-      platformCapabilityService: {
+      }),
+      platformCapabilityService: asPartial({
         getCapabilities: () => [
           {
             platform: 'telegram',
@@ -62,8 +69,8 @@ summary: 'Zavorth ready for local and remote use.',
             notes: ['ok'],
           },
         ],
-      } as any,
-      modelPickerContractService: {
+      }),
+      modelPickerContractService: asPartial({
         buildContract: () => ({
           schemaVersion: 1,
           generatedAt: '2026-03-31T10:05:00.000Z',
@@ -85,7 +92,7 @@ summary: 'Zavorth ready for local and remote use.',
             explanation: ['Configuracao atual seleciona openai/gpt-4o.'],
           },
         }),
-      } as any,
+      }),
     });
 
     const report = service.inspect();
@@ -107,7 +114,7 @@ summary: 'Zavorth ready for local and remote use.',
       llmProvider: 'AIGateway',
       llmCredentialReady: false,
       projectRoot: 'C:/tmp/zavorth',
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         inspect: () => ({
           projectRoot: 'C:/tmp/zavorth',
           gitAvailable: false,
@@ -194,8 +201,8 @@ summary: 'Zavorth ready for local and remote use.',
           },
           lastReloadReport: null,
         }),
-      } as any,
-      platformCapabilityService: {
+      }),
+      platformCapabilityService: asPartial({
         getCapabilities: () => [
           {
             platform: 'telegram',
@@ -207,7 +214,7 @@ summary: 'Zavorth ready for local and remote use.',
             notes: ['disabled'],
           },
         ],
-      } as any,
+      }),
     });
 
     const report = service.inspect();
@@ -307,14 +314,14 @@ summary: 'Zavorth ready for local and remote use.',
     });
 
     const service = new RuntimeBootstrapService({
-      existsSync: (target: any) => String(target).endsWith('.env'),
+      existsSync: (target: unknown) => String(target).endsWith('.env'),
       llmProvider: 'gemini',
       llmCredentialReady: true,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         inspect: inspectLive,
         inspectLive,
-      } as any,
-      platformCapabilityService: {
+      }),
+      platformCapabilityService: asPartial({
         getCapabilities: () => [
           {
             platform: 'telegram',
@@ -326,7 +333,7 @@ summary: 'Zavorth ready for local and remote use.',
             notes: ['ok'],
           },
         ],
-      } as any,
+      }),
     });
 
     const report = await service.inspectLive();

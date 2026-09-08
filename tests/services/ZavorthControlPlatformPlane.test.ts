@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { ZavorthControlService } from '../../src/services/ZavorthControlService';
 import { createTestLogRepo, fetchZavorthControlJson } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildPlatformSnapshot(selectedId: string | null = 'plugin:openrouter') {
   return {
     generatedAt: '2026-04-03T12:00:00.000Z',
@@ -95,11 +102,11 @@ describe('ZavorthControl platform plane', () => {
     config.zavorthControlRuntimeStateFile = path.join(root, 'zavorthControl-runtime.json');
 
     const platformRegistryService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
     };
 
     const service = new ZavorthControlService(logRepo, {
-      platformRegistryService: platformRegistryService as any,
+      platformRegistryService: asPartial(platformRegistryService),
     });
 
     await service.start();
@@ -130,7 +137,7 @@ describe('ZavorthControl platform plane', () => {
     config.zavorthControlRuntimeStateFile = path.join(root, 'zavorthControl-runtime.json');
 
     const platformRegistryService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildPlatformSnapshot(selectedId || 'plugin:openrouter')),
     };
     const pluginRegistryService = {
       buildSnapshot: jest.fn(() => ({
@@ -161,9 +168,9 @@ describe('ZavorthControl platform plane', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      pluginRegistryService: pluginRegistryService as any,
-      platformRegistryService: platformRegistryService as any,
-      platformActionService: platformActionService as any,
+      pluginRegistryService: asPartial(pluginRegistryService),
+      platformRegistryService: asPartial(platformRegistryService),
+      platformActionService: asPartial(platformActionService),
     });
 
     await service.start();
@@ -226,8 +233,8 @@ describe('ZavorthControl platform plane', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      platformRegistryService: platformRegistryService as any,
-      platformCatalogSyncService: platformCatalogSyncService as any,
+      platformRegistryService: asPartial(platformRegistryService),
+      platformCatalogSyncService: asPartial(platformCatalogSyncService),
     });
 
     await service.start();
@@ -282,8 +289,8 @@ describe('ZavorthControl platform plane', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      platformRegistryService: platformRegistryService as any,
-      platformPublisherService: platformPublisherService as any,
+      platformRegistryService: asPartial(platformRegistryService),
+      platformPublisherService: asPartial(platformPublisherService),
     });
 
     await service.start();

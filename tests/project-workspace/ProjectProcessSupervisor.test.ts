@@ -13,6 +13,13 @@ import {
 } from '../../src/project-workspace/index.js';
 import { SessionRegistryService } from '../../src/runtime/sessions/v2/SessionRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTempProject(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-project-process-'));
 }
@@ -69,7 +76,7 @@ function processFixture(input: Partial<ProjectManifestProcess> & Pick<ProjectMan
 }
 
 function createFakeChild() {
-  const child = new EventEmitter() as any;
+  const child = asPartial(new EventEmitter());
   child.stdout = new EventEmitter();
   child.stderr = new EventEmitter();
   child.pid = 12345;
@@ -148,10 +155,10 @@ describe('ProjectProcessSupervisor', () => {
     ]);
     const calls: Array<{ command: string; args: string[]; options: { shell?: boolean } }> = [];
     const supervisor = new ProjectProcessSupervisor({
-      spawnProcess: ((command, args, options) => {
+      spawnProcess: asPartial(((command, args, options) => {
         calls.push({ command, args, options });
         return createFakeChild();
-      }) as any,
+      })),
     });
     supervisors.push(supervisor);
 
@@ -174,10 +181,10 @@ describe('ProjectProcessSupervisor', () => {
     ]);
     const calls: Array<{ command: string; args: string[]; options: { shell?: boolean } }> = [];
     const supervisor = new ProjectProcessSupervisor({
-      spawnProcess: ((command, args, options) => {
+      spawnProcess: asPartial(((command, args, options) => {
         calls.push({ command, args, options });
         return createFakeChild();
-      }) as any,
+      })),
     });
     supervisors.push(supervisor);
 

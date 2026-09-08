@@ -4,6 +4,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.setTimeout(30000);
 
 function createBridgeMock(overrides: Record<string, unknown> = {}) {
@@ -35,11 +42,11 @@ function createAutomatorMock(overrides: Record<string, unknown> = {}) {
 }
 
 function createContext() {
-  return {
+  return asPartial({
     reply: jest.fn().mockResolvedValue(undefined),
     replyWithMediaGroup: jest.fn().mockResolvedValue(undefined),
     chat: { id: 123 },
-    from: { id: 456 }} as any;
+    from: { id: 456 }});
 }
 
 describe('TelegramZavorthBridgeController', () => {
@@ -70,41 +77,41 @@ describe('TelegramZavorthBridgeController', () => {
       saveSession: jest.fn().mockResolvedValue(undefined)};
 
     return new TelegramZavorthBridgeController({
-      taskManager: {
+      taskManager: asPartial({
         createPendingTask: jest.fn(),
         advanceState: jest.fn(),
         getTask: jest.fn(),
-        ...(options.taskManager || {})} as any,
-      zavorthBridgeControlService: {
+        ...(options.taskManager || {})}),
+      zavorthBridgeControlService: asPartial({
         open: jest.fn(),
         restart: jest.fn(),
         status: jest.fn(),
         setModel: jest.fn(),
-        ...(options.zavorthBridgeControlService || {})} as any,
-      zavorthBridgePromptService: {
+        ...(options.zavorthBridgeControlService || {})}),
+      zavorthBridgePromptService: asPartial({
         start: jest.fn(),
         waitForCompletion: jest.fn(),
-        ...(options.zavorthBridgePromptService || {})} as any,
-      zavorthBridgePreferenceStore: {
+        ...(options.zavorthBridgePromptService || {})}),
+      zavorthBridgePreferenceStore: asPartial({
         getPreferredModel: jest.fn().mockResolvedValue('gemini-3.1-flash'),
         setPreferredModel: jest.fn().mockResolvedValue(undefined),
-        ...(options.zavorthBridgePreferenceStore || {})} as any,
-      permissionService: {
+        ...(options.zavorthBridgePreferenceStore || {})}),
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
         rejectRequest: jest.fn().mockResolvedValue(undefined),
         findApprovedRequest: jest.fn().mockResolvedValue(null),
-        ...(options.permissionService || {})} as any,
+        ...(options.permissionService || {})}),
       botApi: { sendMessage: jest.fn(), ...(options.botApi || {}) },
       persistTask: options.persistTask || jest.fn(),
       truncateForTelegram: (content: string) => content,
       createPermissionRequest: options.createPermissionRequest || jest.fn(),
       formatPermissionCreatedMessage: options.formatPermissionCreatedMessage || jest.fn(),
-      buildPermissionKeyboard: (options.buildPermissionKeyboard || jest.fn()) as any,
+      buildPermissionKeyboard: asPartial((options.buildPermissionKeyboard || jest.fn())),
       shortPermissionId: options.shortPermissionId || jest.fn(),
       runResearchFallback: options.runResearchFallback,
-      createCompanionBridge: () => bridge as any,
-      createBridgeManager: () => bridgeManager as any,
-      createWindowAutomator: () => automator as any});
+      createCompanionBridge: () => asPartial(bridge),
+      createBridgeManager: () => asPartial(bridgeManager),
+      createWindowAutomator: () => asPartial(automator)});
   }
 
   it('parses only slash ZavorthBridge control commands (no free-text NLU)', () => {
@@ -153,14 +160,14 @@ describe('TelegramZavorthBridgeController', () => {
           scope: 'workspace'})},
       zavorthBridgePromptService: {
         waitForCompletion}});
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-prompt-1',
       chat_id: '123',
       workspace: 'C:/workspace/zavorth',
       metadata: {
-        zavorthBridgeCompanionProcessId: 7788}} as any;
+        zavorthBridgeCompanionProcessId: 7788}});
 
-    await controller.finishPrompt(task, { processId: 1122 } as any);
+    await controller.finishPrompt(task, asPartial({ processId: 1122 }));
 
     expect(automator.approveVisibleStep).toHaveBeenCalledWith(0, 'conversation', 7788);
     expect(automator.waitForPermissionPromptToClear).toHaveBeenCalledWith(7788);
@@ -200,13 +207,13 @@ describe('TelegramZavorthBridgeController', () => {
           stage: 'waiting',
           source: 'ui',
           verified: false})}});
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-prompt-2',
       chat_id: '123',
       workspace: 'C:/workspace/zavorth',
-      metadata: {}} as any;
+      metadata: {}});
 
-    await controller.finishPrompt(task, { processId: 4455 } as any);
+    await controller.finishPrompt(task, asPartial({ processId: 4455 }));
 
     expect(createPermissionRequest).toHaveBeenCalledWith(
       task,
@@ -457,7 +464,7 @@ describe('TelegramZavorthBridgeController', () => {
     const persistTask = jest.fn();
     const executePromptSpy = jest
       .spyOn(ZavorthBridgeCliAdapter.prototype, 'executePrompt')
-      .mockResolvedValue({
+      .mockResolvedValue(asPartial({
         executor: 'zavorthBridge',
         metadata: {
           delivery_mode: 'handoff',
@@ -465,14 +472,14 @@ describe('TelegramZavorthBridgeController', () => {
           tracking_file: trackingFile,
           response_file: 'C:/tmp/response.md',
           preferred_model: 'gemini-3.1-flash',
-          companion_instance_id: null}} as any);
+          companion_instance_id: null}}));
     const controller = createController({ bridge, persistTask });
     const ctx = createContext();
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-handoff-1',
       chat_id: '123',
       workspace: 'C:/workspace/zavorth',
-      metadata: {}} as any;
+      metadata: {}});
 
     try {
       await controller.handleTaskExecution(ctx, task, 'abra o zavorthBridge e continue esta tarefa');
@@ -495,9 +502,9 @@ describe('TelegramZavorthBridgeController', () => {
       .mockRejectedValue(new Error('O ZavorthBridge nao abriu uma sessao reutilizavel na workspace correta.'));
     const controller = createController();
     const ctx = createContext();
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-3',
-      workspace: 'C:/workspace/zavorth'} as any;
+      workspace: 'C:/workspace/zavorth'});
 
     try {
       await controller.handleTaskExecution(ctx, task, 'pesquise noticias do dia');
@@ -509,7 +516,7 @@ describe('TelegramZavorthBridgeController', () => {
   });
 
   it('routes pure research prompts straight to the web path before any AG launch attempt', async () => {
-    const error: any = new Error('A superficie direta do chat do ZavorthBridge nao ficou pronta.');
+    const error: unknown = new Error('A superficie direta do chat do ZavorthBridge nao ficou pronta.');
     error.code = 'direct_chat_unavailable';
     const executePromptSpy = jest
       .spyOn(ZavorthBridgeCliAdapter.prototype, 'executePrompt')
@@ -519,11 +526,11 @@ describe('TelegramZavorthBridgeController', () => {
       .mockResolvedValue('*Resumo web*\n- Fonte A\n- Fonte B');
     const controller = createController({ runResearchFallback });
     const ctx = createContext();
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-4',
       chat_id: '123',
       workspace: 'C:/workspace/zavorth',
-      metadata: { responseDecision: { requestedTools: ['web_search'] } }} as any;
+      metadata: { responseDecision: { requestedTools: ['web_search'] } }});
 
     await controller.handleTaskExecution(ctx, task, 'pesquise as ultimas noticias de tecnologia do dia');
 
@@ -539,11 +546,11 @@ describe('TelegramZavorthBridgeController', () => {
     const runResearchFallback = jest.fn().mockResolvedValue('*Resumo web*\n- Fonte A\n- Fonte B');
     const controller = createController({ runResearchFallback });
     const ctx = createContext();
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-5',
       chat_id: '123',
       workspace: 'C:/workspace/zavorth',
-      metadata: { responseDecision: { requestedTools: ['web_search'] } }} as any;
+      metadata: { responseDecision: { requestedTools: ['web_search'] } }});
 
     await controller.handleTaskExecution(ctx, task, 'pesquise as principais noticias de tecnologia do dia');
 
@@ -561,10 +568,10 @@ describe('TelegramZavorthBridgeController', () => {
     const runResearchFallback = jest.fn().mockResolvedValue('*Resumo web*\n- Fonte A');
     const controller = createController({ runResearchFallback });
     const ctx = createContext();
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-local-folder',
       chat_id: '123',
-      workspace: 'C:/workspace/zavorth'} as any;
+      workspace: 'C:/workspace/zavorth'});
 
     await controller.handleTaskExecution(ctx, task, 'pesquise o que tem dentro da minha pasta TESTE DEV');
 

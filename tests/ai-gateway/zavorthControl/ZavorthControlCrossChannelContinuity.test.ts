@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-cross-channel-${++index}`;
@@ -52,7 +59,7 @@ describe('ZavorthControl Cross-Channel Continuity Channel mesh1', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      crossChannelContinuity: run.metadata.crossChannelContinuity as any,
+      crossChannelContinuity: asPartial(run.metadata.crossChannelContinuity),
     });
 
     expect(viewModel.crossChannelContinuity).toEqual(expect.objectContaining({

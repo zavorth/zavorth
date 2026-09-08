@@ -6,6 +6,13 @@ import {
   SKILL_TOOL_ALIASES,
 } from '../../src/services/SkillExecutorBindingService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SkillExecutorBindingService aliases and guidance', () => {
   it('aliases search_query → web_search', () => {
     const b = resolveSkillToolName('search_query', { useKnownCatalog: true });
@@ -20,7 +27,7 @@ resolveSkillToolName('totally_unknown_tool_xyz', { useKnownCatalog: true });
     // Force empty gateway + empty known for pure unresolved:
     const pure = resolveSkillToolName('totally_unknown_tool_xyz', {
       useKnownCatalog: false,
-      registry: { has: () => false, list: () => [] } as any,
+      registry: asPartial({ has: () => false, list: () => [] }),
       gatewayFallbacks: [],
     });
     expect(pure.status).toBe('unresolved');
@@ -45,10 +52,10 @@ resolveSkillToolName('totally_unknown_tool_xyz', { useKnownCatalog: true });
     const report = bindSkillDeclaredTools([{ name: 'read_file' }, { name: 'nope_tool_abc' }], {
       useKnownCatalog: true,
       gatewayFallbacks: [],
-      registry: {
+      registry: asPartial({
         has: (n: string) => n === 'read_file',
         list: () => ['read_file'],
-      } as any,
+      }),
     });
     expect(report.direct).toContain('read_file');
     const unresolved = report.bindings.find((x) => x.declaredName === 'nope_tool_abc');

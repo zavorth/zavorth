@@ -3,6 +3,13 @@ import {
   ASK_BEFORE_ASSUMPTION_POLICY_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-ask-policy-${++index}`;
@@ -43,7 +50,7 @@ describe('AgentRunService Ask Before Assumption Policy Channel mesh2', () => {
       },
     });
 
-    const askPolicy = result.run.metadata.askBeforeAssumptionPolicy as any;
+    const askPolicy = asPartial(result.run.metadata.askBeforeAssumptionPolicy);
     expect(askPolicy).toEqual(expect.objectContaining({
       contractVersion: ASK_BEFORE_ASSUMPTION_POLICY_CONTRACT_VERSION,
       source: 'AskBeforeAssumptionPolicyService',
@@ -59,7 +66,7 @@ describe('AgentRunService Ask Before Assumption Policy Channel mesh2', () => {
         approvalStillRequired: true,
       }),
     }));
-    expect(askPolicy.questions.some((question: any) => question.blocksMutation)).toBe(true);
+    expect(askPolicy.questions.some((question: unknown) => question.blocksMutation)).toBe(true);
     expect(askPolicy.nextSafeAction).toContain('Ask before any mutation');
   });
 });

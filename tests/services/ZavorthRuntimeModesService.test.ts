@@ -1,10 +1,18 @@
 import { ZavorthRuntimeModesService } from '../../src/services/ZavorthRuntimeModesService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('ZavorthRuntimeModesService', () => {
   it('builds an operator-facing runtime mode catalog from health and integration state', () => {
     const service = new ZavorthRuntimeModesService({
       now: () => new Date('2026-04-02T18:00:00.000Z'),
-      operationsHealthService: {
+      operationsHealthService: asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T17:59:00.000Z',
           sidecars: {},
@@ -58,18 +66,18 @@ describe('ZavorthRuntimeModesService', () => {
             supportedLanguages: ['wasm'],
             recommendedAction: null,
           },
-          publish: {} as any,
-          maintenance: {} as any,
-          maintenanceAutomation: {} as any,
-          storage: {} as any,
-          security: {} as any,
+          publish: asPartial({}),
+          maintenance: asPartial({}),
+          maintenanceAutomation: asPartial({}),
+          storage: asPartial({}),
+          security: asPartial({}),
           errors: {
             lastError: null,
             recent: [],
           },
         })),
-      } as any,
-      integrationHubService: {
+      }),
+      integrationHubService: asPartial({
         buildCatalogSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T17:59:00.000Z',
           featuredIds: ['AIGateway', 'external_executor'],
@@ -110,8 +118,8 @@ describe('ZavorthRuntimeModesService', () => {
             },
           ],
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T17:59:00.000Z',
           summary: {
@@ -140,7 +148,7 @@ describe('ZavorthRuntimeModesService', () => {
             operatorSummary: '1 node pareado.',
           },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

@@ -1,5 +1,12 @@
 import { TelegramEchoApprovalController } from '../../src/telegram/controllers/TelegramToolRuntimeApprovalController';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createPermission(id = 'approval-echo-1234567890') {
   return {
     id,
@@ -29,14 +36,14 @@ function createPermission(id = 'approval-echo-1234567890') {
 }
 
 function createContext() {
-  return {
+  return asPartial({
     chat: { id: 4242, type: 'private' },
     from: { id: 777 },
     message: { message_thread_id: 9 },
     reply: jest.fn(),
     answerCallbackQuery: jest.fn(),
     editMessageText: jest.fn(),
-  } as any;
+  });
 }
 
 function createController(permission = createPermission()) {

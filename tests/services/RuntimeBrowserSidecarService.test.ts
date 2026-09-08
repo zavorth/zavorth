@@ -1,10 +1,17 @@
 import { RuntimeBrowserSidecarService } from '../../src/services/RuntimeBrowserSidecarService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeBrowserSidecarService', () => {
   it('requires an explicit remote sidecar URL', async () => {
     const service = new RuntimeBrowserSidecarService({
       baseUrl: '',
-      fetchImpl: jest.fn() as any,
+      fetchImpl: asPartial(jest.fn()),
       receiptService: null,
     });
 

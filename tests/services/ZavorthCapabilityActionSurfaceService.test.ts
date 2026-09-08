@@ -1,11 +1,18 @@
 import { ZavorthCapabilityActionSurfaceService } from '../../src/services/ZavorthCapabilityActionSurfaceService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthCapabilityActionSurfaceService', () => {
   test('projects verified exposures into dashboard, TUI and setup without live activation', () => {
     const service = new ZavorthCapabilityActionSurfaceService({
       now: () => new Date('2026-06-02T12:00:00.000Z'),
       exposures: {
-        snapshot: () => ({
+        snapshot: () => (asPartial({
           summary: {
             exposures: 1,
             exposed: 1,
@@ -34,7 +41,7 @@ describe('ZavorthCapabilityActionSurfaceService', () => {
               summary: 'Verified adapter exposed as a governed Action Harness candidate.',
             },
           ],
-        } as any),
+        })),
       },
       verifiedActions: [],
     });
@@ -64,11 +71,11 @@ describe('ZavorthCapabilityActionSurfaceService', () => {
   test('renders an honest empty state when no verified action is exposed', () => {
     const service = new ZavorthCapabilityActionSurfaceService({
       exposures: {
-        snapshot: () => ({
+        snapshot: () => (asPartial({
           summary: { exposures: 0, exposed: 0, blocked: 0, receipts: 0 },
           exposures: [],
           receipts: [],
-        } as any),
+        })),
       },
       verifiedActions: [],
     });

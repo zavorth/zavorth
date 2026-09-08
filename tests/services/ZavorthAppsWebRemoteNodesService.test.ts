@@ -1,5 +1,12 @@
 import { ZavorthAppsSatelliteNodesService } from '../../src/services/ZavorthAppsSatelliteNodesService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthAppsSatelliteNodesService', () => {
   const now = () => new Date('2026-05-24T12:00:00.000Z');
   const exists = () => true;
@@ -84,7 +91,7 @@ describe('ZavorthAppsSatelliteNodesService', () => {
       exists,
       cwd: 'C:/workspace',
       env: {},
-      pairingService: pairingService as any,
+      pairingService: asPartial(pairingService),
     });
 
     const snapshot = service.execute({

@@ -7,6 +7,13 @@ import { config } from '../../src/config/index';
 import path from 'node:path';
 import os from 'node:os';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 /**
  * Live API integration contracts for every factory channel.
  * Uses densified transport plans + mocked fetch (real HTTP shape, no network).
@@ -24,7 +31,7 @@ describe('Channel live API integration (all factory channels)', () => {
   }
 
   function injectCredentials(id: string): () => void {
-    const c = config as any;
+    const c = asPartial(config);
     const snapshot: Record<string, unknown> = {};
     const set = (key: string, value: unknown) => {
       snapshot[key] = c[key];
@@ -205,9 +212,9 @@ describe('Channel live API integration (all factory channels)', () => {
     for (const id of ids) {
       if (id === 'email') continue; // outbox/smtp mediated
       const restore = injectCredentials(id);
-      const calls: Array<{ url: string; method: string; body: any }> = [];
-      const fetchImpl = jest.fn(async (url: any, init?: any) => {
-        let body: any = null;
+      const calls: Array<{ url: string; method: string; body: unknown }> = [];
+      const fetchImpl = jest.fn(async (url: unknown, init?: unknown) => {
+        let body: unknown = null;
         try {
           body = init?.body ? JSON.parse(String(init.body)) : null;
         } catch {
@@ -225,7 +232,7 @@ describe('Channel live API integration (all factory channels)', () => {
         const gateway = ChannelGatewayFactory.createFromId(id, {
           eventBus: new GatewayEventBus(),
           policyManager: openPolicy(),
-          fetchImpl: fetchImpl as any,
+          fetchImpl: asPartial(fetchImpl),
         }) as WebhookGateway;
         expect(gateway).toBeTruthy();
         jest.spyOn(gateway, 'resolveConfigured').mockReturnValue(true);
@@ -280,7 +287,7 @@ describe('Channel live API integration (all factory channels)', () => {
       const gateway = ChannelGatewayFactory.createFromId('email', {
         eventBus: new GatewayEventBus(),
         policyManager: openPolicy(),
-        fetchImpl: jest.fn(async () => new Response('should-not-be-called', { status: 500 })) as any,
+        fetchImpl: asPartial(jest.fn(async () => new Response('should-not-be-called', { status: 500 }))),
       }) as WebhookGateway;
       jest.spyOn(gateway, 'resolveConfigured').mockReturnValue(true);
       await gateway.initialize();

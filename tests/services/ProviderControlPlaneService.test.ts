@@ -4,40 +4,47 @@ import path from 'path';
 import { config } from '../../src/config/index';
 import { ProviderControlPlaneService } from '../../src/services/ProviderControlPlaneService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ProviderControlPlaneService', () => {
   const originalProvider = config.llmProvider;
   const originalGeminiModel = config.geminiModel;
   const originalGemmaModel = config.gemmaModel;
   const originalOpenAiKey = config.openaiApiKey;
-  const originalMiniMaxKey = (config as any).minimaxApiKey;
-  const originalMiniMaxModel = (config as any).minimaxModel;
+  const originalMiniMaxKey = (asPartial(config)).minimaxApiKey;
+  const originalMiniMaxModel = (asPartial(config)).minimaxModel;
   const originalAIGatewayBaseUrl = config.AIGatewayBaseUrl;
   const originalAIGatewayUpstreamBaseUrl = config.AIGatewayUpstreamBaseUrl;
   const originalAIGatewayGatewayStatusFile = config.AIGatewayGatewayStatusFile;
   const originalAIGatewayGatewayEnabled = config.zavorthAIGatewayGatewayEnabled;
   const originalGeminiKeys = [...config.geminiApiKeys];
   const originalGeminiApiKey = config.geminiApiKey;
-  const originalModelSelectionFamilyId = (config as any).modelSelectionFamilyId;
-  const originalModelSelectionRouteId = (config as any).modelSelectionRouteId;
-  const originalModelSelectionModelId = (config as any).modelSelectionModelId;
+  const originalModelSelectionFamilyId = (asPartial(config)).modelSelectionFamilyId;
+  const originalModelSelectionRouteId = (asPartial(config)).modelSelectionRouteId;
+  const originalModelSelectionModelId = (asPartial(config)).modelSelectionModelId;
   const tempDirs: string[] = [];
 
   afterEach(() => {
-    (config as any).llmProvider = originalProvider;
-    (config as any).geminiModel = originalGeminiModel;
-    (config as any).gemmaModel = originalGemmaModel;
-    (config as any).openaiApiKey = originalOpenAiKey;
-    (config as any).minimaxApiKey = originalMiniMaxKey;
-    (config as any).minimaxModel = originalMiniMaxModel;
-    (config as any).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
-    (config as any).AIGatewayUpstreamBaseUrl = originalAIGatewayUpstreamBaseUrl;
-    (config as any).AIGatewayGatewayStatusFile = originalAIGatewayGatewayStatusFile;
-    (config as any).zavorthAIGatewayGatewayEnabled = originalAIGatewayGatewayEnabled;
-    (config as any).geminiApiKeys = [...originalGeminiKeys];
-    (config as any).geminiApiKey = originalGeminiApiKey;
-    (config as any).modelSelectionFamilyId = originalModelSelectionFamilyId;
-    (config as any).modelSelectionRouteId = originalModelSelectionRouteId;
-    (config as any).modelSelectionModelId = originalModelSelectionModelId;
+    (asPartial(config)).llmProvider = originalProvider;
+    (asPartial(config)).geminiModel = originalGeminiModel;
+    (asPartial(config)).gemmaModel = originalGemmaModel;
+    (asPartial(config)).openaiApiKey = originalOpenAiKey;
+    (asPartial(config)).minimaxApiKey = originalMiniMaxKey;
+    (asPartial(config)).minimaxModel = originalMiniMaxModel;
+    (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
+    (asPartial(config)).AIGatewayUpstreamBaseUrl = originalAIGatewayUpstreamBaseUrl;
+    (asPartial(config)).AIGatewayGatewayStatusFile = originalAIGatewayGatewayStatusFile;
+    (asPartial(config)).zavorthAIGatewayGatewayEnabled = originalAIGatewayGatewayEnabled;
+    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
+    (asPartial(config)).modelSelectionFamilyId = originalModelSelectionFamilyId;
+    (asPartial(config)).modelSelectionRouteId = originalModelSelectionRouteId;
+    (asPartial(config)).modelSelectionModelId = originalModelSelectionModelId;
     while (tempDirs.length > 0) {
       const target = tempDirs.pop();
       if (target && fs.existsSync(target)) {
@@ -61,7 +68,7 @@ describe('ProviderControlPlaneService', () => {
   });
 
   it('resolves Gemma as a Gemini-hosted model selection', () => {
-    (config as any).gemmaModel = 'gemma-2-27b-it';
+    (asPartial(config)).gemmaModel = 'gemma-2-27b-it';
     const service = new ProviderControlPlaneService({
       clearProviderCache: jest.fn(),
     });
@@ -76,10 +83,10 @@ describe('ProviderControlPlaneService', () => {
   });
 
   it('recommends the coding profile for code review flows', () => {
-    (config as any).llmProvider = 'openai';
-    (config as any).openaiApiKey = 'test-openai-key';
-    (config as any).AIGatewayBaseUrl = '';
-    (config as any).zavorthAIGatewayGatewayEnabled = false;
+    (asPartial(config)).llmProvider = 'openai';
+    (asPartial(config)).openaiApiKey = 'test-openai-key';
+    (asPartial(config)).AIGatewayBaseUrl = '';
+    (asPartial(config)).zavorthAIGatewayGatewayEnabled = false;
     const service = new ProviderControlPlaneService({
       clearProviderCache: jest.fn(),
     });
@@ -96,10 +103,10 @@ describe('ProviderControlPlaneService', () => {
   });
 
   it('resolves SelectedModelProfile from explicit family, route and model config', () => {
-    (config as any).openaiApiKey = 'test-openai-key';
-    (config as any).modelSelectionFamilyId = 'openai';
-    (config as any).modelSelectionRouteId = 'openai';
-    (config as any).modelSelectionModelId = 'gpt-4o';
+    (asPartial(config)).openaiApiKey = 'test-openai-key';
+    (asPartial(config)).modelSelectionFamilyId = 'openai';
+    (asPartial(config)).modelSelectionRouteId = 'openai';
+    (asPartial(config)).modelSelectionModelId = 'gpt-4o';
     const service = new ProviderControlPlaneService({
       clearProviderCache: jest.fn(),
     });
@@ -123,8 +130,8 @@ describe('ProviderControlPlaneService', () => {
   });
 
   it('marks Gemma as pending config when Gemini credentials are missing', () => {
-    (config as any).geminiApiKeys = [];
-    (config as any).geminiApiKey = '';
+    (asPartial(config)).geminiApiKeys = [];
+    (asPartial(config)).geminiApiKey = '';
     const envKeyNames = ['GEMINI_API_KEY', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3', 'GEMINI_API_KEY_4', 'GEMINI_API_KEY_5'];
     const savedEnv = new Map<string, string | undefined>(envKeyNames.map((name) => [name, process.env[name]]));
     for (const name of envKeyNames) {
@@ -153,8 +160,8 @@ describe('ProviderControlPlaneService', () => {
   });
 
   it('lists MiniMax as a ready optional provider when MINIMAX_API_KEY exists', () => {
-    (config as any).minimaxApiKey = 'minimax-key';
-    (config as any).minimaxModel = 'MiniMax-M2.7';
+    (asPartial(config)).minimaxApiKey = 'minimax-key';
+    (asPartial(config)).minimaxModel = 'MiniMax-M2.7';
     const service = new ProviderControlPlaneService({
       clearProviderCache: jest.fn(),
     });
@@ -173,11 +180,11 @@ describe('ProviderControlPlaneService', () => {
   });
 
   it('applies a profile using the first ready provider in its preferred order', () => {
-    (config as any).llmProvider = 'gemini';
-    (config as any).geminiApiKeys = ['gemini-key'];
-    (config as any).openaiApiKey = 'test-openai-key';
-    (config as any).AIGatewayBaseUrl = '';
-    (config as any).zavorthAIGatewayGatewayEnabled = false;
+    (asPartial(config)).llmProvider = 'gemini';
+    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    (asPartial(config)).openaiApiKey = 'test-openai-key';
+    (asPartial(config)).AIGatewayBaseUrl = '';
+    (asPartial(config)).zavorthAIGatewayGatewayEnabled = false;
     const clearProviderCache = jest.fn();
     const service = new ProviderControlPlaneService({
       clearProviderCache,
@@ -187,17 +194,17 @@ describe('ProviderControlPlaneService', () => {
 
     expect(applied.profile.id).toBe('coding');
     expect(applied.target.id).toBe('openai');
-    expect((config as any).llmProvider).toBe('openai');
+    expect((asPartial(config)).llmProvider).toBe('openai');
     expect(clearProviderCache).toHaveBeenCalled();
   });
 
   it('marks AIGateway as ready when the Zavorth-owned gateway status is healthy', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-provider-AIGateway-'));
     tempDirs.push(root);
-    (config as any).AIGatewayBaseUrl = 'http://127.0.0.1:21128/v1';
-    (config as any).AIGatewayUpstreamBaseUrl = 'http://127.0.0.1:20128/v1';
-    (config as any).zavorthAIGatewayGatewayEnabled = true;
-    (config as any).AIGatewayGatewayStatusFile = path.join(root, 'ai-gateway.json');
+    (asPartial(config)).AIGatewayBaseUrl = 'http://127.0.0.1:21128/v1';
+    (asPartial(config)).AIGatewayUpstreamBaseUrl = 'http://127.0.0.1:20128/v1';
+    (asPartial(config)).zavorthAIGatewayGatewayEnabled = true;
+    (asPartial(config)).AIGatewayGatewayStatusFile = path.join(root, 'ai-gateway.json');
     fs.writeFileSync(
       config.AIGatewayGatewayStatusFile,
       JSON.stringify({

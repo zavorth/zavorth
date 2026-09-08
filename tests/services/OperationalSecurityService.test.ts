@@ -2,6 +2,13 @@ import path from 'path';
 import { config } from '../../src/config/index.js';
 import { OperationalSecurityService } from '../../src/services/OperationalSecurityService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('OperationalSecurityService', () => {
   const originalMailboxSecret = process.env.ZAVORTH_MAILBOX_SECRET;
   const originalDbEncryptionKey = config.dbEncryptionKey;
@@ -107,8 +114,8 @@ describe('OperationalSecurityService', () => {
           tokenFile: '/runtime/web-api-token.txt',
         }),
       },
-      existsSync: existsSync as any,
-      readFileSync: readFileSync as any,
+      existsSync: asPartial(existsSync),
+      readFileSync: asPartial(readFileSync),
     });
 
     const snapshot = service.readSnapshot();
@@ -179,8 +186,8 @@ describe('OperationalSecurityService', () => {
           tokenFile: '/runtime/web-api-token.txt',
         }),
       },
-      existsSync: existsSync as any,
-      readFileSync: readFileSync as any,
+      existsSync: asPartial(existsSync),
+      readFileSync: asPartial(readFileSync),
     });
 
     const snapshot = service.readSnapshot();

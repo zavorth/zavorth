@@ -4,6 +4,13 @@ import { ZavorthExperienceLearningDaemonService } from '../../src/services/Zavor
 import { ZavorthNativeAutonomySpineService } from '../../src/services/ZavorthNativeAutonomySpineService.js';
 import { ZavorthSkillForgeRuntimeService } from '../../src/services/ZavorthSkillForgeRuntimeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Zavorth native autonomy spine', () => {
   const now = () => new Date('2026-06-05T12:00:00.000Z');
 
@@ -144,7 +151,7 @@ describe('Zavorth native autonomy spine', () => {
 
   it('assimilates channel mesh readiness without treating catalog or outbox as live proof', () => {
     const service = new ZavorthChannelLiveCertificationService({ now });
-    const baseEntry = {
+    const baseEntry = asPartial({
       id: 'slack',
       label: 'Slack',
       readiness: 'ready',
@@ -200,18 +207,18 @@ describe('Zavorth native autonomy spine', () => {
         modelMenus: true,
         qrLogin: false,
       },
-    } as any;
+    });
 
     const certified = service.certifyFromChannelMesh({
       channelId: 'slack',
       snapshot: {
         generatedAt: now().toISOString(),
-        summary: {} as any,
+        summary: asPartial({}),
         entries: [baseEntry],
         selected: null,
         featuredIds: [],
-        liveCompletion: {} as any,
-        narrative: {} as any,
+        liveCompletion: asPartial({}),
+        narrative: asPartial({}),
       },
     });
 
@@ -223,7 +230,7 @@ describe('Zavorth native autonomy spine', () => {
       channelId: 'slack',
       snapshot: {
         generatedAt: now().toISOString(),
-        summary: {} as any,
+        summary: asPartial({}),
         entries: [{
           ...baseEntry,
           liveReady: false,
@@ -234,8 +241,8 @@ describe('Zavorth native autonomy spine', () => {
         }],
         selected: null,
         featuredIds: [],
-        liveCompletion: {} as any,
-        narrative: {} as any,
+        liveCompletion: asPartial({}),
+        narrative: asPartial({}),
       },
     });
 
@@ -303,7 +310,7 @@ describe('Zavorth native autonomy spine', () => {
 
   it('assimilates terminal backend snapshots while keeping unproven live execution dry-run only', () => {
     const service = new ZavorthExecutionBackendProviderService({ now });
-    const terminalSnapshot = {
+    const terminalSnapshot = asPartial({
       selectedBackend: 'docker',
       status: 'preview',
       command: {
@@ -345,7 +352,7 @@ describe('Zavorth native autonomy spine', () => {
           limitations: [],
         },
       ],
-    } as any;
+    });
 
     const dryRun = service.certifyFromTerminalBackendSnapshot({
       snapshot: terminalSnapshot,

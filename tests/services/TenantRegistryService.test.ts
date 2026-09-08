@@ -1,5 +1,12 @@
 import { TenantRegistryService } from '../../src/services/TenantRegistryService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TenantRegistryService', () => {
   it('upserts tenant records and keeps onboarding details', () => {
     let persisted = '';
@@ -10,7 +17,7 @@ describe('TenantRegistryService', () => {
       writeFileSync: (_path, content) => {
         persisted = String(content);
       },
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
     });
 
     service.upsert({

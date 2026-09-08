@@ -29,10 +29,10 @@ const NOW = '2026-06-15T12:00:00.000Z';
 const CORR = 'corr-tester-flow';
 
 describe('ExtensionLeaseInternalTesterFlow', () => {
-  let mockAuditLogger: any;
-  let mockLeaseAuditSink: any;
+  let mockAuditLogger: unknown;
+  let mockLeaseAuditSink: unknown;
   let leaseService: ApprovalLeaseService;
-  let mockDecisionSink: any;
+  let mockDecisionSink: unknown;
   let decisionEvents: any[];
 
   beforeEach(() => {
@@ -48,7 +48,7 @@ describe('ExtensionLeaseInternalTesterFlow', () => {
 
     decisionEvents = [];
     mockDecisionSink = {
-      logIntegrationEvent: (e: any) => { decisionEvents.push(e); },
+      logIntegrationEvent: (e: unknown) => { decisionEvents.push(e); },
     };
   });
 

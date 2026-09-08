@@ -4,6 +4,13 @@ import os from 'os';
 import path from 'path';
 import { ZavorthEnsembleService as ExperimentalZavorthEnsembleService } from '@zavorth/agents/ZavorthEnsembleService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 class FakeSwarmOrchestrator extends EventEmitter {
   private status: 'idle' | 'running' | 'completed' | 'failed' | 'cancelled' = 'idle';
   private readonly startedAt = '2026-04-13T10:00:00.000Z';
@@ -78,7 +85,7 @@ function waitFor(predicate: () => boolean, timeoutMs: number = 3000): Promise<vo
 describe('ExperimentalZavorthEnsembleService', () => {
   it('launches and tracks an experimental swarm until completion', async () => {
     const service = new ExperimentalZavorthEnsembleService({
-      orchestratorFactory: (objective, roles) => new FakeSwarmOrchestrator(objective, roles) as any,
+      orchestratorFactory: (objective, roles) => asPartial(new FakeSwarmOrchestrator(objective, roles)),
     });
 
     const initial = service.launchSwarm({
@@ -140,7 +147,7 @@ describe('ExperimentalZavorthEnsembleService', () => {
 
   it('returns budget overflow as a subagent receipt instead of hiding it', async () => {
     const service = new ExperimentalZavorthEnsembleService({
-      orchestratorFactory: (objective, roles) => new FakeSwarmOrchestrator(objective, roles) as any,
+      orchestratorFactory: (objective, roles) => asPartial(new FakeSwarmOrchestrator(objective, roles)),
     });
 
     const initial = service.launchSwarm({
@@ -178,7 +185,7 @@ describe('ExperimentalZavorthEnsembleService', () => {
     try {
       const service = new ExperimentalZavorthEnsembleService({
         roleLibraryPath: path.join(tempDir, 'roles.json'),
-        orchestratorFactory: (objective, roles) => new FakeSwarmOrchestrator(objective, roles) as any,
+        orchestratorFactory: (objective, roles) => asPartial(new FakeSwarmOrchestrator(objective, roles)),
       });
 
       const initial = service.launchOfficialSwarm({
@@ -249,7 +256,7 @@ describe('ExperimentalZavorthEnsembleService', () => {
     try {
       const service = new ExperimentalZavorthEnsembleService({
         roleLibraryPath: path.join(tempDir, 'roles.json'),
-        orchestratorFactory: (objective, roles) => new FakeSwarmOrchestrator(objective, roles) as any,
+        orchestratorFactory: (objective, roles) => asPartial(new FakeSwarmOrchestrator(objective, roles)),
       });
       const role = service.upsertRoleLibraryEntry({
         id: 'docs-auditor',
@@ -287,8 +294,8 @@ describe('ExperimentalZavorthEnsembleService', () => {
       };
       const service = new ExperimentalZavorthEnsembleService({
         roleLibraryPath: path.join(tempDir, 'roles.json'),
-        orchestratorFactory: (objective, roles) => new FakeSwarmOrchestrator(objective, roles) as any,
-        llmRuntime: llmRuntime as any,
+        orchestratorFactory: (objective, roles) => asPartial(new FakeSwarmOrchestrator(objective, roles)),
+        llmRuntime: asPartial(llmRuntime),
       });
 
       const launched = service.launchOfficialSwarm({
@@ -322,7 +329,7 @@ describe('ExperimentalZavorthEnsembleService', () => {
     try {
       const service = new ExperimentalZavorthEnsembleService({
         roleLibraryPath: path.join(tempDir, 'roles.json'),
-        orchestratorFactory: (objective, roles) => new FakeSwarmOrchestrator(objective, roles) as any,
+        orchestratorFactory: (objective, roles) => asPartial(new FakeSwarmOrchestrator(objective, roles)),
       });
 
       const launched = service.launchOfficialSwarm({
@@ -367,8 +374,8 @@ describe('ExperimentalZavorthEnsembleService', () => {
       };
       const service = new ExperimentalZavorthEnsembleService({
         roleLibraryPath: path.join(tempDir, 'roles.json'),
-        orchestratorFactory: (objective, roles) => new FakeSwarmOrchestrator(objective, roles) as any,
-        llmRuntime: llmRuntime as any,
+        orchestratorFactory: (objective, roles) => asPartial(new FakeSwarmOrchestrator(objective, roles)),
+        llmRuntime: asPartial(llmRuntime),
       });
 
       const launched = await service.launchOfficialSwarmAsync({
@@ -419,7 +426,7 @@ describe('ExperimentalZavorthEnsembleService', () => {
 
   it('fails closed when strong isolation is required but a soft mode is requested', async () => {
     const service = new ExperimentalZavorthEnsembleService({
-      orchestratorFactory: (objective, roles) => new FakeSwarmOrchestrator(objective, roles) as any,
+      orchestratorFactory: (objective, roles) => asPartial(new FakeSwarmOrchestrator(objective, roles)),
     });
 
     expect(() => service.launchOfficialSwarm({
@@ -435,7 +442,7 @@ describe('ExperimentalZavorthEnsembleService', () => {
     const service = new ExperimentalZavorthEnsembleService({
       orchestratorFactory: (objective, roles) => {
         capturedRoles = roles;
-        return new FakeSwarmOrchestrator(objective, roles) as any;
+        return asPartial(new FakeSwarmOrchestrator(objective, roles));
       },
     });
 
@@ -481,8 +488,8 @@ describe('ExperimentalZavorthEnsembleService', () => {
       chat: jest.fn(async () => ({ content: 'LLM synthesis.' })),
     };
     const service = new ExperimentalZavorthEnsembleService({
-      orchestratorFactory: (objective, roles) => new FakeSwarmOrchestrator(objective, roles) as any,
-      llmRuntime: llmRuntime as any,
+      orchestratorFactory: (objective, roles) => asPartial(new FakeSwarmOrchestrator(objective, roles)),
+      llmRuntime: asPartial(llmRuntime),
     });
     const roles = Array.from({ length: 12 }, (_, index) => ({
       id: `llm-role-${index + 1}`,

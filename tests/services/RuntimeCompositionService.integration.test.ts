@@ -1,12 +1,19 @@
 import { ToolExecutor } from '../../src/execution/ToolExecutor';
 import { RuntimeCompositionService } from '../../src/services/RuntimeCompositionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeCompositionService integration', () => {
   it('wires graph, tool execution and telemetry through a shared trace id', async () => {
-    const telemetryRuntime = {
+    const telemetryRuntime = asPartial({
       record: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const toolRegistry = {
+    });
+    const toolRegistry = asPartial({
       getToolDefinitions: jest.fn().mockReturnValue([
         {
           name: 'read_file',
@@ -25,13 +32,13 @@ describe('RuntimeCompositionService integration', () => {
       getTool: jest.fn().mockReturnValue({
         execute: jest.fn().mockResolvedValue('conteudo integrado'),
       }),
-    } as any;
-    const toolExecutor = new ToolExecutor(toolRegistry, { log: jest.fn() } as any, telemetryRuntime);
+    });
+    const toolExecutor = new ToolExecutor(toolRegistry, asPartial({ log: jest.fn() }), telemetryRuntime);
     const composition = new RuntimeCompositionService({
       toolRegistry,
       toolExecutor,
       telemetryRuntime,
-      llmRuntime: {
+      llmRuntime: asPartial({
         getPreferredProviderName: jest.fn().mockReturnValue('AIGateway'),
         chat: jest
           .fn()
@@ -56,7 +63,7 @@ describe('RuntimeCompositionService integration', () => {
             toolCalls: [],
             finishReason: 'stop',
           }),
-      } as any,
+      }),
     });
 
     const graphRuntime = composition.getGraphRuntime();

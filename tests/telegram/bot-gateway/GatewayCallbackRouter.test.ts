@@ -1,5 +1,12 @@
 import { GatewayCallbackRouter } from '../../../src/telegram/bot-gateway/GatewayCallbackRouter';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GatewayCallbackRouter', () => {
   function createRouter(overrides: Record<string, any> = {}) {
     const deps = {
@@ -25,12 +32,12 @@ describe('GatewayCallbackRouter', () => {
   }
 
   function createCtx(overrides: Record<string, any> = {}) {
-    return {
+    return asPartial({
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       deleteMessage: jest.fn().mockResolvedValue(undefined),
       msg: { message_id: 10 },
       ...overrides,
-    } as any;
+    });
   }
 
   it('routes inline permission callbacks without adding a duplicate ack', async () => {

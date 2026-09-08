@@ -1,5 +1,12 @@
 import { ZavorthPluginActionService } from '../../src/services/ZavorthPluginActionService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('ZavorthPluginActionService', () => {
   it('marks a plugin as trusted through the persisted plugin plane state', async () => {
@@ -13,8 +20,8 @@ describe('ZavorthPluginActionService', () => {
     }));
     const service = new ZavorthPluginActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      pluginRegistryService: {
-        buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      pluginRegistryService: asPartial({
+        buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           summary: {
             total: 1,
@@ -68,20 +75,20 @@ describe('ZavorthPluginActionService', () => {
             operatorSummary: 'Resumo',
           },
         })),
-      } as any,
-      pluginStateService: {
+      }),
+      pluginStateService: asPartial({
         upsertState,
         clearState: jest.fn(),
-      } as any,
-      integrationHubService: {
+      }),
+      integrationHubService: asPartial({
         buildDraft: jest.fn(),
-      } as any,
-      integrationInstallerService: {
+      }),
+      integrationInstallerService: asPartial({
         removeInstalled: jest.fn(),
-      } as any,
-      hookPipelineService: {
+      }),
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -126,7 +133,7 @@ describe('ZavorthPluginActionService', () => {
   it('registers an integration install through the Integration Hub draft flow', async () => {
     const buildDraft = jest.fn(() => ({}));
     const service = new ZavorthPluginActionService({
-      pluginRegistryService: {
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           summary: {
@@ -163,17 +170,17 @@ describe('ZavorthPluginActionService', () => {
             operatorSummary: 'Resumo',
           },
         })),
-      } as any,
-      pluginStateService: {
+      }),
+      pluginStateService: asPartial({
         upsertState: jest.fn(),
         clearState: jest.fn(),
-      } as any,
-      integrationHubService: {
+      }),
+      integrationHubService: asPartial({
         buildDraft,
-      } as any,
-      integrationInstallerService: {
+      }),
+      integrationInstallerService: asPartial({
         removeInstalled: jest.fn(),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -195,7 +202,7 @@ describe('ZavorthPluginActionService', () => {
   it('renders a doctor report for a plugin without mutating local plugin state', async () => {
     const upsertState = jest.fn();
     const clearState = jest.fn();
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: true,
       event,
       workspace: __dirname,
@@ -203,7 +210,7 @@ describe('ZavorthPluginActionService', () => {
       workspaceHookCount: 0,
     }));
     const service = new ZavorthPluginActionService({
-      pluginRegistryService: {
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           summary: {
@@ -240,20 +247,20 @@ describe('ZavorthPluginActionService', () => {
             operatorSummary: 'Resumo',
           },
         })),
-      } as any,
-      pluginStateService: {
+      }),
+      pluginStateService: asPartial({
         upsertState,
         clearState,
-      } as any,
-      integrationHubService: {
+      }),
+      integrationHubService: asPartial({
         buildDraft: jest.fn(),
-      } as any,
-      integrationInstallerService: {
+      }),
+      integrationInstallerService: asPartial({
         removeInstalled: jest.fn(),
-      } as any,
-      hookPipelineService: {
+      }),
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -298,7 +305,7 @@ describe('ZavorthPluginActionService', () => {
 
   it('accepts next as an alias for open and returns the next-step report', async () => {
     const service = new ZavorthPluginActionService({
-      pluginRegistryService: {
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           summary: {
@@ -335,26 +342,26 @@ describe('ZavorthPluginActionService', () => {
             operatorSummary: 'Resumo',
           },
         })),
-      } as any,
-      pluginStateService: {
+      }),
+      pluginStateService: asPartial({
         upsertState: jest.fn(),
         clearState: jest.fn(),
-      } as any,
-      integrationHubService: {
+      }),
+      integrationHubService: asPartial({
         buildDraft: jest.fn(),
-      } as any,
-      integrationInstallerService: {
+      }),
+      integrationInstallerService: asPartial({
         removeInstalled: jest.fn(),
-      } as any,
-      hookPipelineService: {
-        run: jest.fn(async ({ event }: any) => ({
+      }),
+      hookPipelineService: asPartial({
+        run: jest.fn(async ({ event }: unknown) => ({
           ok: true,
           event,
           workspace: __dirname,
           listenerCount: 0,
           workspaceHookCount: 0,
         })),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -376,7 +383,7 @@ describe('ZavorthPluginActionService', () => {
 
   it('returns a blocked result when a plugin before hook vetoes the action', async () => {
     const upsertState = jest.fn();
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: event !== 'plugin.before_action' ? true : false,
       event,
       workspace: __dirname,
@@ -384,8 +391,8 @@ describe('ZavorthPluginActionService', () => {
       workspaceHookCount: event === 'plugin.before_action' ? 1 : 0,
     }));
     const service = new ZavorthPluginActionService({
-      pluginRegistryService: {
-        buildSnapshot: jest.fn(({ _selectedId }: any = {}) => ({
+      pluginRegistryService: asPartial({
+        buildSnapshot: jest.fn(({ _selectedId }: unknown = {}) => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           summary: {
             total: 1,
@@ -421,20 +428,20 @@ describe('ZavorthPluginActionService', () => {
             operatorSummary: 'Resumo',
           },
         })),
-      } as any,
-      pluginStateService: {
+      }),
+      pluginStateService: asPartial({
         upsertState,
         clearState: jest.fn(),
-      } as any,
-      integrationHubService: {
+      }),
+      integrationHubService: asPartial({
         buildDraft: jest.fn(),
-      } as any,
-      integrationInstallerService: {
+      }),
+      integrationInstallerService: asPartial({
         removeInstalled: jest.fn(),
-      } as any,
-      hookPipelineService: {
+      }),
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     const result = await service.execute({

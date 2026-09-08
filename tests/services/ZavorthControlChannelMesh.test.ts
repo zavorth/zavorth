@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { ZavorthControlService } from '../../src/services/ZavorthControlService';
 import { createTestLogRepo, fetchZavorthControlJson } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -67,7 +74,7 @@ describe('ZavorthControl channel mesh', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      channelMeshService: channelMeshService as any,
+      channelMeshService: asPartial(channelMeshService),
     });
 
     await service.start();
@@ -98,7 +105,7 @@ describe('ZavorthControl channel mesh', () => {
     config.zavorthControlRuntimeStateFile = path.join(root, 'zavorthControl-runtime.json');
 
     const channelMeshService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
         generatedAt: '2026-04-02T12:00:00.000Z',
         summary: {
           total: 5,
@@ -144,8 +151,8 @@ describe('ZavorthControl channel mesh', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      channelMeshService: channelMeshService as any,
-      channelActionService: channelActionService as any,
+      channelMeshService: asPartial(channelMeshService),
+      channelActionService: asPartial(channelActionService),
     });
 
     await service.start();
@@ -195,7 +202,7 @@ describe('ZavorthControl channel mesh', () => {
     config.zavorthControlRuntimeStateFile = path.join(root, 'zavorthControl-runtime.json');
 
     const channelMeshService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
         generatedAt: '2026-04-02T12:00:00.000Z',
         summary: {
           total: 5,
@@ -242,14 +249,14 @@ describe('ZavorthControl channel mesh', () => {
     const broadcast = jest.fn(async () => undefined);
     const resolveBroadcastRecipients = jest.fn(() => ['discord:owner']);
     const service = new ZavorthControlService(logRepo, {
-      channelMeshService: channelMeshService as any,
+      channelMeshService: asPartial(channelMeshService),
     });
     service.attachChannelBroadcastGateways({
-      discord: {
+      discord: asPartial({
         supportsRoleAwareBroadcast: true,
         resolveBroadcastRecipients,
         broadcast,
-      } as any,
+      }),
     });
 
     await service.start();
@@ -295,7 +302,7 @@ describe('ZavorthControl channel mesh', () => {
     config.zavorthControlRuntimeStateFile = path.join(root, 'zavorthControl-runtime.json');
 
     const channelMeshService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
         generatedAt: '2026-04-02T12:00:00.000Z',
         summary: {
           total: 5,
@@ -342,14 +349,14 @@ describe('ZavorthControl channel mesh', () => {
     const broadcast = jest.fn(async () => undefined);
     const resolveBroadcastRecipients = jest.fn(() => ['slack:ops']);
     const service = new ZavorthControlService(logRepo, {
-      channelMeshService: channelMeshService as any,
+      channelMeshService: asPartial(channelMeshService),
     });
     service.attachChannelBroadcastGateways({
-      slack: {
+      slack: asPartial({
         supportsRoleAwareBroadcast: false,
         resolveBroadcastRecipients,
         broadcast,
-      } as any,
+      }),
     });
 
     await service.start();
@@ -397,25 +404,25 @@ describe('ZavorthControl channel mesh', () => {
 
     const service = new ZavorthControlService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasksByChat: jest.fn(() => []),
         getTask: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn(),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: jest.fn(),
-      } as any,
-      permissionController: {
+      }),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
 
@@ -452,7 +459,7 @@ describe('ZavorthControl channel mesh', () => {
 
     const service = new ZavorthControlService(logRepo);
     service.attachChannelBroadcastGateways({
-      discord: {
+      discord: asPartial({
         supportsRoleAwareBroadcast: true,
         resolveBroadcastRecipients: jest.fn(() => ['discord:owner']),
         broadcast: jest.fn(async () => undefined),
@@ -467,7 +474,7 @@ describe('ZavorthControl channel mesh', () => {
           started: true,
           lastError: null,
         })),
-      } as any,
+      }),
     });
 
     await service.start();
@@ -511,29 +518,29 @@ describe('ZavorthControl channel mesh', () => {
 
     const service = new ZavorthControlService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasksByChat: jest.fn(() => []),
         getTask: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn(),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: jest.fn(),
-      } as any,
-      permissionController: {
+      }),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
     service.attachChannelBroadcastGateways({
-      telegram: {
+      telegram: asPartial({
         supportsRoleAwareBroadcast: true,
         resolveBroadcastRecipients: jest.fn(() => ['telegram:admin']),
         broadcast: jest.fn(async () => undefined),
@@ -542,7 +549,7 @@ describe('ZavorthControl channel mesh', () => {
           linkedBy: 'telegram-bot-gateway',
           verificationMethod: 'telegram-bot-token',
         })),
-      } as any,
+      }),
     });
 
     await service.start();
@@ -585,29 +592,29 @@ describe('ZavorthControl channel mesh', () => {
 
     const service = new ZavorthControlService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasksByChat: jest.fn(() => []),
         getTask: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn(),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: jest.fn(),
-      } as any,
-      permissionController: {
+      }),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
     service.attachChannelBroadcastGateways({
-      slack: {
+      slack: asPartial({
         supportsRoleAwareBroadcast: false,
         resolveBroadcastRecipients: jest.fn(() => ['slack:ops']),
         broadcast: jest.fn(async () => undefined),
@@ -625,7 +632,7 @@ describe('ZavorthControl channel mesh', () => {
           transport: 'native',
           lastError: null,
         })),
-      } as any,
+      }),
     });
 
     await service.start();
@@ -671,29 +678,29 @@ describe('ZavorthControl channel mesh', () => {
 
     const service = new ZavorthControlService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasksByChat: jest.fn(() => []),
         getTask: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn(),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: jest.fn(),
-      } as any,
-      permissionController: {
+      }),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
     service.attachChannelBroadcastGateways({
-      whatsapp: {
+      whatsapp: asPartial({
         supportsRoleAwareBroadcast: false,
         resolveBroadcastRecipients: jest.fn(() => ['5511999999999']),
         broadcast: jest.fn(async () => undefined),
@@ -714,7 +721,7 @@ describe('ZavorthControl channel mesh', () => {
           webhookConfigured: true,
           lastError: null,
         })),
-      } as any,
+      }),
     });
 
     await service.start();

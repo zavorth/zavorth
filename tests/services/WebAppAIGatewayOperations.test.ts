@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -49,7 +56,7 @@ describe('WebApp AIGateway operations', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      AIGatewayGatewayService: AIGatewayGatewayService as any,
+      AIGatewayGatewayService: asPartial(AIGatewayGatewayService),
     });
 
     await service.start();
@@ -96,7 +103,7 @@ describe('WebApp AIGateway operations', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      GatewayCompatibilityDoctorService: GatewayCompatibilityDoctorService as any,
+      GatewayCompatibilityDoctorService: asPartial(GatewayCompatibilityDoctorService),
     });
 
     await service.start();
@@ -155,7 +162,7 @@ describe('WebApp AIGateway operations', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      GatewayUpstreamSyncService: GatewayUpstreamSyncService as any,
+      GatewayUpstreamSyncService: asPartial(GatewayUpstreamSyncService),
     });
 
     await service.start();
@@ -217,7 +224,7 @@ describe('WebApp AIGateway operations', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      AIGatewayGatewayLauncherService: AIGatewayGatewayLauncherService as any,
+      AIGatewayGatewayLauncherService: asPartial(AIGatewayGatewayLauncherService),
     });
 
     await service.start();

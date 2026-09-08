@@ -1,7 +1,14 @@
 import { SurfaceOperationalIntentService } from '../../src/services/SurfaceOperationalIntentService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function lightImpact() {
-  return {
+  return asPartial({
     generatedAt: '2026-04-26T00:00:00.000Z',
     taskKind: 'chat',
     intent: 'conversa simples',
@@ -24,7 +31,7 @@ function lightImpact() {
     capabilityEstimates: [],
     companionEstimates: [],
     warnings: [],
-  } as any;
+  });
 }
 
 describe('SurfaceOperationalIntentService', () => {
@@ -129,7 +136,7 @@ describe('SurfaceOperationalIntentService', () => {
       })),
     };
     const service = new SurfaceOperationalIntentService({
-      semanticClassifier: semanticClassifier as any,
+      semanticClassifier: asPartial(semanticClassifier),
       semanticTimeoutMs: 250,
     });
 
@@ -155,7 +162,7 @@ describe('SurfaceOperationalIntentService', () => {
       chat: jest.fn(),
     };
     const service = new SurfaceOperationalIntentService({
-      semanticClassifier: semanticClassifier as any,
+      semanticClassifier: asPartial(semanticClassifier),
       ownerControlledDefaultActivationService: null,
     });
 
@@ -184,15 +191,15 @@ describe('SurfaceOperationalIntentService', () => {
       })),
     };
     const service = new SurfaceOperationalIntentService({
-      semanticClassifier: semanticClassifier as any,
+      semanticClassifier: asPartial(semanticClassifier),
       ownerControlledDefaultActivationService: {
         status: () =>
-          ({
+          asPartial(({
             state: {
               status: 'active',
               defaultRouter: 'ai-first',
             },
-          }) as any,
+          })),
       },
     });
 
@@ -232,7 +239,7 @@ describe('SurfaceOperationalIntentService', () => {
       })),
     };
     const service = new SurfaceOperationalIntentService({
-      semanticClassifier: semanticClassifier as any,
+      semanticClassifier: asPartial(semanticClassifier),
       semanticTimeoutMs: 250,
     });
 
@@ -269,7 +276,7 @@ describe('SurfaceOperationalIntentService', () => {
       })),
     };
     const service = new SurfaceOperationalIntentService({
-      semanticClassifier: semanticClassifier as any,
+      semanticClassifier: asPartial(semanticClassifier),
       semanticTimeoutMs: 250,
     });
 
@@ -291,7 +298,7 @@ describe('SurfaceOperationalIntentService', () => {
       chat: jest.fn(),
     };
     const service = new SurfaceOperationalIntentService({
-      semanticClassifier: semanticClassifier as any,
+      semanticClassifier: asPartial(semanticClassifier),
       semanticTimeoutMs: 250,
     });
 

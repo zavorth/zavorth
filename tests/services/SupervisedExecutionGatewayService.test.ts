@@ -2,6 +2,13 @@
 import { HostActionLedgerService } from '../../src/services/HostActionLedgerService.js';
 import type { ExecutionRequest, ExecutionResult } from '../../src/contracts/ExecutionContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
@@ -49,7 +56,7 @@ describe('SupervisedExecutionGatewayService', () => {
   it('blocks install actions until the profile is upgraded', async () => {
     const { ledger } = createLedger();
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: ledger as any,
+      ledgerService: asPartial(ledger),
       runner: jest.fn(),
     });
 
@@ -76,7 +83,7 @@ describe('SupervisedExecutionGatewayService', () => {
   it('records dry-run decisions without invoking the runner', async () => {
     const runner = jest.fn();
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: { record: jest.fn((entry) => entry), list: jest.fn(), find: jest.fn() } as any,
+      ledgerService: asPartial({ record: jest.fn((entry) => entry), list: jest.fn(), find: jest.fn() }),
       runner,
     });
 
@@ -102,7 +109,7 @@ describe('SupervisedExecutionGatewayService', () => {
     const runner = jest.fn(async (request: ExecutionRequest) => buildExecutionResult(request));
     const { ledger } = createLedger();
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: ledger as any,
+      ledgerService: asPartial(ledger),
       runner,
     });
 
@@ -147,7 +154,7 @@ describe('SupervisedExecutionGatewayService', () => {
     }));
     const { ledger, entries } = createLedger();
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: ledger as any,
+      ledgerService: asPartial(ledger),
       runner,
     });
 
@@ -181,12 +188,12 @@ describe('SupervisedExecutionGatewayService', () => {
     };
     const runner = jest.fn();
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: { record: jest.fn((entry) => entry), list: jest.fn(), find: jest.fn() } as any,
+      ledgerService: asPartial({ record: jest.fn((entry) => entry), list: jest.fn(), find: jest.fn() }),
       runner,
-      adapterRegistry: {
+      adapterRegistry: asPartial({
         findAdapter: jest.fn(() => adapter),
         listAdapters: jest.fn(() => []),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -220,12 +227,12 @@ describe('SupervisedExecutionGatewayService', () => {
     };
     const runner = jest.fn();
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: { record: jest.fn((entry) => entry), list: jest.fn(), find: jest.fn() } as any,
+      ledgerService: asPartial({ record: jest.fn((entry) => entry), list: jest.fn(), find: jest.fn() }),
       runner,
-      adapterRegistry: {
+      adapterRegistry: asPartial({
         findAdapter: jest.fn(() => adapter),
         listAdapters: jest.fn(() => []),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -254,12 +261,12 @@ describe('SupervisedExecutionGatewayService', () => {
       })),
     };
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: { record: jest.fn((entry) => entry), list: jest.fn(), find: jest.fn() } as any,
+      ledgerService: asPartial({ record: jest.fn((entry) => entry), list: jest.fn(), find: jest.fn() }),
       runner: jest.fn(),
-      adapterRegistry: {
+      adapterRegistry: asPartial({
         findAdapter: jest.fn(() => adapter),
         listAdapters: jest.fn(() => []),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -278,7 +285,7 @@ describe('SupervisedExecutionGatewayService', () => {
 
   it('exposes ledger listing through the gateway facade', () => {
     const ledger = new HostActionLedgerService({ ledgerFile: 'unused.jsonl' });
-    jest.spyOn(ledger, 'list').mockReturnValue([{ actionId: 'a-1' } as any]);
+    jest.spyOn(ledger, 'list').mockReturnValue([asPartial({ actionId: 'a-1' })]);
     const service = new SupervisedExecutionGatewayService({ ledgerService: ledger });
 
     expect(service.listActions()).toEqual([{ actionId: 'a-1' }]);
@@ -287,7 +294,7 @@ describe('SupervisedExecutionGatewayService', () => {
   it('records approval rejections as auditable ledger events', () => {
     const record = jest.fn((entry) => entry);
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: { record, list: jest.fn(), find: jest.fn() } as any,
+      ledgerService: asPartial({ record, list: jest.fn(), find: jest.fn() }),
     });
     const rejected = service.recordApprovalDecision({
       action: {
@@ -352,7 +359,7 @@ describe('SupervisedExecutionGatewayService', () => {
   it('blocks new actions while the kill switch is active', async () => {
     const runner = jest.fn();
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: { record: jest.fn((entry) => entry), list: jest.fn(() => []), find: jest.fn(() => null) } as any,
+      ledgerService: asPartial({ record: jest.fn((entry) => entry), list: jest.fn(() => []), find: jest.fn(() => null) }),
       runner,
     });
 
@@ -377,7 +384,7 @@ describe('SupervisedExecutionGatewayService', () => {
 
   it('cancels a running supervised adapter action without overwriting the ledger afterwards', async () => {
     const { ledger } = createLedger();
-    let resolveAdapter: ((value: any) => void) | null = null;
+    let resolveAdapter: ((value: unknown) => void) | null = null;
     const adapter = {
       id: 'docker-test-adapter',
       label: 'Docker test adapter',
@@ -395,12 +402,12 @@ describe('SupervisedExecutionGatewayService', () => {
       })),
     };
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: ledger as any,
+      ledgerService: asPartial(ledger),
       runner: jest.fn(),
-      adapterRegistry: {
+      adapterRegistry: asPartial({
         findAdapter: jest.fn(() => adapter),
         listAdapters: jest.fn(() => []),
-      } as any,
+      }),
     });
 
     const executionPromise = service.execute({
@@ -456,12 +463,12 @@ describe('SupervisedExecutionGatewayService', () => {
       })),
     };
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: ledger as any,
+      ledgerService: asPartial(ledger),
       runner: jest.fn(),
-      adapterRegistry: {
+      adapterRegistry: asPartial({
         findAdapter: jest.fn(() => adapter),
         listAdapters: jest.fn(() => []),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -546,11 +553,11 @@ describe('SupervisedExecutionGatewayService', () => {
       })),
     };
     const service = new SupervisedExecutionGatewayService({
-      ledgerService: ledger as any,
-      adapterRegistry: {
+      ledgerService: asPartial(ledger),
+      adapterRegistry: asPartial({
         findAdapter: jest.fn(() => adapter),
         listAdapters: jest.fn(() => []),
-      } as any,
+      }),
     });
 
     const rollback = await service.rollbackAction({

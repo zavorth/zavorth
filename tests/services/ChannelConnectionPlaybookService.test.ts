@@ -3,6 +3,13 @@ import type { ChannelSetupAssistantSession } from '../../src/services/ChannelSet
 import type { ChannelMeshSnapshot, ChannelMeshSnapshotEntry } from '../../src/contracts/ChannelMeshContract.js';
 import { PLATFORM_KEYS, type PlatformKey } from '../../src/contracts/PlatformContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ChannelConnectionPlaybookService', () => {
   const now = () => new Date('2026-06-04T10:00:00.000Z');
 
@@ -13,7 +20,7 @@ describe('ChannelConnectionPlaybookService', () => {
     const setupAssistant = {
       buildSession: jest.fn((input: { channelId?: string | null; mode?: string | null }) => {
         const channelId = input.channelId as PlatformKey;
-        const mode = (input.mode || defaultMode(channelId)) as any;
+        const mode = asPartial((input.mode || defaultMode(channelId)));
         const missingEnvKeys = channelId === 'telegram'
           ? ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_ALLOWED_USER_IDS']
           : channelId === 'whatsapp' && mode === 'cloud-api'
@@ -27,7 +34,7 @@ describe('ChannelConnectionPlaybookService', () => {
           readiness: 'partial' as const,
           configured: false,
           currentMode: null,
-          recommendedMode: defaultMode(channelId) as any,
+          recommendedMode: asPartial(defaultMode(channelId)),
           setupMode: mode,
           missingEnvKeys,
           requiredEnvKeys: missingEnvKeys,
@@ -53,7 +60,7 @@ describe('ChannelConnectionPlaybookService', () => {
           naturalReply: 'ok',
           nextQuestions: [],
           nextActions: [],
-          report: {} as any,
+          report: asPartial({}),
           channels: null,
           ...overrides.session,
         };
@@ -95,19 +102,19 @@ describe('ChannelConnectionPlaybookService', () => {
         })) as ChannelMeshSnapshotEntry[];
         return {
           generatedAt: '2026-06-04T10:00:00.000Z',
-          summary: {} as any,
+          summary: asPartial({}),
           entries,
           selected: null,
           featuredIds: [],
-          liveCompletion: {} as any,
-          narrative: {} as any,
+          liveCompletion: asPartial({}),
+          narrative: asPartial({}),
         } satisfies ChannelMeshSnapshot;
       }),
     };
     return new ChannelConnectionPlaybookService({
       now,
-      setupAssistant: setupAssistant as any,
-      channelMeshService: channelMeshService as any,
+      setupAssistant: asPartial(setupAssistant),
+      channelMeshService: asPartial(channelMeshService),
     });
   }
 

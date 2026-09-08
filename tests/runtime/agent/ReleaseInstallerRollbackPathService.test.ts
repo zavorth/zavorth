@@ -4,6 +4,13 @@ import {
   ReleaseInstallerRollbackPathService,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-release-path-${++index}`;
@@ -25,7 +32,7 @@ function createRun(metadata: Record<string, unknown> = {}) {
 }
 
 function releaseBundle(status = 'ready') {
-  return {
+  return asPartial({
     stage: '51',
     surface: 'release-bundle',
     generatedAt: '2026-05-04T02:48:00.000Z',
@@ -42,7 +49,7 @@ function releaseBundle(status = 'ready') {
       title: 'Feedback, Telemetry Opt-In And Product Loop',
       reason: 'proximo passo',
     },
-  } as any;
+  });
 }
 
 describe('ReleaseInstallerRollbackPathService Channel mesh8', () => {

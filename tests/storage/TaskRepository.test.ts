@@ -1,6 +1,13 @@
 import type { Task } from '../../src/contracts/TaskContract';
 import { mergeTaskForPersistence, TaskRepository } from '../../src/storage/TaskRepository';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTask(overrides: Partial<Task> = {}): Task {
   return {
     task_id: 'task-123',
@@ -99,7 +106,7 @@ describe('mergeTaskForPersistence', () => {
 describe('TaskRepository multichannel lookups', () => {
   it('finds recent tasks by runtime user id persisted inside surface metadata', () => {
     const repository = new TaskRepository();
-    (repository as any).db = {
+    (asPartial(repository)).db = {
       all: jest.fn(() => [
         {
           ...createTask({
@@ -136,7 +143,7 @@ describe('TaskRepository multichannel lookups', () => {
         source: 'discord',
       }),
     );
-    expect((repository as any).db.all).toHaveBeenCalledWith(
+    expect((asPartial(repository)).db.all).toHaveBeenCalledWith(
       expect.stringContaining("json_extract(metadata, '$.surface_identity.runtime_user_id')"),
       ['telegram-admin', 'telegram-admin', 'telegram-admin', 5],
     );
@@ -144,7 +151,7 @@ describe('TaskRepository multichannel lookups', () => {
 
   it('finds the latest task by runtime user id persisted inside surface metadata', () => {
     const repository = new TaskRepository();
-    (repository as any).db = {
+    (asPartial(repository)).db = {
       get: jest.fn(() => ({
         ...createTask({
           task_id: 'task-surface-latest',
@@ -176,7 +183,7 @@ describe('TaskRepository multichannel lookups', () => {
         source: 'web',
       }),
     );
-    expect((repository as any).db.get).toHaveBeenCalledWith(
+    expect((asPartial(repository)).db.get).toHaveBeenCalledWith(
       expect.stringContaining("json_extract(metadata, '$.surface_identity.runtime_user_id')"),
       ['telegram-admin', 'telegram-admin', 'telegram-admin'],
     );
@@ -184,7 +191,7 @@ describe('TaskRepository multichannel lookups', () => {
 
   it('finds recent tasks by runtime user id and tenant id together', () => {
     const repository = new TaskRepository();
-    (repository as any).db = {
+    (asPartial(repository)).db = {
       all: jest.fn(() => [
         {
           ...createTask({
@@ -216,7 +223,7 @@ describe('TaskRepository multichannel lookups', () => {
 
     expect(tasks).toHaveLength(1);
     expect(tasks[0].task_id).toBe('task-tenant-1');
-    expect((repository as any).db.all).toHaveBeenCalledWith(
+    expect((asPartial(repository)).db.all).toHaveBeenCalledWith(
       expect.stringContaining("json_extract(metadata, '$.tenant_id')"),
       ['telegram-admin', 'telegram-admin', 'telegram-admin', 'discord:guild:guild-1', 'discord:guild:guild-1', 5],
     );

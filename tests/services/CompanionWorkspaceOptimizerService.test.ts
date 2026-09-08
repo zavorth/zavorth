@@ -4,6 +4,13 @@ import { config } from '../../src/config/index.js';
 import { ZavorthMutationPlaneService } from '../../src/services/ZavorthMutationPlaneService.js';
 import { CompanionWorkspaceOptimizerService } from '../../src/services/CompanionWorkspaceOptimizerService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CompanionWorkspaceOptimizerService', () => {
   let testRoot = '';
 
@@ -63,8 +70,8 @@ describe('CompanionWorkspaceOptimizerService', () => {
     const service = new CompanionWorkspaceOptimizerService({
       stateFilePath: path.join(testRoot, 'workspace-load-profiles.json'),
       mutationPlane,
-      trustDecision: trustDecision as any,
-      workspaceProfileService: {
+      trustDecision: asPartial(trustDecision),
+      workspaceProfileService: asPartial({
         getProfile: jest.fn(async () => ({
           workspace: workspaceRoot,
           workspace_name: 'workspace-a',
@@ -92,7 +99,7 @@ describe('CompanionWorkspaceOptimizerService', () => {
           summary: 'Workspace Zavorth.',
           last_refreshed: '2026-04-14T20:00:00.000Z',
         })),
-      } as any,
+      }),
     });
 
     const profile = await service.buildLoadProfile({ workspaceHint: workspaceRoot });

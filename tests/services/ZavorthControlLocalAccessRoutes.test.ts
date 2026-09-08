@@ -30,7 +30,7 @@ describe('ZavorthControl local access routes', () => {
       })(),
     });
     const route = new ZavorthControlCoreRouteService({ localAccess });
-    const calls: Array<{ body: any; statusCode: number }> = [];
+    const calls: Array<{ body: unknown; statusCode: number }> = [];
     const deps = {
       nodeHeartbeat: { claimPairing: jest.fn(), receiveHeartbeat: jest.fn() },
       nodeMesh: { buildSnapshot: jest.fn() },
@@ -90,7 +90,7 @@ describe('ZavorthControl local access routes', () => {
       randomBytes: (size) => Buffer.alloc(size, 17),
     });
     const route = new ZavorthControlCoreRouteService({ localAccess });
-    const calls: Array<{ body: any; statusCode: number }> = [];
+    const calls: Array<{ body: unknown; statusCode: number }> = [];
     const dispatchRuntimeStateAction = jest.fn(() => ({ ok: true, receipt: { status: 'pending-approval' } }));
     const deps = {
       nodeHeartbeat: { claimPairing: jest.fn(), receiveHeartbeat: jest.fn() },

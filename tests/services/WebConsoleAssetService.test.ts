@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { WebConsoleAssetService } from '../../src/domain/surface/presentation/web-console/WebConsoleAssetService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('WebConsoleAssetService', () => {
   const tempDirs: string[] = [];
@@ -25,7 +32,7 @@ describe('WebConsoleAssetService', () => {
       };
       const writeJson = jest.fn();
 
-      expect(service.handleStaticRoute(route, response as any, writeJson)).toBe(true);
+      expect(service.handleStaticRoute(route, asPartial(response), writeJson)).toBe(true);
       expect(response.writeHead).toHaveBeenCalledWith(200, {
         'Content-Type': 'text/html; charset=utf-8',
       });
@@ -47,7 +54,7 @@ describe('WebConsoleAssetService', () => {
     };
     const writeJson = jest.fn();
 
-    expect(service.handleStaticRoute('/zavorthControl', response as any, writeJson)).toBe(true);
+    expect(service.handleStaticRoute('/zavorthControl', asPartial(response), writeJson)).toBe(true);
     expect(response.writeHead).toHaveBeenCalledWith(200, {
       'Content-Type': 'text/html; charset=utf-8',
     });
@@ -74,7 +81,7 @@ describe('WebConsoleAssetService', () => {
       };
       const blockedJson = jest.fn();
 
-      expect(service.handleStaticRoute('/dashboard/review', blockedResponse as any, blockedJson)).toBe(true);
+      expect(service.handleStaticRoute('/dashboard/review', asPartial(blockedResponse), blockedJson)).toBe(true);
       expect(blockedResponse.writeHead).toHaveBeenCalledWith(302, {
         Location: '/zavorthControl',
         'Cache-Control': 'no-store',
@@ -89,7 +96,7 @@ describe('WebConsoleAssetService', () => {
       };
       const allowedJson = jest.fn();
 
-      expect(service.handleStaticRoute('/dashboard/review', allowedResponse as any, allowedJson)).toBe(true);
+      expect(service.handleStaticRoute('/dashboard/review', asPartial(allowedResponse), allowedJson)).toBe(true);
       expect(allowedJson).not.toHaveBeenCalled();
       expect(allowedResponse.writeHead).toHaveBeenCalledWith(200, {
         'Content-Type': 'text/html; charset=utf-8',
@@ -125,7 +132,7 @@ describe('WebConsoleAssetService', () => {
     };
     const writeJson = jest.fn();
 
-    expect(service.handleStaticRoute('/app', response as any, writeJson)).toBe(true);
+    expect(service.handleStaticRoute('/app', asPartial(response), writeJson)).toBe(true);
     expect(writeJson).toHaveBeenCalledWith(response, expect.objectContaining({
       ok: false,
       dashboardUrl: '/zavorthControl',
@@ -149,7 +156,7 @@ describe('WebConsoleAssetService', () => {
       };
       const writeJson = jest.fn();
 
-      expect(service.handleStaticRoute('/app', response as any, writeJson)).toBe(true);
+      expect(service.handleStaticRoute('/app', asPartial(response), writeJson)).toBe(true);
       expect(writeJson).toHaveBeenCalledWith(response, expect.objectContaining({
         ok: false,
         dashboardUrl: '/zavorthControl',
@@ -185,7 +192,7 @@ describe('WebConsoleAssetService', () => {
       };
       const writeJson = jest.fn();
 
-      expect(service.handleStaticRoute('/app.js', response as any, writeJson)).toBe(true);
+      expect(service.handleStaticRoute('/app.js', asPartial(response), writeJson)).toBe(true);
       expect(writeJson).toHaveBeenCalledWith(response, { error: 'Not found' }, 404);
       expect(response.end).not.toHaveBeenCalled();
     } finally {
@@ -218,7 +225,7 @@ describe('WebConsoleAssetService', () => {
       };
       const writeJson = jest.fn();
 
-      expect(service.handleStaticRoute('/styles.css', response as any, writeJson)).toBe(true);
+      expect(service.handleStaticRoute('/styles.css', asPartial(response), writeJson)).toBe(true);
       expect(writeJson).toHaveBeenCalledWith(response, { error: 'Not found' }, 404);
       expect(response.end).not.toHaveBeenCalled();
     } finally {

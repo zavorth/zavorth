@@ -12,6 +12,13 @@ import {
   resolveFull,
 } from '../../src/cognitive-firewall';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildTool(name: string, description?: string): ToolDefinition {
   return {
     name,
@@ -60,7 +67,7 @@ describe('Cognitive Firewall — Full Integration', () => {
         expect(ct.name).toBeTruthy();
         expect(ct.description).toBeTruthy();
         // Should NOT have parameters
-        expect((ct as any).parameters).toBeUndefined();
+        expect((asPartial(ct)).parameters).toBeUndefined();
       }
     });
 

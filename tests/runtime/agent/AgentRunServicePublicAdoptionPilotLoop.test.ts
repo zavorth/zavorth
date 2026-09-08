@@ -4,6 +4,13 @@ import {
   PUBLIC_ADOPTION_PILOT_LOOP_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-public-adoption-pilot-${++index}`;
@@ -13,7 +20,7 @@ function productEntryRuntime() {
   return new ProductEntryRuntimeService({
     now: () => new Date('2026-05-04T04:51:00.000Z'),
     firstRunProfileService: {
-      buildPlan: () => ({
+      buildPlan: () => (asPartial({
         nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
         generatedAt: '2026-05-04T04:51:00.000Z',
         mode: 'dry-run',
@@ -31,8 +38,8 @@ function productEntryRuntime() {
         questions: [],
         writes: [],
         summary: ['Profile pronto.'],
-      } as any),
-      buildWorkspaceIdentitySnapshot: () => ({
+      })),
+      buildWorkspaceIdentitySnapshot: () => (asPartial({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
         configured: true,
         profilePath: 'data/runtime/first-run/profile.json',
@@ -43,8 +50,8 @@ function productEntryRuntime() {
         memoryMode: 'local-metadata',
         safetyPosture: 'preview-first',
         providerStatus: 'deferred',
-      } as any),
-      resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+      })),
+      resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
     },
     personalizationService: {
       getStatus: () => ({
@@ -237,7 +244,7 @@ describe('AgentRunService Public Adoption Pilot Loop Public Adoption Pilot', () 
       metadata: publicMetadata(),
     });
 
-    const pilotLoop = result.run.metadata.publicAdoptionPilotLoop as any;
+    const pilotLoop = asPartial(result.run.metadata.publicAdoptionPilotLoop);
     expect(result.run.metadata.feedbackTelemetryProductLoop).toBeTruthy();
     expect(pilotLoop).toEqual(expect.objectContaining({
       contractVersion: PUBLIC_ADOPTION_PILOT_LOOP_CONTRACT_VERSION,

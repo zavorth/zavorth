@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { ComputerUseWatchModeService } from '../../src/services/ComputerUseWatchModeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const flushAsync = async () => new Promise((resolve) => setImmediate(resolve));
 
 function stableRuntimeStabilityControlPlaneService() {
@@ -22,8 +29,8 @@ describe('ComputerUseWatchModeService', () => {
       const service = new ComputerUseWatchModeService({
         mutationGuardEnabled: false,
         isExecutionAllowed: () => true,
-        runtimeStabilityControlPlaneService: stableRuntimeStabilityControlPlaneService() as any,
-        createAgent: () => ({
+        runtimeStabilityControlPlaneService: asPartial(stableRuntimeStabilityControlPlaneService()),
+        createAgent: () => asPartial(({
           pause: jest.fn(),
           resume: jest.fn(),
           stop: jest.fn(),
@@ -101,7 +108,7 @@ describe('ComputerUseWatchModeService', () => {
               error: null,
             };
           }),
-        }) as any,
+        })),
       });
 
       const started = await service.startRun({
@@ -164,10 +171,10 @@ describe('ComputerUseWatchModeService', () => {
       const service = new ComputerUseWatchModeService({
         mutationGuardEnabled: false,
         isExecutionAllowed: () => true,
-        runtimeStabilityControlPlaneService: stableRuntimeStabilityControlPlaneService() as any,
+        runtimeStabilityControlPlaneService: asPartial(stableRuntimeStabilityControlPlaneService()),
         screenshotThrottleMs: 10_000,
         artifactLimit: 2,
-        createAgent: () => ({
+        createAgent: () => asPartial(({
           pause: jest.fn(),
           resume: jest.fn(),
           stop: jest.fn(),
@@ -218,7 +225,7 @@ describe('ComputerUseWatchModeService', () => {
               error: null,
             };
           }),
-        }) as any,
+        })),
       });
 
       const started = await service.startRun({
@@ -264,8 +271,8 @@ describe('ComputerUseWatchModeService', () => {
     const service = new ComputerUseWatchModeService({
       mutationGuardEnabled: false,
       isExecutionAllowed: () => true,
-      runtimeStabilityControlPlaneService: stableRuntimeStabilityControlPlaneService() as any,
-      createAgent: () => ({
+      runtimeStabilityControlPlaneService: asPartial(stableRuntimeStabilityControlPlaneService()),
+      createAgent: () => asPartial(({
         pause,
         resume,
         stop,
@@ -300,7 +307,7 @@ describe('ComputerUseWatchModeService', () => {
             error: null,
           };
         }),
-      }) as any,
+      })),
     });
 
     const started = await service.startRun({
@@ -336,12 +343,12 @@ describe('ComputerUseWatchModeService', () => {
     const service = new ComputerUseWatchModeService({
       mutationGuardEnabled: false,
       isExecutionAllowed: () => true,
-      runtimeStabilityControlPlaneService: {
+      runtimeStabilityControlPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           gate: { status: 'failed' },
           summary: { posture: 'critical' },
         })),
-      } as any,
+      }),
       createAgent,
     });
 
@@ -359,8 +366,8 @@ describe('ComputerUseWatchModeService', () => {
       const service = new ComputerUseWatchModeService({
         mutationGuardEnabled: false,
         isExecutionAllowed: () => true,
-        runtimeStabilityControlPlaneService: stableRuntimeStabilityControlPlaneService() as any,
-        createAgent: () => ({
+        runtimeStabilityControlPlaneService: asPartial(stableRuntimeStabilityControlPlaneService()),
+        createAgent: () => asPartial(({
           pause: jest.fn(),
           resume: jest.fn(),
           stop: jest.fn(),
@@ -396,7 +403,7 @@ describe('ComputerUseWatchModeService', () => {
               error: null,
             };
           }),
-        }) as any,
+        })),
       });
 
       const started = await service.startRun({
@@ -430,7 +437,7 @@ describe('ComputerUseWatchModeService', () => {
     const service = new ComputerUseWatchModeService({
       mutationGuardEnabled: false,
       isExecutionAllowed: () => true,
-      policyFileService: {
+      policyFileService: asPartial({
         readPolicy: jest.fn(() => ({
           version: 1,
           updatedAt: null,
@@ -442,12 +449,12 @@ describe('ComputerUseWatchModeService', () => {
         setStrictApprovalDefault: jest.fn(),
         allowApp: jest.fn(),
         allowSite: jest.fn(),
-      } as any,
-      stateFileService: {
+      }),
+      stateFileService: asPartial({
         readSnapshot: jest.fn(() => null),
         saveSnapshot,
-      } as any,
-      createAgent: () => ({
+      }),
+      createAgent: () => asPartial(({
         pause: jest.fn(),
         resume: jest.fn(),
         stop: jest.fn(),
@@ -477,7 +484,7 @@ describe('ComputerUseWatchModeService', () => {
           finishedAt: '2026-04-12T12:30:01.000Z',
           error: null,
         })),
-      }) as any,
+      })),
     });
 
     const strictSnapshot = service.setStrictApprovalDefault(false);

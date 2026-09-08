@@ -5,6 +5,13 @@ import type {
 } from '../../src/contracts/ModelPickerContract.js';
 import { ZavorthProviderSelectionUxService } from '../../src/services/ZavorthProviderSelectionUxService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthProviderSelectionUxService', () => {
   it('selects an explicit ready provider but recommends live proof when requested', async () => {
     const service = new ZavorthProviderSelectionUxService({
@@ -142,7 +149,7 @@ function readinessPlane(routes: AccessRouteCatalogEntry[]) {
             rawSecretsPresent: false,
           };
         });
-      return {
+      return asPartial({
         contractVersion: '2026-05-13.checkpoint-5',
         schemaVersion: 1,
         surface: 'provider-readiness-matrix',
@@ -181,7 +188,7 @@ function readinessPlane(routes: AccessRouteCatalogEntry[]) {
         },
         invariants: [],
         nextAction: 'fixture',
-      } as any;
+      });
     },
   };
 }

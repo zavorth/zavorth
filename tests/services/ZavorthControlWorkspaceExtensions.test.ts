@@ -1,12 +1,19 @@
 import { ZavorthControlService } from '../../src/services/ZavorthControlService';
 import { createTestLogRepo, fetchZavorthControlJson } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthControl workspace extension plane endpoint', () => {
   const logRepo = createTestLogRepo();
 
   it('serves workspace extensions through the operations api', async () => {
     const workspaceExtensionRegistryService = {
-      buildSnapshot: jest.fn(({ selectedId, query }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId, query }: unknown = {}) => ({
         generatedAt: '2026-04-05T10:00:00.000Z',
         summary: {
           workspaces: 1,
@@ -50,7 +57,7 @@ describe('ZavorthControl workspace extension plane endpoint', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      workspaceExtensionRegistryService: workspaceExtensionRegistryService as any,
+      workspaceExtensionRegistryService: asPartial(workspaceExtensionRegistryService),
     });
 
     await service.start();

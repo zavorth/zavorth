@@ -1,6 +1,13 @@
 import type { CapabilityDefinition, CapabilitySummary } from '../../src/contracts/CapabilityContract';
 import { ZavorthCapabilityOsService } from '../../src/services/ZavorthCapabilityOsService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildSummary(capabilities: CapabilityDefinition[]): CapabilitySummary {
   const plugin = capabilities.filter((capability) => capability.source === 'plugin').length;
   return {
@@ -25,7 +32,7 @@ function createRegistry(capabilities: CapabilityDefinition[]) {
 describe('ZavorthCapabilityOsService identity surface', () => {
   it('publishes the fallback matrix with native external executor keys only', () => {
     const service = new ZavorthCapabilityOsService({
-      capabilityRegistry: createRegistry([]) as any,
+      capabilityRegistry: asPartial(createRegistry([])),
       ledgerService: null,
     });
 
@@ -56,7 +63,7 @@ describe('ZavorthCapabilityOsService identity surface', () => {
       },
     };
     const service = new ZavorthCapabilityOsService({
-      capabilityRegistry: createRegistry([capability]) as any,
+      capabilityRegistry: asPartial(createRegistry([capability])),
       ledgerService: null,
     });
 

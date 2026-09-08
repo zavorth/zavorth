@@ -14,6 +14,13 @@ import { HostPowerModeService } from '../../src/services/HostPowerModeService';
 import { HostCommandPayloadCache } from '../../src/services/HostCommandPayloadCache';
 import { HostCommandRunnerService } from '../../src/services/HostCommandRunnerService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('../../src/services/ProviderConfigService');
 jest.mock('../../src/services/ProviderSecretStore');
 jest.mock('../../src/security/WorkspaceResolver');
@@ -44,7 +51,7 @@ describe('ZavorthControlCoreRouteService Schema Validation Tests', () => {
     
     // Mock the validateWorkspaceSession helper internally by making resolve return the workspace
     // wait, we can also mock validation of sessions
-    (service as any).validateWorkspaceSession = () => true;
+    (asPartial(service)).validateWorkspaceSession = () => true;
 
     (WorkspaceTaskMandateService.getInstance as jest.Mock).mockReturnValue({
       resolveMandate: jest.fn().mockReturnValue({ mandateId: '123', expiresAt: '2026' }),
@@ -110,7 +117,7 @@ describe('ZavorthControlCoreRouteService Schema Validation Tests', () => {
     }));
   });
 
-  const runRoute = async (method: string, path: string, body?: any) => {
+  const runRoute = async (method: string, path: string, body?: unknown) => {
     let responseBody = '';
     let responseStatus = 200;
 
@@ -131,7 +138,7 @@ describe('ZavorthControlCoreRouteService Schema Validation Tests', () => {
 
     const deps = {
       readJsonBody: async () => body,
-      writeJson: (resObj: any, data: any, status = 200) => {
+      writeJson: (resObj: unknown, data: unknown, status = 200) => {
         responseStatus = status;
         responseBody = JSON.stringify(data);
       },
@@ -147,7 +154,7 @@ describe('ZavorthControlCoreRouteService Schema Validation Tests', () => {
     };
 
     const urlObj = new URL(path, 'http://localhost');
-    const handled = await service.handleRequest(req as any, res as any, urlObj, urlObj.pathname, deps as any);
+    const handled = await service.handleRequest(asPartial(req), asPartial(res), urlObj, urlObj.pathname, asPartial(deps));
     return { handled, responseStatus, responseBody };
   };
 

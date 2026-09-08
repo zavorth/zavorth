@@ -1,6 +1,13 @@
 import { SurfaceIdentityService } from '../../src/services/SurfaceIdentityService';
 import { SurfaceTaskDispatchService } from '../../src/orchestrator/SurfaceTaskDispatchService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SurfaceTaskDispatchService', () => {
   it('resolves the principal id, links the surface and dispatches through the shared task controller', async () => {
     let persisted = '';
@@ -11,7 +18,7 @@ describe('SurfaceTaskDispatchService', () => {
       writeFileSync: (_path, content) => {
         persisted = String(content);
       },
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
     });
     const parser = {
       parse: jest.fn((text: string) => ({
@@ -20,7 +27,7 @@ describe('SurfaceTaskDispatchService', () => {
       })),
     };
     const taskOrchestrationController = {
-      handleTaskMessage: jest.fn(async (_ctx: any, input: any) => ({
+      handleTaskMessage: jest.fn(async (_ctx: unknown, input: unknown) => ({
         task_id: 'task-123',
         user_id: input.userId,
         source: input.source,
@@ -84,15 +91,15 @@ describe('SurfaceTaskDispatchService', () => {
       writeFileSync: (_path, content) => {
         persisted = String(content);
       },
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
     });
     const dispatcher = new SurfaceTaskDispatchService({
-      parser: {
+      parser: asPartial({
         parse: jest.fn(() => ({ normalized_message: '/task', command_type: '/task' })),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: jest.fn(async () => ({ task_id: 'task-456' })),
-      } as any,
+      }),
       surfaceIdentityService: surfaceIdentity,
     });
 
@@ -106,7 +113,7 @@ describe('SurfaceTaskDispatchService', () => {
       source: 'discord',
     });
 
-    const state = JSON.parse(persisted) as any;
+    const state = asPartial(JSON.parse(persisted));
     expect(state.links['discord:discord-user-1']).toEqual(
       expect.objectContaining({
         linkedBy: 'discord-bridge',
@@ -117,16 +124,16 @@ describe('SurfaceTaskDispatchService', () => {
 
   it('passes surface policy metadata through to the task controller', async () => {
     const taskOrchestrationController = {
-      handleTaskMessage: jest.fn(async (_ctx: any, input: any) => ({
+      handleTaskMessage: jest.fn(async (_ctx: unknown, input: unknown) => ({
         task_id: 'task-789',
         metadata: input.surfaceMetadata,
       })),
     };
     const dispatcher = new SurfaceTaskDispatchService({
-      parser: {
+      parser: asPartial({
         parse: jest.fn(() => ({ normalized_message: '/task revisar', command_type: '/task' })),
-      } as any,
-      taskOrchestrationController: taskOrchestrationController as any,
+      }),
+      taskOrchestrationController: asPartial(taskOrchestrationController),
     });
 
     await dispatcher.dispatchTaskMessage({

@@ -1,5 +1,12 @@
 import { ZavorthUserResponseRendererService } from '../../../src/services/ZavorthUserResponseRendererService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthUserResponseRendererService', () => {
   it('hides technical footers for normal completed chat', () => {
     const service = new ZavorthUserResponseRendererService();
@@ -45,11 +52,11 @@ describe('ZavorthUserResponseRendererService', () => {
       text: 'Need confirmation.',
       approvalId: 'approval-op-99',
       approvalStatus: 'pending',
-      run: {
+      run: asPartial({
         id: 'run-op-1',
         status: 'waiting_approval',
         approvals: [{ id: 'approval-op-99', status: 'pending' }],
-      } as any,
+      }),
     });
 
     expect(result.text).toContain('approval: approval-op-99 (pending)');
@@ -66,11 +73,11 @@ describe('ZavorthUserResponseRendererService', () => {
       channel: 'cli',
       audience: 'operator',
       text: 'Request processed by universal runtime.',
-      run: {
+      run: asPartial({
         id: 'run-1',
         status: 'completed',
         approvals: [],
-      } as any,
+      }),
       replayCommand: 'zavorth replay run run-1 --json',
     });
 

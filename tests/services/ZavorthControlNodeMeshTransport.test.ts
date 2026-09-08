@@ -6,6 +6,13 @@ import {
   fetchJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -83,9 +90,9 @@ describe('ZavorthControl node mesh transport routes', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodeHeartbeatService: nodeHeartbeatService as any,
-      nodeInvokeService: nodeInvokeService as any,
-      nodeMeshService: nodeMeshService as any,
+      nodeHeartbeatService: asPartial(nodeHeartbeatService),
+      nodeInvokeService: asPartial(nodeInvokeService),
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     await service.start();
@@ -199,7 +206,7 @@ describe('ZavorthControl node mesh transport routes', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodeMeshService: nodeMeshService as any,
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     await service.start();
@@ -286,8 +293,8 @@ describe('ZavorthControl node mesh transport routes', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodePairingService: nodePairingService as any,
-      nodeMeshService: nodeMeshService as any,
+      nodePairingService: asPartial(nodePairingService),
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     await service.start();
@@ -329,7 +336,7 @@ describe('ZavorthControl node mesh transport routes', () => {
   it('supports approve and revoke through the zavorthControl operations surface', async () => {
     config.zavorthWebAuthToken = 'web-secret';
     const nodePairingService = {
-      approvePairing: jest.fn((nodeId: string, input: any) => {
+      approvePairing: jest.fn((nodeId: string, input: unknown) => {
         if (nodeId !== 'oracle-node' || input.pairingCode !== 'PAIR-OPS-1') {
           return null;
         }
@@ -385,8 +392,8 @@ describe('ZavorthControl node mesh transport routes', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodePairingService: nodePairingService as any,
-      nodeMeshService: nodeMeshService as any,
+      nodePairingService: asPartial(nodePairingService),
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     await service.start();
@@ -521,7 +528,7 @@ describe('ZavorthControl node mesh transport routes', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodeMeshService: nodeMeshService as any,
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     await service.start();
@@ -577,7 +584,7 @@ describe('ZavorthControl node mesh transport routes', () => {
   it('exposes node mesh doctor and recover through the zavorthControl operations surface', async () => {
     config.zavorthWebAuthToken = 'web-secret';
     const nodeMeshService = {
-      buildSnapshot: jest.fn((input?: any) => ({
+      buildSnapshot: jest.fn((input?: unknown) => ({
         generatedAt: '2026-04-02T22:30:00.000Z',
         summary: {
           total: 1,
@@ -625,8 +632,8 @@ describe('ZavorthControl node mesh transport routes', () => {
       ])),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodeMeshService: nodeMeshService as any,
-      nodeInvokeService: nodeInvokeService as any,
+      nodeMeshService: asPartial(nodeMeshService),
+      nodeInvokeService: asPartial(nodeInvokeService),
     });
 
     await service.start();
@@ -709,7 +716,7 @@ describe('ZavorthControl node mesh transport routes', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodeMeshService: nodeMeshService as any,
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     await service.start();
@@ -814,8 +821,8 @@ describe('ZavorthControl node mesh transport routes', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodePairingService: nodePairingService as any,
-      nodeMeshService: nodeMeshService as any,
+      nodePairingService: asPartial(nodePairingService),
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     await service.start();
@@ -894,8 +901,8 @@ describe('ZavorthControl node mesh transport routes', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodePairingService: nodePairingService as any,
-      nodeMeshService: nodeMeshService as any,
+      nodePairingService: asPartial(nodePairingService),
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     await service.start();
@@ -974,8 +981,8 @@ describe('ZavorthControl node mesh transport routes', () => {
       requeueStaleClaimed: jest.fn(() => []),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodeMeshService: nodeMeshService as any,
-      nodeInvokeService: nodeInvokeService as any,
+      nodeMeshService: asPartial(nodeMeshService),
+      nodeInvokeService: asPartial(nodeInvokeService),
     });
 
     await service.start();
@@ -1052,8 +1059,8 @@ describe('ZavorthControl node mesh transport routes', () => {
       })),
     };
     const service = new ZavorthControlService(logRepo, {
-      nodePairingService: nodePairingService as any,
-      nodeMeshService: nodeMeshService as any,
+      nodePairingService: asPartial(nodePairingService),
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     await service.start();

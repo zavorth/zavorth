@@ -2,18 +2,25 @@ import { BotGateway } from '../../src/telegram/BotGateway';
 import { config } from '../../src/config/index';
 import { TelegramCommandRoutingService } from '../../src/telegram/TelegramCommandRoutingService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 type HandlerMap = Map<string, (...args: any[]) => Promise<void> | void>;
 
 function createGatewayHarness() {
   const handlers: HandlerMap = new Map();
-  let middleware: ((ctx: any, next: jest.Mock) => Promise<void>) | null = null;
+  let middleware: ((ctx: unknown, next: jest.Mock) => Promise<void>) | null = null;
 
-  const gateway = Object.create(BotGateway.prototype) as any;
+  const gateway = asPartial(Object.create(BotGateway.prototype));
   gateway.bot = {
-    use: jest.fn((fn: any) => {
+    use: jest.fn((fn: unknown) => {
       middleware = fn;
     }),
-    on: jest.fn((event: string | string[], handler: any) => {
+    on: jest.fn((event: string | string[], handler: unknown) => {
       const key = Array.isArray(event) ? event.join('|') : event;
       handlers.set(key, handler);
     }),
@@ -167,7 +174,7 @@ describe('BotGateway group flow', () => {
     const handler = handlers.get('message:text');
     expect(handler).toBeDefined();
 
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 42 },
       message: { text: 'oi pessoal', message_id: 10 },
@@ -175,7 +182,7 @@ describe('BotGateway group flow', () => {
         getChatMember: jest.fn().mockResolvedValue({ status: 'member' }),
       },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await handler!(ctx);
 
@@ -195,7 +202,7 @@ describe('BotGateway group flow', () => {
     const handler = handlers.get('message:text');
     expect(handler).toBeDefined();
 
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 42 },
       message: { text: 'continue essa tarefa', message_id: 14 },
@@ -203,7 +210,7 @@ describe('BotGateway group flow', () => {
         getChatMember: jest.fn(),
       },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await handler!(ctx);
 
@@ -223,7 +230,7 @@ describe('BotGateway group flow', () => {
     expect(middleware).toBeDefined();
 
     const next = jest.fn().mockResolvedValue(undefined);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 42 },
       message: { text: '/ban@ZavorthBot 123456', message_id: 11 },
@@ -231,7 +238,7 @@ describe('BotGateway group flow', () => {
         getChatMember: jest.fn().mockResolvedValue({ status: 'administrator' }),
       },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await middleware!(ctx, next);
 
@@ -253,7 +260,7 @@ describe('BotGateway group flow', () => {
     const photoHandler = handlers.get('message:photo');
     expect(photoHandler).toBeDefined();
 
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 42 },
       message: {
@@ -263,7 +270,7 @@ describe('BotGateway group flow', () => {
       },
       api: {},
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await photoHandler!(ctx);
 
@@ -283,7 +290,7 @@ describe('BotGateway group flow', () => {
     const photoHandler = handlers.get('message:photo');
     expect(photoHandler).toBeDefined();
 
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 999 },
       message: {
@@ -294,7 +301,7 @@ describe('BotGateway group flow', () => {
         getChatMember: jest.fn().mockResolvedValue({ status: 'member' }),
       },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await photoHandler!(ctx);
 
@@ -312,7 +319,7 @@ describe('BotGateway group flow', () => {
     const photoHandler = handlers.get('message:photo');
     expect(photoHandler).toBeDefined();
 
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -100, type: 'supergroup' },
       from: { id: 777 },
       message: {
@@ -323,7 +330,7 @@ describe('BotGateway group flow', () => {
         getChatMember: jest.fn().mockResolvedValue({ status: 'administrator' }),
       },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await photoHandler!(ctx);
 

@@ -8,13 +8,13 @@ const requireFromTest = createRequire(__filename);
 const PLUGINS = path.resolve(__dirname, '../../plugins');
 
 function createMockCtx(workspace: string, permission = true) {
-  const capabilities = new Map<string, (args: any) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
   const hooks: Array<{ name: string; handler: PluginHookHandler }> = [];
   return {
     capabilities,
     hooks,
     ctx: {
-      bindCapability(id: string, handler: (args: any) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
         capabilities.set(id, handler);
       },
       registerHook(name: string, handler: PluginHookHandler) {
@@ -107,7 +107,7 @@ describe('Daily Ops pack behavior', () => {
     expect(result.output.findingCount).toBeGreaterThan(0);
     const serialized = JSON.stringify(result.output);
     expect(serialized).not.toContain('ghp_abcdefghijklmnopqrstuvwx');
-    expect(result.output.findings.every((f: any) => f.redacted === true)).toBe(true);
+    expect(result.output.findings.every((f: unknown) => f.redacted === true)).toBe(true);
   });
 
   it('session-recall finds text written under .zavorth', async () => {

@@ -1,6 +1,13 @@
 import { config } from '../../src/config/index';
 import { AuthGuard } from '../../src/telegram/AuthGuard';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AuthGuard', () => {
   const originalAllowedUserIds = [...config.allowedUserIds];
   const originalRoles = { ...config.telegramUserRoles };
@@ -15,12 +22,12 @@ describe('AuthGuard', () => {
     config.telegramUserRoles = { '42': ['vice-owner'] };
 
     const middleware = AuthGuard.middleware();
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'private' },
       from: { id: 42 },
       message: { text: '/remote@ZavorthBot on', message_id: 99 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -36,7 +43,7 @@ describe('AuthGuard', () => {
     config.allowedUserIds = [];
 
     const middleware = AuthGuard.middleware();
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'group' },
       from: { id: 42 },
       message: {
@@ -47,7 +54,7 @@ describe('AuthGuard', () => {
       api: {
         getChatMember: jest.fn(),
       },
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -61,7 +68,7 @@ describe('AuthGuard', () => {
     config.allowedUserIds = [];
 
     const middleware = AuthGuard.middleware();
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'group' },
       from: { id: 42 },
       message: {
@@ -72,7 +79,7 @@ describe('AuthGuard', () => {
       api: {
         getChatMember: jest.fn(),
       },
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -87,13 +94,13 @@ describe('AuthGuard', () => {
 
     const middleware = AuthGuard.middleware();
     const getChatMember = jest.fn().mockResolvedValue({ status: 'administrator' });
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'supergroup' },
       from: { id: 42 },
       message: { text: '/ban@ZavorthBot 123456', message_id: 88 },
       reply: jest.fn().mockResolvedValue(undefined),
       api: { getChatMember },
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -108,13 +115,13 @@ describe('AuthGuard', () => {
 
     const middleware = AuthGuard.middleware();
     const getChatMember = jest.fn().mockResolvedValue({ status: 'member' });
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'group' },
       from: { id: 42 },
       message: { text: '/external@ZavorthBot revise o código', message_id: 77 },
       reply: jest.fn().mockResolvedValue(undefined),
       api: { getChatMember },
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -129,12 +136,12 @@ describe('AuthGuard', () => {
     config.telegramUserRoles = { '42': ['vice-owner'] };
 
     const middleware = AuthGuard.middleware();
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'private' },
       from: { id: 42 },
       message: { text: 'abrir zavorthBridge', message_id: 100 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -149,12 +156,12 @@ describe('AuthGuard', () => {
     config.telegramUserRoles = { '42': ['vice-owner'] };
 
     const middleware = AuthGuard.middleware();
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'private' },
       from: { id: 42 },
       message: { text: '/ag_open', message_id: 100 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -171,12 +178,12 @@ describe('AuthGuard', () => {
     config.telegramUserRoles = { '42': ['vice-owner'] };
 
     const middleware = AuthGuard.middleware();
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'private' },
       from: { id: 42 },
       message: { text: '/selfmod src/telegram/AuthGuard.ts -- endurecer o guard', message_id: 101 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -193,12 +200,12 @@ describe('AuthGuard', () => {
     config.telegramUserRoles = { '42': ['vice-owner'] };
 
     const middleware = AuthGuard.middleware();
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'private' },
       from: { id: 42 },
       message: { text: '/autorepair force', message_id: 103 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -215,12 +222,12 @@ describe('AuthGuard', () => {
     config.telegramUserRoles = { '42': ['vice-owner'] };
 
     const middleware = AuthGuard.middleware();
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'private' },
       from: { id: 42 },
       message: { text: '/automations maintenance on', message_id: 104 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -236,21 +243,21 @@ describe('AuthGuard', () => {
     config.allowedUserIds = ['42'];
     config.telegramUserRoles = { '42': ['admin'] };
 
-    const hostIdentityService = {
+    const hostIdentityService = asPartial({
       getStatus: jest.fn().mockReturnValue({
         authorized: false,
         firstRun: false,
         currentFingerprint: 'current-host',
         storedFingerprint: 'stored-host',
       }),
-    } as any;
+    });
     const middleware = AuthGuard.middleware(hostIdentityService);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 1, type: 'private' },
       from: { id: 42 },
       message: { text: '/run npm test', message_id: 102 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const next = jest.fn();
 
     await middleware(ctx, next);
@@ -266,35 +273,35 @@ describe('AuthGuard', () => {
     config.allowedUserIds = ['42'];
     config.telegramUserRoles = { '42': ['admin'] };
 
-    const hostIdentityService = {
+    const hostIdentityService = asPartial({
       getStatus: jest.fn().mockReturnValue({
         authorized: false,
         firstRun: false,
         currentFingerprint: 'current-host',
         storedFingerprint: 'stored-host',
       }),
-    } as any;
+    });
     const middleware = AuthGuard.middleware(hostIdentityService);
     const next = jest.fn();
 
-    const accessCtx = {
+    const accessCtx = asPartial({
       chat: { id: 1, type: 'private' },
       from: { id: 42 },
       message: { text: '/access remote', message_id: 104 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await middleware(accessCtx, next);
 
     expect(next).toHaveBeenCalledTimes(1);
     expect(accessCtx.reply).not.toHaveBeenCalled();
 
-    const bootstrapCtx = {
+    const bootstrapCtx = asPartial({
       chat: { id: 1, type: 'private' },
       from: { id: 42 },
       message: { text: '/bootstrap', message_id: 105 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await middleware(bootstrapCtx, next);
 

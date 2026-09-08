@@ -1,5 +1,12 @@
 import { SharedSurfaceLearningCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceLearningCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/learning') {
   return {
     platform: 'telegram',
@@ -63,7 +70,7 @@ function buildLearningSnapshot(overrides: Record<string, any> = {}) {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceLearningCommandPack {
   return new SharedSurfaceLearningCommandPack({
-    learningPlaneService: {
+    learningPlaneService: asPartial({
       buildSnapshot: jest.fn(() => buildLearningSnapshot()),
       executeAction: jest.fn(() => ({
         generatedAt: '2026-04-15T12:00:00.000Z',
@@ -75,7 +82,7 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceLearningCo
         details: ['O item continua como learned_draft ate uma promocao explicita.'],
         snapshot: buildLearningSnapshot(),
       })),
-    } as any,
+    }),
     ...overrides,
   });
 }
@@ -84,14 +91,14 @@ describe('SharedSurfaceLearningCommandPack', () => {
   it('renders learning plane status through /learning', async () => {
     const buildSnapshot = jest.fn(() => buildLearningSnapshot());
     const pack = buildPack({
-      learningPlaneService: {
+      learningPlaneService: asPartial({
         buildSnapshot,
         executeAction: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/learning');
 
-    const handled = await pack.maybeHandle(ctx as any, '/learning', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/learning', '');
 
     expect(handled).toBe(true);
     expect(buildSnapshot).toHaveBeenCalledTimes(1);
@@ -105,7 +112,7 @@ describe('SharedSurfaceLearningCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/learning candidates');
 
-    const handled = await pack.maybeHandle(ctx as any, '/learning', 'candidates');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/learning', 'candidates');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Candidates:'));
@@ -115,14 +122,14 @@ describe('SharedSurfaceLearningCommandPack', () => {
   it('shows usage for mutable learning actions without a candidate id', async () => {
     const executeAction = jest.fn();
     const pack = buildPack({
-      learningPlaneService: {
+      learningPlaneService: asPartial({
         buildSnapshot: jest.fn(),
         executeAction,
-      } as any,
+      }),
     });
     const ctx = buildCtx('/learning approve');
 
-    const handled = await pack.maybeHandle(ctx as any, '/learning', 'approve');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/learning', 'approve');
 
     expect(handled).toBe(true);
     expect(executeAction).not.toHaveBeenCalled();
@@ -143,14 +150,14 @@ describe('SharedSurfaceLearningCommandPack', () => {
       snapshot,
     }));
     const pack = buildPack({
-      learningPlaneService: {
+      learningPlaneService: asPartial({
         buildSnapshot: jest.fn(() => snapshot),
         executeAction,
-      } as any,
+      }),
     });
     const ctx = buildCtx('/learning approve 1');
 
-    const handled = await pack.maybeHandle(ctx as any, '/learning', 'approve 1');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/learning', 'approve 1');
 
     expect(handled).toBe(true);
     expect(executeAction).toHaveBeenCalledWith({
@@ -177,14 +184,14 @@ describe('SharedSurfaceLearningCommandPack', () => {
       snapshot,
     }));
     const pack = buildPack({
-      learningPlaneService: {
+      learningPlaneService: asPartial({
         buildSnapshot: jest.fn(() => snapshot),
         executeAction,
-      } as any,
+      }),
     });
     const ctx = buildCtx('/learning promote 1');
 
-    const handled = await pack.maybeHandle(ctx as any, '/learning', 'promote 1');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/learning', 'promote 1');
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('promovido para trusted local.'));
     expect(executeAction).toHaveBeenCalledWith({
@@ -197,7 +204,7 @@ describe('SharedSurfaceLearningCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/learning help');
 
-    const handled = await pack.maybeHandle(ctx as any, '/learning', 'help');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/learning', 'help');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('/learn = skill drafts · /learning = candidates'));
@@ -209,7 +216,7 @@ describe('SharedSurfaceLearningCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/memory');
 
-    const handled = await pack.maybeHandle(ctx as any, '/memory', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/memory', '');
 
     expect(handled).toBe(false);
     expect(ctx.reply).not.toHaveBeenCalled();

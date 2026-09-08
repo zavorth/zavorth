@@ -17,7 +17,7 @@ export function initTrustRailMobile(): void {
     const mql = window.matchMedia(MQ);
     const onChange = () => {
       syncMode();
-      if (!mql.matches) closeSheet();
+      if (!mql.matches) closeTrustRailSheet();
     };
     mql.addEventListener?.('change', onChange);
     // Safari legacy

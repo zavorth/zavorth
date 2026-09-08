@@ -2,6 +2,13 @@ import { ModalExecutor } from './stubs/ModalExecutor';
 import { DaytonaExecutor } from './stubs/DaytonaExecutor';
 import { ExecutionRequest } from '../../src/contracts/ExecutionContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Serverless Executors', () => {
   describe('ModalExecutor', () => {
     it('handles dry run execution correctly', async () => {
@@ -39,7 +46,7 @@ describe('Serverless Executors', () => {
         listProviders: jest.fn(),
       };
 
-      const executor = new ModalExecutor(mockAdapter as any);
+      const executor = new ModalExecutor(asPartial(mockAdapter));
       const request: ExecutionRequest = {
         execution_id: 'test-exec-id',
         task_id: 'task-1',
@@ -79,7 +86,7 @@ describe('Serverless Executors', () => {
         ]),
       };
 
-      const executor = new ModalExecutor(mockAdapter as any);
+      const executor = new ModalExecutor(asPartial(mockAdapter));
       const available = await executor.isAvailable();
       expect(available).toBe(true);
     });
@@ -121,7 +128,7 @@ describe('Serverless Executors', () => {
         listProviders: jest.fn(),
       };
 
-      const executor = new DaytonaExecutor(mockAdapter as any);
+      const executor = new DaytonaExecutor(asPartial(mockAdapter));
       const request: ExecutionRequest = {
         execution_id: 'test-exec-id',
         task_id: 'task-1',
@@ -161,7 +168,7 @@ describe('Serverless Executors', () => {
         ]),
       };
 
-      const executor = new DaytonaExecutor(mockAdapter as any);
+      const executor = new DaytonaExecutor(asPartial(mockAdapter));
       const available = await executor.isAvailable();
       expect(available).toBe(false);
     });

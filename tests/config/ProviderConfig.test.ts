@@ -3,6 +3,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('buildProviderConfig', () => {
   const originalEchoOrder = process.env.ZAVORTH_ECHO_LLM_FALLBACK_ORDER;
   const originalLegacyEchoOrder = process.env.ZAVORTH_ECHO_FALLBACK_ORDER;
@@ -121,6 +128,6 @@ describe('buildProviderConfig', () => {
     const config = buildProviderConfig();
 
     expect(config.openaiApiKey).toBe('primary-openai-key');
-    expect((config as any).openaiApiKeys).toEqual(['primary-openai-key', 'secondary-openai-key']);
+    expect((asPartial(config)).openaiApiKeys).toEqual(['primary-openai-key', 'secondary-openai-key']);
   });
 });

@@ -88,7 +88,7 @@ class MemoryScheduler {
     command: string,
     schedule: string,
     userId: string,
-    options: any = {},
+    options: unknown = {},
   ): ScheduledTask => {
     const task = this.makeTask(`task-${this.tasks.size + 1}`, command, schedule, userId, options);
     this.tasks.set(task.id, task);
@@ -121,7 +121,7 @@ class MemoryScheduler {
     return task;
   }
 
-  public updateTaskRuntimeMetadata(id: string, input: any): ScheduledTask | null {
+  public updateTaskRuntimeMetadata(id: string, input: unknown): ScheduledTask | null {
     const task = this.getTask(id);
     if (!task) return null;
     task.budget_json = JSON.stringify(input.budget || {});
@@ -146,7 +146,7 @@ class MemoryScheduler {
     return task;
   }
 
-  private makeTask(id: string, command: string, schedule: string, userId: string, options: any): ScheduledTask {
+  private makeTask(id: string, command: string, schedule: string, userId: string, options: unknown): ScheduledTask {
     const governed = !!options.governedScheduledTask;
     return {
       id,

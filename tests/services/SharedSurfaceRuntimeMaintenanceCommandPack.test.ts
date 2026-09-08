@@ -1,5 +1,12 @@
 import { SharedSurfaceRuntimeMaintenanceCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceRuntimeMaintenanceCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/changes') {
   return {
     platform: 'telegram',
@@ -14,15 +21,15 @@ function buildCtx(rawText = '/changes') {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceRuntimeMaintenanceCommandPack {
   return new SharedSurfaceRuntimeMaintenanceCommandPack({
-    supervisedRuntimeService: {
+    supervisedRuntimeService: asPartial({
       summarizeRecentChanges: jest.fn(() => 'Recent Zavorth changes'),
       requestReload: jest.fn(async () => ({
         accepted: true,
         summary: 'Reload supervisionado aceito.',
         requestId: 'reload-1',
       })),
-    } as any,
-    autoRepairService: {
+    }),
+    autoRepairService: asPartial({
       summarizeLastRun: jest.fn(() => 'Ultimo autoreparo: healthy.'),
       run: jest.fn(async () => ({
         success: true,
@@ -30,7 +37,7 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceRuntimeMai
         summary: 'Plano de autoreparo montado.',
         report: {},
       })),
-    } as any,
+    }),
     renderHelp: jest.fn(() => 'Zavorth operational help'),
     ...overrides,
   });
@@ -40,14 +47,14 @@ describe('SharedSurfaceRuntimeMaintenanceCommandPack', () => {
   it('renders recent changes through /changes', async () => {
     const summarizeRecentChanges = jest.fn(() => 'Recent Zavorth changes');
     const pack = buildPack({
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges,
         requestReload: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/changes');
 
-    const handled = await pack.maybeHandle(ctx as any, '/changes', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/changes', '');
 
     expect(handled).toBe(true);
     expect(summarizeRecentChanges).toHaveBeenCalledTimes(1);
@@ -62,14 +69,14 @@ describe('SharedSurfaceRuntimeMaintenanceCommandPack', () => {
       requestId: 'reload-1',
     }));
     const pack = buildPack({
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn(),
         requestReload,
-      } as any,
+      }),
     });
     const ctx = buildCtx('/reload force');
 
-    const handled = await pack.maybeHandle(ctx as any, '/selfupdate', 'force');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/selfupdate', 'force');
 
     expect(handled).toBe(true);
     expect(requestReload).toHaveBeenCalledWith(
@@ -86,14 +93,14 @@ describe('SharedSurfaceRuntimeMaintenanceCommandPack', () => {
   it('shows the last autorepair summary through /autorepair status', async () => {
     const summarizeLastRun = jest.fn(() => 'Ultimo autoreparo: healthy.');
     const pack = buildPack({
-      autoRepairService: {
+      autoRepairService: asPartial({
         summarizeLastRun,
         run: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/autorepair status');
 
-    const handled = await pack.maybeHandle(ctx as any, '/autorepair', 'status');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/autorepair', 'status');
 
     expect(handled).toBe(true);
     expect(summarizeLastRun).toHaveBeenCalledTimes(1);
@@ -109,14 +116,14 @@ describe('SharedSurfaceRuntimeMaintenanceCommandPack', () => {
       report: {},
     }));
     const pack = buildPack({
-      autoRepairService: {
+      autoRepairService: asPartial({
         summarizeLastRun: jest.fn(),
         run,
-      } as any,
+      }),
     });
     const ctx = buildCtx('/autorepair dryrun');
 
-    const handled = await pack.maybeHandle(ctx as any, '/autorepair', 'dryrun');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/autorepair', 'dryrun');
 
     expect(handled).toBe(true);
     expect(run).toHaveBeenCalledWith(
@@ -139,14 +146,14 @@ describe('SharedSurfaceRuntimeMaintenanceCommandPack', () => {
       requestId: 'reload-natural',
     }));
     const pack = buildPack({
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn(),
         requestReload,
-      } as any,
+      }),
     });
     const ctx = buildCtx('reinicie o zavorth');
 
-    await pack.handleRuntimeMaintenanceIntent(ctx as any, {
+    await pack.handleRuntimeMaintenanceIntent(asPartial(ctx), {
       action: 'reload',
       force: true,
       dryRun: false,
@@ -166,7 +173,7 @@ describe('SharedSurfaceRuntimeMaintenanceCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/platform');
 
-    const handled = await pack.maybeHandle(ctx as any, '/platform', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/platform', '');
 
     expect(handled).toBe(false);
     expect(ctx.reply).not.toHaveBeenCalled();

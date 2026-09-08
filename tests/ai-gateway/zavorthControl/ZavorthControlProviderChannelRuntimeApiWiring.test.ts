@@ -6,6 +6,13 @@ import {
   getProviderRows,
 } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorthControlPageClient.utils';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const root = path.resolve(__dirname, '../../../');
 
 function read(relativePath: string): string {
@@ -14,7 +21,7 @@ function read(relativePath: string): string {
 
 describe('ZavorthControl provider and channel Runtime API v1 wiring', () => {
   it('prefers provider and channel rows from Runtime API v1 contracts', () => {
-    const state = {
+    const state = asPartial({
       runtimeApiV1: {
         contracts: {
           providers: {
@@ -36,7 +43,7 @@ describe('ZavorthControl provider and channel Runtime API v1 wiring', () => {
           providers: [{ id: 'legacy-provider', readiness: 'unknown' }],
         },
       },
-    } as any;
+    });
 
     expect(getProviderRows(state).map((entry) => entry.id)).toEqual([
       'openrouter',

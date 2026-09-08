@@ -1,9 +1,16 @@
 import { TaskResourcePlannerService } from '../../src/services/TaskResourcePlannerService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TaskResourcePlannerService', () => {
   it('detects heavy capabilities and companion dependencies for sandboxed visual work', async () => {
     const service = new TaskResourcePlannerService({
-      capabilityLifecycle: {
+      capabilityLifecycle: asPartial({
         getManifest: jest.fn((capabilityId: string) => {
           if (capabilityId === 'qa') {
             return {
@@ -39,8 +46,8 @@ describe('TaskResourcePlannerService', () => {
           }
           return null;
         }),
-      } as any,
-      desktopResources: {
+      }),
+      desktopResources: asPartial({
         readLatest: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           host: {
@@ -48,7 +55,7 @@ describe('TaskResourcePlannerService', () => {
           },
         })),
         inspectLive: jest.fn(),
-      } as any,
+      }),
     });
 
     const impact = await service.planChatTask('Abra o browser, tire um screenshot visual e rode isso em sandbox docker');
@@ -63,7 +70,7 @@ describe('TaskResourcePlannerService', () => {
 
   it('builds a capability impact plan with fallback and dependency details', async () => {
     const service = new TaskResourcePlannerService({
-      capabilityLifecycle: {
+      capabilityLifecycle: asPartial({
         getManifest: jest.fn(() => ({
           id: 'sandbox',
           label: 'Sandbox',
@@ -80,7 +87,7 @@ describe('TaskResourcePlannerService', () => {
             notes: 'Provisiona somente quando o operador aprova.',
           },
         })),
-      } as any,
+      }),
     });
 
     const impact = await service.planCapabilityEnable('sandbox', {

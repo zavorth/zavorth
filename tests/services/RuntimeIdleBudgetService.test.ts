@@ -1,6 +1,13 @@
 import { RuntimeIdleBudgetService } from '../../src/services/RuntimeIdleBudgetService';
 import type { DesktopResourceSnapshot } from '../../src/contracts/DesktopResourceContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeIdleBudgetService', () => {
   it('passes against the current repository idle budget contract', () => {
     const service = new RuntimeIdleBudgetService();
@@ -171,7 +178,7 @@ function alphaBudgetFixture(overrides: Record<string, number> = {}) {
 }
 
 function deterministicQaMatrixFixture() {
-  return {
+  return asPartial({
     buildSnapshot: () => ({
       tiers: {
         quick: {
@@ -180,7 +187,7 @@ function deterministicQaMatrixFixture() {
         },
       },
     }),
-  } as any;
+  });
 }
 
 function desktopSnapshotFixture(options: {

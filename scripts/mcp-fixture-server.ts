@@ -61,7 +61,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 
   // fixture.echo tool definition
   let echoDesc = 'Echoes back the message';
-  const echoSchema: Record<string, unknown> = {
+  let echoSchema: Record<string, unknown> = {
     type: 'object',
     properties: {
       message: { type: 'string', description: 'The message to echo' },

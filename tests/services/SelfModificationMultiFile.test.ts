@@ -5,6 +5,13 @@ import path from 'node:path';
 import { SelfModificationCommandService } from '../../src/services/SelfModificationCommandService.js';
 import { SelfModificationPathPolicyService } from '../../src/services/selfmod-command/SelfModificationPathPolicyService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('SelfModification multi-file', () => {
   let root: string;
@@ -42,25 +49,25 @@ describe('SelfModification multi-file', () => {
       historyDir: path.join(root, 'data', 'runtime', 'selfmod-history'),
       shadowWorkspaceDir: path.join(root, 'tmp', 'selfmod-shadow-workspaces'),
       pathPolicy: new SelfModificationPathPolicyService({ projectRoot: root }),
-      safeModificationService: {
+      safeModificationService: asPartial({
         validateCandidate: () => ({ passes: true, output: 'ok' }),
         safeApply: async (absolutePath: string, content: string) => {
           fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
           fs.writeFileSync(absolutePath, content, 'utf8');
           return { success: true, reason: 'applied' };
         },
-      } as any,
-      engine: {
+      }),
+      engine: asPartial({
         previewModification: async () => ({ success: false, reason: 'unused' }),
-      } as any,
-      selfmodPatternMemory: {
+      }),
+      selfmodPatternMemory: asPartial({
         rememberPreview: () => undefined,
         rememberApply: () => undefined,
         rememberRollback: () => undefined,
-      } as any,
-      selfmodImpactAnalyzer: {
+      }),
+      selfmodImpactAnalyzer: asPartial({
         analyzeGoalPreview: () => null,
-      } as any,
+      }),
     });
   }
 

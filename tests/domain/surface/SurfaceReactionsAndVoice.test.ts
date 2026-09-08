@@ -20,6 +20,13 @@ import {
 } from '../../../src/domain/surface/application/surface-affordance/index.js';
 import { buildAgentPermissionApprovalResponse } from '../../../src/services/permission/AgentPermissionApprovalPresentation.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
 describe('Surface reactions F5e + voice_reply F5f', () => {
@@ -129,9 +136,9 @@ describe('Surface reactions F5e + voice_reply F5f', () => {
         profile,
       );
       const out = projectResponseForChannel('telegram', response, {}, { profile });
-      const suggested = (out.replyOptions as any)?.suggestedReactions;
+      const suggested = (asPartial(out.replyOptions))?.suggestedReactions;
       expect(Array.isArray(suggested)).toBe(true);
-      expect(suggested.some((r: any) => r.emoji === '✅' && r.choice === 'once')).toBe(true);
+      expect(suggested.some((r: unknown) => r.emoji === '✅' && r.choice === 'once')).toBe(true);
       expect(buildSuggestedPermissionReactions().length).toBeGreaterThanOrEqual(4);
     });
   });

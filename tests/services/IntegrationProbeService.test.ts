@@ -5,10 +5,18 @@ import { config } from '../../src/config/index.js';
 import { IntegrationProbeService } from '../../src/services/IntegrationProbeService';
 import { IntegrationRegistryService } from '../../src/services/IntegrationRegistryService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('IntegrationProbeService', () => {
   const originalOpenRouterApiKey = config.openRouterApiKey;
   const originalOpenAiApiKey = config.openaiApiKey;
-  const originalMiniMaxApiKey = (config as any).minimaxApiKey;
+  const originalMiniMaxApiKey = (asPartial(config)).minimaxApiKey;
   const originalGeminiApiKey = config.geminiApiKey;
   const originalAiStudioApiKey = config.aiStudioApiKey;
   const originalTunnelHostname = config.cloudflareTunnelPublicHostname;
@@ -18,26 +26,26 @@ describe('IntegrationProbeService', () => {
   const originalEnvOllamaBaseUrl = process.env.OLLAMA_BASE_URL;
 
   beforeEach(() => {
-    (config as any).openRouterApiKey = '';
-    (config as any).openaiApiKey = '';
-    (config as any).minimaxApiKey = '';
-    (config as any).geminiApiKey = '';
-    (config as any).aiStudioApiKey = '';
-    (config as any).cloudflareTunnelPublicHostname = '';
-    (config as any).cloudflareAiGatewayEnabled = false;
+    (asPartial(config)).openRouterApiKey = '';
+    (asPartial(config)).openaiApiKey = '';
+    (asPartial(config)).minimaxApiKey = '';
+    (asPartial(config)).geminiApiKey = '';
+    (asPartial(config)).aiStudioApiKey = '';
+    (asPartial(config)).cloudflareTunnelPublicHostname = '';
+    (asPartial(config)).cloudflareAiGatewayEnabled = false;
     delete process.env.OPENROUTER_API_KEY;
     delete process.env.OLLAMA_HOST;
     delete process.env.OLLAMA_BASE_URL;
   });
 
   afterEach(() => {
-    (config as any).openRouterApiKey = originalOpenRouterApiKey;
-    (config as any).openaiApiKey = originalOpenAiApiKey;
-    (config as any).minimaxApiKey = originalMiniMaxApiKey;
-    (config as any).geminiApiKey = originalGeminiApiKey;
-    (config as any).aiStudioApiKey = originalAiStudioApiKey;
-    (config as any).cloudflareTunnelPublicHostname = originalTunnelHostname;
-    (config as any).cloudflareAiGatewayEnabled = originalGatewayEnabled;
+    (asPartial(config)).openRouterApiKey = originalOpenRouterApiKey;
+    (asPartial(config)).openaiApiKey = originalOpenAiApiKey;
+    (asPartial(config)).minimaxApiKey = originalMiniMaxApiKey;
+    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
+    (asPartial(config)).aiStudioApiKey = originalAiStudioApiKey;
+    (asPartial(config)).cloudflareTunnelPublicHostname = originalTunnelHostname;
+    (asPartial(config)).cloudflareAiGatewayEnabled = originalGatewayEnabled;
     if (typeof originalEnvOpenRouterApiKey === 'string') {
       process.env.OPENROUTER_API_KEY = originalEnvOpenRouterApiKey;
     } else {
@@ -57,12 +65,12 @@ describe('IntegrationProbeService', () => {
 
   it('runs a successful lightweight probe for OpenRouter and persists the result', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    (config as any).openRouterApiKey = 'sk-probe-123';
-    const fetchImpl = jest.fn(async () => ({
+    (asPartial(config)).openRouterApiKey = 'sk-probe-123';
+    const fetchImpl = asPartial(jest.fn(async () => ({
       ok: true,
       status: 200,
       text: async () => '{"data":[]}',
-    })) as any;
+    })));
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
@@ -87,7 +95,7 @@ describe('IntegrationProbeService', () => {
 
   it('returns not_configured without hitting the network when the runtime credential is absent', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    const fetchImpl = jest.fn() as any;
+    const fetchImpl = asPartial(jest.fn());
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
@@ -104,12 +112,12 @@ describe('IntegrationProbeService', () => {
 
   it('surfaces authentication failures as failed probes', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    (config as any).openaiApiKey = 'sk-openai-123';
-    const fetchImpl = jest.fn(async () => ({
+    (asPartial(config)).openaiApiKey = 'sk-openai-123';
+    const fetchImpl = asPartial(jest.fn(async () => ({
       ok: false,
       status: 401,
       text: async () => 'invalid api key',
-    })) as any;
+    })));
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
@@ -127,12 +135,12 @@ describe('IntegrationProbeService', () => {
 
   it('runs a successful lightweight probe for MiniMax direct', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    (config as any).minimaxApiKey = 'sk-minimax-123';
-    const fetchImpl = jest.fn(async () => ({
+    (asPartial(config)).minimaxApiKey = 'sk-minimax-123';
+    const fetchImpl = asPartial(jest.fn(async () => ({
       ok: true,
       status: 200,
       text: async () => '{"data":[]}',
-    })) as any;
+    })));
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
@@ -154,16 +162,16 @@ describe('IntegrationProbeService', () => {
 
   it('probes AIGateway through the local sidecar when it is ready', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    const fetchImpl = jest.fn(async () => ({
+    const fetchImpl = asPartial(jest.fn(async () => ({
       ok: true,
       status: 200,
       text: async () => '{"data":[]}',
-    })) as any;
+    })));
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
       fetchImpl,
-      sidecarStatusService: {
+      sidecarStatusService: asPartial({
         readSummary: () => ({
           AIGateway: {
             id: 'AIGateway',
@@ -179,9 +187,9 @@ describe('IntegrationProbeService', () => {
             checkedAt: '2026-04-01T18:00:00.000Z',
             message: 'AIGateway online.',
           },
-          ZavorthTerminal: {} as any,
+          ZavorthTerminal: asPartial({}),
         }),
-      } as any,
+      }),
       now: () => new Date('2026-04-01T18:00:00.000Z'),
     });
 
@@ -198,18 +206,18 @@ describe('IntegrationProbeService', () => {
 
   it('probes ZavorthBridge Remote through the local sidecar health endpoint when it is ready', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    const fetchImpl = jest.fn(async () => ({
+    const fetchImpl = asPartial(jest.fn(async () => ({
       ok: true,
       status: 200,
       text: async () => '{"ok":true}',
-    })) as any;
+    })));
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
       fetchImpl,
-      sidecarStatusService: {
+      sidecarStatusService: asPartial({
         readSummary: () => ({
-          AIGateway: {} as any,
+          AIGateway: asPartial({}),
           ZavorthTerminal: {
             id: 'omni-zavorth-bridge-remote',
             name: 'ZavorthBridge Remote',
@@ -225,7 +233,7 @@ describe('IntegrationProbeService', () => {
             message: 'ZavorthBridge Remote online.',
           },
         }),
-      } as any,
+      }),
       now: () => new Date('2026-04-01T18:00:00.000Z'),
     });
 
@@ -242,14 +250,14 @@ describe('IntegrationProbeService', () => {
 
   it('probes ExternalExecutor through the real executor availability check', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    const fetchImpl = jest.fn() as any;
+    const fetchImpl = asPartial(jest.fn());
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
       fetchImpl,
-      externalExecutorExecutor: {
+      externalExecutorExecutor: asPartial({
         isAvailable: jest.fn(async () => true),
-      } as any,
+      }),
       now: () => new Date('2026-04-01T18:00:00.000Z'),
     });
 
@@ -264,11 +272,11 @@ describe('IntegrationProbeService', () => {
   it('probes Ollama through the configured local host', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
     process.env.OLLAMA_HOST = 'http://127.0.0.1:11434';
-    const fetchImpl = jest.fn(async () => ({
+    const fetchImpl = asPartial(jest.fn(async () => ({
       ok: true,
       status: 200,
       text: async () => '{"models":[]}',
-    })) as any;
+    })));
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
@@ -289,7 +297,7 @@ describe('IntegrationProbeService', () => {
 
   it('marks unsupported integrations clearly instead of probing blindly', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    const fetchImpl = jest.fn() as any;
+    const fetchImpl = asPartial(jest.fn());
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
@@ -306,12 +314,12 @@ describe('IntegrationProbeService', () => {
 
   it('maps channel doctor results into probe snapshots for channel integrations', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    const fetchImpl = jest.fn() as any;
+    const fetchImpl = asPartial(jest.fn());
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,
       fetchImpl,
-      channelProviderDoctorService: {
+      channelProviderDoctorService: asPartial({
         run: jest.fn(async () => ({
           status: 'passed',
           summary: 'Todos os canais conferidos.',
@@ -329,7 +337,7 @@ describe('IntegrationProbeService', () => {
             },
           ],
         })),
-      } as any,
+      }),
       now: () => new Date('2026-04-01T18:00:00.000Z'),
     });
 
@@ -344,14 +352,14 @@ describe('IntegrationProbeService', () => {
 
   it('probes the public /app for the Oracle + Cloudflare + Gemma recipe when configured', async () => {
     const stateFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-probe-')), 'probes.json');
-    (config as any).cloudflareTunnelPublicHostname = 'zavorth.example.com';
-    (config as any).cloudflareAiGatewayEnabled = true;
-    (config as any).geminiApiKey = 'AIza-rollout';
-    const fetchImpl = jest.fn(async () => ({
+    (asPartial(config)).cloudflareTunnelPublicHostname = 'zavorth.example.com';
+    (asPartial(config)).cloudflareAiGatewayEnabled = true;
+    (asPartial(config)).geminiApiKey = 'AIza-rollout';
+    const fetchImpl = asPartial(jest.fn(async () => ({
       ok: true,
       status: 200,
       text: async () => '<html></html>',
-    })) as any;
+    })));
     const service = new IntegrationProbeService({
       registryService: new IntegrationRegistryService(),
       stateFile,

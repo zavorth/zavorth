@@ -27,8 +27,8 @@ jest.mock('../../src/services/ProductDayPathCatalogService.js', () => {
 jest.mock('../../src/services/DayPathDiscoveryService.js', () => {
   return {
     DayPathDiscoveryService: class {
-      constructor(private catalog: any) {}
-      async discover(options: any) {
+      constructor(private catalog: unknown) {}
+      async discover(options: unknown) {
         const entries = this.catalog.list();
         const mode = options.mode || 'auto';
 
@@ -41,7 +41,7 @@ jest.mock('../../src/services/DayPathDiscoveryService.js', () => {
         }
 
         if (mode === 'group') {
-          const filtered = entries.filter((e: any) => e.group === options.group);
+          const filtered = entries.filter((e: unknown) => e.group === options.group);
           return { mode: 'group', count: filtered.length, commands: filtered };
         }
 
@@ -52,9 +52,9 @@ jest.mock('../../src/services/DayPathDiscoveryService.js', () => {
 
         if (mode === 'match') {
           if (options.context?.pendingApprovals) {
-            const approveEntry = entries.find((e: any) => e.id === 'approve');
+            const approveEntry = entries.find((e: unknown) => e.id === 'approve');
             if (approveEntry) {
-              const otherEntries = entries.filter((e: any) => e.id !== 'approve');
+              const otherEntries = entries.filter((e: unknown) => e.id !== 'approve');
               const commands = [approveEntry, ...otherEntries].slice(0, 10);
               return { mode: 'match', count: commands.length, commands, source: 'structured' };
             }
@@ -69,7 +69,7 @@ jest.mock('../../src/services/DayPathDiscoveryService.js', () => {
             const data = JSON.parse(response.content || '{}');
             const ranked = data.ranked || [];
             const validCommands = ranked
-              .map((r: any) => entries.find((e: any) => e.id === r.id))
+              .map((r: unknown) => entries.find((e: unknown) => e.id === r.id))
               .filter(Boolean);
             return { mode: 'match', source: 'semantic', count: validCommands.length, commands: validCommands };
           }

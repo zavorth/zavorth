@@ -1,24 +1,31 @@
 import { renderSurfaceResponseForTarget } from '../../../src/domain/surface/application/surface-response';
 import { ZavorthAgentSurfaceUxService } from '../../../src/services/ZavorthAgentSurfaceUxService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Agent surface UX', () => {
   it('renders agent runtime actions across Telegram, Discord and text-only channels', () => {
     const service = new ZavorthAgentSurfaceUxService();
-    const response = service.buildSubagentRuntimeResponse(buildSnapshot() as any);
+    const response = service.buildSubagentRuntimeResponse(asPartial(buildSnapshot()));
 
     const telegram = renderSurfaceResponseForTarget('telegram', response);
     const discord = renderSurfaceResponseForTarget('discord', response);
 
     expect(telegram.text).toContain('Zavorth agents');
     expect(telegram.text).toContain('/agents read latest');
-    expect((telegram.native as any).replyMarkup.inline_keyboard.flat()).toEqual(
+    expect((asPartial(telegram.native)).replyMarkup.inline_keyboard.flat()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ text: 'Status' }),
         expect.objectContaining({ text: 'New agent' }),
         expect.objectContaining({ text: 'Read latest' }),
       ]),
     );
-    expect((discord.native as any).components[0].components).toEqual(
+    expect((asPartial(discord.native)).components[0].components).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ label: 'Status' }),
         expect.objectContaining({ label: 'New agent' }),
@@ -35,7 +42,7 @@ describe('Agent surface UX', () => {
 
   it('renders natural invocation as the same shared response in every surface', () => {
     const service = new ZavorthAgentSurfaceUxService();
-    const response = service.buildNaturalInvocationResponse(buildPlan() as any);
+    const response = service.buildNaturalInvocationResponse(asPartial(buildPlan()));
 
     const telegram = renderSurfaceResponseForTarget('telegram', response);
     const discord = renderSurfaceResponseForTarget('discord', response);
@@ -43,14 +50,14 @@ describe('Agent surface UX', () => {
 
     expect(telegram.text).toContain('Zavorth Natural Invoke');
     expect(telegram.text).toMatch(/Action: spawn_team|Acao: spawn_team|spawn_team/i);
-    expect((telegram.native as any).replyMarkup.inline_keyboard.flat()).toEqual(
+    expect((asPartial(telegram.native)).replyMarkup.inline_keyboard.flat()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ text: 'Plan' }),
         expect.objectContaining({ text: 'Agents' }),
         expect.objectContaining({ text: 'Spawn' }),
       ]),
     );
-    expect((discord.native as any).components[0].components).toEqual(
+    expect((asPartial(discord.native)).components[0].components).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ label: 'Plan' }),
         expect.objectContaining({ label: 'Agents' }),

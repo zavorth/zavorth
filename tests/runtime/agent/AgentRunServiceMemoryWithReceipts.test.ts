@@ -5,6 +5,13 @@ import {
 } from '../../../src/runtime/agent/index.js';
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-memory-receipts-${++index}`;
@@ -44,7 +51,7 @@ describe('AgentRunService Memory With Receipts Memory Receipts', () => {
       requestedTools: ['workspace.read'],
     });
 
-    const snapshot = result.run.metadata.memoryWithReceipts as any;
+    const snapshot = asPartial(result.run.metadata.memoryWithReceipts);
     expect(result.run.status).toBe('completed');
     expect(snapshot).toEqual(
       expect.objectContaining({
@@ -84,7 +91,7 @@ describe('AgentRunService Memory With Receipts Memory Receipts', () => {
       },
     });
 
-    const snapshot = run.metadata.memoryWithReceipts as any;
+    const snapshot = asPartial(run.metadata.memoryWithReceipts);
     expect(snapshot).toEqual(
       expect.objectContaining({
         contractVersion: MEMORY_WITH_RECEIPTS_CONTRACT_VERSION,

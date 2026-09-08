@@ -1,6 +1,13 @@
 import * as http from 'http';
 import { WebAppRuntimeRouteService, type WebAppRuntimeRouteDeps } from '../../../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('WebAppRuntimeRouteService', () => {
   it('serves a lightweight canonical state payload for the web shell bootstrap', async () => {
@@ -13,23 +20,23 @@ describe('WebAppRuntimeRouteService', () => {
     const url = new URL(`http://localhost/api/web/state?sessionId=${encodeURIComponent(sessionId)}`);
 
     const deps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {} as any,
-      installJourney: {} as any,
-      officialRemoteAccess: {
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({}),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({
         inspect: jest.fn(),
         runAction: jest.fn(),
-      } as any,
-      remoteAccess: {
+      }),
+      remoteAccess: asPartial({
         inspect: jest.fn(),
-      } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {
+      }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({
         webUserId: 'telegram-admin',
-      } as any,
-      realtime: {
+      }),
+      realtime: asPartial({
         getChatId: jest.fn(() => chatId),
         getSnapshot: jest.fn(() => ({
           sessionId,
@@ -61,9 +68,9 @@ describe('WebAppRuntimeRouteService', () => {
             principalId: 'telegram-admin',
           },
         })),
-      } as any,
+      }),
       gatewayRuntime: null,
-      runtimeGateway: {
+      runtimeGateway: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-05T12:00:00.000Z',
           summary: {
@@ -96,10 +103,10 @@ describe('WebAppRuntimeRouteService', () => {
             },
           },
         })),
-      } as any,
+      }),
       runtimeSessionTools: null,
       sessionTools: null,
-      runtimeGatewaySessionTools: {
+      runtimeGatewaySessionTools: asPartial({
         readHistoryFast: jest.fn(() => ({
           generatedAt: '2026-04-05T12:00:00.000Z',
           sessionId,
@@ -113,7 +120,7 @@ describe('WebAppRuntimeRouteService', () => {
           tasks: [{ task_id: 'task-1' }],
           permissions: [{ permission_id: 'perm-1' }],
         })),
-      } as any,
+      }),
       buildMemoryPlaneSnapshot: jest.fn(async () => null),
       buildLayeredMemoryStatus: jest.fn(async () => null),
       buildLearningPlaneStatus: jest.fn(async () => null),
@@ -181,7 +188,7 @@ describe('WebAppRuntimeRouteService', () => {
       readJsonBody: jest.fn(),
       getComposerCatalog: jest.fn(),
       getGatewaySessionTools: jest.fn(),
-      capabilityLifecycle: {
+      capabilityLifecycle: asPartial({
         buildProductModeSnapshot: jest.fn(() => ({
           id: 'builder',
           label: 'Zavorth Builder',
@@ -200,7 +207,7 @@ describe('WebAppRuntimeRouteService', () => {
             cliSet: 'npm run mode:use -- <chat|assistant|builder|operator>',
           },
         })),
-      } as any,
+      }),
     };
 
     const handled = await routeService.handleRequest(req, res, url, '/api/web/state', deps);
@@ -337,7 +344,7 @@ describe('WebAppRuntimeRouteService', () => {
       ],
       warnings: [],
     }));
-    const deps = {
+    const deps = asPartial({
       runtime: { webUserId: 'telegram-admin' },
       realtime: { getChatId: jest.fn(() => `web:${sessionId}`) },
       resolveSessionId: jest.fn(() => sessionId),
@@ -346,7 +353,7 @@ describe('WebAppRuntimeRouteService', () => {
         previewRecall,
         listSources,
       },
-    } as any;
+    });
 
     const handledRecall = await routeService.handleRequest(
       req,
@@ -415,7 +422,7 @@ describe('WebAppRuntimeRouteService', () => {
         patches: [{ path: 'C:/repo/src/app.ts', diff: '@@\\n+ok\\n', summary: null }],
       },
     };
-    const deps = {
+    const deps = asPartial({
       realtime: {
         getResolvedSnapshot: jest.fn(async () => ({
           sessionId,
@@ -425,7 +432,7 @@ describe('WebAppRuntimeRouteService', () => {
       },
       resolveSessionId: jest.fn(() => sessionId),
       writeJson,
-    } as any;
+    });
 
     const handledList = await routeService.handleRequest(
       req,
@@ -495,12 +502,12 @@ describe('WebAppRuntimeRouteService', () => {
       res,
       new URL('http://localhost/api/web/runtime/resources'),
       '/api/web/runtime/resources',
-      {
+      asPartial({
         desktopResources: {
           inspectLive: jest.fn(async () => snapshot),
         },
         writeJson,
-      } as any,
+      }),
     );
 
     expect(handled).toBe(true);
@@ -558,7 +565,7 @@ describe('WebAppRuntimeRouteService', () => {
       });
     const setProductMode = jest.fn(() => buildProductModeSnapshot());
 
-    const deps = {
+    const deps = asPartial({
       runtime: { webUserId: 'telegram-admin' },
       capabilityLifecycle: {
         buildProductModeSnapshot,
@@ -566,7 +573,7 @@ describe('WebAppRuntimeRouteService', () => {
       },
       readJsonBody,
       writeJson,
-    } as any;
+    });
 
     const handledGet = await routeService.handleRequest(
       { method: 'GET' } as http.IncomingMessage,
@@ -655,7 +662,7 @@ describe('WebAppRuntimeRouteService', () => {
       },
       summary: 'Escalonamento aprovado.',
     }));
-    const deps = {
+    const deps = asPartial({
       runtime: { webUserId: 'telegram-admin' },
       resolveSessionId: jest.fn(() => 'session-web-1'),
       realtime: { createSession: jest.fn(() => 'session-web-1') },
@@ -665,7 +672,7 @@ describe('WebAppRuntimeRouteService', () => {
       },
       readJsonBody,
       writeJson,
-    } as any;
+    });
 
     const handledGet = await routeService.handleRequest(
       { method: 'GET' } as http.IncomingMessage,
@@ -741,7 +748,7 @@ describe('WebAppRuntimeRouteService', () => {
       requestedBy: 'telegram-admin',
     }));
 
-    const deps = {
+    const deps = asPartial({
       runtime: { webUserId: 'telegram-admin' },
       companions: {
         buildSnapshot: jest.fn(async () => snapshot),
@@ -750,7 +757,7 @@ describe('WebAppRuntimeRouteService', () => {
       },
       readJsonBody,
       writeJson,
-    } as any;
+    });
 
     const handledList = await routeService.handleRequest(
       req,
@@ -806,7 +813,7 @@ describe('WebAppRuntimeRouteService', () => {
       .mockResolvedValueOnce({
         applyPlanId: 'plan-workspace-1',
       });
-    const deps = {
+    const deps = asPartial({
       runtime: { webUserId: 'telegram-admin' },
       workspaceOptimizer: {
         buildLoadProfile: jest.fn(async () => ({
@@ -818,7 +825,7 @@ describe('WebAppRuntimeRouteService', () => {
       },
       readJsonBody,
       writeJson,
-    } as any;
+    });
 
     const handledDoctor = await routeService.handleRequest(
       { method: 'GET' } as http.IncomingMessage,
@@ -880,21 +887,21 @@ describe('WebAppRuntimeRouteService', () => {
     const url = new URL('http://localhost/api/web/host/remote-access');
 
     const deps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {} as any,
-      installJourney: {} as any,
-      officialRemoteAccess: {
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({}),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({
         inspect: jest.fn(),
         runAction: jest.fn(),
-      } as any,
-      remoteAccess: {
+      }),
+      remoteAccess: asPartial({
         inspect,
-      } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {} as any,
-      realtime: {} as any,
+      }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({}),
+      realtime: asPartial({}),
       gatewayRuntime: null,
       runtimeGateway: null,
       runtimeSessionTools: null,
@@ -956,26 +963,26 @@ describe('WebAppRuntimeRouteService', () => {
     const url = new URL(`http://localhost/api/web/gateway/runtime?sessionId=${encodeURIComponent(sessionId)}`);
 
     const deps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {} as any,
-      installJourney: {} as any,
-      officialRemoteAccess: {
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({}),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({
         inspect: jest.fn(),
         runAction: jest.fn(),
-      } as any,
-      remoteAccess: {
+      }),
+      remoteAccess: asPartial({
         inspect: jest.fn(),
-      } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {
+      }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({
         webUserId: 'telegram-admin',
-      } as any,
-      realtime: {
+      }),
+      realtime: asPartial({
         getChatId: jest.fn(() => `web:${sessionId}`),
-      } as any,
-      gatewayRuntime: {
+      }),
+      gatewayRuntime: asPartial({
         buildCanonicalSnapshot: jest.fn(async () => ({
           generatedAt: '2026-04-12T15:00:00.000Z',
           auth: {
@@ -1013,7 +1020,7 @@ describe('WebAppRuntimeRouteService', () => {
             },
           },
         })),
-      } as any,
+      }),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,

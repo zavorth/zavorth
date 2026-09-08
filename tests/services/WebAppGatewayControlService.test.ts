@@ -1,18 +1,26 @@
 import { WebAppGatewayControlService } from '../../src/domain/surface/presentation/web-app/WebAppGatewayControlService.js';
 import type { WebAppRuntimeRouteDeps } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('WebAppGatewayControlService', () => {
   it('returns a safe fallback when hybrid memory preview is unavailable', async () => {
     const service = new WebAppGatewayControlService();
-    const deps: WebAppRuntimeRouteDeps = {
-      runtime: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
         webUserId: 'telegram-admin',
-      } as any,
-      realtime: {
+      }),
+      realtime: asPartial({
         getChatId: jest.fn(() => 'web:session-web-1'),
-      } as any,
+      }),
       hybridMemory: null,
-    } as any;
+    });
 
     const result = await service.previewGatewayMemoryRecall(
       {
@@ -42,17 +50,17 @@ describe('WebAppGatewayControlService', () => {
       sources: [{ id: 'ledger-1', label: 'Ledger', summary: 'ok' }],
       warnings: [],
     }));
-    const deps: WebAppRuntimeRouteDeps = {
-      runtime: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
         webUserId: 'telegram-admin',
-      } as any,
-      realtime: {
+      }),
+      realtime: asPartial({
         getChatId: jest.fn(() => 'web:session-web-1'),
-      } as any,
-      hybridMemory: {
+      }),
+      hybridMemory: asPartial({
         listSources,
-      } as any,
-    } as any;
+      }),
+    });
 
     const result = await service.listGatewayMemorySources(
       {
@@ -79,11 +87,11 @@ describe('WebAppGatewayControlService', () => {
 
   it('does not expose tool-run artifacts when the backend artifact policy blocks them', async () => {
     const service = new WebAppGatewayControlService();
-    const deps: WebAppRuntimeRouteDeps = {
-      runtime: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
         webUserId: 'telegram-admin',
-      } as any,
-      realtime: {
+      }),
+      realtime: asPartial({
         getResolvedSnapshot: jest.fn(async () => ({
           toolRuns: [
             {
@@ -114,8 +122,8 @@ describe('WebAppGatewayControlService', () => {
             },
           ],
         })),
-      } as any,
-    } as any;
+      }),
+    });
 
     const result = await service.listGatewayArtifacts('session-web-1', deps);
 

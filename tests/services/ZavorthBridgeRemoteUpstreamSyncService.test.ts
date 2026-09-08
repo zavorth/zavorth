@@ -1,9 +1,16 @@
 import { EventEmitter } from 'events';
 import { ZavorthBridgeRemoteUpstreamSyncService } from '../../src/services/ZavorthBridgeRemoteUpstreamSyncService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createSpawnStub(output = 'vendor ok') {
   return jest.fn(() => {
-    const child = new EventEmitter() as any;
+    const child = asPartial(new EventEmitter());
     child.stdout = new EventEmitter();
     child.stderr = new EventEmitter();
     process.nextTick(() => {
@@ -54,10 +61,10 @@ describe('ZavorthBridgeRemoteUpstreamSyncService', () => {
     const spawn = createSpawnStub('vendor update ok');
 
     const service = new ZavorthBridgeRemoteUpstreamSyncService({
-      sidecarService: sidecarService as any,
-      doctorService: doctorService as any,
-      vendorReleaseIndexService: vendorReleaseIndexService as any,
-      spawn: spawn as any,
+      sidecarService: asPartial(sidecarService),
+      doctorService: asPartial(doctorService),
+      vendorReleaseIndexService: asPartial(vendorReleaseIndexService),
+      spawn: asPartial(spawn),
     });
 
     const report = await service.promote({ autoRollback: false });

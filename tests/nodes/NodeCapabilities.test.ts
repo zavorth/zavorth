@@ -1,5 +1,12 @@
 import { buildNodeCapabilitiesRegistry } from '../../src/nodes/capabilities/NodeCapabilities.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NodeCapabilities', () => {
   it('delegates supported capabilities to the host capability service', async () => {
     const capabilityService = {
@@ -16,7 +23,7 @@ describe('NodeCapabilities', () => {
     };
 
     const registry = buildNodeCapabilitiesRegistry({
-      capabilityService: capabilityService as any,
+      capabilityService: asPartial(capabilityService),
     });
     const screen = registry.find((entry) => entry.id === 'screen.capture');
     const clipboardWrite = registry.find((entry) => entry.id === 'clipboard.write');

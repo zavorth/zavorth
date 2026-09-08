@@ -5,6 +5,13 @@ import {
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIntegrationHubSnapshot() {
   return {
     generatedAt: new Date().toISOString(),
@@ -416,9 +423,9 @@ describe('ZavorthControlService integration hub', () => {
 
   it('serves the integrations endpoint while the classic zavorthControl is retired', async () => {
     const hubSnapshot = createIntegrationHubSnapshot();
-    const integrationHubService = {
+    const integrationHubService = asPartial({
       buildCatalogSnapshot: jest.fn(() => hubSnapshot),
-    } as any;
+    });
     const service = new ZavorthControlService(logRepo, {
       integrationHubService,
     });
@@ -461,7 +468,7 @@ describe('ZavorthControlService integration hub', () => {
   it('exposes authenticated integration hub endpoints for the web app', async () => {
     config.zavorthWebAuthToken = 'test-web-token';
     const hubSnapshot = createIntegrationHubSnapshot();
-    const integrationHubService = {
+    const integrationHubService = asPartial({
       buildCatalogSnapshot: jest.fn(() => hubSnapshot),
       getStoredSecretKeys: jest.fn(() => ['openrouter_api_key']),
       buildDraft: jest.fn(() => ({
@@ -500,7 +507,7 @@ describe('ZavorthControlService integration hub', () => {
         status: 'started',
         note: 'Acao iniciada em background.',
       })),
-    } as any;
+    });
     const service = new ZavorthControlService(logRepo, {
       integrationHubService,
     });

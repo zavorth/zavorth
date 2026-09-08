@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { McpCapabilityControlPlaneService } from '../../src/services/McpCapabilityControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('McpCapabilityControlPlaneService', () => {
   it('merges manifesto and runtime snapshot into one control-plane view', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mcp-plane-'));
@@ -57,7 +64,7 @@ describe('McpCapabilityControlPlaneService', () => {
     const service = new McpCapabilityControlPlaneService({
       now: () => new Date('2026-04-03T20:05:00.000Z'),
       runtimeStateFile,
-      manifestLoader: {
+      manifestLoader: asPartial({
         load: jest.fn(() => [
           {
             id: 'filesystem',
@@ -84,7 +91,7 @@ describe('McpCapabilityControlPlaneService', () => {
             capability: 'disabled',
           },
         ]),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -153,7 +160,7 @@ describe('McpCapabilityControlPlaneService', () => {
 
     const service = new McpCapabilityControlPlaneService({
       runtimeStateFile,
-      manifestLoader: {
+      manifestLoader: asPartial({
         load: jest.fn(() => [
           {
             id: 'mnemos',
@@ -164,7 +171,7 @@ describe('McpCapabilityControlPlaneService', () => {
             capability: 'memory',
           },
         ]),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

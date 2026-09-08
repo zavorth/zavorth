@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { ComputerUseAgent } from '../../src/agents/ComputerUseAgent.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const mockDesktopExecute = jest.fn();
 
 jest.mock('../../src/tools/DesktopAutomationTool.js', () => ({
@@ -48,7 +55,7 @@ describe('ComputerUseAgent', () => {
         finishReason: 'stop',
       })),
     };
-    const agent = new ComputerUseAgent(llmRuntime as any);
+    const agent = new ComputerUseAgent(asPartial(llmRuntime));
 
     const snapshot = await agent.run({
       targetWindow: 'Fake Window',
@@ -77,7 +84,7 @@ describe('ComputerUseAgent', () => {
 
   it('blocks execution unless the visual computer-use profile is explicitly enabled', async () => {
     process.env.ZAVORTH_COMPUTER_USE_ENABLED = 'false';
-    const agent = new ComputerUseAgent({ chat: jest.fn() } as any);
+    const agent = new ComputerUseAgent(asPartial({ chat: jest.fn() }));
 
     await expect(agent.run({
       targetWindow: 'Fake Window',
@@ -99,7 +106,7 @@ describe('ComputerUseAgent', () => {
       onActionPlanned: jest.fn(async ({ action }) => action),
       onActionExecuted: jest.fn(),
     };
-    const agent = new ComputerUseAgent(llmRuntime as any, { delayMs: 0 });
+    const agent = new ComputerUseAgent(asPartial(llmRuntime), { delayMs: 0 });
 
     const snapshot = await agent.run({
       targetWindow: 'Fake Window',

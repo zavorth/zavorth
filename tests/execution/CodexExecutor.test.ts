@@ -1,11 +1,18 @@
 import { CodexExecutor } from '../../src/execution/CodexExecutor';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CodexExecutor', () => {
   it('delegates availability checks to the Codex CLI adapter', async () => {
-    const adapter = {
+    const adapter = asPartial({
       executePrompt: jest.fn(),
       isAvailable: jest.fn().mockResolvedValue(false),
-    } as any;
+    });
     const executor = new CodexExecutor(adapter);
 
     await expect(executor.isAvailable()).resolves.toBe(false);
@@ -13,10 +20,10 @@ describe('CodexExecutor', () => {
   });
 
   it('forwards the built prompt and workspace to the adapter', async () => {
-    const adapter = {
+    const adapter = asPartial({
       executePrompt: jest.fn().mockResolvedValue({ success: true, stdout: 'ok' }),
       isAvailable: jest.fn().mockResolvedValue(true),
-    } as any;
+    });
     const executor = new CodexExecutor(adapter);
 
     await executor.execute({
@@ -70,10 +77,10 @@ describe('CodexExecutor', () => {
   });
 
   it('forwards the requested Codex profile to the adapter options', async () => {
-    const adapter = {
+    const adapter = asPartial({
       executePrompt: jest.fn().mockResolvedValue({ success: true, stdout: 'ok' }),
       isAvailable: jest.fn().mockResolvedValue(true),
-    } as any;
+    });
     const executor = new CodexExecutor(adapter);
 
     await executor.execute({

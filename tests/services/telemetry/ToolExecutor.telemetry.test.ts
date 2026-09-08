@@ -1,16 +1,23 @@
 ﻿import { ToolExecutor } from '../../../src/execution/ToolExecutor';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ToolExecutor telemetry', () => {
   it('records tool lifecycle events with the incoming trace id', async () => {
-    const telemetryRuntime = {
+    const telemetryRuntime = asPartial({
       record: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const registry = {
+    });
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue({
         execute: jest.fn().mockResolvedValue('conteudo'),
       }),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any, telemetryRuntime);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }), telemetryRuntime);
 
     const result = await executor.executeTool('read_file', {
       path: 'README.md',
@@ -37,13 +44,13 @@ describe('ToolExecutor telemetry', () => {
   });
 
   it('records a failure event when the requested tool does not exist', async () => {
-    const telemetryRuntime = {
+    const telemetryRuntime = asPartial({
       record: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const registry = {
+    });
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue(undefined),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any, telemetryRuntime);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }), telemetryRuntime);
 
     await expect(executor.executeTool('missing_tool', { taskId: 'task-1' })).rejects.toThrow(
       'Tool "missing_tool" not found in the registry.',

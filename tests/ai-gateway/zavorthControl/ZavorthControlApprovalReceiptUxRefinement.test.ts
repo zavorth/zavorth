@@ -2,6 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import { getApprovals, getReceiptCards } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorthControlPageClient.utils';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 const root = path.resolve(__dirname, '../../../');
 
@@ -11,7 +18,7 @@ function read(relativePath: string): string {
 
 describe('ZavorthControl approval inbox and receipt UX refinement', () => {
   it('prefers Runtime API v1 approvals and receipts over legacy zavorthControl-only snapshots', () => {
-    const state = {
+    const state = asPartial({
       runtimeApiV1: {
         contracts: {
           approvals: {
@@ -38,7 +45,7 @@ describe('ZavorthControl approval inbox and receipt UX refinement', () => {
           cards: [{ id: 'receipt-legacy', simpleText: 'Legacy receipt.' }],
         },
       },
-    } as any;
+    });
 
     expect(getApprovals(state).map((entry) => entry.permission_id)).toEqual([
       'approval-v1',

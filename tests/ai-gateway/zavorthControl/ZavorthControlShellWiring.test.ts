@@ -171,9 +171,9 @@ describe('ZavorthControlShellWiring', () => {
     expect(overview).toContain('Operator Workbench');
     expect(overview).toContain('viewModel.operatorWorkbench || viewModel.nexusWorkbench');
     expect(overview).toContain('humanOperatorWorkbenchStatus');
-    expect(overview).toContain('nexusWorkbench.operatorExperience.statusLabel');
-    expect(overview).toContain('nexusWorkbench.operatorExperience.cards');
-    expect(overview).toContain('Next step: {nexusWorkbench.capabilities.nextAction}');
+    expect(overview).toContain('record(nexusWorkbench.operatorExperience).statusLabel');
+    expect(overview).toContain('record(nexusWorkbench.operatorExperience).cards');
+    expect(overview).toContain('Next step: {String(record(nexusWorkbench.capabilities).nextAction || \'\')}');
     expect(overview).toContain('onResolveNexusApproval');
     expect(overview).toContain('onRunNexusWorkbenchAction');
     expect(overview).toContain('Open full readiness');

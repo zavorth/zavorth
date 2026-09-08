@@ -1,9 +1,16 @@
 import { VendorLicenseGuardService } from '../../src/services/VendorLicenseGuardService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('VendorLicenseGuardService', () => {
   it('maps permissive and copyleft contracts into sync/copy decisions', () => {
     const service = new VendorLicenseGuardService({
-      contractService: {
+      contractService: asPartial({
         readContracts: jest.fn(() => [
           {
             id: 'AIGateway',
@@ -36,7 +43,7 @@ describe('VendorLicenseGuardService', () => {
           rationale: 'policy',
           recommendedAction: 'action',
         })),
-      } as any,
+      }),
     });
 
     const decisions = service.listDecisions();

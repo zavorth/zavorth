@@ -3,6 +3,13 @@ import type { RouteIntent } from '../../../src/orchestrator/IntentRouter';
 import type { WorkspaceRoutingAdvice } from '../../../src/services/WorkspaceRoutingAdvisor';
 import { TelegramTaskWorkflowRoutingService } from '../../../src/telegram/controllers/TelegramTaskWorkflowRoutingService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTask(overrides: Partial<Task> = {}): Task {
   return {
     task_id: 'task-12345678',
@@ -45,7 +52,7 @@ describe('TelegramTaskWorkflowRoutingService', () => {
   it('normalizes workflow workspace context recommendations and drops invalid entries', () => {
     const service = new TelegramTaskWorkflowRoutingService();
     const task = createTask({
-      metadata: {
+      metadata: asPartial({
         workspace_profile_summary: 'Workspace core',
         workspace_operational_memory_summary: 'Fluxos recentes',
         workspace_profile_notes: ['Node', 'TypeScript'],
@@ -123,7 +130,7 @@ describe('TelegramTaskWorkflowRoutingService', () => {
             },
           ],
         },
-      } as any,
+      }),
     });
 
     const context = service.buildWorkflowWorkspaceContext(task);
@@ -201,13 +208,13 @@ describe('TelegramTaskWorkflowRoutingService', () => {
   it('returns null when there is no meaningful workspace signal', () => {
     const service = new TelegramTaskWorkflowRoutingService();
     const task = createTask({
-      metadata: {
+      metadata: asPartial({
         workspace_profile_notes: [],
         workspace_operational_notes: [],
         workspace_operational_memory: {
           workflow_executor_recommendations: [{ workflow: 'unknown', executor: '' }],
         },
-      } as any,
+      }),
     });
 
     expect(service.buildWorkflowWorkspaceContext(task)).toBeNull();
@@ -220,7 +227,7 @@ describe('TelegramTaskWorkflowRoutingService', () => {
       status: 'completed',
       requires_approval: true,
       executor_used: 'codex',
-      metadata: {
+      metadata: asPartial({
         surface_platform: 'telegram',
         tenant_id: 'tenant-1',
         auto_route_source: 'workspace_learning',
@@ -228,7 +235,7 @@ describe('TelegramTaskWorkflowRoutingService', () => {
         workspace_route_outcome: {
           existing_flag: true,
         },
-      } as any,
+      }),
     });
     const route: RouteIntent = {
       intent: 'hybrid_task',
@@ -240,7 +247,7 @@ describe('TelegramTaskWorkflowRoutingService', () => {
       routing_reason: 'Workspace learning apontou workflow.',
       routing_confidence: 0.74,
     };
-    const advice: WorkspaceRoutingAdvice = {
+    const advice: WorkspaceRoutingAdvice = asPartial({
       executor: null,
       source: 'subtype_memory',
       confidence: 0.63,
@@ -252,7 +259,7 @@ describe('TelegramTaskWorkflowRoutingService', () => {
         confidence: 0.88,
         rationale: 'Workflow de review tem melhor continuidade.',
       },
-    } as any;
+    });
 
     const outcome = service.buildWorkspaceRouteOutcome(
       task,

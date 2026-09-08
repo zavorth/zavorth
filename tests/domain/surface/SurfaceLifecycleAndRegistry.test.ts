@@ -25,6 +25,13 @@ import {
 } from '../../../src/services/permission/AgentPermissionApprovalPresentation.js';
 import { parseSurfaceInteraction } from '../../../src/domain/surface/application/surface-projection/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
 describe('Surface lifecycle F5a + select F5b + desktop F5c + numbered F5d + registry F6', () => {
@@ -37,10 +44,10 @@ describe('Surface lifecycle F5a + select F5b + desktop F5c + numbered F5d + regi
       const clear = buildClearControlsOp('telegram');
       expect(clear.version).toBe(SURFACE_MESSAGE_LIFECYCLE_VERSION);
       expect(clear.kind).toBe('clear_controls');
-      expect((clear.nativePatch as any).reply_markup).toBeTruthy();
+      expect((asPartial(clear.nativePatch)).reply_markup).toBeTruthy();
 
       const discordClear = buildClearControlsOp('discord');
-      expect((discordClear.nativePatch as any).components).toEqual([]);
+      expect((asPartial(discordClear.nativePatch)).components).toEqual([]);
 
       const receipt = buildDecisionReceiptOp({
         surface: 'telegram',
@@ -57,7 +64,7 @@ describe('Surface lifecycle F5a + select F5b + desktop F5c + numbered F5d + regi
 
       const toast = buildEphemeralNoticeOp('Saved', 'desktop');
       expect(toast.kind).toBe('ephemeral_notice');
-      expect((toast.nativePatch as any).toast).toBe(true);
+      expect((asPartial(toast.nativePatch)).toast).toBe(true);
     });
 
     it('applySurfaceLifecycleOp clears markup and edits text', async () => {
@@ -137,8 +144,8 @@ describe('Surface lifecycle F5a + select F5b + desktop F5c + numbered F5d + regi
         actions: projected.actions,
       };
       const selectOut = projectResponseForChannel('discord', withMeta);
-      expect((selectOut.replyOptions as any)?.selectMenu || (selectOut.replyOptions as any)?.components).toBeTruthy();
-      const components = (selectOut.replyOptions as any).components;
+      expect((asPartial(selectOut.replyOptions))?.selectMenu || (asPartial(selectOut.replyOptions))?.components).toBeTruthy();
+      const components = (asPartial(selectOut.replyOptions)).components;
       expect(Array.isArray(components)).toBe(true);
       const select = components[0]?.components?.[0];
       expect(select?.type).toBe(3);
@@ -154,14 +161,14 @@ describe('Surface lifecycle F5a + select F5b + desktop F5c + numbered F5d + regi
         profile,
       );
       const out = projectResponseForChannel('desktop', response, {}, { profile });
-      const opts = out.replyOptions as any;
+      const opts = asPartial(out.replyOptions);
       expect(opts.surface).toBe('desktop');
       expect(opts.keyboardShortcuts).toBe(true);
       expect(Array.isArray(opts.shortcuts)).toBe(true);
       expect(opts.shortcuts.length).toBeGreaterThanOrEqual(4);
       expect(opts.shortcuts[0].key).toBe('1');
-      expect(opts.shortcuts.some((s: any) => s.choice === 'once')).toBe(true);
-      expect(opts.copyTargets?.some((c: any) => c.id === 'approvalId')).toBe(true);
+      expect(opts.shortcuts.some((s: unknown) => s.choice === 'once')).toBe(true);
+      expect(opts.copyTargets?.some((c: unknown) => c.id === 'approvalId')).toBe(true);
       expect(opts.openReceipt?.approvalId).toBe(TASK_ID);
       expect(opts.ephemeralSupported).toBe(true);
     });
@@ -187,14 +194,14 @@ describe('Surface lifecycle F5a + select F5b + desktop F5c + numbered F5d + regi
           { profile, projected },
         );
         expect(out.usedNativeButtons).toBe(false);
-        expect((out.replyOptions as any)?.numberedPrompt).toBe(true);
-        expect((out.replyOptions as any)?.numberedOptions?.length).toBeGreaterThanOrEqual(4);
+        expect((asPartial(out.replyOptions))?.numberedPrompt).toBe(true);
+        expect((asPartial(out.replyOptions))?.numberedOptions?.length).toBeGreaterThanOrEqual(4);
 
         const event = parseSurfaceInteraction({
           surface: channel,
           raw: '1',
           kindHint: 'text',
-          numberedOptions: (out.replyOptions as any).numberedOptions,
+          numberedOptions: (asPartial(out.replyOptions)).numberedOptions,
           metadata: { approvalId: TASK_ID },
         });
         expect(event?.kind).toBe('numbered_reply');
@@ -254,7 +261,7 @@ describe('Surface lifecycle F5a + select F5b + desktop F5c + numbered F5d + regi
         response: buildAgentPermissionApprovalResponse({ approvalId: TASK_ID }),
       });
       expect(out.text).toBe('fancy-out');
-      expect((out.replyOptions as any).custom).toBe(true);
+      expect((asPartial(out.replyOptions)).custom).toBe(true);
     });
   });
 });

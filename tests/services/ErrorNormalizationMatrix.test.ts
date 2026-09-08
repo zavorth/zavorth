@@ -90,7 +90,7 @@ describe('ErrorNormalizationService - Combinatorial Matrix Tests', () => {
       for (const format of errorFormats) {
         it(`should normalize error: phrase="${item.phrase}", wrapperPrefix="${wrapper.pre}", format=${format}`, () => {
           const msg = `${wrapper.pre}${item.phrase}${wrapper.post}`;
-          let err: any;
+          let err: unknown;
 
           if (format === 'error-instance') {
             err = new Error(msg);

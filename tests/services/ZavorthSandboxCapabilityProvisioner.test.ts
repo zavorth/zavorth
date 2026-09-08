@@ -5,6 +5,13 @@ import { ZavorthSandboxCapabilityProvisioner } from '../../src/services/ZavorthS
 import type { SkillMetadata } from '../../src/skills/SkillLoader.js';
 import { ZavorthPathCompactor } from '../../src/skills/ZavorthPathCompactor.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthSandboxCapabilityProvisioner', () => {
   let tempTestDir: string;
   let sandboxDir: string;
@@ -35,14 +42,14 @@ describe('ZavorthSandboxCapabilityProvisioner', () => {
   });
 
   it('provisions active skills into sandbox workspace while skipping .git and node_modules', () => {
-    const mockSkill: SkillMetadata = {
+    const mockSkill: SkillMetadata = asPartial({
       name: 'my-skill',
       description: 'Test Description',
       dirPath: skillDir, // Absolute path
       skillFilePath: path.join(skillDir, 'SKILL.md'),
       supportFilePaths: [],
       supportFiles: []
-    } as any;
+    });
 
     ZavorthSandboxCapabilityProvisioner.provision([mockSkill], sandboxDir);
 
@@ -64,14 +71,14 @@ describe('ZavorthSandboxCapabilityProvisioner', () => {
 
   it('expands compacted source paths and sanitizes target skill names', () => {
     const homedirSpy = jest.spyOn(os, 'homedir').mockReturnValue(tempTestDir);
-    const mockSkill: SkillMetadata = {
+    const mockSkill: SkillMetadata = asPartial({
       name: '../unsafe:skill',
       description: 'Test Description',
       dirPath: ZavorthPathCompactor.compact(skillDir),
       skillFilePath: ZavorthPathCompactor.compact(path.join(skillDir, 'SKILL.md')),
       supportFilePaths: [],
       supportFiles: [],
-    } as any;
+    });
 
     try {
       ZavorthSandboxCapabilityProvisioner.provision([mockSkill], sandboxDir);
@@ -95,22 +102,22 @@ describe('ZavorthSandboxCapabilityProvisioner', () => {
     fs.writeFileSync(path.join(firstDir, 'SKILL.md'), '# First skill', 'utf8');
     fs.writeFileSync(path.join(secondDir, 'SKILL.md'), '# Second skill', 'utf8');
 
-    const firstSkill: SkillMetadata = {
+    const firstSkill: SkillMetadata = asPartial({
       name: '../unsafe:skill',
       description: 'First',
       dirPath: firstDir,
       skillFilePath: path.join(firstDir, 'SKILL.md'),
       supportFilePaths: [],
       supportFiles: [],
-    } as any;
-    const secondSkill: SkillMetadata = {
+    });
+    const secondSkill: SkillMetadata = asPartial({
       name: '../unsafe:skill',
       description: 'Second',
       dirPath: secondDir,
       skillFilePath: path.join(secondDir, 'SKILL.md'),
       supportFilePaths: [],
       supportFiles: [],
-    } as any;
+    });
 
     ZavorthSandboxCapabilityProvisioner.provision([firstSkill, secondSkill], sandboxDir);
 

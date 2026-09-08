@@ -3,6 +3,13 @@ import { SurfaceOperationalIntentService } from '../../../src/services/SurfaceOp
 import { ZavorthAgentGateway } from '../../../src/runtime/agent/index.js';
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createRealtimeMock() {
   const messages: Array<{
     role: string;
@@ -100,10 +107,10 @@ function createConversationService(input: {
     : input.agentGateway;
 
   const service = new WebAppConversationService({
-    runtime: createRuntime(input.runtime) as any,
-    realtime: realtime as any,
-    getGatewaySessionTools: () => ({ sendToSession } as any),
-    getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) } as any),
+    runtime: asPartial(createRuntime(input.runtime)),
+    realtime: asPartial(realtime),
+    getGatewaySessionTools: () => (asPartial({ sendToSession })),
+    getSharedSurfaceCommandService: () => (asPartial({ maybeHandle: jest.fn(async () => false) })),
     agentGateway,
     surfaceOperationalIntentService,
   });

@@ -2,8 +2,15 @@ import { RuntimeInstallJourneyService } from '../../src/runtime/access/RuntimeIn
 import type { RuntimeBootstrapRepairReport } from '../../src/services/RuntimeBootstrapRepairService';
 import type { RuntimeStartupResult } from '../../src/services/RuntimeStartupService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildRepairReport(overrides: Partial<RuntimeBootstrapRepairReport> = {}): RuntimeBootstrapRepairReport {
-  return {
+  return asPartial({
     startedAt: '2026-04-05T10:00:00.000Z',
     finishedAt: '2026-04-05T10:00:10.000Z',
     dryRun: false,
@@ -252,11 +259,11 @@ function buildRepairReport(overrides: Partial<RuntimeBootstrapRepairReport> = {}
     },
     summary: 'Correcoes seguras aplicadas. Bootstrap fechado.',
     ...overrides,
-  } as any;
+  });
 }
 
 function buildStartupResult(overrides: Partial<RuntimeStartupResult> = {}): RuntimeStartupResult {
-  return {
+  return asPartial({
     ok: true,
     timedOut: false,
     attempts: 1,
@@ -339,7 +346,7 @@ function buildStartupResult(overrides: Partial<RuntimeStartupResult> = {}): Runt
     },
     summary: 'Zavorth pronto para uso local e remoto.',
     ...overrides,
-  } as any;
+  });
 }
 
 describe('RuntimeInstallJourneyService', () => {

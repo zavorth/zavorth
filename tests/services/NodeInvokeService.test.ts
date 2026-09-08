@@ -6,6 +6,13 @@ import { NodeInvokeService } from '../../src/services/NodeInvokeService.js';
 import { NodeInvocationStoreService } from '../../src/services/NodeInvocationStoreService.js';
 import { NodeRegistryService } from '../../src/services/NodeRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NodeInvokeService', () => {
   const tempDirs: string[] = [];
 
@@ -25,10 +32,10 @@ describe('NodeInvokeService', () => {
       now: () => new Date('2026-04-02T17:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
     registry.upsertNode({
       id: 'pending-node',
@@ -147,10 +154,10 @@ describe('NodeInvokeService', () => {
       now: () => new Date('2026-04-02T18:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
     registry.upsertNode({
       id: 'restricted-node',
@@ -233,10 +240,10 @@ describe('NodeInvokeService', () => {
       now: () => new Date('2026-04-02T19:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
     registry.upsertNode({
       id: 'policy-node',

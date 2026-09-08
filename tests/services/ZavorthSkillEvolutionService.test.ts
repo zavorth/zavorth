@@ -5,6 +5,13 @@ import { ZavorthSkillEvolutionService } from '@zavorth/skills/ZavorthSkillEvolut
 import { ZavorthSkillEvolutionRegistryService } from '../../src/services/ZavorthSkillEvolutionRegistryService';
 import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/ZavorthMutationPlaneContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildEnvelope(): ZavorthCapabilityRunEnvelope {
   return {
     id: 'sandbox-run:skill-evolution-test',
@@ -49,7 +56,7 @@ function buildEnvelope(): ZavorthCapabilityRunEnvelope {
 }
 
 function mutationPlaneMock() {
-  let plan: any = null;
+  let plan: unknown = null;
   return {
     get plan() {
       return plan;
@@ -64,7 +71,7 @@ function mutationPlaneMock() {
         },
       };
     },
-    createPlan: jest.fn((input: any) => {
+    createPlan: jest.fn((input: unknown) => {
       plan = {
         id: 'skill-evolution-plan-1',
         domain: input.domain,
@@ -89,7 +96,7 @@ function mutationPlaneMock() {
       return plan;
     }),
     readPlan: jest.fn(() => plan),
-    attachApproval: jest.fn((_planId: string, approval: any) => {
+    attachApproval: jest.fn((_planId: string, approval: unknown) => {
       plan = {
         ...plan,
         approval: {
@@ -101,7 +108,7 @@ function mutationPlaneMock() {
       };
       return plan;
     }),
-    approvePlan: jest.fn((_planId: string, approval: any) => {
+    approvePlan: jest.fn((_planId: string, approval: unknown) => {
       plan = {
         ...plan,
         status: 'approved',
@@ -155,11 +162,11 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
       registryFile: path.join(root, 'runtime', 'registry.json'),
       now: () => new Date('2026-04-19T10:00:00.000Z'),
     }),
-    mutationPlaneService: mutationPlane as any,
-    sandboxControlPlaneService: {
+    mutationPlaneService: asPartial(mutationPlane),
+    sandboxControlPlaneService: asPartial({
       buildSnapshot: jest.fn(() => ({ envelopePreview: buildEnvelope() })),
-    } as any,
-    sandboxExecutionService: {
+    }),
+    sandboxExecutionService: asPartial({
       executeEnvelope: jest.fn(async () => ({
         stdout: 'skill draft validated\n',
         stderr: '',
@@ -179,8 +186,8 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
           completed: true,
         },
       })),
-    } as any,
-    trustDecisionService: {
+    }),
+    trustDecisionService: asPartial({
       evaluate: jest.fn(async () => ({
         generatedAt: '2026-04-19T10:00:00.000Z',
         decision: 'requires_approval',
@@ -191,14 +198,14 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
         capabilityId: 'skill-evolution',
         recommendedScope: 'once',
       })),
-    } as any,
-    permissionService: {
+    }),
+    permissionService: asPartial({
       getRequest: jest.fn(),
-    } as any,
-    skillTrustPolicyService: {
+    }),
+    skillTrustPolicyService: asPartial({
       readPolicy: jest.fn(() => policy),
-      savePolicy: jest.fn((document: any) => document),
-    } as any,
+      savePolicy: jest.fn((document: unknown) => document),
+    }),
     evalProvider: overrides.evalProvider || {
       buildGate: jest.fn(() => ({
         id: 'skill-evolution-regression-gate',

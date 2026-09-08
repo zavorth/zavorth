@@ -7,6 +7,13 @@ import {
 } from '../../src/cli/ZavorthCliGovernedReviewRenderer.js';
 import { GOVERNED_REVIEW_CONTRACT_VERSION } from '../../src/runtime/review/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createFlags(json: boolean) {
   return {
     command: null,
@@ -37,7 +44,7 @@ describe('Zavorth CLI Governed Review', () => {
     const writes: string[] = [];
 
     const result = await handleZavorthCliRegistryOpsCommand({
-      runtime: {} as any,
+      runtime: asPartial({}),
       effectiveFlags: createFlags(true),
       commandName: 'governed-review',
       normalized: 'governed-review',
@@ -102,7 +109,7 @@ describe('Zavorth CLI Governed Review', () => {
     const writes: string[] = [];
 
     const result = await handleZavorthCliRegistryOpsCommand({
-      runtime: {} as any,
+      runtime: asPartial({}),
       effectiveFlags: createFlags(true),
       commandName: 'governed-review',
       normalized: 'governed-review',

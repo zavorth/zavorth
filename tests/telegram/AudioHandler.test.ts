@@ -7,6 +7,13 @@ import { config } from '../../src/config/index';
 import { AudioHandler } from '../../src/telegram/AudioHandler';
 import { CapabilityUnavailableError } from '../../src/services/OptionalCapabilityGuard';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AudioHandler', () => {
   it('prefere Edge-TTS para respostas curtas quando a voz local combina com o idioma', async () => {
     const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'zavorth-audio-handler-'));
@@ -35,7 +42,7 @@ describe('AudioHandler', () => {
     const handler = new AudioHandler({
       geminiVoiceService,
       voiceTelemetryService,
-      loadEdgeTts: async () => ({ MsEdgeTTS: FakeMsEdgeTTS as any }),
+      loadEdgeTts: async () => ({ MsEdgeTTS: asPartial(FakeMsEdgeTTS) }),
     });
 
     const output = await handler.synthesize('Resposta curta sobre as ultimas noticias.', {

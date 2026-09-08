@@ -18,7 +18,7 @@ describe('provider mesh convergence check', () => {
     const payload = JSON.parse(result.stdout);
     expect(payload.status).toBe('passed');
     expect(payload.summary.failed).toBe(0);
-    expect(payload.rules.map((entry: any) => entry.id)).toEqual(
+    expect(payload.rules.map((entry: unknown) => entry.id)).toEqual(
       expect.arrayContaining([
         'provider-mesh-canonical-stack',
         'catalog-api-facades',
@@ -32,7 +32,7 @@ describe('provider mesh convergence check', () => {
         'runtime-selection-bridge',
       ]),
     );
-    expect(payload.warnings.map((entry: any) => entry.id)).toEqual(
+    expect(payload.warnings.map((entry: unknown) => entry.id)).toEqual(
       expect.arrayContaining([
         'provider-detail-model-picker-followup',
         'workspace-hardening-known-blocker',

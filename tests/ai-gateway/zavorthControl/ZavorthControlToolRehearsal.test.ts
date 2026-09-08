@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-tool-rehearsal-${++index}`;
@@ -28,7 +35,7 @@ describe('ZavorthControl Tool Rehearsal Tool Rehearsal', () => {
         targetPaths: ['src/runtime/agent'],
       },
     });
-    const negotiation = run.metadata.capabilityNegotiation as any;
+    const negotiation = asPartial(run.metadata.capabilityNegotiation);
     run.metadata.capabilityNegotiation = {
       ...negotiation,
       status: 'approved',

@@ -6,6 +6,13 @@ import { UniversalReachSubsystemService as UniversalReachFabricService } from '.
 import { ChannelSynthesisService } from '../../src/services/reach/ChannelSynthesisService.js';
 import { buildProtocolPackDoctor, BUILTIN_PROTOCOL_PACKS } from '../../src/services/reach/ProtocolPackBase.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function tempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
@@ -82,8 +89,8 @@ describe('UniversalReachFabricService', () => {
       projectRoot: root,
       env: {},
       nodeRegistry: { listNodes: () => [], getNode: () => null },
-      nodePairing: null as any,
-      nodeInvoke: null as any,
+      nodePairing: asPartial(null),
+      nodeInvoke: asPartial(null),
     });
     const snap = service.buildSnapshot({ includeSynthesisDrafts: false });
     expect(snap.policy.catalogIsNotLive).toBe(true);
@@ -111,8 +118,8 @@ describe('UniversalReachFabricService', () => {
       projectRoot: root,
       env: {},
       nodeRegistry: { listNodes: () => [], getNode: () => null },
-      nodePairing: null as any,
-      nodeInvoke: null as any,
+      nodePairing: asPartial(null),
+      nodeInvoke: asPartial(null),
       synthesis: new ChannelSynthesisService({ projectRoot: root }),
     });
     service.synthesizeChannel({
@@ -134,8 +141,8 @@ describe('UniversalReachFabricService', () => {
       projectRoot: root,
       env: {},
       nodeRegistry: { listNodes: () => [], getNode: () => null },
-      nodePairing: null as any,
-      nodeInvoke: null as any,
+      nodePairing: asPartial(null),
+      nodeInvoke: asPartial(null),
     });
     const pair = service.createNodePairingDraft({
       nodeId: 'desk-1',
@@ -158,8 +165,8 @@ describe('UniversalReachFabricService', () => {
       projectRoot: root,
       env: {},
       nodeRegistry: { listNodes: () => [], getNode: () => null },
-      nodePairing: null as any,
-      nodeInvoke: null as any,
+      nodePairing: asPartial(null),
+      nodeInvoke: asPartial(null),
     });
     const preview = service.previewNodeInvoke({
       nodeId: 'missing-node',

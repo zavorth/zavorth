@@ -4,6 +4,13 @@ import path from 'path';
 import { config } from '../../src/config/index';
 import { AutoRepairService } from '../../src/services/AutoRepairService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AutoRepairService', () => {
   const originalAutoRepairReportFile = config.autoRepairReportFile;
   const originalAutoRepairMaxAttempts = config.autoRepairMaxAttempts;
@@ -85,14 +92,14 @@ describe('AutoRepairService', () => {
   }
 
   function createProvider(plan: Record<string, any>) {
-    return {
+    return asPartial({
       name: 'test-provider',
       chat: jest.fn().mockResolvedValue({
         content: JSON.stringify(plan),
         toolCalls: [],
         finishReason: 'stop',
       }),
-    } as any;
+    });
   }
 
   function createIncidentMemoryMock(summary = 'Historico operacional sintetico do autorepair.') {
@@ -129,7 +136,7 @@ describe('AutoRepairService', () => {
     const service = new AutoRepairService({
       projectRoot: root,
       provider,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(
           createInspection(root, {
@@ -150,8 +157,8 @@ describe('AutoRepairService', () => {
           }),
         ),
         requestReload: jest.fn(),
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             dryRun: true,
@@ -173,16 +180,16 @@ describe('AutoRepairService', () => {
             },
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification,
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn(),
         safeApply: jest.fn(),
-      } as any,
-      incidentMemoryService: incidentMemoryService as any,
-      externalSmokeService: createExternalSmokeMock() as any,
+      }),
+      incidentMemoryService: asPartial(incidentMemoryService),
+      externalSmokeService: asPartial(createExternalSmokeMock()),
     });
 
     const result = await service.run({
@@ -227,8 +234,8 @@ describe('AutoRepairService', () => {
     const service = new AutoRepairService({
       projectRoot: root,
       provider,
-      incidentMemoryService: incidentMemoryService as any,
-      supervisedRuntimeService: {
+      incidentMemoryService: asPartial(incidentMemoryService),
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(
           createInspection(root, {
@@ -237,8 +244,8 @@ describe('AutoRepairService', () => {
           }),
         ),
         requestReload: jest.fn(),
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             dryRun: true,
@@ -248,14 +255,14 @@ describe('AutoRepairService', () => {
             },
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn(),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn(),
         safeApply: jest.fn(),
-      } as any,
+      }),
     });
 
     const result = await service.run({
@@ -286,12 +293,12 @@ describe('AutoRepairService', () => {
     const incidentMemoryService = createIncidentMemoryMock();
     const service = new AutoRepairService({
       projectRoot: root,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(createInspection(root)),
         requestReload,
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             steps: [
@@ -308,16 +315,16 @@ describe('AutoRepairService', () => {
             ],
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn(),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn(),
         safeApply: jest.fn(),
-      } as any,
-      incidentMemoryService: incidentMemoryService as any,
-      externalSmokeService: createExternalSmokeMock() as any,
+      }),
+      incidentMemoryService: asPartial(incidentMemoryService),
+      externalSmokeService: asPartial(createExternalSmokeMock()),
     });
 
     const result = await service.run({
@@ -342,12 +349,12 @@ describe('AutoRepairService', () => {
     const incidentMemoryService = createIncidentMemoryMock();
     const service = new AutoRepairService({
       projectRoot: root,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(createInspection(root)),
         requestReload,
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             steps: [
@@ -364,16 +371,16 @@ describe('AutoRepairService', () => {
             ],
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn(),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn(),
         safeApply: jest.fn(),
-      } as any,
-      incidentMemoryService: incidentMemoryService as any,
-      externalSmokeService: createExternalSmokeMock() as any,
+      }),
+      incidentMemoryService: asPartial(incidentMemoryService),
+      externalSmokeService: asPartial(createExternalSmokeMock()),
     });
 
     const result = await service.run({
@@ -398,12 +405,12 @@ describe('AutoRepairService', () => {
     const incidentMemoryService = createIncidentMemoryMock();
     const service = new AutoRepairService({
       projectRoot: root,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(createInspection(root)),
         requestReload,
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             steps: [
@@ -420,16 +427,16 @@ describe('AutoRepairService', () => {
             ],
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn(),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn(),
         safeApply: jest.fn(),
-      } as any,
-      incidentMemoryService: incidentMemoryService as any,
-      externalSmokeService: createExternalSmokeMock() as any,
+      }),
+      incidentMemoryService: asPartial(incidentMemoryService),
+      externalSmokeService: asPartial(createExternalSmokeMock()),
     });
 
     const result = await service.run({
@@ -454,12 +461,12 @@ describe('AutoRepairService', () => {
     const incidentMemoryService = createIncidentMemoryMock();
     const service = new AutoRepairService({
       projectRoot: root,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(createInspection(root)),
         requestReload,
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             steps: [
@@ -476,16 +483,16 @@ describe('AutoRepairService', () => {
             ],
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn(),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn(),
         safeApply: jest.fn(),
-      } as any,
-      incidentMemoryService: incidentMemoryService as any,
-      externalSmokeService: createExternalSmokeMock() as any,
+      }),
+      incidentMemoryService: asPartial(incidentMemoryService),
+      externalSmokeService: asPartial(createExternalSmokeMock()),
     });
 
     const result = await service.run({
@@ -510,12 +517,12 @@ describe('AutoRepairService', () => {
     const incidentMemoryService = createIncidentMemoryMock();
     const service = new AutoRepairService({
       projectRoot: root,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(createInspection(root)),
         requestReload,
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             steps: [
@@ -532,16 +539,16 @@ describe('AutoRepairService', () => {
             ],
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn(),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn(),
         safeApply: jest.fn(),
-      } as any,
-      incidentMemoryService: incidentMemoryService as any,
-      externalSmokeService: createExternalSmokeMock() as any,
+      }),
+      incidentMemoryService: asPartial(incidentMemoryService),
+      externalSmokeService: asPartial(createExternalSmokeMock()),
     });
 
     const result = await service.run({
@@ -566,12 +573,12 @@ describe('AutoRepairService', () => {
     const incidentMemoryService = createIncidentMemoryMock();
     const service = new AutoRepairService({
       projectRoot: root,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(createInspection(root)),
         requestReload,
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             steps: [
@@ -588,16 +595,16 @@ describe('AutoRepairService', () => {
             ],
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn(),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn(),
         safeApply: jest.fn(),
-      } as any,
-      incidentMemoryService: incidentMemoryService as any,
-      externalSmokeService: createExternalSmokeMock() as any,
+      }),
+      incidentMemoryService: asPartial(incidentMemoryService),
+      externalSmokeService: asPartial(createExternalSmokeMock()),
     });
 
     const result = await service.run({
@@ -655,7 +662,7 @@ describe('AutoRepairService', () => {
         warnings: [],
         validationHints: ['tests/services/FixService.test.ts'],
       }),
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(
           createInspection(root, {
@@ -664,8 +671,8 @@ describe('AutoRepairService', () => {
           }),
         ),
         requestReload,
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             finalInspection: {
@@ -674,8 +681,8 @@ describe('AutoRepairService', () => {
             },
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn().mockResolvedValue({
           success: true,
           reason: 'Preview gerado com sucesso.',
@@ -691,14 +698,14 @@ describe('AutoRepairService', () => {
           warnings: [],
           modelResponseRaw: '{}',
         }),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
         safeApply,
-      } as any,
-      incidentMemoryService: incidentMemoryService as any,
-      externalSmokeService: externalSmokeService as any,
-      execCommandSync: jest.fn().mockReturnValue('ok') as any,
+      }),
+      incidentMemoryService: asPartial(incidentMemoryService),
+      externalSmokeService: asPartial(externalSmokeService),
+      execCommandSync: asPartial(jest.fn().mockReturnValue('ok')),
     });
 
     const result = await service.run({
@@ -763,7 +770,7 @@ describe('AutoRepairService', () => {
         warnings: [],
         validationHints: [],
       }),
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(
           createInspection(root, {
@@ -772,8 +779,8 @@ describe('AutoRepairService', () => {
           }),
         ),
         requestReload: jest.fn(),
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             finalInspection: {
@@ -782,8 +789,8 @@ describe('AutoRepairService', () => {
             },
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn().mockResolvedValue({
           success: true,
           reason: 'Preview gerado com sucesso.',
@@ -799,14 +806,14 @@ describe('AutoRepairService', () => {
           warnings: [],
           modelResponseRaw: '{}',
         }),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
         safeApply,
-      } as any,
-      incidentMemoryService: incidentMemoryService as any,
-      externalSmokeService: createExternalSmokeMock() as any,
-      execCommandSync: execCommandSyncMock as any,
+      }),
+      incidentMemoryService: asPartial(incidentMemoryService),
+      externalSmokeService: asPartial(createExternalSmokeMock()),
+      execCommandSync: asPartial(execCommandSyncMock),
     });
 
     const result = await service.run({
@@ -873,8 +880,8 @@ describe('AutoRepairService', () => {
         warnings: [],
         validationHints: [],
       }),
-      externalSmokeService: externalSmokeService as any,
-      supervisedRuntimeService: {
+      externalSmokeService: asPartial(externalSmokeService),
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(
           createInspection(root, {
@@ -889,8 +896,8 @@ describe('AutoRepairService', () => {
           }),
         ),
         requestReload,
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             finalInspection: {
@@ -905,8 +912,8 @@ describe('AutoRepairService', () => {
             },
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn().mockResolvedValue({
           success: true,
           reason: 'Preview gerado com sucesso.',
@@ -922,12 +929,12 @@ describe('AutoRepairService', () => {
           warnings: [],
           modelResponseRaw: '{}',
         }),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
         safeApply,
-      } as any,
-      execCommandSync: jest.fn().mockReturnValue('ok') as any,
+      }),
+      execCommandSync: asPartial(jest.fn().mockReturnValue('ok')),
     });
 
     const result = await service.run({
@@ -1004,7 +1011,7 @@ describe('AutoRepairService', () => {
         warnings: [],
         validationHints: [],
       }),
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(
           createInspection(root, {
@@ -1017,8 +1024,8 @@ describe('AutoRepairService', () => {
           requestId: 'reload-launcher',
           summary: 'Reload aceito pelo host.',
         }),
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             finalInspection: {
@@ -1027,8 +1034,8 @@ describe('AutoRepairService', () => {
             },
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn().mockResolvedValue({
           success: true,
           reason: 'Preview gerado com sucesso.',
@@ -1044,17 +1051,17 @@ describe('AutoRepairService', () => {
           warnings: [],
           modelResponseRaw: '{}',
         }),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
         safeApply: jest.fn().mockResolvedValue({
           success: true,
           reason: 'Arquivo atualizado com seguranca.',
         }),
-      } as any,
-      incidentMemoryService: createIncidentMemoryMock() as any,
-      externalSmokeService: externalSmokeService as any,
-      execCommandSync: execCommandSyncMock as any,
+      }),
+      incidentMemoryService: asPartial(createIncidentMemoryMock()),
+      externalSmokeService: asPartial(externalSmokeService),
+      execCommandSync: asPartial(execCommandSyncMock),
     });
 
     const result = await service.run({
@@ -1130,7 +1137,7 @@ describe('AutoRepairService', () => {
         warnings: [],
         validationHints: [],
       }),
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(
           createInspection(root, {
@@ -1149,8 +1156,8 @@ describe('AutoRepairService', () => {
           requestId: 'reload-telegram',
           summary: 'Reload aceito pelo host.',
         }),
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             finalInspection: {
@@ -1165,8 +1172,8 @@ describe('AutoRepairService', () => {
             },
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn().mockResolvedValue({
           success: true,
           reason: 'Preview gerado com sucesso.',
@@ -1182,17 +1189,17 @@ describe('AutoRepairService', () => {
           warnings: [],
           modelResponseRaw: '{}',
         }),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
         safeApply: jest.fn().mockResolvedValue({
           success: true,
           reason: 'Arquivo atualizado com seguranca.',
         }),
-      } as any,
-      incidentMemoryService: createIncidentMemoryMock() as any,
-      externalSmokeService: externalSmokeService as any,
-      execCommandSync: execCommandSyncMock as any,
+      }),
+      incidentMemoryService: asPartial(createIncidentMemoryMock()),
+      externalSmokeService: asPartial(externalSmokeService),
+      execCommandSync: asPartial(execCommandSyncMock),
     });
 
     const result = await service.run({
@@ -1260,7 +1267,7 @@ describe('AutoRepairService', () => {
         warnings: [],
         validationHints: ['tests/services/FixService.test.ts'],
       }),
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         summarizeRecentChanges: jest.fn().mockReturnValue('Mudancas e estado do Zavorth'),
         inspect: jest.fn().mockReturnValue(
           createInspection(root, {
@@ -1269,8 +1276,8 @@ describe('AutoRepairService', () => {
           }),
         ),
         requestReload: jest.fn(),
-      } as any,
-      runtimeBootstrapRepairService: {
+      }),
+      runtimeBootstrapRepairService: asPartial({
         repair: jest.fn().mockReturnValue(
           createBootstrapRepair(root, {
             finalInspection: {
@@ -1279,8 +1286,8 @@ describe('AutoRepairService', () => {
             },
           }),
         ),
-      } as any,
-      selfModificationService: {
+      }),
+      selfModificationService: asPartial({
         previewModification: jest.fn().mockResolvedValue({
           success: true,
           reason: 'Preview gerado com sucesso.',
@@ -1296,14 +1303,14 @@ describe('AutoRepairService', () => {
           warnings: [],
           modelResponseRaw: '{}',
         }),
-      } as any,
-      safeModificationService: {
+      }),
+      safeModificationService: asPartial({
         validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
         safeApply,
-      } as any,
-      incidentMemoryService: createIncidentMemoryMock() as any,
-      externalSmokeService: externalSmokeService as any,
-      execCommandSync: jest.fn().mockReturnValue('ok') as any,
+      }),
+      incidentMemoryService: asPartial(createIncidentMemoryMock()),
+      externalSmokeService: asPartial(externalSmokeService),
+      execCommandSync: asPartial(jest.fn().mockReturnValue('ok')),
     });
 
     const result = await service.run({

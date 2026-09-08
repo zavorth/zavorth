@@ -1,5 +1,12 @@
 import { SurfaceIdentityService } from '../../src/services/SurfaceIdentityService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SurfaceIdentityService', () => {
   it('persists rich surface links and resolves the principal id', () => {
     let persisted = '';
@@ -10,7 +17,7 @@ describe('SurfaceIdentityService', () => {
       writeFileSync: (_path, content) => {
         persisted = String(content);
       },
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
       allowedTelegramUserIds: ['telegram-admin'],
     });
 

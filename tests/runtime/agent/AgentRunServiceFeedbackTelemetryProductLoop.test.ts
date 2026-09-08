@@ -4,6 +4,13 @@ import {
   ProductEntryRuntimeService,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-feedback-loop-${++index}`;
@@ -13,7 +20,7 @@ function productEntryRuntime() {
   return new ProductEntryRuntimeService({
     now: () => new Date('2026-05-04T03:50:00.000Z'),
     firstRunProfileService: {
-      buildPlan: () => ({
+      buildPlan: () => (asPartial({
         nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
         generatedAt: '2026-05-04T03:50:00.000Z',
         mode: 'dry-run',
@@ -31,8 +38,8 @@ function productEntryRuntime() {
         questions: [],
         writes: [],
         summary: ['Profile pronto.'],
-      } as any),
-      buildWorkspaceIdentitySnapshot: () => ({
+      })),
+      buildWorkspaceIdentitySnapshot: () => (asPartial({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
         configured: true,
         profilePath: 'data/runtime/first-run/profile.json',
@@ -43,8 +50,8 @@ function productEntryRuntime() {
         memoryMode: 'local-metadata',
         safetyPosture: 'preview-first',
         providerStatus: 'deferred',
-      } as any),
-      resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+      })),
+      resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
     },
     personalizationService: {
       getStatus: () => ({
@@ -192,7 +199,7 @@ describe('AgentRunService Feedback Telemetry Product Loop Feedback Telemetry', (
       metadata: publicMetadata(),
     });
 
-    const feedbackLoop = result.run.metadata.feedbackTelemetryProductLoop as any;
+    const feedbackLoop = asPartial(result.run.metadata.feedbackTelemetryProductLoop);
     expect(result.run.metadata.publicSiteDocsDemoSync).toBeTruthy();
     expect(feedbackLoop).toEqual(expect.objectContaining({
       contractVersion: FEEDBACK_TELEMETRY_PRODUCT_LOOP_CONTRACT_VERSION,

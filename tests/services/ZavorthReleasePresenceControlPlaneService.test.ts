@@ -3,6 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { ZavorthReleasePresenceControlPlaneService } from '../../src/services/ZavorthReleasePresenceControlPlaneService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 type Fixture = {
   root: string;
   historyFile: string;
@@ -212,14 +219,14 @@ function createService(fixture: Fixture, overrides: Record<string, unknown> = {}
     packageJsonPath: path.join(fixture.root, 'package.json'),
     publishHistoryFile: fixture.historyFile,
     operationsHealthService: {
-      readSnapshotFast: jest.fn(() => createHealthSnapshot() as any),
-      readSnapshotLive: jest.fn(() => createHealthSnapshot({ live: true }) as any),
+      readSnapshotFast: jest.fn(() => asPartial(createHealthSnapshot())),
+      readSnapshotLive: jest.fn(() => asPartial(createHealthSnapshot({ live: true }))),
     },
     remoteTransportService: {
-      buildSnapshot: jest.fn(() => createRemoteTransportSnapshot() as any),
+      buildSnapshot: jest.fn(() => asPartial(createRemoteTransportSnapshot())),
     },
     telemetryLedgerService: {
-      buildSnapshot: jest.fn(() => createTelemetrySnapshot() as any),
+      buildSnapshot: jest.fn(() => asPartial(createTelemetrySnapshot())),
     },
     ...overrides,
   });
@@ -284,7 +291,7 @@ describe('ZavorthReleasePresenceControlPlaneService', () => {
   it('reports remote presence without loose credentials and degrades offline', async () => {
     const service = createService(fixture, {
       remoteTransportService: {
-        buildSnapshot: jest.fn(() => createRemoteTransportSnapshot({
+        buildSnapshot: jest.fn(() => asPartial(createRemoteTransportSnapshot({
           summary: {
             total: 0,
             ready: 0,
@@ -301,7 +308,7 @@ describe('ZavorthReleasePresenceControlPlaneService', () => {
             headline: 'Sem transporte remoto.',
             operatorSummary: 'Remote presence offline por ambiente local.',
           },
-        }) as any),
+        }))),
       },
     });
 

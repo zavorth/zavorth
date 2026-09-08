@@ -5,6 +5,13 @@ import type {
 } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
   it('forwards provider-native token deltas to the runtime event stream', async () => {
     const emitted: Array<{ type: string; payload?: Record<string, unknown> }> = [];
@@ -62,7 +69,7 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       getPreferredProviderName: jest.fn(() => 'openai'),
     };
     const executor = new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       publishRuntimeEvent: async (_run, type, payload) => {
         emitted.push({ type, payload });
       },
@@ -143,7 +150,7 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       isAvailable: jest.fn(() => true),
     };
     const executor = new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
     });
 
@@ -244,9 +251,9 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       createPlan: jest.fn(() => mutationPlan('effect-plan-1')),
     };
     const executor = new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
-      mutationPlaneService: mutationPlane as any,
+      mutationPlaneService: asPartial(mutationPlane),
     });
 
     const result = await executor.executeIfAvailable(
@@ -337,9 +344,9 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       createPlan: jest.fn(() => mutationPlan('effect-plan-1')),
     };
     const executor = new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
-      mutationPlaneService: mutationPlane as any,
+      mutationPlaneService: asPartial(mutationPlane),
     });
 
     const result = await executor.executeIfAvailable(
@@ -462,16 +469,16 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       createPlan: jest.fn(() => mutationPlan('effect-plan-shell')),
     };
     const executor = new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
-      mutationPlaneService: mutationPlane as any,
+      mutationPlaneService: asPartial(mutationPlane),
     });
 
     const result = await executor.executeIfAvailable(
       {
         ...run(),
-        approvals: [{ id: 'approval-shell', status: 'approved' } as any],
-        events: [{ metadata: { approvalId: 'approval-shell', toolId: 'shell.exec' } } as any],
+        approvals: [asPartial({ id: 'approval-shell', status: 'approved' })],
+        events: [asPartial({ metadata: { approvalId: 'approval-shell', toolId: 'shell.exec' } })],
         toolExposure: {
           mode: 'safe',
           summary: 'Approved shell tool exposed for effect-boundary rehearsal.',
@@ -589,10 +596,10 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       createPlan: jest.fn(() => mutationPlan('fallback-plan')),
     };
     const executor = new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
-      speculativeAutonomyService: speculativeAutonomyService as any,
-      mutationPlaneService: mutationPlane as any,
+      speculativeAutonomyService: asPartial(speculativeAutonomyService),
+      mutationPlaneService: asPartial(mutationPlane),
     });
 
     const result = await executor.executeIfAvailable(
@@ -681,7 +688,7 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       isAvailable: jest.fn(() => true),
     };
     const executor = new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
     });
 
@@ -805,7 +812,7 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       isAvailable: jest.fn(() => true),
     };
     const executor = new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
     });
 
@@ -894,9 +901,9 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
       }),
     };
     const executor = new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
-      speculativeAutonomyService: speculativeAutonomyService as any,
-      canvasSessionService: canvasSessionService as any,
+      llmRuntime: asPartial(llmRuntime),
+      speculativeAutonomyService: asPartial(speculativeAutonomyService),
+      canvasSessionService: asPartial(canvasSessionService),
     });
 
     const result = await executor.executeIfAvailable(

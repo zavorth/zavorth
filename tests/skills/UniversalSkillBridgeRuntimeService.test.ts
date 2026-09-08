@@ -5,6 +5,13 @@ import { UniversalSkillBridgeRuntimeService } from '../../src/skills/UniversalSk
 import { UniversalSkillTrustImportService } from '../../src/skills/UniversalSkillTrustImportService.js';
 import { ZavorthRuntimeStateBusService } from '../../src/services/ZavorthRuntimeStateBusService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function writeSourceSkill(root: string, input: {
   dirName: string;
   name: string;
@@ -300,7 +307,7 @@ describe('UniversalSkillBridgeRuntimeService Approval gate', () => {
       action: 'skill-lifecycle',
       phase: 'receipt',
     }));
-    expect((runtimeState.receipts[0].metadata as any).payload.metadata.phase).toBe('receipt');
+    expect((asPartial(runtimeState.receipts[0].metadata)).payload.metadata.phase).toBe('receipt');
   });
 
   it('requires owner approval before live bridge preparation', async () => {

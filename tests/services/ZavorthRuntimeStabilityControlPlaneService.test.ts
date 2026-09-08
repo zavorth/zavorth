@@ -1,11 +1,18 @@
 import { ZavorthRuntimeStabilityControlPlaneService } from '../../src/services/ZavorthRuntimeStabilityControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthRuntimeStabilityControlPlaneService', () => {
   it('summarizes fleet, transports, keepalive and recoverability in one snapshot', () => {
     const service = new ZavorthRuntimeStabilityControlPlaneService({
       now: () => new Date('2026-04-12T21:00:00.000Z'),
       workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
-      nodeMeshService: {
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -19,8 +26,8 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
             { id: 'node-2', label: 'Node 2' },
           ],
         })),
-      } as any,
-      nodeMeshRecoveryService: {
+      }),
+      nodeMeshRecoveryService: asPartial({
         runDoctor: jest.fn(() => ({
           status: 'attention',
           summary: 'Fila remota ainda tem uma pendencia recuperavel.',
@@ -28,8 +35,8 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
             { id: 'stale-queue', recoverable: true },
           ],
         })),
-      } as any,
-      remoteTransportService: {
+      }),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 4,
@@ -39,14 +46,14 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
           entries: [],
           suggestedActions: [],
         })),
-      } as any,
-      remoteTransportDoctorService: {
+      }),
+      remoteTransportDoctorService: asPartial({
         readLastReport: jest.fn(() => ({
           status: 'ok',
           summary: 'Doctor recente sem falhas criticas.',
         })),
-      } as any,
-      keepaliveStatusService: {
+      }),
+      keepaliveStatusService: asPartial({
         readSnapshot: jest.fn(() => ({
           ok: true,
           updatedAt: '2026-04-12T20:59:00.000Z',
@@ -62,7 +69,7 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
           },
           processes: [],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -87,7 +94,7 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
   it('allows lazy paired nodes when there is no remote queue', () => {
     const service = new ZavorthRuntimeStabilityControlPlaneService({
       now: () => new Date('2026-04-12T22:00:00.000Z'),
-      nodeMeshService: {
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -98,15 +105,15 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
           },
           entries: [],
         })),
-      } as any,
-      nodeMeshRecoveryService: {
+      }),
+      nodeMeshRecoveryService: asPartial({
         runDoctor: jest.fn(() => ({
           status: 'healthy',
           summary: 'Sem pendencias recuperaveis.',
           issues: [],
         })),
-      } as any,
-      remoteTransportService: {
+      }),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 1,
@@ -116,14 +123,14 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
           entries: [],
           suggestedActions: [],
         })),
-      } as any,
-      remoteTransportDoctorService: {
+      }),
+      remoteTransportDoctorService: asPartial({
         readLastReport: jest.fn(() => ({
           status: 'ok',
           summary: 'Transports ok.',
         })),
-      } as any,
-      keepaliveStatusService: {
+      }),
+      keepaliveStatusService: asPartial({
         readSnapshot: jest.fn(() => ({
           ok: true,
           updatedAt: '2026-04-12T21:59:00.000Z',
@@ -139,7 +146,7 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
           },
           processes: [],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -152,7 +159,7 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
   it('fails the stability gate when paired nodes are offline with queued remote work', () => {
     const service = new ZavorthRuntimeStabilityControlPlaneService({
       now: () => new Date('2026-04-12T22:00:00.000Z'),
-      nodeMeshService: {
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -163,15 +170,15 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
           },
           entries: [],
         })),
-      } as any,
-      nodeMeshRecoveryService: {
+      }),
+      nodeMeshRecoveryService: asPartial({
         runDoctor: jest.fn(() => ({
           status: 'healthy',
           summary: 'Sem pendencias recuperaveis.',
           issues: [],
         })),
-      } as any,
-      remoteTransportService: {
+      }),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 1,
@@ -181,14 +188,14 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
           entries: [],
           suggestedActions: [],
         })),
-      } as any,
-      remoteTransportDoctorService: {
+      }),
+      remoteTransportDoctorService: asPartial({
         readLastReport: jest.fn(() => ({
           status: 'ok',
           summary: 'Transports ok.',
         })),
-      } as any,
-      keepaliveStatusService: {
+      }),
+      keepaliveStatusService: asPartial({
         readSnapshot: jest.fn(() => ({
           ok: true,
           updatedAt: '2026-04-12T21:59:00.000Z',
@@ -204,7 +211,7 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
           },
           processes: [],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

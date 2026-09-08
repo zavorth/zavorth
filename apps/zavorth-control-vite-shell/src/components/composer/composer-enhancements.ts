@@ -1,22 +1,45 @@
-const PROVIDER_COLORS: Record<string, string> = {
-  nvidia: '#76b900',
-  moonshot: '#a855f7',
-  deepseek: '#0ea5e9',
-  qwen: '#10b981',
-  openrouter: '#0284c7',
-  google: '#4285f4',
-  openai: '#f59e0b',
-  groq: '#f04d12',
+/**
+ * Provider color contract: brands with an official --b-brand-* token keep
+ * their identity; every other provider derives a stable color from the
+ * session palette by name hash, so new providers need no code change.
+ */
+const BRAND_TOKENS: Record<string, string> = {
+  nvidia: '--b-brand-nvidia',
+  google: '--b-brand-google',
+  openai: '--b-brand-codex',
+  codex: '--b-brand-codex',
+  claude: '--b-brand-claude',
+  anthropic: '--b-brand-claude',
 };
+
+const FALLBACK_TOKENS = [
+  '--b-session-color-blue',
+  '--b-session-color-green',
+  '--b-session-color-purple',
+  '--b-session-color-orange',
+  '--b-session-color-pink',
+  '--b-session-color-cyan',
+  '--b-session-color-yellow',
+  '--b-session-color-red',
+];
+
+function providerColorValue(providerLabel: string): string {
+  const key = providerLabel.trim().toLowerCase();
+  const brand = BRAND_TOKENS[key];
+  if (brand) return `var(${brand})`;
+  let hash = 0;
+  for (const character of key) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  return `var(${FALLBACK_TOKENS[hash % FALLBACK_TOKENS.length]})`;
+}
 
 const TOKENS_WARNING_AT = 1500;
 const TOKENS_DANGER_AT = 2500;
 
 const MISSION_DESCRIPTIONS: Record<string, string> = {
-  'organize-day': 'Roteie, priorize e valide as tarefas pendentes com segurança.',
-  'review-workspace': 'Verifique integridade, arquivos modificados e riscos conhecidos.',
-  'check-memory': 'Escopos ativos, documentos em cache e próximas ações.',
-  'summarize-pdf': 'Leia um documento local e gere um resumo com citações.',
+  'organize-day': 'Plan, prioritize, and validate pending tasks safely.',
+  'review-workspace': 'Check integrity, modified files, and known risks.',
+  'check-memory': 'Active scopes, cached documents, and next actions.',
+  'summarize-pdf': 'Read a local document and produce a cited summary.',
 };
 
 export function upgradeSuggestionChips(container: HTMLElement): void {
@@ -72,7 +95,7 @@ export function renderProviderChip(
   profile: { providerLabel: string; modelLabel: string; effortLabel: string; routeLabel: string },
   onClick: () => void,
 ): HTMLButtonElement {
-  const color = PROVIDER_COLORS[profile.providerLabel.toLowerCase()] ?? '#94a3b8';
+  const color = providerColorValue(profile.providerLabel);
   const chip = document.createElement('button');
   chip.type = 'button';
   chip.className = 'composer-provider-chip';

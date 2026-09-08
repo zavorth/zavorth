@@ -1,6 +1,13 @@
 import type { SkillMetadata } from '../../src/skills/SkillLoader';
 import { ComposerCatalogService } from '../../src/services/ComposerCatalogService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ComposerCatalogService', () => {
   it('builds a semantically useful catalog for the current web session', async () => {
     const taskManager = {
@@ -140,8 +147,8 @@ describe('ComposerCatalogService', () => {
     };
 
     const service = new ComposerCatalogService({
-      taskManager: taskManager as any,
-      permissionService: permissionService as any,
+      taskManager: asPartial(taskManager),
+      permissionService: asPartial(permissionService),
       commandCatalog: [
         {
           command: 'plan',
@@ -154,7 +161,7 @@ describe('ComposerCatalogService', () => {
         '/p': '/plan',
       },
       loadSkills,
-      workflowRunService: workflowRunService as any,
+      workflowRunService: asPartial(workflowRunService),
     });
 
     const catalog = await service.getCatalog('web:session-1');
@@ -382,13 +389,13 @@ describe('ComposerCatalogService', () => {
     };
 
     const service = new ComposerCatalogService({
-      taskManager: taskManager as any,
-      permissionService: {
+      taskManager: asPartial(taskManager),
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
+      }),
       commandCatalog: [],
       loadSkills: () => [],
-      workflowRunService: workflowRunService as any,
+      workflowRunService: asPartial(workflowRunService),
     });
 
     const catalog = await service.getCatalog('web:session-sdd');
@@ -464,12 +471,12 @@ describe('ComposerCatalogService', () => {
     };
 
     const service = new ComposerCatalogService({
-      taskManager: taskManager as any,
-      permissionService: permissionService as any,
+      taskManager: asPartial(taskManager),
+      permissionService: asPartial(permissionService),
       commandCatalog: [],
       commandAliases: {},
       loadSkills: () => [],
-      workflowRunService: workflowRunService as any,
+      workflowRunService: asPartial(workflowRunService),
     });
 
     const blockedCatalog = await service.getCatalog('web:session-blocked');

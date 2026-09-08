@@ -3,6 +3,13 @@ import {
   INTEGRATION_SHOWCASE_PARTNER_SURFACE_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-integration-showcase-${++index}`;
@@ -80,7 +87,7 @@ describe('AgentRunService Integration Showcase Partner Surface Integration Showc
     const service = new AgentRunService({
       now: () => new Date('2026-05-04T05:52:00.000Z'),
       idFactory: createIdFactory(),
-      publicAdoptionPilotLoop: { buildSnapshot: () => pilotReadySnapshot() } as any,
+      publicAdoptionPilotLoop: asPartial({ buildSnapshot: () => pilotReadySnapshot() }),
       executor: () => ({
         status: 'completed' as const,
         summary: 'Integration showcase pronto.',
@@ -100,7 +107,7 @@ describe('AgentRunService Integration Showcase Partner Surface Integration Showc
       },
     });
 
-    const snapshot = result.run.metadata.integrationShowcasePartnerSurface as any;
+    const snapshot = asPartial(result.run.metadata.integrationShowcasePartnerSurface);
     expect(result.run.metadata.publicAdoptionPilotLoop).toBeTruthy();
     expect(snapshot).toEqual(expect.objectContaining({
       contractVersion: INTEGRATION_SHOWCASE_PARTNER_SURFACE_CONTRACT_VERSION,

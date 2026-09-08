@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-productization-evidence-${++index}`;
@@ -55,7 +62,7 @@ describe('ZavorthControl productization evidence Channel mesh6', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      productizationEvidence: run.metadata.productizationEvidence as any,
+      productizationEvidence: asPartial(run.metadata.productizationEvidence),
     });
 
     expect(viewModel.productizationEvidence).toEqual(expect.objectContaining({

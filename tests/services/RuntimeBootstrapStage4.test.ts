@@ -1,6 +1,13 @@
 import fs from 'fs';
 import { RuntimeBootstrapService } from '../../src/services/RuntimeBootstrapService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeBootstrapService - Stage 4 Diagnostics', () => {
   const baseSupervisedInspection = {
     projectRoot: 'C:/tmp/zavorth',
@@ -68,15 +75,15 @@ describe('RuntimeBootstrapService - Stage 4 Diagnostics', () => {
       existsSync: () => true, // config file exists
       llmProvider: 'gemini',
       llmCredentialReady: true,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         inspect: () => ({
           ...baseSupervisedInspection,
           hostSupervisor: { active: true, pid: 3001, owner: 'host-supervisor', startedAt: '2026-03-31T10:00:00.000Z', alive: false }, // stuck!
           telegramWorker: { active: true, pid: 3002, owner: 'telegram-worker', startedAt: '2026-03-31T10:00:02.000Z', alive: false }, // stuck!
         }),
-      } as any,
-      platformCapabilityService: mockPlatformService as any,
-      modelPickerContractService: mockModelPicker as any,
+      }),
+      platformCapabilityService: asPartial(mockPlatformService),
+      modelPickerContractService: asPartial(mockModelPicker),
     });
 
     const report = service.inspect();
@@ -96,11 +103,11 @@ describe('RuntimeBootstrapService - Stage 4 Diagnostics', () => {
       existsSync: (file) => !String(file).endsWith('skill-sources.json'), // skill-sources.json is missing
       llmProvider: 'gemini',
       llmCredentialReady: true,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         inspect: () => baseSupervisedInspection,
-      } as any,
-      platformCapabilityService: mockPlatformService as any,
-      modelPickerContractService: mockModelPicker as any,
+      }),
+      platformCapabilityService: asPartial(mockPlatformService),
+      modelPickerContractService: asPartial(mockModelPicker),
     });
 
     const report = service.inspect();
@@ -128,7 +135,7 @@ describe('RuntimeBootstrapService - Stage 4 Diagnostics', () => {
       ],
     });
 
-    const mockReadFileSync = jest.spyOn(fs, 'readFileSync').mockImplementation((filePath: any) => {
+    const mockReadFileSync = jest.spyOn(fs, 'readFileSync').mockImplementation((filePath: unknown) => {
       if (String(filePath).endsWith('skill-sources.json')) {
         return mockReadFileSync; // Wait, we can return the string directly!
       }
@@ -137,7 +144,7 @@ describe('RuntimeBootstrapService - Stage 4 Diagnostics', () => {
 
     // Mock fs.readFileSync with a real spy
     const originalReadFileSync = fs.readFileSync;
-    (fs as any).readFileSync = (filePath: any, encoding: any) => {
+    (asPartial(fs)).readFileSync = (filePath: unknown, encoding: unknown) => {
       if (String(filePath).replace(/\\/g, '/').endsWith('config/skill-sources.json')) {
         return mockConfigContent;
       }
@@ -157,11 +164,11 @@ describe('RuntimeBootstrapService - Stage 4 Diagnostics', () => {
       },
       llmProvider: 'gemini',
       llmCredentialReady: true,
-      supervisedRuntimeService: {
+      supervisedRuntimeService: asPartial({
         inspect: () => baseSupervisedInspection,
-      } as any,
-      platformCapabilityService: mockPlatformService as any,
-      modelPickerContractService: mockModelPicker as any,
+      }),
+      platformCapabilityService: asPartial(mockPlatformService),
+      modelPickerContractService: asPartial(mockModelPicker),
     });
 
     try {

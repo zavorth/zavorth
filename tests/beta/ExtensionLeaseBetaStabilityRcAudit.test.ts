@@ -11,8 +11,8 @@ import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseSer
 import { ApprovalLeaseDecisionAdapter } from '../../src/approval-leases/ApprovalLeaseDecisionAdapter.js';
 
 describe('ExtensionLeaseBetaStabilityRcAudit', () => {
-  let mockLeaseAuditSink: any;
-  let mockDecisionSink: any;
+  let mockLeaseAuditSink: unknown;
+  let mockDecisionSink: unknown;
 
   beforeEach(() => {
     InMemoryApprovalLeaseStore.clearForTests();

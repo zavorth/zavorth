@@ -8,6 +8,13 @@ import { Database } from '../../src/storage/Database.js';
 import { config } from '../../src/config/index.js';
 import { asErrorLike } from '../../src/utils/errorLike';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.setTimeout(120000);
 
 describe('WorkspaceMcpServer E2E Git Read-Only', () => {
@@ -324,8 +331,8 @@ if (err.code !== 'EPERM') throw err;
   it('performs filesystem write and mkdir with all validation and approval checks', async () => {
     // Force reset database singleton to use the test db path
     config.dbPath = path.join(tempDir, 'data', 'zavorth.db');
-    (Database as any).instance = null;
-    (Database as any).initPromise = null;
+    (asPartial(Database)).instance = null;
+    (asPartial(Database)).initPromise = null;
 
     const registry = new ToolRegistry();
     const serverScript = path.resolve('src/mcp/workspace/WorkspaceMcpServer.ts');

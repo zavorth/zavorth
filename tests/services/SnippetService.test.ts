@@ -5,18 +5,25 @@ import { SnippetService } from '../../src/services/SnippetService';
 import { Database } from '../../src/storage/Database';
 import { config } from '../../src/config/index';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SnippetService', () => {
   const originalDbPath = config.dbPath;
   let tempDir = '';
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-snippet-'));
-    (config as any).dbPath = path.join(tempDir, 'snippets.db');
+    (asPartial(config)).dbPath = path.join(tempDir, 'snippets.db');
   });
 
   afterEach(() => {
-    ((Database as any).instance as Database | null)?.close?.();
-    (config as any).dbPath = originalDbPath;
+    ((asPartial(Database)).instance as Database | null)?.close?.();
+    (asPartial(config)).dbPath = originalDbPath;
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 

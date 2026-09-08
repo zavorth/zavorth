@@ -4,6 +4,13 @@ import path from 'path';
 import { NodeCapabilityReapprovalService } from '../../src/services/NodeCapabilityReapprovalService.js';
 import { NodeRegistryService } from '../../src/services/NodeRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NodeCapabilityReapprovalService', () => {
   const tempDirs: string[] = [];
 
@@ -21,10 +28,10 @@ describe('NodeCapabilityReapprovalService', () => {
       now: () => new Date('2026-04-03T11:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
   }
 

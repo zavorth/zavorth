@@ -2,6 +2,13 @@ import fs from 'fs';
 import { SddFeatureWorkspaceService } from '../../src/services/SddFeatureWorkspaceService';
 import { SddOrchestratorService } from '../../src/services/SddOrchestratorService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SddOrchestratorService', () => {
   it('builds an execution work order from an existing feature workspace', () => {
     const files: Record<string, string> = {
@@ -16,7 +23,7 @@ describe('SddOrchestratorService', () => {
     const workspaceService = new SddFeatureWorkspaceService({
       projectRoot: 'C:/tmp/zavorth',
       existsSync: (filePath: fs.PathLike) => Object.prototype.hasOwnProperty.call(files, String(filePath).replace(/\\/g, '/')),
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
       readFileSync: (filePath: fs.PathOrFileDescriptor) => files[String(filePath).replace(/\\/g, '/')],
       writeFileSync: (filePath: fs.PathOrFileDescriptor, data: string | NodeJS.ArrayBufferView) => {
         files[String(filePath).replace(/\\/g, '/')] = String(data);
@@ -52,7 +59,7 @@ describe('SddOrchestratorService', () => {
     const workspaceService = new SddFeatureWorkspaceService({
       projectRoot: 'C:/tmp/zavorth',
       existsSync: (filePath: fs.PathLike) => Object.prototype.hasOwnProperty.call(files, String(filePath).replace(/\\/g, '/')),
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
       readFileSync: (filePath: fs.PathOrFileDescriptor) => files[String(filePath).replace(/\\/g, '/')],
       writeFileSync: (filePath: fs.PathOrFileDescriptor, data: string | NodeJS.ArrayBufferView) => {
         files[String(filePath).replace(/\\/g, '/')] = String(data);
@@ -88,9 +95,9 @@ describe('SddOrchestratorService', () => {
     const workspaceService = new SddFeatureWorkspaceService({
       projectRoot: 'C:/tmp/zavorth',
       existsSync: (filePath: fs.PathLike) => Object.prototype.hasOwnProperty.call(files, String(filePath).replace(/\\/g, '/')),
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
       readFileSync: (filePath: fs.PathOrFileDescriptor) => files[String(filePath).replace(/\\/g, '/')],
-      writeFileSync: () => undefined as any,
+      writeFileSync: () => asPartial(undefined),
       now: () => new Date('2026-04-03T13:45:00.000Z'),
     });
 

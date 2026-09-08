@@ -1,5 +1,12 @@
 import { SharedSurfaceSessionNodeCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceSessionNodeCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SharedSurfaceSessionNodeCommandPack', () => {
   it('routes /sessionsend through the extracted pack', async () => {
     const sessionPlaneService = {
@@ -19,17 +26,17 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
       spawnSession: jest.fn(),
     };
     const pack = new SharedSurfaceSessionNodeCommandPack({
-      sessionPlaneService: sessionPlaneService as any,
-      nodeMeshService: { buildSnapshot: jest.fn() } as any,
-      nodeDeviceProfiles: {
+      sessionPlaneService: asPartial(sessionPlaneService),
+      nodeMeshService: asPartial({ buildSnapshot: jest.fn() }),
+      nodeDeviceProfiles: asPartial({
         listProfiles: jest.fn(),
         describeProfile: jest.fn(),
         resolveProfile: jest.fn(),
         normalizeProfileId: jest.fn(),
-      } as any,
-      nodeCapabilities: { listCatalog: jest.fn() } as any,
-      nodePairingService: { createPairingDraft: jest.fn() } as any,
-      nodeInvokeService: { invoke: jest.fn() } as any,
+      }),
+      nodeCapabilities: asPartial({ listCatalog: jest.fn() }),
+      nodePairingService: asPartial({ createPairingDraft: jest.fn() }),
+      nodeInvokeService: asPartial({ invoke: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -41,7 +48,7 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/sessionsend', 'web:session-2 -- continue o plano');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/sessionsend', 'web:session-2 -- continue o plano');
 
     expect(handled).toBe(true);
     expect(sessionPlaneService.sendToSession).toHaveBeenCalledWith(
@@ -69,17 +76,17 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
       spawnSession: jest.fn(),
     };
     const pack = new SharedSurfaceSessionNodeCommandPack({
-      sessionPlaneService: sessionPlaneService as any,
-      nodeMeshService: { buildSnapshot: jest.fn() } as any,
-      nodeDeviceProfiles: {
+      sessionPlaneService: asPartial(sessionPlaneService),
+      nodeMeshService: asPartial({ buildSnapshot: jest.fn() }),
+      nodeDeviceProfiles: asPartial({
         listProfiles: jest.fn(),
         describeProfile: jest.fn(),
         resolveProfile: jest.fn(),
         normalizeProfileId: jest.fn(),
-      } as any,
-      nodeCapabilities: { listCatalog: jest.fn() } as any,
-      nodePairingService: { createPairingDraft: jest.fn() } as any,
-      nodeInvokeService: { invoke: jest.fn() } as any,
+      }),
+      nodeCapabilities: asPartial({ listCatalog: jest.fn() }),
+      nodePairingService: asPartial({ createPairingDraft: jest.fn() }),
+      nodeInvokeService: asPartial({ invoke: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -91,7 +98,7 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    await pack.maybeHandle(ctx as any, '/sessionsend', 'web:session-2 continue o plano');
+    await pack.maybeHandle(asPartial(ctx), '/sessionsend', 'web:session-2 continue o plano');
 
     expect(sessionPlaneService.sendToSession).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -115,17 +122,17 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
       spawnSession: jest.fn(),
     };
     const pack = new SharedSurfaceSessionNodeCommandPack({
-      sessionPlaneService: sessionPlaneService as any,
-      nodeMeshService: { buildSnapshot: jest.fn() } as any,
-      nodeDeviceProfiles: {
+      sessionPlaneService: asPartial(sessionPlaneService),
+      nodeMeshService: asPartial({ buildSnapshot: jest.fn() }),
+      nodeDeviceProfiles: asPartial({
         listProfiles: jest.fn(),
         describeProfile: jest.fn(),
         resolveProfile: jest.fn(),
         normalizeProfileId: jest.fn(),
-      } as any,
-      nodeCapabilities: { listCatalog: jest.fn() } as any,
-      nodePairingService: { createPairingDraft: jest.fn() } as any,
-      nodeInvokeService: { invoke: jest.fn() } as any,
+      }),
+      nodeCapabilities: asPartial({ listCatalog: jest.fn() }),
+      nodePairingService: asPartial({ createPairingDraft: jest.fn() }),
+      nodeInvokeService: asPartial({ invoke: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -137,7 +144,7 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    await pack.maybeHandle(ctx as any, '/sessionsend', 'web:session-2 continue o plano');
+    await pack.maybeHandle(asPartial(ctx), '/sessionsend', 'web:session-2 continue o plano');
 
     expect(sessionPlaneService.sendToSession).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -157,22 +164,22 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
       handoffCommand: '/sessions telegram:spawn-1',
     }));
     const pack = new SharedSurfaceSessionNodeCommandPack({
-      sessionPlaneService: {
+      sessionPlaneService: asPartial({
         renderOverviewReport: jest.fn(),
         renderHistoryReport: jest.fn(),
         sendToSession: jest.fn(),
         spawnSession,
-      } as any,
-      nodeMeshService: { buildSnapshot: jest.fn() } as any,
-      nodeDeviceProfiles: {
+      }),
+      nodeMeshService: asPartial({ buildSnapshot: jest.fn() }),
+      nodeDeviceProfiles: asPartial({
         listProfiles: jest.fn(),
         describeProfile: jest.fn(),
         resolveProfile: jest.fn(),
         normalizeProfileId: jest.fn(),
-      } as any,
-      nodeCapabilities: { listCatalog: jest.fn() } as any,
-      nodePairingService: { createPairingDraft: jest.fn() } as any,
-      nodeInvokeService: { invoke: jest.fn() } as any,
+      }),
+      nodeCapabilities: asPartial({ listCatalog: jest.fn() }),
+      nodePairingService: asPartial({ createPairingDraft: jest.fn() }),
+      nodeInvokeService: asPartial({ invoke: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -184,7 +191,7 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    await pack.maybeHandle(ctx as any, '/sessionspawn', 'telegram');
+    await pack.maybeHandle(asPartial(ctx), '/sessionspawn', 'telegram');
 
     expect(spawnSession).toHaveBeenCalledWith({ userId: 'telegram-user', platform: 'telegram' });
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Derived session opened'));
@@ -193,7 +200,7 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
   it('renders /nodes queue using the extracted pack', async () => {
     const pack = new SharedSurfaceSessionNodeCommandPack({
       sessionPlaneService: null,
-      nodeMeshService: {
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           narrative: {
             headline: 'Node Mesh ativo',
@@ -231,16 +238,16 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
           },
           suggestedActions: [],
         })),
-      } as any,
-      nodeDeviceProfiles: {
+      }),
+      nodeDeviceProfiles: asPartial({
         listProfiles: jest.fn(),
         describeProfile: jest.fn(),
         resolveProfile: jest.fn(),
         normalizeProfileId: jest.fn(),
-      } as any,
-      nodeCapabilities: { listCatalog: jest.fn() } as any,
-      nodePairingService: { createPairingDraft: jest.fn() } as any,
-      nodeInvokeService: { invoke: jest.fn() } as any,
+      }),
+      nodeCapabilities: asPartial({ listCatalog: jest.fn() }),
+      nodePairingService: asPartial({ createPairingDraft: jest.fn() }),
+      nodeInvokeService: asPartial({ invoke: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -252,7 +259,7 @@ describe('SharedSurfaceSessionNodeCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/nodes', 'queue oracle-node');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/nodes', 'queue oracle-node');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Node Mesh queue'));

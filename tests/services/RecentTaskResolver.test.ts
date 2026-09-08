@@ -1,8 +1,15 @@
 import { RecentTaskResolver } from '../../src/services/RecentTaskResolver';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RecentTaskResolver', () => {
   it('prefers an active task when the user asks a short follow-up', () => {
-    const resolver = new RecentTaskResolver({
+    const resolver = new RecentTaskResolver(asPartial({
       getRecentTasks: jest.fn().mockReturnValue([
         {
           task_id: 'task-running',
@@ -23,7 +30,7 @@ describe('RecentTaskResolver', () => {
           result_summary: 'Resumo final',
         },
       ]),
-    } as any);
+    }));
 
     const reply = resolver.resolve('user-1', 'current-task', 'cadê?');
 

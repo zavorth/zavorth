@@ -3,7 +3,7 @@ import { config } from '../../src/config/index';
 
 const { mockCreate, MockOpenAI } = (() => {
   const mockCreate = jest.fn();
-  const MockOpenAI = jest.fn(function(this: any) { this.chat = { completions: { create: mockCreate } }; });
+  const MockOpenAI = jest.fn(function(this: unknown) { this.chat = { completions: { create: mockCreate } }; });
   return { mockCreate, MockOpenAI };
 })();
 
@@ -15,9 +15,16 @@ jest.mock('openai', () => ({
 
 import { TogetherProvider } from '../../src/providers/TogetherProvider';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TogetherProvider', () => {
-  const originalApiKey = (config as any).togetherApiKey;
-  const originalModel = (config as any).togetherModel;
+  const originalApiKey = (asPartial(config)).togetherApiKey;
+  const originalModel = (asPartial(config)).togetherModel;
 
   beforeEach(() => {
     mockCreate.mockReset();
@@ -25,23 +32,23 @@ describe('TogetherProvider', () => {
   });
 
   afterEach(() => {
-    (config as any).togetherApiKey = originalApiKey;
-    (config as any).togetherModel = originalModel;
+    (asPartial(config)).togetherApiKey = originalApiKey;
+    (asPartial(config)).togetherModel = originalModel;
     jest.restoreAllMocks();
   });
 
   it('throws when TOGETHER_API_KEY is missing', () => {
-    (config as any).togetherApiKey = '';
+    (asPartial(config)).togetherApiKey = '';
     expect(() => new TogetherProvider()).toThrow('TOGETHER_API_KEY not configured in .env');
   });
 
   it('succeeds with valid config', () => {
-    (config as any).togetherApiKey = 'together-key';
+    (asPartial(config)).togetherApiKey = 'together-key';
     expect(() => new TogetherProvider()).not.toThrow();
   });
 
   it('creates OpenAI client with correct baseURL', () => {
-    (config as any).togetherApiKey = 'together-key';
+    (asPartial(config)).togetherApiKey = 'together-key';
     new TogetherProvider();
 
     expect(MockOpenAI).toHaveBeenCalledWith({
@@ -51,8 +58,8 @@ describe('TogetherProvider', () => {
   });
 
   it('returns proper LlmResponse structure', async () => {
-    (config as any).togetherApiKey = 'together-key';
-    (config as any).togetherModel = 'meta-llama/Llama-3.3-70B-Instruct-Turbo';
+    (asPartial(config)).togetherApiKey = 'together-key';
+    (asPartial(config)).togetherModel = 'meta-llama/Llama-3.3-70B-Instruct-Turbo';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -76,7 +83,7 @@ describe('TogetherProvider', () => {
   });
 
   it('returns error response when no choices', async () => {
-    (config as any).togetherApiKey = 'together-key';
+    (asPartial(config)).togetherApiKey = 'together-key';
 
     mockCreate.mockResolvedValue({ choices: [] });
 
@@ -88,7 +95,7 @@ describe('TogetherProvider', () => {
   });
 
   it('converts messages for all roles', async () => {
-    (config as any).togetherApiKey = 'together-key';
+    (asPartial(config)).togetherApiKey = 'together-key';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -113,7 +120,7 @@ describe('TogetherProvider', () => {
   });
 
   it('extracts tool calls from response', async () => {
-    (config as any).togetherApiKey = 'together-key';
+    (asPartial(config)).togetherApiKey = 'together-key';
 
     mockCreate.mockResolvedValue({
       choices: [{

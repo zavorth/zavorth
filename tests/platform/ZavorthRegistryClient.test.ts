@@ -1,5 +1,12 @@
 import { ZavorthRegistryClient } from '../../src/platform/registry/ZavorthRegistryClient.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthRegistryClient', () => {
   it('resolves package info from the merged platform catalog', async () => {
     const client = new ZavorthRegistryClient({
@@ -12,7 +19,7 @@ describe('ZavorthRegistryClient', () => {
         })),
         buildExpectedSignature: jest.fn(() => 'sha256:testsig'),
       },
-      catalogSourceService: {
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'plugin:openrouter',
@@ -52,12 +59,12 @@ describe('ZavorthRegistryClient', () => {
           command: 'zavorth platform sync',
           summary: 'disabled',
         }),
-      } as any,
-      platformActionService: {
+      }),
+      platformActionService: asPartial({
         execute: jest.fn(async () => ({
           ok: true,
         })),
-      } as any,
+      }),
     });
 
     await expect(client.fetchPackageInfo('openrouter')).resolves.toEqual(
@@ -82,7 +89,7 @@ describe('ZavorthRegistryClient', () => {
         })),
         buildExpectedSignature: jest.fn(() => 'sha256:testsig'),
       },
-      catalogSourceService: {
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'plugin:openrouter',
@@ -122,8 +129,8 @@ describe('ZavorthRegistryClient', () => {
           command: 'zavorth platform sync',
           summary: 'disabled',
         }),
-      } as any,
-      platformActionService: { execute } as any,
+      }),
+      platformActionService: asPartial({ execute }),
     });
 
     await expect(client.install('plugin:openrouter')).resolves.toBe(true);

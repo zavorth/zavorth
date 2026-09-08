@@ -2,6 +2,13 @@
 import type { SelectedModelProfile } from '../../src/contracts/ModelPickerContract.js';
 import { ProviderFactory } from '../../src/providers/ProviderFactory.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function selected(overrides: Partial<SelectedModelProfile> = {}): SelectedModelProfile {
   return {
     schemaVersion: 1,
@@ -63,7 +70,7 @@ describe('ProviderFactory model selection bridge', () => {
   });
 
   it('turns long-tail OpenAI-compatible selections into a GatewayProvider runtime adapter', () => {
-    const profile = selected({
+    const profile = selected(asPartial({
       providerName: 'openai-compatible-acme',
       providerLabel: 'Acme AI',
       modelName: 'acme-chat-latest',
@@ -88,10 +95,10 @@ describe('ProviderFactory model selection bridge', () => {
       },
       baseUrl: 'https://api.acme.example/v1',
       apiKey: 'test-acme-key',
-    } as any);
+    }));
 
-    const target = ProviderFactory.resolveRuntimeTarget(profile as any);
-    const provider = ProviderFactory.create(profile as any);
+    const target = ProviderFactory.resolveRuntimeTarget(asPartial(profile));
+    const provider = ProviderFactory.create(asPartial(profile));
 
     expect(target).toEqual(expect.objectContaining({
       providerName: 'openai-compatible-acme',

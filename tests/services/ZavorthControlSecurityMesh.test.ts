@@ -5,12 +5,19 @@ import {
   fetchNoKeepAlive,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthControl security mesh surface', () => {
   const logRepo = createTestLogRepo();
 
   it('publishes the Runtime & Security Mesh endpoint and zavorthControl block', async () => {
     const service = new ZavorthControlService(logRepo, {
-      securityMeshService: {
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           posture: {
             level: 'zero-trust-ready',
@@ -66,7 +73,7 @@ describe('ZavorthControl security mesh surface', () => {
             trustBoundary: 'Conteudo de alto risco sobe para microVM sem rebaixar.',
           },
         })),
-      } as any,
+      }),
     });
 
     await service.start();

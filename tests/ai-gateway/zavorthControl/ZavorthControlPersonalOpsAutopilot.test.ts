@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-personal-ops-${++index}`;
@@ -45,7 +52,7 @@ describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      personalOpsAutopilot: run.metadata.personalOpsAutopilot as any,
+      personalOpsAutopilot: asPartial(run.metadata.personalOpsAutopilot),
     });
 
     expect(viewModel.personalOpsAutopilot).toEqual(expect.objectContaining({

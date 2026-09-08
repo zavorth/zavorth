@@ -5,6 +5,13 @@
 
 import { ContextEngine } from '../../../src/context-engine/ContextEngine.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ContextEngine anti-thrash compaction', () => {
   it('respects compaction cooldown between passes', () => {
     let nowMs = 1_000_000;
@@ -22,15 +29,15 @@ describe('ContextEngine anti-thrash compaction', () => {
     }));
 
     // force first compact
-    (engine as any).compact(key, [...events]);
-    expect((engine as any).lastCompactAtBySession.get(key)).toBe(nowMs);
-    expect((engine as any).canCompact(key)).toBe(false);
+    (asPartial(engine)).compact(key, [...events]);
+    expect((asPartial(engine)).lastCompactAtBySession.get(key)).toBe(nowMs);
+    expect((asPartial(engine)).canCompact(key)).toBe(false);
 
     nowMs += 1_000; // still within 15s cooldown
-    expect((engine as any).canCompact(key)).toBe(false);
+    expect((asPartial(engine)).canCompact(key)).toBe(false);
 
     nowMs += 20_000;
-    expect((engine as any).canCompact(key)).toBe(true);
+    expect((asPartial(engine)).canCompact(key)).toBe(true);
   });
 
   it('triggers shouldCompact on token floor without exceeding event floor', () => {
@@ -47,7 +54,7 @@ describe('ContextEngine anti-thrash compaction', () => {
       createdAt: new Date().toISOString(),
     }));
 
-    expect((engine as any).shouldCompact(key, events)).toBe(true);
+    expect((asPartial(engine)).shouldCompact(key, events)).toBe(true);
   });
 
   it('does not compact tiny sessions under both floors', () => {
@@ -60,6 +67,6 @@ describe('ContextEngine anti-thrash compaction', () => {
       userId: 'user',
       createdAt: new Date().toISOString(),
     }));
-    expect((engine as any).shouldCompact(key, events)).toBe(false);
+    expect((asPartial(engine)).shouldCompact(key, events)).toBe(false);
   });
 });

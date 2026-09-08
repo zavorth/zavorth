@@ -2,15 +2,22 @@ import { ConversationalAgent } from '../../src/agents/ConversationalAgent';
 import { config } from '../../src/config/index';
 import { STRUCTURED_AGENT_RUN_ACTION_TYPE } from '../../src/contracts/runtime/StructuredAgentRunContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ConversationalAgent', () => {
-  const originalProvider = (config as any).llmProvider;
+  const originalProvider = (asPartial(config)).llmProvider;
 
   beforeEach(() => {
-    (config as any).llmProvider = 'gemini';
+    (asPartial(config)).llmProvider = 'gemini';
   });
 
   afterEach(() => {
-    (config as any).llmProvider = originalProvider;
+    (asPartial(config)).llmProvider = originalProvider;
   });
 
   it('builds a lean user-facing system instruction without dumping slash command catalogs', () => {
@@ -29,13 +36,13 @@ describe('ConversationalAgent', () => {
   });
 
   it('exposes brain tools with full schema and other tools as compact lazy stubs', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
         response: { content: 'ok' },
       }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -62,7 +69,7 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn(),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
     await agent.chat('hello there', undefined, { mode: 'direct' });
 
     const tools = llmRuntime.chatDetailed.mock.calls[0][1] as any[];
@@ -71,13 +78,13 @@ describe('ConversationalAgent', () => {
     expect(web?.parameters?.properties?.query).toBeDefined();
     expect(shell?.metadata?.lazyCompact).toBe(true);
     expect(Object.keys(shell?.parameters?.properties || {})).toHaveLength(0);
-    const system = String(llmRuntime.chatDetailed.mock.calls[0][0].find((m: any) => m.role === 'system')?.content || '');
+    const system = String(llmRuntime.chatDetailed.mock.calls[0][0].find((m: unknown) => m.role === 'system')?.content || '');
     expect(system).toMatch(/lazy/i);
     expect(system).toMatch(/remote_shell/);
   });
 
   it('does not convert reply text markers into actions', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
@@ -85,7 +92,7 @@ describe('ConversationalAgent', () => {
           content: 'change the system',
         },
       }),
-    } as any;
+    });
     const agent = new ConversationalAgent(llmRuntime);
 
     const defaultResponse = await agent.chat('change the system');
@@ -100,7 +107,7 @@ describe('ConversationalAgent', () => {
   });
 
   it('mitigates unsupported current factual answers before returning them', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
@@ -108,7 +115,7 @@ describe('ConversationalAgent', () => {
           content: 'The current CEO of Example Corp is Ana Silva.',
         },
       }),
-    } as any;
+    });
     const agent = new ConversationalAgent(llmRuntime);
 
     const response = await agent.chat('who is the current CEO of Example Corp?', undefined, {
@@ -119,7 +126,7 @@ describe('ConversationalAgent', () => {
   });
 
   it('can request structured autonomous escalation without using the legacy marker', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
@@ -127,7 +134,7 @@ describe('ConversationalAgent', () => {
           content: 'I will route this execution through the structured runtime.',
         },
       }),
-    } as any;
+    });
     const agent = new ConversationalAgent(llmRuntime);
 
     const response = await agent.chat('run focused validation', undefined, {
@@ -155,13 +162,13 @@ describe('ConversationalAgent', () => {
   });
 
   it('uses task profile to choose a stronger provider/model for research comparison', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['openrouter', 'aigateway', 'gemini', 'openai'].includes(name)),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'openrouter',
         response: { content: 'Comparacao pronta.' },
       }),
-    } as any;
+    });
     const agent = new ConversationalAgent(llmRuntime);
 
     await agent.chat('compare providers for code review', undefined, {
@@ -182,13 +189,13 @@ describe('ConversationalAgent', () => {
   });
 
   it('uses task profile to choose summarization model and keeps direct style hints in direct mode', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
         response: { content: 'Summary ready.' },
       }),
-    } as any;
+    });
     const agent = new ConversationalAgent(llmRuntime);
 
     await agent.chat("summarize this week's news", undefined, {
@@ -217,13 +224,13 @@ describe('ConversationalAgent', () => {
   });
 
   it('does not pre-run web_search for free-text news; exposes the tool for the model', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
         response: { content: 'Summary with current news.' },
       }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -234,7 +241,7 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn().mockResolvedValue('Search results for recent news.'),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
 
     await agent.chat('summarize news from the last 24 hours', undefined, {
       mode: 'direct',
@@ -253,14 +260,14 @@ describe('ConversationalAgent', () => {
       expect.any(Object),
     );
     const systemMessages = llmRuntime.chatDetailed.mock.calls[0][0]
-      .filter((entry: any) => entry.role === 'system')
-      .map((entry: any) => String(entry.content || ''))
+      .filter((entry: unknown) => entry.role === 'system')
+      .map((entry: unknown) => String(entry.content || ''))
       .join('\n');
     expect(systemMessages).not.toContain('Automatic web search context');
   });
 
   it('runs web_search only when the model issues a tool call', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn()
         .mockResolvedValueOnce({
@@ -274,7 +281,7 @@ describe('ConversationalAgent', () => {
           providerName: 'gemini',
           response: { content: 'Summary based on the sources found.' },
         }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -285,7 +292,7 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn().mockResolvedValue('QUALITY_GATE: fresh_news_results_ok\nRecent sources.'),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
 
     await agent.chat('tell me the latest weekly news on global politics', undefined, {
       mode: 'direct',
@@ -305,13 +312,13 @@ describe('ConversationalAgent', () => {
   });
 
   it('strips internal voice metadata before the LLM sees free text', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
         response: { content: 'Sim, consigo responder em audio quando o Echo estiver ativo.' },
       }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -322,7 +329,7 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn().mockResolvedValue('Should not search.'),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
 
     await agent.chat(
       '[Automatically transcribed audio] Detected language: en-US. STT provider: gemini. Use this transcript as an auditory draft, not as confirmation of the user name or identity. Reply in the same language as the transcript unless the user explicitly requested another language. Can you send me an audio reply?',
@@ -340,13 +347,13 @@ describe('ConversationalAgent', () => {
   });
 
   it('does not auto-search follow-ups; model owns tool use with context messages', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
         response: { content: 'Verified news details.' },
       }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -374,7 +381,7 @@ describe('ConversationalAgent', () => {
         intentCategory: 'full_toolset',
       }),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime, contextEngine } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime, contextEngine }));
 
     await agent.chat('explain more about that news item you mentioned', undefined, {
       mode: 'direct',
@@ -408,13 +415,13 @@ describe('ConversationalAgent', () => {
     'find scientific articles about CRISPR and send the links',
     'teach me a simple pancake recipe',
   ])('does not keyword-auto-search free text: %s', async (message) => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
         response: { content: 'Direct model answer without pre-search.' },
       }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -425,7 +432,7 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn(),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
 
     await agent.chat(message, undefined, { mode: 'direct' });
 
@@ -436,10 +443,10 @@ describe('ConversationalAgent', () => {
   });
 
   it('refuses natural-surface LLM calls when ContextEngine.prepareAsync is required but unavailable', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn(),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -450,7 +457,7 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn(),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
 
     await expect(agent.chat('summarize current news', undefined, {
       mode: 'direct',
@@ -465,13 +472,13 @@ describe('ConversationalAgent', () => {
   });
 
   it('uses ContextEngine.prepareAsync before required natural-surface LLM calls', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
         response: { content: 'Response prepared by context.' },
       }),
-    } as any;
+    });
     const toolDefinitions = [
       {
         name: 'get_datetime',
@@ -492,14 +499,14 @@ describe('ConversationalAgent', () => {
     const contextEngine = {
       prepareAsync: jest.fn().mockResolvedValue(contextDecision),
     };
-    const agent = new ConversationalAgent({
+    const agent = new ConversationalAgent(asPartial({
       llmRuntime,
       toolRuntime: {
         getToolDefinitions: jest.fn().mockReturnValue(toolDefinitions),
         executeTool: jest.fn(),
       },
       contextEngine,
-    } as any);
+    }));
 
     await agent.chat('hello via web', undefined, {
       mode: 'direct',
@@ -541,13 +548,13 @@ describe('ConversationalAgent', () => {
   });
 
   it('uses ContextEngine toolHintProfile as policy input before falling back to legacy tools', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
         response: { content: 'README checked.' },
       }),
-    } as any;
+    });
     const readFileTool = {
       name: 'read_file',
       description: 'Read file',
@@ -589,14 +596,14 @@ describe('ConversationalAgent', () => {
         intentCategory: 'file_operation',
       }),
     };
-    const agent = new ConversationalAgent({
+    const agent = new ConversationalAgent(asPartial({
       llmRuntime,
       toolRuntime: {
         getToolDefinitions: jest.fn().mockReturnValue([readFileTool, listDirectoryTool, webSearchTool]),
         executeTool: jest.fn(),
       },
       contextEngine,
-    } as any);
+    }));
 
     await agent.chat('check the main project README', undefined, {
       mode: 'direct',
@@ -608,7 +615,7 @@ describe('ConversationalAgent', () => {
 
     // Context hint recommends workspace tools;  agent-brain also merges catalog tools
     // present in the runtime (e.g. web_search) so free text stays intelligent.
-    expect(llmRuntime.chatDetailed.mock.calls[0][1].map((tool: any) => tool.name).sort()).toEqual([
+    expect(llmRuntime.chatDetailed.mock.calls[0][1].map((tool: unknown) => tool.name).sort()).toEqual([
       'list_directory',
       'read_file',
       'web_search',
@@ -621,7 +628,7 @@ describe('ConversationalAgent', () => {
       description: 'Create file',
       parameters: { type: 'object', properties: {}, required: ['filepath', 'content'] },
     };
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn()
         .mockResolvedValueOnce({
@@ -642,7 +649,7 @@ describe('ConversationalAgent', () => {
           providerName: 'gemini',
           response: { content: 'A chamada foi tratada pela policy.' },
         }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([createFileTool]),
       executeTool: jest.fn().mockResolvedValue('blocked by policy'),
@@ -662,7 +669,7 @@ describe('ConversationalAgent', () => {
         intentCategory: 'file_operation',
       }),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime, contextEngine } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime, contextEngine }));
 
     await agent.chat('summarize the evidence', undefined, {
       mode: 'direct',
@@ -689,7 +696,7 @@ describe('ConversationalAgent', () => {
       description: 'Create file',
       parameters: { type: 'object', properties: {}, required: ['filepath', 'content'] },
     };
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn()
         .mockResolvedValueOnce({
@@ -704,7 +711,7 @@ describe('ConversationalAgent', () => {
           },
         })
         .mockResolvedValueOnce({ providerName: 'gemini', response: { content: 'done' } }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([createFileTool]),
       executeTool: jest.fn().mockResolvedValue('blocked by policy'),
@@ -721,7 +728,7 @@ describe('ConversationalAgent', () => {
         intentCategory: 'file_operation',
       }),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime, contextEngine } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime, contextEngine }));
 
     await agent.chat('describe the attachment', [{ mimeType: 'image/png', data: 'AAA=' }], {
       mode: 'direct',
@@ -742,7 +749,7 @@ describe('ConversationalAgent', () => {
 
   it('truncates oversized tool results before the follow-up LLM turn', async () => {
     const huge = 'H'.repeat(15_000);
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn()
         .mockResolvedValueOnce({
@@ -756,7 +763,7 @@ describe('ConversationalAgent', () => {
           providerName: 'gemini',
           response: { content: 'Answered with truncated evidence.' },
         }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -767,10 +774,10 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn().mockResolvedValue(huge),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
     const response = await agent.chat('search something large', undefined, { mode: 'direct' });
 
-    const toolMsg = llmRuntime.chatDetailed.mock.calls[1][0].find((m: any) => m.role === 'tool');
+    const toolMsg = llmRuntime.chatDetailed.mock.calls[1][0].find((m: unknown) => m.role === 'tool');
     expect(String(toolMsg.content)).toContain('truncated tool output');
     expect(String(toolMsg.content).length).toBeLessThan(huge.length);
     expect(response.toolTelemetry?.truncatedToolResults).toBe(1);
@@ -778,7 +785,7 @@ describe('ConversationalAgent', () => {
   });
 
   it('reuses cached read-only tool results on identical args', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn()
         .mockResolvedValueOnce({
@@ -795,7 +802,7 @@ describe('ConversationalAgent', () => {
           providerName: 'gemini',
           response: { content: 'Done.' },
         }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -806,17 +813,17 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn().mockResolvedValue('QUALITY_GATE: ok\nCached body'),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
     const response = await agent.chat('search twice same query', undefined, { mode: 'direct' });
 
     expect(toolRuntime.executeTool).toHaveBeenCalledTimes(1);
     expect(response.toolTelemetry?.toolCacheHits).toBe(1);
-    const toolMsgs = llmRuntime.chatDetailed.mock.calls[1][0].filter((m: any) => m.role === 'tool');
-    expect(toolMsgs.some((m: any) => String(m.content).includes('cache hit'))).toBe(true);
+    const toolMsgs = llmRuntime.chatDetailed.mock.calls[1][0].filter((m: unknown) => m.role === 'tool');
+    expect(toolMsgs.some((m: unknown) => String(m.content).includes('cache hit'))).toBe(true);
   });
 
   it('compacts older tool history after multiple tool rounds', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn()
         .mockResolvedValueOnce({
@@ -853,7 +860,7 @@ describe('ConversationalAgent', () => {
           providerName: 'gemini',
           response: { content: 'Finished multi-round.' },
         }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -862,9 +869,9 @@ describe('ConversationalAgent', () => {
           parameters: { type: 'object', properties: {}, required: [] },
         },
       ]),
-      executeTool: jest.fn().mockImplementation(async (_name: string, args: any) => `RESULT:${args.query}`),
+      executeTool: jest.fn().mockImplementation(async (_name: string, args: unknown) => `RESULT:${args.query}`),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
     const response = await agent.chat('multi round research', undefined, { mode: 'direct' });
 
     expect(llmRuntime.chatDetailed).toHaveBeenCalledTimes(4);
@@ -872,14 +879,14 @@ describe('ConversationalAgent', () => {
     expect(response.toolTelemetry?.historyCompactions).toBeGreaterThanOrEqual(1);
     const lastMessages = llmRuntime.chatDetailed.mock.calls[3][0];
     const compacted = lastMessages.filter(
-      (m: any) => m.role === 'tool' && String(m.content).includes('[compacted tool history]'),
+      (m: unknown) => m.role === 'tool' && String(m.content).includes('[compacted tool history]'),
     );
     expect(compacted.length).toBeGreaterThanOrEqual(1);
     expect(response.text).toBe('Finished multi-round.');
   });
 
   it('executes conversational tool calls and follows up with tool results', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn()
         .mockResolvedValueOnce({
@@ -893,7 +900,7 @@ describe('ConversationalAgent', () => {
           providerName: 'gemini',
           response: { content: 'Summary based on the search.' },
         }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         {
@@ -904,7 +911,7 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn().mockResolvedValue('Fresh web results.'),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
 
     // Model tool call path: free text does not pre-run search.
     const response = await agent.chat('pesquise as ultimas noticias de IA no mundo com fontes');
@@ -932,7 +939,7 @@ describe('ConversationalAgent', () => {
   });
 
   it('exposes intent-relevant tools to voice/text conversations and can chain multiple tool rounds', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn((name: string) => ['gemini', 'aigateway', 'openrouter'].includes(name)),
       chatDetailed: jest.fn()
         .mockResolvedValueOnce({
@@ -960,7 +967,7 @@ describe('ConversationalAgent', () => {
           providerName: 'gemini',
           response: { content: 'Full report created at output/reports/market.md.' },
         }),
-    } as any;
+    });
     const toolDefinitions = [
       {
         name: 'web_search',
@@ -984,7 +991,7 @@ describe('ConversationalAgent', () => {
         .mockResolvedValueOnce('Trends found.')
         .mockResolvedValueOnce('File created.'),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
 
     // Full catalog is exposed (including remote_shell); model chooses which tools to call.
     const response = await agent.chat('research market trends and create a report file with sources', undefined, {
@@ -1008,7 +1015,7 @@ describe('ConversationalAgent', () => {
   });
 
   it('complex free-text stays on the LLM tool path (no keyword auto-subagent steal)', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
@@ -1016,8 +1023,8 @@ describe('ConversationalAgent', () => {
           content: 'I will use tools (e.g. zavorth_delegate / agent_manager) when a multi-agent team is needed.',
         },
       }),
-    } as any;
-    const agent = new ConversationalAgent({ llmRuntime } as any);
+    });
+    const agent = new ConversationalAgent(asPartial({ llmRuntime }));
 
     const response = await agent.chat(
       'do a deep audit of all of Zavorth, find failures and validate the findings',
@@ -1029,7 +1036,7 @@ describe('ConversationalAgent', () => {
   });
 
   it('explicit subagent free-text also reaches the LLM with brain tools available', async () => {
-    const llmRuntime = {
+    const llmRuntime = asPartial({
       isProviderAvailable: jest.fn(() => true),
       chatDetailed: jest.fn().mockResolvedValue({
         providerName: 'gemini',
@@ -1037,7 +1044,7 @@ describe('ConversationalAgent', () => {
           content: 'Use zavorth_delegate or agent_manager for multi-agent work; mutations need approval.',
         },
       }),
-    } as any;
+    });
     const toolRuntime = {
       getToolDefinitions: jest.fn().mockReturnValue([
         { name: 'zavorth_delegate', description: 'Delegate to subagents', parameters: { type: 'object', properties: {}, required: [] } },
@@ -1046,7 +1053,7 @@ describe('ConversationalAgent', () => {
       ]),
       executeTool: jest.fn(),
     };
-    const agent = new ConversationalAgent({ llmRuntime, toolRuntime } as any);
+    const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
 
     const response = await agent.chat(
       'use subagents to edit the files and apply a patch to the project',
@@ -1054,7 +1061,7 @@ describe('ConversationalAgent', () => {
       { mode: 'direct' },);
 
     expect(llmRuntime.chatDetailed).toHaveBeenCalled();
-    const exposed = llmRuntime.chatDetailed.mock.calls[0][1]?.map((tool: any) => tool.name) || [];
+    const exposed = llmRuntime.chatDetailed.mock.calls[0][1]?.map((tool: unknown) => tool.name) || [];
     expect(exposed).toEqual(expect.arrayContaining(['zavorth_delegate', 'agent_manager']));
     expect(response.text).toMatch(/zavorth_delegate|agent_manager|approval/i);
   });

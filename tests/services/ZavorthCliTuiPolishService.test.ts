@@ -1,6 +1,13 @@
 import { ZavorthCliTuiPolishService } from '../../src/services/ZavorthCliTuiPolishService.js';
 import type { ZavorthRuntimeReadinessSnapshot } from '../../src/services/ZavorthRuntimeReadinessService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthCliTuiPolishService', () => {
   it('builds a polished terminal cockpit without hidden execution', async () => {
     const service = new ZavorthCliTuiPolishService({
@@ -95,7 +102,7 @@ describe('ZavorthCliTuiPolishService', () => {
 });
 
 function readySnapshot() {
-  return {
+  return asPartial({
     contractVersion: 'zavorth-ready-to-go/1',
     schemaVersion: 1,
     surface: 'zavorth-ready-to-go',
@@ -155,7 +162,7 @@ function readySnapshot() {
       readinessGeneratedAt: '2026-05-18T09:00:00.000Z',
       providerGeneratedAt: '2026-05-18T09:00:00.000Z',
     },
-  } as any;
+  });
 }
 
 function lane(id: string, role: 'active' | 'fallback', model: string) {
@@ -219,7 +226,7 @@ function readinessSnapshot(): ZavorthRuntimeReadinessSnapshot {
   };
 }
 
-function check(id: any) {
+function check(id: unknown) {
   return {
     id,
     label: id,

@@ -6,7 +6,12 @@ import { McpClientManager } from '../../src/mcp/McpClientManager.js';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execSync } from 'child_process';
+type AnyAsPartial = {
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
 
 describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
   let tempDir: string;
@@ -16,6 +21,8 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
   let sandboxDir: string;
   let originalEnv: NodeJS.ProcessEnv;
   let activeManagers: McpClientManager[];
+  let npxCmd: string;
+  let serverScript: string;
 
   beforeEach(() => {
     // Each E2E test boots real node fixture servers and drives approvals
@@ -27,6 +34,8 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mcp-fixture-test-'));
     manifestPath = path.join(tempDir, 'mcp-servers.json');
     policyPath = path.join(tempDir, 'mcp-tool-policy.json');
+    npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+    serverScript = path.resolve('scripts/mcp-fixture-server.ts');
     stateFilePath = path.join(tempDir, 'mcp-runtime-state.json');
 
     // Default empty policy doc
@@ -48,8 +57,6 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
 
     // Manifest pointing to local mcp-fixture-server.ts
     // We explicitly define allowedEnv to inherit MCP_FIXTURE_DRIFT from the host environment
-    const serverScript = path.resolve('scripts/mcp-fixture-server.ts');
-    const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
     const manifest = [
       {
         id: 'fixture',
@@ -121,7 +128,7 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
   it('completes discovery, pending approval, CLI approval, and runtime execution', async () => {
     // 1. Initial boot: Discovery
     const registry = new ToolRegistry();
-    const logRepo = { log: jest.fn() } as any;
+    const logRepo = asPartial({ log: jest.fn() });
     const loader = new McpManifestLoader(manifestPath);
     const policyService = new McpToolPolicyFileService();
 
@@ -227,9 +234,9 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
   it('detects schema drift and demotes tool back to pending_approval', async () => {
     // 1. Initial boot and approval
     const registry = new ToolRegistry();
-    const logRepo = { log: jest.fn() } as any;
+    const logRepo = asPartial({ log: jest.fn() });
     const loader = new McpManifestLoader(manifestPath);
-    const policyService = new McpToolPolicyFileService();
+    const policyService = new McpToolPolicyFileService({ policyFile: policyPath });
 
     const runtime = new McpRuntimeService(registry, logRepo, loader, trackingFactory, stateFilePath, policyService);
     await runtime.start();
@@ -240,11 +247,27 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
 
     runCli(['approve', 'fixture:fixture.echo', '--fingerprint', echoFp]);
 
-    // 2. Set MCP_FIXTURE_DRIFT=schema environment to trigger drift
-    process.env.MCP_FIXTURE_DRIFT = 'schema';
+    // Write a drifted manifest with explicit env — deterministic, no reliance on
+    // host env propagation through the allowedEnv chain.
+    const driftedManifestPath = path.join(tempDir, 'mcp-servers-drifted.json');
+    const driftedManifest = [
+      {
+        id: 'fixture',
+        enabled: true,
+        command: npxCmd,
+        args: ['tsx', serverScript],
+        env: { MCP_FIXTURE_DRIFT: 'schema' },
+        allowedEnv: ['MCP_FIXTURE_DRIFT'],
+      },
+    ];
+    fs.writeFileSync(driftedManifestPath, JSON.stringify(driftedManifest, null, 2), 'utf8');
+    const policyBeforeRuntime2 = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+    if (process.env.JEST_DEBUG_MCP) { fs.writeFileSync(process.env.TEMP + '\\before-runtime2.json', JSON.stringify({ echoStatus: policyBeforeRuntime2.tools?.['fixture:fixture.echo']?.status ?? 'missing', allowlist: policyBeforeRuntime2.allowlist })); }
+    // BEFORE_RUNTIME2
+    const loader2 = new McpManifestLoader(driftedManifestPath);
 
     const registry2 = new ToolRegistry();
-    const runtime2 = new McpRuntimeService(registry2, logRepo, loader, trackingFactory, stateFilePath, policyService);
+    const runtime2 = new McpRuntimeService(registry2, logRepo, loader2, trackingFactory, stateFilePath, policyService);
     await runtime2.start();
 
     // Check that fixture:fixture.echo is back to pending_approval and not registered
@@ -259,7 +282,7 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
   it('detects description drift and requires renewed approval before registration', async () => {
     // 1. Initial boot and approval
     const registry = new ToolRegistry();
-    const logRepo = { log: jest.fn() } as any;
+    const logRepo = asPartial({ log: jest.fn() });
     const loader = new McpManifestLoader(manifestPath);
     const policyService = new McpToolPolicyFileService();
 

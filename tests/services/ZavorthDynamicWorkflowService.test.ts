@@ -78,7 +78,7 @@ describe('ZavorthDynamicWorkflowService', () => {
     const service = new ZavorthDynamicWorkflowService({
       now,
       swarmLauncher: {
-        launchSwarm(input: any) {
+        launchSwarm(input: unknown) {
           launched.push(input);
           return {
             swarmId: input.swarmId,
@@ -118,7 +118,7 @@ describe('ZavorthDynamicWorkflowService', () => {
       }),
     }));
     expect(launched[0].swarmId).not.toContain(':');
-    expect(launched[0].roles.every((role: any) => !role.id.includes(':'))).toBe(true);
+    expect(launched[0].roles.every((role: unknown) => !role.id.includes(':'))).toBe(true);
     expect(launched[0].roles).toHaveLength(24);
     expect(materialized.safety.noDirectExecutionAuthority).toBe(true);
   });
@@ -168,7 +168,7 @@ describe('ZavorthDynamicWorkflowService', () => {
       now,
       storageDir: root,
       swarmLauncher: {
-        launchSwarm(input: any) {
+        launchSwarm(input: unknown) {
           launched.push(input);
           return {
             swarmId: input.swarmId,

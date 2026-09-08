@@ -12,10 +12,10 @@ jest.mock('../../src/services/SecurityAuditLogger');
 
 describe('InternalBetaChecklistService Tests', () => {
   let service: InternalBetaChecklistService;
-  let mockDb: any;
-  let mockTrustService: any;
-  let mockConfigService: any;
-  let mockProviderService: any;
+  let mockDb: unknown;
+  let mockTrustService: unknown;
+  let mockConfigService: unknown;
+  let mockProviderService: unknown;
 
   beforeEach(() => {
     service = InternalBetaChecklistService.getInstance();

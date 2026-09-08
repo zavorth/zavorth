@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { RuntimeDiagnosticsService } from '../../src/services/RuntimeDiagnosticsService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeDiagnosticsService', () => {
   const tempDirs: string[] = [];
 
@@ -73,7 +80,7 @@ describe('RuntimeDiagnosticsService', () => {
       'utf8',
     );
 
-    const taskManager = {
+    const taskManager = asPartial({
       getPendingTasks: jest.fn().mockReturnValue([
         { status: 'running' },
         { status: 'waiting_approval' },
@@ -102,9 +109,9 @@ describe('RuntimeDiagnosticsService', () => {
           result_summary: 'ok',
         },
       ]),
-    } as any;
+    });
 
-    const logRepo = {
+    const logRepo = asPartial({
       getRecentLogs: jest.fn().mockReturnValue([
         {
           timestamp: '2026-03-26T01:05:00.000Z',
@@ -113,7 +120,7 @@ describe('RuntimeDiagnosticsService', () => {
           message: 'Gateway timeout while probing availability',
         },
       ]),
-    } as any;
+    });
 
     const service = new RuntimeDiagnosticsService(taskManager, logRepo, diagnosticsFile, {
       hostLockFilePath: hostLockFile,
@@ -175,13 +182,13 @@ describe('RuntimeDiagnosticsService', () => {
     const diagnosticsFile = path.join(root, 'nested', 'runtime-diagnostics.json');
     const tenantRegistryFile = path.join(root, 'nested', 'tenant-registry.json');
     const service = new RuntimeDiagnosticsService(
-      {
+      asPartial({
         getPendingTasks: jest.fn().mockReturnValue([]),
         getRecentTasks: jest.fn().mockReturnValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         getRecentLogs: jest.fn().mockReturnValue([]),
-      } as any,
+      }),
       diagnosticsFile,
       {
         tenantRegistryFilePath: tenantRegistryFile,

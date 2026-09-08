@@ -3,6 +3,13 @@ import { GatewayPermissionBroker } from '../../../src/telegram/bot-gateway/Gatew
 import { GatewaySchedulerCommandRouter } from '../../../src/telegram/bot-gateway/GatewaySchedulerCommandRouter';
 import type { ParsedCommand } from '../../../src/channels/commands/ChannelCommandParser';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function parsed(commandType: string, commandArgs = ''): ParsedCommand {
   return {
     command_type: commandType,
@@ -33,7 +40,7 @@ describe('GatewayPermissionBroker', () => {
   it('routes private approval commands through the permission plane', async () => {
     const deps = createDeps();
     const broker = new GatewayPermissionBroker(deps);
-    const ctx = {} as any;
+    const ctx = asPartial({});
 
     const handled = await broker.dispatchPrivateCommand(ctx, parsed('/approve', 'perm-123'));
 
@@ -47,7 +54,7 @@ describe('GatewayPermissionBroker', () => {
       permissionController: deps.permissionController,
     });
 
-    const handled = await broker.dispatchPrivateCommand({} as any, parsed('/echoapprovals', 'list'));
+    const handled = await broker.dispatchPrivateCommand(asPartial({}), parsed('/echoapprovals', 'list'));
 
     expect(handled).toBe(false);
     expect(deps.echoApprovalController.handleEchoCommand).not.toHaveBeenCalled();
@@ -56,7 +63,7 @@ describe('GatewayPermissionBroker', () => {
   it('routes safe group echo approval commands through the same broker', async () => {
     const deps = createDeps();
     const broker = new GatewayPermissionBroker(deps);
-    const ctx = {} as any;
+    const ctx = asPartial({});
 
     const handled = await broker.dispatchSafeGroupCommand(ctx, '/echoapprovals', 'approve a1');
 
@@ -75,7 +82,7 @@ describe('GatewaySchedulerCommandRouter', () => {
       handleAutomations: jest.fn().mockResolvedValue(undefined),
     };
     const router = new GatewaySchedulerCommandRouter({ schedulerController });
-    const ctx = {} as any;
+    const ctx = asPartial({});
 
     const handled = await router.dispatchPrivateCommand(ctx, parsed('/automations', 'pause all'), '42');
 
@@ -93,7 +100,7 @@ describe('GatewaySchedulerCommandRouter', () => {
     };
     const router = new GatewaySchedulerCommandRouter({ schedulerController });
 
-    await expect(router.dispatchPrivateCommand({} as any, parsed('/help'), '42')).resolves.toBe(false);
+    await expect(router.dispatchPrivateCommand(asPartial({}), parsed('/help'), '42')).resolves.toBe(false);
     expect(schedulerController.handleSchedule).not.toHaveBeenCalled();
   });
 });
@@ -110,7 +117,7 @@ describe('GatewayMemoryCommandRouter', () => {
       handleForget: jest.fn().mockResolvedValue(undefined),
     };
     const router = new GatewayMemoryCommandRouter({ knowledgeController });
-    const ctx = {} as any;
+    const ctx = asPartial({});
 
     const handled = await router.dispatchPrivateCommand(ctx, parsed('/snippet', 'api key pattern'), '42');
 
@@ -129,7 +136,7 @@ describe('GatewayMemoryCommandRouter', () => {
       handleForget: jest.fn().mockResolvedValue(undefined),
     };
     const router = new GatewayMemoryCommandRouter({ knowledgeController });
-    const ctx = {} as any;
+    const ctx = asPartial({});
 
     const handled = await router.dispatchPrivateCommand(ctx, parsed('/memory', 'ignored'), '42');
 

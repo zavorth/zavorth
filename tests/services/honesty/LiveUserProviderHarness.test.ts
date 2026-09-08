@@ -13,6 +13,13 @@ import { TimeToFirstUsefulWorkService, TTFU_BUDGET_MS } from '../../../src/servi
 import { CORE_PROVIDER_INTEGRATION_MANIFESTS } from '../../../src/services/providers/catalog/manifests/coreProviders.js';
 import { LOCAL_AND_CUSTOM_PROVIDER_INTEGRATION_MANIFESTS } from '../../../src/services/providers/catalog/manifests/localAndCustomProviders.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('V8 LiveUserProviderHarness', () => {
   it('does not invent gemini when multiple keys exist without selection', () => {
@@ -140,7 +147,7 @@ describe('V8 LiveUserProviderHarness', () => {
           const response = calls === 1
             ? { content: '', toolCalls: [{ id: 'custom-call-1', name: 'zavorth_live_marker', arguments: {} }], finishReason: 'tool_calls' }
             : { content: `${LIVE_MULTI_STEP_TOKEN} ${marker}`, toolCalls: [], finishReason: 'stop' };
-          return {
+          return asPartial({
             providerName: 'company-compatible',
             modelName: 'company-model',
             response,
@@ -156,7 +163,7 @@ describe('V8 LiveUserProviderHarness', () => {
               attempts: [{ providerName: 'company-compatible', modelName: 'company-model', status: 'succeeded', fallback: false, durationMs: 1 }],
               request: { messageCount: 1, toolCount: tools.length, inputChars: 1 },
             },
-          } as any;
+          });
         },
       }),
     });

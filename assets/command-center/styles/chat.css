@@ -8393,3 +8393,277 @@ zavorth-diff-preview {
     transition: none;
   }
 }
+
+/* --- Persisted memory browser (OpenClaw memory-page pattern) --- */
+.zv-memory-browser-host {
+  display: block;
+}
+
+.zv-mem-browser {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.zv-mem-browser--loading {
+  color: var(--b-signal-dim);
+  font-size: 0.78rem;
+  padding: 22px;
+  text-align: center;
+}
+
+.zv-mem-toolbar {
+  display: flex;
+  gap: 8px;
+}
+
+.zv-mem-search {
+  flex: 1;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--b-input-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--b-void-elevated) 84%, transparent);
+  color: var(--b-signal);
+  font-family: var(--b-font-body);
+  font-size: 0.8rem;
+}
+
+.zv-mem-search:focus-visible {
+  border-color: color-mix(in srgb, var(--b-pulse) 46%, var(--b-glass-border));
+  box-shadow: var(--b-focus-ring);
+}
+
+.zv-mem-refresh {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--b-input-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--b-glass) 72%, transparent);
+  color: var(--b-signal);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--b-duration-fast) var(--b-ease-out),
+    background var(--b-duration-fast) var(--b-ease-out);
+}
+
+.zv-mem-refresh:hover {
+  border-color: color-mix(in srgb, var(--b-pulse) 26%, var(--b-glass-border));
+  background: color-mix(in srgb, var(--b-glass-strong) 84%, transparent);
+}
+
+.zv-mem-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zv-mem-filter {
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--b-glass-border);
+  border-radius: var(--b-radius-full);
+  background: transparent;
+  color: var(--b-signal-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--b-duration-fast) var(--b-ease-out);
+}
+
+.zv-mem-filter:hover {
+  color: var(--b-signal);
+  border-color: var(--b-shell-strong);
+}
+
+.zv-mem-filter--active {
+  color: var(--b-pulse);
+  border-color: color-mix(in srgb, var(--b-pulse) 40%, var(--b-glass-border));
+  background: var(--b-pulse-subtle);
+}
+
+.zv-mem-filter--export {
+  margin-left: auto;
+  color: var(--b-signal-muted);
+  border-style: dashed;
+}
+
+.zv-mem-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zv-mem-stats__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 8px;
+  border-radius: var(--b-radius-full);
+  background: color-mix(in srgb, var(--b-pulse) 10%, transparent);
+  color: color-mix(in srgb, var(--b-pulse) 78%, var(--b-signal));
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.zv-mem-stats__chip--muted {
+  background: color-mix(in srgb, var(--b-signal-muted) 10%, transparent);
+  color: var(--b-signal-muted);
+}
+
+.zv-mem-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.zv-mem-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--b-glass-border) 80%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--b-glass) 62%, transparent);
+  transition: border-color var(--b-duration-fast) var(--b-ease-out);
+}
+
+.zv-mem-item--expanded {
+  border-color: color-mix(in srgb, var(--b-pulse) 24%, var(--b-glass-border));
+}
+
+.zv-mem-item__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.zv-mem-item__key {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--b-signal-strong);
+}
+
+.zv-mem-item__type {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: var(--b-radius-full);
+  background: color-mix(in srgb, var(--b-env-blue) 12%, transparent);
+  color: var(--b-env-blue-ink);
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.zv-mem-item__editable-badge {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: var(--b-radius-full);
+  border: 1px solid color-mix(in srgb, var(--b-env-teal) 36%, transparent);
+  color: var(--b-env-teal-ink);
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.zv-mem-item__age {
+  flex-shrink: 0;
+  color: var(--b-signal-dim);
+  font-size: 0.64rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.zv-mem-item__body {
+  font-size: 0.74rem;
+  color: var(--b-signal-muted);
+  line-height: 1.5;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.zv-mem-item--expanded .zv-mem-item__body {
+  color: var(--b-signal);
+}
+
+.zv-mem-item__editor {
+  width: 100%;
+  min-height: 84px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--b-pulse) 30%, var(--b-glass-border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--b-void-elevated) 88%, transparent);
+  color: var(--b-signal);
+  font-family: var(--b-font-body);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.zv-mem-item__edit-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.zv-mem-item__actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.zv-mem-action {
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--b-glass-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--b-signal-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--b-duration-fast) var(--b-ease-out);
+}
+
+.zv-mem-action:hover {
+  color: var(--b-signal);
+  border-color: var(--b-shell-strong);
+}
+
+.zv-mem-action--save {
+  color: var(--b-pulse);
+  border-color: color-mix(in srgb, var(--b-pulse) 34%, transparent);
+}
+
+.zv-mem-action--danger:hover {
+  color: var(--b-env-red-ink);
+  border-color: color-mix(in srgb, var(--b-env-red) 38%, transparent);
+}
+
+.zv-mem-empty {
+  margin: 0;
+  padding: 22px 12px;
+  color: var(--b-signal-dim);
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+[data-theme='light'] .zv-mem-browser {
+  background: transparent;
+}
+
+[data-theme='light'] .zv-mem-item {
+  background: color-mix(in srgb, #ffffff 74%, transparent);
+}
+
+[data-theme='light'] .zv-mem-search,
+[data-theme='light'] .zv-mem-item__editor {
+  background: #ffffff;
+}

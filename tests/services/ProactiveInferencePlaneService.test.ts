@@ -3,18 +3,25 @@ import { EchoPendingExecutionStoreService } from '../../src/domain/execution/inf
 import { HybridMemoryService } from '../../src/services/HybridMemoryService.js';
 import { ProactiveInferencePlaneService } from '../../src/services/ProactiveInferencePlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ProactiveInferencePlaneService', () => {
   it('skips the cycle when there is no recent canonical history', async () => {
     const service = new ProactiveInferencePlaneService(null, new ZavorthProactivePermissionService(), {
       history: {
         getHistory: () => [],
       },
-      memory: {
+      memory: asPartial({
         previewRecall: jest.fn(),
-      } as any,
-      llm: {
+      }),
+      llm: asPartial({
         chat: jest.fn(),
-      } as any,
+      }),
     });
 
     const result = await service.runInferenceCycle();
@@ -28,7 +35,7 @@ describe('ProactiveInferencePlaneService', () => {
   it('creates a pending proactive intent backed by the canonical execution boundary', async () => {
     const permissionService = new ZavorthProactivePermissionService();
     const pendingExecutionStore = new EchoPendingExecutionStoreService();
-    const executionBoundary = {
+    const executionBoundary = asPartial({
       buildToolIntent: jest.fn(() => ({
         objective: 'Echo tool light_turn_on',
         surface: 'proactive',
@@ -74,7 +81,7 @@ describe('ProactiveInferencePlaneService', () => {
         error: null,
         metadata: {},
       })),
-    } as any;
+    });
 
     const service = new ProactiveInferencePlaneService(null, permissionService, {
       history: {
@@ -99,7 +106,7 @@ describe('ProactiveInferencePlaneService', () => {
           metadata: {},
         }],
       },
-      memory: {
+      memory: asPartial({
         previewRecall: jest.fn(async () => ({
           ok: true,
           mode: 'hybrid',
@@ -109,8 +116,8 @@ describe('ProactiveInferencePlaneService', () => {
           context: '- [ledger/memory] Usuario costuma acender a luz da sala no fim da tarde.',
           warnings: [],
         })),
-      } as any,
-      llm: {
+      }),
+      llm: asPartial({
         chat: jest.fn(async () => ({
           content: JSON.stringify({
             suggestAction: true,
@@ -120,7 +127,7 @@ describe('ProactiveInferencePlaneService', () => {
             reason: 'O usuario normalmente acende a luz da sala neste horario.',
           }),
         })),
-      } as any,
+      }),
       executionBoundary,
       pendingExecutionStore,
       now: () => new Date('2026-04-18T12:00:00.000Z'),
@@ -194,7 +201,7 @@ describe('ProactiveInferencePlaneService', () => {
       vectorStore,
       now: () => new Date('2026-04-18T12:00:00.000Z'),
     });
-    const executionBoundary = {
+    const executionBoundary = asPartial({
       buildToolIntent: jest.fn(() => ({
         objective: 'Echo tool light_turn_on',
         surface: 'proactive',
@@ -240,7 +247,7 @@ describe('ProactiveInferencePlaneService', () => {
         error: null,
         metadata: {},
       })),
-    } as any;
+    });
 
     const service = new ProactiveInferencePlaneService(null, permissionService, {
       history: {
@@ -266,7 +273,7 @@ describe('ProactiveInferencePlaneService', () => {
         }],
       },
       memory,
-      llm: {
+      llm: asPartial({
         chat: jest.fn(async () => ({
           content: JSON.stringify({
             suggestAction: true,
@@ -276,7 +283,7 @@ describe('ProactiveInferencePlaneService', () => {
             reason: 'A memoria semantica indica o padrao de ligar a luz da sala no inicio do turno.',
           }),
         })),
-      } as any,
+      }),
       executionBoundary,
       pendingExecutionStore,
       now: () => new Date('2026-04-18T12:00:00.000Z'),

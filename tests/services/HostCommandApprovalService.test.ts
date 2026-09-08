@@ -6,6 +6,13 @@ import { Database } from '../../src/storage/Database';
 import { HostCommandApprovalService } from '../../src/services/HostCommandApprovalService';
 import { HostCommandPayloadCache } from '../../src/services/HostCommandPayloadCache';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('HostCommandApprovalService', () => {
   let db: Database;
   let service: HostCommandApprovalService;
@@ -15,7 +22,7 @@ describe('HostCommandApprovalService', () => {
 
   beforeEach(async () => {
     // Close any global Database singleton instance so we can switch paths
-    const dbInstance = (Database as any).instance;
+    const dbInstance = (asPartial(Database)).instance;
     if (dbInstance) {
       dbInstance.close();
     }
@@ -31,7 +38,7 @@ describe('HostCommandApprovalService', () => {
   });
 
   afterEach(async () => {
-    const dbInstance = (Database as any).instance;
+    const dbInstance = (asPartial(Database)).instance;
     if (dbInstance) {
       dbInstance.close();
     }

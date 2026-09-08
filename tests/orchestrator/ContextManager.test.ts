@@ -1,5 +1,12 @@
 import { ContextManager } from '../../src/orchestrator/ContextManager';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ContextManager', () => {
   it('attaches the latest task using only TaskManager public methods', async () => {
     const saveTask = jest.fn();
@@ -8,9 +15,9 @@ describe('ContextManager', () => {
       target: 'src/index.ts',
       workspace: 'C:/workspace/zavorth',
     });
-    const taskManager = { saveTask, getLatestTaskForUser } as any;
+    const taskManager = asPartial({ saveTask, getLatestTaskForUser });
     const manager = new ContextManager(taskManager);
-    const currentTask = {
+    const currentTask = asPartial({
       task_id: 'current-task',
       user_id: 'user-1',
       normalized_message: 'continue a anterior e finalize',
@@ -18,7 +25,7 @@ describe('ContextManager', () => {
       target: null,
       workspace: null,
       parent_task_id: null,
-    } as any;
+    });
 
     await manager.attachRecentContext(currentTask);
 
@@ -33,8 +40,8 @@ describe('ContextManager', () => {
   it('does nothing when there is no previous task for the user', async () => {
     const saveTask = jest.fn();
     const getLatestTaskForUser = jest.fn().mockReturnValue(undefined);
-    const manager = new ContextManager({ saveTask, getLatestTaskForUser } as any);
-    const currentTask = {
+    const manager = new ContextManager(asPartial({ saveTask, getLatestTaskForUser }));
+    const currentTask = asPartial({
       task_id: 'current-task',
       user_id: 'user-1',
       normalized_message: 'me ajude com isso',
@@ -42,7 +49,7 @@ describe('ContextManager', () => {
       target: null,
       workspace: null,
       parent_task_id: null,
-    } as any;
+    });
 
     await manager.attachRecentContext(currentTask);
 
@@ -57,8 +64,8 @@ describe('ContextManager', () => {
       target: 'src/index.ts',
       workspace: 'C:/workspace/zavorth',
     });
-    const manager = new ContextManager({ saveTask, getLatestTaskForUser } as any);
-    const currentTask = {
+    const manager = new ContextManager(asPartial({ saveTask, getLatestTaskForUser }));
+    const currentTask = asPartial({
       task_id: 'current-task',
       user_id: 'user-1',
       normalized_message: 'cade?',
@@ -66,7 +73,7 @@ describe('ContextManager', () => {
       target: null,
       workspace: null,
       parent_task_id: null,
-    } as any;
+    });
 
     await manager.attachRecentContext(currentTask);
 

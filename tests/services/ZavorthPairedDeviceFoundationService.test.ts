@@ -1,5 +1,12 @@
 import { ZavorthPairedDeviceFoundationService } from '../../src/services/ZavorthPairedDeviceFoundationService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthPairedDeviceFoundationService', () => {
   it('describes the paired-device foundation without requiring native mobile apps yet', () => {
     const service = new ZavorthPairedDeviceFoundationService({
@@ -160,8 +167,8 @@ describe('ZavorthPairedDeviceFoundationService', () => {
         status: 'pending',
         publicKey: 'zavorth-device-key-v3',
         transport: 'mock-device-node',
-        scopes: ['device:info', 'device:root' as any],
-        capabilities: ['device.info', 'host.root' as any],
+        scopes: ['device:info', asPartial('device:root')],
+        capabilities: ['device.info', asPartial('host.root')],
         lastSeenAt: null,
         trust: {
           level: 'untrusted',

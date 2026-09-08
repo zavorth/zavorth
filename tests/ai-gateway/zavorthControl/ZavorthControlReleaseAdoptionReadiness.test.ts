@@ -5,6 +5,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-release-adoption-${++index}`;
@@ -77,9 +84,9 @@ function agentService() {
   return new AgentRunService({
     now: () => new Date('2026-05-04T06:53:00.000Z'),
     idFactory: createIdFactory(),
-    feedbackTelemetryProductLoop: { buildSnapshot: () => feedbackReady() } as any,
-    publicAdoptionPilotLoop: { buildSnapshot: () => pilotReady() } as any,
-    integrationShowcasePartnerSurface: { buildSnapshot: () => showcaseReady() } as any,
+    feedbackTelemetryProductLoop: asPartial({ buildSnapshot: () => feedbackReady() }),
+    publicAdoptionPilotLoop: asPartial({ buildSnapshot: () => pilotReady() }),
+    integrationShowcasePartnerSurface: asPartial({ buildSnapshot: () => showcaseReady() }),
   });
 }
 
@@ -99,7 +106,7 @@ describe('ZavorthControl Release Adoption Readiness Release Adoption Readiness',
       runtime: { status: 'ready' },
       wsStatus: 'connected',
       agentRun: { id: run.id, status: 'completed', metadata: run.metadata },
-      releaseAdoptionReadiness: run.metadata.releaseAdoptionReadiness as any,
+      releaseAdoptionReadiness: asPartial(run.metadata.releaseAdoptionReadiness),
     });
 
     expect(viewModel.releaseAdoptionReadiness).toEqual(expect.objectContaining({
@@ -124,14 +131,14 @@ describe('ZavorthControl Release Adoption Readiness Release Adoption Readiness',
   });
 
   it('maps gateway snapshots with Release Adoption into runtime projection', async () => {
-    const gateway = new ZavorthAgentGateway({
+    const gateway = new ZavorthAgentGateway(asPartial({
       now: () => new Date('2026-05-04T06:53:00.000Z'),
       idFactory: createIdFactory(),
       feedbackTelemetryProductLoop: { buildSnapshot: () => feedbackReady() },
       publicAdoptionPilotLoop: { buildSnapshot: () => pilotReady() },
       integrationShowcasePartnerSurface: { buildSnapshot: () => showcaseReady() },
       executor: () => ({ status: 'completed', summary: 'ok com release adoption', replyText: 'ok' }),
-    } as any);
+    }));
 
     const result = await gateway.handle({
       userId: 'grey',

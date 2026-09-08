@@ -1,5 +1,12 @@
 import { CodexRemoteControlPlaneService } from '../../src/services/CodexRemoteControlPlaneService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CodexRemoteControlPlaneService', () => {
   it('builds a monitor snapshot with active profile and remote transport summary', async () => {
     const service = new CodexRemoteControlPlaneService({
@@ -7,11 +14,11 @@ describe('CodexRemoteControlPlaneService', () => {
       codexCliAdapter: {
         isAvailable: jest.fn(async () => true),
       },
-      powerShellBrokerClient: {
+      powerShellBrokerClient: asPartial({
         probe: jest.fn(async () => ({ available: true })),
         brokerLockExists: jest.fn(() => false),
-      } as any,
-      profileRegistryService: {
+      }),
+      profileRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-07T12:00:00.000Z',
           activeProfileId: 'default',
@@ -44,8 +51,8 @@ describe('CodexRemoteControlPlaneService', () => {
           active: true,
           source: 'default',
         })),
-      } as any,
-      remoteTransportService: {
+      }),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           entries: [
             {
@@ -66,8 +73,8 @@ describe('CodexRemoteControlPlaneService', () => {
             },
           ],
         })),
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         canSpawn: jest.fn(() => true),
         createSession: jest.fn(() => ({
           ok: true,
@@ -78,7 +85,7 @@ describe('CodexRemoteControlPlaneService', () => {
           runtimeUserId: 'web-user',
           handoffCommand: '/open-session session-web-1',
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot({ runtimeUserId: 'web-user' });

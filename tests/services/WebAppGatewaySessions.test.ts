@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService.js';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 type TestTask = {
   task_id: string;
   source: string;
@@ -64,7 +71,7 @@ function createGatewayWebRuntime() {
   };
 
   const taskOrchestrationController = {
-    handleTaskMessage: jest.fn(async (_ctx: any, payload: any) => {
+    handleTaskMessage: jest.fn(async (_ctx: unknown, payload: unknown) => {
       const task: TestTask = {
         task_id: `task-web-${tasks.length + 1}`,
         source: payload.source || 'web',
@@ -141,11 +148,11 @@ describe('WebApp gateway session routes', () => {
     const runtime = createGatewayWebRuntime();
 
     const service = new DashboardService(logRepo, {
-      taskManager: runtime.taskManager as any,
-      permissionService: runtime.permissionService as any,
-      parser: runtime.parser as any,
-      taskOrchestrationController: runtime.taskOrchestrationController as any,
-      permissionController: runtime.permissionController as any,
+      taskManager: asPartial(runtime.taskManager),
+      permissionService: asPartial(runtime.permissionService),
+      parser: asPartial(runtime.parser),
+      taskOrchestrationController: asPartial(runtime.taskOrchestrationController),
+      permissionController: asPartial(runtime.permissionController),
       webUserId: 'telegram-admin',
     });
 
@@ -202,11 +209,11 @@ describe('WebApp gateway session routes', () => {
     const runtime = createGatewayWebRuntime();
 
     const service = new DashboardService(logRepo, {
-      taskManager: runtime.taskManager as any,
-      permissionService: runtime.permissionService as any,
-      parser: runtime.parser as any,
-      taskOrchestrationController: runtime.taskOrchestrationController as any,
-      permissionController: runtime.permissionController as any,
+      taskManager: asPartial(runtime.taskManager),
+      permissionService: asPartial(runtime.permissionService),
+      parser: asPartial(runtime.parser),
+      taskOrchestrationController: asPartial(runtime.taskOrchestrationController),
+      permissionController: asPartial(runtime.permissionController),
       webUserId: 'telegram-admin',
     });
 
@@ -269,11 +276,11 @@ describe('WebApp gateway session routes', () => {
     const runtime = createGatewayWebRuntime();
 
     const service = new DashboardService(logRepo, {
-      taskManager: runtime.taskManager as any,
-      permissionService: runtime.permissionService as any,
-      parser: runtime.parser as any,
-      taskOrchestrationController: runtime.taskOrchestrationController as any,
-      permissionController: runtime.permissionController as any,
+      taskManager: asPartial(runtime.taskManager),
+      permissionService: asPartial(runtime.permissionService),
+      parser: asPartial(runtime.parser),
+      taskOrchestrationController: asPartial(runtime.taskOrchestrationController),
+      permissionController: asPartial(runtime.permissionController),
       webUserId: 'telegram-admin',
     });
 
@@ -325,11 +332,11 @@ describe('WebApp gateway session routes', () => {
     const runtime = createGatewayWebRuntime();
 
     const service = new DashboardService(logRepo, {
-      taskManager: runtime.taskManager as any,
-      permissionService: runtime.permissionService as any,
-      parser: runtime.parser as any,
-      taskOrchestrationController: runtime.taskOrchestrationController as any,
-      permissionController: runtime.permissionController as any,
+      taskManager: asPartial(runtime.taskManager),
+      permissionService: asPartial(runtime.permissionService),
+      parser: asPartial(runtime.parser),
+      taskOrchestrationController: asPartial(runtime.taskOrchestrationController),
+      permissionController: asPartial(runtime.permissionController),
       webUserId: 'telegram-admin',
     });
 

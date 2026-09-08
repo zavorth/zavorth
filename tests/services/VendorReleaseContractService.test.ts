@@ -1,12 +1,19 @@
 import { VendorReleaseContractService } from '../../src/services/VendorReleaseContractService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('VendorReleaseContractService', () => {
   it('classifies permissive and copyleft vendors with different release isolation policies', () => {
     const service = new VendorReleaseContractService({
       projectRoot: 'C:/workspace/zavorth',
       manifestFile: 'C:/workspace/zavorth/config/third-party-sources.json',
       existsSync: jest.fn(() => true),
-      readFileSync: jest.fn(() =>
+      readFileSync: asPartial(jest.fn(() =>
         JSON.stringify({
           sources: [
             {
@@ -31,7 +38,7 @@ describe('VendorReleaseContractService', () => {
             },
           ],
         }),
-      ) as any,
+      )),
       now: () => new Date('2026-04-07T12:00:00.000Z'),
     });
 

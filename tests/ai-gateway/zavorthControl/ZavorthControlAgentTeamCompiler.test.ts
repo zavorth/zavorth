@@ -7,6 +7,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-agent-team-${++index}`;
@@ -47,7 +54,7 @@ describe('ZavorthControl Agent Team Compiler Channel mesh0', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      agentTeamCompiler: run.metadata.agentTeamCompiler as any,
+      agentTeamCompiler: asPartial(run.metadata.agentTeamCompiler),
       dynamicWorkflow: {
         apiKey: 'plain-api-key',
         nested: {

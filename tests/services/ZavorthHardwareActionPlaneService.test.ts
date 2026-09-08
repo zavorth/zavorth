@@ -3,11 +3,18 @@ import os from 'os';
 import path from 'path';
 import { ZavorthHardwareActionPlaneService } from '@zavorth/hardware/ZavorthHardwareActionPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function mutationPlaneMock() {
   const plans: any[] = [];
   return {
     plans,
-    createPlan: jest.fn((input: any) => {
+    createPlan: jest.fn((input: unknown) => {
       const plan = {
         id: `hardware-plan-${plans.length + 1}`,
         domain: input.domain,
@@ -35,7 +42,7 @@ function mutationPlaneMock() {
     }),
     listPlans: jest.fn(() => plans),
     readPlan: jest.fn((planId: string) => plans.find((entry) => entry.id === planId) || null),
-    approvePlan: jest.fn((planId: string, approval: any) => {
+    approvePlan: jest.fn((planId: string, approval: unknown) => {
       const plan = plans.find((entry) => entry.id === planId);
       if (!plan) {
         throw new Error('missing plan');
@@ -48,7 +55,7 @@ function mutationPlaneMock() {
       };
       return plan;
     }),
-    attachApproval: jest.fn((planId: string, approval: any) => {
+    attachApproval: jest.fn((planId: string, approval: unknown) => {
       const plan = plans.find((entry) => entry.id === planId);
       if (!plan) {
         throw new Error('missing plan');
@@ -97,7 +104,7 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
     })),
   };
   const policyLedger = overrides.policyLedger || {
-    append: jest.fn((entry: any) => entry),
+    append: jest.fn((entry: unknown) => entry),
     summarize: jest.fn(() => ({ total: 0 })),
   };
   const service = new ZavorthHardwareActionPlaneService({
@@ -108,9 +115,9 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
       HOME_ASSISTANT_URL: 'http://homeassistant.local:8123',
       HOME_ASSISTANT_TOKEN: 'token-test',
     },
-    mutationPlaneService: mutationPlane as any,
-    trustDecisionService: trustDecision as any,
-    policyLedgerService: policyLedger as any,
+    mutationPlaneService: asPartial(mutationPlane),
+    trustDecisionService: asPartial(trustDecision),
+    policyLedgerService: asPartial(policyLedger),
     providerAdapters: overrides.providerAdapters || {},
   });
   return { service, mutationPlane, trustDecision, policyLedger };

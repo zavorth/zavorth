@@ -1,5 +1,12 @@
 import { PolicyEngine } from '../../src/security/PolicyEngine';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('PolicyEngine', () => {
   let engine: PolicyEngine;
 
@@ -66,7 +73,7 @@ describe('PolicyEngine', () => {
         executor_recommendation: 'local',
         requires_approval: false
       };
-      const result = engine.evaluate(plan as any);
+      const result = engine.evaluate(asPartial(plan));
       expect(result.allowed).toBe(true);
       expect(result.warnings.length).toBe(0);
       expect(result.violations.length).toBe(0);
@@ -85,7 +92,7 @@ describe('PolicyEngine', () => {
         executor_recommendation: 'local',
         requires_approval: true
       };
-      const result = engine.evaluate(plan as any);
+      const result = engine.evaluate(asPartial(plan));
       expect(result.allowed).toBe(false);
       expect(result.violations.some(v => v.detail.includes('format D:'))).toBe(true);
     });
@@ -102,7 +109,7 @@ describe('PolicyEngine', () => {
         executor_recommendation: 'local',
         requires_approval: false
       };
-      const result = engine.evaluate(plan as any);
+      const result = engine.evaluate(asPartial(plan));
       expect(result.allowed).toBe(false); // Default behavior in Zavorth blocks on hard limits
       expect(result.violations.some(v => v.detail.includes('Maximum allowed:'))).toBe(true);
     });

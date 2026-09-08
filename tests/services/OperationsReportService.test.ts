@@ -1,9 +1,16 @@
 import { OperationsReportService } from '../../src/services/OperationsReportService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('OperationsReportService', () => {
   it('builds a consolidated snapshot and text report', async () => {
     const service = new OperationsReportService(
-      {
+      asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: '2026-03-29T12:00:00.000Z',
           headline: 'Runtime stable.',
@@ -153,15 +160,15 @@ describe('OperationsReportService', () => {
             },
           },
         })),
-      } as any,
-      {
+      }),
+      asPartial({
         buildSnapshot: jest.fn(() => ({
           tasks: {
             activeCount: 3,
           },
         })),
-      } as any,
-      {
+      }),
+      asPartial({
         getRecentTasks: jest.fn(() => [
           {
             task_id: 'task-1',
@@ -185,8 +192,8 @@ describe('OperationsReportService', () => {
             command_type: '/codex',
           },
         ]),
-      } as any,
-      {
+      }),
+      asPartial({
         listRequests: jest.fn().mockResolvedValue([
           {
             executor: 'external_executor',
@@ -194,8 +201,8 @@ describe('OperationsReportService', () => {
             reason: 'Precisa acessar uma pasta protegida.',
           },
         ]),
-      } as any,
-      {
+      }),
+      asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: '2026-03-29T12:00:00.000Z',
           posture: 'watch',
@@ -218,8 +225,8 @@ describe('OperationsReportService', () => {
           },
           text: 'Briefing do operador',
         })),
-      } as any,
-      {
+      }),
+      asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-03-29T12:00:00.000Z',
           sessionId: 'operations-report',
@@ -260,12 +267,12 @@ describe('OperationsReportService', () => {
             reason: 'A ultima tarefa conhecida veio de telegram.',
           },
         })),
-      } as any,
+      }),
       '1',
       {
         now: () => new Date('2026-03-29T12:00:00.000Z'),
       },
-      {
+      asPartial({
         buildSnapshot: jest.fn().mockResolvedValue({
           generatedAt: '2026-03-29T12:00:00.000Z',
           windowHours: 168,
@@ -334,7 +341,7 @@ describe('OperationsReportService', () => {
             'Workflow com retomada pronta: workflow:ship em Aguardar aprovacao.',
           ],
         }),
-      } as any,
+      }),
     );
 
     const snapshot = await service.buildSnapshot(new Date('2026-03-29T12:00:00.000Z'));
@@ -412,7 +419,7 @@ describe('OperationsReportService', () => {
 
   it('surfaces stale Node Mesh validation in the executive report', async () => {
     const service = new OperationsReportService(
-      {
+      asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: '2026-03-30T12:00:00.000Z',
           status: 'attention',
@@ -485,7 +492,7 @@ describe('OperationsReportService', () => {
             },
           },
         })),
-      } as any,
+      }),
       null,
       null,
       null,
@@ -508,7 +515,7 @@ describe('OperationsReportService', () => {
 
   it('includes Slack and WhatsApp in the channel narrative when local adapters are enabled', async () => {
     const service = new OperationsReportService(
-      {
+      asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: '2026-03-30T12:00:00.000Z',
           status: 'attention',
@@ -597,7 +604,7 @@ describe('OperationsReportService', () => {
             },
           },
         })),
-      } as any,
+      }),
       null,
       null,
       null,
@@ -622,7 +629,7 @@ describe('OperationsReportService', () => {
 
   it('describes native Slack and WhatsApp providers honestly in the channel narrative', async () => {
     const service = new OperationsReportService(
-      {
+      asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: '2026-03-30T12:00:00.000Z',
           status: 'healthy',
@@ -779,7 +786,7 @@ describe('OperationsReportService', () => {
             },
           },
         })),
-      } as any,
+      }),
       null,
       null,
       null,
@@ -809,7 +816,7 @@ describe('OperationsReportService', () => {
 
   it('embeds canonical overview sections when overview readers are provided', async () => {
     const service = new OperationsReportService(
-      {
+      asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: '2026-03-30T16:00:00.000Z',
           headline: 'Runtime stable with canonically aggregated signals.',
@@ -881,7 +888,7 @@ describe('OperationsReportService', () => {
             },
           },
         })),
-      } as any,
+      }),
       null,
       null,
       null,

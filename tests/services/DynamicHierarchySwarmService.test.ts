@@ -1,5 +1,12 @@
 import { DynamicHierarchySwarmService } from '../../src/domain/execution/infrastructure/DynamicHierarchySwarmService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('DynamicHierarchySwarmService', () => {
   it('expands a high-complexity swarm into leaf roles and launches through the swarm boundary', () => {
     const launchSwarm = jest.fn(() => ({
@@ -13,7 +20,7 @@ describe('DynamicHierarchySwarmService', () => {
     }));
 
     const service = new DynamicHierarchySwarmService({
-      swarmLauncher: { launchSwarm } as any,
+      swarmLauncher: asPartial({ launchSwarm }),
     });
 
     const result = service.launchHierarchy({
@@ -79,7 +86,7 @@ describe('DynamicHierarchySwarmService', () => {
   });
 
   it('waits for the existing swarm launcher final snapshot when available', async () => {
-    const launchSwarm = jest.fn((input: any) => ({
+    const launchSwarm = jest.fn((input: unknown) => ({
       swarmId: input.swarmId,
       status: 'running',
       objective: input.objective,
@@ -102,7 +109,7 @@ describe('DynamicHierarchySwarmService', () => {
     }));
 
     const service = new DynamicHierarchySwarmService({
-      swarmLauncher: { launchSwarm, waitForSwarm } as any,
+      swarmLauncher: asPartial({ launchSwarm, waitForSwarm }),
     });
 
     const result = await service.launchHierarchyAndWait({

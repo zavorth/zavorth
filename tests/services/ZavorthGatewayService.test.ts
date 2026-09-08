@@ -1,5 +1,12 @@
 import { ZavorthGatewayService } from '../../src/services/ZavorthGatewayService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthGatewayService', () => {
   it('aggregates gateway slices and forwards the effective workspace to team snapshots', () => {
     const buildTeamSnapshot = jest.fn(() => ({
@@ -20,18 +27,18 @@ describe('ZavorthGatewayService', () => {
 
     const service = new ZavorthGatewayService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      capabilityCatalogService: {
+      capabilityCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           integrations: { ready: 2 },
         })),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { ready: 4, partial: 1 },
           entries: [],
         })),
-      } as any,
-      securityMeshService: {
+      }),
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           posture: {
             level: 'strong',
@@ -47,11 +54,11 @@ describe('ZavorthGatewayService', () => {
             },
           ],
         })),
-      } as any,
-      teamCatalogService: {
+      }),
+      teamCatalogService: asPartial({
         buildSnapshot: buildTeamSnapshot,
-      } as any,
-      sessionToolsService: {
+      }),
+      sessionToolsService: asPartial({
         buildSnapshot: jest.fn(() => ({
           sessions: [{ id: 'session-1' }],
           continuity: {
@@ -60,18 +67,18 @@ describe('ZavorthGatewayService', () => {
             },
           },
         })),
-      } as any,
-      toolSurfaceService: {
+      }),
+      toolSurfaceService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { families: 7 },
         })),
-      } as any,
-      hookPlaneService: {
+      }),
+      hookPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { supportedEvents: 2, coveredEvents: 2, registeredHooks: 3 },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -102,13 +109,13 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: '1 node pareado.',
           },
         })),
-      } as any,
-      pluginRegistryService: {
+      }),
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 1 },
         })),
-      } as any,
-      remoteTransportService: {
+      }),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 3,
@@ -137,14 +144,14 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: '2 prontos.',
           },
         })),
-      } as any,
-      platformCapabilityService: {
+      }),
+      platformCapabilityService: asPartial({
         getCapabilities: jest.fn(() => [
           { platform: 'telegram', readiness: 'ready' },
           { platform: 'discord', readiness: 'partial' },
         ]),
         getSummary: jest.fn(),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({
@@ -207,39 +214,39 @@ describe('ZavorthGatewayService', () => {
     }));
 
     const service = new ZavorthGatewayService({
-      teamCatalogService: {
+      teamCatalogService: asPartial({
         buildSnapshot: buildTeamSnapshot,
-      } as any,
-      capabilityCatalogService: {
+      }),
+      capabilityCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           integrations: { ready: 0 },
         })),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { ready: 0 },
           entries: [],
         })),
-      } as any,
-      securityMeshService: {
+      }),
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           posture: {
             level: 'guarded',
             label: 'Guarded',
           },
         })),
-      } as any,
-      toolSurfaceService: {
+      }),
+      toolSurfaceService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { families: 3 },
         })),
-      } as any,
-      hookPlaneService: {
+      }),
+      hookPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { supportedEvents: 1 },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 0,
@@ -259,16 +266,16 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: 'Nada pareado.',
           },
         })),
-      } as any,
-      pluginRegistryService: {
+      }),
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 0 },
         })),
-      } as any,
-      platformCapabilityService: {
+      }),
+      platformCapabilityService: asPartial({
         getCapabilities: jest.fn(() => []),
         getSummary: jest.fn(),
-      } as any,
+      }),
     });
 
     service.buildSnapshot({ workspaceHint: 'workspace-explicit' });
@@ -278,7 +285,7 @@ describe('ZavorthGatewayService', () => {
 
   it('hydrates the memory plane when a full builder is available', async () => {
     const service = new ZavorthGatewayService({
-      memoryPlaneService: {
+      memoryPlaneService: asPartial({
         buildSnapshotFast: jest.fn(() => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           summary: {
@@ -319,37 +326,37 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: 'snapshot hidratado',
           },
         })),
-      } as any,
-      capabilityCatalogService: {
+      }),
+      capabilityCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           integrations: { ready: 0 },
         })),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { ready: 0 },
           entries: [],
         })),
-      } as any,
-      securityMeshService: {
+      }),
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           posture: {
             level: 'guarded',
             label: 'Guarded',
           },
         })),
-      } as any,
-      toolSurfaceService: {
+      }),
+      toolSurfaceService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { families: 1 },
         })),
-      } as any,
-      hookPlaneService: {
+      }),
+      hookPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { supportedEvents: 0 },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 0,
@@ -369,16 +376,16 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: 'Nada pareado.',
           },
         })),
-      } as any,
-      pluginRegistryService: {
+      }),
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 0 },
         })),
-      } as any,
-      platformCapabilityService: {
+      }),
+      platformCapabilityService: asPartial({
         getCapabilities: jest.fn(() => []),
         getSummary: jest.fn(),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildHydratedSnapshot({
@@ -393,18 +400,18 @@ describe('ZavorthGatewayService', () => {
 
   it('prioritizes node mesh maintenance state for node host repair actions in the control plane', () => {
     const service = new ZavorthGatewayService({
-      capabilityCatalogService: {
+      capabilityCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           integrations: { ready: 0 },
         })),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { ready: 1, partial: 0 },
           entries: [],
         })),
-      } as any,
-      securityMeshService: {
+      }),
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           posture: {
             level: 'guarded',
@@ -412,18 +419,18 @@ describe('ZavorthGatewayService', () => {
           },
           suggestedActions: [],
         })),
-      } as any,
-      toolSurfaceService: {
+      }),
+      toolSurfaceService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { families: 2 },
         })),
-      } as any,
-      hookPlaneService: {
+      }),
+      hookPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { supportedEvents: 2, coveredEvents: 1, registeredHooks: 1 },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -522,13 +529,13 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: 'Node host precisa de repair.',
           },
         })),
-      } as any,
-      pluginRegistryService: {
+      }),
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 0 },
         })),
-      } as any,
-      remoteTransportService: {
+      }),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 1,
@@ -557,11 +564,11 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: 'Node host aguardando recover.',
           },
         })),
-      } as any,
-      platformCapabilityService: {
+      }),
+      platformCapabilityService: asPartial({
         getCapabilities: jest.fn(() => []),
         getSummary: jest.fn(),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -583,13 +590,13 @@ describe('ZavorthGatewayService', () => {
 
   it('builds a domain snapshot from injected gateway-adjacent services', () => {
     const service = new ZavorthGatewayService({
-      channelRegistryService: {
+      channelRegistryService: asPartial({
         listChannels: jest.fn(() => [
           { id: 'telegram', readiness: 'ready' },
           { id: 'web', readiness: 'ready' },
         ]),
-      } as any,
-      sessionPlaneService: {
+      }),
+      sessionPlaneService: asPartial({
         buildStatusSummaryFast: jest.fn(() => ({
           summary: {
             sessions: 3,
@@ -602,8 +609,8 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: '3 sessoes visiveis.',
           },
         })),
-      } as any,
-      memoryPlaneService: {
+      }),
+      memoryPlaneService: asPartial({
         buildSnapshotFast: jest.fn(() => ({
           generatedAt: '2026-04-08T12:00:00.000Z',
           summary: {
@@ -628,8 +635,8 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: '5 artefatos e 4 memorias.',
           },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -650,8 +657,8 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: '1 node pareado.',
           },
         })),
-      } as any,
-      remoteTransportService: {
+      }),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -672,8 +679,8 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: '1 transporte pronto.',
           },
         })),
-      } as any,
-      securityMeshService: {
+      }),
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             totalModes: 3,
@@ -692,8 +699,8 @@ describe('ZavorthGatewayService', () => {
             trustBoundary: 'Boundary forte.',
           },
         })),
-      } as any,
-      platformRegistryService: {
+      }),
+      platformRegistryService: asPartial({
         buildStatusSummarySnapshot: jest.fn(() => ({
           summary: {
             total: 6,
@@ -711,8 +718,8 @@ describe('ZavorthGatewayService', () => {
             operatorSummary: '2 plugins ativos.',
           },
         })),
-      } as any,
-      operationsHealthService: {
+      }),
+      operationsHealthService: asPartial({
         readSnapshotFast: jest.fn(() => ({
           sidecars: {
             AIGateway: { enabled: true, ready: true },
@@ -735,8 +742,8 @@ describe('ZavorthGatewayService', () => {
           remoteTransportDoctor: { summary: 'Remote ok.' },
           security: { needsAttention: false },
         })),
-      } as any,
-      providerControlPlaneService: {
+      }),
+      providerControlPlaneService: asPartial({
         listProviders: jest.fn(() => [
           { id: 'openai', ready: true },
           { id: 'AIGateway', ready: true },
@@ -748,7 +755,7 @@ describe('ZavorthGatewayService', () => {
         ]),
         getCurrentConversationalProvider: jest.fn(() => 'AIGateway'),
         getCurrentConversationalModel: jest.fn(() => 'gpt-5.4'),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildDomainSnapshot();

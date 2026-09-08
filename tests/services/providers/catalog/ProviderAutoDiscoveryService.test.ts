@@ -2,7 +2,14 @@ import {
   ProviderAutoDiscoveryService,
 } from '../../../../src/services/providers/catalog/ProviderAutoDiscoveryService.js';
 
-function createMockFetch(response: any, status = 200) {
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+function createMockFetch(response: unknown, status = 200) {
   return jest.fn().mockResolvedValue({
     ok: status >= 200 && status < 300,
     status,
@@ -36,7 +43,7 @@ describe('ProviderAutoDiscoveryService', () => {
         providerId: 'test-provider',
         baseUrl: 'https://api.example.com/v1',
         apiKey: 'test-key',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -66,7 +73,7 @@ describe('ProviderAutoDiscoveryService', () => {
         baseUrl: 'https://api.anthropic.com',
         apiKey: 'test-key',
         kind: 'anthropic_compatible',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -84,7 +91,7 @@ describe('ProviderAutoDiscoveryService', () => {
         providerId: 'failing-provider',
         baseUrl: 'https://api.failing.com/v1',
         apiKey: 'invalid-key',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -102,7 +109,7 @@ describe('ProviderAutoDiscoveryService', () => {
         providerId: 'network-error-provider',
         baseUrl: 'https://api.network-error.com/v1',
         apiKey: 'test-key',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -138,7 +145,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'My Test Provider!',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -152,7 +159,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'my-cool-provider',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -168,7 +175,7 @@ describe('ProviderAutoDiscoveryService', () => {
         providerId: 'test',
         label: 'Custom Label',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -182,7 +189,7 @@ describe('ProviderAutoDiscoveryService', () => {
       await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -201,7 +208,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test-provider',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -223,7 +230,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -242,7 +249,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -262,7 +269,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -277,7 +284,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -294,7 +301,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -308,7 +315,7 @@ describe('ProviderAutoDiscoveryService', () => {
       await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1/',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -328,7 +335,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -348,7 +355,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -368,7 +375,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -383,7 +390,7 @@ describe('ProviderAutoDiscoveryService', () => {
         providerId: 'anthropic-test',
         baseUrl: 'https://api.anthropic.com',
         kind: 'anthropic_compatible',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -400,7 +407,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -417,7 +424,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 
@@ -431,7 +438,7 @@ describe('ProviderAutoDiscoveryService', () => {
       const result = await service.discover({
         providerId: 'test',
         baseUrl: 'https://api.example.com/v1',
-        fetchImpl: mockFetch as any,
+        fetchImpl: asPartial(mockFetch),
         egressGuard,
       });
 

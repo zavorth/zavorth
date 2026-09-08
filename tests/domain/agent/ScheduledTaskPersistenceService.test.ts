@@ -164,7 +164,7 @@ class MemoryScheduler {
     command: string,
     schedule: string,
     userId: string,
-    options: any = {},
+    options: unknown = {},
   ): ScheduledTask => {
     const task = this.makeTask(`fixture-task-${this.tasks.size + 1}`, command, schedule, userId, options);
     this.tasks.set(task.id, task);
@@ -183,7 +183,7 @@ class MemoryScheduler {
     return task;
   });
   public readonly removeTask = jest.fn((id: string): boolean => this.tasks.delete(id));
-  public readonly updateTaskRuntimeMetadata = jest.fn((id: string, input: any): ScheduledTask | null => {
+  public readonly updateTaskRuntimeMetadata = jest.fn((id: string, input: unknown): ScheduledTask | null => {
     const task = this.tasks.get(id);
     if (!task) return null;
     task.budget_json = JSON.stringify(input.budget || {});
@@ -209,7 +209,7 @@ class MemoryScheduler {
     return task;
   }
 
-  private makeTask(id: string, command: string, schedule: string, userId: string, options: any): ScheduledTask {
+  private makeTask(id: string, command: string, schedule: string, userId: string, options: unknown): ScheduledTask {
     return {
       id,
       command,

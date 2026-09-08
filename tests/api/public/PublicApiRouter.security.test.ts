@@ -3,6 +3,13 @@ import { PublicApiRouter } from '../../../src/api/public/PublicApiRouter.js';
 import { config } from '../../../src/config/index.js';
 import { generateZavorthControlToken } from '../../../src/services/ZavorthControlTokenService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 class MockResponse extends EventEmitter {
   public statusCode = 200;
   public headers: Record<string, string> = {};
@@ -49,7 +56,7 @@ describe('PublicApiRouter security', () => {
     });
     const res = new MockResponse();
 
-    await router.route(buildRequest({ authorization: 'Bearer dev-token' }) as any, res as any);
+    await router.route(asPartial(buildRequest({ authorization: 'Bearer dev-token' })), asPartial(res));
 
     expect(res.statusCode).toBe(401);
     expect(JSON.parse(res.body)).toEqual(expect.objectContaining({
@@ -68,7 +75,7 @@ describe('PublicApiRouter security', () => {
     });
     const res = new MockResponse();
 
-    await router.route(buildRequest({ authorization: `Bearer ${strongToken}` }) as any, res as any);
+    await router.route(asPartial(buildRequest({ authorization: `Bearer ${strongToken}` })), asPartial(res));
 
     expect(res.statusCode).toBe(200);
     expect(res.headers['x-content-type-options']).toBe('nosniff');

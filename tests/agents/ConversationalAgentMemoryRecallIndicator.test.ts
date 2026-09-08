@@ -1,6 +1,13 @@
 import { ConversationalAgent } from '../../src/agents/ConversationalAgent.js';
 import { config } from '../../src/config/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildAgent(contextDecision: Record<string, unknown>, replyText: string) {
   const toolDefinitions = [
     {
@@ -16,7 +23,7 @@ function buildAgent(contextDecision: Record<string, unknown>, replyText: string)
       response: { content: replyText },
     }),
   };
-  const agent = new ConversationalAgent({
+  const agent = new ConversationalAgent(asPartial({
     llmRuntime,
     toolRuntime: {
       getToolDefinitions: jest.fn().mockReturnValue(toolDefinitions),
@@ -26,7 +33,7 @@ function buildAgent(contextDecision: Record<string, unknown>, replyText: string)
       prepareAsync: jest.fn().mockResolvedValue(contextDecision),
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } as any);
+  }));
   return agent;
 }
 

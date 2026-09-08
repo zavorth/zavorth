@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService.js';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildToolSurfaceSnapshot(selectedId: string | null = 'read_file', query: string | null = null) {
   return {
     generatedAt: '2026-04-02T12:00:00.000Z',
@@ -109,11 +116,11 @@ describe('WebApp tool surface endpoint', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const toolSurfaceService = {
-      buildSnapshot: jest.fn(({ selectedId, query }: any = {}) => buildToolSurfaceSnapshot(selectedId || 'read_file', query || null)),
+      buildSnapshot: jest.fn(({ selectedId, query }: unknown = {}) => buildToolSurfaceSnapshot(selectedId || 'read_file', query || null)),
     };
 
     const service = new DashboardService(logRepo, {
-      toolSurfaceService: toolSurfaceService as any,
+      toolSurfaceService: asPartial(toolSurfaceService),
     });
 
     await service.start();

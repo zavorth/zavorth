@@ -8,16 +8,16 @@ const requireFromTest = createRequire(__filename);
 const PLUGIN_INDEX = path.resolve(__dirname, '../../plugins/security-guidance/index.js');
 
 function createMockCtx(workspace: string) {
-  const capabilities = new Map<string, (args: any) => Promise<any>>();
-  const hooks = new Map<string, Array<(args: any) => Promise<void>>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
+  const hooks = new Map<string, Array<(args: unknown) => Promise<void>>>();
   return {
     capabilities,
     hooks,
     ctx: {
-      bindCapability(id: string, handler: (args: any) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
         capabilities.set(id, handler);
       },
-      registerHook(event: string, cb: (args: any) => Promise<void>) {
+      registerHook(event: string, cb: (args: unknown) => Promise<void>) {
         const list = hooks.get(event) || [];
         list.push(cb);
         hooks.set(event, list);

@@ -1,10 +1,17 @@
 import { ZavorthSecurityMeshService } from '../../src/services/ZavorthSecurityMeshService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthSecurityMeshService', () => {
   it('builds an operator-facing security mesh snapshot with posture and suggested actions', () => {
     const service = new ZavorthSecurityMeshService({
       now: () => new Date('2026-04-02T18:30:00.000Z'),
-      operationsHealthService: {
+      operationsHealthService: asPartial({
         readSnapshot: jest.fn(() => ({
           docker: {
             canRun: true,
@@ -66,8 +73,8 @@ describe('ZavorthSecurityMeshService', () => {
             },
           },
         })),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 5,
@@ -82,7 +89,7 @@ describe('ZavorthSecurityMeshService', () => {
             { id: 'node-host', tier: 'extension', family: 'node-host', available: false },
           ],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -145,7 +152,7 @@ describe('ZavorthSecurityMeshService', () => {
   it('treats stale Node Mesh validation as renewed caution in the security narrative', () => {
     const service = new ZavorthSecurityMeshService({
       now: () => new Date('2026-04-02T18:30:00.000Z'),
-      operationsHealthService: {
+      operationsHealthService: asPartial({
         readSnapshot: jest.fn(() => ({
           docker: {
             canRun: true,
@@ -199,8 +206,8 @@ describe('ZavorthSecurityMeshService', () => {
             },
           },
         })),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 5,
@@ -215,7 +222,7 @@ describe('ZavorthSecurityMeshService', () => {
             { id: 'node-host', tier: 'extension', family: 'node-host', available: true },
           ],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

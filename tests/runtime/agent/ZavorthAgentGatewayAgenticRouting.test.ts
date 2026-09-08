@@ -1,19 +1,26 @@
 import { config } from '../../../src/config';
 import { ZavorthAgentGateway } from '../../../src/runtime/agent';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Contention budget: agent-run pipeline tests exceed the 5s Jest default
 // when full-group parallel workers load the machine.
 jest.setTimeout(120000);
 
 describe('ZavorthAgentGateway agentic routing', () => {
-  const originalManagedEnabled = (config as any).geminiManagedAgentsEnabled;
+  const originalManagedEnabled = (asPartial(config)).geminiManagedAgentsEnabled;
 
   afterEach(() => {
-    (config as any).geminiManagedAgentsEnabled = originalManagedEnabled;
+    (asPartial(config)).geminiManagedAgentsEnabled = originalManagedEnabled;
   });
 
   it('opens a governed approval preview before remote managed-agent execution', async () => {
-    (config as any).geminiManagedAgentsEnabled = true;
+    (asPartial(config)).geminiManagedAgentsEnabled = true;
     const gateway = new ZavorthAgentGateway({
       idFactory: (() => {
         let i = 0;

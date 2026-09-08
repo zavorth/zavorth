@@ -1,5 +1,12 @@
 import { TelegramExternalExecutorPermissionApprovalService } from '../../../src/telegram/controllers/TelegramExternalExecutorPermissionApprovalService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramExternalExecutorPermissionApprovalService', () => {
   function createService(overrides: Record<string, any> = {}) {
     const permissionPolicy = {
@@ -7,7 +14,7 @@ describe('TelegramExternalExecutorPermissionApprovalService', () => {
       mergePathPolicies: jest
         .fn()
         .mockImplementation((...policies: any[]) => policies.filter(Boolean)),
-      normalizePathPolicy: jest.fn().mockImplementation((policy: any) => policy),
+      normalizePathPolicy: jest.fn().mockImplementation((policy: unknown) => policy),
       getPermissionAccessLevel: jest.fn().mockReturnValue('read_only'),
     };
     const taskApprovalSupport = {
@@ -21,8 +28,8 @@ describe('TelegramExternalExecutorPermissionApprovalService', () => {
       permissionPolicy,
       taskApprovalSupport,
       service: new TelegramExternalExecutorPermissionApprovalService({
-        permissionPolicy: permissionPolicy as any,
-        taskApprovalSupport: taskApprovalSupport as any,
+        permissionPolicy: asPartial(permissionPolicy),
+        taskApprovalSupport: asPartial(taskApprovalSupport),
         ...overrides,
       }),
     };
@@ -48,13 +55,13 @@ describe('TelegramExternalExecutorPermissionApprovalService', () => {
     };
 
     const handled = await service.finalizeApproval(
-      {} as any,
-      {
+      asPartial({}),
+      asPartial({
         kind: 'agent_binding',
-      } as any,
-      approved as any,
+      }),
+      asPartial(approved),
       '42',
-      task as any,
+      asPartial(task),
     );
 
     expect(handled).toBe(true);
@@ -100,11 +107,11 @@ describe('TelegramExternalExecutorPermissionApprovalService', () => {
     };
 
     await service.finalizeApproval(
-      {} as any,
-      permission as any,
-      approved as any,
+      asPartial({}),
+      asPartial(permission),
+      asPartial(approved),
       '42',
-      task as any,
+      asPartial(task),
     );
 
     expect(permissionPolicy.normalizePathPolicy).toHaveBeenCalledWith({

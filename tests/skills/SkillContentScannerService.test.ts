@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { SkillContentScannerService } from '../../src/skills/SkillContentScannerService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SkillContentScannerService', () => {
   let root: string;
 
@@ -75,14 +82,14 @@ describe('SkillContentScannerService', () => {
 
     const readFileSync = jest.fn(fs.readFileSync.bind(fs));
     const result = new SkillContentScannerService({
-      readFileSync: readFileSync as any,
-      lstatSync: ((filePath: fs.PathLike) => {
+      readFileSync: asPartial(readFileSync),
+      lstatSync: asPartial(((filePath: fs.PathLike) => {
         const stat = fs.lstatSync(filePath);
         if (String(filePath).endsWith(path.join('references', 'secret.md'))) {
           return { ...stat, isSymbolicLink: () => true } as fs.Stats;
         }
         return stat;
-      }) as any,
+      })),
     }).scanSkillDirectory(skillDir);
 
     expect(result.safeToImport).toBe(true);

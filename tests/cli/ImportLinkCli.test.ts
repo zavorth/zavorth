@@ -16,6 +16,13 @@ import { PeerLinkSurfaceService } from '../services/peer/PeerLinkSurfaceService.
 import { PeerToolMirrorService } from '../services/peer/PeerToolMirrorService.js';
 import { PUBLIC_COMMANDS } from '../../src/cli/ZavorthCliCommonInfrastructure.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('import hub intents', () => {
   it('exposes import and link on public commands', () => {
     expect(PUBLIC_COMMANDS).toEqual(expect.arrayContaining(['connect', 'learn']));
@@ -147,7 +154,7 @@ describe('DeepHomeImportPlannerService', () => {
       const plan = await planner.buildPlan({
         sourcePath: root,
         smart: true,
-        provider: provider as any,
+        provider: asPartial(provider),
       });
       const item = plan.items.find((i) => i.relativePath === 'weird-notes.txt');
       expect(item?.kind).toBe('memory');
@@ -203,13 +210,13 @@ describe('PeerToolMirrorService', () => {
 describe('PeerLinkSurfaceService', () => {
   it('open missing link returns findings without crash', () => {
     const service = new PeerLinkSurfaceService({
-      gateway: {
+      gateway: asPartial({
         buildRegistrySnapshot: () => ({
           profiles: [],
           summary: { total: 0 },
         }),
         listCapabilities: () => ({ capabilities: [], findings: [] }),
-      } as any,
+      }),
     });
     const snap = service.open('missing-peer');
     expect(snap.status).toBe('missing');
@@ -220,7 +227,7 @@ describe('PeerLinkSurfaceService', () => {
 
   it('use without approval returns approval-required', async () => {
     const service = new PeerLinkSurfaceService({
-      gateway: {
+      gateway: asPartial({
         buildRegistrySnapshot: () => ({
           profiles: [
             {
@@ -236,7 +243,7 @@ describe('PeerLinkSurfaceService', () => {
         }),
         listCapabilities: () => ({ capabilities: [], findings: [] }),
         invoke: async () => ({ status: 'completed', outputText: 'ok', execution: {} }),
-      } as any,
+      }),
     });
     const result = await service.use({
       linkId: 'peer-1',
@@ -249,7 +256,7 @@ describe('PeerLinkSurfaceService', () => {
 
   it('renderOpenText includes next commands', () => {
     const service = new PeerLinkSurfaceService({
-      gateway: {
+      gateway: asPartial({
         buildRegistrySnapshot: () => ({
           profiles: [
             {
@@ -269,7 +276,7 @@ describe('PeerLinkSurfaceService', () => {
           ],
           findings: [],
         }),
-      } as any,
+      }),
     });
     const text = service.renderOpenText(service.open('peer-1'));
     expect(text).toContain('link use peer-1');

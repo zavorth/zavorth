@@ -1,11 +1,18 @@
 import { ZavorthTrustPlaneService } from '../../src/services/ZavorthTrustPlaneService.js';
 import { McpToolPolicy } from '../../src/mcp/McpToolPolicy.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthTrustPlaneService', () => {
   it('builds a unified trust-plane snapshot from host, MCP, skills, plugins and nodes', () => {
     const service = new ZavorthTrustPlaneService({
       now: () => new Date('2026-04-11T14:00:00.000Z'),
-      securityMeshService: {
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           posture: {
             level: 'guarded',
@@ -30,8 +37,8 @@ describe('ZavorthTrustPlaneService', () => {
             },
           ],
         })),
-      } as any,
-      systemOverlordControlService: {
+      }),
+      systemOverlordControlService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             pendingApprovals: 2,
@@ -57,9 +64,9 @@ describe('ZavorthTrustPlaneService', () => {
             active: false,
           },
         })),
-      } as any,
+      }),
       mcpToolPolicy: new McpToolPolicy({ profile: 'trusted', allowlist: ['remote_shell'] }),
-      mcpCapabilityControlPlaneService: {
+      mcpCapabilityControlPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             enabled: 2,
@@ -67,8 +74,8 @@ describe('ZavorthTrustPlaneService', () => {
           },
           recommendations: ['Revise o manifesto MCP.'],
         })),
-      } as any,
-      skillTrustPolicyService: {
+      }),
+      skillTrustPolicyService: asPartial({
         readPolicy: jest.fn(() => ({
           version: 1,
           updatedAt: '2026-04-11T13:55:00.000Z',
@@ -95,8 +102,8 @@ describe('ZavorthTrustPlaneService', () => {
             },
           ],
         })),
-      } as any,
-      pluginRegistryService: {
+      }),
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 5,
@@ -108,8 +115,8 @@ describe('ZavorthTrustPlaneService', () => {
             operatorSummary: 'Plugin plane com um review pendente.',
           },
         })),
-      } as any,
-      workspaceExtensionsService: {
+      }),
+      workspaceExtensionsService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             workspaces: 1,
@@ -118,8 +125,8 @@ describe('ZavorthTrustPlaneService', () => {
             operatorSummary: 'Workspace com ZAVORTH.md.',
           },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -142,8 +149,8 @@ describe('ZavorthTrustPlaneService', () => {
             operatorSummary: 'Node Mesh com um node restrito.',
           },
         })),
-      } as any,
-      policyLedgerService: {
+      }),
+      policyLedgerService: asPartial({
         summarize: jest.fn(() => ({
           total: 3,
           lastMutationAt: '2026-04-11T13:58:00.000Z',
@@ -152,7 +159,7 @@ describe('ZavorthTrustPlaneService', () => {
           byDomain: { mcp: 2, skills: 1 },
           recent: [],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

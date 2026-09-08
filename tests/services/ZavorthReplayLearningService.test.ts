@@ -4,8 +4,15 @@ import path from 'path';
 import { ZavorthReplayLearningRegistryService } from '../../src/services/ZavorthReplayLearningRegistryService';
 import { ZavorthReplayLearningService } from '../../src/services/ZavorthReplayLearningService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function mutationPlaneMock() {
-  let plan: any = null;
+  let plan: unknown = null;
   return {
     get plan() {
       return plan;
@@ -20,7 +27,7 @@ function mutationPlaneMock() {
         },
       };
     },
-    createPlan: jest.fn((input: any) => {
+    createPlan: jest.fn((input: unknown) => {
       plan = {
         id: 'replay-learning-plan-1',
         domain: input.domain,
@@ -45,7 +52,7 @@ function mutationPlaneMock() {
       return plan;
     }),
     readPlan: jest.fn(() => plan),
-    attachApproval: jest.fn((_planId: string, approval: any) => {
+    attachApproval: jest.fn((_planId: string, approval: unknown) => {
       plan = {
         ...plan,
         approval: {
@@ -57,7 +64,7 @@ function mutationPlaneMock() {
       };
       return plan;
     }),
-    approvePlan: jest.fn((_planId: string, approval: any) => {
+    approvePlan: jest.fn((_planId: string, approval: unknown) => {
       plan = {
         ...plan,
         status: 'approved',
@@ -97,8 +104,8 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
   const service = new ZavorthReplayLearningService({
     projectRoot: root,
     registryService: registry,
-    mutationPlaneService: mutationPlane as any,
-    trustDecisionService: {
+    mutationPlaneService: asPartial(mutationPlane),
+    trustDecisionService: asPartial({
       evaluate: jest.fn(async () => ({
         generatedAt: '2026-04-20T10:00:00.000Z',
         decision: 'requires_approval',
@@ -109,10 +116,10 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
         capabilityId: 'replay-learning',
         recommendedScope: 'once',
       })),
-    } as any,
-    permissionService: {
+    }),
+    permissionService: asPartial({
       getRequest: jest.fn(),
-    } as any,
+    }),
     now: () => new Date('2026-04-20T10:00:00.000Z'),
   });
   return { service, mutationPlane, registry };

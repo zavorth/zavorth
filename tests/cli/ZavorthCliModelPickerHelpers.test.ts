@@ -5,6 +5,13 @@ import {
   resolveCliUniversalModelProfile,
 } from '../../src/cli/ZavorthCliModelPickerHelpers.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Zavorth CLI model picker helpers', () => {
   afterEach(() => {
     jest.restoreAllMocks();
@@ -12,7 +19,7 @@ describe('Zavorth CLI model picker helpers', () => {
 
   it('resolves CLI model labels through the shared ModelPickerService', () => {
     const buildPicker = jest.spyOn(ModelPickerService.prototype, 'buildPicker')
-      .mockReturnValue({
+      .mockReturnValue(asPartial({
         schemaVersion: 1,
         generatedAt: '2026-05-02T12:00:00.000Z',
         contract: {
@@ -118,7 +125,7 @@ describe('Zavorth CLI model picker helpers', () => {
           explanation: ['Modelo selecionado: gpt-4o.'],
         },
         explanation: ['ModelPickerService montou familia, rota e modelo.'],
-      } as any);
+      }));
 
     expect(resolveCliUniversalModelLabel()).toBe('gpt-4o');
     expect(resolveCliUniversalModelProfile({ routingPolicy: 'gateway' })).toEqual(expect.objectContaining({
@@ -135,7 +142,7 @@ describe('Zavorth CLI model picker helpers', () => {
 
   it('lets the CLI pass family, route and model choices into the same picker', () => {
     const buildPicker = jest.spyOn(ModelPickerService.prototype, 'buildPicker')
-      .mockReturnValue({
+      .mockReturnValue(asPartial({
         schemaVersion: 1,
         generatedAt: '2026-05-02T12:00:00.000Z',
         contract: { selected: {} },
@@ -149,7 +156,7 @@ describe('Zavorth CLI model picker helpers', () => {
           explanation: [],
         },
         explanation: [],
-      } as any);
+      }));
 
     expect(buildCliModelPicker({
       selectedFamilyId: 'anthropic',

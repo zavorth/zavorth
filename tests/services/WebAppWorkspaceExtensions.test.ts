@@ -2,6 +2,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebApp workspace extension plane endpoint', () => {
   const logRepo = createTestLogRepo();
   const originalWebAuthToken = config.zavorthWebAuthToken;
@@ -13,7 +20,7 @@ describe('WebApp workspace extension plane endpoint', () => {
   it('serves workspace extensions through the protected web api', async () => {
     config.zavorthWebAuthToken = 'workspace-secret';
     const workspaceExtensionRegistryService = {
-      buildSnapshot: jest.fn(({ selectedId, query }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId, query }: unknown = {}) => ({
         generatedAt: '2026-04-05T10:00:00.000Z',
         summary: {
           workspaces: 2,
@@ -69,7 +76,7 @@ describe('WebApp workspace extension plane endpoint', () => {
       })),
     };
     const service = new DashboardService(logRepo, {
-      workspaceExtensionRegistryService: workspaceExtensionRegistryService as any,
+      workspaceExtensionRegistryService: asPartial(workspaceExtensionRegistryService),
     });
 
     await service.start();

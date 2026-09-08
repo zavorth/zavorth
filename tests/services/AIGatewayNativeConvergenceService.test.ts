@@ -2,6 +2,13 @@ import {
   AIGatewayNativeConvergenceService,
 } from '../../src/services/AIGatewayNativeConvergenceService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const generatedAt = '2026-05-03T18:00:00.000Z';
 
 function createActiveRun() {
@@ -77,7 +84,7 @@ function createActiveRun() {
 
 function createAgentGatewaySnapshot() {
   const activeRun = createActiveRun();
-  return {
+  return asPartial({
     generatedAt,
     source: {
       kind: 'universal-agent-runtime',
@@ -119,11 +126,11 @@ function createAgentGatewaySnapshot() {
       waitingApproval: 0,
       failed: 0,
     },
-  } as any;
+  });
 }
 
 function createRuntimeSnapshot() {
-  return {
+  return asPartial({
     generatedAt,
     auth: { enabled: true },
     health: {
@@ -292,7 +299,7 @@ function createRuntimeSnapshot() {
       },
     },
     aiGatewayConvergence: null,
-  } as any;
+  });
 }
 
 function createHandoffSnapshot() {
@@ -309,7 +316,7 @@ function createHandoffSnapshot() {
     risks: [],
   });
 
-  return {
+  return asPartial({
     version: 'zavorth-agent-gateway-handoff/1',
     generatedAt,
     stage: 'prepared',
@@ -331,7 +338,7 @@ function createHandoffSnapshot() {
     blockers: [],
     nextIntegrationSteps: [],
     guardrails: [],
-  } as any;
+  });
 }
 
 describe('AIGatewayNativeConvergenceService', () => {

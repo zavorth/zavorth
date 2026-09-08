@@ -1,5 +1,12 @@
 import { WorkspaceRoutingAdvisor } from '../../src/runtime/context/WorkspaceRoutingAdvisor.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WorkspaceRoutingAdvisor', () => {
   const advisor = new WorkspaceRoutingAdvisor();
 
@@ -1552,16 +1559,16 @@ describe('WorkspaceRoutingAdvisor', () => {
         explicit_executor: null,
         references_last_task: false,
       },
-      route: {
+      route: asPartial({
         intent: 'hybrid_task',
         executor_preference: null,
-      } as any,
-      workspaceProfile: {
+      }),
+      workspaceProfile: asPartial({
         preferred_executors: {
           code_editing: 'external_executor',
         },
-      } as any,
-      workspaceOperationalMemory: {
+      }),
+      workspaceOperationalMemory: asPartial({
         repeated_failures: [],
         successful_executors: [
           {
@@ -1681,7 +1688,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         direct_response_style_recommendations: [],
         last_successful_task: null,
         summary: 'Workspace pagamentos',
-      } as any,
+      }),
     });
 
     expect(advice.executor).toBe('codex');
@@ -1698,12 +1705,12 @@ describe('WorkspaceRoutingAdvisor', () => {
         explicit_executor: null,
         references_last_task: false,
       },
-      route: {
+      route: asPartial({
         intent: 'hybrid_task',
         executor_preference: null,
-      } as any,
+      }),
       workspaceProfile: null,
-      workspaceOperationalMemory: {
+      workspaceOperationalMemory: asPartial({
         repeated_failures: [],
         successful_executors: [],
         task_kind_recommendations: [],
@@ -1821,7 +1828,7 @@ describe('WorkspaceRoutingAdvisor', () => {
         direct_response_style_recommendations: [],
         last_successful_task: null,
         summary: 'Workspace entrega',
-      } as any,
+      }),
     });
 
     expect(advice.executor).toBe('external_executor');

@@ -1,5 +1,13 @@
 import { CanonicalPublicApiService } from '../../src/api/public/CanonicalPublicApiService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 function createService(input: {
   runtimePresent?: boolean;
   maintenanceStartedAt?: string | null;
@@ -22,15 +30,15 @@ function createService(input: {
   };
 
   return new CanonicalPublicApiService({
-    getRuntime: () => (input.runtimePresent === false ? null : ({} as any)),
+    getRuntime: () => (input.runtimePresent === false ? null : (asPartial({}))),
     getGateway: () => null,
     getSessionPlane: () => null,
     getNodeMesh: () => null,
     getPlatformRegistry: () => null,
     getRemoteTransports: () => null,
     getOperationsHealth: () => ({
-      readSnapshotFast: () => snapshot as any,
-      readSnapshotLive: () => snapshot as any,
+      readSnapshotFast: () => asPartial(snapshot),
+      readSnapshotLive: () => asPartial(snapshot),
     }),
     getLearningPlane: () => null,
     getLayeredMemory: () => null,
@@ -194,8 +202,8 @@ describe('CanonicalPublicApiService', () => {
         snapshot: { state: 'accepted' },
       })),
     };
-    const service = new CanonicalPublicApiService({
-      getRuntime: () => ({} as any),
+    const service = new CanonicalPublicApiService(asPartial({
+      getRuntime: () => (asPartial({})),
       getGateway: () => null,
       getSessionPlane: () => null,
       getNodeMesh: () => null,
@@ -205,7 +213,7 @@ describe('CanonicalPublicApiService', () => {
       getLearningPlane: () => null,
       getLayeredMemory: () => null,
       getConversationService: () => conversationService,
-    } as any);
+    }));
 
     const result = await service.submitChat({
       sessionId: 'session-live-1',

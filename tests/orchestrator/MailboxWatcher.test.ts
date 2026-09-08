@@ -20,8 +20,15 @@ import { MailboxProtocol } from '../../src/orchestrator/MailboxProtocol';
 import { MailboxWatcher } from '../../src/orchestrator/MailboxWatcher';
 import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createPendingTask() {
-  return {
+  return asPartial({
     task_id: 'task-auto-1',
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -54,7 +61,7 @@ function createPendingTask() {
     error_summary: null,
     rollback_available: false,
     metadata: {},
-  } as any;
+  });
 }
 
 describe('MailboxWatcher', () => {
@@ -114,13 +121,13 @@ describe('MailboxWatcher', () => {
       'utf8',
     );
 
-    const taskManager = {
+    const taskManager = asPartial({
       createPendingTask: jest.fn().mockReturnValue(createPendingTask()),
       advanceState: jest.fn(),
       saveTask: jest.fn(),
-    } as any;
+    });
     const logRepo = createTestLogRepo();
-    const botClient = { broadcast: jest.fn().mockResolvedValue(undefined) } as any;
+    const botClient = asPartial({ broadcast: jest.fn().mockResolvedValue(undefined) });
     const watcher = new MailboxWatcher(taskManager, logRepo, botClient, undefined, {
       inboxDir,
       processedDir,
@@ -131,7 +138,7 @@ describe('MailboxWatcher', () => {
       protocol,
     });
 
-    await (watcher as any).processInbox();
+    await (asPartial(watcher)).processInbox();
 
     expect(taskManager.createPendingTask).not.toHaveBeenCalled();
     expect(fs.readFileSync(statusFilePath, 'utf8')).toContain('[STATUS: REJECTED]');
@@ -141,25 +148,25 @@ describe('MailboxWatcher', () => {
 
   it('consumes signed payloads and rejects simple replay', async () => {
     const dispatch = protocol.buildDispatchMessage(
-      {
+      asPartial({
         task_id: 'task-mailbox-1',
         normalized_message: 'corrija o watcher',
         workspace: 'core',
-      } as any,
+      }),
       'ZAVORTH_BRIDGE',
     );
     fs.writeFileSync(path.join(inboxDir, 'first.msg'), dispatch.payload, 'utf8');
 
     const task = createPendingTask();
-    const taskManager = {
+    const taskManager = asPartial({
       createPendingTask: jest.fn().mockReturnValue(task),
-      advanceState: jest.fn((currentTask: any, status: string) => {
+      advanceState: jest.fn((currentTask: unknown, status: string) => {
         currentTask.status = status;
       }),
       saveTask: jest.fn(),
-    } as any;
+    });
     const logRepo = createTestLogRepo();
-    const botClient = { broadcast: jest.fn().mockResolvedValue(undefined) } as any;
+    const botClient = asPartial({ broadcast: jest.fn().mockResolvedValue(undefined) });
     const watcher = new MailboxWatcher(taskManager, logRepo, botClient, undefined, {
       inboxDir,
       processedDir,
@@ -170,7 +177,7 @@ describe('MailboxWatcher', () => {
       protocol,
     });
 
-    await (watcher as any).processInbox();
+    await (asPartial(watcher)).processInbox();
 
     expect(taskManager.createPendingTask).toHaveBeenCalledTimes(1);
     expect(task.source).toBe('system');
@@ -180,7 +187,7 @@ describe('MailboxWatcher', () => {
     expect(fs.readdirSync(processedDir).filter((file) => file.endsWith('.msg'))).toHaveLength(1);
 
     fs.writeFileSync(path.join(inboxDir, 'replay.msg'), dispatch.payload, 'utf8');
-    await (watcher as any).processInbox();
+    await (asPartial(watcher)).processInbox();
 
     expect(taskManager.createPendingTask).toHaveBeenCalledTimes(1);
     expect(fs.readFileSync(statusFilePath, 'utf8')).toContain('[STATUS: REJECTED]');
@@ -216,26 +223,26 @@ describe('MailboxWatcher', () => {
     }));
 
     const dispatch = protocol.buildDispatchMessage(
-      {
+      asPartial({
         task_id: 'task-mailbox-3',
         normalized_message: 'revisar modulo remoto',
         workspace: 'C:/repo',
-      } as any,
+      }),
       'ZAVORTH_BRIDGE',
     );
     fs.writeFileSync(path.join(inboxDir, 'gateway.msg'), dispatch.payload, 'utf8');
 
     const task = createPendingTask();
-    const taskManager = {
+    const taskManager = asPartial({
       createPendingTask: jest.fn().mockReturnValue(task),
-      advanceState: jest.fn((currentTask: any, status: string) => {
+      advanceState: jest.fn((currentTask: unknown, status: string) => {
         currentTask.status = status;
       }),
       saveTask: jest.fn(),
-    } as any;
+    });
     const logRepo = createTestLogRepo();
-    const broadcaster = { broadcast: jest.fn().mockResolvedValue(undefined) } as any;
-    const executionGateway = {
+    const broadcaster = asPartial({ broadcast: jest.fn().mockResolvedValue(undefined) });
+    const executionGateway = asPartial({
       submit: jest.fn().mockResolvedValue({
         requires_confirmation: false,
         allowed: true,
@@ -246,7 +253,7 @@ describe('MailboxWatcher', () => {
           stderr: '',
         },
       }),
-    } as any;
+    });
     const watcher = new MailboxWatcher(taskManager, logRepo, broadcaster, undefined, {
       inboxDir,
       processedDir,
@@ -258,7 +265,7 @@ describe('MailboxWatcher', () => {
       executionGateway,
     });
 
-    await (watcher as any).processInbox();
+    await (asPartial(watcher)).processInbox();
 
     expect(executionGateway.submit).toHaveBeenCalledTimes(1);
     expect(executionGateway.submit).toHaveBeenCalledWith(
@@ -318,28 +325,28 @@ describe('MailboxWatcher', () => {
     }));
 
     const dispatch = protocol.buildDispatchMessage(
-      {
+      asPartial({
         task_id: 'task-mailbox-tool-1',
         normalized_message: 'leia o readme',
         workspace: 'C:/repo',
-      } as any,
+      }),
       'ZAVORTH_BRIDGE',
     );
     fs.writeFileSync(path.join(inboxDir, 'tool.msg'), dispatch.payload, 'utf8');
 
     const task = createPendingTask();
-    const taskManager = {
+    const taskManager = asPartial({
       createPendingTask: jest.fn().mockReturnValue(task),
-      advanceState: jest.fn((currentTask: any, status: string) => {
+      advanceState: jest.fn((currentTask: unknown, status: string) => {
         currentTask.status = status;
       }),
       saveTask: jest.fn(),
-    } as any;
+    });
     const logRepo = createTestLogRepo();
-    const broadcaster = { broadcast: jest.fn().mockResolvedValue(undefined) } as any;
-    const toolRuntime = {
+    const broadcaster = asPartial({ broadcast: jest.fn().mockResolvedValue(undefined) });
+    const toolRuntime = asPartial({
       executeTool: jest.fn().mockResolvedValue('conteudo README'),
-    } as any;
+    });
     const watcher = new MailboxWatcher(taskManager, logRepo, broadcaster, toolRuntime, {
       inboxDir,
       processedDir,
@@ -350,7 +357,7 @@ describe('MailboxWatcher', () => {
       protocol,
     });
 
-    await (watcher as any).processInbox();
+    await (asPartial(watcher)).processInbox();
 
     expect(toolRuntime.executeTool).toHaveBeenCalledWith(
       'read_file',
@@ -369,24 +376,24 @@ describe('MailboxWatcher', () => {
 
   it('rejects replay after watcher restart using persisted seen markers', async () => {
     const dispatch = protocol.buildDispatchMessage(
-      {
+      asPartial({
         task_id: 'task-mailbox-2',
         normalized_message: 'corrija o replay',
         workspace: 'core',
-      } as any,
+      }),
       'ZAVORTH_BRIDGE',
     );
     fs.writeFileSync(path.join(inboxDir, 'first.msg'), dispatch.payload, 'utf8');
 
-    const firstTaskManager = {
+    const firstTaskManager = asPartial({
       createPendingTask: jest.fn().mockReturnValue(createPendingTask()),
-      advanceState: jest.fn((currentTask: any, status: string) => {
+      advanceState: jest.fn((currentTask: unknown, status: string) => {
         currentTask.status = status;
       }),
       saveTask: jest.fn(),
-    } as any;
+    });
     const logRepo = createTestLogRepo();
-    const broadcaster = { broadcast: jest.fn().mockResolvedValue(undefined) } as any;
+    const broadcaster = asPartial({ broadcast: jest.fn().mockResolvedValue(undefined) });
 
     const firstWatcher = new MailboxWatcher(firstTaskManager, logRepo, broadcaster, undefined, {
       inboxDir,
@@ -398,15 +405,15 @@ describe('MailboxWatcher', () => {
       protocol,
     });
 
-    await (firstWatcher as any).processInbox();
+    await (asPartial(firstWatcher)).processInbox();
 
     fs.writeFileSync(path.join(inboxDir, 'second.msg'), dispatch.payload, 'utf8');
 
-    const secondTaskManager = {
+    const secondTaskManager = asPartial({
       createPendingTask: jest.fn().mockReturnValue(createPendingTask()),
       advanceState: jest.fn(),
       saveTask: jest.fn(),
-    } as any;
+    });
     const secondWatcher = new MailboxWatcher(secondTaskManager, logRepo, broadcaster, undefined, {
       inboxDir,
       processedDir,
@@ -417,7 +424,7 @@ describe('MailboxWatcher', () => {
       protocol,
     });
 
-    await (secondWatcher as any).processInbox();
+    await (asPartial(secondWatcher)).processInbox();
 
     expect(firstTaskManager.createPendingTask).toHaveBeenCalledTimes(1);
     expect(secondTaskManager.createPendingTask).not.toHaveBeenCalled();

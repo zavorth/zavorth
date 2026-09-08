@@ -6,6 +6,14 @@ import { config } from '../../src/config/index.js';
 import { CodexRemoteSessionStoreService } from '../../src/services/CodexRemoteSessionStoreService';
 import { CodexRemoteSidecarService } from '../../src/services/CodexRemoteSidecarService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 class FakeChildProcess extends EventEmitter {
   public pid: number | null = null;
   public stdout = new EventEmitter();
@@ -50,7 +58,7 @@ describe('CodexRemoteSidecarService', () => {
     const sidecar = new CodexRemoteSidecarService({
       now: () => now,
       sessionStoreService: store,
-      profileRegistryService: {
+      profileRegistryService: asPartial({
         resolveExecutionProfile: jest.fn(() => ({
           id: 'default',
           label: 'Default Codex',
@@ -62,11 +70,11 @@ describe('CodexRemoteSidecarService', () => {
           active: true,
           source: 'default',
         })),
-      } as any,
-      notificationService: {
+      }),
+      notificationService: asPartial({
         notifySessionEvent,
-      } as any,
-      spawnCommand: jest.fn(() => child as any) as any,
+      }),
+      spawnCommand: asPartial(jest.fn(() => asPartial(child))),
       usePowerShellBroker: false,
     });
     const session = store.createSession({
@@ -137,7 +145,7 @@ describe('CodexRemoteSidecarService', () => {
 
   it('invokes codex exec without the legacy output-last-message path argument', async () => {
     const { sidecar, session } = createFixture();
-    const spawnMock = (sidecar as any).spawn as jest.Mock;
+    const spawnMock = (asPartial(sidecar)).spawn as jest.Mock;
 
     await sidecar.startSession({
       sessionId: session.sessionId,
@@ -162,7 +170,7 @@ describe('CodexRemoteSidecarService', () => {
 
     try {
       const { sidecar, session } = createFixture();
-      const spawnMock = (sidecar as any).spawn as jest.Mock;
+      const spawnMock = (asPartial(sidecar)).spawn as jest.Mock;
 
       await sidecar.startSession({
         sessionId: session.sessionId,

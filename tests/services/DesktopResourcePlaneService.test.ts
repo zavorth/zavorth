@@ -3,6 +3,13 @@ import * as os from 'os';
 import * as path from 'path';
 import { DesktopResourcePlaneService } from '../../src/services/DesktopResourcePlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('DesktopResourcePlaneService', () => {
   it('collects, persists and renders a desktop resource snapshot', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-desktop-plane-'));
@@ -11,7 +18,7 @@ describe('DesktopResourcePlaneService', () => {
     const service = new DesktopResourcePlaneService({
       latestFilePath,
       historyFilePath,
-      collector: {
+      collector: asPartial({
         collect: jest.fn(async () => ({
           generatedAt: '2026-04-14T14:00:00.000Z',
           host: {
@@ -75,7 +82,7 @@ describe('DesktopResourcePlaneService', () => {
             warnings: [],
           },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.inspectLive();
@@ -114,7 +121,7 @@ describe('DesktopResourcePlaneService', () => {
     const service = new DesktopResourcePlaneService({
       latestFilePath,
       historyFilePath,
-      collector: {
+      collector: asPartial({
         collect: jest.fn(async () => ({
           generatedAt: '2026-04-14T15:00:00.000Z',
           host: {
@@ -140,7 +147,7 @@ describe('DesktopResourcePlaneService', () => {
             warnings: ['spawn EPERM'],
           },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.inspectLive();
@@ -167,7 +174,7 @@ describe('DesktopResourcePlaneService', () => {
     const service = new DesktopResourcePlaneService({
       latestFilePath,
       historyFilePath,
-      collector: {
+      collector: asPartial({
         collect: jest.fn(async () => {
           sample += 1;
           return {
@@ -210,7 +217,7 @@ describe('DesktopResourcePlaneService', () => {
             },
           };
         }),
-      } as any,
+      }),
     });
 
     await service.inspectLive();

@@ -1,6 +1,13 @@
 import type { SkillCatalogEntry } from '../../src/skills/SkillCatalogContract.js';
 import { SkillRecipeService } from '../../src/services/SkillRecipeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SkillRecipeService', () => {
   const entries: SkillCatalogEntry[] = [
     {
@@ -18,7 +25,7 @@ describe('SkillRecipeService', () => {
       skillFilePath: 'C:/skills/tlc-spec-driven/SKILL.md',
       searchText: 'tlc spec driven discovery',
       provenance: null,
-      metadata: {} as any,
+      metadata: asPartial({}),
     },
     {
       id: 'skill:technical-design-doc-creator',
@@ -35,7 +42,7 @@ describe('SkillRecipeService', () => {
       skillFilePath: 'C:/skills/technical-design-doc-creator/SKILL.md',
       searchText: 'technical design docs',
       provenance: null,
-      metadata: {} as any,
+      metadata: asPartial({}),
     },
     {
       id: 'skill:skill-architect',
@@ -52,7 +59,7 @@ describe('SkillRecipeService', () => {
       skillFilePath: 'C:/skills/skill-architect/SKILL.md',
       searchText: 'skill architect architecture',
       provenance: null,
-      metadata: {} as any,
+      metadata: asPartial({}),
     },
     {
       id: 'skill:security-threat-model',
@@ -69,7 +76,7 @@ describe('SkillRecipeService', () => {
       skillFilePath: 'C:/skills/security-threat-model/SKILL.md',
       searchText: 'security threat model hardening',
       provenance: null,
-      metadata: {} as any,
+      metadata: asPartial({}),
     },
     {
       id: 'skill:web-quality-audit',
@@ -86,7 +93,7 @@ describe('SkillRecipeService', () => {
       skillFilePath: 'C:/skills/web-quality-audit/SKILL.md',
       searchText: 'web quality audit security',
       provenance: null,
-      metadata: {} as any,
+      metadata: asPartial({}),
     },
     {
       id: 'skill:chrome-devtools',
@@ -103,7 +110,7 @@ describe('SkillRecipeService', () => {
       skillFilePath: 'C:/skills/chrome-devtools/SKILL.md',
       searchText: 'chrome devtools browser inspection',
       provenance: null,
-      metadata: {} as any,
+      metadata: asPartial({}),
     },
   ];
 

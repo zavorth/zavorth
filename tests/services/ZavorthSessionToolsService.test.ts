@@ -1,10 +1,18 @@
 import { ZavorthSessionToolsService } from '../../src/services/ZavorthSessionToolsService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('ZavorthSessionToolsService', () => {
   it('includes workflow checkpoint integrity hints in the session history', () => {
     const service = new ZavorthSessionToolsService({
       now: () => new Date('2026-04-03T18:00:00.000Z'),
-      continuityService: {
+      continuityService: asPartial({
         buildSnapshot: () => ({
           sessionId: 'web-session-1',
           chatId: 'web:main',
@@ -21,20 +29,20 @@ describe('ZavorthSessionToolsService', () => {
           latestDiscordTask: null,
           latestWhatsAppTask: null,
         }),
-      } as any,
-      replayService: {
+      }),
+      replayService: asPartial({
         buildSnapshot: () => ({
           timeline: [],
           operatorSummary: 'Replay pronto.',
         }),
-      } as any,
-      handoffService: {
+      }),
+      handoffService: asPartial({
         buildSnapshot: () => ({
           headline: 'Handoff pronto.',
         }),
-      } as any,
-      workflowRunService: {
-        listRuns: () => ([
+      }),
+      workflowRunService: asPartial({
+        listRuns: () => (asPartial([
           {
             workflow_run_id: 'wf-review-001',
             workflow_name: 'review',
@@ -80,8 +88,8 @@ describe('ZavorthSessionToolsService', () => {
               recent_checkpoints: [],
             },
           },
-        ] as any),
-      } as any,
+        ])),
+      }),
     });
 
     const snapshot = service.buildSnapshot({

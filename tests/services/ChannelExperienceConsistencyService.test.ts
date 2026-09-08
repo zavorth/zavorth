@@ -2,6 +2,13 @@ import type { ChannelAdapterStatus, ChannelFeatureSet } from '../../src/contract
 import { ChannelExperienceConsistencyService } from '../../src/services/ChannelExperienceConsistencyService';
 import { ZavorthChannelMeshService } from '../../src/services/ZavorthChannelMeshService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const features = (overrides: Partial<ChannelFeatureSet> = {}): ChannelFeatureSet => ({
   inbound: true,
   outbound: true,
@@ -49,7 +56,7 @@ describe('ChannelExperienceConsistencyService', () => {
   it('certifies rich channel experience coverage without claiming missing Instagram support', () => {
     const channelMeshService = new ZavorthChannelMeshService({
       now: () => new Date('2026-05-10T12:00:00.000Z'),
-      channelAdapterRegistryService: {
+      channelAdapterRegistryService: asPartial({
         listAdapters: () => [
           adapter({ id: 'telegram', label: 'Telegram' }),
           adapter({ id: 'discord', label: 'Discord' }),
@@ -126,7 +133,7 @@ describe('ChannelExperienceConsistencyService', () => {
           }),
         ],
         getAdapter: jest.fn(),
-      } as any,
+      }),
     });
     const service = new ChannelExperienceConsistencyService({
       now: () => new Date('2026-05-10T12:00:00.000Z'),
@@ -161,10 +168,10 @@ describe('ChannelExperienceConsistencyService', () => {
 
   it('renders a selected channel consistency report for operators', () => {
     const channelMeshService = new ZavorthChannelMeshService({
-      channelAdapterRegistryService: {
+      channelAdapterRegistryService: asPartial({
         listAdapters: () => [adapter({ id: 'telegram', label: 'Telegram' })],
         getAdapter: jest.fn(),
-      } as any,
+      }),
     });
     const service = new ChannelExperienceConsistencyService({
       channelMeshService,
@@ -180,7 +187,7 @@ describe('ChannelExperienceConsistencyService', () => {
 
   it('does not require QR login when WhatsApp is operating through the Cloud API webhook path', () => {
     const channelMeshService = new ZavorthChannelMeshService({
-      channelAdapterRegistryService: {
+      channelAdapterRegistryService: asPartial({
         listAdapters: () => [
           adapter({
             id: 'whatsapp',
@@ -202,7 +209,7 @@ describe('ChannelExperienceConsistencyService', () => {
           }),
         ],
         getAdapter: jest.fn(),
-      } as any,
+      }),
     });
     const service = new ChannelExperienceConsistencyService({
       channelMeshService,

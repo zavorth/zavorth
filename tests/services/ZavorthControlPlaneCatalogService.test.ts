@@ -68,7 +68,7 @@ function buildOverview(input: {
   actionId: string;
   actionLabel: string;
   sourceKey: string;
-}): any {
+}): unknown {
   return {
     generatedAt: input.generatedAt,
     workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',

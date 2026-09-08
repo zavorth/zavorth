@@ -4,6 +4,13 @@ import {
 } from '../../src/contracts/SatelliteContract.js';
 import { WebRemoteTransportService as SatelliteTransportService } from '../../src/services/WebRemoteTransportService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildEnvelope(type: string, payload: unknown, messageId = `msg-${type}`): string {
   return JSON.stringify({
     type,
@@ -40,7 +47,7 @@ describe('SatelliteTransportService', () => {
       validate: jest.fn((token: string) => token === 'secret-token'),
     };
     const service = new SatelliteTransportService({
-      auth: auth as any,
+      auth: asPartial(auth),
       now: () => new Date('2026-05-03T22:00:00.000Z'),
     });
 
@@ -48,7 +55,7 @@ describe('SatelliteTransportService', () => {
     const challenge = sent[0];
 
     expect(challenge.type).toBe('auth.challenge');
-    expect((challenge.payload as any).nonce).toBeTruthy();
+    expect((asPartial(challenge.payload)).nonce).toBeTruthy();
 
     await service.onMessage('sat-1', buildEnvelope('auth.response', {
       token: 'secret-token',
@@ -62,7 +69,7 @@ describe('SatelliteTransportService', () => {
 
     await service.onMessage('sat-1', buildEnvelope('auth.response', {
       token: 'secret-token',
-      nonce: (challenge.payload as any).nonce,
+      nonce: (asPartial(challenge.payload)).nonce,
     }, 'auth-ok'));
 
     expect(auth.validate).toHaveBeenCalledWith('secret-token');
@@ -80,11 +87,11 @@ describe('SatelliteTransportService', () => {
     const service = new SatelliteTransportService({
       now: () => new Date('2026-05-03T22:00:00.000Z'),
       capabilityRegistry: {
-        getAll: () => [
+        getAll: () => asPartial([
           { id: 'satellite.connect', enabled: true },
           { id: 'camera.capture', enabled: true },
           { id: 'disabled.capability', enabled: false },
-        ] as any,
+        ]),
       },
       handleHeartbeat: heartbeat,
     });
@@ -122,9 +129,9 @@ describe('SatelliteTransportService', () => {
     }));
     const service = new SatelliteTransportService({
       capabilityRegistry: {
-        getAll: () => [
+        getAll: () => asPartial([
           { id: 'camera.capture', enabled: true, command: null },
-        ] as any,
+        ]),
       },
       invokeCapability,
     });

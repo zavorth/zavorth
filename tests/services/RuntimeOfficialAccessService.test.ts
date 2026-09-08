@@ -1,8 +1,15 @@
 import { RuntimeOfficialAccessService } from '../../src/runtime/access/RuntimeOfficialAccessService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeOfficialAccessService', () => {
   it('can auto-trust the local host and validate the official remote access path', async () => {
-    const initialReadiness = {
+    const initialReadiness = asPartial({
       checkedAt: '2026-04-06T10:00:00.000Z',
       runtime: {
         hostSupervisor: {
@@ -26,8 +33,8 @@ describe('RuntimeOfficialAccessService', () => {
       },
       nextSteps: [],
       summary: 'Zavorth pronto para uso local.',
-    } as any;
-    const refreshedReadiness = {
+    });
+    const refreshedReadiness = asPartial({
       ...initialReadiness,
       runtime: {
         ...initialReadiness.runtime,
@@ -39,8 +46,8 @@ describe('RuntimeOfficialAccessService', () => {
         appUrl: 'https://zavorth.example.com/zavorthControl',
       },
       summary: 'Zavorth pronto para uso local e remoto.',
-    } as any;
-    const initialManifest = {
+    });
+    const initialManifest = asPartial({
       local: {
         ready: true,
         appUrl: 'http://127.0.0.1:33333/dashboard',
@@ -59,8 +66,8 @@ describe('RuntimeOfficialAccessService', () => {
         remote: 'npm run ops:remote:official',
       },
       summary: 'Zavorth pronto para uso local.',
-    } as any;
-    const refreshedManifest = {
+    });
+    const refreshedManifest = asPartial({
       ...initialManifest,
       remote: {
         ready: true,
@@ -71,7 +78,7 @@ describe('RuntimeOfficialAccessService', () => {
         authorizedHost: true,
       },
       summary: 'Zavorth pronto para uso local e remoto.',
-    } as any;
+    });
 
     const fetchImpl = jest
       .fn()
@@ -90,7 +97,7 @@ describe('RuntimeOfficialAccessService', () => {
       });
 
     const service = new RuntimeOfficialAccessService({
-      installJourneyService: {
+      installJourneyService: asPartial({
         run: jest.fn().mockResolvedValue({
           summary: 'journey ok',
           manifest: initialManifest,
@@ -105,14 +112,14 @@ describe('RuntimeOfficialAccessService', () => {
             },
           },
         }),
-      } as any,
-      accessReadinessService: {
+      }),
+      accessReadinessService: asPartial({
         inspectLive: jest.fn().mockResolvedValue(refreshedReadiness),
-      } as any,
-      accessManifestService: {
+      }),
+      accessManifestService: asPartial({
         buildManifestFromReadiness: jest.fn().mockReturnValue(refreshedManifest),
-      } as any,
-      fetchImpl: fetchImpl as any,
+      }),
+      fetchImpl: asPartial(fetchImpl),
       webAuthToken: 'test-web-token',
     });
 
@@ -147,7 +154,7 @@ describe('RuntimeOfficialAccessService', () => {
   });
 
   it('keeps the next steps explicit when remote access is not configured yet', async () => {
-    const readiness = {
+    const readiness = asPartial({
       checkedAt: '2026-04-06T10:00:00.000Z',
       runtime: {
         hostAuthorized: false,
@@ -164,8 +171,8 @@ describe('RuntimeOfficialAccessService', () => {
       },
       nextSteps: [],
       summary: 'Bootstrap ainda pendente.',
-    } as any;
-    const manifest = {
+    });
+    const manifest = asPartial({
       local: {
         ready: false,
         appUrl: 'http://127.0.0.1:33333/dashboard',
@@ -183,10 +190,10 @@ describe('RuntimeOfficialAccessService', () => {
         remote: 'npm run ops:remote:official',
       },
       summary: 'Bootstrap ainda pendente.',
-    } as any;
+    });
 
     const service = new RuntimeOfficialAccessService({
-      installJourneyService: {
+      installJourneyService: asPartial({
         run: jest.fn().mockResolvedValue({
           summary: 'journey pending',
           manifest,
@@ -201,14 +208,14 @@ describe('RuntimeOfficialAccessService', () => {
             },
           },
         }),
-      } as any,
-      accessReadinessService: {
+      }),
+      accessReadinessService: asPartial({
         inspectLive: jest.fn().mockResolvedValue(readiness),
-      } as any,
-      accessManifestService: {
+      }),
+      accessManifestService: asPartial({
         buildManifestFromReadiness: jest.fn().mockReturnValue(manifest),
-      } as any,
-      fetchImpl: jest.fn() as any,
+      }),
+      fetchImpl: asPartial(jest.fn()),
       webAuthToken: '',
       webAuthTokenFile: '',
     });
@@ -235,7 +242,7 @@ describe('RuntimeOfficialAccessService', () => {
   });
 
   it('uses the one-command remote path as the main follow-up when a public URL exists but is not ready', async () => {
-    const readiness = {
+    const readiness = asPartial({
       checkedAt: '2026-04-06T10:00:00.000Z',
       runtime: {
         hostAuthorized: true,
@@ -252,8 +259,8 @@ describe('RuntimeOfficialAccessService', () => {
       },
       nextSteps: [],
       summary: 'Zavorth pronto para uso local.',
-    } as any;
-    const manifest = {
+    });
+    const manifest = asPartial({
       local: {
         ready: true,
         appUrl: 'http://127.0.0.1:33333/dashboard',
@@ -273,7 +280,7 @@ describe('RuntimeOfficialAccessService', () => {
         remoteGo: 'npm run ops:remote:go',
       },
       summary: 'Zavorth pronto para uso local.',
-    } as any;
+    });
 
     const fetchImpl = jest
       .fn()
@@ -287,7 +294,7 @@ describe('RuntimeOfficialAccessService', () => {
       });
 
     const service = new RuntimeOfficialAccessService({
-      installJourneyService: {
+      installJourneyService: asPartial({
         run: jest.fn().mockResolvedValue({
           summary: 'journey ok',
           manifest,
@@ -302,14 +309,14 @@ describe('RuntimeOfficialAccessService', () => {
             },
           },
         }),
-      } as any,
-      accessReadinessService: {
+      }),
+      accessReadinessService: asPartial({
         inspectLive: jest.fn().mockResolvedValue(readiness),
-      } as any,
-      accessManifestService: {
+      }),
+      accessManifestService: asPartial({
         buildManifestFromReadiness: jest.fn().mockReturnValue(manifest),
-      } as any,
-      fetchImpl: fetchImpl as any,
+      }),
+      fetchImpl: asPartial(fetchImpl),
       webAuthToken: 'test-web-token',
     });
 
@@ -324,7 +331,7 @@ describe('RuntimeOfficialAccessService', () => {
   });
 
   it('explains probe failures when the public app or auth endpoint is not reachable', async () => {
-    const readiness = {
+    const readiness = asPartial({
       checkedAt: '2026-04-06T10:00:00.000Z',
       runtime: {
         hostAuthorized: true,
@@ -341,8 +348,8 @@ describe('RuntimeOfficialAccessService', () => {
       },
       nextSteps: [],
       summary: 'Zavorth pronto para uso local.',
-    } as any;
-    const manifest = {
+    });
+    const manifest = asPartial({
       local: {
         ready: true,
         appUrl: 'http://127.0.0.1:33333/dashboard',
@@ -362,7 +369,7 @@ describe('RuntimeOfficialAccessService', () => {
         remote: 'npm run ops:remote:official',
       },
       summary: 'Zavorth pronto para uso local.',
-    } as any;
+    });
 
     const fetchImpl = jest
       .fn()
@@ -373,7 +380,7 @@ describe('RuntimeOfficialAccessService', () => {
       });
 
     const service = new RuntimeOfficialAccessService({
-      installJourneyService: {
+      installJourneyService: asPartial({
         run: jest.fn().mockResolvedValue({
           summary: 'journey ok',
           manifest,
@@ -388,14 +395,14 @@ describe('RuntimeOfficialAccessService', () => {
             },
           },
         }),
-      } as any,
-      accessReadinessService: {
+      }),
+      accessReadinessService: asPartial({
         inspectLive: jest.fn().mockResolvedValue(readiness),
-      } as any,
-      accessManifestService: {
+      }),
+      accessManifestService: asPartial({
         buildManifestFromReadiness: jest.fn().mockReturnValue(manifest),
-      } as any,
-      fetchImpl: fetchImpl as any,
+      }),
+      fetchImpl: asPartial(fetchImpl),
       webAuthToken: 'test-web-token',
     });
 
@@ -411,7 +418,7 @@ describe('RuntimeOfficialAccessService', () => {
   });
 
   it('treats remote probe failures as inconclusive when readiness already validated the remote app', async () => {
-    const readiness = {
+    const readiness = asPartial({
       checkedAt: '2026-04-06T10:00:00.000Z',
       runtime: {
         hostAuthorized: true,
@@ -428,8 +435,8 @@ describe('RuntimeOfficialAccessService', () => {
       },
       nextSteps: [],
       summary: 'Zavorth pronto para uso local e remoto.',
-    } as any;
-    const manifest = {
+    });
+    const manifest = asPartial({
       local: {
         ready: true,
         appUrl: 'http://127.0.0.1:33333/dashboard',
@@ -450,7 +457,7 @@ describe('RuntimeOfficialAccessService', () => {
         remoteGo: 'npm run ops:remote:go',
       },
       summary: 'Zavorth pronto para uso local e remoto.',
-    } as any;
+    });
 
     const fetchImpl = jest
       .fn()
@@ -458,7 +465,7 @@ describe('RuntimeOfficialAccessService', () => {
       .mockRejectedValueOnce(new Error('fetch failed'));
 
     const service = new RuntimeOfficialAccessService({
-      installJourneyService: {
+      installJourneyService: asPartial({
         run: jest.fn().mockResolvedValue({
           summary: 'journey ok',
           manifest,
@@ -473,14 +480,14 @@ describe('RuntimeOfficialAccessService', () => {
             },
           },
         }),
-      } as any,
-      accessReadinessService: {
+      }),
+      accessReadinessService: asPartial({
         inspectLive: jest.fn().mockResolvedValue(readiness),
-      } as any,
-      accessManifestService: {
+      }),
+      accessManifestService: asPartial({
         buildManifestFromReadiness: jest.fn().mockReturnValue(manifest),
-      } as any,
-      fetchImpl: fetchImpl as any,
+      }),
+      fetchImpl: asPartial(fetchImpl),
       webAuthToken: 'test-web-token',
     });
 

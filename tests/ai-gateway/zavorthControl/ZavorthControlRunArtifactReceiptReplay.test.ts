@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-replay-hardening-${++index}`;
@@ -49,7 +56,7 @@ describe('ZavorthControl run/artifact/receipt replay hardening Channel mesh5', (
         status: 'completed',
         metadata: run.metadata,
       },
-      runArtifactReceiptReplay: run.metadata.runArtifactReceiptReplay as any,
+      runArtifactReceiptReplay: asPartial(run.metadata.runArtifactReceiptReplay),
     });
 
     expect(viewModel.runArtifactReceiptReplay).toEqual(expect.objectContaining({

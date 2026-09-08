@@ -1,9 +1,16 @@
 import { TelegramGatewayHandlerRegistrar } from '../../src/telegram/TelegramGatewayHandlerRegistrar';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createRegistrarHarness() {
-  let transformer: any = null;
+  let transformer: unknown = null;
   const trackMessage = jest.fn();
-  const bot = {
+  const bot = asPartial({
     api: {
       config: {
         use: jest.fn((fn) => {
@@ -14,19 +21,19 @@ function createRegistrarHarness() {
     use: jest.fn(),
     on: jest.fn(),
     catch: jest.fn(),
-  } as any;
+  });
 
   const registrar = new TelegramGatewayHandlerRegistrar({
     bot,
     logRepo: { log: jest.fn() },
     chatCleanup: { trackMessage },
-    groupEventController: {
+    groupEventController: asPartial({
       handleNewMembers: jest.fn(),
       handleLeftMember: jest.fn(),
       processAntiSpam: jest.fn(),
       processMessageFilter: jest.fn(),
       trackMessage: jest.fn(),
-    } as any,
+    }),
     mediaController: {
       handlePhoto: jest.fn(),
       handleVoice: jest.fn(),

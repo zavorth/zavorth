@@ -5,6 +5,13 @@ import {
   ZavorthPlatformCatalogSourceService,
 } from '../../src/services/ZavorthPlatformCatalogSourceService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthPlatformCatalogSourceService', () => {
   it('merges local and remote catalogs and exposes recipes plus sync status', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-platform-catalog-source-'));
@@ -59,7 +66,7 @@ describe('ZavorthPlatformCatalogSourceService', () => {
     const service = new ZavorthPlatformCatalogSourceService({
       catalogFile: localFile,
       remoteCacheFile: remoteFile,
-      syncService: {
+      syncService: asPartial({
         readStatus: () => ({
           enabled: true,
           status: 'ready',
@@ -81,7 +88,7 @@ describe('ZavorthPlatformCatalogSourceService', () => {
           command: 'zavorth platform sync',
           summary: 'Registry remoto pronto.',
         }),
-      } as any,
+      }),
     });
 
     expect(service.listEntries()).toEqual(
@@ -155,7 +162,7 @@ describe('ZavorthPlatformCatalogSourceService', () => {
     const service = new ZavorthPlatformCatalogSourceService({
       catalogFile: localFile,
       remoteCacheFile: remoteFile,
-      syncService: {
+      syncService: asPartial({
         readStatus: () => ({
           enabled: true,
           status: 'stale',
@@ -177,7 +184,7 @@ describe('ZavorthPlatformCatalogSourceService', () => {
           command: 'zavorth platform sync',
           summary: 'Registry remoto sincronizado, mas cache venceu.',
         }),
-      } as any,
+      }),
     });
 
     expect(service.listEntries()).toEqual([
@@ -231,7 +238,7 @@ describe('ZavorthPlatformCatalogSourceService', () => {
     const service = new ZavorthPlatformCatalogSourceService({
       catalogFile: localFile,
       remoteCacheFile: remoteFile,
-      syncService: {
+      syncService: asPartial({
         readStatus: () => ({
           enabled: true,
           status: 'ready',
@@ -253,7 +260,7 @@ describe('ZavorthPlatformCatalogSourceService', () => {
           command: 'zavorth platform sync',
           summary: 'Registry remoto pronto.',
         }),
-      } as any,
+      }),
     });
 
     expect(service.listEntries()).toEqual([

@@ -1,6 +1,13 @@
 import { ZavorthReadyToGoService } from '../../src/services/ZavorthReadyToGoService.js';
 import type { ZavorthRuntimeReadinessSnapshot } from '../../src/services/ZavorthRuntimeReadinessService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthReadyToGoService', () => {
   it('builds a provider-agnostic remote-ready verdict from active provider and fallbacks', async () => {
     const providerReadiness = {
@@ -167,7 +174,7 @@ function readinessSnapshot(status: 'ready' | 'attention'): ZavorthRuntimeReadine
   };
 }
 
-function check(id: any, label: string, status: 'ready' | 'attention', required: boolean) {
+function check(id: unknown, label: string, status: 'ready' | 'attention', required: boolean) {
   return {
     id,
     label,
@@ -181,7 +188,7 @@ function check(id: any, label: string, status: 'ready' | 'attention', required: 
 }
 
 function providerSnapshot() {
-  return {
+  return asPartial({
     contractVersion: '2026-05-14.checkpoint-3-live-completion',
     schemaVersion: 1,
     surface: 'provider-readiness-matrix',
@@ -199,7 +206,7 @@ function providerSnapshot() {
       providerEntry('deepseek', 'deepseek-test', true),
       providerEntry('qwen', 'qwen-test', false, 'failed'),
     ],
-  } as any;
+  });
 }
 
 function providerEntry(id: string, model: string, allowed: boolean, probeStatus = 'passed') {

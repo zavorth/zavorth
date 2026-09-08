@@ -4,6 +4,13 @@ import {
 } from '../../src/runtime/access/RuntimeAccessManifestService.js';
 import type { RuntimeAccessReadinessReport } from '../../src/runtime/access/RuntimeAccessReadinessService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeAccessManifestService', () => {
   it('builds an operator-friendly manifest from readiness data', async () => {
     const readiness: RuntimeAccessReadinessReport = {
@@ -85,9 +92,9 @@ describe('RuntimeAccessManifestService', () => {
       summary: 'Zavorth pronto para uso local e remoto.',
     };
 
-    const service = new RuntimeAccessManifestService({
+    const service = new RuntimeAccessManifestService(asPartial({
       inspectLive: jest.fn().mockResolvedValue(readiness),
-    } as any, {
+    }), asPartial({
       inspect: jest.fn().mockResolvedValue({
         summary: 'Rollout remoto oficial pronto e validado.',
         remote: {
@@ -107,7 +114,7 @@ describe('RuntimeAccessManifestService', () => {
         },
         nextSteps: ['Abra o app remoto oficial.'],
       }),
-    } as any);
+    }));
 
     const manifest: RuntimeAccessManifest = await service.buildManifest();
 

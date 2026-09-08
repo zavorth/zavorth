@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildPluginSnapshot(selectedId: string | null = 'openrouter') {
   return {
     generatedAt: '2026-04-02T12:00:00.000Z',
@@ -155,7 +162,7 @@ describe('WebApp plugin plane actions', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const pluginRegistryService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildPluginSnapshot(selectedId || 'openrouter')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildPluginSnapshot(selectedId || 'openrouter')),
     };
     const pluginActionService = {
       execute: jest.fn(() => ({
@@ -172,8 +179,8 @@ describe('WebApp plugin plane actions', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      pluginRegistryService: pluginRegistryService as any,
-      pluginActionService: pluginActionService as any,
+      pluginRegistryService: asPartial(pluginRegistryService),
+      pluginActionService: asPartial(pluginActionService),
     });
 
     await service.start();

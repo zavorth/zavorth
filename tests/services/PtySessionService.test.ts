@@ -2,6 +2,13 @@ import { PtySessionService } from '../../src/services/PtySessionService';
 import { HostPowerModeService } from '../../src/services/HostPowerModeService';
 import * as nodePty from 'node-pty';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Mock node-pty behavior
 jest.mock('node-pty', () => {
   return {
@@ -28,21 +35,21 @@ describe('PtySessionService', () => {
 
   it('fails closed when node-pty is unavailable', () => {
     // The singleton might already have loaded node-pty, let's mock the availability
-    (service as any).isAvailable = false;
+    (asPartial(service)).isAvailable = false;
     expect(service.getIsAvailable()).toBe(false);
     expect(service.startSession('s1', 'ws1')).rejects.toThrow('PTY_UNAVAILABLE');
-    (service as any).isAvailable = true; // restore
+    (asPartial(service)).isAvailable = true; // restore
   });
 
   it('starts session calling node-pty spawn', async () => {
     const pty = nodePty;
-    (service as any).pendingSessionData.set('s2', { cwd: '.', shell: 'powershell.exe' });
+    (asPartial(service)).pendingSessionData.set('s2', { cwd: '.', shell: 'powershell.exe' });
     
     // We mock HostPowerMode to true
     jest.spyOn(HostPowerModeService.getInstance(), 'isHostPowerModeEnabled').mockReturnValue(true);
     
     // We mock approval to return something
-    jest.spyOn(service['approvalService'], 'getApprovedSession').mockResolvedValue({} as any);
+    jest.spyOn(service['approvalService'], 'getApprovedSession').mockResolvedValue(asPartial({}));
 
     await service.startSession('s2', 'ws-test');
     
@@ -51,18 +58,18 @@ describe('PtySessionService', () => {
 
   it('kills process on terminate', async () => {
     const ptyProcess = { kill: jest.fn(), onData: jest.fn(), onExit: jest.fn(), write: jest.fn() };
-    (service as any).activeSessions.set('s3', ptyProcess);
+    (asPartial(service)).activeSessions.set('s3', ptyProcess);
     
     await service.terminateSession('s3', 'ws-test');
     expect(ptyProcess.kill).toHaveBeenCalled();
   });
 
   it('generates output chunks with monotonic seq', () => {
-    (service as any).sessionOutputBuffers.set('s4', []);
-    (service as any).sessionSequenceNumbers.set('s4', 0);
+    (asPartial(service)).sessionOutputBuffers.set('s4', []);
+    (asPartial(service)).sessionSequenceNumbers.set('s4', 0);
     
-    (service as any).handlePtyOutput('s4', 'hello');
-    (service as any).handlePtyOutput('s4', 'world');
+    (asPartial(service)).handlePtyOutput('s4', 'hello');
+    (asPartial(service)).handlePtyOutput('s4', 'world');
     
     const output = service.getOutput('s4', 0);
     expect(output.length).toBe(2);

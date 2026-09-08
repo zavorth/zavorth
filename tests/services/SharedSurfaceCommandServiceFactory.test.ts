@@ -6,10 +6,17 @@ import { SharedSurfaceControlPlaneCommandPack } from '../../src/domain/surface/p
 import { SharedSurfacePresentationCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfacePresentationCommandPack';
 import { SharedSurfaceTaskControlCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceTaskControlCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('buildSharedSurfaceCommandServiceComposition', () => {
   it('builds the default shared-surface composition from minimal deps', () => {
     const composition = buildSharedSurfaceCommandServiceComposition({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
     });
 
     expect(composition.parser).toBeInstanceOf(ChannelCommandParser);
@@ -30,7 +37,7 @@ describe('buildSharedSurfaceCommandServiceComposition', () => {
     });
 
     const composition = buildSharedSurfaceCommandServiceComposition({
-      runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
+      runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
       parser,
       channelMeshService,
       channelActionService,

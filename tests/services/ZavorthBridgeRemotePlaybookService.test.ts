@@ -1,5 +1,12 @@
 import { ZavorthBridgeRemotePlaybookService } from '../../src/services/ZavorthBridgeRemotePlaybookService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthBridgeRemotePlaybookService', () => {
   it('builds a recovery playbook for inactive remote mode under cooldown', () => {
     const service = new ZavorthBridgeRemotePlaybookService();
@@ -7,8 +14,8 @@ describe('ZavorthBridgeRemotePlaybookService', () => {
       checkedAt: '2026-03-29T23:40:00.000Z',
       repairRequested: true,
       forceRepair: false,
-      initialStatus: {} as any,
-      finalStatus: {} as any,
+      initialStatus: asPartial({}),
+      finalStatus: asPartial({}),
       initialIncidents: {
         primaryCode: 'remote_mode_inactive',
         severity: 'warning',
@@ -34,7 +41,7 @@ describe('ZavorthBridgeRemotePlaybookService', () => {
       repaired: false,
       remainingRecommendations: ['Ative o modo remoto'],
       summary: 'Cooldown ativo',
-      playbook: {} as any,
+      playbook: asPartial({}),
     });
 
     expect(playbook.title).toContain('Modo remoto');

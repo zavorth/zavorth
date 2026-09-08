@@ -3,11 +3,18 @@ import os from 'os';
 import path from 'path';
 import { CanvasWorkspaceService } from '@zavorth/canvas/CanvasWorkspaceService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function mutationPlaneMock(seedPlans: any[] = []) {
   const plans = [...seedPlans];
   return {
     plans,
-    createPlan: jest.fn((input: any) => {
+    createPlan: jest.fn((input: unknown) => {
       const plan = {
         id: `workspace-canvas-${input.actionId}-${plans.length + 1}`,
         domain: input.domain,
@@ -33,7 +40,7 @@ function mutationPlaneMock(seedPlans: any[] = []) {
       return plan;
     }),
     listPlans: jest.fn(() => plans),
-    approvePlan: jest.fn((planId: string, approval: any) => {
+    approvePlan: jest.fn((planId: string, approval: unknown) => {
       const plan = plans.find((entry) => entry.id === planId);
       if (!plan) {
         throw new Error('missing plan');
@@ -170,7 +177,7 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
     now: () => new Date('2026-04-22T10:00:00.000Z'),
     workspaceRoot: root,
     stateFile: path.join(root, 'canvas.json'),
-    mutationPlaneService: mutationPlane as any,
+    mutationPlaneService: asPartial(mutationPlane),
     ...buildSources(),
     ...overrides,
   });
@@ -212,7 +219,7 @@ describe('CanvasWorkspaceService', () => {
     expect(snapshot.policy.nodesStartAutomatically).toBe(false);
     expect(snapshot.policy.automationsStartAutomatically).toBe(false);
     for (const kind of ['chat', 'file', 'diff', 'diagram', 'task', 'node', 'automation', 'approval', 'artifact', 'eval']) {
-      expect(kinds.has(kind as any)).toBe(true);
+      expect(kinds.has(asPartial(kind))).toBe(true);
     }
     expect(snapshot.diagrams[0].mermaid).toContain('MutationPlan');
     expect(snapshot.entities.find((entry) => entry.id === 'canvas-approval-plan-approval-1')).toEqual(

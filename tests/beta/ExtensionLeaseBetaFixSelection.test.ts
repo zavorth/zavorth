@@ -9,11 +9,11 @@ import { ApprovalLeaseFeedbackTriage } from '../../src/approval-leases/ApprovalL
 import { ApprovalLeaseFeedbackFixSelection } from '../../src/approval-leases/ApprovalLeaseFeedbackFixSelection.js';
 
 describe('ExtensionLeaseBetaFixSelection', () => {
-  let triageP0: any;
-  let triageP1: any;
-  let triageP2: any;
-  let triageP3: any;
-  let triageInfo: any;
+  let triageP0: unknown;
+  let triageP1: unknown;
+  let triageP2: unknown;
+  let triageP3: unknown;
+  let triageInfo: unknown;
 
   beforeEach(() => {
     triageP0 = ApprovalLeaseFeedbackTriage.createTriageRecord(

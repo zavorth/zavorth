@@ -1,12 +1,19 @@
 import { DeepSandboxIsolationService } from '../../src/domain/trust-governance/infrastructure/DeepSandboxIsolationService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('DeepSandboxIsolationService', () => {
   it('prefers microvm when aggressive opt-in is active and Firecracker is available', () => {
     const service = new DeepSandboxIsolationService({
-      sandboxExecutionService: {
+      sandboxExecutionService: asPartial({
         resolveSandboxTier: jest.fn(() => ({ tier: 'container', reason: 'policy' })),
-      } as any,
-      dockerRuntime: {
+      }),
+      dockerRuntime: asPartial({
         getStatus: jest.fn(() => ({
           enabled: true,
           language: 'javascript',
@@ -20,8 +27,8 @@ describe('DeepSandboxIsolationService', () => {
           detail: 'docker ok',
         })),
         isGvisorActive: jest.fn(() => true),
-      } as any,
-      firecrackerRuntime: {
+      }),
+      firecrackerRuntime: asPartial({
         getStatus: jest.fn(() => ({
           enabled: true,
           transport: 'wsl',
@@ -30,8 +37,8 @@ describe('DeepSandboxIsolationService', () => {
           runtime: 'firecracker',
           recommendedAction: null,
         })),
-      } as any,
-      wasmCapabilityService: {
+      }),
+      wasmCapabilityService: asPartial({
         getStatus: jest.fn(() => ({
           enabled: false,
           available: true,
@@ -41,15 +48,15 @@ describe('DeepSandboxIsolationService', () => {
           supportedLanguages: ['wasm'],
           recommendedAction: null,
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ aggressiveOptIn: true });
-    const decision = service.resolveDecision({
+    const decision = service.resolveDecision(asPartial({
       executor: 'local',
       instructions: ['npm test'],
       metadata: {},
-    } as any, {
+    }), {
       aggressiveOptIn: true,
     });
 
@@ -60,10 +67,10 @@ describe('DeepSandboxIsolationService', () => {
 
   it('reports honest container posture when only Docker is available', () => {
     const service = new DeepSandboxIsolationService({
-      sandboxExecutionService: {
+      sandboxExecutionService: asPartial({
         resolveSandboxTier: jest.fn(() => null),
-      } as any,
-      dockerRuntime: {
+      }),
+      dockerRuntime: asPartial({
         getStatus: jest.fn(() => ({
           enabled: true,
           language: 'javascript',
@@ -77,8 +84,8 @@ describe('DeepSandboxIsolationService', () => {
           detail: 'docker ok',
         })),
         isGvisorActive: jest.fn(() => false),
-      } as any,
-      firecrackerRuntime: {
+      }),
+      firecrackerRuntime: asPartial({
         getStatus: jest.fn(() => ({
           enabled: false,
           transport: 'wsl',
@@ -87,8 +94,8 @@ describe('DeepSandboxIsolationService', () => {
           runtime: 'firecracker',
           recommendedAction: 'enable firecracker',
         })),
-      } as any,
-      wasmCapabilityService: {
+      }),
+      wasmCapabilityService: asPartial({
         getStatus: jest.fn(() => ({
           enabled: false,
           available: true,
@@ -98,7 +105,7 @@ describe('DeepSandboxIsolationService', () => {
           supportedLanguages: ['wasm'],
           recommendedAction: null,
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ aggressiveOptIn: false });

@@ -8,7 +8,7 @@ describe('ProviderSecretStore Security Tests', () => {
   let store: LocalEncryptedProviderSecretStore;
   const testProviderId = 'test-provider-123';
   const testSecret = 'sk-zavorth-test-secret-DO-NOT-LEAK-21H';
-  let db: any;
+  let db: unknown;
   let originalMasterKeyPath: string | null = null;
 
   beforeAll(async () => {

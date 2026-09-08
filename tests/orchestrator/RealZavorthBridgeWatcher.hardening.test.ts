@@ -3,15 +3,23 @@ import os from 'os';
 import path from 'path';
 import { RealZavorthBridgeWatcher } from '../../src/orchestrator/RealZavorthBridgeWatcher';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 function createWatcher() {
-  return new RealZavorthBridgeWatcher(
-    { log: jest.fn() } as any,
-    {
+  return asPartial(new RealZavorthBridgeWatcher(
+    asPartial({ log: jest.fn() }),
+    asPartial({
       broadcast: jest.fn().mockResolvedValue(undefined),
       sendToChat: jest.fn().mockResolvedValue(undefined),
-    } as any,
+    }),
     {},
-  ) as any;
+  ));
 }
 
 describe('RealZavorthBridgeWatcher hardening', () => {

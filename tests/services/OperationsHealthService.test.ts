@@ -7,6 +7,13 @@ import { SandboxExecutionService } from '../../src/services/SandboxExecutionServ
 import { OperationalSecurityService } from '../../src/services/OperationalSecurityService';
 import { SidecarStatusService } from '../../src/services/SidecarStatusService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('OperationsHealthService', () => {
   const tempDirs: string[] = [];
   const originalMaintenanceAutomationStateFile = config.maintenanceAutomationStateFile;
@@ -15,7 +22,7 @@ describe('OperationsHealthService', () => {
 
   beforeEach(() => {
     jest.restoreAllMocks();
-    jest.spyOn(SandboxExecutionService.prototype, 'getDockerStatus').mockImplementation(((language: string) => ({
+    jest.spyOn(SandboxExecutionService.prototype, 'getDockerStatus').mockImplementation(asPartial(((language: string) => ({
       enabled: false,
       language,
       image: `${language}:mock`,
@@ -26,9 +33,9 @@ describe('OperationsHealthService', () => {
       sandboxRuntime: 'runc',
       canRun: false,
       detail: 'docker sandbox disabled by configuration.',
-    })) as any);
+    }))));
     jest.spyOn(SandboxExecutionService.prototype, 'isDockerAvailable').mockReturnValue(false);
-    jest.spyOn(SandboxExecutionService.prototype, 'getFirecrackerStatus').mockReturnValue({
+    jest.spyOn(SandboxExecutionService.prototype, 'getFirecrackerStatus').mockReturnValue(asPartial({
       enabled: false,
       available: false,
       canRun: false,
@@ -36,9 +43,9 @@ describe('OperationsHealthService', () => {
       kvmAvailable: false,
       kernelPresent: false,
       rootfsPresent: false,
-    } as any);
+    }));
     jest.spyOn(SandboxExecutionService.prototype, 'isFirecrackerAvailable').mockReturnValue(false);
-    jest.spyOn(OperationalSecurityService.prototype, 'readSnapshot').mockReturnValue({
+    jest.spyOn(OperationalSecurityService.prototype, 'readSnapshot').mockReturnValue(asPartial({
       dashboardAuth: {
         enabled: true,
         source: 'env',
@@ -74,8 +81,8 @@ describe('OperationsHealthService', () => {
         summary: 'ok',
       },
       needsAttention: false,
-    } as any);
-    jest.spyOn(SidecarStatusService.prototype, 'readSummary').mockReturnValue({
+    }));
+    jest.spyOn(SidecarStatusService.prototype, 'readSummary').mockReturnValue(asPartial({
       AIGateway: {
         name: 'AIGateway',
         enabled: true,
@@ -92,7 +99,7 @@ describe('OperationsHealthService', () => {
         message: 'Disabled.',
         checkedAt: '2026-04-01T12:00:00.000Z',
       },
-    } as any);
+    }));
   });
 
   afterEach(() => {
@@ -319,7 +326,7 @@ describe('OperationsHealthService', () => {
     );
 
     const service = new OperationsHealthService(
-      { getRecentLogs: jest.fn(() => []) } as any,
+      asPartial({ getRecentLogs: jest.fn(() => []) }),
       {
         now: () => new Date('2026-04-01T12:05:00.000Z'),
         discordBridgeStatusFile,
@@ -329,7 +336,7 @@ describe('OperationsHealthService', () => {
         nodeMeshSmokeReportFile,
         channelProviderDoctorReportFile,
         remoteTransportDoctorReportFile,
-        statfsSync: (() => ({ bsize: 1, blocks: 1_000, bavail: 800 })) as any,
+        statfsSync: asPartial((() => ({ bsize: 1, blocks: 1_000, bavail: 800 }))),
       },
     );
 
@@ -436,19 +443,19 @@ describe('OperationsHealthService', () => {
     );
   });
   it('skips recursive hotspot scans when using the fast snapshot path', () => {
-    const logRepo = {
+    const logRepo = asPartial({
       getRecentLogs: jest.fn(() => []),
-    } as any;
+    });
     const service = new OperationsHealthService(logRepo, {
-      statfsSync: jest.fn(() => ({
+      statfsSync: asPartial(jest.fn(() => ({
         bsize: 4096,
         blocks: 1000,
         bavail: 500,
-      })) as any,
+      }))),
       existsSync: jest.fn(() => false),
       readFileSync: jest.fn(() => ''),
     });
-    const safeDirectorySizeSpy = jest.spyOn(service as any, 'safeDirectorySize');
+    const safeDirectorySizeSpy = jest.spyOn(asPartial(service), 'safeDirectorySize');
 
     const snapshot = service.readSnapshotFast();
 
@@ -465,7 +472,7 @@ describe('OperationsHealthService', () => {
     const firecrackerSpy = jest.spyOn(SandboxExecutionService.prototype, 'getFirecrackerStatus');
 
     const service = new OperationsHealthService(
-      { getRecentLogs: jest.fn(() => []) } as any,
+      asPartial({ getRecentLogs: jest.fn(() => []) }),
       {
         operationsSnapshotCacheFile,
       },
@@ -492,7 +499,7 @@ describe('OperationsHealthService', () => {
     const operationsSnapshotCacheFile = path.join(root, 'operations-health-fast.json');
 
     const firstService = new OperationsHealthService(
-      { getRecentLogs: jest.fn(() => []) } as any,
+      asPartial({ getRecentLogs: jest.fn(() => []) }),
       {
         operationsSnapshotCacheFile,
         now: () => new Date('2026-04-01T12:00:00.000Z'),
@@ -504,7 +511,7 @@ describe('OperationsHealthService', () => {
     const firecrackerSpy = jest.spyOn(SandboxExecutionService.prototype, 'getFirecrackerStatus');
 
     const secondService = new OperationsHealthService(
-      { getRecentLogs: jest.fn(() => []) } as any,
+      asPartial({ getRecentLogs: jest.fn(() => []) }),
       {
         operationsSnapshotCacheFile,
         now: () => new Date('2026-04-01T12:00:30.000Z'),

@@ -3,13 +3,20 @@ import os from 'os';
 import path from 'path';
 import { ZavorthControlAccessService, parseZavorthControlAccessAction } from '../../src/services/ZavorthControlAccessService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const queryTokenMarker = `?${new URLSearchParams({ token: '' }).toString()}`;
 
 describe('ZavorthControlAccessService', () => {
   it('opens the ZavorthControl with a fragment token without exposing query-token URLs', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-control-access-'));
     const tokenFile = path.join(tmp, 'web-api-token.txt');
-    const spawn = jest.fn(() => ({ unref: jest.fn() })) as any;
+    const spawn = asPartial(jest.fn(() => ({ unref: jest.fn() })));
 
     const service = new ZavorthControlAccessService({
       env: {},
@@ -40,7 +47,7 @@ describe('ZavorthControlAccessService', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-control-env-'));
     const service = new ZavorthControlAccessService({
       env: { ZAVORTH_WEB_AUTH_TOKEN: 'env-token-for-test' },
-      spawn: jest.fn(() => ({ unref: jest.fn() })) as any,
+      spawn: asPartial(jest.fn(() => ({ unref: jest.fn() }))),
       config: {
         host: '127.0.0.1',
         port: 3100,
@@ -62,7 +69,7 @@ describe('ZavorthControlAccessService', () => {
     const tokenFile = path.join(tmp, 'web-api-token.txt');
     const service = new ZavorthControlAccessService({
       env: { ZAVORTH_WEB_AUTH_TOKEN: 'zavorth-access-2026' },
-      spawn: jest.fn(() => ({ unref: jest.fn() })) as any,
+      spawn: asPartial(jest.fn(() => ({ unref: jest.fn() }))),
       config: {
         host: '127.0.0.1',
         port: 3100,

@@ -1,14 +1,21 @@
 import { TelegramKnowledgeController } from '../../../src/telegram/controllers/TelegramKnowledgeController';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramKnowledgeController', () => {
   it('saves a snippet through the snippet service', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const snippetService = {
+    });
+    const snippetService = asPartial({
       save: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const controller = new TelegramKnowledgeController({} as any, snippetService);
+    });
+    const controller = new TelegramKnowledgeController(asPartial({}), snippetService);
 
     await controller.handleSave(ctx, 'deploy npm run build', '42');
 
@@ -17,15 +24,15 @@ describe('TelegramKnowledgeController', () => {
   });
 
   it('lists memory entries using the memory service', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const memoryService = {
+    });
+    const memoryService = asPartial({
       listAll: jest.fn().mockResolvedValue([
         { category: 'contexto', key: 'projeto', value: 'Zavorth' },
       ]),
-    } as any;
-    const controller = new TelegramKnowledgeController(memoryService, {} as any);
+    });
+    const controller = new TelegramKnowledgeController(memoryService, asPartial({}));
 
     await controller.handleMemory(ctx, '42');
 

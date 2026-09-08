@@ -1,6 +1,13 @@
 import { ZavorthEvalControlPlaneService } from '../../src/services/ZavorthEvalControlPlaneService.js';
 import { buildEvalScorecards } from '../../src/services/eval-control-plane/ZavorthEvalControlPlaneKit.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthEvalControlPlaneService', () => {
   it('builds scorecards, datasets and regressions from product observability', async () => {
     const productObservabilityService = {
@@ -196,8 +203,8 @@ describe('ZavorthEvalControlPlaneService', () => {
 
     const service = new ZavorthEvalControlPlaneService(
       {
-        productObservabilityService: productObservabilityService as any,
-        telemetryLedgerService: {
+        productObservabilityService: asPartial(productObservabilityService),
+        telemetryLedgerService: asPartial({
           buildSnapshot: jest.fn(() => ({
             generatedAt: '2026-04-12T12:30:00.000Z',
             file: 'telemetry-events.jsonl',
@@ -247,8 +254,8 @@ describe('ZavorthEvalControlPlaneService', () => {
             },
             recommendation: 'Cruzar traces com scorecards.',
           })),
-        } as any,
-        evalHistoryService: {
+        }),
+        evalHistoryService: asPartial({
           capture: jest.fn(() => ({
             file: 'eval-history.json',
             available: true,
@@ -307,7 +314,7 @@ describe('ZavorthEvalControlPlaneService', () => {
             },
             recommendation: 'Revisar regressions antes do rollout.',
           })),
-        } as any,
+        }),
       },
       {
         now: () => new Date('2026-04-12T12:30:00.000Z'),
@@ -438,13 +445,13 @@ describe('ZavorthEvalControlPlaneService', () => {
     };
 
     const service = new ZavorthEvalControlPlaneService({
-      productObservabilityService: productObservabilityService as any,
-      telemetryLedgerService: {
+      productObservabilityService: asPartial(productObservabilityService),
+      telemetryLedgerService: asPartial({
         buildSnapshot: jest.fn(() => null),
-      } as any,
-      evalHistoryService: {
+      }),
+      evalHistoryService: asPartial({
         capture: jest.fn(() => null),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot();
@@ -482,7 +489,7 @@ describe('ZavorthEvalControlPlaneService', () => {
       operator_cost_score: 0,
       rationale: 'mock route',
     };
-    const scorecards = buildEvalScorecards({
+    const scorecards = buildEvalScorecards(asPartial({
       generatedAt: '2026-04-25T12:00:00.000Z',
       learning: {
         routes: {
@@ -515,7 +522,7 @@ describe('ZavorthEvalControlPlaneService', () => {
           ],
         },
       },
-    } as any, 8);
+    }), 8);
 
     const legacyCard = scorecards.find((entry) => entry.executor === 'echo');
 

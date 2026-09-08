@@ -4,6 +4,13 @@ import {
   RELEASE_INSTALLER_ROLLBACK_PATH_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-release-path-${++index}`;
@@ -13,7 +20,7 @@ function productEntryRuntime() {
   return new ProductEntryRuntimeService({
     now: () => new Date('2026-05-04T02:48:00.000Z'),
     firstRunProfileService: {
-      buildPlan: () => ({
+      buildPlan: () => (asPartial({
         nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
         generatedAt: '2026-05-04T02:48:00.000Z',
         mode: 'dry-run',
@@ -31,8 +38,8 @@ function productEntryRuntime() {
         questions: [],
         writes: [{ path: 'data/runtime/first-run/profile.json', action: 'skip', reason: 'profile existente' }],
         summary: ['Profile pronto.'],
-      } as any),
-      buildWorkspaceIdentitySnapshot: () => ({
+      })),
+      buildWorkspaceIdentitySnapshot: () => (asPartial({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
         configured: true,
         profilePath: 'data/runtime/first-run/profile.json',
@@ -43,8 +50,8 @@ function productEntryRuntime() {
         memoryMode: 'local-metadata',
         safetyPosture: 'preview-first',
         providerStatus: 'deferred',
-      } as any),
-      resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+      })),
+      resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
     },
     personalizationService: {
       getStatus: () => ({
@@ -130,7 +137,7 @@ describe('AgentRunService Release Installer Rollback Path Channel mesh8', () => 
       },
     });
 
-    const releasePath = result.run.metadata.releaseInstallerRollbackPath as any;
+    const releasePath = asPartial(result.run.metadata.releaseInstallerRollbackPath);
     expect(result.run.metadata.productizationEvidence).toBeTruthy();
     expect(result.run.metadata.productEntryRuntime).toBeTruthy();
     expect(releasePath).toEqual(expect.objectContaining({

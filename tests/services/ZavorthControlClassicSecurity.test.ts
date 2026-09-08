@@ -5,6 +5,13 @@ import {
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -19,11 +26,11 @@ describe('ZavorthControlService classic security', () => {
   it('blocks classic zavorthControl endpoints when the request is not local and no token is provided', async () => {
     config.zavorthWebAuthToken = 'classic-secret';
     const service = new ZavorthControlService(logRepo, {
-      operationsHealthService: {
+      operationsHealthService: asPartial({
         readSnapshot: jest.fn(() => ({ generatedAt: '2026-04-01T12:00:00.000Z' })),
-      } as any,
+      }),
     });
-    (service as any).classicAccess.isLoopbackAddress = () => false;
+    (asPartial(service)).classicAccess.isLoopbackAddress = () => false;
 
     await service.start();
     const result = await fetchZavorthControlJson(service.getUrl(), '/api/operations/health');
@@ -41,11 +48,11 @@ describe('ZavorthControlService classic security', () => {
   it('allows classic zavorthControl endpoints with a valid token even when the request is not local', async () => {
     config.zavorthWebAuthToken = 'classic-secret';
     const service = new ZavorthControlService(logRepo, {
-      operationsHealthService: {
+      operationsHealthService: asPartial({
         readSnapshot: jest.fn(() => ({ generatedAt: '2026-04-01T12:00:00.000Z' })),
-      } as any,
+      }),
     });
-    (service as any).classicAccess.isLoopbackAddress = () => false;
+    (asPartial(service)).classicAccess.isLoopbackAddress = () => false;
 
     await service.start();
     const result = await fetchZavorthControlJson(service.getUrl(), '/api/operations/health', {

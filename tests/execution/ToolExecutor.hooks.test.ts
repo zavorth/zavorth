@@ -1,29 +1,36 @@
 import { ToolExecutor } from '../../src/execution/ToolExecutor';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('ToolExecutor hooks', () => {
   it('blocks runtime execution when a before hook vetoes the tool run', async () => {
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: event !== 'runtime.before_execute' ? true : false,
       event,
       workspace: __dirname,
       listenerCount: 0,
       workspaceHookCount: 1,
     }));
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn(),
-    } as any;
-    const telemetryRuntime = {
+    });
+    const telemetryRuntime = asPartial({
       record: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const executor = new ToolExecutor(
       registry,
-      { log: jest.fn() } as any,
+      asPartial({ log: jest.fn() }),
       telemetryRuntime,
       {
-        hookPipelineService: {
+        hookPipelineService: asPartial({
           run,
-        } as any,
+        }),
       },
     );
 
@@ -54,26 +61,26 @@ describe('ToolExecutor hooks', () => {
   });
 
   it('runs after_execute after a successful tool execution', async () => {
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: true,
       event,
       workspace: __dirname,
       listenerCount: 0,
       workspaceHookCount: 0,
     }));
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue({
         execute: jest.fn().mockResolvedValue('conteudo'),
       }),
-    } as any;
+    });
     const executor = new ToolExecutor(
       registry,
-      { log: jest.fn() } as any,
-      { record: jest.fn().mockResolvedValue(undefined) } as any,
+      asPartial({ log: jest.fn() }),
+      asPartial({ record: jest.fn().mockResolvedValue(undefined) }),
       {
-        hookPipelineService: {
+        hookPipelineService: asPartial({
           run,
-        } as any,
+        }),
       },
     );
 
@@ -99,27 +106,27 @@ describe('ToolExecutor hooks', () => {
   });
 
   it('runs exec_failed when the tool execution throws or the tool is missing', async () => {
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: true,
       event,
       workspace: __dirname,
       listenerCount: 0,
       workspaceHookCount: 0,
     }));
-    const telemetryRuntime = {
+    const telemetryRuntime = asPartial({
       record: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const missingExecutor = new ToolExecutor(
-      {
+      asPartial({
         getTool: jest.fn().mockReturnValue(undefined),
-      } as any,
-      { log: jest.fn() } as any,
+      }),
+      asPartial({ log: jest.fn() }),
       telemetryRuntime,
       {
-        hookPipelineService: {
+        hookPipelineService: asPartial({
           run,
-        } as any,
+        }),
       },
     );
     await expect(missingExecutor.executeTool('missing_tool', { taskId: 'task-1' })).rejects.toThrow(
@@ -127,17 +134,17 @@ describe('ToolExecutor hooks', () => {
     );
 
     const failingExecutor = new ToolExecutor(
-      {
+      asPartial({
         getTool: jest.fn().mockReturnValue({
           execute: jest.fn().mockRejectedValue(new Error('boom')),
         }),
-      } as any,
-      { log: jest.fn() } as any,
+      }),
+      asPartial({ log: jest.fn() }),
       telemetryRuntime,
       {
-        hookPipelineService: {
+        hookPipelineService: asPartial({
           run,
-        } as any,
+        }),
       },
     );
     await expect(failingExecutor.executeTool('read_file', { path: 'README.md' })).rejects.toThrow('boom');

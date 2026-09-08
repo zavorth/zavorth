@@ -1,5 +1,12 @@
 import { OperatorBriefService } from '../../src/services/OperatorBriefService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('OperatorBriefService', () => {
   it('delegates fast and live reads to the matching cockpit methods', () => {
     const baseCockpit = {
@@ -65,8 +72,8 @@ describe('OperatorBriefService', () => {
     };
 
     const service = new OperatorBriefService(
-      operationsCockpit as any,
-      {
+      asPartial(operationsCockpit),
+      asPartial({
         readHistory: jest.fn().mockReturnValue([]),
         summarize: jest.fn().mockReturnValue({
           recent: [],
@@ -81,7 +88,7 @@ describe('OperatorBriefService', () => {
             dominantIncidentCode: null,
           },
         }),
-      } as any,
+      }),
       {
         now: () => new Date('2026-03-29T22:30:00.000Z'),
       },
@@ -98,7 +105,7 @@ describe('OperatorBriefService', () => {
 
   it('builds a concise operator brief from cockpit and doctor history', () => {
     const service = new OperatorBriefService(
-      {
+      asPartial({
         readSnapshot: jest.fn().mockReturnValue({
           generatedAt: '2026-03-29T22:00:00.000Z',
           status: 'attention',
@@ -195,8 +202,8 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
             },
           },
         }),
-      } as any,
-      {
+      }),
+      asPartial({
         readHistory: jest.fn().mockReturnValue([]),
         summarize: jest.fn().mockReturnValue({
           recent: [
@@ -245,7 +252,7 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
             dominantIncidentCode: 'remote_mode_inactive',
           },
         }),
-      } as any,
+      }),
       {
         now: () => new Date('2026-03-29T22:30:00.000Z'),
       },
@@ -289,7 +296,7 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
 
   it('promotes Node Mesh revalidation when the last smoke report is stale', () => {
     const service = new OperatorBriefService(
-      {
+      asPartial({
         readSnapshot: jest.fn().mockReturnValue({
           generatedAt: '2026-03-30T10:00:00.000Z',
           status: 'attention',
@@ -385,8 +392,8 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
             },
           },
         }),
-      } as any,
-      {
+      }),
+      asPartial({
         readHistory: jest.fn().mockReturnValue([]),
         summarize: jest.fn().mockReturnValue({
           recent: [],
@@ -401,7 +408,7 @@ lastPriorityReason: 'Operational priority: revalidate failed Node Mesh smoke.',
             dominantIncidentCode: null,
           },
         }),
-      } as any,
+      }),
       {
         now: () => new Date('2026-03-30T10:30:00.000Z'),
       },

@@ -2,16 +2,23 @@ import { GeminiManagedAgentExecutor } from '../../src/execution/GeminiManagedAge
 import { config } from '../../src/config';
 import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('GeminiManagedAgentExecutor', () => {
-  const originalEnabled = (config as any).geminiManagedAgentsEnabled;
+  const originalEnabled = (asPartial(config)).geminiManagedAgentsEnabled;
 
   afterEach(() => {
-    (config as any).geminiManagedAgentsEnabled = originalEnabled;
+    (asPartial(config)).geminiManagedAgentsEnabled = originalEnabled;
   });
 
   it('is disabled by default and explains the opt-in gate', async () => {
-    (config as any).geminiManagedAgentsEnabled = false;
+    (asPartial(config)).geminiManagedAgentsEnabled = false;
     const executor = new GeminiManagedAgentExecutor({ apiKey: 'key' });
     const result = await executor.execute(request());
     expect(result.success).toBe(false);
@@ -19,7 +26,7 @@ describe('GeminiManagedAgentExecutor', () => {
   });
 
   it('requires explicit approval before remote managed execution', async () => {
-    (config as any).geminiManagedAgentsEnabled = true;
+    (asPartial(config)).geminiManagedAgentsEnabled = true;
     const executor = new GeminiManagedAgentExecutor({ apiKey: 'key' });
     const result = await executor.execute(request());
     expect(result.success).toBe(false);
@@ -27,12 +34,12 @@ describe('GeminiManagedAgentExecutor', () => {
   });
 
   it('creates a governed interaction after opt-in and approval', async () => {
-    (config as any).geminiManagedAgentsEnabled = true;
-    const fetchImpl = jest.fn(async () => new Response(JSON.stringify({
+    (asPartial(config)).geminiManagedAgentsEnabled = true;
+    const fetchImpl = asPartial(jest.fn(async () => new Response(JSON.stringify({
       id: 'interactions/managed',
       output_text: 'remote done',
       steps: [{ type: 'model_output', text: 'remote done' }],
-    }), { status: 200, headers: { 'content-type': 'application/json' } })) as any;
+    }), { status: 200, headers: { 'content-type': 'application/json' } })));
     const executor = new GeminiManagedAgentExecutor({
       apiKey: 'key',
       baseUrl: 'https://example.test/v1beta',

@@ -17,6 +17,13 @@ import { DailyReturnContinuityService } from '../../../src/services/DailyReturnC
 import { KillerMissionExecuteService } from '../../../src/services/KillerMissionExecuteService.js';
 import { ZavorthCodeDailyLoopService } from '../../../src/services/ZavorthCodeDailyLoopService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('V9 user selection write path', () => {
   it('writes provider + secondary + channel and resolver reads them back', () => {
@@ -191,7 +198,7 @@ describe('V11 killer execute + code loop', () => {
       projectRoot: __dirname,
       env: { LLM_PROVIDER: 'openai' } as NodeJS.ProcessEnv,
       runtimeFactory: () => ({
-        chatDetailed: async () => ({
+        chatDetailed: async () => (asPartial({
           providerName: 'openai',
           modelName: 'gpt-test',
           response: {
@@ -211,7 +218,7 @@ describe('V11 killer execute + code loop', () => {
             attempts: [],
             request: { messageCount: 1, toolCount: 0, inputChars: 10 },
           },
-        } as any),
+        })),
       }),
     }).run({ live: true, audience: 'personal' });
     expect(report.liveRequested).toBe(true);

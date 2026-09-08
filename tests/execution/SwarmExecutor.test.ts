@@ -2,6 +2,13 @@ import { SwarmExecutor } from '../../src/execution/SwarmExecutor';
 import { SwarmOrchestrator } from '../../src/runtime/sessions/v2/SwarmOrchestrator';
 import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 // Mock SwarmOrchestrator
 jest.mock('../../src/runtime/sessions/v2/SwarmOrchestrator', () => {
@@ -61,12 +68,12 @@ describe('SwarmExecutor Isolation Configuration', () => {
 
   it('runs directly on the host (direct) when ZAVORTH_SWARM_DEFAULT_ISOLATION is direct or undefined', async () => {
     delete process.env.ZAVORTH_SWARM_DEFAULT_ISOLATION;
-    const executor = new SwarmExecutor({} as any);
+    const executor = new SwarmExecutor(asPartial({}));
     const result = await executor.execute(buildRequest());
 
     expect(result.success).toBe(true);
     expect(SwarmOrchestrator).toHaveBeenCalled();
-    const calls = (SwarmOrchestrator as any).mock.calls;
+    const calls = (asPartial(SwarmOrchestrator)).mock.calls;
     const lastCallRoles = calls[calls.length - 1][1];
 
     // Under direct execution, commands should be process.execPath (node)
@@ -76,11 +83,11 @@ describe('SwarmExecutor Isolation Configuration', () => {
 
   it('wraps commands in docker when ZAVORTH_SWARM_DEFAULT_ISOLATION is set to docker', async () => {
     process.env.ZAVORTH_SWARM_DEFAULT_ISOLATION = 'docker';
-    const executor = new SwarmExecutor({} as any);
+    const executor = new SwarmExecutor(asPartial({}));
     const result = await executor.execute(buildRequest());
 
     expect(result.success).toBe(true);
-    const calls = (SwarmOrchestrator as any).mock.calls;
+    const calls = (asPartial(SwarmOrchestrator)).mock.calls;
     const lastCallRoles = calls[calls.length - 1][1];
 
     expect(lastCallRoles[0].command).toBe('docker');
@@ -97,11 +104,11 @@ describe('SwarmExecutor Isolation Configuration', () => {
     });
 
     process.env.ZAVORTH_SWARM_DEFAULT_ISOLATION = 'wsl';
-    const executor = new SwarmExecutor({} as any);
+    const executor = new SwarmExecutor(asPartial({}));
     const result = await executor.execute(buildRequest());
 
     expect(result.success).toBe(true);
-    const calls = (SwarmOrchestrator as any).mock.calls;
+    const calls = (asPartial(SwarmOrchestrator)).mock.calls;
     const lastCallRoles = calls[calls.length - 1][1];
 
     expect(lastCallRoles[0].command).toBe('wsl.exe');

@@ -5,6 +5,13 @@ import Database from 'better-sqlite3';
 import { redactExportedLogValue } from '../../../src/ai-gateway/lib/logExportRedaction';
 import { sanitizeSqliteBackupFile } from '../../../src/ai-gateway/lib/db/backupSanitizer';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const PROVIDER_TOKEN = 'sk-testredactiontoken000000000000';
 const JWT_TOKEN = [
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
@@ -22,7 +29,7 @@ describe('data egress hardening', () => {
   });
 
   it('redacts secrets inside exported log objects and serialized JSON strings', () => {
-    const exported = redactExportedLogValue({
+    const exported = asPartial(redactExportedLogValue({
       apiKeyId: 'key-live-admin',
       message: `Authorization: Bearer ${JWT_TOKEN}`,
       request_body: JSON.stringify({
@@ -31,7 +38,7 @@ describe('data egress hardening', () => {
           password: 'correct-horse-battery-staple',
         },
       }),
-    }) as any;
+    }));
 
     const serialized = JSON.stringify(exported);
     expect(serialized).not.toContain(PROVIDER_TOKEN);

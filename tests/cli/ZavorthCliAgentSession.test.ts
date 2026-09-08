@@ -1,8 +1,15 @@
 import { formatExperienceAgentSession } from '../../src/cli/ZavorthCliExperienceRenderer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Zavorth CLI agent session', () => {
   it('renders a minimal interactive agent welcome instead of the home dashboard', () => {
-    const output = formatExperienceAgentSession({
+    const output = formatExperienceAgentSession(asPartial({
       sessionId: 'main',
       workspace: 'C:/workspace',
       agent: {
@@ -21,7 +28,7 @@ describe('Zavorth CLI agent session', () => {
       },
       actionCards: [],
       receipts: [],
-    } as any);
+    }));
 
     expect(output).toContain("Hi, I'm Zavorth.");
     expect(output).toContain('I can start by helping you choose a model.');

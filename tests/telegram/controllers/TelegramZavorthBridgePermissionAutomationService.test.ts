@@ -1,5 +1,12 @@
 import { TelegramZavorthBridgePermissionAutomationService } from '../../../src/telegram/controllers/TelegramZavorthBridgePermissionAutomationService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramZavorthBridgePermissionAutomationService', () => {
   it('prefers the live companion pid when the bridge instance matches the stored instance', async () => {
     const automator = {
@@ -9,18 +16,18 @@ describe('TelegramZavorthBridgePermissionAutomationService', () => {
     };
     const service = new TelegramZavorthBridgePermissionAutomationService({
       createCompanionBridge: () =>
-        ({
+        asPartial(({
           isOnline: jest.fn().mockResolvedValue(true),
           readStatus: jest.fn().mockResolvedValue({
             instanceId: 'bridge-live',
             processId: 5856,
           }),
-        }) as any,
-      createWindowAutomator: () => automator as any,
+        })),
+      createWindowAutomator: () => asPartial(automator),
     });
 
     const result = await service.applyApproval(
-      {
+      asPartial({
         permission_id: 'perm-1',
         executor: 'zavorthBridge',
         kind: 'ui_permission',
@@ -34,13 +41,13 @@ describe('TelegramZavorthBridgePermissionAutomationService', () => {
           companion_instance_id: 'bridge-live',
           companion_process_id: 991,
         },
-      } as any,
-      {
+      }),
+      asPartial({
         metadata: {
           zavorthBridgeCompanionInstanceId: 'bridge-live',
           zavorthBridgeCompanionProcessId: 991,
         },
-      } as any,
+      }),
       'once',
     );
 
@@ -60,15 +67,15 @@ describe('TelegramZavorthBridgePermissionAutomationService', () => {
     };
     const service = new TelegramZavorthBridgePermissionAutomationService({
       createCompanionBridge: () =>
-        ({
+        asPartial(({
           isOnline: jest.fn().mockResolvedValue(false),
           readStatus: jest.fn().mockResolvedValue(null),
-        }) as any,
-      createWindowAutomator: () => automator as any,
+        })),
+      createWindowAutomator: () => asPartial(automator),
     });
 
     const result = await service.applyApproval(
-      {
+      asPartial({
         permission_id: 'perm-2',
         executor: 'zavorthBridge',
         kind: 'ui_permission',
@@ -79,7 +86,7 @@ describe('TelegramZavorthBridgePermissionAutomationService', () => {
         updated_at: new Date().toISOString(),
         requested_by: 'user',
         metadata: {},
-      } as any,
+      }),
       undefined,
       'once',
     );

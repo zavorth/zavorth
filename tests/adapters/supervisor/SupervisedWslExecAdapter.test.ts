@@ -1,5 +1,12 @@
 import { SupervisedWslExecAdapter } from '../../../src/adapters/supervisor/SupervisedWslExecAdapter.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('SupervisedWslExecAdapter', () => {
   it('supports inspect mode to list available WSL distributions', async () => {
@@ -24,9 +31,9 @@ describe('SupervisedWslExecAdapter', () => {
         }),
         workspace: __dirname,
       },
-      {
+      asPartial({
         runtimeTarget: 'wsl',
-      } as any,
+      }),
     );
 
     expect(runner).toHaveBeenCalledWith(expect.objectContaining({
@@ -63,9 +70,9 @@ describe('SupervisedWslExecAdapter', () => {
         }),
         workspace: __dirname,
       },
-      {
+      asPartial({
         runtimeTarget: 'wsl',
-      } as any,
+      }),
     );
 
     expect(runner).toHaveBeenCalledWith(expect.objectContaining({
@@ -89,9 +96,9 @@ describe('SupervisedWslExecAdapter', () => {
           command: 'bash',
         }),
       },
-      {
+      asPartial({
         runtimeTarget: 'wsl',
-      } as any,
+      }),
     );
 
     expect(result.ok).toBe(false);

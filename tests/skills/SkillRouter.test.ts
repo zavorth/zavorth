@@ -1,6 +1,13 @@
 import { SkillRouter } from '../../src/skills/SkillRouter';
 import type { SkillMetadata } from '../../src/skills/SkillLoader';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function skill(name: string, description = `${name} description`): SkillMetadata {
   return {
     name,
@@ -12,9 +19,9 @@ function skill(name: string, description = `${name} description`): SkillMetadata
 }
 
 function createProvider(content: string | null = null) {
-  return {
+  return asPartial({
     chat: jest.fn().mockResolvedValue({ content }),
-  } as any;
+  });
 }
 
 const skills = [

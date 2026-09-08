@@ -1,22 +1,29 @@
 import { PtySessionService } from '../../../src/services/PtySessionService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('PtySessionService registry / reattach / reaper', () => {
   let service: PtySessionService;
 
   beforeEach(() => {
     // Fresh instance without relying on singleton pollution
     service = new PtySessionService(
-      {
+      asPartial({
         isHostPowerModeEnabled: () => true,
         registerOnDisableCallback: () => undefined,
-      } as any,
-      {
+      }),
+      asPartial({
         getApprovedSession: async () => null,
         updateSessionStatus: async () => undefined,
-      } as any,
-      {
+      }),
+      asPartial({
         logWorkspaceEvent: () => undefined,
-      } as any,
+      }),
     );
     service.stopReaper();
   });
@@ -37,12 +44,12 @@ describe('PtySessionService registry / reattach / reaper', () => {
     service.registerPendingSession('pty_test_2', 'C:\\tmp', 'powershell');
     const token = service.getAttachToken('pty_test_2')!;
     // Simulate buffered output without live process
-    (service as any).sessionOutputBuffers.set('pty_test_2', [
+    (asPartial(service)).sessionOutputBuffers.set('pty_test_2', [
       { seq: 1, sessionId: 'pty_test_2', chunk: 'hello', truncated: false, createdAt: new Date().toISOString() },
       { seq: 2, sessionId: 'pty_test_2', chunk: 'world', truncated: false, createdAt: new Date().toISOString() },
     ]);
-    (service as any).sessionSequenceNumbers.set('pty_test_2', 2);
-    const reg = (service as any).sessionRegistry.get('pty_test_2');
+    (asPartial(service)).sessionSequenceNumbers.set('pty_test_2', 2);
+    const reg = (asPartial(service)).sessionRegistry.get('pty_test_2');
     reg.status = 'detached';
     reg.workspaceId = 'ws-1';
 
@@ -67,10 +74,10 @@ describe('PtySessionService registry / reattach / reaper', () => {
 
   it('reaps idle detached sessions after retention', () => {
     service.registerPendingSession('pty_old', 'C:\\tmp', 'bash');
-    const entry = (service as any).sessionRegistry.get('pty_old');
+    const entry = (asPartial(service)).sessionRegistry.get('pty_old');
     entry.status = 'detached';
     entry.lastActivityAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    (service as any).sessionOutputBuffers.set('pty_old', [
+    (asPartial(service)).sessionOutputBuffers.set('pty_old', [
       { seq: 1, sessionId: 'pty_old', chunk: 'x', truncated: false, createdAt: new Date().toISOString() },
     ]);
 

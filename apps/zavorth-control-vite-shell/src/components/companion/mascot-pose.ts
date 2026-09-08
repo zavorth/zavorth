@@ -29,6 +29,8 @@ export interface MascotPose {
   readonly antennaWag: number;
   readonly scalePulse: number;
   readonly attentionPulse: number;
+  readonly leftArmRaise: number;
+  readonly rightArmRaise: number;
   readonly gaze: MascotGaze;
 }
 
@@ -39,8 +41,6 @@ export interface MascotMoodDefinition {
   readonly periodicGesture?: { gesture: MascotGestureId; minSec: number; maxSec: number };
   readonly gazeOverride?: (timeSec: number) => MascotGaze;
 }
-
-export const MASCOT_ART_SIZE = 96;
 
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 const clamp01 = (value: number): number => clamp(value, 0, 1);
@@ -61,6 +61,8 @@ export function createMascotPose(partial: Partial<MascotPose> = {}): MascotPose 
     antennaWag: clampSigned(partial.antennaWag ?? 0),
     scalePulse: clamp01(partial.scalePulse ?? 0),
     attentionPulse: clamp01(partial.attentionPulse ?? 0),
+    leftArmRaise: clamp01(partial.leftArmRaise ?? 0),
+    rightArmRaise: clamp01(partial.rightArmRaise ?? 0),
     gaze: {
       x: clampSigned(partial.gaze?.x ?? 0),
       y: clampSigned(partial.gaze?.y ?? 0),

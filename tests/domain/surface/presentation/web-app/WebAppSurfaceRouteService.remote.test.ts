@@ -4,6 +4,13 @@ import {
   type WebAppSurfaceRouteDeps,
 } from '../../../../../src/services/WebAppSurfaceRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppSurfaceRouteService', () => {
   const makeChannelSnapshot = (selectedId: string | null = null) => {
     const entries = [
@@ -223,7 +230,7 @@ describe('WebAppSurfaceRouteService', () => {
             }
           : null;
       }),
-      sendToSession: jest.fn(async (input: any) => ({
+      sendToSession: jest.fn(async (input: unknown) => ({
         ok: true,
         taskId: 'task-1',
         chatId: `${input?.platform || 'web'}:room-1`,
@@ -244,9 +251,9 @@ describe('WebAppSurfaceRouteService', () => {
         handoffCommand: '/open-session session-web-1',
       })),
     },
-    runtime: {
+    runtime: asPartial({
       webUserId: 'web-user',
-    } as any,
+    }),
     realtime: null,
     buildMemoryPlaneSnapshot: jest.fn(async () => null),
     resolveSessionId: jest.fn(() => 'session-web-1'),
@@ -313,7 +320,7 @@ describe('WebAppSurfaceRouteService', () => {
           },
         ],
       })),
-      applyScaffold: jest.fn((input: any) => ({
+      applyScaffold: jest.fn((input: unknown) => ({
         generatedAt: '2026-04-09T12:01:00.000Z',
         channelId: input.channelId,
         mode: input.mode,
@@ -403,7 +410,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      mcpCapabilityControlPlane: {
+      mcpCapabilityControlPlane: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-11T03:00:00.000Z',
           summary: {
@@ -427,8 +434,8 @@ describe('WebAppSurfaceRouteService', () => {
           ],
           recommendations: ['MCP conectado com uma falha residual.'],
         })),
-      } as any,
-      mcpRuntime: {
+      }),
+      mcpRuntime: asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-11T03:00:00.000Z',
           entries: [
@@ -442,7 +449,7 @@ describe('WebAppSurfaceRouteService', () => {
         })),
         reloadServer: jest.fn(),
         stopServer: jest.fn(),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/mcp/runtime');
 
@@ -479,7 +486,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      mcpBrowserDoctor: {
+      mcpBrowserDoctor: asPartial({
         run: jest.fn(async () => ({
           checkedAt: '2026-04-11T03:30:00.000Z',
           ok: true,
@@ -489,7 +496,7 @@ describe('WebAppSurfaceRouteService', () => {
           error: null,
           recommendations: ['Stack pronta.'],
         })),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/mcp/browser/doctor');
 
@@ -532,7 +539,7 @@ describe('WebAppSurfaceRouteService', () => {
         actionId: 'reload-server',
         serverId: 'filesystem',
       })),
-      mcpCapabilityControlPlane: {
+      mcpCapabilityControlPlane: asPartial({
         buildSnapshot: jest.fn(() => ({
           entries: [
             {
@@ -541,8 +548,8 @@ describe('WebAppSurfaceRouteService', () => {
             },
           ],
         })),
-      } as any,
-      mcpRuntime: {
+      }),
+      mcpRuntime: asPartial({
         readSnapshot: jest.fn(() => ({
           entries: [
             {
@@ -554,7 +561,7 @@ describe('WebAppSurfaceRouteService', () => {
         })),
         reloadServer,
         stopServer: jest.fn(),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/mcp/runtime/actions');
 
@@ -591,7 +598,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      mcpCapabilityControlPlane: {
+      mcpCapabilityControlPlane: asPartial({
         buildSnapshot: jest.fn(() => ({
           entries: [
             {
@@ -602,8 +609,8 @@ describe('WebAppSurfaceRouteService', () => {
             },
           ],
         })),
-      } as any,
-      mcpRuntime: {
+      }),
+      mcpRuntime: asPartial({
         readSnapshot: jest.fn(() => ({
           entries: [
             {
@@ -615,7 +622,7 @@ describe('WebAppSurfaceRouteService', () => {
         })),
         reloadServer: jest.fn(),
         stopServer: jest.fn(),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/mcp/runtime/servers/filesystem');
 
@@ -673,9 +680,9 @@ describe('WebAppSurfaceRouteService', () => {
         actionId: 'select-profile',
         profileId: 'paid-alt',
       })),
-      codexRemoteActions: {
+      codexRemoteActions: asPartial({
         execute,
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/codex-remote/actions');
 
@@ -716,7 +723,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      codexRemote: {
+      codexRemote: asPartial({
         buildSnapshot: jest.fn(async () => ({
           sessionBroker: {
             summary: { totalSessions: 1 },
@@ -729,7 +736,7 @@ describe('WebAppSurfaceRouteService', () => {
             ],
           },
         })),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/codex-remote/sessions');
 
@@ -759,7 +766,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      codexRemote: {
+      codexRemote: asPartial({
         buildSnapshot: jest.fn(async () => ({
           sessionBroker: {
             selected: {
@@ -770,7 +777,7 @@ describe('WebAppSurfaceRouteService', () => {
             },
           },
         })),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/codex-remote/sessions/codex-1');
 
@@ -882,14 +889,14 @@ describe('WebAppSurfaceRouteService', () => {
       readJsonBody: jest.fn(async () => ({
         actionId: 'platform-sync',
       })),
-      hubControlPlane: {
+      hubControlPlane: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { posture: 'healthy' },
         })),
-      } as any,
-      hubActions: {
+      }),
+      hubActions: asPartial({
         execute,
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/hub/actions');
 
@@ -1010,9 +1017,9 @@ describe('WebAppSurfaceRouteService', () => {
         codexHome: 'C:\\Users\\ermys\\.codex-work',
         workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
       })),
-      codexRemoteActions: {
+      codexRemoteActions: asPartial({
         execute,
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/codex-remote/actions');
 

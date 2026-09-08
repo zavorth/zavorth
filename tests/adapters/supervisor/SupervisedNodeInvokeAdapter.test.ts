@@ -1,5 +1,12 @@
 import { SupervisedNodeInvokeAdapter } from '../../../src/adapters/supervisor/SupervisedNodeInvokeAdapter.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SupervisedNodeInvokeAdapter', () => {
   it('queues node invocations through the injected node service', async () => {
     const service = {
@@ -18,7 +25,7 @@ describe('SupervisedNodeInvokeAdapter', () => {
       preview: jest.fn(),
     };
     const adapter = new SupervisedNodeInvokeAdapter({
-      nodeInvokeService: service as any,
+      nodeInvokeService: asPartial(service),
     });
 
     const result = await adapter.execute(
@@ -32,9 +39,9 @@ describe('SupervisedNodeInvokeAdapter', () => {
         }),
         requestedBy: 'alice',
       },
-      {
+      asPartial({
         runtimeTarget: 'node',
-      } as any,
+      }),
     );
 
     expect(service.invoke).toHaveBeenCalledWith(expect.objectContaining({
@@ -63,7 +70,7 @@ describe('SupervisedNodeInvokeAdapter', () => {
       })),
     };
     const adapter = new SupervisedNodeInvokeAdapter({
-      nodeInvokeService: service as any,
+      nodeInvokeService: asPartial(service),
     });
 
     const result = await adapter.execute(
@@ -76,9 +83,9 @@ describe('SupervisedNodeInvokeAdapter', () => {
           action: 'write',
         }),
       },
-      {
+      asPartial({
         runtimeTarget: 'node',
-      } as any,
+      }),
     );
 
     expect(service.preview).toHaveBeenCalledTimes(1);

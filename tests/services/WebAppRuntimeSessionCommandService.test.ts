@@ -1,6 +1,13 @@
 import { WebAppRuntimeSessionCommandService } from '../../src/services/WebAppRuntimeSessionCommandService';
 import { renderSessionCommandMarkdown } from '../../src/services/WebAppRuntimeSessionCommandMarkdown';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCanonicalState(overrides: Record<string, any> = {}) {
   return {
     snapshot: {
@@ -70,7 +77,7 @@ function buildCanonicalState(overrides: Record<string, any> = {}) {
 }
 
 function buildDeps() {
-  return {
+  return asPartial({
     runtime: { webUserId: 'web-user-1' },
     realtime: {
       createSession: jest.fn(() => 'session-created'),
@@ -96,13 +103,13 @@ function buildDeps() {
         ],
       })),
     })),
-  } as any;
+  });
 }
 
 function buildHelpers(canonicalState = buildCanonicalState()) {
-  return {
+  return asPartial({
     buildCanonicalStatePayload: jest.fn(async () => canonicalState),
-  } as any;
+  });
 }
 
 describe('WebAppRuntimeSessionCommandService', () => {
@@ -227,7 +234,7 @@ describe('WebAppRuntimeSessionCommandService', () => {
       command: 'models',
       sessionId: 'session-1',
     }, deps, helpers);
-    const context = await service.executeCanonicalCommand({
+    const context = await service.executeCanonicalCommand(asPartial({
       command: 'context',
       sessionId: 'session-1',
       composerSettings: { model: 'openai/gpt-5.5', effort: 'deep' },
@@ -237,7 +244,7 @@ describe('WebAppRuntimeSessionCommandService', () => {
         workspaceSelection: { root: 'C:/repo', note: 'TOKEN=abc123' },
         workflowIntent: { kind: 'go', objective: 'Review code' },
       },
-    } as any, deps, helpers);
+    }), deps, helpers);
 
     expect(models.commandResult.catalog.summary.effectiveModelSurface).toBe(28);
     expect(models.commandResult.catalog.providers).toEqual(expect.arrayContaining([
@@ -257,14 +264,14 @@ describe('WebAppRuntimeSessionCommandService', () => {
     const deps = buildDeps();
     const helpers = buildHelpers();
 
-    const context = await service.executeCanonicalCommand({
+    const context = await service.executeCanonicalCommand(asPartial({
       command: 'context',
       sessionId: 'session-1',
       clientContext: {
         selectedSkills: [],
         selectedTools: [{ id: 'tool.file-read', title: 'File reader' }],
       },
-    } as any, deps, helpers);
+    }), deps, helpers);
 
     expect(context.commandResult.selectedTools).toEqual([
       expect.objectContaining({ id: 'tool.file-read', title: 'File reader' }),

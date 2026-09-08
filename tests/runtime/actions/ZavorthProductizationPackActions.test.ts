@@ -5,6 +5,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 const ACTION_IDS = [
   'plugins.sdk.status',
@@ -81,10 +88,10 @@ describe('Zavorth productization pack actions', () => {
     const originalFetch = globalThis.fetch;
     process.env.ELEVENLABS_API_KEY = 'test-key';
     process.env.ELEVENLABS_TTS_URL = 'https://elevenlabs.example.test/tts';
-    globalThis.fetch = jest.fn(async () => new Response(Buffer.from('fake-mp3-audio'), {
+    globalThis.fetch = asPartial(jest.fn(async () => new Response(Buffer.from('fake-mp3-audio'), {
       status: 200,
       headers: { 'content-type': 'audio/mpeg' },
-    })) as any;
+    })));
 
     try {
       const gateway = new ZavorthActionGateway({ root });

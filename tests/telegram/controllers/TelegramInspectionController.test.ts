@@ -3,12 +3,19 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramInspectionController', () => {
   it('lists recent tasks for the requesting user', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const taskManager = {
+    });
+    const taskManager = asPartial({
       getPendingTasks: jest.fn().mockReturnValue([]),
       getRecentTasks: jest.fn().mockReturnValue([
         {
@@ -24,9 +31,9 @@ describe('TelegramInspectionController', () => {
           intent: 'code',
         },
       ]),
-    } as any;
+    });
 
-    const controller = new TelegramInspectionController(taskManager, {} as any);
+    const controller = new TelegramInspectionController(taskManager, asPartial({}));
     await controller.handleTasks(ctx, '', '42');
 
     expect(ctx.reply.mock.calls[0][0]).toContain('Recent tasks');
@@ -37,10 +44,10 @@ describe('TelegramInspectionController', () => {
   });
 
   it('filters approval-pending tasks and shows approval hints', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const taskManager = {
+    });
+    const taskManager = asPartial({
       getPendingTasks: jest.fn().mockReturnValue([
         {
           task_id: 'wait1234-3456',
@@ -79,9 +86,9 @@ describe('TelegramInspectionController', () => {
           artifacts: [],
         },
       ]),
-    } as any;
+    });
 
-    const controller = new TelegramInspectionController(taskManager, {} as any);
+    const controller = new TelegramInspectionController(taskManager, asPartial({}));
     await controller.handleTasks(ctx, 'approval 5', '42');
 
     expect(ctx.reply.mock.calls[0][0]).toContain('waiting for you');
@@ -89,10 +96,10 @@ describe('TelegramInspectionController', () => {
   });
 
   it('filters failed tasks and suggests diff inspection', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const taskManager = {
+    });
+    const taskManager = asPartial({
       getPendingTasks: jest.fn().mockReturnValue([]),
       getRecentTasks: jest.fn().mockReturnValue([
         {
@@ -111,9 +118,9 @@ describe('TelegramInspectionController', () => {
           artifacts: [],
         },
       ]),
-    } as any;
+    });
 
-    const controller = new TelegramInspectionController(taskManager, {} as any);
+    const controller = new TelegramInspectionController(taskManager, asPartial({}));
     await controller.handleTasks(ctx, 'failed', '42');
 
     expect(ctx.reply.mock.calls[0][0]).toContain('Recent failures');
@@ -121,10 +128,10 @@ describe('TelegramInspectionController', () => {
   });
 
   it('shows recent logs with truncated text', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const logRepo = {
+    });
+    const logRepo = asPartial({
       getRecentLogs: jest.fn().mockReturnValue([
         {
           timestamp: '2026-03-24T12:34:56.000Z',
@@ -133,9 +140,9 @@ describe('TelegramInspectionController', () => {
           message: 'bridge offline',
         },
       ]),
-    } as any;
+    });
 
-    const controller = new TelegramInspectionController({} as any, logRepo);
+    const controller = new TelegramInspectionController(asPartial({}), logRepo);
     await controller.handleLogs(ctx, '5');
 
     expect(logRepo.getRecentLogs).toHaveBeenCalledWith(5);
@@ -146,10 +153,10 @@ describe('TelegramInspectionController', () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-inspection-'));
     const reportPath = path.join(tempDir, 'report.md');
     fs.writeFileSync(reportPath, '# briefing', 'utf8');
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const taskManager = {
+    });
+    const taskManager = asPartial({
       getRecentTasks: jest
         .fn()
         .mockReturnValueOnce([
@@ -161,10 +168,10 @@ describe('TelegramInspectionController', () => {
         ])
         .mockReturnValue([]),
       getTask: jest.fn().mockReturnValue(undefined),
-    } as any;
+    });
 
     try {
-      const controller = new TelegramInspectionController(taskManager, {} as any);
+      const controller = new TelegramInspectionController(taskManager, asPartial({}));
       await controller.handleTaskFiles(ctx, 'abc12345', '42');
 
       expect(ctx.reply.mock.calls[0][0]).toContain('src/app.ts');
@@ -176,22 +183,22 @@ describe('TelegramInspectionController', () => {
   });
 
   it('routes natural compare requests through the inspection service', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const inspectionService = {
+    });
+    const inspectionService = asPartial({
       shouldHandleNaturalQuery: jest.fn().mockReturnValue(true),
       prepare: jest.fn().mockResolvedValue({
         kind: 'result',
         text: 'Comparacao entre index.html e old-index.html',
       }),
-    } as any;
+    });
     const controller = new TelegramInspectionController(
-      {
+      asPartial({
         getRecentTasks: jest.fn().mockReturnValue([]),
         getTask: jest.fn().mockReturnValue(undefined),
-      } as any,
-      {} as any,
+      }),
+      asPartial({}),
       {},
       inspectionService,
     );
@@ -203,10 +210,10 @@ describe('TelegramInspectionController', () => {
   });
 
   it('creates a scoped permission request for natural inspection outside allowed roots', async () => {
-    const ctx = {
+    const ctx = asPartial({
       from: { id: 42 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const createRequest = jest.fn().mockResolvedValue({
       permission_id: 'perm-inspect-1',
       executor: 'file_delivery',
@@ -218,7 +225,7 @@ describe('TelegramInspectionController', () => {
         permission_source: 'file_inspection',
       },
     });
-    const inspectionService = {
+    const inspectionService = asPartial({
       shouldHandleNaturalQuery: jest.fn().mockReturnValue(true),
       prepare: jest.fn().mockResolvedValue({
         kind: 'permission',
@@ -227,18 +234,18 @@ describe('TelegramInspectionController', () => {
         originalRequest: 'compare "C:/fora/a.txt" e "C:/fora/b.txt"',
         reason: 'Esse caminho existe, mas ainda nao esta liberado para inspecao local do Zavorth.',
       }),
-    } as any;
+    });
     const controller = new TelegramInspectionController(
-      {
+      asPartial({
         getRecentTasks: jest.fn().mockReturnValue([]),
         getTask: jest.fn().mockReturnValue(undefined),
-      } as any,
-      {} as any,
+      }),
+      asPartial({}),
       {
-        permissionService: {
+        permissionService: asPartial({
           createRequest,
           listApprovedRequests: jest.fn().mockResolvedValue([]),
-        } as any,
+        }),
         buildPermissionKeyboard: jest.fn().mockReturnValue(undefined),
         formatPermissionCreatedMessage: jest.fn().mockReturnValue('Permissao de inspecao'),
       },
@@ -261,18 +268,18 @@ describe('TelegramInspectionController', () => {
   });
 
   it('resumes a natural inspection after a read-only folder approval', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const inspectionService = {
+    });
+    const inspectionService = asPartial({
       prepare: jest.fn().mockResolvedValue({
         kind: 'result',
         text: 'Arquivos alterados de hoje em fora',
       }),
-    } as any;
-    const controller = new TelegramInspectionController({} as any, {} as any, {}, inspectionService);
+    });
+    const controller = new TelegramInspectionController(asPartial({}), asPartial({}), {}, inspectionService);
 
-    const resumed = await controller.handleApprovedPermission(ctx, {
+    const resumed = await controller.handleApprovedPermission(ctx, asPartial({
       executor: 'file_delivery',
       kind: 'workspace_access',
       requested_value: 'C:/fora',
@@ -281,7 +288,7 @@ describe('TelegramInspectionController', () => {
         permission_source: 'file_inspection',
         original_request: 'o que mudou hoje em "C:/fora"',
       },
-    } as any);
+    }));
 
     expect(resumed).toBe(true);
     expect(inspectionService.prepare).toHaveBeenCalledWith('o que mudou hoje em "C:/fora"', {

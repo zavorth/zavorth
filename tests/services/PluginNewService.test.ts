@@ -10,6 +10,13 @@ import { PluginStateBridgeService } from '../../src/services/PluginStateBridgeSe
 import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/PluginManifestContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('PluginNewService', () => {
   const tempRoots: string[] = [];
 
@@ -27,7 +34,7 @@ describe('PluginNewService', () => {
     const bridge = new PluginStateBridgeService({ projectRoot: root });
     const service = new PluginNewService({
       stateBridge: bridge,
-      devService: {
+      devService: asPartial({
         run: async () => ({
           generatedAt: new Date().toISOString(),
           pluginPath: path.join(root, 'plugins', 'hello'),
@@ -36,7 +43,7 @@ describe('PluginNewService', () => {
           nextCommands: [],
           formatText: () => 'mock',
         }),
-      } as any,
+      }),
     });
 
     const result = await service.run({
@@ -92,7 +99,7 @@ describe('PluginNewService', () => {
 
     const service = new PluginNewService({
       stateBridge: new PluginStateBridgeService({ projectRoot: root }),
-      devService: {
+      devService: asPartial({
         run: async () => ({
           generatedAt: new Date().toISOString(),
           pluginPath: path.join(root, 'plugins', 'my-bridge'),
@@ -101,8 +108,8 @@ describe('PluginNewService', () => {
           nextCommands: [],
           formatText: () => 'mock',
         }),
-      } as any,
-      testHarness: {
+      }),
+      testHarness: asPartial({
         run: async () => ({
           ok: true,
           pluginId: 'my-bridge',
@@ -112,7 +119,7 @@ describe('PluginNewService', () => {
             { name: 'register-loads', ok: true, detail: 'ok' },
           ],
         }),
-      } as any,
+      }),
     });
 
     const result = await service.run({

@@ -17,6 +17,13 @@ import { buildZavorthControlZavorthControlViewModel } from '../../../src/ai-gate
 
 import type { ZavorthControlRunObservatorySnapshot } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/contracts/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthControlObservabilityFormatting', () => {
   it('formats budget units before falling back to token budget or raw status', () => {
     expect(formatZavorthControlBudgetLabel({
@@ -160,18 +167,18 @@ describe('ZavorthControlObservabilityFormatting', () => {
 
     expect(normalizeZavorthControlRunStatus('waiting approval')).toBe('waiting_approval');
     expect(zavorthControlRunObservatoryHasQuery({ status: 'failed' })).toBe(true);
-    expect(normalizeZavorthControlRunObservatoryQuery({
+    expect(normalizeZavorthControlRunObservatoryQuery(asPartial({
       runId: ' run-1 ',
       status: 'failed,waiting approval',
       limit: '1',
-    } as any)).toEqual({
+    }))).toEqual({
       runId: 'run-1',
       status: ['failed', 'waiting_approval'],
       limit: 1,
     });
 
     const filtered = filterZavorthControlRunObservatory(observatory, {
-      status: 'waiting approval' as any,
+      status: asPartial('waiting approval'),
       limit: 2,
     });
 

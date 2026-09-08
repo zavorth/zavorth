@@ -1,10 +1,17 @@
 import { SmartOutputService } from '../../src/services/SmartOutputService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SmartOutputService', () => {
   it('falls back to chunked replies when the context cannot upload documents', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await SmartOutputService.reply(ctx, 'A'.repeat(8000), { includeDeleteAction: false });
 
@@ -21,7 +28,7 @@ describe('SmartOutputService', () => {
       .mockResolvedValueOnce(undefined);
 
     await SmartOutputService.send(
-      { sendMessage } as any,
+      asPartial({ sendMessage }),
       '42',
       'Texto com _markdown quebrado',
       { parse_mode: 'Markdown' },

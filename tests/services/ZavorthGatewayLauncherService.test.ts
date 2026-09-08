@@ -4,6 +4,13 @@ import path from 'path';
 import { config } from '../../src/config/index.js';
 import { ZavorthGatewayLauncherService } from '../../src/services/ZavorthGatewayLauncherService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthGatewayLauncherService', () => {
   const tempDirs: string[] = [];
   const originalEntrypoint = config.AIGatewayGatewayEntrypointFile;
@@ -63,17 +70,17 @@ describe('ZavorthGatewayLauncherService', () => {
         };
       }),
     };
-    const spawn = jest.fn(() => ({
+    const spawn = asPartial(jest.fn(() => ({
       unref: jest.fn(),
-    })) as any;
+    })));
 
     const service = new ZavorthGatewayLauncherService({
-      gatewayService: gatewayService as any,
+      gatewayService: asPartial(gatewayService),
       spawn,
       sleep: async () => undefined,
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
-      })) as any,
+      }))),
     });
 
     const status = await service.ensureStarted();

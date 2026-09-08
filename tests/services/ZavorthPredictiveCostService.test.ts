@@ -30,7 +30,7 @@ describe('ZavorthPredictiveCostService', () => {
   });
 
   it('calculates average tokens and costs from SQLite records', async () => {
-    let sqlite3: any;
+    let sqlite3: unknown;
     try {
       const mod = await import('better-sqlite3');
       sqlite3 = mod.default ?? mod;

@@ -1,12 +1,19 @@
 import { SkillSourceRegistryService } from '../../src/services/SkillSourceRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SkillSourceRegistryService', () => {
   it('resolves enabled sources with absolute paths', () => {
     const service = new SkillSourceRegistryService({
       projectRoot: 'C:/workspace/zavorth',
       configFile: 'C:/workspace/zavorth/config/skill-sources.json',
       existsSync: jest.fn(() => true),
-      readFileSync: jest.fn(() =>
+      readFileSync: asPartial(jest.fn(() =>
         JSON.stringify({
           version: 1,
           sources: [
@@ -29,7 +36,7 @@ describe('SkillSourceRegistryService', () => {
             },
           ],
         }),
-      ) as any,
+      )),
     });
 
     const entries = service.listSources();
@@ -72,7 +79,7 @@ describe('SkillSourceRegistryService', () => {
       profileRoot: 'C:/Users/example/.zavorth/profiles/work',
       configFile: 'C:/workspace/zavorth/config/skill-sources.json',
       existsSync: jest.fn(() => true),
-      readFileSync: jest.fn(() =>
+      readFileSync: asPartial(jest.fn(() =>
         JSON.stringify({
           version: 1,
           sources: [
@@ -90,7 +97,7 @@ describe('SkillSourceRegistryService', () => {
             },
           ],
         }),
-      ) as any,
+      )),
     });
 
     expect(service.listSources()[0]).toEqual(

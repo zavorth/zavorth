@@ -1,18 +1,25 @@
 import { TelegramLifecycleController } from '../../../src/telegram/controllers/TelegramLifecycleController';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramLifecycleController', () => {
   it('registers the menu before polling', async () => {
-    const logRepo = {
+    const logRepo = asPartial({
       log: jest.fn(),
-    } as any;
-    const menuController = {
+    });
+    const menuController = asPartial({
       registerTelegramMenu: jest.fn().mockResolvedValue(undefined),
-    } as any;
-    const bot = {
+    });
+    const bot = asPartial({
       start: jest.fn().mockImplementation(async ({ onStart }: { onStart?: () => void }) => {
         onStart?.();
       }),
-    } as any;
+    });
 
     const controller = new TelegramLifecycleController({
       logRepo,
@@ -26,20 +33,20 @@ describe('TelegramLifecycleController', () => {
   });
 
   it('resolves startup as soon as long polling fires onStart', async () => {
-    const logRepo = {
+    const logRepo = asPartial({
       log: jest.fn(),
-    } as any;
-    const menuController = {
+    });
+    const menuController = asPartial({
       registerTelegramMenu: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     let capturedOnStart: (() => void) | null = null;
-    const bot = {
+    const bot = asPartial({
       start: jest.fn().mockImplementation(async ({ onStart }: { onStart?: () => void }) => {
         capturedOnStart = onStart || null;
         await new Promise(() => undefined);
       }),
-    } as any;
+    });
 
     const controller = new TelegramLifecycleController({
       logRepo,

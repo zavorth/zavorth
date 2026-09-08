@@ -1,15 +1,22 @@
 import { SharedSurfaceOperationsCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceOperationsCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceOperationsCommandPack {
   return new SharedSurfaceOperationsCommandPack({
-    hubControlPlaneService: { renderReport: jest.fn(() => 'Hub + MCP product plane') } as any,
-    hubActionService: { execute: jest.fn() } as any,
-    automationControlPlaneService: {
+    hubControlPlaneService: asPartial({ renderReport: jest.fn(() => 'Hub + MCP product plane') }),
+    hubActionService: asPartial({ execute: jest.fn() }),
+    automationControlPlaneService: asPartial({
       renderReport: jest.fn(async () => 'Scheduled runs: Automations e scheduled runs'),
-    } as any,
-    automationActionService: { execute: jest.fn(), apply: jest.fn() } as any,
-    trustPlaneService: { renderReport: jest.fn(() => 'Zavorth Trust Plane') } as any,
-    trustPlaneActionService: { execute: jest.fn(), apply: jest.fn() } as any,
+    }),
+    automationActionService: asPartial({ execute: jest.fn(), apply: jest.fn() }),
+    trustPlaneService: asPartial({ renderReport: jest.fn(() => 'Zavorth Trust Plane') }),
+    trustPlaneActionService: asPartial({ execute: jest.fn(), apply: jest.fn() }),
     ...overrides,
   });
 }
@@ -28,7 +35,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
         },
       })),
     };
-    const pack = buildPack({ hubActionService: hubActionService as any });
+    const pack = buildPack({ hubActionService: asPartial(hubActionService) });
     const ctx = {
       platform: 'telegram',
       userId: 'telegram-user',
@@ -39,7 +46,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/hub', 'sync');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/hub', 'sync');
 
     expect(handled).toBe(true);
     expect(hubActionService.execute).toHaveBeenCalledWith(
@@ -67,7 +74,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
         },
       })),
     };
-    const pack = buildPack({ automationActionService: automationActionService as any });
+    const pack = buildPack({ automationActionService: asPartial(automationActionService) });
     const ctx = {
       platform: 'telegram',
       userId: 'telegram-user',
@@ -78,7 +85,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/schedule', 'every 1h /status');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/schedule', 'every 1h /status');
 
     expect(handled).toBe(true);
     expect(automationActionService.execute).toHaveBeenCalledWith(
@@ -107,7 +114,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
         },
       })),
     };
-    const pack = buildPack({ automationActionService: automationActionService as any });
+    const pack = buildPack({ automationActionService: asPartial(automationActionService) });
     const ctx = {
       platform: 'telegram',
       userId: 'telegram-user',
@@ -118,7 +125,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/report', 'ultimas noticias de IA');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/report', 'ultimas noticias de IA');
 
     expect(handled).toBe(true);
     expect(automationActionService.execute).toHaveBeenCalledWith(
@@ -134,8 +141,8 @@ describe('SharedSurfaceOperationsCommandPack', () => {
     const renderReport = jest.fn(async () => 'Scheduled runs: Automations e scheduled runs');
     const execute = jest.fn();
     const pack = buildPack({
-      automationControlPlaneService: { renderReport } as any,
-      automationActionService: { execute, apply: jest.fn() } as any,
+      automationControlPlaneService: asPartial({ renderReport }),
+      automationActionService: asPartial({ execute, apply: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -147,7 +154,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    await pack.maybeHandle(ctx as any, '/schedule', 'status');
+    await pack.maybeHandle(asPartial(ctx), '/schedule', 'status');
 
     expect(renderReport).toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
@@ -169,7 +176,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
         },
       })),
     };
-    const pack = buildPack({ automationActionService: automationActionService as any });
+    const pack = buildPack({ automationActionService: asPartial(automationActionService) });
     const ctx = {
       platform: 'telegram',
       userId: 'telegram-user',
@@ -180,7 +187,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/automations', 'todo dia as 9h verifique meus canais no app');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/automations', 'todo dia as 9h verifique meus canais no app');
 
     expect(handled).toBe(true);
     expect(automationActionService.execute).toHaveBeenCalledWith({
@@ -209,7 +216,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
         },
       })),
     };
-    const pack = buildPack({ trustPlaneActionService: trustPlaneActionService as any });
+    const pack = buildPack({ trustPlaneActionService: asPartial(trustPlaneActionService) });
     const ctx = {
       platform: 'telegram',
       userId: 'telegram-user',
@@ -220,7 +227,7 @@ describe('SharedSurfaceOperationsCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/trust', 'mcp trusted');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/trust', 'mcp trusted');
 
     expect(handled).toBe(true);
     expect(trustPlaneActionService.execute).toHaveBeenCalledWith(

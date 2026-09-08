@@ -1,11 +1,18 @@
 import { ZavorthWatchModeControlPlaneService } from '../../src/services/ZavorthWatchModeControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthWatchModeControlPlaneService', () => {
   it('treats cold start as healthy and renders a consolidated watch mode report', () => {
     const service = new ZavorthWatchModeControlPlaneService({
       now: () => new Date('2026-04-12T23:15:00.000Z'),
       workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
-      policyFileService: {
+      policyFileService: asPartial({
         readPolicy: jest.fn(() => ({
           version: 1,
           updatedAt: '2026-04-12T23:10:00.000Z',
@@ -29,10 +36,10 @@ describe('ZavorthWatchModeControlPlaneService', () => {
             sensitiveScreenPolicy: 'pause',
           },
         })),
-      } as any,
-      stateFileService: {
+      }),
+      stateFileService: asPartial({
         readSnapshot: jest.fn(() => null),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -53,7 +60,7 @@ describe('ZavorthWatchModeControlPlaneService', () => {
 
   it('raises attention when approvals are pending and suggests allowlist actions', () => {
     const service = new ZavorthWatchModeControlPlaneService({
-      watchModeService: {
+      watchModeService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-12T23:20:00.000Z',
           summary: {
@@ -113,7 +120,7 @@ describe('ZavorthWatchModeControlPlaneService', () => {
           },
           runs: [],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

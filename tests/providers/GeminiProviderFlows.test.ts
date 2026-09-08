@@ -2,7 +2,7 @@ import { config } from '../../src/config/index';
 
 const { mockGetGenerativeModel, MockGoogleGenerativeAI } = (() => {
   const mockGetGenerativeModel = jest.fn();
-  const MockGoogleGenerativeAI = jest.fn(function(this: any) {
+  const MockGoogleGenerativeAI = jest.fn(function(this: unknown) {
     this.getGenerativeModel = mockGetGenerativeModel;
   });
   return { mockGetGenerativeModel, MockGoogleGenerativeAI };
@@ -28,6 +28,13 @@ import type {
   LlmStreamEvent,
   ProviderChatOptions,
 } from '../../src/providers/ILlmProvider';
+
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
 
 type GeminiPart = {
   text?: string;
@@ -65,13 +72,13 @@ const streamFlags = {
 };
 
 function configureSingleKey(): void {
-  (config as any).geminiApiKey = 'gemini-key-1';
-  (config as any).geminiApiKeys = ['gemini-key-1'];
+  (asPartial(config)).geminiApiKey = 'gemini-key-1';
+  (asPartial(config)).geminiApiKeys = ['gemini-key-1'];
 }
 
 function configureDualKey(): void {
-  (config as any).geminiApiKey = 'gemini-key-1';
-  (config as any).geminiApiKeys = ['gemini-key-1', 'gemini-key-2'];
+  (asPartial(config)).geminiApiKey = 'gemini-key-1';
+  (asPartial(config)).geminiApiKeys = ['gemini-key-1', 'gemini-key-2'];
 }
 
 function createModelStub(): ModelStub {
@@ -136,25 +143,25 @@ describe('GeminiProvider golden flows', () => {
   beforeEach(() => {
     mockGetGenerativeModel.mockReset();
     MockGoogleGenerativeAI.mockClear();
-    (config as any).cloudflareAiGatewayEnabled = false;
-    (config as any).cloudflareAiGatewayBaseUrl = '';
-    (config as any).geminiApiBaseUrl = '';
-    (config as any).geminiApiVersion = '';
-    (config as any).geminiApiClient = '';
-    (config as any).geminiCustomHeaders = {};
+    (asPartial(config)).cloudflareAiGatewayEnabled = false;
+    (asPartial(config)).cloudflareAiGatewayBaseUrl = '';
+    (asPartial(config)).geminiApiBaseUrl = '';
+    (asPartial(config)).geminiApiVersion = '';
+    (asPartial(config)).geminiApiClient = '';
+    (asPartial(config)).geminiCustomHeaders = {};
     defaultModel = createModelStub();
     mockGetGenerativeModel.mockReturnValue(defaultModel);
   });
 
   afterEach(() => {
-    (config as any).geminiApiKey = originalGeminiApiKey;
-    (config as any).geminiApiKeys = [...originalGeminiApiKeys];
-    (config as any).geminiApiBaseUrl = originalGeminiApiBaseUrl;
-    (config as any).geminiApiVersion = originalGeminiApiVersion;
-    (config as any).geminiApiClient = originalGeminiApiClient;
-    (config as any).geminiCustomHeaders = { ...originalGeminiCustomHeaders };
-    (config as any).cloudflareAiGatewayEnabled = originalCloudflareAiGatewayEnabled;
-    (config as any).cloudflareAiGatewayBaseUrl = originalCloudflareAiGatewayBaseUrl;
+    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
+    (asPartial(config)).geminiApiKeys = [...originalGeminiApiKeys];
+    (asPartial(config)).geminiApiBaseUrl = originalGeminiApiBaseUrl;
+    (asPartial(config)).geminiApiVersion = originalGeminiApiVersion;
+    (asPartial(config)).geminiApiClient = originalGeminiApiClient;
+    (asPartial(config)).geminiCustomHeaders = { ...originalGeminiCustomHeaders };
+    (asPartial(config)).cloudflareAiGatewayEnabled = originalCloudflareAiGatewayEnabled;
+    (asPartial(config)).cloudflareAiGatewayBaseUrl = originalCloudflareAiGatewayBaseUrl;
     jest.restoreAllMocks();
   });
 

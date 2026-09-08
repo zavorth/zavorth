@@ -11,8 +11,8 @@ import { ZavorthExtensionFacade } from '../../src/sdk/ZavorthExtensionFacade.js'
 
 describe('ExtensionLeaseBetaContinuationRollback', () => {
   let leaseService: ApprovalLeaseService;
-  let mockLeaseAuditSink: any;
-  let mockDecisionSink: any;
+  let mockLeaseAuditSink: unknown;
+  let mockDecisionSink: unknown;
 
   beforeEach(() => {
     InMemoryApprovalLeaseStore.clearForTests();

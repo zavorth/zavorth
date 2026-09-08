@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService.js';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -107,12 +114,12 @@ describe('WebApp memory plane endpoints', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      memoryPlaneService: memoryPlaneService as any,
-      taskManager: taskManager as any,
-      permissionService: permissionService as any,
-      parser: parser as any,
-      taskOrchestrationController: taskOrchestrationController as any,
-      permissionController: permissionController as any,
+      memoryPlaneService: asPartial(memoryPlaneService),
+      taskManager: asPartial(taskManager),
+      permissionService: asPartial(permissionService),
+      parser: asPartial(parser),
+      taskOrchestrationController: asPartial(taskOrchestrationController),
+      permissionController: asPartial(permissionController),
       webUserId: 'telegram-admin',
     });
 

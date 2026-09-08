@@ -3,6 +3,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-capability-negotiation-${++index}`;
@@ -36,7 +43,7 @@ describe('AgentRunService Capability Negotiation Capability Negotiation', () => 
       },
     });
 
-    const negotiation = result.run.metadata.capabilityNegotiation as any;
+    const negotiation = asPartial(result.run.metadata.capabilityNegotiation);
     expect(result.run.status).toBe('waiting_approval');
     expect(executor).not.toHaveBeenCalled();
     expect(negotiation).toEqual(expect.objectContaining({
@@ -65,7 +72,7 @@ describe('AgentRunService Capability Negotiation Capability Negotiation', () => 
     expect(approved?.resumed).toBe(true);
     expect(executor).toHaveBeenCalledTimes(1);
     expect(approved?.run.status).toBe('completed');
-    expect((approved?.run.metadata.capabilityNegotiation as any).status).toBe('approved');
-    expect((approved?.run.metadata.capabilityNegotiation as any).scope.approved).toBe(true);
+    expect((asPartial(approved?.run.metadata.capabilityNegotiation)).status).toBe('approved');
+    expect((asPartial(approved?.run.metadata.capabilityNegotiation)).scope.approved).toBe(true);
   });
 });

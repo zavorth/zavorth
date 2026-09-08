@@ -7,6 +7,13 @@ import { ChannelLongTailActivationService } from '../../src/services/ChannelLong
 
 import { LiveReadinessService } from '../../src/services/LiveReadinessService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const response = (payload: Record<string, unknown>, init: { status?: number } = {}) =>
   new Response(JSON.stringify(payload), {
     status: init.status || 200,
@@ -18,8 +25,8 @@ const response = (payload: Record<string, unknown>, init: { status?: number } = 
 describe('ChannelLongTailActivationService Approval gate', () => {
   it('resolves google-chat and qq aliases when running configured doctor', () => {
     const service = new ChannelLongTailActivationService();
-    const google = service.runConfiguredDoctor({ channelId: 'google-chat' as any });
-    const qq = service.runConfiguredDoctor({ channelId: 'qq' as any });
+    const google = service.runConfiguredDoctor({ channelId: asPartial('google-chat') });
+    const qq = service.runConfiguredDoctor({ channelId: asPartial('qq') });
     expect(google.channelId).toBe('googlechat');
     expect(qq.channelId).toBe('qqbot');
   });

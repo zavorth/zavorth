@@ -97,7 +97,9 @@ import {
 import { installZavorthShellIntegrations } from './shell/wiring';
 import { registerZavorthMascot, dispatchMascotMood } from './components/companion/zavorth-mascot.element';
 import type { MascotMoodId } from './components/companion/mascot-pose';
-import { renderProviderChip, renderTokenMeter, upgradeSuggestionChips } from './components/composer/composer-enhancements';
+import { renderProviderChip, upgradeSuggestionChips } from './components/composer/composer-enhancements';
+import { installStaleChunkReload } from './stale-chunk-reload';
+import { registerControlServiceWorker } from './service-worker-registration';
 
 const CHAT_EFFORT_LABELS = {
   low: 'Low',
@@ -110,6 +112,8 @@ export function initControlApp() {
   installControlLocale();
   initRuntimeEngineUi();
   installRuntimeTextSanitizer();
+  installStaleChunkReload();
+  registerControlServiceWorker();
 
   if (typeof window !== 'undefined') {
     registerZavorthMascot();
@@ -1603,7 +1607,7 @@ export function initControlApp() {
 
     switch (state) {
       case 'running':
-        dispatchMascotMood('working' as MascotMoodId);
+        dispatchMascotMood('processing' as MascotMoodId);
         break;
       case 'cancelling':
         dispatchMascotMood('processing' as MascotMoodId);
@@ -1619,6 +1623,10 @@ export function initControlApp() {
     applyComposerSettingsToUi();
     refreshAttachmentHint();
     updateDashboardGlass();
+    syncProviderChipIfLive();
+  });
+
+  window.addEventListener('zavorth:runtime-snapshot-applied', () => {
     syncProviderChipIfLive();
   });
 
@@ -3907,7 +3915,7 @@ ${current}`
     if (!runtimeType) return false;
 
     if (runtimeType === 'agent.execution.started' || runtimeType === 'agent.stream.lifecycle') {
-      dispatchMascotMood('working' as MascotMoodId);
+      dispatchMascotMood('processing' as MascotMoodId);
       const state = ensureAgentStreamGroup({
         ...payload,
         title: payload.title || 'Generating response',
@@ -4406,11 +4414,22 @@ ${current}`
       console.warn('Suggestion chips upgrade failed:', error);
     }
   }
+  if (terminalView && typeof MutationObserver !== 'undefined') {
+    const emptyStateObserver = new MutationObserver(() => {
+      if (!terminalView.classList.contains('is-empty')) return;
+      try {
+        upgradeSuggestionChips(terminalView.querySelector('.suggestion-chips'));
+      } catch {
+        /* upgrade is idempotent; failures leave the native chips intact */
+      }
+    });
+    emptyStateObserver.observe(terminalView, { attributes: true, attributeFilter: ['class'] });
+  }
 
   const composerFooter = document.querySelector('.compose-dock__controls-left');
   const composerFooterHost = composerFooter ?? null;
   const activeEffortLabel = () =>
-    document.querySelector('[data-chat-effort].is-active')?.textContent?.trim() || 'Medium';
+    document.querySelector('[data-chat-effort][aria-pressed="true"]')?.textContent?.trim() || 'Normal';
 
   const openModelSector = () => {
     const sectorNode = document.querySelector<HTMLElement>('[data-sector="usage"]');

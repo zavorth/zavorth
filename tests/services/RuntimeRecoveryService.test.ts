@@ -1,10 +1,17 @@
 import { RuntimeRecoveryService } from '../../src/services/RuntimeRecoveryService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeRecoveryService', () => {
   it('treats stale health and Discord degradation as warnings on readonly startup', () => {
     const service = new RuntimeRecoveryService();
 
-    const assessment = service.assess({
+    const assessment = service.assess(asPartial({
       summary: 'Zavorth pronto para uso local.',
       runtime: {
         hostSupervisor: { alive: true },
@@ -30,7 +37,7 @@ describe('RuntimeRecoveryService', () => {
         ready: false,
         issues: [],
       },
-    } as any, false);
+    }), false);
 
     expect(assessment.readyForUse).toBe(true);
     expect(assessment.discordRepair.status).toBe('not_applicable');

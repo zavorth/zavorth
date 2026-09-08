@@ -2,8 +2,15 @@ import { ZavorthAgentGateway } from '../../../src/runtime/agent';
 import { processTextMessage } from '../../../src/telegram/bot-gateway/support/BotGatewayMessageProcessing';
 import { ChannelCommandParser } from '../../../src/channels/commands/ChannelCommandParser';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTelegramContext(text = 'compare o que mudou nesta pasta') {
-  return {
+  return asPartial({
     chat: { id: 4242, type: 'private' },
     from: { id: 42 },
     msg: { message_id: 7, text },
@@ -14,7 +21,7 @@ function createTelegramContext(text = 'compare o que mudou nesta pasta') {
       getChatMember: jest.fn().mockResolvedValue({ status: 'administrator' }),
     },
     replyWithVoice: jest.fn().mockResolvedValue(undefined),
-  } as any;
+  });
 }
 
 function createAgentDecision(requestedTools: string[]) {
@@ -50,9 +57,9 @@ function createAgentDecisionService(requestedTools: string[]) {
 
 function createRuntime(
   options: {
-    sharedSurfaceCommandService?: any;
+    sharedSurfaceCommandService?: unknown;
     agentGateway?: ZavorthAgentGateway;
-    surfaceOperationalIntentService?: any;
+    surfaceOperationalIntentService?: unknown;
   } = {},
 ) {
   const agentGateway =
@@ -62,7 +69,7 @@ function createRuntime(
       idFactory: (prefix) => `${prefix}-telegram-universal`,
     });
   const legacyUnifiedGateway = {
-    handleEvent: jest.fn(async (input: any) => {
+    handleEvent: jest.fn(async (input: unknown) => {
       await input.reply('Resposta via runtime universal do Telegram.');
       return {
         responseText: 'Resposta via runtime universal do Telegram.',
@@ -80,7 +87,7 @@ function createRuntime(
   };
 
   return {
-    runtime: {
+    runtime: asPartial({
       logRepo: { log: jest.fn() },
       parser: new ChannelCommandParser(),
       priorityCommandService: { handle: jest.fn().mockResolvedValue(false) },
@@ -117,7 +124,7 @@ function createRuntime(
         })),
       },
       getSharedSurfaceCommandService: jest.fn().mockReturnValue(options.sharedSurfaceCommandService ?? null),
-    } as any,
+    }),
     agentGateway,
     legacyUnifiedGateway,
     surfaceTaskDispatcher,
@@ -139,7 +146,7 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
     expect(activeRun?.channel).toBe('telegram');
     expect(activeRun?.status).toBe('completed');
     expect(activeRun?.input).toBe('compare o que mudou nesta pasta');
-    expect((activeRun?.metadata.responseDecision as any)?.requestedTools).toEqual([]);
+    expect((asPartial(activeRun?.metadata.responseDecision))?.requestedTools).toEqual([]);
     expect(activeRun?.metadata.naturalFirstRoute).toEqual(
       expect.objectContaining({
         route: 'llm-reply',
@@ -515,7 +522,7 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
 
   it('keeps /doctor available through the shared surface operator boundary', async () => {
     const sharedSurfaceCommandService = {
-      handleCommand: jest.fn(async (input: any) => {
+      handleCommand: jest.fn(async (input: unknown) => {
         await input.context.reply('Doctor compartilhado respondeu.');
         return {
           ok: true,

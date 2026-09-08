@@ -3,6 +3,13 @@ import {
   AGENT_SELF_CONFIG_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-self-config-${++index}`;
@@ -63,7 +70,7 @@ describe('AgentRunService Agent Self Config', () => {
       },
     });
 
-    const agentSelfConfig = result.run.metadata.agentSelfConfig as any;
+    const agentSelfConfig = asPartial(result.run.metadata.agentSelfConfig);
     expect(result.run.status).toBe('completed');
     expect(agentSelfConfig).toEqual(expect.objectContaining({
       contractVersion: AGENT_SELF_CONFIG_CONTRACT_VERSION,
@@ -83,6 +90,6 @@ describe('AgentRunService Agent Self Config', () => {
         noMemoryChanged: true,
       }),
     }));
-    expect(agentSelfConfig.cards.some((card: any) => card.title === 'Memoria do executor')).toBe(true);
+    expect(agentSelfConfig.cards.some((card: unknown) => card.title === 'Memoria do executor')).toBe(true);
   });
 });

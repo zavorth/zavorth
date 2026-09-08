@@ -5,6 +5,13 @@ import {
   resolveIntegrationShowcasePartnerSurfaceCliText,
 } from '../../src/cli/ZavorthCliIntegrationShowcasePartnerSurfaceRenderer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createFlags(json: boolean) {
   return {
     command: null,
@@ -30,7 +37,7 @@ describe('Zavorth CLI Integration Showcase Partner Surface Integration Showcase'
     const writes: string[] = [];
 
     const result = await handleZavorthCliRegistryOpsCommand({
-      runtime: {} as any,
+      runtime: asPartial({}),
       effectiveFlags: createFlags(true),
       commandName: 'integration-showcase-partner-surface',
       normalized: 'integration-showcase-partner-surface',

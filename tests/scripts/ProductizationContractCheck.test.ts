@@ -18,7 +18,7 @@ describe('Productization contract check', () => {
     const payload = JSON.parse(result.stdout);
     expect(payload.status).toBe('passed');
     expect(payload.summary.failed).toBe(0);
-    expect(payload.rules.map((entry: any) => entry.id)).toEqual(expect.arrayContaining([
+    expect(payload.rules.map((entry: unknown) => entry.id)).toEqual(expect.arrayContaining([
       'c9-productization-contract-service',
       'control-contract-items',
       'runtime-attaches-c9-snapshot',

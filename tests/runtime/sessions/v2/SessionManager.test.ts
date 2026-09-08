@@ -2,10 +2,17 @@ import { EventEmitter, once } from 'events';
 import { SessionManager } from '../../../../src/runtime/sessions/v2/SessionManager.js';
 import { SessionRegistryService } from '../../../../src/runtime/sessions/v2/SessionRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('SessionManager', () => {
   function createMockChildProcess() {
-    const child = new EventEmitter() as any;
+    const child = asPartial(new EventEmitter());
     child.stdout = new EventEmitter();
     child.stderr = new EventEmitter();
     child.stdin = {

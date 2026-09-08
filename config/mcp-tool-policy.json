@@ -1,15 +1,7 @@
 {
   "version": 1,
-  "updatedAt": "2026-08-18T05:28:21.703Z",
+  "updatedAt": "2026-09-08T02:19:21.730Z",
   "profile": "safe",
-  "allowlist": [
-    "fixture:fixture.echo"
-  ],
-  "tools": {
-    "fixture:fixture.echo": {
-      "status": "approved",
-      "fingerprint": "c40f251b1ca3c70fc9be70c669436d2e70b586683630f01fc69b2d79aeb6ef91",
-      "lastSeenAt": "2026-08-18T05:28:21.691Z"
-    }
-  }
+  "allowlist": [],
+  "tools": {}
 }

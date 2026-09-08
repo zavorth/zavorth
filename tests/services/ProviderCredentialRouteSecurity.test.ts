@@ -8,6 +8,13 @@ import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSe
 import { Database } from '../../src/storage/Database';
 import { config } from '../../src/config';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 type RouteResult = {
   status: number;
   body: Record<string, any>;
@@ -57,9 +64,9 @@ describe('provider credential route governance', () => {
     let status = 200;
     let responseBody: Record<string, any> = {};
     const url = new URL(requestPath, 'http://localhost');
-    const req = { method, url: requestPath, headers } as any;
-    const res = {} as any;
-    const deps = {
+    const req = asPartial({ method, url: requestPath, headers });
+    const res = asPartial({});
+    const deps = asPartial({
       readJsonBody: async () => body,
       writeJson: (_res: unknown, data: Record<string, any>, statusCode = 200) => {
         responseBody = data;
@@ -73,7 +80,7 @@ describe('provider credential route governance', () => {
           profileId: 'test',
         }),
       },
-    } as any;
+    });
     const handled = await handleControlProviderHostRoutes({ req, res, url, pathname: url.pathname, deps });
     expect(handled).toBe(true);
     return { status, body: responseBody };

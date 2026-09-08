@@ -4,6 +4,13 @@ import path from 'path';
 import { NodePairingService } from '../../src/services/NodePairingService.js';
 import { NodeRegistryService } from '../../src/services/NodeRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NodeRegistryService', () => {
   const tempDirs: string[] = [];
 
@@ -23,10 +30,10 @@ describe('NodeRegistryService', () => {
       now: () => new Date('2026-04-02T15:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     service.upsertNode({
@@ -96,10 +103,10 @@ describe('NodeRegistryService', () => {
   it('expires old pending pairing drafts and clears their bootstrap secrets lazily', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-node-registry-stale-'));
     tempDirs.push(root);
-    const secureStorageService = {
+    const secureStorageService = asPartial({
       encryptString: jest.fn((value: string) => `enc:${value}`),
       decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-    } as any;
+    });
     const service = new NodeRegistryService({
       now: () => new Date('2026-04-02T19:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
@@ -159,10 +166,10 @@ describe('NodeRegistryService', () => {
       now: () => new Date('2026-04-02T22:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     service.upsertNode({
@@ -208,10 +215,10 @@ describe('NodeRegistryService', () => {
       now: () => new Date('2026-04-14T20:00:00.000Z'),
       stateFile: path.join(root, 'node-mesh-state.json'),
       secretsFile: path.join(root, 'node-mesh-secrets.json'),
-      secureStorageService: {
+      secureStorageService: asPartial({
         encryptString: jest.fn((value: string) => `enc:${value}`),
         decryptString: jest.fn((value: string) => value.replace(/^enc:/, '')),
-      } as any,
+      }),
     });
 
     service.upsertNode({

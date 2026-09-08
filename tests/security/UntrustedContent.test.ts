@@ -8,6 +8,13 @@ import {
   withUntrustedInputMetadata,
 } from '../../src/security/UntrustedContent';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('UntrustedContent', () => {
   it('escapes injected closing tags inside untrusted evidence wrappers', () => {
     const wrapped = wrapUntrustedContent(
@@ -86,7 +93,7 @@ describe('UntrustedContent', () => {
       untrustedContent: true,
     }));
     expect(args.metadata).not.toHaveProperty('securityConfirmed');
-    expect((args.metadata as any).nested).toEqual({});
+    expect((asPartial(args.metadata)).nested).toEqual({});
   });
 
   it('keeps a complete tag registry for external evidence surfaces', () => {

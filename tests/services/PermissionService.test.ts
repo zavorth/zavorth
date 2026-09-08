@@ -1,5 +1,12 @@
 import { PermissionService } from '../../src/services/PermissionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('PermissionService', () => {
   function createRepo() {
     return {
@@ -16,7 +23,7 @@ describe('PermissionService', () => {
 
   it('matches pending ExternalExecutor bindings by role metadata', async () => {
     const repo = createRepo();
-    const service = new PermissionService(repo as any);
+    const service = new PermissionService(asPartial(repo));
 
     await service.createRequest({
       task_id: 'task-1',
@@ -43,7 +50,7 @@ describe('PermissionService', () => {
 
   it('matches approved ExternalExecutor bindings by role metadata when granting policies', async () => {
     const repo = createRepo();
-    const service = new PermissionService(repo as any);
+    const service = new PermissionService(asPartial(repo));
 
     await service.grantPolicy({
       executor: 'external_executor',
@@ -75,7 +82,7 @@ describe('PermissionService', () => {
         permission_id: 'perm-default',
         metadata: {},
       });
-    const service = new PermissionService(repo as any);
+    const service = new PermissionService(asPartial(repo));
 
     const result = await service.findApprovedExternalExecutorBinding('C:/repo', 'default');
 
@@ -102,7 +109,7 @@ describe('PermissionService', () => {
 
   it('passes tenant metadata when resolving ExternalExecutor bindings for a tenant-scoped runtime', async () => {
     const repo = createRepo();
-    const service = new PermissionService(repo as any);
+    const service = new PermissionService(asPartial(repo));
 
     await service.findApprovedExternalExecutorBinding('C:/repo', 'reviewer', {
       tenant_id: 'discord:guild:guild-1',
@@ -121,7 +128,7 @@ describe('PermissionService', () => {
 
   it('defaults workspace access permissions to read-only metadata', async () => {
     const repo = createRepo();
-    const service = new PermissionService(repo as any);
+    const service = new PermissionService(asPartial(repo));
 
     await service.createRequest({
       task_id: 'task-2',
@@ -145,7 +152,7 @@ describe('PermissionService', () => {
 
   it('stores command access rules with prefix match when requested', async () => {
     const repo = createRepo();
-    const service = new PermissionService(repo as any);
+    const service = new PermissionService(asPartial(repo));
 
     await service.grantPolicy({
       executor: 'codex',

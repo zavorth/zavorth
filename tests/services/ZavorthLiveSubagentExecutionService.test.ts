@@ -1,6 +1,13 @@
 import { ZavorthLiveSubagentExecutionService } from '../../src/services/ZavorthLiveSubagentExecutionService.js';
 import type { ToolDefinition } from '../../src/providers/ILlmProvider.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthLiveSubagentExecutionService governed tools', () => {
   it('allows read-only workspace tools through Policy Broker and feeds results back to the worker', async () => {
     const llmRuntime = {
@@ -35,7 +42,7 @@ describe('ZavorthLiveSubagentExecutionService governed tools', () => {
     };
     const service = new ZavorthLiveSubagentExecutionService({
       now: fixedNow,
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
     });
 
@@ -94,7 +101,7 @@ describe('ZavorthLiveSubagentExecutionService governed tools', () => {
     };
     const service = new ZavorthLiveSubagentExecutionService({
       now: fixedNow,
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
     });
 
@@ -149,7 +156,7 @@ describe('ZavorthLiveSubagentExecutionService governed tools', () => {
     };
     const service = new ZavorthLiveSubagentExecutionService({
       now: fixedNow,
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
     });
 
@@ -207,7 +214,7 @@ describe('ZavorthLiveSubagentExecutionService governed tools', () => {
     };
     const service = new ZavorthLiveSubagentExecutionService({
       now: fixedNow,
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
     });
 
@@ -263,7 +270,7 @@ function route() {
   };
 }
 
-function profile(id: any) {
+function profile(id: unknown) {
   return {
     id,
     label: 'Planner',

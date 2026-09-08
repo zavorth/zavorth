@@ -1,5 +1,12 @@
 import { handleZavorthCliVoiceCommand } from '../../src/cli/ZavorthCliVoiceCommand';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const createWriter = () => {
   const lines: string[] = [];
   return {
@@ -15,8 +22,8 @@ const createParams = (commandName: string | null, args: string) => {
   const { writer, lines } = createWriter();
   return {
     params: {
-      runtime: {} as any,
-      effectiveFlags: {} as any,
+      runtime: asPartial({}),
+      effectiveFlags: asPartial({}),
       commandName,
       args,
       writer,

@@ -7,6 +7,13 @@ import { IntegrationProbeService } from '../../src/services/IntegrationProbeServ
 import { IntegrationRegistryService } from '../../src/services/IntegrationRegistryService';
 import { IntegrationActionRecipeService } from '../../src/domain/platform-ecosystem/infrastructure/integration-actions/IntegrationActionRecipeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('IntegrationActionRecipeService', () => {
   const originalEnvOllamaHost = process.env.OLLAMA_HOST;
   const originalEnvOllamaBaseUrl = process.env.OLLAMA_BASE_URL;
@@ -23,11 +30,11 @@ describe('IntegrationActionRecipeService', () => {
       registryService: registry,
       stateFile: path.join(tempDir, 'probes.json'),
       now: () => new Date('2026-04-01T15:00:00.000Z'),
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
         status: 200,
         text: async () => '{"models":[]}',
-      })) as any,
+      }))),
     });
     const health = new IntegrationHealthService({
       installerService: installer,

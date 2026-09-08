@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { WorkflowRunService } from '../../src/services/WorkflowRunService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WorkflowRunService', () => {
   it('tracks stage completion and aggregates artifacts across the workflow run', () => {
     const service = new WorkflowRunService();
@@ -372,13 +379,13 @@ describe('WorkflowRunService', () => {
     expect(fs.existsSync(ledgerFile)).toBe(true);
     expect(fs.existsSync(compatibilityFile)).toBe(true);
 
-    const stateEnvelope = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as any;
+    const stateEnvelope = asPartial(JSON.parse(fs.readFileSync(stateFile, 'utf8')));
     const checkpoints = fs.readFileSync(checkpointsFile, 'utf8')
       .trim()
       .split('\n')
       .filter(Boolean)
       .map((line) => JSON.parse(line));
-    const ledger = JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as any;
+    const ledger = asPartial(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')));
 
     expect(stateEnvelope.run).toEqual(expect.objectContaining({
       workflow_run_id: run.workflow_run_id,
@@ -514,8 +521,8 @@ describe('WorkflowRunService', () => {
       },
     });
 
-    const metadata = service.buildTaskMetadata(run, run.stages[0] as any, 0, null, null);
-    const notes = service.buildPlanNotes(run, run.stages[0] as any, null, null);
+    const metadata = service.buildTaskMetadata(run, asPartial(run.stages[0]), 0, null, null);
+    const notes = service.buildPlanNotes(run, asPartial(run.stages[0]), null, null);
 
     expect(run.trigger).toEqual(expect.objectContaining({
       feature_id: 'multisurface/shared-command-contract',
@@ -630,7 +637,7 @@ describe('WorkflowRunService', () => {
       .split('\n')
       .filter(Boolean)
       .map((line) => JSON.parse(line));
-    const ledger = JSON.parse(fs.readFileSync(ledgerFile, 'utf8')) as any;
+    const ledger = asPartial(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')));
     const lastCheckpoint = checkpoints[checkpoints.length - 1];
 
     expect(lastCheckpoint).toEqual(expect.objectContaining({

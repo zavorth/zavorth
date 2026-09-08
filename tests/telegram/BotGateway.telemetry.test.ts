@@ -1,8 +1,15 @@
 import { BotGateway } from '../../src/telegram/BotGateway';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('BotGateway telemetry', () => {
   it('records incoming message events without blocking the flow', async () => {
-    const gateway = Object.create(BotGateway.prototype) as any;
+    const gateway = asPartial(Object.create(BotGateway.prototype));
     gateway.telemetryRuntime = {
       record: jest.fn().mockResolvedValue(undefined),
     };

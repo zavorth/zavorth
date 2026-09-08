@@ -1,8 +1,15 @@
 import { TelegramHubController } from '../../../src/telegram/controllers/TelegramHubController';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramHubController', () => {
   function createDeps() {
-    return {
+    return asPartial({
       zavorthBridgePreferenceStore: {
         getPreferredModel: jest.fn().mockResolvedValue('gemini-3.1-flash'),
       },
@@ -44,13 +51,13 @@ describe('TelegramHubController', () => {
       skillMcpSidecarService: {
         renderReport: jest.fn().mockReturnValue('mcp report'),
       },
-    } as any;
+    });
   }
 
   it('renders the settings page directly', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const controller = new TelegramHubController(createDeps());
     await controller.handleSettingsCommand(ctx);
@@ -60,9 +67,9 @@ describe('TelegramHubController', () => {
   });
 
   it('presents the hub overview as manual support instead of the primary entry', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const controller = new TelegramHubController(createDeps());
     await controller.handleMenuCommand(ctx);
@@ -76,7 +83,7 @@ describe('TelegramHubController', () => {
   });
 
   it('edits the current hub page when a page callback arrives', async () => {
-    const ctx = {
+    const ctx = asPartial({
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       chat: { id: 123 },
       callbackQuery: { message: { message_id: 456 } },
@@ -84,7 +91,7 @@ describe('TelegramHubController', () => {
         editMessageText: jest.fn().mockResolvedValue(undefined),
       },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const controller = new TelegramHubController(createDeps());
     await controller.handleHubCallback(ctx, 'hub:page:quickstart');
@@ -100,10 +107,10 @@ describe('TelegramHubController', () => {
   });
 
   it('renders recipe actions through the hub action callback', async () => {
-    const ctx = {
+    const ctx = asPartial({
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const controller = new TelegramHubController(createDeps());
     await controller.handleHubCallback(ctx, 'hub:action:recipe_codex');
@@ -114,9 +121,9 @@ describe('TelegramHubController', () => {
   });
 
   it('renders the skills page from the hub start command', async () => {
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const controller = new TelegramHubController(createDeps());
     await controller.handleStartCommand(ctx, 'skills');
@@ -126,10 +133,10 @@ describe('TelegramHubController', () => {
   });
 
   it('routes quick status actions through the injected health snapshot provider', async () => {
-    const ctx = {
+    const ctx = asPartial({
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const deps = createDeps();
 
     const controller = new TelegramHubController(deps);

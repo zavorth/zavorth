@@ -3,6 +3,13 @@ import { buildZavorthProductModeContract } from '../../src/contracts/ZavorthProd
 import { ZavorthUnifiedOnboardingService } from '../../src/services/ZavorthUnifiedOnboardingService.js';
 import type { ZavorthProductizationProtectedRuntimeSnapshot } from '../../src/services/ZavorthProductizationProtectedRuntimeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthUnifiedOnboardingService', () => {
   it('unifies setup, go, doctor, templates and first mission into one read-only journey', () => {
     const service = new ZavorthUnifiedOnboardingService({
@@ -70,7 +77,7 @@ function providerDoctorStub(input: { ready: number; missingAuth: number; needsPr
     effectiveProviderName: `probe-${index}`,
   }));
   return {
-    inspect: () => ({
+    inspect: () => (asPartial({
       activeProviderName: readyProviders[0]?.id || 'none',
       activeModelName: readyProviders[0] ? 'model-ready' : 'none',
       preferredZavorthBridgeModel: null,
@@ -84,7 +91,7 @@ function providerDoctorStub(input: { ready: number; missingAuth: number; needsPr
       recommendations: input.ready > 0
         ? ['Provider is ready; run the safe first mission.']
         : ['Configure OPENAI_API_KEY, GEMINI_API_KEY or another provider credential.'],
-    } as any),
+    })),
   };
 }
 
@@ -140,11 +147,11 @@ function productizationStub(sandboxStatus: 'ready' | 'fallback') {
             userAction: sandboxStatus === 'ready' ? 'Continue.' : 'Install Docker or keep dry-run.',
           },
           blockers: [],
-          host: {} as any,
+          host: asPartial({}),
         },
         templates,
-        mission: {} as any,
-        receipt: {} as any,
+        mission: asPartial({}),
+        receipt: asPartial({}),
         dashboardProjection: {
           route: '/zavorthControl',
           executionAuthority: false,

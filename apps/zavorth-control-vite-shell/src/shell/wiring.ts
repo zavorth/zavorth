@@ -10,8 +10,6 @@
 import { bindDockPanel, createDocumentReservationPort, createWindowViewportPort } from '../components/dock/dock-layout.element.js';
 import { DockLayoutController } from '../components/dock/dock-layout-controller.js';
 import { DockLayoutStore } from '../components/dock/dock-layout-store.js';
-import { mountBrandMascot, type CompanionStatusProvider } from '../components/companion/brand-mascot.element.js';
-import { mountCompanionPet } from '../components/companion/pet-companion.element.js';
 import { enhanceRawConfigEditor } from '../components/dynamic-form/structured-config-editor.js';
 import { attachFeedTrimmer } from '../components/chat/transcript-virtualizer.js';
 import { openImageLightbox } from '../components/media/image-lightbox.element.js';
@@ -102,6 +100,13 @@ export function createShellSoundPort(): SoundPort {
       }
     },
   };
+}
+
+export type CompanionStatus = 'idle' | 'busy' | 'offline';
+
+export interface CompanionStatusProvider {
+  readStatus(): CompanionStatus;
+  subscribe(listener: (status: CompanionStatus) => void): () => void;
 }
 
 export function createShellCompanionStatusProvider(): CompanionStatusProvider {
@@ -328,41 +333,46 @@ export function installZavorthShellIntegrations(deps: ShellIntegrationDeps): She
   }
 
   try {
-    const clock = createShellClockPort();
-    const visibility = createShellVisibilityPort();
-    const motion = createShellMotionPort();
-    const dark = createShellThemePort().getTokens().dark;
-    const status = createShellCompanionStatusProvider();
     const pulse = document.getElementById('core-pulse');
     if (pulse && !document.getElementById(MASCOT_HOST_ID)) {
       const mascotHost = document.createElement('span');
       mascotHost.id = MASCOT_HOST_ID;
+      mascotHost.style.display = 'inline-flex';
+      mascotHost.style.alignItems = 'center';
+      mascotHost.style.width = '28px';
+      mascotHost.style.height = '28px';
+      mascotHost.style.pointerEvents = 'none';
+      mascotHost.style.lineHeight = '0';
       pulse.appendChild(mascotHost);
-      mountBrandMascot(mascotHost, {
-        clock,
-        visibility,
-        motion,
-        sound: createShellSoundPort(),
-        status,
-        size: 40,
-        dark,
+      const pulseMascot = document.createElement('zavorth-mascot') as HTMLElement & { setMood: (mood: string) => void };
+      pulseMascot.setAttribute('mood', 'idle');
+      pulseMascot.setAttribute('size', '28');
+      pulseMascot.setAttribute('theme-scheme', 'system');
+      mascotHost.appendChild(pulseMascot);
+      const status = createShellCompanionStatusProvider();
+      status.subscribe((next) => {
+        pulseMascot.setMood(next === 'busy' ? 'processing' : 'idle');
       });
     }
     if (!document.getElementById(PET_HOST_ID)) {
       const petHost = document.createElement('div');
       petHost.id = PET_HOST_ID;
       petHost.className = 'zv-companion-pet-slot';
+      petHost.style.display = 'inline-flex';
+      petHost.style.alignItems = 'center';
+      petHost.style.width = '40px';
+      petHost.style.height = '40px';
+      petHost.style.pointerEvents = 'none';
+      petHost.style.lineHeight = '0';
       trustRail.appendChild(petHost);
-      mountCompanionPet(petHost, {
-        storage: storage ?? createMemoryStoragePort(),
-        provider: { readStatus: () => status.readStatus() },
-        clock,
-        visibility,
-        motion,
-        i18n,
-        sound: createShellSoundPort(),
-        size: 40,
-        dark,
+      const petMascot = document.createElement('zavorth-mascot') as HTMLElement & { setMood: (mood: string) => void };
+      petMascot.setAttribute('mood', 'idle');
+      petMascot.setAttribute('size', '40');
+      petMascot.setAttribute('theme-scheme', 'system');
+      petHost.appendChild(petMascot);
+      const status = createShellCompanionStatusProvider();
+      status.subscribe((next) => {
+        petMascot.setMood(next === 'busy' ? 'processing' : 'idle');
       });
     }
   } catch {

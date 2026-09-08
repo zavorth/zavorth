@@ -13,6 +13,13 @@ import { MemoryReplyPort } from '../../../src/runtime/reply/index.js';
 
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => {
@@ -460,7 +467,7 @@ describe('ZavorthAgentGateway', () => {
         toolExposureGatedByImportedCapabilityTrust: true,
       }),
     );
-    expect((snapshot.activeRun?.metadata.importedCapabilityTrust as any).riskReports).toEqual(
+    expect((asPartial(snapshot.activeRun?.metadata.importedCapabilityTrust)).riskReports).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: 'imported-skill-draft',
@@ -686,7 +693,7 @@ describe('ZavorthAgentGateway', () => {
   it('approves a natural swarm proposal through the existing workflow and swarm service', async () => {
     const executor = jest.fn();
     const launchHierarchy = jest.fn();
-    const launchHierarchyAndWait = jest.fn((input: any) => ({
+    const launchHierarchyAndWait = jest.fn((input: unknown) => ({
       plan: {
         hierarchyId: input.hierarchyId,
         objective: input.objective,
@@ -721,7 +728,7 @@ describe('ZavorthAgentGateway', () => {
       now: () => new Date('2026-04-26T13:18:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      swarmHierarchyService: { launchHierarchy, launchHierarchyAndWait } as any,
+      swarmHierarchyService: asPartial({ launchHierarchy, launchHierarchyAndWait }),
     });
 
     const pending = await gateway.handle({

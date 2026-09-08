@@ -20,7 +20,7 @@ describe('ZavorthCliBootstrap & Inversion of Control', () => {
       error: (text: string) => outputs.push(`ERROR: ${text}`),
     };
 
-    const mockRuntime: any = {
+    const mockRuntime: unknown = {
       commandService: {
         execute: async () => ({ ok: true, output: ['Mocked command output'] }),
       },

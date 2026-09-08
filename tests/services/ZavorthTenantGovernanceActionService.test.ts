@@ -1,7 +1,14 @@
 import { ZavorthTenantGovernanceActionService } from '../../src/services/ZavorthTenantGovernanceActionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthTenantGovernanceActionService', () => {
-  const tenantSnapshot = {
+  const tenantSnapshot = asPartial({
     generatedAt: '2026-04-03T17:00:00.000Z',
     summary: {
       total: 1,
@@ -75,19 +82,19 @@ describe('ZavorthTenantGovernanceActionService', () => {
       operatorSummary: '1 pending onboarding.',
       nextAction: 'Revisar teams.',
     },
-  } as any;
+  });
 
   it('reviews teams for a tenant and returns updated snapshots', async () => {
     const service = new ZavorthTenantGovernanceActionService({
-      tenantGovernanceService: {
+      tenantGovernanceService: asPartial({
         buildSnapshot: jest.fn(() => tenantSnapshot),
-      } as any,
-      teamCatalogService: {
+      }),
+      teamCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 2 },
           teams: [{ id: 'ship' }],
         })),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -116,19 +123,19 @@ describe('ZavorthTenantGovernanceActionService', () => {
 
   it('reviews runtime/security for a tenant and returns both snapshots', async () => {
     const service = new ZavorthTenantGovernanceActionService({
-      tenantGovernanceService: {
+      tenantGovernanceService: asPartial({
         buildSnapshot: jest.fn(() => tenantSnapshot),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 4 },
         })),
-      } as any,
-      securityMeshService: {
+      }),
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           posture: { label: 'Guarded' },
         })),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -160,12 +167,12 @@ describe('ZavorthTenantGovernanceActionService', () => {
       narrative: { headline: 'Retomada pronta.' },
     }));
     const service = new ZavorthTenantGovernanceActionService({
-      tenantGovernanceService: {
+      tenantGovernanceService: asPartial({
         buildSnapshot: jest.fn(() => tenantSnapshot),
-      } as any,
-      memoryPlaneService: {
+      }),
+      memoryPlaneService: asPartial({
         buildSnapshot,
-      } as any,
+      }),
       runtimeUserId: '1',
     });
 
@@ -206,12 +213,12 @@ describe('ZavorthTenantGovernanceActionService', () => {
       narrative: { headline: 'Session plane ready.' },
     }));
     const service = new ZavorthTenantGovernanceActionService({
-      tenantGovernanceService: {
+      tenantGovernanceService: asPartial({
         buildSnapshot: jest.fn(() => tenantSnapshot),
-      } as any,
-      sessionPlaneService: {
+      }),
+      sessionPlaneService: asPartial({
         buildSnapshot,
-      } as any,
+      }),
       runtimeUserId: '1',
     });
 
@@ -248,19 +255,19 @@ describe('ZavorthTenantGovernanceActionService', () => {
   });
 
   it('starts an onboarding review workflow for a tenant', async () => {
-    const handleWorkflow = jest.fn(async (_ctx: any, args: string) => {
+    const handleWorkflow = jest.fn(async (_ctx: unknown, args: string) => {
       expect(args).toBe('review Fechar onboarding do tenant discord-public');
     });
     const service = new ZavorthTenantGovernanceActionService({
-      tenantGovernanceService: {
+      tenantGovernanceService: asPartial({
         buildSnapshot: jest.fn(() => tenantSnapshot),
-      } as any,
-      teamCatalogService: {
+      }),
+      teamCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 2 },
           teams: [{ id: 'review' }],
         })),
-      } as any,
+      }),
       workflowController: {
         handleWorkflow,
       },

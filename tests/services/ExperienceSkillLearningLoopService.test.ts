@@ -11,6 +11,13 @@ import { SkillLoader } from '../../src/skills/SkillLoader.js';
 import { SkillSourceRegistryService } from '../../src/services/SkillSourceRegistryService.js';
 import { SkillTrustPolicyService } from '../../src/services/SkillTrustPolicyService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ExperienceSkillLearningLoopService', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-exp-skill-'));
   const prevNudgeCooldown = process.env.ZAVORTH_SKILL_LEARN_NUDGE_COOLDOWN_MS;
@@ -183,7 +190,7 @@ describe('ExperienceSkillLearningLoopService', () => {
       toolsCalled: tools,
       minToolCalls: 5,
       llmCompact: true,
-      compactLlm: compactLlm as any,
+      compactLlm: asPartial(compactLlm),
     });
     expect(created.triggered).toBe(true);
     expect(created.llmCompacted).toBe(true);

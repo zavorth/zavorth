@@ -1,8 +1,15 @@
 import { VideoHandler } from '../../src/services/media/VideoHandler';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('VideoHandler', () => {
   it('parses JSON payloads with XSSI prefixes safely', () => {
-    const handler = Object.create(VideoHandler.prototype) as any;
+    const handler = asPartial(Object.create(VideoHandler.prototype));
 
     const parsed = handler.parseJsonPayload(`)]}'\n{"ok":true,"items":[1,2,3]}`, 'test');
 
@@ -10,7 +17,7 @@ describe('VideoHandler', () => {
   });
 
   it('extracts the YouTube player response from embedded HTML', () => {
-    const handler = Object.create(VideoHandler.prototype) as any;
+    const handler = asPartial(Object.create(VideoHandler.prototype));
     const html = `
       <html>
         <script>

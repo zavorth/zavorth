@@ -1,5 +1,12 @@
 import { SharedSurfaceIntegrationHubCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceIntegrationHubCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/integrations') {
   return {
     platform: 'telegram',
@@ -14,11 +21,11 @@ function buildCtx(rawText = '/integrations') {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceIntegrationHubCommandPack {
   return new SharedSurfaceIntegrationHubCommandPack({
-    integrationHubService: {
+    integrationHubService: asPartial({
       renderCatalogReport: jest.fn(() => 'Zavorth integration catalog'),
       renderManifestReport: jest.fn(() => 'Manifesto da integracao Discord'),
       renderConnectReport: jest.fn(() => 'Conexao guiada com Discord'),
-    } as any,
+    }),
     ...overrides,
   });
 }
@@ -27,15 +34,15 @@ describe('SharedSurfaceIntegrationHubCommandPack', () => {
   it('renders the integrations catalog without arguments', async () => {
     const renderCatalogReport = jest.fn(() => 'Zavorth integration catalog');
     const pack = buildPack({
-      integrationHubService: {
+      integrationHubService: asPartial({
         renderCatalogReport,
         renderManifestReport: jest.fn(),
         renderConnectReport: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/integrations');
 
-    const handled = await pack.maybeHandle(ctx as any, '/integrations', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/integrations', '');
 
     expect(handled).toBe(true);
     expect(renderCatalogReport).toHaveBeenCalledTimes(1);
@@ -45,15 +52,15 @@ describe('SharedSurfaceIntegrationHubCommandPack', () => {
   it('renders an integration manifest when a target is provided', async () => {
     const renderManifestReport = jest.fn(() => 'Manifesto da integracao Discord');
     const pack = buildPack({
-      integrationHubService: {
+      integrationHubService: asPartial({
         renderCatalogReport: jest.fn(),
         renderManifestReport,
         renderConnectReport: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/integrations discord');
 
-    const handled = await pack.maybeHandle(ctx as any, '/integrations', 'discord');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/integrations', 'discord');
 
     expect(handled).toBe(true);
     expect(renderManifestReport).toHaveBeenCalledWith('discord');
@@ -63,15 +70,15 @@ describe('SharedSurfaceIntegrationHubCommandPack', () => {
   it('starts a guided connection with an explicit mode', async () => {
     const renderConnectReport = jest.fn(() => 'Conexao guiada com Discord');
     const pack = buildPack({
-      integrationHubService: {
+      integrationHubService: asPartial({
         renderCatalogReport: jest.fn(),
         renderManifestReport: jest.fn(),
         renderConnectReport,
-      } as any,
+      }),
     });
     const ctx = buildCtx('/connect discord docker');
 
-    const handled = await pack.maybeHandle(ctx as any, '/connect', 'discord docker');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/connect', 'discord docker');
 
     expect(handled).toBe(true);
     expect(renderConnectReport).toHaveBeenCalledWith({
@@ -87,7 +94,7 @@ describe('SharedSurfaceIntegrationHubCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/connect');
 
-    const handled = await pack.maybeHandle(ctx as any, '/connect', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/connect', '');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(
@@ -99,7 +106,7 @@ describe('SharedSurfaceIntegrationHubCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/changes');
 
-    const handled = await pack.maybeHandle(ctx as any, '/changes', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/changes', '');
 
     expect(handled).toBe(false);
     expect(ctx.reply).not.toHaveBeenCalled();

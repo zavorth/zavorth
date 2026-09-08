@@ -1,23 +1,31 @@
 import { WebAppRuntimeCanonicalStateService } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeCanonicalStateService.js';
 import type { WebAppRuntimeRouteDeps } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('WebAppRuntimeCanonicalStateService', () => {
   it('builds the canonical session bundle from gateway session tools without changing external shape', async () => {
     const service = new WebAppRuntimeCanonicalStateService();
-    const deps: WebAppRuntimeRouteDeps = {
-      runtime: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
         webUserId: 'telegram-admin',
-      } as any,
-      realtime: {
+      }),
+      realtime: asPartial({
         getChatId: jest.fn(() => 'web:session-web-2'),
-      } as any,
-      runtimeGateway: {
+      }),
+      runtimeGateway: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-16T12:00:00.000Z',
           summary: { sessionTargets: 2 },
         })),
-      } as any,
-      runtimeGatewaySessionTools: {
+      }),
+      runtimeGatewaySessionTools: asPartial({
         buildDescriptors: jest.fn(() => [{ id: 'history.read' }]),
         listSessions: jest.fn(async () => [{ sessionId: 'session-web-2' }]),
         listSessionsSummary: jest.fn(() => ({ total: 1 })),
@@ -26,8 +34,8 @@ describe('WebAppRuntimeCanonicalStateService', () => {
           chatId: 'web:session-web-2',
           tasks: [{ task_id: 'task-1' }],
         })),
-      } as any,
-    } as any;
+      }),
+    });
 
     const bundle = await service.buildCanonicalSessionBundle('session-web-2', deps, {
       includeSessionsList: true,
@@ -55,8 +63,8 @@ describe('WebAppRuntimeCanonicalStateService', () => {
     const service = new WebAppRuntimeCanonicalStateService();
     const payload = await service.buildCanonicalStatePayload(
       'session-web-1',
-      {
-        runtime: {
+      asPartial({
+        runtime: asPartial({
           webUserId: 'telegram-admin',
           permissionController: {
             resolvePermissionReference: jest.fn(),
@@ -64,8 +72,8 @@ describe('WebAppRuntimeCanonicalStateService', () => {
           taskManager: {
             getRecentTasksByChat: jest.fn(() => []),
           },
-        } as any,
-        realtime: {
+        }),
+        realtime: asPartial({
           getChatId: jest.fn(() => 'web:session-web-1'),
           getResolvedSnapshot: jest.fn(async () => ({
             sessionId: 'session-web-1',
@@ -84,9 +92,9 @@ describe('WebAppRuntimeCanonicalStateService', () => {
             ],
           })),
           getSnapshot: jest.fn(() => null),
-        } as any,
-        agentGateway: {
-          buildSnapshot: jest.fn((input: any) => ({
+        }),
+        agentGateway: asPartial({
+          buildSnapshot: jest.fn((input: unknown) => ({
             generatedAt: '2026-04-26T16:30:00.000Z',
             source: {
               kind: 'universal-agent-runtime',
@@ -102,19 +110,19 @@ describe('WebAppRuntimeCanonicalStateService', () => {
               : null,
             runs: [],
           })),
-        } as any,
+        }),
         runtimeGateway: null,
         runtimeSessionTools: null,
         sessionTools: null,
         runtimeGatewaySessionTools: null,
-        auth: {} as any,
-        accessReadiness: {} as any,
-        accessManifest: {} as any,
-        installJourney: {} as any,
-        officialRemoteAccess: {} as any,
-        remoteAccess: {} as any,
-        surfaceConsistency: {} as any,
-        consoleAssets: {} as any,
+        auth: asPartial({}),
+        accessReadiness: asPartial({}),
+        accessManifest: asPartial({}),
+        installJourney: asPartial({}),
+        officialRemoteAccess: asPartial({}),
+        remoteAccess: asPartial({}),
+        surfaceConsistency: asPartial({}),
+        consoleAssets: asPartial({}),
         buildMemoryPlaneSnapshot: jest.fn(async () => null),
         buildLayeredMemoryStatus: jest.fn(async () => null),
         buildLearningPlaneStatus: jest.fn(async () => null),
@@ -137,7 +145,7 @@ describe('WebAppRuntimeCanonicalStateService', () => {
         readJsonBody: jest.fn(),
         getComposerCatalog: jest.fn(),
         getGatewaySessionTools: jest.fn(),
-        capabilityLifecycle: {
+        capabilityLifecycle: asPartial({
           buildSnapshot: jest.fn(() => ({
             profile: 'core',
             capabilities: [{ id: 'watch-mode', state: 'dormant' }],
@@ -151,14 +159,14 @@ describe('WebAppRuntimeCanonicalStateService', () => {
               requiringApproval: 1,
             },
           })),
-        } as any,
-        selfModification: {
+        }),
+        selfModification: asPartial({
           createPreview: jest.fn(),
           createGoalPreview: jest.fn(),
           applyPreview: jest.fn(),
           rollbackChangeSet: jest.fn(),
-        } as any,
-        mutationPlane: {
+        }),
+        mutationPlane: asPartial({
           listPlans: jest.fn(() => [{
             id: 'plan-selfmod-1',
             domain: 'selfmod',
@@ -170,8 +178,8 @@ describe('WebAppRuntimeCanonicalStateService', () => {
             approval: { permissionId: 'perm-2', status: 'pending' },
             payload: { previewId: 'preview-1', sessionId: 'session-web-1' },
           }]),
-        } as any,
-        desktopResources: {
+        }),
+        desktopResources: asPartial({
           inspectLive: jest.fn(async () => ({
             generatedAt: '2026-04-14T19:00:00.000Z',
             host: {
@@ -194,8 +202,8 @@ describe('WebAppRuntimeCanonicalStateService', () => {
             warnings: ['Host em pressao moderada.'],
             recommendations: ['Revise companions ativos antes de subir mais packs.'],
           })),
-        } as any,
-        companions: {
+        }),
+        companions: asPartial({
           buildSnapshot: jest.fn(async () => ({
             generatedAt: '2026-04-14T19:00:00.000Z',
             companions: [{
@@ -224,8 +232,8 @@ describe('WebAppRuntimeCanonicalStateService', () => {
             warnings: ['Docker Desktop segue carregado mesmo sem containers.'],
             recommendations: ['Desligue Docker Desktop se nao houver stack ativa.'],
           })),
-        } as any,
-      } as any,
+        }),
+      }),
       {
         historyMode: 'none',
         sessionPlaneMode: 'none',
@@ -247,7 +255,7 @@ describe('WebAppRuntimeCanonicalStateService', () => {
         sessionId: 'session-web-1',
       }),
     }));
-    expect((payload.agentRuntime as any)?.activeRun?.id).toBe('agent-run-web-1');
+    expect((asPartial(payload.agentRuntime))?.activeRun?.id).toBe('agent-run-web-1');
     expect(payload.capabilityPlane).toEqual(expect.objectContaining({
       sessionId: 'session-web-1',
       capabilities: expect.arrayContaining([
@@ -337,24 +345,24 @@ describe('WebAppRuntimeCanonicalStateService', () => {
 
     const payload = await service.buildCanonicalStatePayload(
       'session-web-1',
-      {
-        runtime: {
+      asPartial({
+        runtime: asPartial({
           webUserId: 'telegram-admin',
-        } as any,
-        realtime: {
+        }),
+        realtime: asPartial({
           getChatId: jest.fn(() => 'web:session-web-1'),
           getSnapshot: jest.fn(() => ({
             sessionId: 'session-web-1',
             chatId: 'web:session-web-1',
           })),
-        } as any,
-        agentGateway: {
+        }),
+        agentGateway: asPartial({
           buildSnapshot,
-        } as any,
+        }),
         runtimeGateway: null,
         runtimeGatewaySessionTools: null,
         buildMemoryPlaneSnapshot: jest.fn(async () => null),
-      } as any,
+      }),
       {
         historyMode: 'none',
         sessionPlaneMode: 'none',

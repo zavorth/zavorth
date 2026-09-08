@@ -5,6 +5,13 @@ import {
   fetchNoKeepAlive,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -46,10 +53,10 @@ describe('ZavorthControl channel webhook routes', () => {
     };
     const service = new ZavorthControlService(logRepo);
     service.attachChannelIngressGateways({
-      slack: slackIngressGateway as any,
-      teams: teamsIngressGateway as any,
-      whatsapp: whatsAppIngressGateway as any,
-      instagram: instagramIngressGateway as any,
+      slack: asPartial(slackIngressGateway),
+      teams: asPartial(teamsIngressGateway),
+      whatsapp: asPartial(whatsAppIngressGateway),
+      instagram: asPartial(instagramIngressGateway),
     });
 
     await service.start();

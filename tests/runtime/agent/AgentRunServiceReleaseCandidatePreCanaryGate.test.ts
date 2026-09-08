@@ -3,6 +3,13 @@ import {
   RELEASE_CANDIDATE_PRE_CANARY_GATE_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-pre-canary-${++index}`;
@@ -77,7 +84,7 @@ describe('AgentRunService Release Candidate Pre-Canary Gate Pre-Canary Gate', ()
     const service = new AgentRunService({
       now: () => new Date('2026-05-04T06:54:00.000Z'),
       idFactory: createIdFactory(),
-      releaseAdoptionReadiness: { buildSnapshot: () => releaseAdoptionReady() } as any,
+      releaseAdoptionReadiness: asPartial({ buildSnapshot: () => releaseAdoptionReady() }),
       executor: () => ({
         status: 'completed' as const,
         summary: 'Pre-canary gate pronto.',
@@ -95,7 +102,7 @@ describe('AgentRunService Release Candidate Pre-Canary Gate Pre-Canary Gate', ()
       metadata: metadata(),
     });
 
-    const snapshot = result.run.metadata.releaseCandidatePreCanaryGate as any;
+    const snapshot = asPartial(result.run.metadata.releaseCandidatePreCanaryGate);
     expect(result.run.metadata.releaseAdoptionReadiness).toBeTruthy();
     expect(snapshot).toEqual(expect.objectContaining({
       contractVersion: RELEASE_CANDIDATE_PRE_CANARY_GATE_CONTRACT_VERSION,

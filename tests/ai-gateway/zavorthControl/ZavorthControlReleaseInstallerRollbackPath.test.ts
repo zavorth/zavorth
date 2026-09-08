@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-release-path-${++index}`;
@@ -15,7 +22,7 @@ function productEntryRuntime() {
   return new ProductEntryRuntimeService({
     now: () => new Date('2026-05-04T02:48:00.000Z'),
     firstRunProfileService: {
-      buildPlan: () => ({
+      buildPlan: () => (asPartial({
         nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
         generatedAt: '2026-05-04T02:48:00.000Z',
         mode: 'dry-run',
@@ -33,8 +40,8 @@ function productEntryRuntime() {
         questions: [],
         writes: [{ path: 'data/runtime/first-run/profile.json', action: 'skip', reason: 'profile existente' }],
         summary: ['Profile pronto.'],
-      } as any),
-      buildWorkspaceIdentitySnapshot: () => ({
+      })),
+      buildWorkspaceIdentitySnapshot: () => (asPartial({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
         configured: true,
         profilePath: 'data/runtime/first-run/profile.json',
@@ -45,8 +52,8 @@ function productEntryRuntime() {
         memoryMode: 'local-metadata',
         safetyPosture: 'preview-first',
         providerStatus: 'deferred',
-      } as any),
-      resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+      })),
+      resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
     },
     personalizationService: {
       getStatus: () => ({
@@ -131,7 +138,7 @@ describe('ZavorthControl Release Installer Rollback Path Channel mesh8', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      releaseInstallerRollbackPath: run.metadata.releaseInstallerRollbackPath as any,
+      releaseInstallerRollbackPath: asPartial(run.metadata.releaseInstallerRollbackPath),
     });
 
     expect(viewModel.releaseInstallerRollbackPath).toEqual(expect.objectContaining({
@@ -159,7 +166,7 @@ describe('ZavorthControl Release Installer Rollback Path Channel mesh8', () => {
   });
 
   it('maps gateway snapshots with Release Installer Rollback Path into runtime projection', async () => {
-    const gateway = new ZavorthAgentGateway({
+    const gateway = new ZavorthAgentGateway(asPartial({
       now: () => new Date('2026-05-04T02:48:00.000Z'),
       idFactory: createIdFactory(),
       productEntryRuntime: productEntryRuntime(),
@@ -168,7 +175,7 @@ describe('ZavorthControl Release Installer Rollback Path Channel mesh8', () => {
         summary: 'ok com release path',
         replyText: 'ok',
       }),
-    } as any);
+    }));
 
     const result = await gateway.handle({
       userId: 'grey',

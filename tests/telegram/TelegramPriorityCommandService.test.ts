@@ -1,5 +1,12 @@
 import { TelegramPriorityCommandService } from '../../src/telegram/TelegramPriorityCommandService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramPriorityCommandService (agent-first slash only)', () => {
   function createService() {
     const deps = {
@@ -25,13 +32,13 @@ describe('TelegramPriorityCommandService (agent-first slash only)', () => {
 
     return {
       deps,
-      service: new TelegramPriorityCommandService(deps as any),
+      service: new TelegramPriorityCommandService(asPartial(deps)),
     };
   }
 
   it('ignores free text entirely (no NLU steal)', async () => {
     const { deps, service } = createService();
-    const handled = await service.handle({ reply: jest.fn() } as any, 'activate remote mode please');
+    const handled = await service.handle(asPartial({ reply: jest.fn() }), 'activate remote mode please');
     expect(handled).toBe(false);
     expect(deps.opsController.parseRemoteModeCommand).not.toHaveBeenCalled();
   });
@@ -40,9 +47,9 @@ describe('TelegramPriorityCommandService (agent-first slash only)', () => {
     const { deps, service } = createService();
     deps.securityLock.isLocked.mockReturnValue(true);
     deps.opsController.parseRemoteModeCommand.mockReturnValue('activate');
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const handled = await service.handle(ctx, '/remote on');
 
@@ -58,7 +65,7 @@ describe('TelegramPriorityCommandService (agent-first slash only)', () => {
       improve: true,
     });
 
-    const handled = await service.handle({ reply: jest.fn() } as any, '/autorepair improve');
+    const handled = await service.handle(asPartial({ reply: jest.fn() }), '/autorepair improve');
 
     expect(handled).toBe(true);
     expect(deps.opsController.handleAutoRepair).toHaveBeenCalledWith(
@@ -75,7 +82,7 @@ describe('TelegramPriorityCommandService (agent-first slash only)', () => {
       force: true,
     });
 
-    const handled = await service.handle({ reply: jest.fn() } as any, '/remote on');
+    const handled = await service.handle(asPartial({ reply: jest.fn() }), '/remote on');
 
     expect(handled).toBe(true);
     expect(deps.opsController.handleRemoteMode).toHaveBeenCalledWith(
@@ -87,9 +94,9 @@ describe('TelegramPriorityCommandService (agent-first slash only)', () => {
 
   it('does not redirect raw free-text model phrases', async () => {
     const { deps, service } = createService();
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const handled = await service.handle(ctx, 'use o modelo gemini 3 flash');
 

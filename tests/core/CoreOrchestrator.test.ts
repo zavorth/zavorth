@@ -2,6 +2,13 @@ import { CoreOrchestrator } from '../../src/core/CoreOrchestrator';
 import { DiscordSurfacePolicyService } from '../../src/services/DiscordSurfacePolicyService';
 import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CoreOrchestrator role-aware broadcasts', () => {
   afterEach(() => {
     jest.restoreAllMocks();
@@ -11,14 +18,14 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     const logRepo = createTestLogRepo();
     const orchestrator = new CoreOrchestrator(logRepo);
 
-    const pipeline = (orchestrator as any).buildPreflightPipeline();
+    const pipeline = (asPartial(orchestrator)).buildPreflightPipeline();
 
-    expect(pipeline.map((handler: any) => handler.id)).toEqual([
+    expect(pipeline.map((handler: unknown) => handler.id)).toEqual([
       'shared-surface-command-api',
       'discord-public-server-gate',
       'unsupported-slash-command-gate',
     ]);
-    expect(pipeline.map((handler: any) => handler.priority)).toEqual([10, 20, 30]);
+    expect(pipeline.map((handler: unknown) => handler.priority)).toEqual([10, 20, 30]);
   });
 
   it('skips gateways that do not declare support for role-aware broadcast', async () => {
@@ -45,7 +52,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       broadcast: jest.fn().mockResolvedValue(undefined),
     };
 
-    orchestrator.registerGateway('discord', discordGateway as any);
+    orchestrator.registerGateway('discord', asPartial(discordGateway));
 
     await orchestrator.broadcast('ola discord', ['operator']);
 
@@ -64,13 +71,13 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     const dispatcher = {
       dispatchTaskMessage: jest.fn().mockResolvedValue({ task: { task_id: 'task-1' } }),
     };
-    orchestrator.attachSurfaceTaskDispatcher(dispatcher as any);
-    orchestrator.registerGateway('discord', {
+    orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
+    orchestrator.registerGateway('discord', asPartial({
       getIdentityHints: () => ({
         linkedBy: 'discord-native-gateway',
         verificationMethod: 'discord-bot-token',
       }),
-    } as any);
+    }));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -141,12 +148,12 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     };
     const legacyUnifiedGateway = {
       recordEvent: jest.fn(),
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply(`Legacy: ${event.text}`);
       }),
     };
     const agentGateway = {
-      handle: jest.fn(async (request: any) => ({
+      handle: jest.fn(async (request: unknown) => ({
         ok: true,
         run: {
           summary: `Agent summary: ${request.text}`,
@@ -158,9 +165,9 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
         ],
       })),
     };
-    orchestrator.attachSurfaceTaskDispatcher(dispatcher as any);
-    orchestrator.attachLegacyUnifiedGatewayAdapter(legacyUnifiedGateway as any);
-    orchestrator.attachAgentGateway(agentGateway as any);
+    orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
+    orchestrator.attachLegacyUnifiedGatewayAdapter(asPartial(legacyUnifiedGateway));
+    orchestrator.attachAgentGateway(asPartial(agentGateway));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -244,7 +251,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       }),
     };
     const agentGateway = {
-      handle: jest.fn(async (_request: any, options: any) => {
+      handle: jest.fn(async (_request: unknown, options: unknown) => {
         order.push('agent');
         expect(options.executor).toEqual(expect.any(Function));
         const executorResult = await options.executor({
@@ -265,8 +272,8 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
         };
       }),
     };
-    orchestrator.attachSurfaceTaskDispatcher(dispatcher as any);
-    orchestrator.attachAgentGateway(agentGateway as any);
+    orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
+    orchestrator.attachAgentGateway(asPartial(agentGateway));
 
     await orchestrator.processMessage({
       platform: 'slack',
@@ -320,7 +327,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     };
     const legacyUnifiedGateway = {
       recordEvent: jest.fn(),
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply(`Gateway: ${event.text}`);
         return {
           responseText: `Gateway: ${event.text}`,
@@ -332,8 +339,8 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       }),
     };
 
-    orchestrator.attachSurfaceTaskDispatcher(dispatcher as any);
-    orchestrator.attachLegacyUnifiedGatewayAdapter(legacyUnifiedGateway as any);
+    orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
+    orchestrator.attachLegacyUnifiedGatewayAdapter(asPartial(legacyUnifiedGateway));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -374,14 +381,14 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     );
     const reply = jest.fn().mockResolvedValue(undefined);
     const outputStage = {
-      deliver: jest.fn(async (request: any) => {
+      deliver: jest.fn(async (request: unknown) => {
         await request.sink.sendText(`stage:${request.text}`);
         return { delivered: 'text' };
       }),
     };
     const legacyUnifiedGateway = {
       recordEvent: jest.fn(),
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply(`Gateway: ${event.text}`);
         return {
           responseText: `Gateway: ${event.text}`,
@@ -393,8 +400,8 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       }),
     };
 
-    orchestrator.attachLegacyUnifiedGatewayAdapter(legacyUnifiedGateway as any);
-    orchestrator.attachEchoOutputStage(outputStage as any);
+    orchestrator.attachLegacyUnifiedGatewayAdapter(asPartial(legacyUnifiedGateway));
+    orchestrator.attachEchoOutputStage(asPartial(outputStage));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -433,7 +440,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
         commandExposure: 'minimal',
       }),
     );
-    orchestrator.attachSurfaceTaskDispatcher(dispatcher as any);
+    orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -464,7 +471,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
         commandExposure: 'minimal',
       }),
     );
-    orchestrator.attachSurfaceTaskDispatcher(dispatcher as any);
+    orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -493,8 +500,8 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       isSupportedCommand: jest.fn().mockReturnValue(true),
     };
 
-    orchestrator.attachSurfaceTaskDispatcher(dispatcher as any);
-    orchestrator.attachSharedSurfaceCommandService(sharedService as any);
+    orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
+    orchestrator.attachSharedSurfaceCommandService(asPartial(sharedService));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -521,7 +528,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       handle: jest.fn(),
     };
     const surfaceApi = {
-      handleCommand: jest.fn(async (input: any) => {
+      handleCommand: jest.fn(async (input: unknown) => {
         await input.context.reply(`Boundary ${input.request.surface}: ${input.context.rawText}`);
         return {
           ok: true,
@@ -542,9 +549,9 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
       }),
     };
 
-    orchestrator.attachSurfaceTaskDispatcher(dispatcher as any);
-    orchestrator.attachSharedSurfaceCommandService(surfaceApi as any);
-    orchestrator.attachAgentGateway(agentGateway as any);
+    orchestrator.attachSurfaceTaskDispatcher(asPartial(dispatcher));
+    orchestrator.attachSharedSurfaceCommandService(asPartial(surfaceApi));
+    orchestrator.attachAgentGateway(asPartial(agentGateway));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -580,7 +587,7 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     const agentGateway = {
       handle: jest.fn(),
     };
-    orchestrator.attachAgentGateway(agentGateway as any);
+    orchestrator.attachAgentGateway(asPartial(agentGateway));
 
     await orchestrator.processMessage({
       platform: 'discord',
@@ -603,13 +610,13 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     orchestrator.onReply((reply) => observed.push({ platform: reply.platform, text: reply.text }));
 
     const reply = jest.fn().mockResolvedValue(undefined);
-    await orchestrator.processMessage({
+    await orchestrator.processMessage(asPartial({
       platform: 'slack',
       userId: 'user-1',
       chatId: 'chat-1',
       rawText: '/task do a thing',
       reply,
-    } as any);
+    }));
 
     expect(observed.length).toBeGreaterThan(0);
     expect(observed.every((entry) => entry.platform === 'slack')).toBe(true);

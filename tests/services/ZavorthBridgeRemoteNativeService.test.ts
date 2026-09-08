@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { ZavorthBridgeRemoteNativeService } from '../../src/services/ZavorthBridgeRemoteNativeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthBridgeRemoteNativeService', () => {
   const originalFetch = global.fetch;
 
@@ -36,12 +43,12 @@ describe('ZavorthBridgeRemoteNativeService', () => {
         'utf8',
       );
 
-      global.fetch = jest.fn().mockResolvedValue({ status: 200 }) as any;
+      global.fetch = asPartial(jest.fn().mockResolvedValue({ status: 200 }));
 
       const service = new ZavorthBridgeRemoteNativeService({
         sidecarStatusFilePath: statusFile,
         sidecarBaseUrl: 'http://127.0.0.1:4747',
-        bridge: {
+        bridge: asPartial({
           isOnline: jest.fn().mockResolvedValue(true),
           readStatus: jest.fn().mockResolvedValue({
             instanceId: 'ag-instance-1',
@@ -53,22 +60,22 @@ describe('ZavorthBridgeRemoteNativeService', () => {
               canOpenQuickSettings: true,
             },
           }),
-        } as any,
-        remoteModeManager: {
+        }),
+        remoteModeManager: asPartial({
           status: jest.fn().mockResolvedValue({
             active: true,
             changed: false,
             message: 'Modo remoto ativo.',
           }),
-        } as any,
-        windowsSessionService: {
+        }),
+        windowsSessionService: asPartial({
           status: jest.fn().mockResolvedValue({
             accessible: true,
             lockedLikely: false,
             desktopName: 'Default',
             message: 'Sessao acessivel.',
           }),
-        } as any,
+        }),
       });
 
       const result = await service.getStatus();

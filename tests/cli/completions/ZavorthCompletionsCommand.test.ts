@@ -6,6 +6,13 @@ import {
   renderCompletionScript,
 } from '../../../src/cli/completions/ZavorthCompletionsCommand.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Zavorth completions', () => {
   it('renders completion scripts for supported shells', () => {
     expect(renderCompletionScript('bash')).toContain('complete -F _zavorth_complete zavorth');
@@ -35,7 +42,7 @@ describe('Zavorth completions', () => {
       await handleZavorthCompletionsCommand({
         commandName: 'completions',
         args: 'bash --install',
-        flags: { json: false } as any,
+        flags: asPartial({ json: false }),
         writer,
       });
       expect(output.join('\n')).toContain('Completion install preview');
@@ -45,7 +52,7 @@ describe('Zavorth completions', () => {
       await handleZavorthCompletionsCommand({
         commandName: 'completions',
         args: 'bash --install --yes',
-        flags: { json: false } as any,
+        flags: asPartial({ json: false }),
         writer,
       });
       expect(output.join('\n')).toContain('Completion script installed');

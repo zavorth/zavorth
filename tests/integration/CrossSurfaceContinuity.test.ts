@@ -2,6 +2,13 @@ import { WebAppConversationService } from '../../src/services/WebAppConversation
 import { ChannelCommandParser } from '../../src/channels/commands/ChannelCommandParser';
 import { BotGateway } from '../../src/telegram/BotGateway';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createRealtimeMock() {
   const messages: Array<{ role: string; content: string; kind?: string | null }> = [];
   return {
@@ -58,8 +65,8 @@ function createRuntime() {
   };
 }
 
-function createTelegramGateway(sharedSurfaceCommandService: any) {
-  const gateway = Object.create(BotGateway.prototype) as any;
+function createTelegramGateway(sharedSurfaceCommandService: unknown) {
+  const gateway = asPartial(Object.create(BotGateway.prototype));
   gateway.parser = new ChannelCommandParser();
   gateway.surfaceIdentityService = {
     linkIdentity: jest.fn(),
@@ -109,7 +116,7 @@ function createTelegramGateway(sharedSurfaceCommandService: any) {
 }
 
 function createTelegramContext() {
-  return {
+  return asPartial({
     chat: { id: 99, type: 'private' },
     from: { id: 42 },
     msg: { message_id: 777 },
@@ -117,7 +124,7 @@ function createTelegramContext() {
       editMessageText: jest.fn().mockResolvedValue(undefined),
     },
     reply: jest.fn().mockResolvedValue(undefined),
-  } as any;
+  });
 }
 
 describe('Cross-surface continuity', () => {
@@ -130,7 +137,7 @@ describe('Cross-surface continuity', () => {
       rawText: string;
     }> = [];
     const surfaceApi = {
-      handleCommand: jest.fn(async (input: any) => {
+      handleCommand: jest.fn(async (input: unknown) => {
         boundaryRequests.push({
           surface: input.request.surface,
           requestedBy: input.request.requestedBy ?? null,
@@ -161,10 +168,10 @@ describe('Cross-surface continuity', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'legacy-task-should-not-run' }));
     const webService = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession } as any),
-      getSharedSurfaceCommandService: () => surfaceApi as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => (asPartial({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(surfaceApi),
     });
 
     const webResult = await webService.processChatSend({

@@ -1,6 +1,13 @@
 import { config } from '../../src/config/index';
 import { ExternalServiceSmokeService } from '../../src/services/ExternalServiceSmokeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ExternalServiceSmokeService', () => {
   const originalAIGatewayEnabled = config.AIGatewaySidecarEnabled;
   const originalZavorthBridgeEnabled = config.ZavorthTerminalSidecarEnabled;
@@ -16,8 +23,8 @@ describe('ExternalServiceSmokeService', () => {
 
     const fetchImpl = jest.fn().mockResolvedValue({ status: 200 });
     const service = new ExternalServiceSmokeService({
-      fetchImpl: fetchImpl as any,
-      sidecarStatusService: {
+      fetchImpl: asPartial(fetchImpl),
+      sidecarStatusService: asPartial({
         readSummary: jest.fn().mockReturnValue({
           AIGateway: {
             ready: true,
@@ -30,10 +37,10 @@ describe('ExternalServiceSmokeService', () => {
             message: 'skip',
           },
         }),
-      } as any,
-      zavorthBridgeRemoteDoctorService: {
+      }),
+      zavorthBridgeRemoteDoctorService: asPartial({
         run: jest.fn(),
-      } as any,
+      }),
     });
 
     const steps = await service.run({
@@ -59,10 +66,10 @@ describe('ExternalServiceSmokeService', () => {
       }),
     };
     const service = new ExternalServiceSmokeService({
-      sidecarStatusService: {
+      sidecarStatusService: asPartial({
         readSummary: jest.fn(),
-      } as any,
-      zavorthBridgeRemoteDoctorService: zavorthBridgeRemoteDoctorService as any,
+      }),
+      zavorthBridgeRemoteDoctorService: asPartial(zavorthBridgeRemoteDoctorService),
     });
 
     const steps = await service.run({

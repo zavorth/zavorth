@@ -1,5 +1,12 @@
 import { AgentRunService, CROSS_CHANNEL_CONTINUITY_CONTRACT_VERSION } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cross-channel-${++index}`;
@@ -43,7 +50,7 @@ describe('AgentRunService Cross-Channel Continuity Channel mesh1', () => {
       },
     });
 
-    const continuity = result.run.metadata.crossChannelContinuity as any;
+    const continuity = asPartial(result.run.metadata.crossChannelContinuity);
     expect(result.run.status).toBe('completed');
     expect(continuity).toEqual(
       expect.objectContaining({
@@ -63,6 +70,6 @@ describe('AgentRunService Cross-Channel Continuity Channel mesh1', () => {
         }),
       }),
     );
-    expect(continuity.channels.some((channel: any) => channel.kind === 'telegram')).toBe(true);
+    expect(continuity.channels.some((channel: unknown) => channel.kind === 'telegram')).toBe(true);
   });
 });

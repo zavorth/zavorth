@@ -1,9 +1,16 @@
 import { ToolRuntimeService } from '../../../src/services/tools/ToolRuntimeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ToolRuntimeService', () => {
   it('lists tool definitions and names from the registry', () => {
     const runtime = new ToolRuntimeService(
-      {
+      asPartial({
         getToolDefinitions: jest.fn().mockReturnValue([
           {
             name: 'read_file',
@@ -24,10 +31,10 @@ describe('ToolRuntimeService', () => {
           },
         ]),
         getTool: jest.fn().mockReturnValue({ name: 'read_file' }),
-      } as any,
-      {
+      }),
+      asPartial({
         executeTool: jest.fn(),
-      } as any,
+      }),
     );
 
     expect(runtime.getToolDefinitions()).toHaveLength(1);
@@ -53,11 +60,11 @@ describe('ToolRuntimeService', () => {
 
   it('throws a clear error when execution is requested without a configured executor', async () => {
     const runtime = new ToolRuntimeService(
-      {
+      asPartial({
         getToolDefinitions: jest.fn().mockReturnValue([]),
         getAllTools: jest.fn().mockReturnValue([]),
         getTool: jest.fn().mockReturnValue(undefined),
-      } as any,
+      }),
     );
 
     await expect(runtime.executeTool('read_file', { path: 'README.md' })).rejects.toThrow(

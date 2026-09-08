@@ -4,6 +4,14 @@ import path from 'path';
 import { GatewaySessionService } from '../../src/services/GatewaySessionService.js';
 import { GatewaySessionLedgerService } from '../../src/services/GatewaySessionLedgerService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('GatewaySessionService', () => {
   it('builds a unified session snapshot with continuity, replay and handoff', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gateway-session-service-'));
@@ -164,17 +172,17 @@ describe('GatewaySessionService', () => {
 
     const service = new GatewaySessionService({
       now: () => new Date('2026-04-02T12:05:00.000Z'),
-      taskManager: {
-        getRecentTasksByChat: () => tasks as any,
-        getRecentTasksByUsers: () => tasks as any,
-        getRecentTasks: () => tasks as any,
-      } as any,
+      taskManager: asPartial({
+        getRecentTasksByChat: () => asPartial(tasks),
+        getRecentTasksByUsers: () => asPartial(tasks),
+        getRecentTasks: () => asPartial(tasks),
+      }),
       permissionService: {
-        listRequests: async () => permissions as any,
+        listRequests: async () => asPartial(permissions),
       },
       workflowRunService: {
-        getRun: () => workflowRun as any,
-        listRuns: () => [workflowRun as any],
+        getRun: () => asPartial(workflowRun),
+        listRuns: () => [asPartial(workflowRun)],
       },
       sessionLedgerService: sessionLedger,
     });
@@ -343,14 +351,14 @@ describe('GatewaySessionService', () => {
 
     const service = new GatewaySessionService({
       now: () => new Date('2026-04-02T12:11:00.000Z'),
-      taskManager: {
-        getRecentTasksByChat: () => tasks as any,
-        getRecentTasksByUsers: () => tasks as any,
-        getRecentTasks: () => tasks as any,
-      } as any,
-      permissionService: {
+      taskManager: asPartial({
+        getRecentTasksByChat: () => asPartial(tasks),
+        getRecentTasksByUsers: () => asPartial(tasks),
+        getRecentTasks: () => asPartial(tasks),
+      }),
+      permissionService: asPartial({
         listRequests: async () => [],
-      } as any,
+      }),
       sessionLedgerService: sessionLedger,
     });
 

@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { NodePairingManager } from '../../src/nodes/pairing/NodePairingManager.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('NodePairingManager', () => {
   const tempDirs: string[] = [];
@@ -110,11 +117,11 @@ describe('NodePairingManager', () => {
   it('blocks unsafe pairing targets before the outbound request', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-node-pairing-ssrf-'));
     tempDirs.push(root);
-    const fetchSpy = jest.spyOn(global, 'fetch' as any).mockResolvedValue({
+    const fetchSpy = jest.spyOn(global, asPartial('fetch')).mockResolvedValue(asPartial({
       ok: true,
       status: 200,
       json: async () => ({ ok: true, claim: { sharedSecret: 'should-not-happen' } }),
-    } as any);
+    }));
     const manager = new NodePairingManager({
       configDir: root,
       baseUrl: 'http://169.254.169.254',

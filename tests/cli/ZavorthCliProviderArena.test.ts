@@ -5,6 +5,13 @@ import {
   resolveProviderArenaCliText,
 } from '../../src/cli/ZavorthCliProviderArenaRenderer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createFlags(json: boolean) {
   return {
     command: null,
@@ -29,7 +36,7 @@ describe('Zavorth CLI Provider Arena', () => {
     const writes: string[] = [];
 
     const result = await handleZavorthCliRegistryOpsCommand({
-      runtime: {} as any,
+      runtime: asPartial({}),
       effectiveFlags: createFlags(true),
       commandName: 'arena',
       normalized: 'arena',

@@ -8,6 +8,13 @@ import {
   resolveAgentTeamCompilerCliText,
 } from '../../src/cli/ZavorthCliAgentTeamCompilerRenderer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createFlags(json: boolean) {
   return {
     command: null,
@@ -34,7 +41,7 @@ describe('Zavorth CLI Agent Team Compiler', () => {
     const writes: string[] = [];
 
     const result = await handleZavorthCliRegistryOpsCommand({
-      runtime: {} as any,
+      runtime: asPartial({}),
       effectiveFlags: createFlags(true),
       commandName: 'agent-team',
       normalized: 'agent-team',
@@ -77,7 +84,7 @@ describe('Zavorth CLI Agent Team Compiler', () => {
     });
 
     const result = await handleZavorthCliRegistryOpsCommand({
-      runtime: {} as any,
+      runtime: asPartial({}),
       effectiveFlags: {
         ...createFlags(true),
         sessionId: 'session-cli-agent-team-launch',
@@ -111,7 +118,7 @@ describe('Zavorth CLI Agent Team Compiler', () => {
         peerReviewRequiredBeforeSynthesis: true,
       }),
     }));
-    expect(payload.turns.some((turn: any) => turn.phase === 'peer-review')).toBe(true);
+    expect(payload.turns.some((turn: unknown) => turn.phase === 'peer-review')).toBe(true);
   });
 
   it('blocks agent-team launch JSON without approval', () => {
@@ -131,7 +138,7 @@ describe('Zavorth CLI Agent Team Compiler', () => {
     for (const action of ['inspect', 'synthesize']) {
       const writes: string[] = [];
       const result = await handleZavorthCliRegistryOpsCommand({
-        runtime: {} as any,
+        runtime: asPartial({}),
         effectiveFlags: createFlags(false),
         commandName: 'agent-team',
         normalized: 'agent-team',

@@ -1,6 +1,13 @@
 import { EventEmitter } from 'events';
 import { WorkspaceHookService } from '../../src/services/WorkspaceHookService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WorkspaceHookService', () => {
   it('lists and filters hooks from workspace metadata', () => {
     const service = new WorkspaceHookService();
@@ -47,7 +54,7 @@ describe('WorkspaceHookService', () => {
 
   it('runs hooks sequentially and reports command completion', async () => {
     const spawnShellCommand = jest.fn().mockImplementation(() => {
-      const child = new EventEmitter() as any;
+      const child = asPartial(new EventEmitter());
       process.nextTick(() => {
         child.emit('close', 0);
       });

@@ -4,6 +4,13 @@ import path from 'path';
 import { AutoRepairIncidentMemoryService } from '../../src/services/AutoRepairIncidentMemoryService';
 import type { AutoRepairReport } from '../../src/services/AutoRepairService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AutoRepairIncidentMemoryService', () => {
   const tempDirs: string[] = [];
 
@@ -27,7 +34,7 @@ describe('AutoRepairIncidentMemoryService', () => {
       force: false,
       status: 'failed',
       projectRoot: 'C:/workspace/zavorth',
-      bootstrapRepair: {
+      bootstrapRepair: asPartial({
         startedAt: '2026-04-01T12:00:00.000Z',
         finishedAt: '2026-04-01T12:00:05.000Z',
         dryRun: false,
@@ -35,7 +42,7 @@ describe('AutoRepairIncidentMemoryService', () => {
         steps: [],
         final: { projectRoot: 'root', supervisedRuntime: {}, actions: [], summary: 'ok' },
         summary: 'ok',
-      } as any,
+      }),
       planner: {
         needsCodeChange: true,
         targetFile: 'src/services/FixService.ts',

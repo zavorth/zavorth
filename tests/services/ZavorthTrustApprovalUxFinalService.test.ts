@@ -2,7 +2,7 @@ import { ZavorthTrustApprovalUxFinalService } from '../../src/services/ZavorthTr
 
 const NOW = new Date('2026-05-18T12:00:00.000Z');
 
-function makeTrustOverview(overrides: any = {}) {
+function makeTrustOverview(overrides: unknown = {}) {
   return {
     buildSnapshot: jest.fn(() => ({
       generatedAt: NOW.toISOString(),

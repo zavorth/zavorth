@@ -1,13 +1,20 @@
 import { buildInlineDataFromAttachments } from '../../src/services/WebAppConversationInlineData';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function imageAttachment(index: number, overrides: Record<string, unknown> = {}) {
-  return {
+  return asPartial({
     name: `image-${index}.png`,
     type: 'image/png',
     content: `base64-${index}`,
     media: { kind: 'image', mimeType: 'image/png' },
     ...overrides,
-  } as any;
+  });
 }
 
 describe('WebAppConversationInlineData', () => {

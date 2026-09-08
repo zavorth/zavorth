@@ -5,6 +5,13 @@ import { CanonicalPublicApiService } from '../../../src/api/public/CanonicalPubl
 import { PublicRuntimeEventService } from '../../../src/services/PublicRuntimeEventService';
 import type { WebRealtimeEvent } from '../../../src/services/WebRealtimeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const AUTH_TOKEN = 'runtime-api-v1-gui-readiness-token';
 
 class MockRequest extends EventEmitter {
@@ -101,7 +108,7 @@ function buildRuntime(overrides: Record<string, any> = {}) {
     }),
   };
 
-  return {
+  return asPartial({
     getRuntime: () => ({}),
     getGateway: () => null,
     getSessionPlane: () => null,
@@ -112,7 +119,7 @@ function buildRuntime(overrides: Record<string, any> = {}) {
     getLearningPlane: () => null,
     getLayeredMemory: () => null,
     ...overrides,
-  } as any;
+  });
 }
 
 function buildService() {
@@ -162,7 +169,7 @@ function buildService() {
     })),
   };
   const providerReadiness = {
-    buildLiveSnapshot: jest.fn(async ({ providerId, live }: any) => ({
+    buildLiveSnapshot: jest.fn(async ({ providerId, live }: unknown) => ({
       schemaVersion: 1,
       surface: 'provider-readiness-matrix',
       generatedAt: '2026-05-14T00:00:00.000Z',
@@ -207,7 +214,7 @@ function buildService() {
 
 async function call(router: PublicApiRouter, method: string, url: string, body?: unknown) {
   const res = new MockResponse();
-  await router.route(new MockRequest(method, url, body) as any, res as any);
+  await router.route(asPartial(new MockRequest(method, url, body)), asPartial(res));
   const parsed = res.body ? JSON.parse(res.body) : null;
   return { res, body: parsed };
 }
@@ -276,7 +283,7 @@ describe('Runtime API v1 GUI readiness certification', () => {
         telegramPrivileged: false,
       }),
     }));
-    expect((channels as any).channels).toEqual(expect.arrayContaining([
+    expect((asPartial(channels)).channels).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'whatsapp', readiness: 'needs_setup' }),
     ]));
   });

@@ -1,10 +1,17 @@
 import { ZavorthHookPlaneService } from '../../src/services/ZavorthHookPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthHookPlaneService', () => {
   it('projects canonical hook coverage from workspace registrations and alias mapping', () => {
     const service = new ZavorthHookPlaneService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      workspaceExtensions: {
+      workspaceExtensions: asPartial({
         listEntries: jest.fn(() => [
           {
             workspace: 'C:/repo',
@@ -16,7 +23,7 @@ describe('ZavorthHookPlaneService', () => {
             ],
           },
         ]),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

@@ -36,7 +36,7 @@ describe('Logs/Audit/Console Leak Test', () => {
     // We mock global.fetch to simulate a backend error containing the testSecret
     global.fetch = jest.fn().mockRejectedValue(new Error(`Failed with key: ${testSecret}`));
 
-    let errorResult: any;
+    let errorResult: unknown;
     try {
       errorResult = await connectionTestSvc.testConnection('fake-id');
     } catch (error: unknown) {

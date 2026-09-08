@@ -5,6 +5,13 @@ import {
 } from '../../src/cli/ZavorthCliRunObservatoryRenderer.js';
 import { ZavorthAgentGateway } from '../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cli-observatory-${++index}`;
@@ -62,9 +69,9 @@ describe('Zavorth CLI Run Observatory', () => {
     });
 
     const result = await handleZavorthCliRegistryOpsCommand({
-      runtime: {
+      runtime: asPartial({
         agentGateway: gateway,
-      } as any,
+      }),
       effectiveFlags: createFlags(true),
       commandName: 'observatory',
       normalized: 'observatory',

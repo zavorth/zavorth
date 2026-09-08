@@ -1,8 +1,15 @@
 import { ZavorthStayOnlineService } from '../../src/services/ZavorthStayOnlineService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthStayOnlineService', () => {
   it('keeps a ready verdict when Ready To Go and keepalive are healthy', async () => {
-    let writtenPayload: any = null;
+    let writtenPayload: unknown = null;
     const service = new ZavorthStayOnlineService({
       now: () => new Date('2026-05-16T12:00:00.000Z'),
       projectRoot: 'C:/zavorth-test',
@@ -13,9 +20,9 @@ describe('ZavorthStayOnlineService', () => {
         readSnapshot: jest.fn(() => keepaliveSnapshot()),
       },
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn((_file, content) => {
+      writeFileSync: asPartial(jest.fn((_file, content) => {
         writtenPayload = JSON.parse(String(content));
-      }) as any,
+      })),
     });
 
     const snapshot = await service.buildSnapshot({ intervalMs: 30_000 });
@@ -48,7 +55,7 @@ describe('ZavorthStayOnlineService', () => {
         readSnapshot: jest.fn(() => keepaliveSnapshot()),
       },
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn() as any,
+      writeFileSync: asPartial(jest.fn()),
     });
 
     const snapshot = await service.buildSnapshot({ intervalMs: 30_000 });
@@ -75,7 +82,7 @@ describe('ZavorthStayOnlineService', () => {
         readSnapshot: jest.fn(() => null),
       },
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn() as any,
+      writeFileSync: asPartial(jest.fn()),
     });
 
     const snapshot = await service.buildSnapshot({ writeSnapshot: false });
@@ -107,7 +114,7 @@ describe('ZavorthStayOnlineService', () => {
         readSnapshot: jest.fn(() => keepaliveSnapshot()),
       },
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn() as any,
+      writeFileSync: asPartial(jest.fn()),
     });
 
     const snapshot = await service.buildSnapshot({ writeSnapshot: false });
@@ -134,7 +141,7 @@ describe('ZavorthStayOnlineService', () => {
         readSnapshot: jest.fn(() => null),
       },
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn() as any,
+      writeFileSync: asPartial(jest.fn()),
     });
 
     const snapshot = await service.buildSnapshot({ writeSnapshot: false });
@@ -158,7 +165,7 @@ describe('ZavorthStayOnlineService', () => {
         readSnapshot: jest.fn(() => null),
       },
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn() as any,
+      writeFileSync: asPartial(jest.fn()),
     });
 
     const previous = await service.buildSnapshot({ writeSnapshot: false, sequence: 1 });
@@ -188,7 +195,7 @@ describe('ZavorthStayOnlineService', () => {
         readSnapshot: jest.fn(() => null),
       },
       mkdirSync: jest.fn(),
-      writeFileSync: jest.fn() as any,
+      writeFileSync: asPartial(jest.fn()),
     });
 
     const previous = await service.buildSnapshot({ writeSnapshot: false, sequence: 1 });
@@ -213,7 +220,7 @@ function readyToGoSnapshot(overrides: Record<string, any> = {}) {
     approvals: 'ready',
     ...(overrides.channels || {}),
   };
-  return {
+  return asPartial({
     contractVersion: 'zavorth-ready-to-go/1',
     schemaVersion: 1,
     surface: 'zavorth-ready-to-go',
@@ -231,7 +238,7 @@ function readyToGoSnapshot(overrides: Record<string, any> = {}) {
     actions: {
       fixes: 'zavorth readiness fixes',
     },
-  } as any;
+  });
 }
 
 function keepaliveSnapshot() {

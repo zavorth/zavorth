@@ -4,19 +4,26 @@ import path from 'path';
 import { WebRealtimeService } from '../../src/services/WebRealtimeService';
 import { GatewaySessionLedgerService } from '../../src/services/GatewaySessionLedgerService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebRealtimeService', () => {
   it('forwards agent runtime stream events to subscribed web sessions', () => {
     const service = new WebRealtimeService(
-      {
+      asPartial({
         getRecentTasksByChat: jest.fn(() => []),
-      } as any,
-      {
+      }),
+      asPartial({
         listRequests: jest.fn(async () => []),
-      } as any,
+      }),
       () => 'Permissao pendente',
       'web-user-1',
       {
-        sessionReadModelService: {
+        sessionReadModelService: asPartial({
           buildSnapshotFast: jest.fn(() => ({
             tasks: [],
             permissions: [],
@@ -35,7 +42,7 @@ describe('WebRealtimeService', () => {
             workflowRuns: [],
             toolRuns: [],
           })),
-        } as any,
+        }),
       },
     );
 
@@ -69,7 +76,7 @@ describe('WebRealtimeService', () => {
 
   it('emits workflow events when workflow runs change for a subscribed session', async () => {
     const snapshots = {
-      fast: {
+      fast: asPartial({
         tasks: [],
         permissions: [],
         continuity: null,
@@ -183,8 +190,8 @@ describe('WebRealtimeService', () => {
             diff: { summary: null, patches: [] },
           },
         ],
-      } as any,
-      resolved: null as any,
+      }),
+      resolved: asPartial(null),
     };
     snapshots.resolved = snapshots.fast;
 
@@ -194,16 +201,16 @@ describe('WebRealtimeService', () => {
     };
 
     const service = new WebRealtimeService(
-      {
+      asPartial({
         getRecentTasksByChat: jest.fn(() => []),
-      } as any,
-      {
+      }),
+      asPartial({
         listRequests: jest.fn(async () => []),
-      } as any,
+      }),
       () => 'Permissao pendente',
       'web-user-1',
       {
-        sessionReadModelService: sessionReadModel as any,
+        sessionReadModelService: asPartial(sessionReadModel),
       },
     );
 
@@ -216,7 +223,7 @@ describe('WebRealtimeService', () => {
     await service.captureBaseline(sessionId);
     events.length = 0;
 
-    snapshots.fast = {
+    snapshots.fast = asPartial({
       ...snapshots.fast,
       workflowRuns: [
         {
@@ -290,10 +297,10 @@ describe('WebRealtimeService', () => {
           diff: { summary: null, patches: [] },
         },
       ],
-    } as any;
+    });
     snapshots.resolved = snapshots.fast;
 
-    await (service as any).refreshSession(sessionId, false);
+    await (asPartial(service)).refreshSession(sessionId, false);
 
     expect(events).toEqual(
       expect.arrayContaining([
@@ -355,16 +362,16 @@ describe('WebRealtimeService', () => {
     };
 
     const first = new WebRealtimeService(
-      {
+      asPartial({
         getRecentTasksByChat: jest.fn(() => []),
-      } as any,
-      {
+      }),
+      asPartial({
         listRequests: jest.fn(async () => []),
-      } as any,
+      }),
       () => 'Permissao pendente',
       'web-user-1',
       {
-        sessionReadModelService: sessionReadModel as any,
+        sessionReadModelService: asPartial(sessionReadModel),
         sessionLedgerService: ledger,
       },
     );
@@ -375,16 +382,16 @@ describe('WebRealtimeService', () => {
     first.stop();
 
     const second = new WebRealtimeService(
-      {
+      asPartial({
         getRecentTasksByChat: jest.fn(() => []),
-      } as any,
-      {
+      }),
+      asPartial({
         listRequests: jest.fn(async () => []),
-      } as any,
+      }),
       () => 'Permissao pendente',
       'web-user-1',
       {
-        sessionReadModelService: sessionReadModel as any,
+        sessionReadModelService: asPartial(sessionReadModel),
         sessionLedgerService: ledger,
       },
     );

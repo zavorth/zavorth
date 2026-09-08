@@ -4,6 +4,13 @@ import path from 'path';
 import { ChannelInstallScaffoldService } from '../../src/services/ChannelInstallScaffoldService.js';
 import { ChannelSetupAssistantService } from '../../src/services/ChannelSetupAssistantService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ChannelSetupAssistantService', () => {
   const tempDirs: string[] = [];
 
@@ -56,7 +63,7 @@ describe('ChannelSetupAssistantService', () => {
       providerDoctorService,
       service: new ChannelSetupAssistantService({
         installService,
-        providerDoctorService: providerDoctorService as any,
+        providerDoctorService: asPartial(providerDoctorService),
         now: () => new Date('2026-04-11T10:00:00.000Z'),
       }),
     };

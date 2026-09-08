@@ -5,6 +5,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-pre-canary-${++index}`;
@@ -78,7 +85,7 @@ function agentService() {
   return new AgentRunService({
     now: () => new Date('2026-05-04T06:54:00.000Z'),
     idFactory: createIdFactory(),
-    releaseAdoptionReadiness: { buildSnapshot: () => releaseAdoptionReady() } as any,
+    releaseAdoptionReadiness: asPartial({ buildSnapshot: () => releaseAdoptionReady() }),
   });
 }
 
@@ -98,7 +105,7 @@ describe('ZavorthControl Release Candidate Pre-Canary Gate Pre-Canary Gate', () 
       runtime: { status: 'ready' },
       wsStatus: 'connected',
       agentRun: { id: run.id, status: 'completed', metadata: run.metadata },
-      releaseCandidatePreCanaryGate: run.metadata.releaseCandidatePreCanaryGate as any,
+      releaseCandidatePreCanaryGate: asPartial(run.metadata.releaseCandidatePreCanaryGate),
     });
 
     expect(viewModel.releaseCandidatePreCanaryGate).toEqual(expect.objectContaining({
@@ -124,12 +131,12 @@ describe('ZavorthControl Release Candidate Pre-Canary Gate Pre-Canary Gate', () 
   });
 
   it('maps gateway snapshots with pre-canary gate into runtime projection', async () => {
-    const gateway = new ZavorthAgentGateway({
+    const gateway = new ZavorthAgentGateway(asPartial({
       now: () => new Date('2026-05-04T06:54:00.000Z'),
       idFactory: createIdFactory(),
       releaseAdoptionReadiness: { buildSnapshot: () => releaseAdoptionReady() },
       executor: () => ({ status: 'completed', summary: 'ok com pre-canary', replyText: 'ok' }),
-    } as any);
+    }));
 
     const result = await gateway.handle({
       userId: 'grey',

@@ -3,7 +3,7 @@ import { config } from '../../src/config/index';
 
 const { mockGetGenerativeModel, MockGoogleGenerativeAI } = (() => {
   const mockGetGenerativeModel = jest.fn();
-  const MockGoogleGenerativeAI = jest.fn(function(this: any) {
+  const MockGoogleGenerativeAI = jest.fn(function(this: unknown) {
     this.getGenerativeModel = mockGetGenerativeModel;
   });
   return { mockGetGenerativeModel, MockGoogleGenerativeAI };
@@ -25,6 +25,13 @@ jest.mock('@google/generative-ai', () => ({
 
 import { GeminiProvider } from '../../src/providers/GeminiProvider';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GeminiProvider', () => {
   const originalGeminiApiKey = config.geminiApiKey;
   const originalGeminiApiKeys = [...config.geminiApiKeys];
@@ -38,8 +45,8 @@ describe('GeminiProvider', () => {
   beforeEach(() => {
     mockGetGenerativeModel.mockReset();
     MockGoogleGenerativeAI.mockClear();
-    (config as any).cloudflareAiGatewayEnabled = false;
-    (config as any).cloudflareAiGatewayBaseUrl = '';
+    (asPartial(config)).cloudflareAiGatewayEnabled = false;
+    (asPartial(config)).cloudflareAiGatewayBaseUrl = '';
     mockGetGenerativeModel.mockReturnValue({
       generateContent: jest.fn().mockResolvedValue({
         response: {
@@ -57,25 +64,25 @@ describe('GeminiProvider', () => {
   });
 
   afterEach(() => {
-    (config as any).geminiApiKey = originalGeminiApiKey;
-    (config as any).geminiApiKeys = [...originalGeminiApiKeys];
-    (config as any).geminiApiBaseUrl = originalGeminiApiBaseUrl;
-    (config as any).geminiApiVersion = originalGeminiApiVersion;
-    (config as any).geminiApiClient = originalGeminiApiClient;
-    (config as any).geminiCustomHeaders = { ...originalGeminiCustomHeaders };
-    (config as any).cloudflareAiGatewayEnabled = originalCloudflareAiGatewayEnabled;
-    (config as any).cloudflareAiGatewayBaseUrl = originalCloudflareAiGatewayBaseUrl;
+    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
+    (asPartial(config)).geminiApiKeys = [...originalGeminiApiKeys];
+    (asPartial(config)).geminiApiBaseUrl = originalGeminiApiBaseUrl;
+    (asPartial(config)).geminiApiVersion = originalGeminiApiVersion;
+    (asPartial(config)).geminiApiClient = originalGeminiApiClient;
+    (asPartial(config)).geminiCustomHeaders = { ...originalGeminiCustomHeaders };
+    (asPartial(config)).cloudflareAiGatewayEnabled = originalCloudflareAiGatewayEnabled;
+    (asPartial(config)).cloudflareAiGatewayBaseUrl = originalCloudflareAiGatewayBaseUrl;
     jest.restoreAllMocks();
   });
 
   it('passes custom request options to the Gemini SDK when a proxy transport is configured', async () => {
-    (config as any).geminiApiKey = 'gemini-key';
-    (config as any).geminiApiKeys = ['gemini-key'];
-    (config as any).geminiApiBaseUrl =
+    (asPartial(config)).geminiApiKey = 'gemini-key';
+    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    (asPartial(config)).geminiApiBaseUrl =
       'https://gateway.ai.cloudflare.com/v1/account/gateway/google-ai-studio';
-    (config as any).geminiApiVersion = 'v1beta';
-    (config as any).geminiApiClient = 'zavorth-test';
-    (config as any).geminiCustomHeaders = {
+    (asPartial(config)).geminiApiVersion = 'v1beta';
+    (asPartial(config)).geminiApiClient = 'zavorth-test';
+    (asPartial(config)).geminiCustomHeaders = {
       'cf-aig-authorization': 'Bearer token-123',
       'x-zavorth-route': 'gemma',
     };
@@ -100,12 +107,12 @@ describe('GeminiProvider', () => {
   });
 
   it('omits request options when Gemini is running directly against Google', async () => {
-    (config as any).geminiApiKey = 'gemini-key';
-    (config as any).geminiApiKeys = ['gemini-key'];
-    (config as any).geminiApiBaseUrl = '';
-    (config as any).geminiApiVersion = '';
-    (config as any).geminiApiClient = '';
-    (config as any).geminiCustomHeaders = {};
+    (asPartial(config)).geminiApiKey = 'gemini-key';
+    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    (asPartial(config)).geminiApiBaseUrl = '';
+    (asPartial(config)).geminiApiVersion = '';
+    (asPartial(config)).geminiApiClient = '';
+    (asPartial(config)).geminiCustomHeaders = {};
 
     const provider = new GeminiProvider();
     await provider.chat([{ role: 'user', content: 'oi' }]);
@@ -119,15 +126,15 @@ describe('GeminiProvider', () => {
   });
 
   it('routes Cloudflare AI Gateway traffic through the Gemini SDK request options path', async () => {
-    (config as any).geminiApiKey = 'gemini-key';
-    (config as any).geminiApiKeys = ['gemini-key'];
-    (config as any).cloudflareAiGatewayEnabled = true;
-    (config as any).cloudflareAiGatewayBaseUrl =
+    (asPartial(config)).geminiApiKey = 'gemini-key';
+    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    (asPartial(config)).cloudflareAiGatewayEnabled = true;
+    (asPartial(config)).cloudflareAiGatewayBaseUrl =
       'https://gateway.ai.cloudflare.com/v1/account/gateway/google-ai-studio';
-    (config as any).geminiApiBaseUrl =
+    (asPartial(config)).geminiApiBaseUrl =
       'https://gateway.ai.cloudflare.com/v1/account/gateway/google-ai-studio';
-    (config as any).geminiApiVersion = 'v1beta';
-    (config as any).geminiCustomHeaders = {};
+    (asPartial(config)).geminiApiVersion = 'v1beta';
+    (asPartial(config)).geminiCustomHeaders = {};
 
     const provider = new GeminiProvider();
     const response = await provider.chat([
@@ -175,8 +182,8 @@ describe('GeminiProvider', () => {
   });
 
   it('adds a default string item schema for array parameters without explicit items', async () => {
-    (config as any).geminiApiKey = 'gemini-key';
-    (config as any).geminiApiKeys = ['gemini-key'];
+    (asPartial(config)).geminiApiKey = 'gemini-key';
+    (asPartial(config)).geminiApiKeys = ['gemini-key'];
 
     const provider = new GeminiProvider();
     await provider.chat([
@@ -224,8 +231,8 @@ describe('GeminiProvider', () => {
   });
 
   it('uses the original tool name in Gemini functionResponse messages', async () => {
-    (config as any).geminiApiKey = 'gemini-key';
-    (config as any).geminiApiKeys = ['gemini-key'];
+    (asPartial(config)).geminiApiKey = 'gemini-key';
+    (asPartial(config)).geminiApiKeys = ['gemini-key'];
 
     const provider = new GeminiProvider();
     await provider.chat([

@@ -1,8 +1,15 @@
 import { ZavorthHubActionService } from '../../src/services/ZavorthHubActionService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthHubActionService', () => {
   it('executes platform sync through the canonical Hub action plane', async () => {
-    const buildSnapshot = jest.fn((input: any = {}) => ({
+    const buildSnapshot = jest.fn((input: unknown = {}) => ({
       generatedAt: '2026-04-12T20:00:00.000Z',
       query: input?.query || null,
       selectedId: input?.selectedId || null,
@@ -41,8 +48,8 @@ describe('ZavorthHubActionService', () => {
       error: null,
     }));
     const service = new ZavorthHubActionService({
-      hubControlPlaneService: { buildSnapshot } as any,
-      platformCatalogSyncService: { sync } as any,
+      hubControlPlaneService: asPartial({ buildSnapshot }),
+      platformCatalogSyncService: asPartial({ sync }),
     });
 
     const execution = await service.execute({ actionId: 'platform-sync' });
@@ -62,8 +69,8 @@ describe('ZavorthHubActionService', () => {
       unansweredQuestions: [{ id: 'bot-token' }],
     }));
     const service = new ZavorthHubActionService({
-      hubControlPlaneService: {
-        buildSnapshot: jest.fn((input: any = {}) => ({
+      hubControlPlaneService: asPartial({
+        buildSnapshot: jest.fn((input: unknown = {}) => ({
           generatedAt: '2026-04-12T20:10:00.000Z',
           query: input?.query || null,
           selectedId: input?.selectedId || null,
@@ -92,8 +99,8 @@ describe('ZavorthHubActionService', () => {
             nextAction: 'Responder as perguntas do draft.',
           },
         })),
-      } as any,
-      integrationHubService: { buildDraft } as any,
+      }),
+      integrationHubService: asPartial({ buildDraft }),
     });
 
     const execution = await service.execute({
@@ -113,7 +120,7 @@ describe('ZavorthHubActionService', () => {
 
   it('keeps skills actions as guided/manual when no direct mutator exists', async () => {
     const service = new ZavorthHubActionService({
-      hubControlPlaneService: {
+      hubControlPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-12T20:15:00.000Z',
           query: null,
@@ -143,7 +150,7 @@ describe('ZavorthHubActionService', () => {
             nextAction: 'Abrir biblioteca.',
           },
         })),
-      } as any,
+      }),
     });
 
     const execution = await service.execute({ actionId: 'skills:skills-library' });

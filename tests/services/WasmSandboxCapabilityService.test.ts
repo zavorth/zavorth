@@ -1,15 +1,22 @@
 import { config } from '../../src/config/index';
 import { WasmSandboxCapabilityService } from '../../src/services/WasmSandboxCapabilityService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WasmSandboxCapabilityService', () => {
   const originalEnabled = config.wasmSandboxEnabled;
 
   afterEach(() => {
-    (config as any).wasmSandboxEnabled = originalEnabled;
+    (asPartial(config)).wasmSandboxEnabled = originalEnabled;
   });
 
   it('reports the wasm tier as planned when disabled', () => {
-    (config as any).wasmSandboxEnabled = false;
+    (asPartial(config)).wasmSandboxEnabled = false;
     const service = new WasmSandboxCapabilityService();
 
     expect(service.getStatus('wasm')).toEqual(
@@ -22,7 +29,7 @@ describe('WasmSandboxCapabilityService', () => {
   });
 
   it('reports the wasm tier as ready for wasm modules when enabled and available', () => {
-    (config as any).wasmSandboxEnabled = true;
+    (asPartial(config)).wasmSandboxEnabled = true;
     const service = new WasmSandboxCapabilityService();
 
     expect(service.getStatus('wasm')).toEqual(

@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { SwarmScalePlaneService } from '../../src/domain/execution/infrastructure/SwarmScalePlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SwarmScalePlaneService', () => {
   it('runs a dynamic 4000-agent deterministic swarm inside the global step ledger', async () => {
     const service = new SwarmScalePlaneService({
@@ -119,7 +126,7 @@ describe('SwarmScalePlaneService', () => {
     expect(snapshot.metrics.completedAgents).toBe(4);
     expect(snapshot.agents.map((agent) => agent.lane)).toEqual(['researcher', 'verifier', 'researcher', 'verifier']);
     expect(llmRuntime.chatDetailed).toHaveBeenCalledTimes(5);
-    expect(calls.some((call) => (call.options.telemetry as any)?.surface === 'swarm-scale-plane')).toBe(true);
+    expect(calls.some((call) => (asPartial(call.options.telemetry))?.surface === 'swarm-scale-plane')).toBe(true);
   });
 
   it('runs custom real workers concurrently and reports reducer conflicts', async () => {

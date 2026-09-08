@@ -1,5 +1,12 @@
 import { TelegramCommandRoutingService } from '../../src/telegram/TelegramCommandRoutingService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramCommandRoutingService', () => {
   function createService() {
     const deps = {
@@ -127,7 +134,7 @@ describe('TelegramCommandRoutingService', () => {
 
     return {
       deps,
-      service: new TelegramCommandRoutingService(deps as any),
+      service: new TelegramCommandRoutingService(asPartial(deps)),
     };
   }
 
@@ -135,11 +142,11 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/permallow',
         command_args: 'executor=codex kind=command value="npm test"',
-      } as any,
+      }),
       '/permallow executor=codex kind=command value="npm test"',
       '42',
     );
@@ -154,16 +161,16 @@ describe('TelegramCommandRoutingService', () => {
   it('routes free-form /task messages to file delivery only in private chats', async () => {
     const { deps, service } = createService();
     deps.fileDeliveryController.shouldHandleFreeForm.mockReturnValue(true);
-    const ctx = {
+    const ctx = asPartial({
       chat: { type: 'private' },
-    } as any;
+    });
 
     const handled = await service.dispatchPrivateCommand(
       ctx,
-      {
+      asPartial({
         command_type: '/task',
         command_args: 'me envie C:/fora/index.html',
-      } as any,
+      }),
       '/task me envie C:/fora/index.html',
       '42',
     );
@@ -178,16 +185,16 @@ describe('TelegramCommandRoutingService', () => {
 
   it('does not intercept free-text via natural capability packs (agent-first agent owns free text)', async () => {
     const { deps, service } = createService();
-    const ctx = {
+    const ctx = asPartial({
       chat: { type: 'private' },
-    } as any;
+    });
 
     const handled = await service.dispatchPrivateCommand(
       ctx,
-      {
+      asPartial({
         command_type: '/task',
         command_args: 'me lembre todo dia de revisar os logs',
-      } as any,
+      }),
       'me lembre todo dia de revisar os logs',
       '42',
     );
@@ -201,11 +208,11 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/help',
         command_args: '',
-      } as any,
+      }),
       '/help',
       '42',
     );
@@ -219,14 +226,14 @@ describe('TelegramCommandRoutingService', () => {
 
   it('routes /mnemos to the governed memory UX controller', async () => {
     const { deps, service } = createService();
-    const ctx = { chat: { type: 'private' } } as any;
+    const ctx = asPartial({ chat: { type: 'private' } });
 
     const handled = await service.dispatchPrivateCommand(
       ctx,
-      {
+      asPartial({
         command_type: '/mnemos',
         command_args: 'procedural',
-      } as any,
+      }),
       '/mnemos procedural',
       '42',
     );
@@ -239,7 +246,7 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchGroupCommand(
-      {} as any,
+      asPartial({}),
       '/ban',
       '123456',
     );
@@ -255,7 +262,7 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchGroupCommand(
-      {} as any,
+      asPartial({}),
       '/zavorthControl',
       '',
     );
@@ -268,11 +275,11 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/fixes',
         command_args: '',
-      } as any,
+      }),
       '/fixes',
       '42',
     );
@@ -285,11 +292,11 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/ready',
         command_args: '',
-      } as any,
+      }),
       '/ready',
       '42',
     );
@@ -302,16 +309,16 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const privateHandled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/stayonline',
         command_args: '',
-      } as any,
+      }),
       '/stayonline',
       '42',
     );
     const groupHandled = await service.dispatchGroupCommand(
-      {} as any,
+      asPartial({}),
       '/stayonline',
       '',
     );
@@ -325,16 +332,16 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const privateHandled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/agentonboarding',
         command_args: 'path C:/agents/demo consent',
-      } as any,
+      }),
       '/agentonboarding path C:/agents/demo consent',
       '42',
     );
     const groupHandled = await service.dispatchGroupCommand(
-      {} as any,
+      asPartial({}),
       '/agentonboarding',
       'command claude consent',
     );
@@ -348,16 +355,16 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const privateHandled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/externalagent',
         command_args: 'run fixture -- ping approve',
-      } as any,
+      }),
       '/externalagent run fixture -- ping approve',
       '42',
     );
     const groupHandled = await service.dispatchGroupCommand(
-      {} as any,
+      asPartial({}),
       '/externalagent',
       'list',
     );
@@ -371,16 +378,16 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const privateHandled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/agentimport',
         command_args: 'path C:/agents/demo consent preset capabilities',
-      } as any,
+      }),
       '/agentimport path C:/agents/demo consent preset capabilities',
       '42',
     );
     const groupHandled = await service.dispatchGroupCommand(
-      {} as any,
+      asPartial({}),
       '/agentmigration',
       'pasta C:/agents/demo consent',
     );
@@ -394,16 +401,16 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const privateHandled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/readiness',
         command_args: '',
-      } as any,
+      }),
       '/readiness',
       '42',
     );
     const groupHandled = await service.dispatchGroupCommand(
-      {} as any,
+      asPartial({}),
       '/readiness',
       '',
     );
@@ -417,11 +424,11 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/access',
         command_args: 'remote',
-      } as any,
+      }),
       '/access remote',
       '42',
     );
@@ -434,11 +441,11 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/bootstrap',
         command_args: '',
-      } as any,
+      }),
       '/bootstrap',
       '42',
     );
@@ -451,11 +458,11 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/skills',
         command_args: 'recipe security-hardening',
-      } as any,
+      }),
       '/skills recipe security-hardening',
       '42',
     );
@@ -468,11 +475,11 @@ describe('TelegramCommandRoutingService', () => {
     const { deps, service } = createService();
 
     const handled = await service.dispatchPrivateCommand(
-      { chat: { type: 'private' } } as any,
-      {
+      asPartial({ chat: { type: 'private' } }),
+      asPartial({
         command_type: '/automations',
         command_args: 'maintenance on',
-      } as any,
+      }),
       '/automations maintenance on',
       '42',
     );
@@ -487,26 +494,26 @@ describe('TelegramCommandRoutingService', () => {
 
   it('routes /echo to voice mode and /echoapprovals to approval handling', async () => {
     const { deps, service } = createService();
-    const ctx = {
+    const ctx = asPartial({
       chat: { type: 'private' },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const echoHandled = await service.dispatchPrivateCommand(
       ctx,
-      {
+      asPartial({
         command_type: '/echo',
         command_args: 'on',
-      } as any,
+      }),
       '/echo on',
       '42',
     );
     const approvalsHandled = await service.dispatchPrivateCommand(
       ctx,
-      {
+      asPartial({
         command_type: '/echoapprovals',
         command_args: 'approve abc',
-      } as any,
+      }),
       '/echoapprovals approve abc',
       '42',
     );

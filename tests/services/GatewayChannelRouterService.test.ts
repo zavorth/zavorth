@@ -4,6 +4,13 @@ import { GatewaySessionReadModelService } from '../../src/services/GatewaySessio
 import { GatewaySessionService } from '../../src/services/GatewaySessionService.js';
 import { GatewaySessionStoreService } from '../../src/services/GatewaySessionStoreService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GatewayChannelRouterService', () => {
   it('routes session sends through the shared dispatcher and reads the updated session from the read model', async () => {
     const dispatcher = {
@@ -34,7 +41,7 @@ describe('GatewayChannelRouterService', () => {
       sessionStoreService: store,
       sessionReadModelService: readModel,
       channelRegistryService: registry,
-      surfaceTaskDispatcher: dispatcher as any,
+      surfaceTaskDispatcher: asPartial(dispatcher),
     });
 
     const result = await router.sendToSession({
@@ -136,15 +143,15 @@ describe('GatewayChannelRouterService', () => {
           getCapabilities: () => [],
         },
       }),
-      surfaceTaskDispatcher: {
+      surfaceTaskDispatcher: asPartial({
         dispatchTaskMessage: jest.fn(),
-      } as any,
+      }),
     });
 
     await expect(
       router.sendToSession({
         userId: 'telegram-admin',
-        platform: '' as any,
+        platform: asPartial(''),
         text: 'continuar',
       }),
     ).rejects.toThrow('Sessao alvo invalida para sessions_send.');
@@ -166,7 +173,7 @@ describe('GatewayChannelRouterService', () => {
           getCapabilities: () => [],
         },
       }),
-      surfaceTaskDispatcher: dispatcher as any,
+      surfaceTaskDispatcher: asPartial(dispatcher),
     });
 
     await expect(

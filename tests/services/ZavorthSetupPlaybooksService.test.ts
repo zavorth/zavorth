@@ -2,6 +2,13 @@ import { DashboardSetupChecklistService } from '../../src/services/DashboardSetu
 import { ExecutionBackendPlaybookService } from '../../src/services/ExecutionBackendPlaybookService.js';
 import { ProviderConnectionPlaybookService } from '../../src/services/ProviderConnectionPlaybookService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Zavorth setup playbooks', () => {
   const now = () => new Date('2026-06-04T12:00:00.000Z');
 
@@ -9,7 +16,7 @@ describe('Zavorth setup playbooks', () => {
     const service = new ProviderConnectionPlaybookService({
       now,
       providerMatrixService: {
-        buildSnapshot: jest.fn(() => ({
+        buildSnapshot: jest.fn(() => (asPartial({
           generatedAt: '2026-06-04T12:00:00.000Z',
           entries: [
             {
@@ -56,7 +63,7 @@ describe('Zavorth setup playbooks', () => {
               rawSecretsPresent: false,
             },
           ],
-        } as any)),
+        }))),
       },
     });
 
@@ -73,7 +80,7 @@ describe('Zavorth setup playbooks', () => {
     const service = new ExecutionBackendPlaybookService({
       now,
       terminalBackendsService: {
-        execute: jest.fn(() => ({
+        execute: jest.fn(() => (asPartial({
           generatedAt: '2026-06-04T12:00:00.000Z',
           selectedBackend: 'docker',
           status: 'preview',
@@ -100,7 +107,7 @@ describe('Zavorth setup playbooks', () => {
             receiptsRequired: true,
             cloudBackendsRequireExplicitConfiguration: true,
           },
-        } as any)),
+        }))),
       },
     });
 
@@ -117,22 +124,22 @@ describe('Zavorth setup playbooks', () => {
     const service = new DashboardSetupChecklistService({
       now,
       channelPlaybook: {
-        buildSnapshot: jest.fn(() => ({
+        buildSnapshot: jest.fn(() => (asPartial({
           summary: { defaultRouteAllowed: 0, readyToValidate: 1, liveReady: 0 },
           selected: null,
-        } as any)),
+        }))),
       },
       providerPlaybook: {
-        buildSnapshot: jest.fn(() => ({
+        buildSnapshot: jest.fn(() => (asPartial({
           summary: { defaultRouteAllowed: 0, readyToProbe: 1, liveReady: 0 },
           selected: null,
-        } as any)),
+        }))),
       },
       backendPlaybook: {
-        buildSnapshot: jest.fn(() => ({
+        buildSnapshot: jest.fn(() => (asPartial({
           summary: { strongSandboxReady: 0, previewReady: 1, liveReady: 0 },
           selected: null,
-        } as any)),
+        }))),
       },
     });
 

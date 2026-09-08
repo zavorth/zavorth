@@ -3,6 +3,13 @@ import { executeCliUniversalAgentRuntime } from '../../src/cli/ZavorthCliFlowHel
 import type { CliWriter, ZavorthCliFlags } from '../../src/cli/ZavorthCliContract';
 import { runTerminalShellCardDecision } from '../../src/cli/ZavorthCliTerminalShellInkApp';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createFlags(overrides: Partial<ZavorthCliFlags> = {}): ZavorthCliFlags {
   return {
     command: null,
@@ -36,7 +43,7 @@ describe('Zavorth CLI Terminal Shell Ink REPL bridge', () => {
   test('uses the live terminal shell runner before creating readline in an interactive terminal', async () => {
     const { lines, writer } = createWriter();
     const steerActiveRun = jest.fn();
-    const exitCode = await runZavorthCliRepl({
+    const exitCode = await runZavorthCliRepl(asPartial({
       flags: createFlags(),
       readlineFactory: () => {
         throw new Error('readline should not be used when terminal shell renders');
@@ -50,7 +57,7 @@ describe('Zavorth CLI Terminal Shell Ink REPL bridge', () => {
         return { rendered: true, exitCode: 0 };
       },
       forceTerminalShell: true,
-    } as any);
+    }));
 
     expect(exitCode).toBe(0);
     expect(lines).toContain('terminal-shell-rendered');
@@ -60,7 +67,7 @@ describe('Zavorth CLI Terminal Shell Ink REPL bridge', () => {
     const { lines, writer } = createWriter();
     const questions: string[] = ['quit'];
     const closed: string[] = [];
-    const exitCode = await runZavorthCliRepl({
+    const exitCode = await runZavorthCliRepl(asPartial({
       flags: createFlags(),
       readlineFactory: () => ({
         history: [],
@@ -75,7 +82,7 @@ describe('Zavorth CLI Terminal Shell Ink REPL bridge', () => {
       runOnce: async () => ({ ok: true, handled: true, output: [], error: null }),
       terminalShellRunner: async () => ({ rendered: false, exitCode: 0 }),
       forceTerminalShell: true,
-    } as any);
+    }));
 
     expect(exitCode).toBe(0);
     expect(closed).toContain('closed');
@@ -84,7 +91,7 @@ describe('Zavorth CLI Terminal Shell Ink REPL bridge', () => {
 
   test('forwards universal runtime assistant deltas to the terminal stream before final output', async () => {
     const observed: string[] = [];
-    let runtimeBus: any = null;
+    let runtimeBus: unknown = null;
     const flags = createFlags({
       terminalStream: {
         onEvent: async (event) => {
@@ -96,12 +103,12 @@ describe('Zavorth CLI Terminal Shell Ink REPL bridge', () => {
       line: (text) => observed.push(`final:${text}`),
       error: (text) => observed.push(`error:${text}`),
     };
-    const runtime: any = {
+    const runtime: unknown = {
       agentGateway: {
-        addRuntimeEventBus: (bus: any) => {
+        addRuntimeEventBus: (bus: unknown) => {
           runtimeBus = bus;
         },
-        removeRuntimeEventBus: (bus: any) => {
+        removeRuntimeEventBus: (bus: unknown) => {
           if (runtimeBus === bus) runtimeBus = null;
         },
         handle: async () => {
@@ -170,7 +177,7 @@ describe('Zavorth CLI Terminal Shell Ink REPL bridge', () => {
     const flags = createFlags({
       terminalAbortSignal: abortController.signal,
     } as Partial<ZavorthCliFlags>);
-    const runtime: any = {
+    const runtime: unknown = {
       agentGateway: {
         handle: jest.fn(async () => {
           throw new Error('should not be called after terminal abort');

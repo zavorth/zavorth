@@ -1,6 +1,13 @@
 import { ZavorthSandboxActionService } from '../../src/services/ZavorthSandboxActionService';
 import { ZavorthSandboxControlPlaneService } from '../../src/services/ZavorthSandboxControlPlaneService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const dockerMissing = {
   enabled: true,
   language: 'javascript',
@@ -36,9 +43,9 @@ const wasmDisabled = {
 };
 
 function buildMutationPlaneMock() {
-  let plan: any = null;
+  let plan: unknown = null;
   return {
-    createPlan: jest.fn((input: any) => {
+    createPlan: jest.fn((input: unknown) => {
       plan = {
         id: 'sandbox-plan-1',
         domain: input.domain,
@@ -61,7 +68,7 @@ function buildMutationPlaneMock() {
       return plan;
     }),
     readPlan: jest.fn(() => plan),
-    attachApproval: jest.fn((_planId: string, approval: any) => {
+    attachApproval: jest.fn((_planId: string, approval: unknown) => {
       plan = {
         ...plan,
         approval: {
@@ -89,9 +96,9 @@ function buildMutationPlaneMock() {
 describe('ZavorthSandboxActionService', () => {
   it('creates mutation/trust preview for dangerous code without persisting raw executable', async () => {
     const controlPlane = new ZavorthSandboxControlPlaneService({
-      dockerRuntime: { getStatus: jest.fn(() => dockerMissing) } as any,
-      firecrackerRuntime: { getStatus: jest.fn(() => firecrackerDisabled) } as any,
-      wasmCapabilityService: { getStatus: jest.fn(() => wasmDisabled) } as any,
+      dockerRuntime: asPartial({ getStatus: jest.fn(() => dockerMissing) }),
+      firecrackerRuntime: asPartial({ getStatus: jest.fn(() => firecrackerDisabled) }),
+      wasmCapabilityService: asPartial({ getStatus: jest.fn(() => wasmDisabled) }),
       env: {},
       platform: 'win32',
     });
@@ -110,8 +117,8 @@ describe('ZavorthSandboxActionService', () => {
     };
     const service = new ZavorthSandboxActionService({
       controlPlaneService: controlPlane,
-      mutationPlaneService: mutationPlane as any,
-      trustDecisionService: trustDecision as any,
+      mutationPlaneService: asPartial(mutationPlane),
+      trustDecisionService: asPartial(trustDecision),
       now: () => new Date('2026-04-18T10:00:00.000Z'),
     });
 
@@ -154,9 +161,9 @@ describe('ZavorthSandboxActionService', () => {
 
   it('keeps low-risk dynamic code in dry-run when no strong sandbox is ready', async () => {
     const controlPlane = new ZavorthSandboxControlPlaneService({
-      dockerRuntime: { getStatus: jest.fn(() => dockerMissing) } as any,
-      firecrackerRuntime: { getStatus: jest.fn(() => firecrackerDisabled) } as any,
-      wasmCapabilityService: { getStatus: jest.fn(() => wasmDisabled) } as any,
+      dockerRuntime: asPartial({ getStatus: jest.fn(() => dockerMissing) }),
+      firecrackerRuntime: asPartial({ getStatus: jest.fn(() => firecrackerDisabled) }),
+      wasmCapabilityService: asPartial({ getStatus: jest.fn(() => wasmDisabled) }),
       env: {},
       platform: 'win32',
     });
@@ -175,8 +182,8 @@ describe('ZavorthSandboxActionService', () => {
     };
     const service = new ZavorthSandboxActionService({
       controlPlaneService: controlPlane,
-      mutationPlaneService: mutationPlane as any,
-      trustDecisionService: trustDecision as any,
+      mutationPlaneService: asPartial(mutationPlane),
+      trustDecisionService: asPartial(trustDecision),
     });
 
     const execution = await service.preview({

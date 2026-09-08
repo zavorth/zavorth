@@ -36,7 +36,7 @@ describe('SensitiveDataGuard Combinatorial Matrix Tests', () => {
     { name: 'nested-object', build: (k: string, v: string) => ({ root: { child: { [k]: v } } }) },
     { name: 'array', build: (k: string, v: string) => [{ [k]: v }, { unrelated: true }] },
     { name: 'circular', build: (k: string, v: string) => {
-        const obj: any = { [k]: v };
+        const obj: unknown = { [k]: v };
         obj.self = obj;
         return obj;
       }

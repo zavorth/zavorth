@@ -1,25 +1,32 @@
 
 import { extractFunctionToolCalls } from '../../src/providers/openaiToolCalls';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('extractFunctionToolCalls', () => {
   it('keeps only function tool calls and parses their arguments', () => {
     const result = extractFunctionToolCalls([
-      {
+      asPartial({
         id: 'call-1',
         type: 'function',
         function: {
           name: 'write_file',
           arguments: '{"path":"notes.md","overwrite":true}',
         },
-      } as any,
-      {
+      }),
+      asPartial({
         id: 'call-2',
         type: 'custom',
         custom: {
           name: 'custom_tool',
           input: 'ignored',
         },
-      } as any,
+      }),
     ]);
 
     expect(result).toEqual([
@@ -36,14 +43,14 @@ describe('extractFunctionToolCalls', () => {
 
   it('falls back gracefully when function arguments are not valid json', () => {
     const result = extractFunctionToolCalls([
-      {
+      asPartial({
         id: 'call-3',
         type: 'function',
         function: {
           name: 'run_shell',
           arguments: 'not-json',
         },
-      } as any,
+      }),
     ]);
 
     expect(result).toEqual([

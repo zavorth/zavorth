@@ -6,6 +6,13 @@ import { PluginRegistryService } from '../../src/services/PluginRegistryService.
 import { PluginRuntimeService } from '../../src/services/PluginRuntimeService.js';
 import { ToolHookPipelineService } from '../../src/services/ToolHookPipelineService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const FIXED_NOW = () => new Date('2026-07-12T17:00:00.000Z');
 
 const baseManifest = (overrides: Partial<ZavorthPluginManifest> = {}): ZavorthPluginManifest => ({
@@ -134,7 +141,7 @@ describe('PluginRuntimeService', () => {
 
     const runtime = new PluginRuntimeService({
       now: FIXED_NOW,
-      discovery: discoveryStub as any,
+      discovery: asPartial(discoveryStub),
       loader,
       pluginRegistry: registry,
       wireTargets: {
@@ -268,7 +275,7 @@ describe('PluginRuntimeService', () => {
 
     const runtime = new PluginRuntimeService({
       now: FIXED_NOW,
-      discovery: discoveryStub as any,
+      discovery: asPartial(discoveryStub),
       loader,
     });
     const snap = await runtime.bootstrap();

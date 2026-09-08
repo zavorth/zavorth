@@ -1,10 +1,17 @@
 import { ZavorthHookPipelineService } from '../../src/services/ZavorthHookPipelineService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthHookPipelineService', () => {
   it('maps workspace hooks into a broader canonical hook pipeline', async () => {
     const service = new ZavorthHookPipelineService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      workspaceProfileService: {
+      workspaceProfileService: asPartial({
         getProfile: jest.fn(async () => ({
           workspace: 'C:/repo',
           workspace_hooks: [
@@ -12,13 +19,13 @@ describe('ZavorthHookPipelineService', () => {
             { event: 'before-runtime-exec', command: 'npm run lint' },
           ],
         })),
-      } as any,
-      workspaceHookService: {
-        listHooks: jest.fn((profile: any) => profile.workspace_hooks),
-        getHooksForEvent: jest.fn((profile: any, event: string) =>
-          profile.workspace_hooks.filter((hook: any) => hook.event === event),
+      }),
+      workspaceHookService: asPartial({
+        listHooks: jest.fn((profile: unknown) => profile.workspace_hooks),
+        getHooksForEvent: jest.fn((profile: unknown, event: string) =>
+          profile.workspace_hooks.filter((hook: unknown) => hook.event === event),
         ),
-        runHooksForEvent: jest.fn(async ({ event }: any) => ({
+        runHooksForEvent: jest.fn(async ({ event }: unknown) => ({
           event,
           workspace: 'C:/repo',
           hooks: [],
@@ -26,7 +33,7 @@ describe('ZavorthHookPipelineService', () => {
           ok: true,
           results: [],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot('C:/repo');

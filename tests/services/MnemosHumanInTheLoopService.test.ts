@@ -1,5 +1,12 @@
 import { MnemosHumanInTheLoopService } from '../../src/services/MnemosHumanInTheLoopService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const createMockLogRepo = () => ({
   log: jest.fn(),
 });
@@ -25,7 +32,7 @@ describe('MnemosHumanInTheLoopService', () => {
         chunks_indexed: 3,
       })),
     };
-    service = new MnemosHumanInTheLoopService(mockLogRepo as any, mockInvoker);
+    service = new MnemosHumanInTheLoopService(asPartial(mockLogRepo), mockInvoker);
   });
 
   describe('buildCandidatePrompt', () => {
@@ -84,14 +91,14 @@ describe('MnemosHumanInTheLoopService', () => {
   describe('processCallback', () => {
     it('ignores callbacks that are not mnemos', async () => {
       const mcpRuntime = createMockMcpRuntime();
-      const result = await service.processCallback('hub:action', mcpRuntime as any);
+      const result = await service.processCallback('hub:action', asPartial(mcpRuntime));
       expect(result.handled).toBe(false);
     });
 
     it('processes index_confirm successfully', async () => {
       const mcpRuntime = createMockMcpRuntime(true);
       const encodedPath = Buffer.from('/scan/downloads/test.pdf').toString('base64url');
-      const result = await service.processCallback(`mnemos:index_confirm:${encodedPath}`, mcpRuntime as any);
+      const result = await service.processCallback(`mnemos:index_confirm:${encodedPath}`, asPartial(mcpRuntime));
 
       expect(result.handled).toBe(true);
       expect(result.action).toBe('index_confirm');
@@ -105,7 +112,7 @@ describe('MnemosHumanInTheLoopService', () => {
     it('detects disconnected Mnemos on index_confirm', async () => {
       const mcpRuntime = createMockMcpRuntime(false);
       const encodedPath = Buffer.from('/scan/test.pdf').toString('base64url');
-      const result = await service.processCallback(`mnemos:index_confirm:${encodedPath}`, mcpRuntime as any);
+      const result = await service.processCallback(`mnemos:index_confirm:${encodedPath}`, asPartial(mcpRuntime));
 
       expect(result.handled).toBe(true);
       expect(result.error).toBe('Mnemos not connected');
@@ -114,10 +121,10 @@ describe('MnemosHumanInTheLoopService', () => {
     });
 
     it('detects missing tool runtime on index_confirm', async () => {
-      const serviceWithoutInvoker = new MnemosHumanInTheLoopService(mockLogRepo as any);
+      const serviceWithoutInvoker = new MnemosHumanInTheLoopService(asPartial(mockLogRepo));
       const mcpRuntime = createMockMcpRuntime(true);
       const encodedPath = Buffer.from('/scan/test.pdf').toString('base64url');
-      const result = await serviceWithoutInvoker.processCallback(`mnemos:index_confirm:${encodedPath}`, mcpRuntime as any);
+      const result = await serviceWithoutInvoker.processCallback(`mnemos:index_confirm:${encodedPath}`, asPartial(mcpRuntime));
 
       expect(result.handled).toBe(true);
       expect(result.error).toBe('Mnemos tool runtime not available');
@@ -128,7 +135,7 @@ describe('MnemosHumanInTheLoopService', () => {
       mockInvoker.execute.mockResolvedValue(JSON.stringify({ error: 'File not found' }));
       const mcpRuntime = createMockMcpRuntime(true);
       const encodedPath = Buffer.from('/scan/missing.pdf').toString('base64url');
-      const result = await service.processCallback(`mnemos:index_confirm:${encodedPath}`, mcpRuntime as any);
+      const result = await service.processCallback(`mnemos:index_confirm:${encodedPath}`, asPartial(mcpRuntime));
 
       expect(result.handled).toBe(true);
       expect(result.error).toBe('File not found');
@@ -137,7 +144,7 @@ describe('MnemosHumanInTheLoopService', () => {
 
     it('processes index_reject', async () => {
       const mcpRuntime = createMockMcpRuntime();
-      const result = await service.processCallback('mnemos:index_reject:all', mcpRuntime as any);
+      const result = await service.processCallback('mnemos:index_reject:all', asPartial(mcpRuntime));
 
       expect(result.handled).toBe(true);
       expect(result.action).toBe('index_reject');
@@ -146,7 +153,7 @@ describe('MnemosHumanInTheLoopService', () => {
 
     it('processes vault_status when mnemos is connected', async () => {
       const mcpRuntime = createMockMcpRuntime(true);
-      const result = await service.processCallback('mnemos:vault_status', mcpRuntime as any);
+      const result = await service.processCallback('mnemos:vault_status', asPartial(mcpRuntime));
 
       expect(result.handled).toBe(true);
       expect(result.action).toBe('vault_status');
@@ -155,7 +162,7 @@ describe('MnemosHumanInTheLoopService', () => {
 
     it('processes vault_status when mnemos is disconnected', async () => {
       const mcpRuntime = createMockMcpRuntime(false);
-      const result = await service.processCallback('mnemos:vault_status', mcpRuntime as any);
+      const result = await service.processCallback('mnemos:vault_status', asPartial(mcpRuntime));
 
       expect(result.handled).toBe(true);
       expect(result.error).toBe('Mnemos not connected');
@@ -163,7 +170,7 @@ describe('MnemosHumanInTheLoopService', () => {
 
     it('handles unknown action', async () => {
       const mcpRuntime = createMockMcpRuntime();
-      const result = await service.processCallback('mnemos:unknown_action:data', mcpRuntime as any);
+      const result = await service.processCallback('mnemos:unknown_action:data', asPartial(mcpRuntime));
 
       expect(result.handled).toBe(false);
       expect(result.action).toBe('unknown');

@@ -2,6 +2,13 @@ import { LLMIntentClassifier } from '../../src/cognitive-firewall/LLMIntentClass
 import type { ILlmProvider, LlmResponse } from '../../src/providers/ILlmProvider';
 import { ProviderFactory } from '../../src/providers/ProviderFactory';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('../../src/providers/ProviderFactory', () => ({
   ProviderFactory: {
     create: jest.fn(),
@@ -15,10 +22,10 @@ describe('LLMIntentClassifier', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    mockProvider = {
+    mockProvider = asPartial({
       name: 'mock',
       chat: jest.fn(),
-    } as any;
+    });
 
     ProviderFactory.create.mockReturnValue(mockProvider);
 

@@ -1,5 +1,7 @@
 import { buildApprovalCard, buildArtifactCard, buildRemoteMeshApprovalCard, deriveApprovalCapability } from './approval-artifact-cards';
 import { stashApprovalDiff, bindApprovalDiffPreview } from './components/approval/approval-diff-preview';
+import { dispatchMascotMood } from './components/companion/zavorth-mascot.element';
+import type { MascotMoodId } from './components/companion/mascot-pose';
 import { buildConversationStateCard } from './chat-renderer';
 import { looksLikeUnifiedDiff, setDiffReviewContent } from './diff-review-rail';
 
@@ -108,6 +110,8 @@ export function createChatSurfaceRenderers({
   sanitizeRenderedHtml,
   escapeHtml,
 }: ChatSurfaceOptions) {
+  let hadPendingApprovals = false;
+
   function openApprovalScopeEditor(trigger: Element | null) {
     const card = trigger?.closest?.('.zavorth-approval-card') as HTMLElement | null;
     if (!card || typeof window.openCoreModal !== 'function') return;
@@ -178,8 +182,16 @@ export function createChatSurfaceRenderers({
       (group || node).remove();
     });
     if (pending.length === 0) {
+      if (hadPendingApprovals) {
+        hadPendingApprovals = false;
+        dispatchMascotMood('processing' as MascotMoodId);
+      }
       updateDashboardGlass();
       return false;
+    }
+    if (!hadPendingApprovals) {
+      hadPendingApprovals = true;
+      dispatchMascotMood('approval-pending' as MascotMoodId);
     }
 
     const terminalView = document.getElementById('terminal-view');

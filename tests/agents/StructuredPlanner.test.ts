@@ -2,22 +2,29 @@ import { StructuredPlanner } from '../../src/agents/StructuredPlanner';
 import { ProviderFactory } from '../../src/providers/ProviderFactory';
 import { config } from '../../src/config';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('StructuredPlanner', () => {
   const originalConfig = {
-    llmProvider: (config as any).llmProvider,
-    geminiApiKey: (config as any).geminiApiKey,
-    geminiApiKeys: (config as any).geminiApiKeys,
-    deepseekApiKey: (config as any).deepseekApiKey,
-    echoLlmFallbackOrder: (config as any).echoLlmFallbackOrder,
+    llmProvider: (asPartial(config)).llmProvider,
+    geminiApiKey: (asPartial(config)).geminiApiKey,
+    geminiApiKeys: (asPartial(config)).geminiApiKeys,
+    deepseekApiKey: (asPartial(config)).deepseekApiKey,
+    echoLlmFallbackOrder: (asPartial(config)).echoLlmFallbackOrder,
   };
 
   afterEach(() => {
     jest.restoreAllMocks();
-    (config as any).llmProvider = originalConfig.llmProvider;
-    (config as any).geminiApiKey = originalConfig.geminiApiKey;
-    (config as any).geminiApiKeys = originalConfig.geminiApiKeys;
-    (config as any).deepseekApiKey = originalConfig.deepseekApiKey;
-    (config as any).echoLlmFallbackOrder = originalConfig.echoLlmFallbackOrder;
+    (asPartial(config)).llmProvider = originalConfig.llmProvider;
+    (asPartial(config)).geminiApiKey = originalConfig.geminiApiKey;
+    (asPartial(config)).geminiApiKeys = originalConfig.geminiApiKeys;
+    (asPartial(config)).deepseekApiKey = originalConfig.deepseekApiKey;
+    (asPartial(config)).echoLlmFallbackOrder = originalConfig.echoLlmFallbackOrder;
   });
 
   beforeEach(() => {
@@ -56,27 +63,27 @@ describe('StructuredPlanner', () => {
 
     jest.spyOn(ProviderFactory, 'create').mockImplementation((name: string) => {
       if (name === 'gemini') {
-        return geminiProvider as any;
+        return asPartial(geminiProvider);
       }
       if (name === 'deepseek') {
-        return deepseekProvider as any;
+        return asPartial(deepseekProvider);
       }
       throw new Error(`Unexpected provider: ${name}`);
     });
 
-    (config as any).llmProvider = 'gemini';
-    (config as any).geminiApiKey = 'gemini-key';
-    (config as any).geminiApiKeys = ['gemini-key'];
-    (config as any).deepseekApiKey = 'deepseek-key';
-    (config as any).echoLlmFallbackOrder = ['deepseek'];
+    (asPartial(config)).llmProvider = 'gemini';
+    (asPartial(config)).geminiApiKey = 'gemini-key';
+    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    (asPartial(config)).deepseekApiKey = 'deepseek-key';
+    (asPartial(config)).echoLlmFallbackOrder = ['deepseek'];
 
     const planner = new StructuredPlanner();
-    const task = {
+    const task = asPartial({
       task_id: 'task-1',
       raw_message: '/plan localizar arquivo',
       normalized_message: 'localizar arquivo',
       parent_task_id: null,
-    } as any;
+    });
 
     const result = await planner.generatePlan(task, 'gere um plano em json');
 

@@ -18,21 +18,6 @@ import {
 
 const PREVIEW_LINE_LIMIT = 12;
 
-export type ApprovalDiffPreview = {
-  text: string;
-  addedLines: number;
-  removedLines: number;
-  fileLabel: string;
-};
-
-export {
-  countDiffLines,
-  extractApprovalDiff,
-  extractDiffCandidate,
-  DIFF_CANDIDATE_FIELDS,
-  looksLikeDiffText,
-} from './diff-text-utils';
-
 function previewLines(text: string): string[] {
   return text.replace(/\r\n/g, '\n').split('\n').slice(0, PREVIEW_LINE_LIMIT);
 }

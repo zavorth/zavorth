@@ -9,6 +9,13 @@ import {
   CompressedMemoryChunk,
 } from '../../../src/runtime/sessions/SessionPersistenceStore.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function makeSessionState(overrides: Partial<SessionState> = {}): SessionState {
   return {
     id: 'ses_test',
@@ -357,7 +364,7 @@ describe('CheckpointStorage', () => {
 
       expect(parsed!.model).toBe('claude-4');
       expect(parsed!.tokenUsage).toEqual({ input: 5000, output: 3000 });
-      expect((parsed!.metadata as any).exported).toBe(true);
+      expect((asPartial(parsed!.metadata)).exported).toBe(true);
     });
   });
 
@@ -431,7 +438,7 @@ describe('CheckpointStorage', () => {
       const loaded = await store.loadSession('ses_roundtrip');
 
       expect(loaded!.tokenUsage).toEqual({ input: 12345, output: 67890 });
-      expect((loaded!.metadata as any).deep.nested.value).toBe(true);
+      expect((asPartial(loaded!.metadata)).deep.nested.value).toBe(true);
     });
   });
 

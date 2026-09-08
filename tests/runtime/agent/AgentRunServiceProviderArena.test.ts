@@ -3,6 +3,13 @@ import {
   PROVIDER_ARENA_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-provider-arena-${++index}`;
@@ -64,7 +71,7 @@ describe('AgentRunService Provider Arena Provider Arena', () => {
       },
     });
 
-    const snapshot = result.run.metadata.providerArena as any;
+    const snapshot = asPartial(result.run.metadata.providerArena);
     expect(snapshot).toEqual(expect.objectContaining({
       contractVersion: PROVIDER_ARENA_CONTRACT_VERSION,
       summary: expect.objectContaining({

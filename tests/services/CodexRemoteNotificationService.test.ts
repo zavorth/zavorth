@@ -1,6 +1,13 @@
 import { config } from '../../src/config/index.js';
 import { CodexRemoteNotificationService } from '../../src/services/CodexRemoteNotificationService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CodexRemoteNotificationService', () => {
   const originalToken = config.telegramBotToken;
 
@@ -11,14 +18,14 @@ describe('CodexRemoteNotificationService', () => {
 
   it('formats runtime presence and guardrail details into Telegram notifications', async () => {
     config.telegramBotToken = 'test-token';
-    const fetchImpl = jest.fn(async (_url: string, _init?: RequestInit) => ({
+    const fetchImpl = jest.fn(async (_url: string, _init?: RequestInit) => (asPartial({
       ok: true,
       status: 200,
       text: async () => '',
       json: async () => ({}),
-    } as any));
+    })));
     const service = new CodexRemoteNotificationService({
-      fetchImpl: fetchImpl as any,
+      fetchImpl: asPartial(fetchImpl),
     });
 
     const result = await service.notifySessionEvent(
@@ -81,7 +88,7 @@ describe('CodexRemoteNotificationService', () => {
 
   it('normalizes Telegram chat ids consistently', () => {
     const service = new CodexRemoteNotificationService({
-      fetchImpl: jest.fn() as any,
+      fetchImpl: asPartial(jest.fn()),
     });
 
     expect(service.normalizeTelegramChatId('telegram:1657675475')).toBe('1657675475');

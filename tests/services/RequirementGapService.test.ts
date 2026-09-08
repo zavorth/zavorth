@@ -1,6 +1,13 @@
 import type { EngineeringContextSnapshot, EngineeringIntent } from '../../src/contracts/EngineeringCoreContract.js';
 import { RequirementGapService } from '../../src/services/RequirementGapService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RequirementGapService', () => {
   const baseContext: EngineeringContextSnapshot = {
     workspace: '/tmp/demo',
@@ -35,10 +42,10 @@ describe('RequirementGapService', () => {
 
   it('requires docker for mutating guarded runs', () => {
     const service = new RequirementGapService({
-      sandboxExecutionService: {
+      sandboxExecutionService: asPartial({
         isDockerAvailable: () => false,
         getDockerImageForLanguage: () => 'node:22-bullseye',
-      } as any,
+      }),
     });
 
     const gaps = service.detectForIntent({
@@ -56,10 +63,10 @@ describe('RequirementGapService', () => {
 
   it('detects missing dependencies from stderr', () => {
     const service = new RequirementGapService({
-      sandboxExecutionService: {
+      sandboxExecutionService: asPartial({
         isDockerAvailable: () => true,
         getDockerImageForLanguage: () => 'node:22-bullseye',
-      } as any,
+      }),
     });
 
     const gaps = service.detectForIntent({
@@ -78,10 +85,10 @@ describe('RequirementGapService', () => {
 
   it('does not require docker for supervised browser control intents', () => {
     const service = new RequirementGapService({
-      sandboxExecutionService: {
+      sandboxExecutionService: asPartial({
         isDockerAvailable: () => false,
         getDockerImageForLanguage: () => 'node:22-bullseye',
-      } as any,
+      }),
     });
 
     const gaps = service.detectForIntent({

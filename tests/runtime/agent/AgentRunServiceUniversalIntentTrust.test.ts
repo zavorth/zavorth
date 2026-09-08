@@ -3,6 +3,13 @@ import {
   type UniversalAgentExecutor,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-uni-trust-${++index}`;
@@ -17,7 +24,7 @@ describe('AgentRunService UNI / Trust enforcement Channel mesh4', () => {
     const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(({ run }) => ({
       status: 'completed',
       summary: 'Executor viu UNI / Trust.',
-      replyText: String((run.metadata.universalIntentTrustEnforcement as any).summary.trustLevel),
+      replyText: String((asPartial(run.metadata.universalIntentTrustEnforcement)).summary.trustLevel),
     }));
     const service = new AgentRunService({
       now: () => new Date('2026-05-04T00:44:00.000Z'),

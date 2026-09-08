@@ -1,5 +1,12 @@
 import { SharedSurfaceCommandService } from '../../../src/services/SharedSurfaceCommandService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createContext(rawText: string) {
   return {
     platform: 'telegram',
@@ -14,9 +21,9 @@ function createContext(rawText: string) {
 
 function createService(overrides: Record<string, unknown> = {}) {
   return new SharedSurfaceCommandService({
-    runtimeDiagnostics: { writeSnapshot: jest.fn(() => ({})) } as any,
-    supervisedRuntimeService: { summarizeRecentChanges: jest.fn(), requestReload: jest.fn() } as any,
-    autoRepairService: { summarizeLastRun: jest.fn(), run: jest.fn() } as any,
+    runtimeDiagnostics: asPartial({ writeSnapshot: jest.fn(() => ({})) }),
+    supervisedRuntimeService: asPartial({ summarizeRecentChanges: jest.fn(), requestReload: jest.fn() }),
+    autoRepairService: asPartial({ summarizeLastRun: jest.fn(), run: jest.fn() }),
     ...overrides,
   });
 }
@@ -33,7 +40,7 @@ describe('SharedSurfaceCommandService command boundary', () => {
     const surfaceTaskDispatcher = { dispatchTaskMessage: jest.fn() };
     const service = createService({ workflowController, surfaceTaskDispatcher });
 
-    expect(await service.maybeHandle(createContext(rawText) as any)).toBe(false);
+    expect(await service.maybeHandle(asPartial(createContext(rawText)))).toBe(false);
     expect(workflowController.handleWorkflow).not.toHaveBeenCalled();
     expect(surfaceTaskDispatcher.dispatchTaskMessage).not.toHaveBeenCalled();
   });
@@ -43,7 +50,7 @@ describe('SharedSurfaceCommandService command boundary', () => {
     const workflowController = { handleWorkflow: jest.fn(async () => undefined) };
     const service = createService({ workflowController });
 
-    expect(await service.maybeHandle(ctx as any)).toBe(true);
+    expect(await service.maybeHandle(asPartial(ctx))).toBe(true);
     expect(workflowController.handleWorkflow).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'telegram-user',
@@ -56,6 +63,6 @@ describe('SharedSurfaceCommandService command boundary', () => {
 
   it('does not claim empty messages', async () => {
     const service = createService();
-    expect(await service.maybeHandle(createContext('   ') as any)).toBe(false);
+    expect(await service.maybeHandle(asPartial(createContext('   ')))).toBe(false);
   });
 });

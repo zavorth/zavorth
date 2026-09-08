@@ -1,10 +1,17 @@
 import { ZavorthPlatformRegistrySnapshotBuilderService } from '../../src/domain/platform-ecosystem/infrastructure/platform-registry/ZavorthPlatformRegistrySnapshotBuilderService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthPlatformRegistrySnapshotBuilderService', () => {
   it('builds registry snapshots directly from the extracted snapshot builder', () => {
     const service = new ZavorthPlatformRegistrySnapshotBuilderService({
       now: () => new Date('2026-04-16T12:00:00.000Z'),
-      pluginRegistryService: {
+      pluginRegistryService: asPartial({
         buildSnapshot: () => ({
           generatedAt: '2026-04-16T12:00:00.000Z',
           summary: {
@@ -54,8 +61,8 @@ describe('ZavorthPlatformRegistrySnapshotBuilderService', () => {
             operatorSummary: 'Resumo',
           },
         }),
-      } as any,
-      catalogSourceService: {
+      }),
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'plugin:openrouter',
@@ -154,8 +161,8 @@ describe('ZavorthPlatformRegistrySnapshotBuilderService', () => {
           command: 'zavorth platform sync',
           summary: 'Registry remoto pronto com 3 item(ns), 1 colecao(oes) e 1 recipe(s).',
         }),
-      } as any,
-      skillLoader: {
+      }),
+      skillLoader: asPartial({
         loadAll: () => [
           {
             name: 'zavorthBridge',
@@ -165,8 +172,8 @@ describe('ZavorthPlatformRegistrySnapshotBuilderService', () => {
             supportFilePaths: [],
           },
         ],
-      } as any,
-      mcpManifestLoader: {
+      }),
+      mcpManifestLoader: asPartial({
         load: () => [
           {
             id: 'filesystem',
@@ -177,7 +184,7 @@ describe('ZavorthPlatformRegistrySnapshotBuilderService', () => {
             env: {},
           },
         ],
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ selectedId: 'collection:ui-debug' });

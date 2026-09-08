@@ -1,13 +1,20 @@
 ﻿import { OperationsDashboardService } from '../../src/services/OperationsDashboardService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('OperationsDashboardService', () => {
-  const logRepo = { getRecentLogs: jest.fn(() => []), log: jest.fn() } as any;
+  const logRepo = asPartial({ getRecentLogs: jest.fn(() => []), log: jest.fn() });
 
   it('delegates fast and live snapshots to the matching health service methods', () => {
-    const operationsHealthService = {
+    const operationsHealthService = asPartial({
       readSnapshotFast: jest.fn(() => createOperationsSnapshot()),
       readSnapshotLive: jest.fn(() => createOperationsSnapshot({ generatedAt: '2026-03-29T12:05:00.000Z' })),
-    } as any;
+    });
 
     const service = new OperationsDashboardService(
       logRepo,
@@ -322,9 +329,9 @@ describe('OperationsDashboardService', () => {
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => createOperationsSnapshot()),
-        } as any,
+        }),
       },
       {
         now: () => new Date('2026-03-29T12:00:00.000Z'),
@@ -461,9 +468,9 @@ message: 'Runtime failed.',
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => degradedSnapshot),
-        } as any,
+        }),
       },
       {
         now: () => new Date('2026-03-29T12:00:00.000Z'),
@@ -503,7 +510,7 @@ message: 'Runtime failed.',
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => createOperationsSnapshot({
             wasm: {
               enabled: true,
@@ -515,7 +522,7 @@ message: 'Runtime failed.',
               recommendedAction: 'npm run sandbox:wasm:smoke',
             },
           })),
-        } as any,
+        }),
       },
       {
         now: () => new Date('2026-04-03T22:30:00.000Z'),
@@ -557,7 +564,7 @@ message: 'Runtime failed.',
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() =>
             createOperationsSnapshot({
               channels: {
@@ -575,7 +582,7 @@ message: 'Runtime failed.',
               },
             }),
           ),
-        } as any,
+        }),
       },
       {
         now: () => new Date('2026-03-29T12:00:00.000Z'),
@@ -617,7 +624,7 @@ message: 'Runtime failed.',
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() =>
             createOperationsSnapshot({
               channels: {
@@ -661,7 +668,7 @@ message: 'Runtime failed.',
               },
             }),
           ),
-        } as any,
+        }),
       },
       {
         now: () => new Date('2026-03-29T12:00:00.000Z'),
@@ -711,7 +718,7 @@ message: 'Runtime failed.',
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() =>
             createOperationsSnapshot({
               nodeMeshSmoke: {
@@ -730,7 +737,7 @@ message: 'Runtime failed.',
               },
             }),
           ),
-        } as any,
+        }),
       },
       {
         now: () => new Date('2026-03-29T12:00:00.000Z'),
@@ -772,7 +779,7 @@ message: 'Runtime failed.',
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() =>
             createOperationsSnapshot({
               nodeMeshSmoke: {
@@ -791,7 +798,7 @@ message: 'Runtime failed.',
               },
             }),
           ),
-        } as any,
+        }),
       },
       {
         now: () => new Date('2026-03-29T12:00:00.000Z'),
@@ -832,7 +839,7 @@ message: 'Runtime failed.',
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() =>
             createOperationsSnapshot({
               maintenanceAutomation: {
@@ -852,7 +859,7 @@ message: 'Runtime failed.',
               },
             }),
           ),
-        } as any,
+        }),
       },
       {
         now: () => new Date('2026-03-29T12:00:00.000Z'),
@@ -885,7 +892,7 @@ message: 'Runtime failed.',
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => createOperationsSnapshot({
             channels: {
               discordBridge: createOperationsSnapshot().channels.discordBridge,
@@ -925,7 +932,7 @@ message: 'Runtime failed.',
               },
             },
           })),
-        } as any,
+        }),
       },
     );
 
@@ -941,7 +948,7 @@ message: 'Runtime failed.',
     const service = new OperationsDashboardService(
       logRepo,
       {
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => createOperationsSnapshot({
             channelProviderDoctor: {
               available: true,
@@ -1003,7 +1010,7 @@ message: 'Runtime failed.',
               },
             },
           })),
-        } as any,
+        }),
       },
     );
 

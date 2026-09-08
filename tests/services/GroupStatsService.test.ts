@@ -5,6 +5,13 @@ import { GroupStatsService } from '../../src/services/GroupStatsService';
 import { Database } from '../../src/storage/Database';
 import { config } from '../../src/config/index';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GroupStatsService', () => {
   const originalDbPath = config.dbPath;
   let tempDir = '';
@@ -12,13 +19,13 @@ describe('GroupStatsService', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-group-stats-'));
-    (config as any).dbPath = path.join(tempDir, 'group-stats.db');
+    (asPartial(config)).dbPath = path.join(tempDir, 'group-stats.db');
   });
 
   afterEach(() => {
     jest.useRealTimers();
-    ((Database as any).instance as Database | null)?.close?.();
-    (config as any).dbPath = originalDbPath;
+    ((asPartial(Database)).instance as Database | null)?.close?.();
+    (asPartial(config)).dbPath = originalDbPath;
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 

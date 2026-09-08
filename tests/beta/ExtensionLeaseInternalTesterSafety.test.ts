@@ -26,12 +26,19 @@ import type { CustomToolDescriptor } from '../../src/sdk/CustomToolDescriptor.js
 import type { ApprovalLeaseGateReceipt } from '../../src/approval-leases/ApprovalLeaseIntegrationPolicy.js';
 import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const NOW = '2026-06-15T12:00:00.000Z';
 const CORR = 'corr-tester-safety';
 
 describe('ExtensionLeaseInternalTesterSafety', () => {
   let leaseService: ApprovalLeaseService;
-  let mockDecisionSink: any;
+  let mockDecisionSink: unknown;
   let decisionEvents: any[];
   let leaseEvents: any[];
 
@@ -44,13 +51,13 @@ describe('ExtensionLeaseInternalTesterSafety', () => {
 
     leaseEvents = [];
     const mockLeaseAuditSink = {
-      logApprovalLeaseEvent: (e: any) => { leaseEvents.push(e); },
+      logApprovalLeaseEvent: (e: unknown) => { leaseEvents.push(e); },
     };
     leaseService = new ApprovalLeaseService(mockLeaseAuditSink);
 
     decisionEvents = [];
     mockDecisionSink = {
-      logIntegrationEvent: (e: any) => { decisionEvents.push(e); },
+      logIntegrationEvent: (e: unknown) => { decisionEvents.push(e); },
     };
   });
 
@@ -77,7 +84,7 @@ describe('ExtensionLeaseInternalTesterSafety', () => {
     return {
       channelWorkspaceExposureChecked: true,
       toolGatekeeperExecuted: true,
-      riskClassResolved: riskClass as any,
+      riskClassResolved: asPartial(riskClass),
       toolFingerprintVerified: fingerprint,
     };
   }
@@ -123,7 +130,7 @@ describe('ExtensionLeaseInternalTesterSafety', () => {
   });
 
   test('unknown risk tools never activate', () => {
-    const descriptor = makeDescriptor({ name: 'unknown_tool', riskClass: 'unknown' as any });
+    const descriptor = makeDescriptor({ name: 'unknown_tool', riskClass: asPartial('unknown') });
     const reg = ZavorthExtensionFacade.registerCustomTool(descriptor);
 
     expect(() => {
@@ -132,7 +139,7 @@ describe('ExtensionLeaseInternalTesterSafety', () => {
         workspaceId: 'ws-tester',
         toolQualifiedName: reg.qualifiedName,
         toolFingerprint: reg.fingerprint,
-        riskClass: 'unknown' as any,
+        riskClass: asPartial('unknown'),
         allowedOperations: ['execute'],
         durationMs: 60 * 60 * 1000,
         grantReason: 'tester-safety',

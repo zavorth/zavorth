@@ -4,16 +4,23 @@ import {
 } from '../../src/services/ZavorthGatewayRuntimeService.js';
 import { GATEWAY_CONTROL_OPERATION_CONTRACTS } from '../../src/ai-gateway/app/api/gateway-control/gatewayControlRouteSupport.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthGatewayRuntimeService', () => {
   it('builds a canonical runtime snapshot from shared runtime and gateway infrastructure', async () => {
-    const auth = {
+    const auth = asPartial({
       getStatus: jest.fn(() => ({
         enabled: true,
         source: 'env',
         tokenFile: 'C:/tmp/token.txt',
       })),
-    } as any;
-    const gateway = {
+    });
+    const gateway = asPartial({
       buildHydratedSnapshot: jest.fn(async () => ({
         generatedAt: '2026-04-12T14:00:00.000Z',
         summary: { channelsReady: 2, sessionTargets: 1 },
@@ -24,16 +31,16 @@ describe('ZavorthGatewayRuntimeService', () => {
         summary: { channelsReady: 2, sessionTargets: 0 },
         narrative: { headline: 'Gateway shell', operatorSummary: 'Gateway shell pronto.' },
       })),
-    } as any;
-    const gatewayChannelRegistry = {
+    });
+    const gatewayChannelRegistry = asPartial({
       setRuntimeAdapters: jest.fn(),
-    } as any;
-    const infrastructure = {
-      ensureSurfaceDispatcher: jest.fn((runtime: any) => ({
+    });
+    const infrastructure = asPartial({
+      ensureSurfaceDispatcher: jest.fn((runtime: unknown) => ({
         ...runtime,
         surfaceTaskDispatcher: runtime.surfaceTaskDispatcher || { dispatchTaskMessage: jest.fn() },
       })),
-      buildRealtimeInfrastructure: jest.fn((runtime: any) => ({
+      buildRealtimeInfrastructure: jest.fn((runtime: unknown) => ({
         runtime,
         realtime: {
           getChatId: jest.fn((sessionId: string) => `web:${sessionId}`),
@@ -59,15 +66,15 @@ describe('ZavorthGatewayRuntimeService', () => {
         gatewaySessionTools: { kind: 'gateway-session-tools' },
         toolSurface: { kind: 'tool-surface' },
       })),
-    } as any;
+    });
 
     const service = new ZavorthGatewayRuntimeService(auth, infrastructure);
-    service.attachRuntime({
+    service.attachRuntime(asPartial({
       webUserId: 'telegram-admin',
-    } as any);
+    }));
     service.attachOperations({
-      runtimeChannelAdapters: [{ id: 'telegram' }] as any,
-      channelMesh: { buildSnapshot: jest.fn() } as any,
+      runtimeChannelAdapters: asPartial([{ id: 'telegram' }]),
+      channelMesh: asPartial({ buildSnapshot: jest.fn() }),
     });
 
     const snapshot = await service.buildCanonicalSnapshot({
@@ -120,14 +127,14 @@ describe('ZavorthGatewayRuntimeService', () => {
   });
 
   it('builds a redacted Gateway Control API snapshot over existing provider and AIGateway services', () => {
-    const auth = {
+    const auth = asPartial({
       getStatus: jest.fn(() => ({
         enabled: false,
         source: 'disabled',
         tokenFile: null,
       })),
-    } as any;
-    const providerControlPlane = {
+    });
+    const providerControlPlane = asPartial({
       listProviders: jest.fn(() => [
         {
           id: 'openai',
@@ -178,8 +185,8 @@ describe('ZavorthGatewayRuntimeService', () => {
       getCurrentModelForProvider: jest.fn((providerName: string) => providerName === 'openai' ? 'gpt-4o' : 'qwen-coder'),
       resolveSelection: jest.fn(() => null),
       resolveProfileSelection: jest.fn(() => null),
-    } as any;
-    const aiGatewayGateway = {
+    });
+    const aiGatewayGateway = asPartial({
       readStatus: jest.fn(() => ({
         enabled: true,
         ready: true,
@@ -194,7 +201,7 @@ describe('ZavorthGatewayRuntimeService', () => {
         checkedAt: '2026-04-27T12:00:00.000Z',
         message: 'Gateway proprio do AIGateway ativo.',
       })),
-    } as any;
+    });
     const service = new ZavorthGatewayRuntimeService(auth);
 
     service.attachOperations({
@@ -221,9 +228,9 @@ describe('ZavorthGatewayRuntimeService', () => {
       ready: 1,
       needsProbe: 1,
     }));
-    expect((snapshot.providers.entries[0] as any).apiKey).toBe('[redacted]');
-    expect((snapshot.providers.entries[0] as any).nested.accessToken).toBe('[redacted]');
-    expect((snapshot.profiles[0] as any).secret).toBe('[redacted]');
+    expect((asPartial(snapshot.providers.entries[0])).apiKey).toBe('[redacted]');
+    expect((asPartial(snapshot.providers.entries[0])).nested.accessToken).toBe('[redacted]');
+    expect((asPartial(snapshot.profiles[0])).secret).toBe('[redacted]');
     expect(snapshot.models.entries).toEqual(expect.arrayContaining([
       expect.objectContaining({
         providerId: 'openai',
@@ -321,14 +328,14 @@ describe('ZavorthGatewayRuntimeService', () => {
   });
 
   it('attaches the C8 AI Gateway native hygiene convergence snapshot to the canonical runtime snapshot', async () => {
-    const auth = {
+    const auth = asPartial({
       getStatus: jest.fn(() => ({
         enabled: true,
         source: 'env',
         tokenFile: 'C:/tmp/token.txt',
       })),
-    } as any;
-    const gateway = {
+    });
+    const gateway = asPartial({
       buildHydratedSnapshot: jest.fn(async () => ({
         generatedAt: '2026-05-03T18:10:00.000Z',
         summary: { channelsReady: 1, sessionTargets: 1 },
@@ -339,13 +346,13 @@ describe('ZavorthGatewayRuntimeService', () => {
         summary: { channelsReady: 1, sessionTargets: 0 },
         narrative: { headline: 'Gateway shell', operatorSummary: 'Gateway shell pronto.' },
       })),
-    } as any;
-    const infrastructure = {
-      ensureSurfaceDispatcher: jest.fn((runtime: any) => ({
+    });
+    const infrastructure = asPartial({
+      ensureSurfaceDispatcher: jest.fn((runtime: unknown) => ({
         ...runtime,
         surfaceTaskDispatcher: runtime.surfaceTaskDispatcher || { dispatchTaskMessage: jest.fn() },
       })),
-      buildRealtimeInfrastructure: jest.fn((runtime: any) => ({
+      buildRealtimeInfrastructure: jest.fn((runtime: unknown) => ({
         runtime,
         realtime: {
           getChatId: jest.fn((sessionId: string) => `web:${sessionId}`),
@@ -371,8 +378,8 @@ describe('ZavorthGatewayRuntimeService', () => {
         gatewaySessionTools: { kind: 'gateway-session-tools' },
         toolSurface: { kind: 'tool-surface' },
       })),
-    } as any;
-    const providerControlPlane = {
+    });
+    const providerControlPlane = asPartial({
       listProviders: jest.fn(() => [
         {
           id: 'AIGateway',
@@ -396,8 +403,8 @@ describe('ZavorthGatewayRuntimeService', () => {
       getCurrentModelForProvider: jest.fn(() => 'qwen-coder'),
       resolveSelection: jest.fn(() => null),
       resolveProfileSelection: jest.fn(() => null),
-    } as any;
-    const aiGatewayGateway = {
+    });
+    const aiGatewayGateway = asPartial({
       readStatus: jest.fn(() => ({
         enabled: true,
         ready: true,
@@ -412,7 +419,7 @@ describe('ZavorthGatewayRuntimeService', () => {
         checkedAt: '2026-05-03T18:10:00.000Z',
         message: 'Gateway proprio do AIGateway ativo.',
       })),
-    } as any;
+    });
     const activeRun = {
       id: 'run-1',
       traceId: 'trace-1',
@@ -463,7 +470,7 @@ describe('ZavorthGatewayRuntimeService', () => {
         },
       },
     };
-    const agentGateway = {
+    const agentGateway = asPartial({
       buildSnapshot: jest.fn(() => ({
         generatedAt: '2026-05-03T18:10:00.000Z',
         source: {
@@ -507,7 +514,7 @@ describe('ZavorthGatewayRuntimeService', () => {
           failed: 0,
         },
       })),
-    } as any;
+    });
     const plane = (id: string, compatibilityBoundary: string | null = null) => ({
       id,
       label: id,
@@ -520,7 +527,7 @@ describe('ZavorthGatewayRuntimeService', () => {
       nextIntegrationSteps: [],
       risks: [],
     });
-    const agentGatewayHandoff = {
+    const agentGatewayHandoff = asPartial({
       buildHandoffSnapshot: jest.fn(async () => ({
         version: 'zavorth-agent-gateway-handoff/1',
         generatedAt: '2026-05-03T18:10:00.000Z',
@@ -539,11 +546,11 @@ describe('ZavorthGatewayRuntimeService', () => {
         nextIntegrationSteps: [],
         guardrails: [],
       })),
-    } as any;
+    });
     const service = new ZavorthGatewayRuntimeService(auth, infrastructure);
-    service.attachRuntime({
+    service.attachRuntime(asPartial({
       webUserId: 'grey',
-    } as any);
+    }));
     service.attachOperations({
       providerControlPlane,
       aiGatewayGateway,

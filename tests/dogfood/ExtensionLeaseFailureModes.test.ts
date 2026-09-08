@@ -22,12 +22,19 @@ import type { CustomToolDescriptor } from '../../src/sdk/CustomToolDescriptor.js
 import type { ApprovalLeaseGateReceipt } from '../../src/approval-leases/ApprovalLeaseIntegrationPolicy.js';
 import type { ApprovalLeaseDecisionContext } from '../../src/approval-leases/ApprovalLeaseDecisionResult.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const NOW = '2026-06-15T12:00:00.000Z';
 const CORR = 'corr-dogfood-failures';
 
 describe('ExtensionLeaseFailureModes', () => {
   let leaseService: ApprovalLeaseService;
-  let mockDecisionSink: any;
+  let mockDecisionSink: unknown;
   let decisionEvents: any[];
 
   beforeEach(() => {
@@ -40,7 +47,7 @@ describe('ExtensionLeaseFailureModes', () => {
 
     decisionEvents = [];
     mockDecisionSink = {
-      logIntegrationEvent: (e: any) => { decisionEvents.push(e); },
+      logIntegrationEvent: (e: unknown) => { decisionEvents.push(e); },
     };
   });
 
@@ -67,7 +74,7 @@ describe('ExtensionLeaseFailureModes', () => {
     return {
       channelWorkspaceExposureChecked: true,
       toolGatekeeperExecuted: true,
-      riskClassResolved: riskClass as any,
+      riskClassResolved: asPartial(riskClass),
       toolFingerprintVerified: fingerprint,
     };
   }
@@ -260,7 +267,7 @@ describe('ExtensionLeaseFailureModes', () => {
     const adapter = new ApprovalLeaseDecisionAdapter(mockDecisionSink, { now: () => new Date(NOW) });
 
     // Incomplete receipt missing 'toolFingerprintVerified'
-    const incompleteReceipt1: any = {
+    const incompleteReceipt1: unknown = {
       channelWorkspaceExposureChecked: true,
       toolGatekeeperExecuted: true,
       riskClassResolved: 'safe',
@@ -271,7 +278,7 @@ describe('ExtensionLeaseFailureModes', () => {
     expect(resIncomplete1.status).toBe('fail_closed');
 
     // Incomplete receipt containing truthy object but missing standard gate confirmation keys
-    const incompleteReceipt2: any = {
+    const incompleteReceipt2: unknown = {
       someOtherKey: true,
     };
     const resIncomplete2 = adapter.evaluate(

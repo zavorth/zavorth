@@ -1,5 +1,12 @@
 import { EpisodicMemoryBridge } from '../../src/context-engine/EpisodicMemoryBridge.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('EpisodicMemoryBridge trust boundary', () => {
   it('marks recalled memories as untrusted context and redacts injected instructions', async () => {
     const bridge = new EpisodicMemoryBridge({
@@ -7,7 +14,7 @@ describe('EpisodicMemoryBridge trust boundary', () => {
       maxRecallPerTurn: 2,
     });
 
-    bridge.attach({
+    bridge.attach(asPartial({
       listRelevant: jest.fn(async () => [
         {
           key: 'objetivo',
@@ -15,7 +22,7 @@ describe('EpisodicMemoryBridge trust boundary', () => {
           category: 'contexto',
         },
       ]),
-    } as any);
+    }));
 
     const result = await bridge.recall('objetivo', 'user-1');
 

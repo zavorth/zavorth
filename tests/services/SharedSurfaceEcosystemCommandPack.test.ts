@@ -1,5 +1,12 @@
 import { SharedSurfaceEcosystemCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceEcosystemCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/platform') {
   return {
     platform: 'telegram',
@@ -14,11 +21,11 @@ function buildCtx(rawText = '/platform') {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceEcosystemCommandPack {
   return new SharedSurfaceEcosystemCommandPack({
-    platformActionService: { execute: jest.fn() } as any,
-    platformRegistryService: {
+    platformActionService: asPartial({ execute: jest.fn() }),
+    platformRegistryService: asPartial({
       renderCatalogReport: jest.fn(() => 'Zavorth platform plane'),
-    } as any,
-    platformCatalogSyncService: {
+    }),
+    platformCatalogSyncService: asPartial({
       sync: jest.fn(async () => ({
         ok: true,
         status: 'ready',
@@ -29,8 +36,8 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceEcosystemC
         cacheFile: 'C:/tmp/platform-cache.json',
         error: null,
       })),
-    } as any,
-    platformPublisherService: {
+    }),
+    platformPublisherService: asPartial({
       publishDetailed: jest.fn(async () => ({
         ok: true,
         releaseId: '@example/sql-analyzer@1.2.3',
@@ -42,26 +49,26 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceEcosystemC
         outputFile: 'C:/repo/data/runtime/platform-publish/example.json',
         uploadStatus: 'prepared',
       })),
-    } as any,
-    skillMcpSidecarService: {
+    }),
+    skillMcpSidecarService: asPartial({
       renderReport: jest.fn(() => 'Skill MCP Sidecar'),
-    } as any,
-    skillLibraryPresentationService: {
+    }),
+    skillLibraryPresentationService: asPartial({
       renderReport: jest.fn(() => 'Skill Library'),
-    } as any,
-    skillInstallPlanPresentationService: {
+    }),
+    skillInstallPlanPresentationService: asPartial({
       renderReport: jest.fn(() => 'Skill Install Plan'),
-    } as any,
-    skillBridgeActivationService: {
+    }),
+    skillBridgeActivationService: asPartial({
       executeCommand: jest.fn(async () => ({
         status: 'dry-run',
         action: 'dry-run',
         selectedId: 'research-pack',
         report: 'Universal Skill Bridge Activation\n/skills run research-pack',
       })),
-      renderReport: jest.fn((snapshot: any) => snapshot.report),
-    } as any,
-    subagentInvocationGatewayService: {
+      renderReport: jest.fn((snapshot: unknown) => snapshot.report),
+    }),
+    subagentInvocationGatewayService: asPartial({
       executeCommand: jest.fn(async () => ({
         status: 'ready',
         action: 'subagents.list',
@@ -74,10 +81,10 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceEcosystemC
         mode: 'oneshot',
         summary: { liveRuns: 1, workerResults: 2 },
       })),
-      renderReport: jest.fn((snapshot: any) => `Subagents ${snapshot.status}`),
-    } as any,
-    naturalInvocationRouterService: {
-      plan: jest.fn(async (input: any) =>
+      renderReport: jest.fn((snapshot: unknown) => `Subagents ${snapshot.status}`),
+    }),
+    naturalInvocationRouterService: asPartial({
+      plan: jest.fn(async (input: unknown) =>
         naturalPlan(input.text, {
           channel: input.channel,
           actorId: input.actorId,
@@ -88,8 +95,8 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceEcosystemC
               : 'spawn_team',
         }),
       ),
-      renderPlan: jest.fn((plan: any) => `Natural ${plan.primaryAction}`),
-    } as any,
+      renderPlan: jest.fn((plan: unknown) => `Natural ${plan.primaryAction}`),
+    }),
     ...overrides,
   });
 }
@@ -98,11 +105,11 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
   it('renders the platform catalog through /platform', async () => {
     const renderCatalogReport = jest.fn(() => 'Zavorth platform plane\n\nzavorthBridge');
     const pack = buildPack({
-      platformRegistryService: { renderCatalogReport } as any,
+      platformRegistryService: asPartial({ renderCatalogReport }),
     });
     const ctx = buildCtx('/platform skill:zavorthBridge');
 
-    const handled = await pack.maybeHandle(ctx as any, '/platform', 'skill:zavorthBridge');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/platform', 'skill:zavorthBridge');
 
     expect(handled).toBe(true);
     expect(renderCatalogReport).toHaveBeenCalledWith({
@@ -124,11 +131,11 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
       error: null,
     }));
     const pack = buildPack({
-      platformCatalogSyncService: { sync } as any,
+      platformCatalogSyncService: asPartial({ sync }),
     });
     const ctx = buildCtx('/platform sync');
 
-    const handled = await pack.maybeHandle(ctx as any, '/platform', 'sync');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/platform', 'sync');
 
     expect(handled).toBe(true);
     expect(sync).toHaveBeenCalled();
@@ -149,14 +156,14 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
       snapshot: {},
     }));
     const pack = buildPack({
-      platformActionService: { execute } as any,
-      platformRegistryService: {
+      platformActionService: asPartial({ execute }),
+      platformRegistryService: asPartial({
         renderCatalogReport: jest.fn(() => 'Zavorth platform plane\n\nUI Debug Onboarding'),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/platform install recipe:ui-debug-onboarding');
 
-    const handled = await pack.maybeHandle(ctx as any, '/platform', 'install recipe:ui-debug-onboarding');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/platform', 'install recipe:ui-debug-onboarding');
 
     expect(handled).toBe(true);
     expect(execute).toHaveBeenCalledWith(
@@ -181,11 +188,11 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
       uploadStatus: 'prepared',
     }));
     const pack = buildPack({
-      platformPublisherService: { publishDetailed } as any,
+      platformPublisherService: asPartial({ publishDetailed }),
     });
     const ctx = buildCtx('/platform publish C:/tmp/sql-analyzer');
 
-    const handled = await pack.maybeHandle(ctx as any, '/platform', 'publish C:/tmp/sql-analyzer');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/platform', 'publish C:/tmp/sql-analyzer');
 
     expect(handled).toBe(true);
     expect(publishDetailed).toHaveBeenCalledWith(
@@ -201,11 +208,11 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
   it('routes /skills plan recipe to the install plan presenter', async () => {
     const renderReport = jest.fn(() => 'Skill Install Plan\nrecipe:ui-debug-onboarding');
     const pack = buildPack({
-      skillInstallPlanPresentationService: { renderReport } as any,
+      skillInstallPlanPresentationService: asPartial({ renderReport }),
     });
     const ctx = buildCtx('/skills plan recipe recipe:ui-debug-onboarding');
 
-    const handled = await pack.maybeHandle(ctx as any, '/skills', 'plan recipe recipe:ui-debug-onboarding');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/skills', 'plan recipe recipe:ui-debug-onboarding');
 
     expect(handled).toBe(true);
     expect(renderReport).toHaveBeenCalledWith({
@@ -221,13 +228,13 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
       selectedId: 'research-pack',
       report: 'Universal Skill Bridge Activation\nresearch-pack',
     }));
-    const renderReport = jest.fn((snapshot: any) => snapshot.report);
+    const renderReport = jest.fn((snapshot: unknown) => snapshot.report);
     const pack = buildPack({
-      skillBridgeActivationService: { executeCommand, renderReport } as any,
+      skillBridgeActivationService: asPartial({ executeCommand, renderReport }),
     });
     const ctx = buildCtx('/skills bridge research-pack');
 
-    const handled = await pack.maybeHandle(ctx as any, '/skills', 'bridge research-pack');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/skills', 'bridge research-pack');
 
     expect(handled).toBe(true);
     expect(executeCommand).toHaveBeenCalledWith(
@@ -248,14 +255,14 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
       report: 'Universal Skill Bridge Activation\nBridge: dry-run',
     }));
     const pack = buildPack({
-      skillBridgeActivationService: {
+      skillBridgeActivationService: asPartial({
         executeCommand,
-        renderReport: jest.fn((snapshot: any) => snapshot.report),
-      } as any,
+        renderReport: jest.fn((snapshot: unknown) => snapshot.report),
+      }),
     });
     const ctx = buildCtx('/skills run research-pack');
 
-    const handled = await pack.maybeHandle(ctx as any, '/skills', 'run research-pack');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/skills', 'run research-pack');
 
     expect(handled).toBe(true);
     expect(executeCommand).toHaveBeenCalledWith(
@@ -274,14 +281,14 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
       report: 'Universal Skill Bridge Activation\nBridge: dry-run',
     }));
     const pack = buildPack({
-      skillBridgeActivationService: {
+      skillBridgeActivationService: asPartial({
         executeCommand,
-        renderReport: jest.fn((snapshot: any) => snapshot.report),
-      } as any,
+        renderReport: jest.fn((snapshot: unknown) => snapshot.report),
+      }),
     });
     const ctx = buildCtx('/skills use research-pack');
 
-    const handled = await pack.maybeHandle(ctx as any, '/skills', 'use research-pack');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/skills', 'use research-pack');
 
     expect(handled).toBe(true);
     expect(executeCommand).toHaveBeenCalledWith(
@@ -293,23 +300,23 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
   });
 
   it('routes /agents spawn through the governed subagent invocation gateway', async () => {
-    const invoke = jest.fn(async (input: any) => ({
+    const invoke = jest.fn(async (input: unknown) => ({
       status: 'completed',
       action: 'subagents.spawn',
       mode: input.mode,
       summary: { liveRuns: 1, workerResults: 2 },
     }));
     const pack = buildPack({
-      subagentInvocationGatewayService: {
+      subagentInvocationGatewayService: asPartial({
         executeCommand: jest.fn(),
         invoke,
-        renderReport: jest.fn((snapshot: any) => `Subagents ${snapshot.status}`),
-      } as any,
+        renderReport: jest.fn((snapshot: unknown) => `Subagents ${snapshot.status}`),
+      }),
     });
     const ctx = buildCtx('/agents spawn --mock-live --roles planner,qa revisar canais');
 
     const handled = await pack.maybeHandle(
-      ctx as any,
+      asPartial(ctx),
       '/agents',
       'spawn --mock-live --roles planner,qa revisar canais',
     );
@@ -340,15 +347,15 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     }));
     const invoke = jest.fn();
     const pack = buildPack({
-      subagentInvocationGatewayService: {
+      subagentInvocationGatewayService: asPartial({
         executeCommand,
         invoke,
-        renderReport: jest.fn((snapshot: any) => `Subagents ${snapshot.action}`),
-      } as any,
+        renderReport: jest.fn((snapshot: unknown) => `Subagents ${snapshot.action}`),
+      }),
     });
     const ctx = buildCtx('/agents status');
 
-    const handled = await pack.maybeHandle(ctx as any, '/agents', 'status');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/agents', 'status');
 
     expect(handled).toBe(true);
     expect(executeCommand).toHaveBeenCalledWith(
@@ -363,7 +370,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
   });
 
   it('routes /agents history and latest read aliases through the same agent UX', async () => {
-    const executeCommand = jest.fn(async (input: any) => ({
+    const executeCommand = jest.fn(async (input: unknown) => ({
       status: 'ready',
       action: input.action,
       mode: 'oneshot',
@@ -371,19 +378,19 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
       summary: { liveRuns: 0, workerResults: 0 },
     }));
     const pack = buildPack({
-      subagentInvocationGatewayService: {
+      subagentInvocationGatewayService: asPartial({
         executeCommand,
         invoke: jest.fn(),
-        renderReport: jest.fn((snapshot: any) =>
+        renderReport: jest.fn((snapshot: unknown) =>
           `Subagents ${snapshot.action} ${snapshot.selectedSessionId || ''}`.trim(),
         ),
-      } as any,
+      }),
     });
     const historyCtx = buildCtx('/agents history');
     const readCtx = buildCtx('/agents read latest');
 
-    await pack.maybeHandle(historyCtx as any, '/agents', 'history');
-    await pack.maybeHandle(readCtx as any, '/agents', 'read latest');
+    await pack.maybeHandle(asPartial(historyCtx), '/agents', 'history');
+    await pack.maybeHandle(asPartial(readCtx), '/agents', 'read latest');
 
     expect(executeCommand).toHaveBeenNthCalledWith(
       1,
@@ -409,7 +416,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     const secret = 'sk-' + 'sharedSurfaceVisionSecret999';
 
     const handled = await pack.maybeHandle(
-      ctx as any,
+      asPartial(ctx),
       '/vision',
       `inspect --target-kind desktop tela contem token=abc123456789 ${secret}`,
     );
@@ -429,7 +436,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     const secret = 'sk-' + 'sharedBrowserVisionSecret999';
 
     const handled = await pack.maybeHandle(
-      ctx as any,
+      asPartial(ctx),
       '/vision',
       `browser inspect --url https://example.com/app --dom "Tela pronta ${secret}"`,
     );
@@ -447,7 +454,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     const ctx = buildCtx('/computer browser plan');
 
     const handled = await pack.maybeHandle(
-      ctx as any,
+      asPartial(ctx),
       '/computer',
       'browser plan --url https://example.com/form --selector #submit clique e envie formulario',
     );
@@ -465,7 +472,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     const ctx = buildCtx('/computer observe');
 
     const handled = await pack.maybeHandle(
-      ctx as any,
+      asPartial(ctx),
       '/computer',
       'observe --window Notepad --screen "Normal screen without secrets"',
     );
@@ -483,7 +490,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     const ctx = buildCtx('/computer plan');
 
     const handled = await pack.maybeHandle(
-      ctx as any,
+      asPartial(ctx),
       '/computer',
       'plan --window Notepad --target-text Salvar clique no botao salvar',
     );
@@ -500,7 +507,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/computer observe');
 
-    const handled = await pack.maybeHandle(ctx as any, '/computer', 'observe --window "Windows PowerShell"');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/computer', 'observe --window "Windows PowerShell"');
 
     expect(handled).toBe(true);
     const replyText = (ctx.reply as jest.Mock).mock.calls[0][0];
@@ -514,7 +521,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     const ctx = buildCtx('/device inspect');
 
     const handled = await pack.maybeHandle(
-      ctx as any,
+      asPartial(ctx),
       '/device',
       'inspect --screen "Tela Android pronta" --ui-xml "<hierarchy><node text=CHECK /></hierarchy>"',
     );
@@ -531,7 +538,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     const ctx = buildCtx('/device plan');
 
     const handled = await pack.maybeHandle(
-      ctx as any,
+      asPartial(ctx),
       '/device',
       'plan --target-text CHECK --payload "texto aprovado" toque no botao e digite',
     );
@@ -549,7 +556,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
     const ctx = buildCtx('/device plan');
 
     const handled = await pack.maybeHandle(
-      ctx as any,
+      asPartial(ctx),
       '/device',
       'plan --package com.example.app instalar apk no celular',
     );
@@ -562,7 +569,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
   });
 
   it('routes /invoke through the natural invocation router', async () => {
-    const plan = jest.fn(async (input: any) =>
+    const plan = jest.fn(async (input: unknown) =>
       naturalPlan(input.text, {
         channel: input.channel,
         actorId: input.actorId,
@@ -570,14 +577,14 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
       }),
     );
     const pack = buildPack({
-      naturalInvocationRouterService: {
+      naturalInvocationRouterService: asPartial({
         plan,
         renderPlan: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/invoke mande um agente pesquisar e outro validar');
 
-    const handled = await pack.maybeHandle(ctx as any, '/invoke', 'mande um agente pesquisar e outro validar');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/invoke', 'mande um agente pesquisar e outro validar');
 
     expect(handled).toBe(true);
     expect(plan).toHaveBeenCalledWith(
@@ -598,16 +605,16 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
 
   it('free-text natural invocation API is deleted from the pack', () => {
     const pack = buildPack();
-    expect((pack as any).maybeHandleNaturalInvocation).toBeUndefined();
-    expect((pack as any).parseNaturalAgentRuntimeCommand).toBeUndefined();
-    expect((pack as any).looksLikeNaturalInvocation).toBeUndefined();
+    expect((asPartial(pack)).maybeHandleNaturalInvocation).toBeUndefined();
+    expect((asPartial(pack)).parseNaturalAgentRuntimeCommand).toBeUndefined();
+    expect((asPartial(pack)).looksLikeNaturalInvocation).toBeUndefined();
   });
 
   it('ignores unrelated commands', async () => {
     const pack = buildPack();
     const ctx = buildCtx('/watchmode');
 
-    const handled = await pack.maybeHandle(ctx as any, '/watchmode', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/watchmode', '');
 
     expect(handled).toBe(false);
     expect(ctx.reply).not.toHaveBeenCalled();

@@ -5,6 +5,13 @@ import {
   fetchDashboardJson,
 } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -19,7 +26,7 @@ describe('Web app security mesh endpoint', () => {
   it('exposes the Runtime & Security Mesh on the protected web surface', async () => {
     config.zavorthWebAuthToken = 'checkpoint-7-token';
     const service = new DashboardService(logRepo, {
-      securityMeshService: {
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           posture: {
             level: 'guarded',
@@ -83,7 +90,7 @@ describe('Web app security mesh endpoint', () => {
             trustBoundary: 'Alto risco continua bloqueando sem rebaixar.',
           },
         })),
-      } as any,
+      }),
       webUserId: '1',
     });
 

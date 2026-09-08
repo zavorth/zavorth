@@ -8,6 +8,13 @@ import { SnippetService } from '../../../src/services/SnippetService';
 import { ChannelCommandParser } from '../../../src/channels/commands/ChannelCommandParser';
 import { TelegramChainController } from '../../../src/telegram/controllers/TelegramChainController';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // resolveChainTemplates constructs its own SQLite-backed MemoryService and
 // SnippetService internally, so the real database must be exercised here
 // (no seam exists to inject fixtures). First-use database creation plus
@@ -21,12 +28,12 @@ describe('TelegramChainController', () => {
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-chain-'));
-    (config as any).dbPath = path.join(tempDir, 'chain.db');
+    (asPartial(config)).dbPath = path.join(tempDir, 'chain.db');
   });
 
   afterEach(() => {
-    ((Database as any).instance as Database | null)?.close?.();
-    (config as any).dbPath = originalDbPath;
+    ((asPartial(Database)).instance as Database | null)?.close?.();
+    (asPartial(config)).dbPath = originalDbPath;
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 

@@ -5,6 +5,13 @@ import {
   type WebAppSurfaceRouteDeps,
 } from '../../../../../src/services/WebAppSurfaceRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppSurfaceRouteService', () => {
   const makeChannelSnapshot = (selectedId: string | null = null) => {
     const entries = [
@@ -224,7 +231,7 @@ describe('WebAppSurfaceRouteService', () => {
             }
           : null;
       }),
-      sendToSession: jest.fn(async (input: any) => ({
+      sendToSession: jest.fn(async (input: unknown) => ({
         ok: true,
         taskId: 'task-1',
         chatId: `${input?.platform || 'web'}:room-1`,
@@ -245,9 +252,9 @@ describe('WebAppSurfaceRouteService', () => {
         handoffCommand: '/open-session session-web-1',
       })),
     },
-    runtime: {
+    runtime: asPartial({
       webUserId: 'web-user',
-    } as any,
+    }),
     realtime: null,
     buildMemoryPlaneSnapshot: jest.fn(async () => null),
     resolveSessionId: jest.fn(() => 'session-web-1'),
@@ -314,7 +321,7 @@ describe('WebAppSurfaceRouteService', () => {
           },
         ],
       })),
-      applyScaffold: jest.fn((input: any) => ({
+      applyScaffold: jest.fn((input: unknown) => ({
         generatedAt: '2026-04-09T12:01:00.000Z',
         channelId: input.channelId,
         mode: input.mode,
@@ -498,7 +505,7 @@ describe('WebAppSurfaceRouteService', () => {
     };
     const deps = createDeps({
       writeJson,
-      channelInstall: channelInstall as any,
+      channelInstall: asPartial(channelInstall),
     });
     const url = new URL('http://localhost/api/web/channels/install?selectedId=slack&mode=native');
 
@@ -555,7 +562,7 @@ describe('WebAppSurfaceRouteService', () => {
     const deps = createDeps({
       writeJson,
       readJsonBody,
-      naturalChannelSetupTurn: { buildTurn } as any,
+      naturalChannelSetupTurn: asPartial({ buildTurn }),
     });
     const url = new URL('http://localhost/api/web/channels/setup-assistant/turn');
 
@@ -591,7 +598,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      trustPlane: {
+      trustPlane: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-11T13:00:00.000Z',
           summary: {
@@ -604,7 +611,7 @@ describe('WebAppSurfaceRouteService', () => {
             operatorSummary: 'Resumo unificado de trust.',
           },
         })),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/trust-plane');
 
@@ -663,15 +670,15 @@ describe('WebAppSurfaceRouteService', () => {
     const deps = createDeps({
       writeJson,
       readJsonBody,
-      trustPlane: {
+      trustPlane: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             posture: 'attention',
             mcpProfile: 'trusted',
           },
         })),
-      } as any,
-      trustPlaneActions: trustPlaneActions as any,
+      }),
+      trustPlaneActions: asPartial(trustPlaneActions),
     });
     const url = new URL('http://localhost/api/web/trust-plane/actions');
 
@@ -714,7 +721,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      evalControlPlane: {
+      evalControlPlane: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-12T12:00:00.000Z',
           summary: {
@@ -737,7 +744,7 @@ describe('WebAppSurfaceRouteService', () => {
             entries: 2,
           },
         })),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/operations/evals');
 
@@ -782,7 +789,7 @@ describe('WebAppSurfaceRouteService', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      hubControlPlane: {
+      hubControlPlane: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-12T15:00:00.000Z',
           summary: {
@@ -798,7 +805,7 @@ describe('WebAppSurfaceRouteService', () => {
             nextAction: 'Sincronizar registry remoto',
           },
         })),
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/hub?q=openrouter');
 
@@ -861,9 +868,9 @@ describe('WebAppSurfaceRouteService', () => {
     }));
     const deps = createDeps({
       writeJson,
-      ecosystemControlPlane: {
+      ecosystemControlPlane: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/operations/ecosystem?q=openrouter');
 
@@ -928,9 +935,9 @@ describe('WebAppSurfaceRouteService', () => {
     }));
     const deps = createDeps({
       writeJson,
-      distributedRuntimeControlPlane: {
+      distributedRuntimeControlPlane: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
     const url = new URL('http://localhost/api/web/operations/distributed-runtime?q=signal');
 
@@ -998,9 +1005,9 @@ describe('WebAppSurfaceRouteService', () => {
     }));
     const deps = createDeps({
       writeJson,
-      runtimeStabilityControlPlane: {
+      runtimeStabilityControlPlane: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(
@@ -1060,9 +1067,9 @@ describe('WebAppSurfaceRouteService', () => {
     }));
     const deps = createDeps({
       writeJson,
-      rolloutReadinessControlPlane: {
+      rolloutReadinessControlPlane: asPartial({
         buildSnapshot,
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(

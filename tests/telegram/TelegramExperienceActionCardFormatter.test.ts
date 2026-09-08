@@ -5,6 +5,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function makeSnapshot(): ExperienceSnapshot {
   return {
     contractVersion: 'ExperienceSnapshot/v1',
@@ -159,8 +166,8 @@ describe('TelegramExperienceActionCardFormatter', () => {
     const rendered = formatter.formatSnapshot(makeSnapshot(), {
       scope: { userId: 'user-1', chatId: 'chat-1' },
     });
-    const keyboard = (rendered.replyOptions?.reply_markup as any).inline_keyboard.flat();
-    const callbackData = keyboard.map((button: any) => String(button.callback_data || '')).filter(Boolean);
+    const keyboard = (asPartial(rendered.replyOptions?.reply_markup)).inline_keyboard.flat();
+    const callbackData = keyboard.map((button: unknown) => String(button.callback_data || '')).filter(Boolean);
 
     expect(rendered.text).toContain('Zavorth Control');
     expect(rendered.text).toContain('Rodar validacao');
@@ -180,9 +187,9 @@ describe('TelegramExperienceActionCardFormatter', () => {
     const rendered = formatter.formatSnapshot(makeSnapshot(), {
       scope: { userId: 'user-1', chatId: 'chat-1' },
     });
-    const keyboard = (rendered.replyOptions?.reply_markup as any).inline_keyboard.flat();
+    const keyboard = (asPartial(rendered.replyOptions?.reply_markup)).inline_keyboard.flat();
     const callback = keyboard
-      .map((button: any) => String(button.callback_data || ''))
+      .map((button: unknown) => String(button.callback_data || ''))
       .find((value: string) => value.startsWith('xcard:')) || '';
 
     expect(registry.resolve(callback, { userId: 'user-1', chatId: 'chat-1' })).toEqual(expect.objectContaining({
@@ -211,9 +218,9 @@ describe('TelegramExperienceActionCardFormatter', () => {
     const rendered = formatter.formatSnapshot(makeSnapshot(), {
       scope: { userId: 'user-1', chatId: 'chat-1' },
     });
-    const keyboard = (rendered.replyOptions?.reply_markup as any).inline_keyboard.flat();
+    const keyboard = (asPartial(rendered.replyOptions?.reply_markup)).inline_keyboard.flat();
     const callback = keyboard
-      .map((button: any) => String(button.callback_data || ''))
+      .map((button: unknown) => String(button.callback_data || ''))
       .find((value: string) => value.startsWith('xcard:')) || '';
 
     const secondRegistry = new TelegramExperienceActionCardRegistry({

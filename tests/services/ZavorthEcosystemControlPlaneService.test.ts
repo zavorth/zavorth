@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { ZavorthEcosystemControlPlaneService } from '../../src/services/ZavorthEcosystemControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthEcosystemControlPlaneService', () => {
   const tempDirs: string[] = [];
 
@@ -68,7 +75,7 @@ describe('ZavorthEcosystemControlPlaneService', () => {
     const service = new ZavorthEcosystemControlPlaneService({
       now: () => new Date('2026-04-12T18:10:00.000Z'),
       workspaceRoot: root,
-      platformRegistryService: {
+      platformRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-12T18:00:00.000Z',
           catalogSync: {
@@ -89,7 +96,7 @@ describe('ZavorthEcosystemControlPlaneService', () => {
             },
           ],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ selectedId: 'openrouter' });
@@ -116,7 +123,7 @@ describe('ZavorthEcosystemControlPlaneService', () => {
     const service = new ZavorthEcosystemControlPlaneService({
       now: () => new Date('2026-04-12T19:00:00.000Z'),
       workspaceRoot: root,
-      platformRegistryService: {
+      platformRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-12T18:55:00.000Z',
           catalogSync: {
@@ -137,7 +144,7 @@ describe('ZavorthEcosystemControlPlaneService', () => {
             },
           ],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

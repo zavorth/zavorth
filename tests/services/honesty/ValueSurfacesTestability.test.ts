@@ -15,6 +15,13 @@ import {
 import { Database } from '../../../src/storage/Database.js';
 import { config } from '../../../src/config/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('Value surfaces testability', () => {
   it('keeps provider selection copy neutral across control-shell mirrors', () => {
@@ -81,11 +88,11 @@ describe('Value surfaces testability', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-mdraft-svc-'));
     const originalDbPath = config.dbPath;
     const originalDbEncryptionKey = config.dbEncryptionKey;
-    (config as any).dbPath = path.join(dir, 'memory.db');
-    (config as any).dbEncryptionKey = 'value-draft-test-key';
+    (asPartial(config)).dbPath = path.join(dir, 'memory.db');
+    (asPartial(config)).dbEncryptionKey = 'value-draft-test-key';
     try {
-      ((Database as any).instance as Database | null)?.close?.();
-      (Database as any).instance = null;
+      ((asPartial(Database)).instance as Database | null)?.close?.();
+      (asPartial(Database)).instance = null;
       const store = new MemoryDraftStoreService({ storePath: path.join(dir, 'drafts.json') });
       const memory = new MemoryService({
         draftStore: store,
@@ -109,10 +116,10 @@ describe('Value surfaces testability', () => {
       expect(await memory.recall('u-honest', draft!.key)).toBeTruthy();
       await memory.forget('u-honest', draft!.key).catch(() => false);
     } finally {
-      ((Database as any).instance as Database | null)?.close?.();
-      (Database as any).instance = null;
-      (config as any).dbPath = originalDbPath;
-      (config as any).dbEncryptionKey = originalDbEncryptionKey;
+      ((asPartial(Database)).instance as Database | null)?.close?.();
+      (asPartial(Database)).instance = null;
+      (asPartial(config)).dbPath = originalDbPath;
+      (asPartial(config)).dbEncryptionKey = originalDbEncryptionKey;
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });

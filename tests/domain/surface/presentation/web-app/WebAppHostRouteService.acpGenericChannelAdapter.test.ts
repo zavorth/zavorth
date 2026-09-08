@@ -4,6 +4,13 @@ import path from 'node:path';
 import { WebAppHostRouteService } from '../../../../../src/domain/surface/presentation/web-app/WebAppHostRouteService.js';
 import { AcpGenericChannelAdapterService } from '../../../../../src/services/AcpGenericChannelAdapterService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppHostRouteService ACP generic channel adapter routes', () => {
   const now = () => new Date('2026-05-31T12:30:00.000Z');
   let root: string;
@@ -18,12 +25,12 @@ describe('WebAppHostRouteService ACP generic channel adapter routes', () => {
 
   it('exposes status and frame ingestion through real web host routes', async () => {
     const service = new WebAppHostRouteService();
-    (service as any).acpGenericChannelAdapter = new AcpGenericChannelAdapterService({
+    (asPartial(service)).acpGenericChannelAdapter = new AcpGenericChannelAdapterService({
       now,
       projectRoot: root,
     });
-    const responses: Array<{ status: number; payload: any }> = [];
-    const deps = {
+    const responses: Array<{ status: number; payload: unknown }> = [];
+    const deps = asPartial({
       runtime: { webUserId: 'route-test' },
       readJsonBody: jest.fn(async () => ({
         kind: 'tool_request',
@@ -36,21 +43,21 @@ describe('WebAppHostRouteService ACP generic channel adapter routes', () => {
           requestedTools: ['Bash'],
         },
       })),
-      writeJson: jest.fn((_res: unknown, payload: any, status: number) => {
+      writeJson: jest.fn((_res: unknown, payload: unknown, status: number) => {
         responses.push({ status, payload });
       }),
-    } as any;
+    });
 
     await service.handleRequest(
-      { method: 'GET' } as any,
-      {} as any,
+      asPartial({ method: 'GET' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/acp-generic-channel-adapter'),
       '/api/web/acp-generic-channel-adapter',
       deps,
     );
     await service.handleRequest(
-      { method: 'POST' } as any,
-      {} as any,
+      asPartial({ method: 'POST' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/acp-generic-channel-adapter'),
       '/api/web/acp-generic-channel-adapter',
       deps,

@@ -1,10 +1,18 @@
 import { SkillCatalogReleaseService } from '../../src/services/SkillCatalogReleaseService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('SkillCatalogReleaseService', () => {
   it('builds a combined release snapshot for catalog and MCP', () => {
     const service = new SkillCatalogReleaseService({
       now: () => new Date('2026-04-08T18:00:00.000Z'),
-      skillCatalogApiService: {
+      skillCatalogApiService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-08T17:59:00.000Z',
           query: null,
@@ -59,7 +67,7 @@ describe('SkillCatalogReleaseService', () => {
                 lastAction: 'import',
                 lastRecordedAt: '2026-04-08T17:00:00.000Z',
               },
-              metadata: {} as any,
+              metadata: asPartial({}),
             },
           ],
           recipes: [
@@ -91,8 +99,8 @@ describe('SkillCatalogReleaseService', () => {
           },
         })),
         renderReport: jest.fn(() => 'catalog report'),
-      } as any,
-      skillMcpSidecarService: {
+      }),
+      skillMcpSidecarService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-08T17:59:00.000Z',
           capability: 'skill-catalog',
@@ -115,7 +123,7 @@ describe('SkillCatalogReleaseService', () => {
           },
         })),
         renderReport: jest.fn(() => 'mcp report'),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

@@ -57,7 +57,7 @@ function createIdFactory() {
   };
 }
 
-function kernelSnapshotStub(): any {
+function kernelSnapshotStub(): unknown {
   return {
     contractVersion: '2026-06-02.agent-kernel-snapshot.v1',
     schemaVersion: 1,

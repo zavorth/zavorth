@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService.js';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildRemoteTransportSnapshot(selectedId: string | null = 'node-host') {
   return {
     generatedAt: '2026-04-02T12:00:00.000Z',
@@ -158,11 +165,11 @@ describe('WebApp remote transport endpoint', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
     };
 
     const service = new DashboardService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
+      remoteTransportService: asPartial(remoteTransportService),
     });
 
     await service.start();
@@ -202,7 +209,7 @@ describe('WebApp remote transport endpoint', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
     };
     const remoteTransportActionService = {
       execute: jest.fn(async () => ({
@@ -219,8 +226,8 @@ describe('WebApp remote transport endpoint', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportActionService: remoteTransportActionService as any,
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportActionService: asPartial(remoteTransportActionService),
     });
 
     await service.start();
@@ -272,21 +279,21 @@ describe('WebApp remote transport endpoint', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
     };
     const remoteTransportActionService = {
       execute: jest.fn(),
-      readHistory: jest.fn(({ transportId }: any = {}) => buildRemoteTransportHistory(transportId || 'node-host')),
+      readHistory: jest.fn(({ transportId }: unknown = {}) => buildRemoteTransportHistory(transportId || 'node-host')),
     };
     const remoteTransportDoctorService = {
       run: jest.fn(),
-      readLastReport: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportDoctorReport(selectedId || 'node-host')),
+      readLastReport: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportDoctorReport(selectedId || 'node-host')),
     };
 
     const service = new DashboardService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportActionService: remoteTransportActionService as any,
-      remoteTransportDoctorService: remoteTransportDoctorService as any,
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportActionService: asPartial(remoteTransportActionService),
+      remoteTransportDoctorService: asPartial(remoteTransportDoctorService),
     });
 
     await service.start();
@@ -334,16 +341,16 @@ describe('WebApp remote transport endpoint', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
     };
     const remoteTransportDoctorService = {
-      run: jest.fn(async ({ selectedId }: any = {}) => buildRemoteTransportDoctorReport(selectedId || 'node-host')),
+      run: jest.fn(async ({ selectedId }: unknown = {}) => buildRemoteTransportDoctorReport(selectedId || 'node-host')),
       readLastReport: jest.fn(),
     };
 
     const service = new DashboardService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportDoctorService: remoteTransportDoctorService as any,
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportDoctorService: asPartial(remoteTransportDoctorService),
     });
 
     await service.start();
@@ -387,7 +394,7 @@ describe('WebApp remote transport endpoint', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'node-host')),
     };
     const remoteTransportActionService = {
       execute: jest.fn(async () => ({
@@ -401,12 +408,12 @@ describe('WebApp remote transport endpoint', () => {
         selected: buildRemoteTransportSnapshot('node-host').selected,
         snapshot: buildRemoteTransportSnapshot('node-host'),
       })),
-      readHistory: jest.fn(({ transportId }: any = {}) => buildRemoteTransportHistory(transportId || 'node-host')),
+      readHistory: jest.fn(({ transportId }: unknown = {}) => buildRemoteTransportHistory(transportId || 'node-host')),
     };
 
     const service = new DashboardService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportActionService: remoteTransportActionService as any,
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportActionService: asPartial(remoteTransportActionService),
     });
 
     await service.start();

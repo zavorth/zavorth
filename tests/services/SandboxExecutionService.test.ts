@@ -2,6 +2,13 @@
 import type { ZavorthCapabilityRunEnvelope } from '../../src/contracts/ZavorthMutationPlaneContract';
 import { SandboxExecutionService } from '../../src/services/SandboxExecutionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SandboxExecutionService', () => {
   const originalEnabled = config.dockerSandboxEnabled;
   const originalImage = config.dockerSandboxImage;
@@ -10,59 +17,59 @@ describe('SandboxExecutionService', () => {
   const originalShellImage = config.dockerSandboxShellImage;
 
   afterEach(() => {
-    (config as any).dockerSandboxEnabled = originalEnabled;
-    (config as any).dockerSandboxImage = originalImage;
-    (config as any).dockerSandboxJavascriptImage = originalJavascriptImage;
-    (config as any).dockerSandboxPythonImage = originalPythonImage;
-    (config as any).dockerSandboxShellImage = originalShellImage;
+    (asPartial(config)).dockerSandboxEnabled = originalEnabled;
+    (asPartial(config)).dockerSandboxImage = originalImage;
+    (asPartial(config)).dockerSandboxJavascriptImage = originalJavascriptImage;
+    (asPartial(config)).dockerSandboxPythonImage = originalPythonImage;
+    (asPartial(config)).dockerSandboxShellImage = originalShellImage;
   });
 
   it('resolves sandbox tier correctly based on policy', () => {
-    (config as any).dockerSandboxEnabled = true;
+    (asPartial(config)).dockerSandboxEnabled = true;
     const service = new SandboxExecutionService();
 
     // Container required for tests
     expect(
-      service.resolveSandboxTier({
+      service.resolveSandboxTier(asPartial({
         executor: 'local',
         instructions: ['npm test'],
         metadata: {},
-      } as any)?.tier,
+      }))?.tier,
     ).toBe('container');
 
     // Microvm required for untrusted metadata
     expect(
-      service.resolveSandboxTier({
+      service.resolveSandboxTier(asPartial({
         executor: 'local',
         instructions: ['node build.js'],
         metadata: { untrustedContent: true },
-      } as any)?.tier,
+      }))?.tier,
     ).toBe('microvm');
 
     // Microvm required for high risk code
     expect(
-      service.resolveSandboxTier({
+      service.resolveSandboxTier(asPartial({
         executor: 'local',
         instructions: ['eval(foo)'],
         metadata: {},
-      } as any)?.tier,
+      }))?.tier,
     ).toBe('microvm');
 
     // Microvm required for discord channel
     expect(
-      service.resolveSandboxTier({
+      service.resolveSandboxTier(asPartial({
         executor: 'local',
         instructions: ['echo hello'],
         metadata: { sourceChannel: 'discord' },
-      } as any)?.tier,
+      }))?.tier,
     ).toBe('microvm');
   });
 
   it('builds an ephemeral docker command', () => {
-    (config as any).dockerSandboxEnabled = true;
-    (config as any).dockerSandboxImage = 'node:22-bullseye';
-    (config as any).dockerSandboxJavascriptImage = 'node:22-bullseye';
-    (config as any).dockerSandboxPythonImage = 'python:3.12-slim';
+    (asPartial(config)).dockerSandboxEnabled = true;
+    (asPartial(config)).dockerSandboxImage = 'node:22-bullseye';
+    (asPartial(config)).dockerSandboxJavascriptImage = 'node:22-bullseye';
+    (asPartial(config)).dockerSandboxPythonImage = 'python:3.12-slim';
     const service = new SandboxExecutionService();
     const command = service.buildSandboxCommand('npm test', 'C:/repo');
     const pythonCommand = service.buildSandboxCommand('pytest', 'C:/repo');
@@ -85,7 +92,7 @@ describe('SandboxExecutionService', () => {
       runtime: 'FirecrackerSandboxRuntime',
     });
 
-    (service as any).firecrackerRuntime = { execute };
+    (asPartial(service)).firecrackerRuntime = { execute };
 
     await service.executeCommandInMicrovm('node build.js', 1234);
 
@@ -109,7 +116,7 @@ describe('SandboxExecutionService', () => {
       returnValue: '5',
     });
 
-    (service as any).wasmRuntime = { execute };
+    (asPartial(service)).wasmRuntime = { execute };
 
     const result = await service.executeModuleInWasm('AAA=', 'add', [2, 3], 4321);
 
@@ -132,7 +139,7 @@ describe('SandboxExecutionService', () => {
       securityLevel: 'local-jail',
       runtime: 'LocalJailSandboxRuntime',
     });
-    (service as any).localJailRuntime = { execute };
+    (asPartial(service)).localJailRuntime = { execute };
 
     const envelope = buildEnvelope({
       mode: 'dry-run',
@@ -170,7 +177,7 @@ describe('SandboxExecutionService', () => {
   it('refuses unsafe envelopes before any runtime is started', async () => {
     const service = new SandboxExecutionService();
     const execute = jest.fn();
-    (service as any).localJailRuntime = { execute };
+    (asPartial(service)).localJailRuntime = { execute };
 
     await expect(service.executeEnvelope(buildEnvelope({
       status: 'waiting_approval',

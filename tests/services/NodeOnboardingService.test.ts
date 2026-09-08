@@ -1,5 +1,12 @@
 import { NodeOnboardingService } from '../../src/services/NodeOnboardingService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NodeOnboardingService', () => {
   it('builds a guided snapshot for a pending desktop companion draft', () => {
     const service = new NodeOnboardingService();
@@ -9,7 +16,7 @@ describe('NodeOnboardingService', () => {
       selectedNodeId: 'desktop-bridge',
       nodeMeshSnapshot: {
         entries: [
-          {
+          asPartial({
             id: 'desktop-bridge',
             profileId: 'desktop-companion',
             kind: 'desktop',
@@ -18,17 +25,17 @@ describe('NodeOnboardingService', () => {
             paired: false,
             capabilityIds: ['screen.capture', 'clipboard.write'],
             approvedCapabilityIds: [],
-          } as any,
+          }),
         ],
       },
-      bootstrapDraft: {
+      bootstrapDraft: asPartial({
         bootstrap: {
           packageScript: 'companion:start',
           command: 'npm run companion:start -- --passcode "desktop-bridge:PAIR-1"',
           fallbackCommand: 'node apps/zavorth-companion/index.js "desktop-bridge:PAIR-1"',
           pairingToken: 'desktop-bridge:PAIR-1',
         },
-      } as any,
+      }),
     });
 
     expect(snapshot.state).toBe('draft');
@@ -57,7 +64,7 @@ describe('NodeOnboardingService', () => {
       now: new Date('2026-04-13T12:05:00.000Z'),
       selectedNodeId: 'desktop-bridge',
       nodeMeshSnapshot: {
-        selected: {
+        selected: asPartial({
           id: 'desktop-bridge',
           profileId: 'desktop-companion',
           kind: 'desktop',
@@ -68,7 +75,7 @@ describe('NodeOnboardingService', () => {
           capabilityIds: ['device.info', 'clipboard.write'],
           approvedCapabilityIds: ['device.info'],
           canInvoke: true,
-        } as any,
+        }),
         entries: [],
       },
     });

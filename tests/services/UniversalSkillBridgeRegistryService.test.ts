@@ -1,6 +1,13 @@
 import { UniversalSkillBridgeRegistryService } from '../../src/services/UniversalSkillBridgeRegistryService.js';
 import type { SkillCatalogEntry } from '../../src/skills/SkillCatalogContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function entry(overrides: Partial<SkillCatalogEntry>): SkillCatalogEntry {
   const name = overrides.name || 'research-pack';
   return {
@@ -55,7 +62,7 @@ function entry(overrides: Partial<SkillCatalogEntry>): SkillCatalogEntry {
       summary: 'MIT.',
     },
     audit: overrides.audit ?? null,
-    metadata: overrides.metadata || ({} as any),
+    metadata: overrides.metadata || (asPartial({})),
   };
 }
 

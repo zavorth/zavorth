@@ -1,10 +1,17 @@
 import { WebAppOperationsDepsBridgeService } from '../../src/services/WebAppOperationsDepsBridgeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppOperationsDepsBridgeService', () => {
   it('builds the WebApp operations deps from the dashboard composition source', () => {
     const bridge = new WebAppOperationsDepsBridgeService();
-    const adapters = [{ id: 'web' }, { id: 'telegram' }] as any;
-    const source = {
+    const adapters = asPartial([{ id: 'web' }, { id: 'telegram' }]);
+    const source = asPartial({
       channelActions: { id: 'channelActions' },
       channelMesh: { id: 'channelMesh' },
       gateway: { id: 'gateway' },
@@ -55,7 +62,7 @@ describe('WebAppOperationsDepsBridgeService', () => {
       AIGatewayCompatibilityDoctor: { id: 'AIGatewayCompatibilityDoctor' },
       AIGatewayUpstreamSync: { id: 'AIGatewayUpstreamSync' },
       buildRuntimeChannelAdapters: jest.fn(() => adapters),
-    } as any;
+    });
 
     const deps = bridge.build(source);
 

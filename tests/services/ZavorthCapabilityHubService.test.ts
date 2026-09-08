@@ -2,6 +2,13 @@ import { ZavorthCapabilityHubApiService } from '../../src/services/ZavorthCapabi
 import { ZavorthCapabilityHubService } from '../../src/services/ZavorthCapabilityHubService';
 import { CAPABILITY_HUB_CONTRACT_VERSION } from '../../src/contracts/CapabilityHubContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthCapabilityHubService', () => {
   it('builds the canonical Security contract catalog across channels, skills, MCP, providers and recipes', () => {
     const service = new ZavorthCapabilityHubService(buildRuntime());
@@ -47,7 +54,7 @@ function buildRuntime() {
   return {
     now: () => new Date('2026-05-07T12:00:00.000Z'),
     capabilityRegistry: {
-      getAll: () => ([
+      getAll: () => (asPartial([
         {
           id: 'runtime-research',
           label: 'Runtime Research',
@@ -71,7 +78,7 @@ function buildRuntime() {
           },
           source: 'builtin',
         },
-      ] as any),
+      ])),
     },
     channelRegistryService: {
       buildSnapshot: () => ({
@@ -109,7 +116,7 @@ function buildRuntime() {
       }),
     },
     integrationHubService: {
-      buildCatalogSnapshot: () => ({
+      buildCatalogSnapshot: () => (asPartial({
         generatedAt: '2026-05-07T12:00:00.000Z',
         entries: [
           {
@@ -236,10 +243,10 @@ function buildRuntime() {
           },
         },
         selected: null,
-      } as any),
+      })),
     },
     skillCatalogService: {
-      buildSnapshot: () => ({
+      buildSnapshot: () => (asPartial({
         generatedAt: '2026-05-07T12:00:00.000Z',
         summary: {
           total: 1,
@@ -279,7 +286,7 @@ function buildRuntime() {
             metadata: {},
           },
         ],
-      } as any),
+      })),
     },
     skillRecipeService: {
       buildRecipes: () => ([

@@ -1,5 +1,12 @@
 import { McpToolPolicy } from '../../src/mcp/McpToolPolicy.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('McpToolPolicy', () => {
   it('merges the persisted policy file with env overrides', () => {
     const policy = McpToolPolicy.fromEnv(
@@ -10,12 +17,12 @@ describe('McpToolPolicy', () => {
       {
         policyFile: 'X:/tmp/mcp-tool-policy.json',
         existsSync: jest.fn(() => true),
-        readFileSync: jest.fn(() => JSON.stringify({
+        readFileSync: asPartial(jest.fn(() => JSON.stringify({
           version: 1,
           updatedAt: '2026-04-12T09:00:00.000Z',
           profile: 'safe',
           allowlist: ['desktop_automation'],
-        })) as any,
+        }))),
       },
     );
 
@@ -26,12 +33,12 @@ describe('McpToolPolicy', () => {
   it('reads the policy document from disk helpers', () => {
     const document = McpToolPolicy.readDocument('X:/tmp/mcp-tool-policy.json', {
       existsSync: jest.fn(() => true),
-      readFileSync: jest.fn(() => JSON.stringify({
+      readFileSync: asPartial(jest.fn(() => JSON.stringify({
         version: 1,
         updatedAt: '2026-04-12T10:00:00.000Z',
         profile: 'dangerous',
         allowlist: ['desktop_automation', 'REMOTE_SHELL'],
-      })) as any,
+      }))),
     });
 
     expect(document).toEqual({
@@ -96,7 +103,7 @@ describe('McpToolPolicy', () => {
   it('reads and preserves the tools map from disk', () => {
     const document = McpToolPolicy.readDocument('X:/tmp/mcp-tool-policy.json', {
       existsSync: jest.fn(() => true),
-      readFileSync: jest.fn(() => JSON.stringify({
+      readFileSync: asPartial(jest.fn(() => JSON.stringify({
         version: 2,
         updatedAt: '2026-06-12T00:00:00.000Z',
         profile: 'safe',
@@ -113,7 +120,7 @@ describe('McpToolPolicy', () => {
             pendingReason: 'new_tool',
           },
         },
-      })) as any,
+      }))),
     });
 
     expect(document.tools?.['serverA:search']?.status).toBe('approved');

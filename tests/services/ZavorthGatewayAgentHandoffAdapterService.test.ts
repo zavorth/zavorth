@@ -5,9 +5,16 @@ import {
   ZavorthGatewayAgentHandoffAdapterService,
 } from '../../src/services/ZavorthGatewayAgentHandoffAdapterService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthGatewayAgentHandoffAdapterService', () => {
   it('assembles a prepared handoff snapshot without wiring the agent loop', async () => {
-    const gatewaySnapshot = {
+    const gatewaySnapshot = asPartial({
       generatedAt: '2026-04-20T12:00:00.000Z',
       summary: {
         channelsReady: 2,
@@ -37,8 +44,8 @@ describe('ZavorthGatewayAgentHandoffAdapterService', () => {
         summary: {},
         narrative: {},
       },
-    } as any;
-    const health = {
+    });
+    const health = asPartial({
       status: 'ready',
       runtimeAttached: true,
       operationsAttached: true,
@@ -49,8 +56,8 @@ describe('ZavorthGatewayAgentHandoffAdapterService', () => {
       gatewaySource: 'runtime',
       issues: [],
       summary: 'Gateway runtime ready.',
-    } as any;
-    const runtimeSnapshot = {
+    });
+    const runtimeSnapshot = asPartial({
       generatedAt: '2026-04-20T12:00:00.000Z',
       auth: { enabled: true },
       health,
@@ -70,7 +77,7 @@ describe('ZavorthGatewayAgentHandoffAdapterService', () => {
       },
       sessionBus: null,
       gateway: gatewaySnapshot,
-    } as any;
+    });
     const gateway = {
       buildShellSnapshot: jest.fn(() => gatewaySnapshot),
     };
@@ -127,7 +134,7 @@ describe('ZavorthGatewayAgentHandoffAdapterService', () => {
   });
 
   it('surfaces convergence blockers when runtime and gateway readers are incomplete', async () => {
-    const health = {
+    const health = asPartial({
       status: 'degraded',
       runtimeAttached: false,
       operationsAttached: false,
@@ -138,7 +145,7 @@ describe('ZavorthGatewayAgentHandoffAdapterService', () => {
       gatewaySource: 'none',
       issues: ['Gateway runtime is not attached.'],
       summary: 'Gateway runtime is not attached.',
-    } as any;
+    });
     const service = new ZavorthGatewayAgentHandoffAdapterService({
       runtime: {
         buildHealthSnapshot: jest.fn(() => health),

@@ -1,16 +1,23 @@
 import { TaskManager } from '../../src/orchestrator/TaskManager';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TaskManager', () => {
   it('exposes saveTask as a public persistence hook', () => {
-    const taskRepo = {
+    const taskRepo = asPartial({
       save: jest.fn(),
       getById: jest.fn(),
       getPendingTasks: jest.fn().mockReturnValue([]),
       getRecentTasks: jest.fn().mockReturnValue([]),
       getLatestTaskForUser: jest.fn(),
-    } as any;
-    const taskManager = new TaskManager(taskRepo, { log: jest.fn() } as any);
-    const task = { task_id: 'task-1' } as any;
+    });
+    const taskManager = new TaskManager(taskRepo, asPartial({ log: jest.fn() }));
+    const task = asPartial({ task_id: 'task-1' });
 
     taskManager.saveTask(task);
 
@@ -18,15 +25,15 @@ describe('TaskManager', () => {
   });
 
   it('delegates latest-task lookup to the repository', () => {
-    const lastTask = { task_id: 'task-2' } as any;
-    const taskRepo = {
+    const lastTask = asPartial({ task_id: 'task-2' });
+    const taskRepo = asPartial({
       save: jest.fn(),
       getById: jest.fn(),
       getPendingTasks: jest.fn().mockReturnValue([]),
       getRecentTasks: jest.fn().mockReturnValue([]),
       getLatestTaskForUser: jest.fn().mockReturnValue(lastTask),
-    } as any;
-    const taskManager = new TaskManager(taskRepo, { log: jest.fn() } as any);
+    });
+    const taskManager = new TaskManager(taskRepo, asPartial({ log: jest.fn() }));
 
     const result = taskManager.getLatestTaskForUser('user-1', 'task-3');
 
@@ -35,14 +42,14 @@ describe('TaskManager', () => {
   });
 
   it('records lifecycle metadata and state history on transition', () => {
-    const taskRepo = {
+    const taskRepo = asPartial({
       save: jest.fn(),
       getById: jest.fn(),
       getPendingTasks: jest.fn().mockReturnValue([]),
       getRecentTasks: jest.fn().mockReturnValue([]),
       getLatestTaskForUser: jest.fn(),
-    } as any;
-    const taskManager = new TaskManager(taskRepo, { log: jest.fn() } as any);
+    });
+    const taskManager = new TaskManager(taskRepo, asPartial({ log: jest.fn() }));
     const task = taskManager.createPendingTask('chat-1', 'user-1', '/task teste', '/task teste', '/task');
 
     taskManager.advanceState(task, 'parsed', { reason: 'mensagem normalizada', actor: 'telegram' });
@@ -75,14 +82,14 @@ describe('TaskManager', () => {
   });
 
   it('synchronizes approval status when entering and leaving waiting_approval', () => {
-    const taskRepo = {
+    const taskRepo = asPartial({
       save: jest.fn(),
       getById: jest.fn(),
       getPendingTasks: jest.fn().mockReturnValue([]),
       getRecentTasks: jest.fn().mockReturnValue([]),
       getLatestTaskForUser: jest.fn(),
-    } as any;
-    const taskManager = new TaskManager(taskRepo, { log: jest.fn() } as any);
+    });
+    const taskManager = new TaskManager(taskRepo, asPartial({ log: jest.fn() }));
     const task = taskManager.createPendingTask('chat-1', 'user-1', '/run npm test', '/run npm test', '/run');
 
     task.status = 'parsed';
@@ -101,18 +108,18 @@ describe('TaskManager', () => {
   });
 
   it('persists artifact manifest and richer lifecycle metadata on save', () => {
-    const taskRepo = {
+    const taskRepo = asPartial({
       save: jest.fn(),
       getById: jest.fn(),
       getPendingTasks: jest.fn().mockReturnValue([]),
       getRecentTasks: jest.fn().mockReturnValue([]),
       getLatestTaskForUser: jest.fn(),
-    } as any;
-    const taskManager = new TaskManager(taskRepo, { log: jest.fn() } as any);
+    });
+    const taskManager = new TaskManager(taskRepo, asPartial({ log: jest.fn() }));
     const task = taskManager.createPendingTask('chat-1', 'user-1', '/task gerar briefing', '/task gerar briefing', '/task');
 
     task.status = 'delivery_pending';
-    task.artifacts = [
+    task.artifacts = asPartial([
       {
         key: 'artifact-1',
         name: 'briefing-final.md',
@@ -131,7 +138,7 @@ describe('TaskManager', () => {
         createdAt: '2026-03-31T10:00:00.000Z',
         id: 'artifact-1',
       },
-    ] as any;
+    ]);
 
     taskManager.saveTask(task);
 
@@ -166,14 +173,14 @@ describe('TaskManager', () => {
   });
 
   it('normalizes workspace route outcome alongside security posture', () => {
-    const taskRepo = {
+    const taskRepo = asPartial({
       save: jest.fn(),
       getById: jest.fn(),
       getPendingTasks: jest.fn().mockReturnValue([]),
       getRecentTasks: jest.fn().mockReturnValue([]),
       getLatestTaskForUser: jest.fn(),
-    } as any;
-    const taskManager = new TaskManager(taskRepo, { log: jest.fn() } as any);
+    });
+    const taskManager = new TaskManager(taskRepo, asPartial({ log: jest.fn() }));
     const task = taskManager.createPendingTask('chat-1', 'user-1', '/task gere o briefing', '/task gere o briefing', '/task');
 
     task.status = 'completed';

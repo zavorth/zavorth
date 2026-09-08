@@ -15,6 +15,13 @@ import type {
   UniversalAgentRunResult,
 } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const now = () => new Date('2026-05-21T12:00:00.000Z');
 
 function makeRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
@@ -288,11 +295,11 @@ describe('Experience Core Layer', () => {
           source: { kind: 'universal-agent-runtime', label: 'Zavorth Agent Gateway' },
           activeRun: run,
           runs: [run],
-          runObservatory: {} as any,
+          runObservatory: asPartial({}),
           capabilityLoopGovernance: null,
-          runtimePromotionGovernance: {} as any,
+          runtimePromotionGovernance: asPartial({}),
           workflowJobs: [],
-          workflowQueue: {} as any,
+          workflowQueue: asPartial({}),
         })),
         handle: jest.fn(),
         approve: jest.fn(),
@@ -399,11 +406,11 @@ describe('Experience Core Layer', () => {
           source: { kind: 'universal-agent-runtime', label: 'Zavorth Agent Gateway' },
           activeRun: run,
           runs: [run],
-          runObservatory: {} as any,
+          runObservatory: asPartial({}),
           capabilityLoopGovernance: null,
-          runtimePromotionGovernance: {} as any,
+          runtimePromotionGovernance: asPartial({}),
           workflowJobs: [],
-          workflowQueue: {} as any,
+          workflowQueue: asPartial({}),
         })),
         handle: jest.fn(),
         approve: jest.fn(),
@@ -412,7 +419,7 @@ describe('Experience Core Layer', () => {
     });
 
     const snapshot = service.buildHome({ surface: 'web', sessionId: 'session-1' });
-    const projection = snapshot.raw?.nativeAutonomySpine as any;
+    const projection = asPartial(snapshot.raw?.nativeAutonomySpine);
 
     expect(projection).toEqual(
       expect.objectContaining({
@@ -447,11 +454,11 @@ describe('Experience Core Layer', () => {
           source: { kind: 'universal-agent-runtime', label: 'Zavorth Agent Gateway' },
           activeRun: run,
           runs: [run],
-          runObservatory: {} as any,
+          runObservatory: asPartial({}),
           capabilityLoopGovernance: null,
-          runtimePromotionGovernance: {} as any,
+          runtimePromotionGovernance: asPartial({}),
           workflowJobs: [],
-          workflowQueue: {} as any,
+          workflowQueue: asPartial({}),
         })),
         handle: jest.fn(),
         approve: jest.fn(),
@@ -539,11 +546,11 @@ describe('Experience Core Layer', () => {
           source: { kind: 'universal-agent-runtime', label: 'Zavorth Agent Gateway' },
           activeRun: run,
           runs: [run],
-          runObservatory: {} as any,
+          runObservatory: asPartial({}),
           capabilityLoopGovernance: null,
-          runtimePromotionGovernance: {} as any,
+          runtimePromotionGovernance: asPartial({}),
           workflowJobs: [],
-          workflowQueue: {} as any,
+          workflowQueue: asPartial({}),
         })),
         handle: jest.fn(),
         approve: jest.fn(),
@@ -697,11 +704,11 @@ describe('Experience Core Layer', () => {
           source: { kind: 'universal-agent-runtime', label: 'Zavorth Agent Gateway' },
           activeRun: completedRun,
           runs: [completedRun],
-          runObservatory: {} as any,
+          runObservatory: asPartial({}),
           capabilityLoopGovernance: null,
-          runtimePromotionGovernance: {} as any,
+          runtimePromotionGovernance: asPartial({}),
           workflowJobs: [],
-          workflowQueue: {} as any,
+          workflowQueue: asPartial({}),
         })),
         handle,
         approve: jest.fn(),
@@ -782,27 +789,27 @@ text: 'review this repo',
       providerReadinessMatrix: {
         buildSnapshot: jest.fn(
           () =>
-            ({
+            asPartial(({
               entries: [
                 { id: 'gemini', status: 'ready', defaultRouteAllowed: true },
                 { id: 'openai', status: 'ready', defaultRouteAllowed: true },
               ],
-            }) as any,
+            })),
         ),
       },
       agentGateway: {
-        buildSnapshot: jest.fn((input: any) => {
+        buildSnapshot: jest.fn((input: unknown) => {
           const activeRun = input.activeRunId === 'run-recovered' ? recoveredRun : failedRun;
           return {
             generatedAt: now().toISOString(),
             source: { kind: 'universal-agent-runtime', label: 'Zavorth Agent Gateway' },
             activeRun,
             runs: [failedRun, recoveredRun],
-            runObservatory: {} as any,
+            runObservatory: asPartial({}),
             capabilityLoopGovernance: null,
-            runtimePromotionGovernance: {} as any,
+            runtimePromotionGovernance: asPartial({}),
             workflowJobs: [],
-            workflowQueue: {} as any,
+            workflowQueue: asPartial({}),
           };
         }),
         handle,

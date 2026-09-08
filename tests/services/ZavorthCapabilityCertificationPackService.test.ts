@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 import { ZavorthCapabilityCertificationPackService } from '../../src/services/ZavorthCapabilityCertificationPackService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthCapabilityCertificationPackService', () => {
   it('builds a complete certification snapshot across providers, channels, backends, skills and dashboard', async () => {
     const snapshot = await new ZavorthCapabilityCertificationPackService({
@@ -64,18 +71,18 @@ describe('ZavorthCapabilityCertificationPackService', () => {
     const service = new ZavorthCapabilityCertificationPackService({
       projectRoot: 'C:/fixture',
       now: () => new Date('2026-05-18T12:00:00.000Z'),
-      maturity: {
+      maturity: asPartial({
         buildSnapshot: () => ({
           status: 'needs-attention',
           distinctions: { identityScanClean: true },
         }),
-      } as any,
-      existsSync: ((target: string) => files.has(normalize(target)) || dirs.has(normalize(target))) as any,
-      readFileSync: ((target: string) => files.get(normalize(target)) || '') as any,
-      readdirSync: ((target: string) => dirs.get(normalize(target)) || []) as any,
-      statSync: ((target: string) => ({
+      }),
+      existsSync: asPartial(((target: string) => files.has(normalize(target)) || dirs.has(normalize(target)))),
+      readFileSync: asPartial(((target: string) => files.get(normalize(target)) || '')),
+      readdirSync: asPartial(((target: string) => dirs.get(normalize(target)) || [])),
+      statSync: asPartial(((target: string) => ({
         isDirectory: () => dirs.has(normalize(target)),
-      })) as any,
+      }))),
     });
 
     const snapshot = await service.buildSnapshot();

@@ -1,10 +1,17 @@
 import { ZavorthHubControlPlaneService } from '../../src/services/ZavorthHubControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthHubControlPlaneService', () => {
   it('consolidates integrations, platform, skills and MCP into one product plane', () => {
     const service = new ZavorthHubControlPlaneService({
       now: () => new Date('2026-04-12T18:00:00.000Z'),
-      integrationHubService: {
+      integrationHubService: asPartial({
         buildCatalogSnapshot: jest.fn(() => ({
           entries: [
             { manifest: { id: 'openrouter', label: 'OpenRouter', summary: 'Router multi-provider.' }, readiness: 'configure' },
@@ -22,8 +29,8 @@ describe('ZavorthHubControlPlaneService', () => {
             operatorSummary: 'Hub pronto com um provider pendente.',
           },
         })),
-      } as any,
-      pluginRegistryService: {
+      }),
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 3,
@@ -46,8 +53,8 @@ describe('ZavorthHubControlPlaneService', () => {
             },
           ],
         })),
-      } as any,
-      platformRegistryService: {
+      }),
+      platformRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 8,
@@ -69,8 +76,8 @@ describe('ZavorthHubControlPlaneService', () => {
             operatorSummary: 'Platform plane com sync stale.',
           },
         })),
-      } as any,
-      skillLibraryPresentationService: {
+      }),
+      skillLibraryPresentationService: asPartial({
         buildSnapshot: jest.fn(() => ({
           catalog: {
             summary: {
@@ -101,14 +108,14 @@ describe('ZavorthHubControlPlaneService', () => {
             nextAction: 'Abrir a biblioteca de skills para revisar recipes.',
           },
         })),
-      } as any,
-      skillInstallPlanPresentationService: {
+      }),
+      skillInstallPlanPresentationService: asPartial({
         buildSnapshot: jest.fn(() => ({
           focus: { id: 'playwright-interactive' },
           narrative: { headline: 'Plano da skill', operatorSummary: 'Plano pronto.' },
         })),
-      } as any,
-      mcpCapabilityControlPlaneService: {
+      }),
+      mcpCapabilityControlPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 3,
@@ -126,15 +133,15 @@ describe('ZavorthHubControlPlaneService', () => {
             operatorSummary: 'MCP com uma capability pendente.',
           },
         })),
-      } as any,
-      mcpRuntimeService: {
+      }),
+      mcpRuntimeService: asPartial({
         readSnapshot: jest.fn(() => ({
           summary: {
             enabled: 2,
             connected: 1,
           },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ query: 'openrouter' });
@@ -172,7 +179,7 @@ describe('ZavorthHubControlPlaneService', () => {
   it('keeps posture healthy when only optional backlog is pending and MCP disabled entries stay out of the incident path', () => {
     const service = new ZavorthHubControlPlaneService({
       now: () => new Date('2026-04-12T19:00:00.000Z'),
-      integrationHubService: {
+      integrationHubService: asPartial({
         buildCatalogSnapshot: jest.fn(() => ({
           entries: [
             { manifest: { id: 'openai', label: 'OpenAI', summary: 'Provider principal.' }, readiness: 'ready' },
@@ -190,8 +197,8 @@ describe('ZavorthHubControlPlaneService', () => {
             operatorSummary: 'Ha provider pronto e backlog opcional separado.',
           },
         })),
-      } as any,
-      pluginRegistryService: {
+      }),
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 4,
@@ -213,8 +220,8 @@ describe('ZavorthHubControlPlaneService', () => {
             },
           ],
         })),
-      } as any,
-      platformRegistryService: {
+      }),
+      platformRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 8,
@@ -236,8 +243,8 @@ describe('ZavorthHubControlPlaneService', () => {
             operatorSummary: 'Platform plane local pronto sem depender do registry remoto.',
           },
         })),
-      } as any,
-      skillLibraryPresentationService: {
+      }),
+      skillLibraryPresentationService: asPartial({
         buildSnapshot: jest.fn(() => ({
           catalog: {
             summary: {
@@ -268,14 +275,14 @@ describe('ZavorthHubControlPlaneService', () => {
             nextAction: 'Abrir biblioteca.',
           },
         })),
-      } as any,
-      skillInstallPlanPresentationService: {
+      }),
+      skillInstallPlanPresentationService: asPartial({
         buildSnapshot: jest.fn(() => ({
           focus: { id: 'filesystem' },
           narrative: { headline: 'Plano pronto', operatorSummary: 'Sem bloqueios.' },
         })),
-      } as any,
-      mcpCapabilityControlPlaneService: {
+      }),
+      mcpCapabilityControlPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 3,
@@ -294,15 +301,15 @@ describe('ZavorthHubControlPlaneService', () => {
             operatorSummary: 'Somente o MCP habilitado esta conectado; o resto ficou desligado por policy.',
           },
         })),
-      } as any,
-      mcpRuntimeService: {
+      }),
+      mcpRuntimeService: asPartial({
         readSnapshot: jest.fn(() => ({
           summary: {
             enabled: 1,
             connected: 1,
           },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

@@ -15,12 +15,12 @@ jest.mock('../../src/services/ProviderConfigService');
 
 describe('InternalBetaDiagnosticsService Tests', () => {
   let service: InternalBetaDiagnosticsService;
-  let mockDb: any;
-  let mockAuditLogger: any;
-  let mockTrustService: any;
-  let mockConfigService: any;
-  let mockReadinessService: any;
-  let mockProviderService: any;
+  let mockDb: unknown;
+  let mockAuditLogger: unknown;
+  let mockTrustService: unknown;
+  let mockConfigService: unknown;
+  let mockReadinessService: unknown;
+  let mockProviderService: unknown;
 
   beforeEach(() => {
     service = InternalBetaDiagnosticsService.getInstance();

@@ -1,12 +1,19 @@
 import { ZavorthCapabilityUsageDocsService } from '../../src/services/ZavorthCapabilityUsageDocsService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthCapabilityUsageDocsService', () => {
   test('renders public usage documentation from verified capability actions', () => {
     const service = new ZavorthCapabilityUsageDocsService({
       now: () => new Date('2026-06-02T12:00:00.000Z'),
       docPath: 'C:/workspace/docs/capabilities.md',
       actionSurface: {
-        buildSnapshot: () => ({
+        buildSnapshot: () => (asPartial({
           generatedAt: '2026-06-02T12:00:00.000Z',
           surface: 'capability-action-surface',
           status: 'ready',
@@ -60,7 +67,7 @@ describe('ZavorthCapabilityUsageDocsService', () => {
             noLiveActivation: true,
             secretsRedacted: true,
           },
-        } as any),
+        })),
       },
     });
 
@@ -92,7 +99,7 @@ describe('ZavorthCapabilityUsageDocsService', () => {
   test('renders an honest empty public state without claiming live capabilities', () => {
     const service = new ZavorthCapabilityUsageDocsService({
       actionSurface: {
-        buildSnapshot: () => ({
+        buildSnapshot: () => (asPartial({
           generatedAt: '2026-06-02T12:00:00.000Z',
           surface: 'capability-action-surface',
           status: 'available',
@@ -134,7 +141,7 @@ describe('ZavorthCapabilityUsageDocsService', () => {
             noLiveActivation: true,
             secretsRedacted: true,
           },
-        } as any),
+        })),
       },
     });
 

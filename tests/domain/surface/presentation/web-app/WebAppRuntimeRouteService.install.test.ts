@@ -4,6 +4,13 @@ import * as os from 'os';
 import * as path from 'path';
 import { WebAppRuntimeRouteService, type WebAppRuntimeRouteDeps } from '../../../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppRuntimeRouteService', () => {
   it('exposes the experimental session v2 routes without touching the canonical runtime flow', async () => {
     const routeService = new WebAppRuntimeRouteService();
@@ -53,16 +60,16 @@ describe('WebAppRuntimeRouteService', () => {
       })),
     };
     const baseDeps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {} as any,
-      installJourney: {} as any,
-      officialRemoteAccess: { inspect: jest.fn(), runAction: jest.fn() } as any,
-      remoteAccess: { inspect: jest.fn() } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {} as any,
-      realtime: {} as any,
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({}),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({ inspect: jest.fn(), runAction: jest.fn() }),
+      remoteAccess: asPartial({ inspect: jest.fn() }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({}),
+      realtime: asPartial({}),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,
@@ -203,16 +210,16 @@ describe('WebAppRuntimeRouteService', () => {
       })),
     };
     const baseDeps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {} as any,
-      installJourney: {} as any,
-      officialRemoteAccess: { inspect: jest.fn(), runAction: jest.fn() } as any,
-      remoteAccess: { inspect: jest.fn() } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {} as any,
-      realtime: {} as any,
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({}),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({ inspect: jest.fn(), runAction: jest.fn() }),
+      remoteAccess: asPartial({ inspect: jest.fn() }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({}),
+      realtime: asPartial({}),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,
@@ -304,10 +311,10 @@ describe('WebAppRuntimeRouteService', () => {
     try {
       const routeService = new WebAppRuntimeRouteService();
       const writeJson = jest.fn();
-      const res = {
+      const res = asPartial({
         writeHead: jest.fn(),
         end: jest.fn(),
-      } as any;
+      });
       const watchMode = {
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-12T12:00:00.000Z',
@@ -446,16 +453,16 @@ describe('WebAppRuntimeRouteService', () => {
         .mockResolvedValueOnce({});
 
       const deps: WebAppRuntimeRouteDeps = {
-        auth: {} as any,
-        accessReadiness: {} as any,
-        accessManifest: {} as any,
-        installJourney: {} as any,
-        officialRemoteAccess: { inspect: jest.fn(), runAction: jest.fn() } as any,
-        remoteAccess: { inspect: jest.fn() } as any,
-        surfaceConsistency: {} as any,
-        consoleAssets: {} as any,
-        runtime: { webUserId: 'web-user' } as any,
-        realtime: {} as any,
+        auth: asPartial({}),
+        accessReadiness: asPartial({}),
+        accessManifest: asPartial({}),
+        installJourney: asPartial({}),
+        officialRemoteAccess: asPartial({ inspect: jest.fn(), runAction: jest.fn() }),
+        remoteAccess: asPartial({ inspect: jest.fn() }),
+        surfaceConsistency: asPartial({}),
+        consoleAssets: asPartial({}),
+        runtime: asPartial({ webUserId: 'web-user' }),
+        realtime: asPartial({}),
         runtimeGateway: null,
         runtimeSessionTools: null,
         sessionTools: null,
@@ -482,7 +489,7 @@ describe('WebAppRuntimeRouteService', () => {
         readJsonBody,
         getComposerCatalog: jest.fn(),
         getGatewaySessionTools: jest.fn(),
-        watchMode: watchMode as any,
+        watchMode: asPartial(watchMode),
       };
 
       expect(await routeService.handleRequest(
@@ -635,19 +642,19 @@ describe('WebAppRuntimeRouteService', () => {
       .mockResolvedValueOnce({ approved: true, dryRun: false, maxAttempts: 2 });
 
     const deps: WebAppRuntimeRouteDeps = {
-      auth: {} as any,
-      accessReadiness: {} as any,
-      accessManifest: {} as any,
-      installJourney: {} as any,
-      officialRemoteAccess: { inspect: jest.fn(), runAction: jest.fn() } as any,
-      remoteAccess: { inspect: jest.fn() } as any,
-      surfaceConsistency: {} as any,
-      consoleAssets: {} as any,
-      runtime: {
+      auth: asPartial({}),
+      accessReadiness: asPartial({}),
+      accessManifest: asPartial({}),
+      installJourney: asPartial({}),
+      officialRemoteAccess: asPartial({ inspect: jest.fn(), runAction: jest.fn() }),
+      remoteAccess: asPartial({ inspect: jest.fn() }),
+      surfaceConsistency: asPartial({}),
+      consoleAssets: asPartial({}),
+      runtime: asPartial({
         webUserId: 'web-user',
         surfaceTaskDispatcher: { dispatchTaskMessage: jest.fn() },
-      } as any,
-      realtime: {} as any,
+      }),
+      realtime: asPartial({}),
       runtimeGateway: null,
       runtimeSessionTools: null,
       sessionTools: null,
@@ -679,7 +686,7 @@ describe('WebAppRuntimeRouteService', () => {
       readJsonBody,
       getComposerCatalog: jest.fn(),
       getGatewaySessionTools: jest.fn(),
-      engineeringCore: engineeringCore as any,
+      engineeringCore: asPartial(engineeringCore),
     };
 
     expect(await routeService.handleRequest(
@@ -884,12 +891,12 @@ describe('WebAppRuntimeRouteService', () => {
       .mockResolvedValueOnce({
         reason: 'desfazer',
       });
-    const deps = {
+    const deps = asPartial({
       runtime: { webUserId: 'web-user' },
       writeJson,
       readJsonBody,
       systemOverlordControl,
-    } as any;
+    });
 
     expect(await routeService.handleRequest(
       { method: 'GET' } as http.IncomingMessage,

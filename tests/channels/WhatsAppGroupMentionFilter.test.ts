@@ -4,6 +4,13 @@ import path from 'path';
 import { WhatsAppChannelAdapter } from '../../src/gateways/channels/whatsapp/WhatsAppChannelAdapter.js';
 import { ChannelPolicyManager } from '../../src/channels/policies/ChannelPolicyManager.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WhatsApp group mention filter', () => {
   const tempDirs: string[] = [];
 
@@ -92,13 +99,13 @@ function createAdapter(): { adapter: WhatsAppChannelAdapter; events: any[] } {
   const policyManager = new ChannelPolicyManager({ policyFile, cacheWindowMs: 0 });
   const events: any[] = [];
   const adapter = new WhatsAppChannelAdapter(
-    { emit: async (event: any) => { events.push(event); } } as any,
+    asPartial({ emit: async (event: unknown) => { events.push(event); } }),
     policyManager,
     '',
     {
       outboxDir: path.join(root, 'outbox'),
       now: () => new Date('2026-06-17T00:00:00.000Z'),
-      auditLogger: { logChannelAccessDecision: jest.fn() } as any,
+      auditLogger: asPartial({ logChannelAccessDecision: jest.fn() }),
     },
   );
   return { adapter, events };

@@ -1,5 +1,12 @@
 import { ZavorthOneCommandOperatorCheckService } from '../../src/services/ZavorthOneCommandOperatorCheckService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthOneCommandOperatorCheckService', () => {
   it('aggregates the operator surfaces into one safe verdict', async () => {
     const readyToGo = {
@@ -127,7 +134,7 @@ describe('ZavorthOneCommandOperatorCheckService', () => {
 
 function readyToGoSnapshot(status: 'ready' | 'attention') {
   const ready = status === 'ready';
-  return {
+  return asPartial({
     generatedAt: '2026-05-18T12:00:00.000Z',
     status,
     remoteReady: ready,
@@ -146,11 +153,11 @@ function readyToGoSnapshot(status: 'ready' | 'attention') {
     safety: {
       noRawSecretsSerialized: true,
     },
-  } as any;
+  });
 }
 
 function dailyUseSnapshot(status: 'passed' | 'attention') {
-  return {
+  return asPartial({
     generatedAt: '2026-05-18T12:00:00.000Z',
     status,
     summary: {
@@ -170,11 +177,11 @@ function dailyUseSnapshot(status: 'passed' | 'attention') {
       simulationOnly: true,
       noFileContentExfiltration: true,
     },
-  } as any;
+  });
 }
 
 function zavorthControlSnapshot() {
-  return {
+  return asPartial({
     generatedAt: '2026-05-18T12:00:00.000Z',
     surface: 'zavorthControl-experience-home',
     permissionPanel: {
@@ -192,11 +199,11 @@ function zavorthControlSnapshot() {
       zavorthControlCanExecuteTargetAction: false,
       rawSecretsSerialized: false,
     },
-  } as any;
+  });
 }
 
 function trustSnapshot(status: 'ready' | 'attention') {
-  return {
+  return asPartial({
     generatedAt: '2026-05-18T12:00:00.000Z',
     status,
     summary: {
@@ -214,5 +221,5 @@ function trustSnapshot(status: 'ready' | 'attention') {
       rawSecretsSerialized: false,
       naturalLanguageCanRequestApprovalButNotBypass: true,
     },
-  } as any;
+  });
 }

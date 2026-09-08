@@ -4,6 +4,13 @@ import path from 'node:path';
 
 import { PluginCuratedMarketplaceService } from '../../src/services/PluginCuratedMarketplaceService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('PluginCuratedMarketplaceService remote', () => {
   const tempRoots: string[] = [];
   const prevUrl = process.env.ZAVORTH_PLUGIN_MARKETPLACE_URL;
@@ -26,14 +33,14 @@ describe('PluginCuratedMarketplaceService remote', () => {
       'utf8',
     );
 
-    const fetchImpl = async () => ({
+    const fetchImpl = async () => asPartial(({
       ok: true,
       status: 200,
       json: async () => ([
         { id: 'remote-tool', name: 'Remote Tool', tier: 'community', summary: 'from remote' },
         { id: 'web-search', name: 'Should not override local', tier: 'community' },
       ]),
-    }) as any;
+    }));
 
     const service = new PluginCuratedMarketplaceService({
       projectRoot: root,

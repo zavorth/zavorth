@@ -1,5 +1,12 @@
 import { SupervisedDockerExecAdapter } from '../../../src/adapters/supervisor/SupervisedDockerExecAdapter.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('SupervisedDockerExecAdapter', () => {
   it('supports inspect mode to list running containers', async () => {
@@ -21,9 +28,9 @@ describe('SupervisedDockerExecAdapter', () => {
         }),
         workspace: __dirname,
       },
-      {
+      asPartial({
         runtimeTarget: 'container',
-      } as any,
+      }),
     );
 
     expect(runner).toHaveBeenCalledWith(expect.objectContaining({
@@ -56,9 +63,9 @@ describe('SupervisedDockerExecAdapter', () => {
         }),
         workspace: __dirname,
       },
-      {
+      asPartial({
         runtimeTarget: 'container',
-      } as any,
+      }),
     );
 
     expect(runner).toHaveBeenCalledWith(expect.objectContaining({
@@ -102,9 +109,9 @@ describe('SupervisedDockerExecAdapter', () => {
         }),
         workspace: __dirname,
       },
-      {
+      asPartial({
         runtimeTarget: 'container',
-      } as any,
+      }),
     );
 
     const removeResult = await adapter.execute(
@@ -116,9 +123,9 @@ describe('SupervisedDockerExecAdapter', () => {
         }),
         workspace: __dirname,
       },
-      {
+      asPartial({
         runtimeTarget: 'container',
-      } as any,
+      }),
     );
 
     expect(runner.mock.calls[0][0]).toEqual(expect.objectContaining({
@@ -144,9 +151,9 @@ describe('SupervisedDockerExecAdapter', () => {
         capability: 'docker.exec',
         command: 'docker exec web node -v',
       },
-      {
+      asPartial({
         runtimeTarget: 'container',
-      } as any,
+      }),
     );
 
     expect(result.ok).toBe(false);

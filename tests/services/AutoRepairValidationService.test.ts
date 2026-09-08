@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { AutoRepairValidationService } from '../../src/services/autorepair/AutoRepairValidationService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AutoRepairValidationService', () => {
   const tempDirs: string[] = [];
 
@@ -42,11 +49,11 @@ describe('AutoRepairValidationService', () => {
     };
     const service = new AutoRepairValidationService({
       projectRoot: root,
-      safeModificationService: {
+      safeModificationService: asPartial({
         validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
-      } as any,
-      externalSmokeService: externalSmokeService as any,
-      execCommandSync: execCommandSync as any,
+      }),
+      externalSmokeService: asPartial(externalSmokeService),
+      execCommandSync: asPartial(execCommandSync),
       now: () => new Date('2026-04-16T12:00:00.000Z'),
     });
 
@@ -83,12 +90,12 @@ describe('AutoRepairValidationService', () => {
     tempDirs.push(root);
     const service = new AutoRepairValidationService({
       projectRoot: root,
-      safeModificationService: {
+      safeModificationService: asPartial({
         validateCandidate: jest.fn(),
-      } as any,
-      externalSmokeService: {
+      }),
+      externalSmokeService: asPartial({
         run: jest.fn(),
-      } as any,
+      }),
     });
 
     expect(service.validateTarget('src/services/FixService.ts')).toEqual(

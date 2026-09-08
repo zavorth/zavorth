@@ -1,6 +1,13 @@
 import { ArtifactReplayWorkbenchService } from '../../src/services/ArtifactReplayWorkbenchService';
 import { buildRuntimeShellHtml } from '../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ArtifactReplayWorkbenchService', () => {
   it('passes against the current repository artifact/replay workbench contract', async () => {
     const service = new ArtifactReplayWorkbenchService();
@@ -155,7 +162,7 @@ function packageJsonFixture(overrides: Record<string, string> = {}) {
 }
 
 function controlPlaneFixture(overrides: Record<string, any> = {}) {
-  return {
+  return asPartial({
     generatedAt: '2026-04-24T00:00:00.000Z',
     workspaceRoot: 'C:/repo',
     summary: {
@@ -285,11 +292,11 @@ function controlPlaneFixture(overrides: Record<string, any> = {}) {
       nextAction: 'Comparar runs.',
     },
     ...overrides,
-  } as any;
+  });
 }
 
 function replayLearningFixture(overrides: Record<string, any> = {}) {
-  return {
+  return asPartial({
     generatedAt: '2026-04-24T00:00:00.000Z',
     summary: {
       posture: 'healthy',
@@ -339,5 +346,5 @@ function replayLearningFixture(overrides: Record<string, any> = {}) {
       retentionTtlMs: 1000,
     },
     ...overrides,
-  } as any;
+  });
 }

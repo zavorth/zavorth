@@ -2,6 +2,13 @@ import { config } from '../../src/config/index.js';
 import { ZavorthControlAuthService } from '../../src/services/ZavorthControlAuthService.js';
 import { WebAppSecurityService } from '../../src/services/WebAppSecurityService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppSecurityService', () => {
   const originalWebAuthToken = config.zavorthWebAuthToken;
   const originalPublicBaseUrl = config.zavorthPublicBaseUrl;
@@ -25,17 +32,17 @@ describe('WebAppSecurityService', () => {
     config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
     const service = new WebAppSecurityService(new ZavorthControlAuthService());
 
-    expect(service.isAuthorized({ headers: {} } as any)).toBe(false);
-    expect(service.isAuthorized({
+    expect(service.isAuthorized(asPartial({ headers: {} }))).toBe(false);
+    expect(service.isAuthorized(asPartial({
       headers: {
         authorization: 'Bearer web-secret-token-for-tests-32chars!!',
       },
-    } as any)).toBe(true);
-    expect(service.isAuthorized({
+    }))).toBe(true);
+    expect(service.isAuthorized(asPartial({
       headers: {
         'x-zavorth-token': 'web-secret-token-for-tests-32chars!!',
       },
-    } as any)).toBe(true);
+    }))).toBe(true);
   });
 
   it('rejects query tokens for websocket upgrades unless legacy query auth is explicitly enabled', () => {
@@ -45,39 +52,39 @@ describe('WebAppSecurityService', () => {
     const url = new URL('http://127.0.0.1:33333/api/web/gateway/ws');
     url.searchParams.set('token', config.zavorthWebAuthToken);
 
-    expect(service.isAuthorizedUpgrade({
+    expect(service.isAuthorizedUpgrade(asPartial({
       headers: {
         origin: 'http://127.0.0.1:33333',
       },
-    } as any, url)).toBe(false);
-    expect(service.isAuthorizedUpgrade({
+    }), url)).toBe(false);
+    expect(service.isAuthorizedUpgrade(asPartial({
       headers: {
         origin: 'http://127.0.0.1:33333',
         authorization: 'Bearer web-secret-token-for-tests-32chars!!',
       },
-    } as any, url)).toBe(true);
+    }), url)).toBe(true);
     process.env.ZAVORTH_ALLOW_QUERY_AUTH_TOKEN = 'true';
-    expect(service.isAuthorizedUpgrade({
+    expect(service.isAuthorizedUpgrade(asPartial({
       headers: {
         origin: 'http://127.0.0.1:33333',
       },
-    } as any, url)).toBe(true);
-    expect(service.isAuthorizedUpgrade({
+    }), url)).toBe(true);
+    expect(service.isAuthorizedUpgrade(asPartial({
       headers: {
         origin: 'https://evil.example.com',
       },
-    } as any, url)).toBe(false);
+    }), url)).toBe(false);
   });
 
   it('uses one-time short-lived tickets for browser websocket upgrades', () => {
     config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
     config.zavorthWebPort = 33333;
     const service = new WebAppSecurityService(new ZavorthControlAuthService());
-    const issued = service.issueUpgradeTicket({
+    const issued = service.issueUpgradeTicket(asPartial({
       headers: {
         authorization: 'Bearer web-secret-token-for-tests-32chars!!',
       },
-    } as any);
+    }));
 
     expect(issued.ok).toBe(true);
     if (!issued.ok) {
@@ -86,11 +93,11 @@ describe('WebAppSecurityService', () => {
 
     const url = new URL('http://127.0.0.1:33333/api/web/gateway/ws');
     url.searchParams.set('ticket', issued.ticket);
-    const request = {
+    const request = asPartial({
       headers: {
         origin: 'http://127.0.0.1:33333',
       },
-    } as any;
+    });
 
     expect(service.isAuthorizedUpgrade(request, url)).toBe(true);
     expect(service.isAuthorizedUpgrade(request, url)).toBe(false);
@@ -108,8 +115,8 @@ describe('WebAppSecurityService', () => {
     };
     expect(
       service.applyCorsHeaders(
-        { headers: { origin: 'https://zavorth.example.com' } } as any,
-        allowedResponse as any,
+        asPartial({ headers: { origin: 'https://zavorth.example.com' } }),
+        asPartial(allowedResponse),
       ),
     ).toBe(true);
     expect(allowedResponse.setHeader).toHaveBeenCalledWith(
@@ -129,8 +136,8 @@ describe('WebAppSecurityService', () => {
     };
     expect(
       service.applyCorsHeaders(
-        { headers: { origin: 'https://evil.example.com' } } as any,
-        blockedResponse as any,
+        asPartial({ headers: { origin: 'https://evil.example.com' } }),
+        asPartial(blockedResponse),
       ),
     ).toBe(false);
   });

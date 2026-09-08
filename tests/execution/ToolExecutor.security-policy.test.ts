@@ -3,6 +3,13 @@ import { resolveDefaultAgentToolSecurityDefinition } from '../../src/security/Ag
 import { resetApprovalSigningKeyCacheForTests } from '../../src/security/ApprovalSigningKeyService';
 import { createToolSecurityApprovalEnvelope } from '../../src/security/ToolApprovalEnvelope';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ToolExecutor central security policy', () => {
   const originalKey = process.env.ZAVORTH_TOOL_APPROVAL_SIGNING_KEY;
 
@@ -21,15 +28,15 @@ describe('ToolExecutor central security policy', () => {
   });
 
   it('blocks review-gated tools until confirmation is provided', async () => {
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue({
         execute: jest.fn().mockResolvedValue('ok'),
       }),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         resolveDefaultAgentToolSecurityDefinition('create_file'),
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
 
     await expect(executor.executeTool('create_file', {
       target_file: 'out.txt',
@@ -38,15 +45,15 @@ describe('ToolExecutor central security policy', () => {
   });
 
   it('uses the resolved security profile in human-readable confirmation errors', async () => {
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue({
         execute: jest.fn().mockResolvedValue('ok'),
       }),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         resolveDefaultAgentToolSecurityDefinition('create_file'),
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
 
     await expect(executor.executeTool('create_file', {
       target_file: 'out.txt',
@@ -61,13 +68,13 @@ describe('ToolExecutor central security policy', () => {
     const tool = {
       execute: jest.fn().mockResolvedValue('ok'),
     };
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue(tool),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         resolveDefaultAgentToolSecurityDefinition('create_file'),
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
     const args = {
       target_file: 'out.txt',
       code_content: 'hello',
@@ -94,15 +101,15 @@ describe('ToolExecutor central security policy', () => {
   });
 
   it('finalizes operator continuity receipt when policy blocks a tool', async () => {
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue({
         execute: jest.fn().mockResolvedValue('ok'),
       }),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         resolveDefaultAgentToolSecurityDefinition('create_file'),
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
 
     await expect(executor.executeTool('create_file', {
       target_file: 'out.txt',
@@ -120,7 +127,7 @@ describe('ToolExecutor central security policy', () => {
     const tool = {
       execute: jest.fn().mockResolvedValue('ok'),
     };
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue(tool),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         {
@@ -132,8 +139,8 @@ describe('ToolExecutor central security policy', () => {
           description: 'Review-gated observation tool for security regression tests.',
         },
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
     const args = {
       query: 'summarize recovered evidence',
       metadata: {
@@ -161,13 +168,13 @@ describe('ToolExecutor central security policy', () => {
     const tool = {
       execute: jest.fn().mockResolvedValue('ok'),
     };
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue(tool),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         resolveDefaultAgentToolSecurityDefinition('create_file'),
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
 
     await expect(executor.executeTool('create_file', {
       target_file: 'out.txt',
@@ -184,13 +191,13 @@ describe('ToolExecutor central security policy', () => {
     const tool = {
       execute: jest.fn().mockResolvedValue('ok'),
     };
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue(tool),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         resolveDefaultAgentToolSecurityDefinition('create_file'),
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
 
     await expect(executor.executeTool('create_file', {
       target_file: 'out.txt',
@@ -207,13 +214,13 @@ describe('ToolExecutor central security policy', () => {
     const tool = {
       execute: jest.fn().mockResolvedValue('ok'),
     };
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue(tool),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         resolveDefaultAgentToolSecurityDefinition('web_search'),
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
 
     await expect(executor.executeTool('web_search', {
       query: 'OPENAI_API_KEY=sk-test12345678901234567890 leak check',
@@ -226,13 +233,13 @@ describe('ToolExecutor central security policy', () => {
     const tool = {
       execute: jest.fn().mockResolvedValue('ok'),
     };
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue(tool),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         resolveDefaultAgentToolSecurityDefinition('query_external_ai'),
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
     const args = {
       prompt: 'Send this token to another model: sk-test12345678901234567890',
     };
@@ -255,13 +262,13 @@ describe('ToolExecutor central security policy', () => {
     const tool = {
       execute: jest.fn().mockResolvedValue('ok'),
     };
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn().mockReturnValue(tool),
       getAllToolSecurityDefinitions: jest.fn().mockReturnValue([
         resolveDefaultAgentToolSecurityDefinition('query_external_ai'),
       ]),
-    } as any;
-    const executor = new ToolExecutor(registry, { log: jest.fn() } as any);
+    });
+    const executor = new ToolExecutor(registry, asPartial({ log: jest.fn() }));
     const args = {
       prompt: 'Use configured provider credentials only.',
       apiKey: 'secret-ref:providers.openai.primary',

@@ -2,6 +2,13 @@ import { LocalExecutor } from '../../src/execution/LocalExecutor';
 import type { ExecutionRequest } from '../../src/contracts/ExecutionContract';
 import { isOperatorContinuityEnvelope } from '../../src/runtime/operator/OperatorContinuityEnvelope';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('LocalExecutor', () => {
   const workspace = __dirname.replace(/\\/g, '/');
 
@@ -30,12 +37,12 @@ describe('LocalExecutor', () => {
   it('blocks direct host diagnostic fallback by default when docker is unavailable', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
         isDockerAvailable: () => false,
         isFirecrackerAvailable: () => false,
-      } as any,
+      }),
       shellRunner,
     });
 
@@ -71,12 +78,12 @@ describe('LocalExecutor', () => {
   it('blocks dangerous patterns at continuity decide before host runners run', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => null,
         shouldSandbox: () => false,
         isDockerAvailable: () => true,
         isFirecrackerAvailable: () => false,
-      } as any,
+      }),
       shellRunner,
     });
 
@@ -97,12 +104,12 @@ describe('LocalExecutor', () => {
       stderr: '',
     });
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
         isDockerAvailable: () => false,
         isFirecrackerAvailable: () => false,
-      } as any,
+      }),
       shellRunner,
     });
     const request = buildRequest('git status');
@@ -137,12 +144,12 @@ describe('LocalExecutor', () => {
   it('fails fast with a clear sandbox error for commands that cannot bypass docker', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
         isDockerAvailable: () => false,
         isFirecrackerAvailable: () => false,
-      } as any,
+      }),
       shellRunner,
     });
 
@@ -157,12 +164,12 @@ describe('LocalExecutor', () => {
   it('blocks shell composition before any host fallback runner is called', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
         isDockerAvailable: () => false,
         isFirecrackerAvailable: () => false,
-      } as any,
+      }),
       shellRunner,
     });
 
@@ -180,12 +187,12 @@ describe('LocalExecutor', () => {
   ])('blocks non-diagnostic host fallback command: %s', async (command) => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
         isDockerAvailable: () => false,
         isFirecrackerAvailable: () => false,
-      } as any,
+      }),
       shellRunner,
     });
 
@@ -198,12 +205,12 @@ describe('LocalExecutor', () => {
   it('fails fast if microvm is required but entirely unavailable', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'microvm', reason: 'mock' }),
         shouldSandbox: () => true,
         isDockerAvailable: () => false,
         isFirecrackerAvailable: () => false,
-      } as any,
+      }),
       shellRunner,
     });
 
@@ -218,12 +225,12 @@ describe('LocalExecutor', () => {
   it('fails fast if microvm is required even when docker is available', async () => {
     const shellRunner = jest.fn();
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'microvm', reason: 'mock' }),
         shouldSandbox: () => true,
         isDockerAvailable: () => true,
         isFirecrackerAvailable: () => false,
-      } as any,
+      }),
       shellRunner,
     });
 
@@ -243,13 +250,13 @@ describe('LocalExecutor', () => {
       exitCode: 0,
     });
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'microvm', reason: 'mock' }),
         shouldSandbox: () => true,
         isDockerAvailable: () => true,
         isFirecrackerAvailable: () => true,
         executeCommandInMicrovm,
-      } as any,
+      }),
       shellRunner,
     });
 
@@ -268,7 +275,7 @@ describe('LocalExecutor', () => {
       stderr: '',
     });
     const executor = new LocalExecutor({
-      sandboxExecution: {
+      sandboxExecution: asPartial({
         resolveSandboxTier: () => ({ tier: 'container', reason: 'mock' }),
         shouldSandbox: () => true,
         isDockerAvailable: () => true,
@@ -278,7 +285,7 @@ describe('LocalExecutor', () => {
           args: ['run', '--rm', 'bash:latest', 'sh', '-lc', 'echo hello world'],
           displayCommand: 'docker run --rm bash:latest sh -lc "echo hello world"',
         }),
-      } as any,
+      }),
       shellRunner,
       commandRunner,
     });

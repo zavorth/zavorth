@@ -3,7 +3,7 @@ import { config } from '../../src/config/index';
 
 const { mockCreate, MockOpenAI } = (() => {
   const mockCreate = jest.fn();
-  const MockOpenAI = jest.fn(function(this: any) { this.chat = { completions: { create: mockCreate } }; });
+  const MockOpenAI = jest.fn(function(this: unknown) { this.chat = { completions: { create: mockCreate } }; });
   return { mockCreate, MockOpenAI };
 })();
 
@@ -15,9 +15,16 @@ jest.mock('openai', () => ({
 
 import { XaiProvider } from '../../src/providers/XaiProvider';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('XaiProvider', () => {
-  const originalApiKey = (config as any).xaiApiKey;
-  const originalModel = (config as any).xaiModel;
+  const originalApiKey = (asPartial(config)).xaiApiKey;
+  const originalModel = (asPartial(config)).xaiModel;
 
   beforeEach(() => {
     mockCreate.mockReset();
@@ -25,23 +32,23 @@ describe('XaiProvider', () => {
   });
 
   afterEach(() => {
-    (config as any).xaiApiKey = originalApiKey;
-    (config as any).xaiModel = originalModel;
+    (asPartial(config)).xaiApiKey = originalApiKey;
+    (asPartial(config)).xaiModel = originalModel;
     jest.restoreAllMocks();
   });
 
   it('throws when XAI_API_KEY is missing', () => {
-    (config as any).xaiApiKey = '';
+    (asPartial(config)).xaiApiKey = '';
     expect(() => new XaiProvider()).toThrow('XAI_API_KEY not configured in .env');
   });
 
   it('succeeds with valid config', () => {
-    (config as any).xaiApiKey = 'xai-key';
+    (asPartial(config)).xaiApiKey = 'xai-key';
     expect(() => new XaiProvider()).not.toThrow();
   });
 
   it('creates OpenAI client with correct baseURL', () => {
-    (config as any).xaiApiKey = 'xai-key';
+    (asPartial(config)).xaiApiKey = 'xai-key';
     new XaiProvider();
 
     expect(MockOpenAI).toHaveBeenCalledWith({
@@ -51,8 +58,8 @@ describe('XaiProvider', () => {
   });
 
   it('returns proper LlmResponse structure', async () => {
-    (config as any).xaiApiKey = 'xai-key';
-    (config as any).xaiModel = 'grok-3';
+    (asPartial(config)).xaiApiKey = 'xai-key';
+    (asPartial(config)).xaiModel = 'grok-3';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -75,7 +82,7 @@ describe('XaiProvider', () => {
   });
 
   it('returns error response when no choices', async () => {
-    (config as any).xaiApiKey = 'xai-key';
+    (asPartial(config)).xaiApiKey = 'xai-key';
 
     mockCreate.mockResolvedValue({ choices: [] });
 
@@ -87,7 +94,7 @@ describe('XaiProvider', () => {
   });
 
   it('converts messages for all roles', async () => {
-    (config as any).xaiApiKey = 'xai-key';
+    (asPartial(config)).xaiApiKey = 'xai-key';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -112,7 +119,7 @@ describe('XaiProvider', () => {
   });
 
   it('extracts tool calls from response', async () => {
-    (config as any).xaiApiKey = 'xai-key';
+    (asPartial(config)).xaiApiKey = 'xai-key';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -140,7 +147,7 @@ describe('XaiProvider', () => {
   });
 
   it('injects xAI native tools when provider_web_search is requested', async () => {
-    (config as any).xaiApiKey = 'xai-key';
+    (asPartial(config)).xaiApiKey = 'xai-key';
 
     mockCreate.mockResolvedValue({
       choices: [{

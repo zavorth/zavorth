@@ -1,5 +1,12 @@
 import { ZavorthControlOperationalSnapshotService } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlOperationalSnapshotService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthControlOperationalSnapshotService', () => {
   it('exposes execution lifecycle as an operational zavorthControl snapshot', () => {
     const service = new ZavorthControlOperationalSnapshotService();
@@ -155,7 +162,7 @@ describe('ZavorthControlOperationalSnapshotService', () => {
       },
     };
 
-    const snapshot = service.readLifecycleSnapshot(deps as any);
+    const snapshot = service.readLifecycleSnapshot(asPartial(deps));
 
     expect(snapshot).toEqual(expect.objectContaining({
       available: true,

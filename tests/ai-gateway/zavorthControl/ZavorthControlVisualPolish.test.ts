@@ -14,6 +14,10 @@ describe('ZavorthControlVisualPolish', () => {
       join(zavorthControlDir, 'components/ZavorthControlChatSurface.tsx'),
       'utf8',
     );
+const chatComposer = readFileSync(
+  join(zavorthControlDir, 'components/ZavorthControlChatComposer.tsx'),
+  'utf8',
+);
 
     expect(primitives).toContain('ZavorthControlFoxMark');
     expect(primitives).toContain('bcc-mascot__svg');
@@ -21,7 +25,7 @@ describe('ZavorthControlVisualPolish', () => {
     expect(primitives).toContain('bcc-dock__glyph');
     expect(chatSurface).toContain('bcc-suggestion-chips');
     expect(chatSurface).toContain('bcc-message__avatar');
-    expect(chatSurface).toContain('bcc-compose__input-frame');
+expect(chatComposer).toContain('bcc-compose__input-frame');
     expect(chatSurface).toContain('bcc-active-run-state');
   });
 

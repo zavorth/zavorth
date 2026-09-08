@@ -8,6 +8,13 @@ import {
 } from '../../src/adapters/channels/DiscordBridgeGateway';
 import { ZavorthAgentGateway } from '../../src/runtime/agent';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTempPaths() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-discord-bridge-'));
   return {
@@ -61,7 +68,7 @@ describe('DiscordBridgeGateway', () => {
     const broker = {
       registerGateway: jest.fn(),
       broadcast: jest.fn(),
-      processMessage: jest.fn(async (ctx: any) => {
+      processMessage: jest.fn(async (ctx: unknown) => {
         await ctx.reply('Resposta do Zavorth', {
           components: [
             {
@@ -73,7 +80,7 @@ describe('DiscordBridgeGateway', () => {
       }),
     };
     const gateway = new DiscordBridgeGateway({
-      broker: broker as any,
+      broker: asPartial(broker),
       enabled: true,
       secret,
       allowedGuildIds: ['guild-1'],
@@ -158,7 +165,7 @@ describe('DiscordBridgeGateway', () => {
       }),
     });
     const gateway = new DiscordBridgeGateway({
-      broker: broker as any,
+      broker: asPartial(broker),
       agentGateway,
       enabled: true,
       secret,
@@ -202,7 +209,7 @@ describe('DiscordBridgeGateway', () => {
   it('rejects unsigned or unauthorized relay envelopes', async () => {
     const temp = createTempPaths();
     const gateway = new DiscordBridgeGateway({
-      broker: { processMessage: jest.fn() } as any,
+      broker: asPartial({ processMessage: jest.fn() }),
       enabled: true,
       secret: 'secret',
       allowDirectMessages: false,
@@ -281,7 +288,7 @@ describe('DiscordBridgeGateway', () => {
     const secret = 'discord-bridge-secret';
     const broker = { processMessage: jest.fn() };
     const gateway = new DiscordBridgeGateway({
-      broker: broker as any,
+      broker: asPartial(broker),
       enabled: true,
       secret,
       allowedGuildIds: ['guild-1'],
@@ -317,7 +324,7 @@ describe('DiscordBridgeGateway', () => {
     const temp = createTempPaths();
     const secret = 'discord-bridge-secret';
     const gateway = new DiscordBridgeGateway({
-      broker: { processMessage: jest.fn() } as any,
+      broker: asPartial({ processMessage: jest.fn() }),
       enabled: true,
       secret,
       allowDirectMessages: false,
@@ -368,7 +375,7 @@ describe('DiscordBridgeGateway', () => {
     const secret = 'discord-bridge-secret';
     const broker = { processMessage: jest.fn(async () => undefined) };
     const gateway = new DiscordBridgeGateway({
-      broker: broker as any,
+      broker: asPartial(broker),
       enabled: true,
       secret,
       allowedGuildIds: ['guild-1'],
@@ -394,7 +401,7 @@ describe('DiscordBridgeGateway', () => {
     });
 
     const restartedGateway = new DiscordBridgeGateway({
-      broker: broker as any,
+      broker: asPartial(broker),
       enabled: true,
       secret,
       allowedGuildIds: ['guild-1'],
@@ -419,11 +426,11 @@ describe('DiscordBridgeGateway', () => {
     const temp = createTempPaths();
     const secret = 'discord-bridge-secret';
     const gateway = new DiscordBridgeGateway({
-      broker: {
+      broker: asPartial({
         processMessage: jest.fn(async () => {
           throw new Error('broker unavailable');
         }),
-      } as any,
+      }),
       enabled: true,
       secret,
       allowedGuildIds: ['guild-1'],

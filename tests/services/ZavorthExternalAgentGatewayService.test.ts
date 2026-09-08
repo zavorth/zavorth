@@ -7,6 +7,13 @@ import {
 } from '../../src/contracts/ZavorthExternalAgentGatewayContract.js';
 import { ZavorthExternalAgentGatewayService } from '../../src/services/ZavorthExternalAgentGatewayService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthExternalAgentGatewayService', () => {
   it('lists profiles without invoking external agents', () => {
     const service = createService();
@@ -206,7 +213,7 @@ describe('ZavorthExternalAgentGatewayService', () => {
       stderr: '',
       signal: null,
     });
-    const service = createService({ spawnSync: spawn as any });
+    const service = createService({ spawnSync: asPartial(spawn) });
     const root = path.dirname(service.registryFile);
     service.registerProfile({
       id: 'docker-cli',
@@ -257,7 +264,7 @@ describe('ZavorthExternalAgentGatewayService', () => {
       stderr: '',
       signal: null,
     });
-    const service = createService({ spawnSync: spawn as any });
+    const service = createService({ spawnSync: asPartial(spawn) });
     service.registerProfile({
       id: 'wsl-cli',
       adapter: 'cli',
@@ -317,7 +324,7 @@ describe('ZavorthExternalAgentGatewayService', () => {
       status: 200,
       text: jest.fn().mockResolvedValue('local-agent-ok'),
     });
-    const service = createService({ fetch: fetch as any });
+    const service = createService({ fetch: asPartial(fetch) });
     service.registerProfile({
       id: 'local-http',
       adapter: 'http',
@@ -350,7 +357,7 @@ describe('ZavorthExternalAgentGatewayService', () => {
       }),
       renderText: jest.fn().mockReturnValue('acp-agent-ok'),
     };
-    const service = createService({ acpSessionService: acpSessionService as any });
+    const service = createService({ acpSessionService: asPartial(acpSessionService) });
     service.registerProfile({
       id: 'acp-local',
       adapter: 'acp',

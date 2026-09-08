@@ -8,8 +8,15 @@ import { ApprovalLeaseFeedbackSanitizer } from '../../src/approval-leases/Approv
 import { ApprovalLeaseFeedbackTriage } from '../../src/approval-leases/ApprovalLeaseFeedbackTriage.js';
 import { ApprovalLeaseFeedbackFixSelection } from '../../src/approval-leases/ApprovalLeaseFeedbackFixSelection.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ExtensionLeaseBetaFixSelectionSafety', () => {
-  let triageRecord: any;
+  let triageRecord: unknown;
 
   beforeEach(() => {
     triageRecord = ApprovalLeaseFeedbackTriage.createTriageRecord(
@@ -26,7 +33,7 @@ describe('ExtensionLeaseBetaFixSelectionSafety', () => {
   test('fix selection rejects invalid priority', () => {
     expect(() => {
       ApprovalLeaseFeedbackFixSelection.createFixSelectionRecord(triageRecord, {
-        fixPriority: 'critical_emergency' as any
+        fixPriority: asPartial('critical_emergency')
       });
     }).toThrow(/Invalid fix priority/);
   });
@@ -34,7 +41,7 @@ describe('ExtensionLeaseBetaFixSelectionSafety', () => {
   test('fix selection rejects invalid action', () => {
     expect(() => {
       ApprovalLeaseFeedbackFixSelection.createFixSelectionRecord(triageRecord, {
-        recommendedAction: 'bypass_entire_gatekeeper' as any
+        recommendedAction: asPartial('bypass_entire_gatekeeper')
       });
     }).toThrow(/Invalid recommended action/);
   });
@@ -42,7 +49,7 @@ describe('ExtensionLeaseBetaFixSelectionSafety', () => {
   test('fix selection rejects invalid severity', () => {
     expect(() => {
       ApprovalLeaseFeedbackFixSelection.createFixSelectionRecord(triageRecord, {
-        severity: 'P5' as any
+        severity: asPartial('P5')
       });
     }).toThrow(/Invalid severity/);
   });
@@ -63,9 +70,9 @@ describe('ExtensionLeaseBetaFixSelectionSafety', () => {
   });
 
   test('fix selection does not modify state or create persistent storage', () => {
-    const beforeCount = (ApprovalLeaseFeedbackFixSelection as any).sequenceCounter;
+    const beforeCount = (asPartial(ApprovalLeaseFeedbackFixSelection)).sequenceCounter;
     const record = ApprovalLeaseFeedbackFixSelection.createFixSelectionRecord(triageRecord);
-    const afterCount = (ApprovalLeaseFeedbackFixSelection as any).sequenceCounter;
+    const afterCount = (asPartial(ApprovalLeaseFeedbackFixSelection)).sequenceCounter;
 
     expect(record).toBeDefined();
     expect(afterCount).toBe(beforeCount + 1);

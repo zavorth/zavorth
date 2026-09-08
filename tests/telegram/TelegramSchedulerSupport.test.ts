@@ -1,18 +1,25 @@
 import { TelegramSchedulerBootstrap } from '../../src/telegram/TelegramSchedulerSupport';
 import { SmartOutputService } from '../../src/services/SmartOutputService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramSchedulerBootstrap', () => {
   it('initializes the scheduler and routes scheduled replies back to Telegram', async () => {
     let dispatcher: ((command: string, userId: string) => Promise<void>) | null = null;
-    const schedulerService = {
+    const schedulerService = asPartial({
       start: jest.fn((callback) => {
         dispatcher = callback;
       }),
-    } as any;
+    });
     const botApi = {
       sendMessage: jest.fn().mockResolvedValue(undefined),
     };
-    const processTextMessage = jest.fn(async (ctx: any, text: string) => {
+    const processTextMessage = jest.fn(async (ctx: unknown, text: string) => {
       expect(text).toBe('/wsl status');
       await ctx.reply('ok');
     });
@@ -22,8 +29,8 @@ describe('TelegramSchedulerBootstrap', () => {
       processTextMessage,
       onReady,
       allowedUserIds: ['99'],
-      dbFactory: async () => ({}) as any,
-      createRepository: () => ({}) as any,
+      dbFactory: async () => asPartial(({})),
+      createRepository: () => asPartial(({})),
       createSchedulerService: () => schedulerService,
       logger: { error: jest.fn() },
     });
@@ -42,16 +49,16 @@ describe('TelegramSchedulerBootstrap', () => {
 
   it('supports long scheduled replies through document fallback', async () => {
     let dispatcher: ((command: string, userId: string) => Promise<void>) | null = null;
-    const schedulerService = {
+    const schedulerService = asPartial({
       start: jest.fn((callback) => {
         dispatcher = callback;
       }),
-    } as any;
+    });
     const botApi = {
       sendMessage: jest.fn().mockResolvedValue(undefined),
       sendDocument: jest.fn().mockResolvedValue(undefined),
     };
-    const processTextMessage = jest.fn(async (ctx: any) => {
+    const processTextMessage = jest.fn(async (ctx: unknown) => {
       await SmartOutputService.reply(ctx, 'B'.repeat(6000), { includeDeleteAction: false });
     });
     const bootstrap = new TelegramSchedulerBootstrap({
@@ -59,8 +66,8 @@ describe('TelegramSchedulerBootstrap', () => {
       processTextMessage,
       onReady: jest.fn(),
       allowedUserIds: ['99'],
-      dbFactory: async () => ({}) as any,
-      createRepository: () => ({}) as any,
+      dbFactory: async () => asPartial(({})),
+      createRepository: () => asPartial(({})),
       createSchedulerService: () => schedulerService,
       logger: { error: jest.fn() },
     });

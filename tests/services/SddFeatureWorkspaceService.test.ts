@@ -1,6 +1,13 @@
 import fs from 'fs';
 import { SddFeatureWorkspaceService } from '../../src/services/SddFeatureWorkspaceService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SddFeatureWorkspaceService', () => {
   it('inspects a feature workspace and derives the execution role from open tasks', () => {
     const files: Record<string, string> = {
@@ -25,9 +32,9 @@ describe('SddFeatureWorkspaceService', () => {
     const service = new SddFeatureWorkspaceService({
       projectRoot: 'C:/tmp/zavorth',
       existsSync: (filePath: fs.PathLike) => Object.prototype.hasOwnProperty.call(files, String(filePath).replace(/\\/g, '/')),
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
       readFileSync: (filePath: fs.PathOrFileDescriptor) => files[String(filePath).replace(/\\/g, '/')],
-      writeFileSync: () => undefined as any,
+      writeFileSync: () => asPartial(undefined),
       now: () => new Date('2026-04-03T12:00:00.000Z'),
     });
 
@@ -59,7 +66,7 @@ describe('SddFeatureWorkspaceService', () => {
     const service = new SddFeatureWorkspaceService({
       projectRoot: 'C:/tmp/zavorth',
       existsSync: (filePath: fs.PathLike) => Object.prototype.hasOwnProperty.call(files, String(filePath).replace(/\\/g, '/')),
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
       readFileSync: (filePath: fs.PathOrFileDescriptor) => files[String(filePath).replace(/\\/g, '/')],
       writeFileSync: (filePath: fs.PathOrFileDescriptor, data: string | NodeJS.ArrayBufferView) => {
         files[String(filePath).replace(/\\/g, '/')] = String(data);

@@ -4,6 +4,13 @@ import { PermissionService } from '../../src/services/PermissionService.js';
 import { ApprovalPresentationService } from '../../src/services/approval/ApprovalPresentationService.js';
 import type { Task } from '../../src/contracts/TaskContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Surface high-risk approval (simple permissions)', () => {
   it('never auto-approves high-risk without explicit grant', () => {
     const hr = new HighRiskConfirmationService();
@@ -33,14 +40,14 @@ describe('Surface high-risk approval (simple permissions)', () => {
         t.status = status as Task['status'];
       }),
     };
-    const manager = new ApprovalManager(tm as any, hr);
+    const manager = new ApprovalManager(asPartial(tm), hr);
     expect(manager.processApproval('hr-task', 'approve', { surface: 'desktop' }).status).toBe(
       'approved',
     );
 
     const presentation = new ApprovalPresentationService();
     const card = presentation.recordDecision(
-      {
+      asPartial({
         id: 'card-hr',
         title: 'Dangerous action',
         summary: 'delete',
@@ -54,28 +61,28 @@ describe('Surface high-risk approval (simple permissions)', () => {
         approvalId: 'a1',
         runId: null,
         proofEventId: null,
-      } as any,
+      }),
       { action: 'approve', decidedBy: 'op' },
       { surface: 'control', emitProof: false },
     );
     expect(card.decision.action).toBe('approve');
 
     const permissions = new PermissionService(undefined, null, hr);
-    jest.spyOn(permissions as any, 'ensureInit').mockResolvedValue(undefined);
-    jest.spyOn(permissions as any, 'getExistingPermission').mockReturnValue({
+    jest.spyOn(asPartial(permissions), 'ensureInit').mockResolvedValue(undefined);
+    jest.spyOn(asPartial(permissions), 'getExistingPermission').mockReturnValue({
       permission_id: 'perm-hr',
       status: 'pending',
       executor: 'local',
       kind: 'shell',
       metadata: { riskLevel: 'critical', requiresHighRiskPin: true },
     });
-    jest.spyOn(permissions as any, 'buildUpdatedPermission').mockImplementation((existing: any, patch: any) => ({
+    jest.spyOn(asPartial(permissions), 'buildUpdatedPermission').mockImplementation((existing: unknown, patch: unknown) => ({
       ...existing,
       ...patch,
     }));
-    jest.spyOn(permissions as any, 'recordPermissionEvent').mockResolvedValue(undefined);
-    (permissions as any).repo = { save: jest.fn() };
-    (permissions as any).configVersioning = { snapshot: jest.fn() };
+    jest.spyOn(asPartial(permissions), 'recordPermissionEvent').mockResolvedValue(undefined);
+    (asPartial(permissions)).repo = { save: jest.fn() };
+    (asPartial(permissions)).configVersioning = { snapshot: jest.fn() };
 
     const approved = await permissions.approveRequest('perm-hr', 'operator', {
       decision_note: 'yes',
@@ -97,7 +104,7 @@ describe('Surface high-risk approval (simple permissions)', () => {
         t.status = status as Task['status'];
       }),
     };
-    const manager = new ApprovalManager(tm as any);
+    const manager = new ApprovalManager(asPartial(tm));
     expect(manager.processApproval('hr-task', 'reject', { surface: 'cli' }).status).toBe('rejected');
   });
 });

@@ -1,11 +1,18 @@
 import { ZavorthDistributedRuntimeControlPlaneService } from '../../src/services/ZavorthDistributedRuntimeControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthDistributedRuntimeControlPlaneService', () => {
   it('builds a healthy Distributed runtime snapshot when channels, fleet, transports and surfaces are ready', async () => {
     const service = new ZavorthDistributedRuntimeControlPlaneService({
       now: () => new Date('2026-04-12T20:00:00.000Z'),
       workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
-      channelMeshService: {
+      channelMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 8,
@@ -21,8 +28,8 @@ describe('ZavorthDistributedRuntimeControlPlaneService', () => {
             { id: 'email', label: 'Email', readiness: 'ready', summary: 'Email pronto.', features: { attachments: true, threads: false } },
           ],
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -46,8 +53,8 @@ describe('ZavorthDistributedRuntimeControlPlaneService', () => {
             { id: 'clipboard.write', label: 'clipboard.write', category: 'device', risky: true, actionHint: 'Escreva clipboard.' },
           ],
         })),
-      } as any,
-      remoteTransportService: {
+      }),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 4,
@@ -59,8 +66,8 @@ describe('ZavorthDistributedRuntimeControlPlaneService', () => {
           entries: [],
           suggestedActions: [],
         })),
-      } as any,
-      runtimeAccessManifestService: {
+      }),
+      runtimeAccessManifestService: asPartial({
         buildManifest: jest.fn(async () => ({
           remote: { ready: true },
           commands: { go: 'npm run ops:go', remoteGo: 'npm run ops:remote:go' },
@@ -71,7 +78,7 @@ describe('ZavorthDistributedRuntimeControlPlaneService', () => {
             { id: 'telegram', label: 'Telegram', surface: 'telegram', primary: false, ready: true, entry: '/start', remoteEntry: null, description: 'Superficie Telegram.' },
           ],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot({ selectedId: 'signal' });
@@ -92,7 +99,7 @@ describe('ZavorthDistributedRuntimeControlPlaneService', () => {
   it('promotes attention when advanced channels are pending, fleet is stale and surfaces are incomplete', async () => {
     const service = new ZavorthDistributedRuntimeControlPlaneService({
       now: () => new Date('2026-04-12T21:00:00.000Z'),
-      channelMeshService: {
+      channelMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 6,
@@ -128,8 +135,8 @@ describe('ZavorthDistributedRuntimeControlPlaneService', () => {
             },
           ],
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 1,
@@ -145,8 +152,8 @@ describe('ZavorthDistributedRuntimeControlPlaneService', () => {
             { id: 'browser.proxy', label: 'Browser Proxy', category: 'browser', risky: false, actionHint: 'Browser supervisionado.' },
           ],
         })),
-      } as any,
-      remoteTransportService: {
+      }),
+      remoteTransportService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 4,
@@ -164,8 +171,8 @@ describe('ZavorthDistributedRuntimeControlPlaneService', () => {
             },
           ],
         })),
-      } as any,
-      runtimeAccessManifestService: {
+      }),
+      runtimeAccessManifestService: asPartial({
         buildManifest: jest.fn(async () => ({
           remote: { ready: false },
           commands: { go: 'npm run ops:go', remoteGo: 'npm run ops:remote:go' },
@@ -175,7 +182,7 @@ describe('ZavorthDistributedRuntimeControlPlaneService', () => {
             { id: 'discord', label: 'Discord', surface: 'discord', primary: false, ready: false, entry: '/status', remoteEntry: null, description: 'Discord ainda pendente.' },
           ],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot();

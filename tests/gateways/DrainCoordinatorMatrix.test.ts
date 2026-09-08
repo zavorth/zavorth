@@ -93,8 +93,8 @@ describe('DrainCoordinator & ScaleToZeroManager - Combinatorial Matrix Tests', (
   describe('ScaleToZeroManager Combinations', () => {
     let tempDir: string;
     let stateFilePath: string;
-    let mockRegistry: any;
-    let mockGateway: any;
+    let mockRegistry: unknown;
+    let mockGateway: unknown;
 
     beforeEach(() => {
       jest.useFakeTimers();

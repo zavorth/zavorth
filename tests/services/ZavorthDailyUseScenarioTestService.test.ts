@@ -1,10 +1,17 @@
 import { ZavorthDailyUseScenarioTestService } from '../../src/services/ZavorthDailyUseScenarioTestService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthDailyUseScenarioTestService', () => {
   it('simulates the five daily-use scenarios without hidden execution', async () => {
     const service = new ZavorthDailyUseScenarioTestService({
       now: () => new Date('2026-05-18T12:00:00.000Z'),
-      providerCatalog: {
+      providerCatalog: asPartial({
         buildSnapshot: async () => ({
           summary: {
             providerRoutes: 71,
@@ -13,8 +20,8 @@ describe('ZavorthDailyUseScenarioTestService', () => {
           },
           nextAction: 'Provider ready.',
         }),
-      } as any,
-      skillCurator: {
+      }),
+      skillCurator: asPartial({
         buildSnapshot: () => ({
           summary: {
             metadataRepairs: 0,
@@ -31,7 +38,7 @@ describe('ZavorthDailyUseScenarioTestService', () => {
             noSilentMerge: true,
           },
         }),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot();
@@ -61,7 +68,7 @@ describe('ZavorthDailyUseScenarioTestService', () => {
   it('reports confusion signals as attention instead of pretending the UX is perfect', async () => {
     const service = new ZavorthDailyUseScenarioTestService({
       now: () => new Date('2026-05-18T12:00:00.000Z'),
-      providerCatalog: {
+      providerCatalog: asPartial({
         buildSnapshot: async () => ({
           summary: {
             providerRoutes: 71,
@@ -70,8 +77,8 @@ describe('ZavorthDailyUseScenarioTestService', () => {
           },
           nextAction: 'Configure provider credentials.',
         }),
-      } as any,
-      skillCurator: {
+      }),
+      skillCurator: asPartial({
         buildSnapshot: () => ({
           summary: {
             metadataRepairs: 2,
@@ -88,7 +95,7 @@ describe('ZavorthDailyUseScenarioTestService', () => {
             noSilentMerge: true,
           },
         }),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot();

@@ -1,10 +1,17 @@
 import { ZavorthAgentOperatingSystemService } from '../../src/services/ZavorthAgentOperatingSystemService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthAgentOperatingSystemService', () => {
   it('builds a limited agent OS snapshot from the team catalog', () => {
     const service = new ZavorthAgentOperatingSystemService({
       now: () => new Date('2026-04-03T18:00:00.000Z'),
-      teamCatalogService: {
+      teamCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-03T17:59:00.000Z',
           summary: {
@@ -49,7 +56,7 @@ describe('ZavorthAgentOperatingSystemService', () => {
             },
           ],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

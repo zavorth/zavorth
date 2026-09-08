@@ -32,7 +32,7 @@ describe('ZavorthControl Zavorth-native advanced surface', () => {
     expect(panel).toContain('ZavorthControlMessageQueue');
 
     expect(chat).toContain('<ZavorthControlAdvancedInteractionPanel');
-    expect(chat).toContain('Retry draft');
+    expect(chat).toContain('bcc-suggestion-chips');
     expect(chat).toContain('Message actions');
     expect(shell).toContain('wsReconnectAttempt={model.wsReconnectAttempt}');
     expect(hook).toContain('scheduleReconnect');

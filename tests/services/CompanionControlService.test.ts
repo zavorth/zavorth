@@ -4,6 +4,13 @@ import * as path from 'path';
 import { CompanionControlService } from '../../src/services/CompanionControlService.js';
 import type { DesktopResourceSnapshot } from '../../src/contracts/DesktopResourceContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildDesktopSnapshot(): DesktopResourceSnapshot {
   return {
     version: 1,
@@ -250,14 +257,14 @@ describe('CompanionControlService', () => {
 
   it('lists all companions with actions and statuses', async () => {
     const service = new CompanionControlService({
-      desktopResources: {
+      desktopResources: asPartial({
         inspectLive: jest.fn(async () => buildDesktopSnapshot()),
         readLatest: jest.fn(),
-      } as any,
-      zavorthBridgeControl: {
+      }),
+      zavorthBridgeControl: asPartial({
         status: jest.fn(async () => ({ ok: true, message: 'ZavorthBridge pronto.' })),
         restart: jest.fn(),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot();
@@ -302,15 +309,15 @@ describe('CompanionControlService', () => {
     const impactPlanner = buildImpactPlanner();
     const service = new CompanionControlService({
       stateFilePath: path.join(tempDir, 'companions-state.json'),
-      desktopResources: {
+      desktopResources: asPartial({
         inspectLive,
         readLatest: jest.fn(),
-      } as any,
-      zavorthBridgeControl: {
+      }),
+      zavorthBridgeControl: asPartial({
         status: jest.fn(async () => ({ ok: true, message: 'ZavorthBridge pronto.' })),
         restart: jest.fn(),
-      } as any,
-      impactPlanner: impactPlanner as any,
+      }),
+      impactPlanner: asPartial(impactPlanner),
       exec,
     });
 
@@ -368,7 +375,7 @@ describe('CompanionControlService', () => {
     const desktopSnapshot = buildDesktopSnapshot();
     desktopSnapshot.signals.docker.detected = false;
     desktopSnapshot.signals.docker.runningContainerCount = null;
-    desktopSnapshot.signals.docker.contextName = null as any;
+    desktopSnapshot.signals.docker.contextName = asPartial(null);
     const dockerDesktopProcess = desktopSnapshot.items.find((entry) => entry.id === 'process:10');
     const dockerBackendProcess = desktopSnapshot.items.find((entry) => entry.id === 'process:11');
     if (dockerDesktopProcess?.process) {
@@ -387,14 +394,14 @@ describe('CompanionControlService', () => {
     const exec = jest.fn(async () => '');
     const service = new CompanionControlService({
       stateFilePath: path.join(tempDir, 'companions-state.json'),
-      desktopResources: {
+      desktopResources: asPartial({
         inspectLive,
         readLatest: jest.fn(),
-      } as any,
-      zavorthBridgeControl: {
+      }),
+      zavorthBridgeControl: asPartial({
         status: jest.fn(async () => ({ ok: true, message: 'ZavorthBridge pronto.' })),
         restart: jest.fn(),
-      } as any,
+      }),
       exec,
     });
 
@@ -442,15 +449,15 @@ describe('CompanionControlService', () => {
     const impactPlanner = buildImpactPlanner();
     const service = new CompanionControlService({
       stateFilePath: path.join(tempDir, 'companions-state.json'),
-      desktopResources: {
+      desktopResources: asPartial({
         inspectLive,
         readLatest: jest.fn(),
-      } as any,
-      zavorthBridgeControl: {
+      }),
+      zavorthBridgeControl: asPartial({
         status: jest.fn(async () => ({ ok: true, message: 'ZavorthBridge pronto.' })),
         restart: jest.fn(),
-      } as any,
-      impactPlanner: impactPlanner as any,
+      }),
+      impactPlanner: asPartial(impactPlanner),
       exec,
     });
 
@@ -487,19 +494,19 @@ describe('CompanionControlService', () => {
 
   it('blocks WSL hibernate without force when approval is required', async () => {
     const service = new CompanionControlService({
-      desktopResources: {
+      desktopResources: asPartial({
         inspectLive: jest.fn(async () => buildDesktopSnapshot()),
         readLatest: jest.fn(),
-      } as any,
-      zavorthBridgeControl: {
+      }),
+      zavorthBridgeControl: asPartial({
         status: jest.fn(async () => ({ ok: true, message: 'ZavorthBridge pronto.' })),
         restart: jest.fn(),
-      } as any,
-      wslControl: {
+      }),
+      wslControl: asPartial({
         status: jest.fn(),
         start: jest.fn(),
         shutdown: jest.fn(),
-      } as any,
+      }),
     });
 
     const result = await service.executeAction({

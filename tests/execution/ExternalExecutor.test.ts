@@ -2,6 +2,13 @@ import { ExternalExecutor } from '../../src/execution/ExternalExecutor';
 import { ExecutionRequest } from '../../src/contracts/ExecutionContract';
 import { config } from '../../src/config/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ExternalExecutor', () => {
   const workspace = config.defaultWorkspace.replace(/\\/g, '/');
   const workspaceRoot = config.workspaceRoot.replace(/\\/g, '/');
@@ -92,7 +99,7 @@ describe('ExternalExecutor', () => {
       runner,
     });
     const recoverySpy = jest
-      .spyOn(executor as any, 'scheduleBestEffortGatewayRecovery')
+      .spyOn(asPartial(executor), 'scheduleBestEffortGatewayRecovery')
       .mockImplementation(() => undefined);
 
     const available = await executor.isAvailable();
@@ -129,7 +136,7 @@ describe('ExternalExecutor', () => {
       },
       runner,
     });
-    const restartSpy = jest.spyOn(executor as any, 'restartWslGateway').mockResolvedValue(false);
+    const restartSpy = jest.spyOn(asPartial(executor), 'restartWslGateway').mockResolvedValue(false);
 
     const available = await executor.isAvailable();
     await new Promise((resolve) => setImmediate(resolve));
@@ -157,7 +164,7 @@ describe('ExternalExecutor', () => {
       },
       runner,
     });
-    jest.spyOn(executor as any, 'scheduleBestEffortGatewayRecovery').mockImplementation(() => undefined);
+    jest.spyOn(asPartial(executor), 'scheduleBestEffortGatewayRecovery').mockImplementation(() => undefined);
 
     await executor.isAvailable();
     await executor.isAvailable();

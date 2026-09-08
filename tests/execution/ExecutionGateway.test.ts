@@ -5,6 +5,13 @@ import { IExecutor } from '../../src/contracts/IExecutor';
 import { ExecutionRequest, ExecutionResult } from '../../src/contracts/ExecutionContract';
 import { OperationalMode } from '../../src/security/OperationalMode';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 class StubExecutor implements IExecutor {
   public readonly name = 'stub';
   public readonly executeMock = jest.fn<Promise<ExecutionResult>, [ExecutionRequest]>();
@@ -91,7 +98,7 @@ describe('ExecutionGateway', () => {
   }
 
   it('normalizes executor aliases and forwards policy context to the request', async () => {
-    const gateway = new ExecutionGateway({ log: jest.fn() } as any, OperationalMode.BUILD);
+    const gateway = new ExecutionGateway(asPartial({ log: jest.fn() }), OperationalMode.BUILD);
     const executor = new StubExecutor();
     executor.executeMock.mockResolvedValue({
       execution_id: 'exec-1',
@@ -172,7 +179,7 @@ describe('ExecutionGateway', () => {
   });
 
   it('blocks runtime execution when a runtime before hook vetoes the request', async () => {
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: event !== 'runtime.before_execute' ? true : false,
       event,
       workspace,
@@ -180,14 +187,14 @@ describe('ExecutionGateway', () => {
       workspaceHookCount: 1,
     }));
     const gateway = new ExecutionGateway(
-      { log: jest.fn() } as any,
+      asPartial({ log: jest.fn() }),
       OperationalMode.BUILD,
       undefined,
       null,
       {
-        hookPipelineService: {
+        hookPipelineService: asPartial({
           run,
-        } as any,
+        }),
       },
     );
     const executor = new StubExecutor();
@@ -222,7 +229,7 @@ describe('ExecutionGateway', () => {
   });
 
   it('runs runtime after_execute once after a successful final execution', async () => {
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: true,
       event,
       workspace,
@@ -230,14 +237,14 @@ describe('ExecutionGateway', () => {
       workspaceHookCount: 0,
     }));
     const gateway = new ExecutionGateway(
-      { log: jest.fn() } as any,
+      asPartial({ log: jest.fn() }),
       OperationalMode.BUILD,
       undefined,
       null,
       {
-        hookPipelineService: {
+        hookPipelineService: asPartial({
           run,
-        } as any,
+        }),
       },
     );
     const executor = new StubExecutor();
@@ -288,7 +295,7 @@ describe('ExecutionGateway', () => {
   });
 
   it('runs runtime exec_failed once when the final execution result is unsuccessful', async () => {
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: true,
       event,
       workspace,
@@ -296,14 +303,14 @@ describe('ExecutionGateway', () => {
       workspaceHookCount: 0,
     }));
     const gateway = new ExecutionGateway(
-      { log: jest.fn() } as any,
+      asPartial({ log: jest.fn() }),
       OperationalMode.BUILD,
       undefined,
       null,
       {
-        hookPipelineService: {
+        hookPipelineService: asPartial({
           run,
-        } as any,
+        }),
       },
     );
     const executor = new StubExecutor();
@@ -372,7 +379,7 @@ describe('ExecutionGateway', () => {
   });
 
   it('does not invoke executors during dry runs', async () => {
-    const gateway = new ExecutionGateway({ log: jest.fn() } as any, OperationalMode.BUILD);
+    const gateway = new ExecutionGateway(asPartial({ log: jest.fn() }), OperationalMode.BUILD);
     const executor = new StubExecutor();
     gateway.registerExecutor('local', executor);
 
@@ -384,7 +391,7 @@ describe('ExecutionGateway', () => {
   });
 
   it('blocks execution when the selected executor is unavailable', async () => {
-    const gateway = new ExecutionGateway({ log: jest.fn() } as any, OperationalMode.BUILD);
+    const gateway = new ExecutionGateway(asPartial({ log: jest.fn() }), OperationalMode.BUILD);
     const executor = new StubExecutor();
     jest.spyOn(executor, 'isAvailable').mockResolvedValue(false);
     gateway.registerExecutor('codex', executor);
@@ -397,7 +404,7 @@ describe('ExecutionGateway', () => {
   });
 
   it('allows dry runs even when the current mode would block real execution', async () => {
-    const gateway = new ExecutionGateway({ log: jest.fn() } as any, OperationalMode.WORKSPACE);
+    const gateway = new ExecutionGateway(asPartial({ log: jest.fn() }), OperationalMode.WORKSPACE);
     const executor = new StubExecutor();
     gateway.registerExecutor('local', executor);
 
@@ -410,7 +417,7 @@ describe('ExecutionGateway', () => {
   });
 
   it('does not ask for the same explicit approval twice after the task was approved', async () => {
-    const gateway = new ExecutionGateway({ log: jest.fn() } as any, OperationalMode.BUILD);
+    const gateway = new ExecutionGateway(asPartial({ log: jest.fn() }), OperationalMode.BUILD);
     const executor = new StubExecutor();
     executor.executeMock.mockResolvedValue({
       execution_id: 'exec-2',
@@ -452,7 +459,7 @@ describe('ExecutionGateway', () => {
   });
 
   it('retries AI Studio once with a forced final plain response when no final answer is produced', async () => {
-    const gateway = new ExecutionGateway({ log: jest.fn() } as any, OperationalMode.BUILD);
+    const gateway = new ExecutionGateway(asPartial({ log: jest.fn() }), OperationalMode.BUILD);
     const executor = new StubExecutor();
     executor.executeMock
       .mockResolvedValueOnce({
@@ -520,7 +527,7 @@ describe('ExecutionGateway', () => {
   });
 
   it('retries Stitch once with a compact prompt and flash model after timeout', async () => {
-    const gateway = new ExecutionGateway({ log: jest.fn() } as any, OperationalMode.BUILD);
+    const gateway = new ExecutionGateway(asPartial({ log: jest.fn() }), OperationalMode.BUILD);
     const executor = new StubExecutor();
     executor.executeMock
       .mockResolvedValueOnce({
@@ -584,8 +591,8 @@ describe('ExecutionGateway', () => {
   });
 
   it('does not run shell patch self-healing for prompt-based executors like Codex', async () => {
-    const gateway = new ExecutionGateway({ log: jest.fn() } as any, OperationalMode.BUILD);
-    (gateway as any).healer = {
+    const gateway = new ExecutionGateway(asPartial({ log: jest.fn() }), OperationalMode.BUILD);
+    (asPartial(gateway)).healer = {
       analyzeAndProposeFix: jest.fn().mockResolvedValue('npm install left-pad'),
     };
     const executor = new StubExecutor();
@@ -615,7 +622,7 @@ describe('ExecutionGateway', () => {
     const decision = await gateway.submit(buildTask(), buildPlan('codex'));
 
     expect(executor.executeMock).toHaveBeenCalledTimes(2);
-    expect((gateway as any).healer.analyzeAndProposeFix).not.toHaveBeenCalled();
+    expect((asPartial(gateway)).healer.analyzeAndProposeFix).not.toHaveBeenCalled();
     expect(decision.execution_result?.actions_executed).not.toEqual(
       expect.arrayContaining([expect.stringContaining('[SELF-HEALING] Tentativa rapida de correcao')]),
     );
@@ -623,8 +630,8 @@ describe('ExecutionGateway', () => {
   });
 
   it('does not invoke shell self-healing when sandbox infrastructure is unavailable', async () => {
-    const gateway = new ExecutionGateway({ log: jest.fn() } as any, OperationalMode.BUILD);
-    (gateway as any).healer = {
+    const gateway = new ExecutionGateway(asPartial({ log: jest.fn() }), OperationalMode.BUILD);
+    (asPartial(gateway)).healer = {
       analyzeAndProposeFix: jest.fn().mockResolvedValue('choco install docker-desktop --yes'),
     };
     const executor = new StubExecutor();
@@ -654,7 +661,7 @@ describe('ExecutionGateway', () => {
     const decision = await gateway.submit(buildTask(), buildPlan());
 
     expect(executor.executeMock).toHaveBeenCalledTimes(1);
-    expect((gateway as any).healer.analyzeAndProposeFix).not.toHaveBeenCalled();
+    expect((asPartial(gateway)).healer.analyzeAndProposeFix).not.toHaveBeenCalled();
     expect(decision.execution_result?.metadata?.self_reflection).toBeUndefined();
   });
 });

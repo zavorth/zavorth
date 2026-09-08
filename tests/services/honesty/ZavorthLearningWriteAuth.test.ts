@@ -10,6 +10,13 @@ import {
 } from '../../../src/services/ZavorthLearningWriteAuth.js';
 import { config } from '../../../src/config/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('../../../src/config/index.js', () => ({
   config: {
     allowedUserIds: ['111', '222'],
@@ -54,16 +61,16 @@ describe('ZavorthLearningWriteAuth', () => {
     expect(canActorWriteLearning({ surface: 'discord', userId: 'owner-1' })).toBe(true);
     expect(canActorWriteLearning({ surface: 'discord', userId: 'random-user' })).toBe(false);
 
-    const originalOwners = (config as any).discordOwnerUserIds;
-    const originalOperators = (config as any).discordOperatorUserIds;
+    const originalOwners = (asPartial(config)).discordOwnerUserIds;
+    const originalOperators = (asPartial(config)).discordOperatorUserIds;
     try {
-      (config as any).discordOwnerUserIds = [];
-      (config as any).discordOperatorUserIds = [];
+      (asPartial(config)).discordOwnerUserIds = [];
+      (asPartial(config)).discordOperatorUserIds = [];
       expect(canDiscordActorWriteLearning('owner-1')).toBe(false);
       expect(canActorWriteLearning({ surface: 'discord', userId: 'owner-1' })).toBe(false);
     } finally {
-      (config as any).discordOwnerUserIds = originalOwners;
-      (config as any).discordOperatorUserIds = originalOperators;
+      (asPartial(config)).discordOwnerUserIds = originalOwners;
+      (asPartial(config)).discordOperatorUserIds = originalOperators;
     }
   });
 
@@ -86,9 +93,9 @@ describe('ZavorthLearningWriteAuth', () => {
       }),
     ).toBe(false);
 
-    const original = (config as any).slackAllowedChannelIds;
+    const original = (asPartial(config)).slackAllowedChannelIds;
     try {
-      (config as any).slackAllowedChannelIds = [];
+      (asPartial(config)).slackAllowedChannelIds = [];
       expect(canSlackActorWriteLearning('u1', 'C-allowed')).toBe(false);
       expect(
         canActorWriteLearning({
@@ -98,7 +105,7 @@ describe('ZavorthLearningWriteAuth', () => {
         }),
       ).toBe(false);
     } finally {
-      (config as any).slackAllowedChannelIds = original;
+      (asPartial(config)).slackAllowedChannelIds = original;
     }
   });
 
@@ -121,9 +128,9 @@ describe('ZavorthLearningWriteAuth', () => {
       }),
     ).toBe(false);
 
-    const original = (config as any).signalAllowedRecipients;
+    const original = (asPartial(config)).signalAllowedRecipients;
     try {
-      (config as any).signalAllowedRecipients = [];
+      (asPartial(config)).signalAllowedRecipients = [];
       expect(canSignalActorWriteLearning('+15550001', '+15550001')).toBe(false);
       expect(
         canActorWriteLearning({
@@ -133,7 +140,7 @@ describe('ZavorthLearningWriteAuth', () => {
         }),
       ).toBe(false);
     } finally {
-      (config as any).signalAllowedRecipients = original;
+      (asPartial(config)).signalAllowedRecipients = original;
     }
   });
 

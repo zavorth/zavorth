@@ -1,11 +1,18 @@
 import { ZavorthNaturalSetupControlPlaneService } from '../../src/services/ZavorthNaturalSetupControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthNaturalSetupControlPlaneService', () => {
   it('builds a natural-first setup snapshot from assistant and turn services', async () => {
     const service = new ZavorthNaturalSetupControlPlaneService({
       now: () => new Date('2026-04-12T22:20:00.000Z'),
       workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
-      channelSetupAssistantService: {
+      channelSetupAssistantService: asPartial({
         buildSession: jest.fn(() => ({
           status: 'needs_scaffold',
           naturalReply: 'Consigo preparar o Discord, mas ainda faltam segredos.',
@@ -22,8 +29,8 @@ describe('ZavorthNaturalSetupControlPlaneService', () => {
             entries: [{ id: 'discord', label: 'Discord' }],
           },
         })),
-      } as any,
-      naturalChannelSetupTurnService: {
+      }),
+      naturalChannelSetupTurnService: asPartial({
         buildTurn: jest.fn(async () => ({
           channelId: 'discord',
           remainingEnvKeys: ['DISCORD_TOKEN'],
@@ -41,13 +48,13 @@ describe('ZavorthNaturalSetupControlPlaneService', () => {
             },
           },
         })),
-      } as any,
-      channelMeshService: {
+      }),
+      channelMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           entries: [{ id: 'discord', label: 'Discord' }],
         })),
-      } as any,
-      capabilityLifecycleService: {
+      }),
+      capabilityLifecycleService: asPartial({
         describeCapability: jest.fn(() => ({
           capabilityId: 'discord',
           label: 'Discord gateway',
@@ -66,7 +73,7 @@ describe('ZavorthNaturalSetupControlPlaneService', () => {
           },
           lastUpdatedAt: null,
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot({
@@ -96,7 +103,7 @@ describe('ZavorthNaturalSetupControlPlaneService', () => {
 
   it('treats ready_to_validate as attention instead of critical', async () => {
     const service = new ZavorthNaturalSetupControlPlaneService({
-      channelSetupAssistantService: {
+      channelSetupAssistantService: asPartial({
         buildSession: jest.fn(() => ({
           status: 'ready_to_validate',
           naturalReply: 'Discord pronto para doctor.',
@@ -109,7 +116,7 @@ describe('ZavorthNaturalSetupControlPlaneService', () => {
           },
           channels: { entries: [] },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot({

@@ -4,15 +4,22 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SharedSurfaceSlashEnhancementCommandPack', () => {
   let storageDir: string;
   let replies: string[];
-  let ctx: any;
+  let ctx: unknown;
 
   beforeEach(() => {
     storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-slash-'));
     // Isolate session model storage
-    (SessionModelRouteService as any).instance = new SessionModelRouteService({ storageDir });
+    (asPartial(SessionModelRouteService)).instance = new SessionModelRouteService({ storageDir });
     replies = [];
     ctx = {
       platform: 'web',
@@ -26,7 +33,7 @@ describe('SharedSurfaceSlashEnhancementCommandPack', () => {
   });
 
   afterEach(() => {
-    (SessionModelRouteService as any).instance = null;
+    (asPartial(SessionModelRouteService)).instance = null;
     fs.rmSync(storageDir, { recursive: true, force: true });
   });
 

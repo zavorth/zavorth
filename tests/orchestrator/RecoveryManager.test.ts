@@ -5,18 +5,25 @@ import os from 'os';
 import path from 'path';
 import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RecoveryManager', () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
   it('uses bound status parameters and recovers zombie tasks without SQL literal mistakes', async () => {
-    const task = {
+    const task = asPartial({
       task_id: 'task-1',
       status: 'running',
       error_summary: null,
-    } as any;
-    const db = {
+    });
+    const db = asPartial({
       all: jest.fn((sql: string, params: any[]) => {
         if (sql === 'SELECT * FROM system_tasks WHERE status = ?' && params[0] === 'running') {
           return [{ task_id: 'task-1' }];
@@ -35,15 +42,15 @@ describe('RecoveryManager', () => {
         return [];
       }),
       run: jest.fn(),
-    } as any;
+    });
     jest.spyOn(Database, 'getInstance').mockResolvedValue(db);
 
-    const taskManager = {
+    const taskManager = asPartial({
       getTask: jest.fn().mockReturnValue(task),
-      advanceState: jest.fn((currentTask: any, nextStatus: string) => {
+      advanceState: jest.fn((currentTask: unknown, nextStatus: string) => {
         currentTask.status = nextStatus;
       }),
-    } as any;
+    });
     const logRepo = createTestLogRepo();
     const recovery = new RecoveryManager(taskManager, logRepo);
 
@@ -73,7 +80,7 @@ describe('RecoveryManager', () => {
       'utf8',
     );
 
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-1',
       command_type: '/ag',
       executor_used: 'zavorthBridge_cli',
@@ -82,9 +89,9 @@ describe('RecoveryManager', () => {
       metadata: {
         zavorthBridgeTrackingFile: trackingFile,
       },
-    } as any;
+    });
 
-    const db = {
+    const db = asPartial({
       all: jest.fn((sql: string, params: any[]) => {
         if (sql === 'SELECT * FROM system_tasks WHERE status = ?' && params[0] === 'running') {
           return [{ task_id: 'task-ag-1' }];
@@ -103,13 +110,13 @@ describe('RecoveryManager', () => {
         return [];
       }),
       run: jest.fn(),
-    } as any;
+    });
     jest.spyOn(Database, 'getInstance').mockResolvedValue(db);
 
-    const taskManager = {
+    const taskManager = asPartial({
       getTask: jest.fn().mockReturnValue(task),
       advanceState: jest.fn(),
-    } as any;
+    });
     const logRepo = createTestLogRepo();
     const recovery = new RecoveryManager(taskManager, logRepo);
 
@@ -141,7 +148,7 @@ describe('RecoveryManager', () => {
       'utf8',
     );
 
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-stale-running',
       command_type: '/ag',
       executor_used: 'zavorthBridge_cli',
@@ -150,9 +157,9 @@ describe('RecoveryManager', () => {
       metadata: {
         zavorthBridgeTrackingFile: trackingFile,
       },
-    } as any;
+    });
 
-    const db = {
+    const db = asPartial({
       all: jest.fn((sql: string, params: any[]) => {
         if (sql === 'SELECT * FROM system_tasks WHERE status = ?' && params[0] === 'running') {
           return [{ task_id: 'task-ag-stale-running' }];
@@ -171,15 +178,15 @@ describe('RecoveryManager', () => {
         return [];
       }),
       run: jest.fn(),
-    } as any;
+    });
     jest.spyOn(Database, 'getInstance').mockResolvedValue(db);
 
-    const taskManager = {
+    const taskManager = asPartial({
       getTask: jest.fn().mockReturnValue(task),
-      advanceState: jest.fn((currentTask: any, nextStatus: string) => {
+      advanceState: jest.fn((currentTask: unknown, nextStatus: string) => {
         currentTask.status = nextStatus;
       }),
-    } as any;
+    });
     const logRepo = createTestLogRepo();
     const recovery = new RecoveryManager(taskManager, logRepo);
 
@@ -216,7 +223,7 @@ describe('RecoveryManager', () => {
       'utf8',
     );
 
-    const task = {
+    const task = asPartial({
       task_id: 'task-ag-stale',
       command_type: '/ag',
       executor_used: 'zavorthBridge_companion',
@@ -229,9 +236,9 @@ describe('RecoveryManager', () => {
         pendingPermissionId: 'perm-stale-1',
         pendingPermissionNotifiedAt: '2026-03-25T13:59:00.000Z',
       },
-    } as any;
+    });
 
-    const db = {
+    const db = asPartial({
       all: jest.fn((sql: string, params: any[]) => {
         if (sql === 'SELECT * FROM system_tasks WHERE status = ?' && params[0] === 'running') {
           return [];
@@ -250,16 +257,16 @@ describe('RecoveryManager', () => {
         return [];
       }),
       run: jest.fn(),
-    } as any;
+    });
     jest.spyOn(Database, 'getInstance').mockResolvedValue(db);
 
-    const taskManager = {
+    const taskManager = asPartial({
       getTask: jest.fn().mockReturnValue(task),
-      advanceState: jest.fn((currentTask: any, nextStatus: string) => {
+      advanceState: jest.fn((currentTask: unknown, nextStatus: string) => {
         currentTask.status = nextStatus;
       }),
       saveTask: jest.fn(),
-    } as any;
+    });
     const logRepo = createTestLogRepo();
     const recovery = new RecoveryManager(taskManager, logRepo);
 

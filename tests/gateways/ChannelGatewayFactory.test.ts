@@ -4,6 +4,13 @@ import path from 'node:path';
 import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
 import { PLATFORM_KEYS } from '../../src/contracts/core/PlatformContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ChannelGatewayFactory', () => {
   it('mirrors PLATFORM_KEYS exactly — single source of truth', () => {
     expect(ChannelGatewayFactory.listSupportedChannelIds().sort()).toEqual([...PLATFORM_KEYS].sort());
@@ -26,8 +33,8 @@ describe('ChannelGatewayFactory', () => {
   it.each(ChannelGatewayFactory.listSupportedChannelIds())('%s persists an unconfigured send as a local outbox receipt', async (channelId) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-${channelId}-`));
     const gateway = ChannelGatewayFactory.createFromId(channelId, {
-      eventBus: { emit: jest.fn() } as any,
-      policyManager: { verifyAccess: jest.fn(async () => true) } as any,
+      eventBus: asPartial({ emit: jest.fn() }),
+      policyManager: asPartial({ verifyAccess: jest.fn(async () => true) }),
       outboxDir: path.join(root, 'outbox'),
       statusFile: path.join(root, 'status.json'),
     });

@@ -1,10 +1,17 @@
 import { ZavorthPluginRegistryService } from '../../src/services/ZavorthPluginRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthPluginRegistryService', () => {
   it('summarizes integration/plugin entries plus workspace packs', () => {
     const service = new ZavorthPluginRegistryService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      integrationHubService: {
+      integrationHubService: asPartial({
         buildCatalogSnapshot: () => ({
           entries: [
             {
@@ -55,8 +62,8 @@ describe('ZavorthPluginRegistryService', () => {
             },
           ],
         }),
-      } as any,
-      catalogSourceService: {
+      }),
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'plugin:openrouter',
@@ -75,8 +82,8 @@ describe('ZavorthPluginRegistryService', () => {
             searchText: 'openrouter remote gateways',
           },
         ],
-      } as any,
-      workspaceExtensions: {
+      }),
+      workspaceExtensions: asPartial({
         listEntries: () => [
           {
             slug: 'repo',
@@ -100,16 +107,16 @@ describe('ZavorthPluginRegistryService', () => {
             ],
           },
         ],
-      } as any,
-      pluginStateService: {
-        resolveState: jest.fn((pluginId: string, defaults: any) => ({
+      }),
+      pluginStateService: asPartial({
+        resolveState: jest.fn((pluginId: string, defaults: unknown) => ({
           pluginId,
           installed: defaults.installed,
           trust: defaults.trust,
           installedRevision: defaults.installedRevision || null,
           updatedAt: '2026-04-02T12:00:00.000Z',
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -181,7 +188,7 @@ describe('ZavorthPluginRegistryService', () => {
 
   it('supports selectedId and query filtering', () => {
     const service = new ZavorthPluginRegistryService({
-      integrationHubService: {
+      integrationHubService: asPartial({
         buildCatalogSnapshot: () => ({
           entries: [
             {
@@ -208,8 +215,8 @@ describe('ZavorthPluginRegistryService', () => {
             },
           ],
         }),
-      } as any,
-      workspaceExtensions: {
+      }),
+      workspaceExtensions: asPartial({
         listEntries: () => [
           {
             slug: 'repo',
@@ -223,16 +230,16 @@ describe('ZavorthPluginRegistryService', () => {
             hooks: [],
           },
         ],
-      } as any,
-      pluginStateService: {
-        resolveState: jest.fn((pluginId: string, defaults: any) => ({
+      }),
+      pluginStateService: asPartial({
+        resolveState: jest.fn((pluginId: string, defaults: unknown) => ({
           pluginId,
           installed: defaults.installed,
           trust: defaults.trust,
           installedRevision: defaults.installedRevision || null,
           updatedAt: '2026-04-02T12:00:00.000Z',
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ query: 'alpha', selectedId: 'workspace:repo' });
@@ -279,12 +286,12 @@ describe('ZavorthPluginRegistryService', () => {
 
     const service = new ZavorthPluginRegistryService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      integrationHubService: {
+      integrationHubService: asPartial({
         listCatalogEntries,
         buildCatalogSnapshot,
         buildCatalogStatusSummary,
-      } as any,
-      workspaceExtensions: {
+      }),
+      workspaceExtensions: asPartial({
         listEntries: () => [
           {
             slug: 'repo',
@@ -298,16 +305,16 @@ describe('ZavorthPluginRegistryService', () => {
             hooks: [{ event: 'before_run', description: 'Valida estado antes do run.' }],
           },
         ],
-      } as any,
-      pluginStateService: {
-        resolveState: jest.fn((pluginId: string, defaults: any) => ({
+      }),
+      pluginStateService: asPartial({
+        resolveState: jest.fn((pluginId: string, defaults: unknown) => ({
           pluginId,
           installed: defaults.installed,
           trust: defaults.trust,
           installedRevision: defaults.installedRevision || null,
           updatedAt: '2026-04-02T12:00:00.000Z',
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildStatusSummary();

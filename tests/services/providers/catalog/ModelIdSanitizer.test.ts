@@ -7,6 +7,13 @@ import {
   validateProviderId,
 } from '../../../../src/services/providers/catalog/ModelIdSanitizer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ModelIdSanitizer', () => {
   describe('sanitizeModelId()', () => {
     it('should sanitize normal model IDs', () => {
@@ -32,8 +39,8 @@ describe('ModelIdSanitizer', () => {
 
     it('should handle empty/null input', () => {
       expect(sanitizeModelId('')).toBe('');
-      expect(sanitizeModelId(null as any)).toBe('');
-      expect(sanitizeModelId(undefined as any)).toBe('');
+      expect(sanitizeModelId(asPartial(null))).toBe('');
+      expect(sanitizeModelId(asPartial(undefined))).toBe('');
     });
 
     it('should truncate long model IDs', () => {
@@ -69,7 +76,7 @@ describe('ModelIdSanitizer', () => {
 
     it('should handle empty input', () => {
       expect(sanitizeProviderId('')).toBe('');
-      expect(sanitizeProviderId(null as any)).toBe('');
+      expect(sanitizeProviderId(asPartial(null))).toBe('');
     });
   });
 

@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { ZavorthRemoteTransportActionService } from '../../src/services/ZavorthRemoteTransportActionService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthRemoteTransportActionService', () => {
   it('executes prepare/smoke flows against the selected remote transport and emits hook stages', async () => {
     const hookRun = jest.fn(async () => ({
@@ -13,7 +20,7 @@ describe('ZavorthRemoteTransportActionService', () => {
       workspaceHookCount: 0,
     }));
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
         generatedAt: '2026-04-02T12:00:00.000Z',
         summary: {
           total: 4,
@@ -53,16 +60,16 @@ describe('ZavorthRemoteTransportActionService', () => {
       })),
     };
     const service = new ZavorthRemoteTransportActionService({
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportDoctorService: {
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportDoctorService: asPartial({
         run: jest.fn(async () => ({
           status: 'failed',
           summary: 'Remote doctor found pending items.',
           items: [{ transportId: 'AIGateway', details: ['Health not yet confirmed.'] }],
         })),
         readLastReport: jest.fn(),
-      } as any,
-      AIGatewaySidecarService: {
+      }),
+      AIGatewaySidecarService: asPartial({
         start: jest.fn(async () => ({
           ready: true,
           baseUrl: 'http://127.0.0.1:4100',
@@ -70,15 +77,15 @@ describe('ZavorthRemoteTransportActionService', () => {
           message: 'AIGateway started by Zavorth.',
         })),
         stop: jest.fn(async () => undefined),
-      } as any,
-      GatewayCompatibilityDoctorService: {
+      }),
+      GatewayCompatibilityDoctorService: asPartial({
         run: jest.fn(async () => ({
           ok: false,
           summary: 'AIGateway own gateway has not yet passed compatibility.',
         })),
         readLastReport: jest.fn(),
-      } as any,
-      hookPipelineService: { run: hookRun } as any,
+      }),
+      hookPipelineService: asPartial({ run: hookRun }),
     });
 
     const prepare = await service.execute({
@@ -133,7 +140,7 @@ describe('ZavorthRemoteTransportActionService', () => {
       ],
     }));
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
         generatedAt: '2026-04-02T12:00:00.000Z',
         summary: {
           total: 4,
@@ -174,20 +181,20 @@ describe('ZavorthRemoteTransportActionService', () => {
     };
 
     const service = new ZavorthRemoteTransportActionService({
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportDoctorService: {
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportDoctorService: asPartial({
         run: remoteDoctorRun,
         readLastReport: jest.fn(),
-      } as any,
-      AIGatewaySidecarService: {
+      }),
+      AIGatewaySidecarService: asPartial({
         start: sidecarStart,
         stop: sidecarStop,
-      } as any,
-      GatewayCompatibilityDoctorService: {
+      }),
+      GatewayCompatibilityDoctorService: asPartial({
         run: compatRun,
         readLastReport: jest.fn(),
-      } as any,
-      hookPipelineService: { run: hookRun } as any,
+      }),
+      hookPipelineService: asPartial({ run: hookRun }),
       historyFilePath,
     });
 

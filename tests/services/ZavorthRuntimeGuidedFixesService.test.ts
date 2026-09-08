@@ -1,6 +1,13 @@
 import { ZavorthRuntimeGuidedFixesService } from '../../src/services/ZavorthRuntimeGuidedFixesService.js';
 import type { ZavorthRuntimeReadinessSnapshot } from '../../src/services/ZavorthRuntimeReadinessService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthRuntimeGuidedFixesService', () => {
   it('turns provider attention into an explicit live-proof fix', () => {
     const service = new ZavorthRuntimeGuidedFixesService({
@@ -99,7 +106,7 @@ function readinessSnapshot(status: 'ready' | 'attention'): ZavorthRuntimeReadine
   };
 }
 
-function check(id: any, label: string, status: 'ready' | 'attention', required: boolean) {
+function check(id: unknown, label: string, status: 'ready' | 'attention', required: boolean) {
   return {
     id,
     label,
@@ -113,7 +120,7 @@ function check(id: any, label: string, status: 'ready' | 'attention', required: 
 }
 
 function providerSnapshot() {
-  return {
+  return asPartial({
     contractVersion: '2026-05-14.checkpoint-3-live-completion',
     schemaVersion: 1,
     surface: 'provider-readiness-matrix',
@@ -132,5 +139,5 @@ function providerSnapshot() {
         status: 'ready',
       },
     ],
-  } as any;
+  });
 }

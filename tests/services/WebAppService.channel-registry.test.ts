@@ -1,6 +1,13 @@
 import { DashboardAuthService } from '../../src/services/DashboardAuthService.js';
 import { WebAppService } from '../../src/services/WebAppService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createRuntime() {
   return {
     taskManager: {
@@ -37,9 +44,9 @@ describe('WebAppService runtime channel registry sync', () => {
   it('syncs runtime channel adapters from dashboard operations into the web runtime registry', () => {
     const service = new WebAppService(new DashboardAuthService());
 
-    service.attachRuntime(createRuntime() as any);
+    service.attachRuntime(asPartial(createRuntime()));
     service.attachOperationsServices({
-      runtimeChannelAdapters: [
+      runtimeChannelAdapters: asPartial([
         {
           id: 'slack',
           describe: () => ({
@@ -88,10 +95,10 @@ describe('WebAppService runtime channel registry sync', () => {
             },
           }),
         },
-      ] as any,
+      ]),
     });
 
-    const registry = (service as any).runtimeServices.gatewayChannelRegistry;
+    const registry = (asPartial(service)).runtimeServices.gatewayChannelRegistry;
     const snapshot = registry.buildSnapshot();
 
     expect(snapshot.channels).toEqual(

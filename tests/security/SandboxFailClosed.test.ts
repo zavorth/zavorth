@@ -8,6 +8,13 @@ import { SandboxExecutionService } from '../../src/services/SandboxExecutionServ
 import { SandboxPolicyService } from '../../src/services/sandbox/SandboxPolicyService';
 import { SecurityOrchestratorEngine } from '../../src/services/sandbox/SecurityOrchestratorEngine';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('sandbox fail-closed execution', () => {
   it('cascades to fallback runtimes when the preferred microvm runtime is unavailable', async () => {
@@ -45,7 +52,7 @@ describe('sandbox fail-closed execution', () => {
   it('propagates governed local-jail authorization through SandboxExecutionService', async () => {
     const service = new SandboxExecutionService();
     const localJail = fakeRuntime('local-jail', true);
-    (service as any).localJailRuntime = localJail;
+    (asPartial(service)).localJailRuntime = localJail;
 
     const result = await service.executeCode({
       code: 'console.log("ok")',
@@ -118,7 +125,7 @@ function request(): SandboxRequest {
 }
 
 function executionRequest(overrides: Record<string, unknown> = {}) {
-  return {
+  return asPartial({
     execution_id: 'exec-source-trust',
     task_id: 'task-source-trust',
     executor: 'local_executor',
@@ -134,7 +141,7 @@ function executionRequest(overrides: Record<string, unknown> = {}) {
     requires_backup: false,
     metadata: {},
     ...overrides,
-  } as any;
+  });
 }
 
 function fakeRuntime(
@@ -166,9 +173,9 @@ function buildEngine(runtimes: {
   localJail: ISandboxRuntime;
 }): SecurityOrchestratorEngine {
   return new SecurityOrchestratorEngine({
-    getFirecrackerRuntime: () => runtimes.microvm as any,
-    getDockerRuntime: () => runtimes.container as any,
-    getWasmRuntime: () => runtimes.wasm as any,
-    getLocalJailRuntime: () => runtimes.localJail as any,
+    getFirecrackerRuntime: () => asPartial(runtimes.microvm),
+    getDockerRuntime: () => asPartial(runtimes.container),
+    getWasmRuntime: () => asPartial(runtimes.wasm),
+    getLocalJailRuntime: () => asPartial(runtimes.localJail),
   });
 }

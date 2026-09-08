@@ -4,6 +4,14 @@ import {
 } from '../../src/agents/CodexCliAdapter';
 import { config } from '../../src/config/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('CodexCliAdapter', () => {
   it('resolves the selected Codex Remote profile and passes CODEX_HOME through metadata and execution', async () => {
     const resolveExecutionProfile = jest.fn(() => ({
@@ -17,17 +25,17 @@ describe('CodexCliAdapter', () => {
       active: true,
       source: 'stored',
     }));
-    const adapter = new CodexCliAdapter({
+    const adapter = asPartial(new CodexCliAdapter(asPartial({
       resolveExecutionProfile,
-    } as any) as any;
+    })));
 
     adapter.runCodex = jest.fn(async () => ({ stdout: 'ok', stderr: '' }));
     adapter.readOutputFile = jest.fn(async () => '');
 
     const result = await adapter.executePrompt(
-      {
+      asPartial({
         task_id: 'task-codex-profile-1',
-      } as any,
+      }),
       'implemente a mudanca',
       config.defaultWorkspace,
       {

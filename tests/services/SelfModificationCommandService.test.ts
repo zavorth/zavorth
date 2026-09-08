@@ -3,6 +3,13 @@ import path from 'path';
 import crypto from 'crypto';
 import { SelfModificationCommandService } from '../../src/services/SelfModificationCommandService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 jest.mock('../../src/providers/ProviderFactory', () => ({
   ProviderFactory: {
@@ -25,13 +32,13 @@ describe('SelfModificationCommandService', () => {
   });
 
   it('rejects absolute paths before touching the engine', async () => {
-    const engine = {
+    const engine = asPartial({
       previewModification: jest.fn(),
-    } as any;
-    const safeModificationService = {
+    });
+    const safeModificationService = asPartial({
       validateCandidate: jest.fn(),
       safeApply: jest.fn(),
-    } as any;
+    });
     const service = new SelfModificationCommandService({
       projectRoot,
       previewDir,
@@ -51,13 +58,13 @@ describe('SelfModificationCommandService', () => {
   });
 
   it('rejects extensions without a safe validator', async () => {
-    const engine = {
+    const engine = asPartial({
       previewModification: jest.fn(),
-    } as any;
-    const safeModificationService = {
+    });
+    const safeModificationService = asPartial({
       validateCandidate: jest.fn(),
       safeApply: jest.fn(),
-    } as any;
+    });
     const service = new SelfModificationCommandService({
       projectRoot,
       previewDir,
@@ -77,7 +84,7 @@ describe('SelfModificationCommandService', () => {
     const absolutePath = path.join(projectRoot, 'scripts', 'sample.ps1');
     fs.writeFileSync(absolutePath, 'Write-Host "ok"\n', 'utf8');
 
-    const engine = {
+    const engine = asPartial({
       previewModification: jest.fn().mockResolvedValue({
         success: true,
         absolutePath,
@@ -85,18 +92,18 @@ describe('SelfModificationCommandService', () => {
         proposedContent: 'Write-Host "updated"\n',
         summary: 'Atualiza o script PowerShell.',
       }),
-    } as any;
-    const safeModificationService = {
+    });
+    const safeModificationService = asPartial({
       validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
       safeApply: jest.fn(),
-    } as any;
+    });
     const service = new SelfModificationCommandService({
       projectRoot,
       previewDir,
       engine,
       safeModificationService,
     });
-    jest.spyOn(service as any, 'runDeepValidation').mockReturnValue([
+    jest.spyOn(asPartial(service), 'runDeepValidation').mockReturnValue([
       { filePath: 'project:build', passes: true, output: 'build ok' },
     ]);
 
@@ -114,7 +121,7 @@ describe('SelfModificationCommandService', () => {
     fs.mkdirSync(path.join(projectRoot, 'src'), { recursive: true });
     fs.writeFileSync(path.join(projectRoot, 'src', 'sample.ts'), 'export const value = 1;\n', 'utf8');
 
-    const engine = {
+    const engine = asPartial({
       previewModification: jest.fn().mockResolvedValue({
         success: true,
         absolutePath: path.join(projectRoot, 'src', 'sample.ts'),
@@ -122,8 +129,8 @@ describe('SelfModificationCommandService', () => {
         proposedContent: 'export const value = 2;\n',
         summary: 'Atualiza o valor exportado.',
       }),
-    } as any;
-    const safeModificationService = {
+    });
+    const safeModificationService = asPartial({
       validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
       safeApply: jest.fn().mockImplementation(async (targetPath: string, content: string) => {
         fs.writeFileSync(targetPath, content, 'utf8');
@@ -132,14 +139,14 @@ describe('SelfModificationCommandService', () => {
         reason: 'Arquivo sample.ts modificado com sucesso. Backup criado pelo Host.',
         };
       }),
-    } as any;
+    });
     const service = new SelfModificationCommandService({
       projectRoot,
       previewDir,
       engine,
       safeModificationService,
     });
-    jest.spyOn(service as any, 'runDeepValidation').mockReturnValue([
+    jest.spyOn(asPartial(service), 'runDeepValidation').mockReturnValue([
       { filePath: 'project:build', passes: true, output: 'build ok' },
     ]);
 
@@ -183,7 +190,7 @@ describe('SelfModificationCommandService', () => {
     const absolutePath = path.join(projectRoot, 'src', 'sample.ts');
     fs.writeFileSync(absolutePath, 'export const value = 1;\n', 'utf8');
 
-    const engine = {
+    const engine = asPartial({
       previewModification: jest.fn().mockResolvedValue({
         success: true,
         absolutePath,
@@ -191,18 +198,18 @@ describe('SelfModificationCommandService', () => {
         proposedContent: 'export const value = 2;\n',
         summary: 'Atualiza o valor exportado.',
       }),
-    } as any;
-    const safeModificationService = {
+    });
+    const safeModificationService = asPartial({
       validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
       safeApply: jest.fn(),
-    } as any;
+    });
     const service = new SelfModificationCommandService({
       projectRoot,
       previewDir,
       engine,
       safeModificationService,
     });
-    jest.spyOn(service as any, 'runDeepValidation').mockReturnValue([
+    jest.spyOn(asPartial(service), 'runDeepValidation').mockReturnValue([
       { filePath: 'project:build', passes: true, output: 'build ok' },
     ]);
 
@@ -221,7 +228,7 @@ describe('SelfModificationCommandService', () => {
     const absolutePath = path.join(projectRoot, 'scripts', 'launch-zavorth-supervised.ps1');
     fs.writeFileSync(absolutePath, 'Write-Host "old"\n', 'utf8');
 
-    const engine = {
+    const engine = asPartial({
       previewModification: jest.fn().mockResolvedValue({
         success: true,
         absolutePath,
@@ -229,18 +236,18 @@ describe('SelfModificationCommandService', () => {
         proposedContent: 'Write-Host "new"\n',
         summary: 'Atualiza o script supervisionado.',
       }),
-    } as any;
-    const safeModificationService = {
+    });
+    const safeModificationService = asPartial({
       validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
       safeApply: jest.fn(),
-    } as any;
+    });
     const service = new SelfModificationCommandService({
       projectRoot,
       previewDir,
       engine,
       safeModificationService,
     });
-    jest.spyOn(service as any, 'runDeepValidation').mockReturnValue([
+    jest.spyOn(asPartial(service), 'runDeepValidation').mockReturnValue([
       { filePath: 'project:build', passes: true, output: 'build ok' },
     ]);
 
@@ -268,7 +275,7 @@ describe('SelfModificationCommandService', () => {
     fs.mkdirSync(shadowWorkspaceDir, { recursive: true });
     fs.writeFileSync(absolutePath, currentContent, 'utf8');
 
-    const engine = {
+    const engine = asPartial({
       previewModification: jest.fn().mockResolvedValue({
         success: true,
         absolutePath,
@@ -276,12 +283,12 @@ describe('SelfModificationCommandService', () => {
         proposedContent: nextContent,
         summary: 'Fortalece a surface web do gateway.',
       }),
-    } as any;
-    const safeModificationService = {
+    });
+    const safeModificationService = asPartial({
       validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
       safeApply: jest.fn(),
-    } as any;
-    const provider = {
+    });
+    const provider = asPartial({
       chat: jest.fn().mockResolvedValue({
         content: JSON.stringify({
           summary: 'Plano para fortalecer a surface do gateway.',
@@ -300,7 +307,7 @@ describe('SelfModificationCommandService', () => {
           ],
         }),
       }),
-    } as any;
+    });
 
     const service = new SelfModificationCommandService({
       projectRoot,
@@ -313,7 +320,7 @@ describe('SelfModificationCommandService', () => {
       safeModificationService,
       provider,
     });
-    jest.spyOn(service as any, 'runDeepValidation').mockReturnValue([
+    jest.spyOn(asPartial(service), 'runDeepValidation').mockReturnValue([
       { filePath: 'project:build', passes: true, output: 'build ok' },
     ]);
 
@@ -342,7 +349,7 @@ describe('SelfModificationCommandService', () => {
     fs.mkdirSync(shadowWorkspaceDir, { recursive: true });
     fs.writeFileSync(absolutePath, previousContent, 'utf8');
 
-    const safeModificationService = {
+    const safeModificationService = asPartial({
       validateCandidate: jest.fn().mockReturnValue({ passes: true, output: '' }),
       safeApply: jest.fn().mockImplementation(async (targetPath: string, content: string) => {
         fs.writeFileSync(targetPath, content, 'utf8');
@@ -351,7 +358,7 @@ describe('SelfModificationCommandService', () => {
           reason: 'safe apply ok',
         };
       }),
-    } as any;
+    });
 
     const service = new SelfModificationCommandService({
       projectRoot,
@@ -359,7 +366,7 @@ describe('SelfModificationCommandService', () => {
       goalPreviewDir,
       historyDir,
       shadowWorkspaceDir,
-      engine: {} as any,
+      engine: asPartial({}),
       safeModificationService,
     });
 

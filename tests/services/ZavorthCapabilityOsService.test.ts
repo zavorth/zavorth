@@ -3,6 +3,13 @@ import { ZavorthCapabilityOsService } from '../../src/services/ZavorthCapability
 import { IntentRouterV2 } from '../../src/orchestrator/IntentRouterV2';
 import { ExecutionGatewayV2 } from '../../src/execution/ExecutionGatewayV2';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildSummary(capabilities: CapabilityDefinition[]): CapabilitySummary {
   const plugin = capabilities.filter((capability) => capability.source === 'plugin').length;
   return {
@@ -113,7 +120,7 @@ describe('ZavorthCapabilityOsService', () => {
   it('builds capability manifests with risk, permissions, MCP allowlist and fallback matrix', () => {
     const service = new ZavorthCapabilityOsService({
       now: () => new Date('2026-04-24T12:00:00.000Z'),
-      capabilityRegistry: createRegistry(capabilities) as any,
+      capabilityRegistry: asPartial(createRegistry(capabilities)),
       ledgerService: null,
     });
 
@@ -138,10 +145,10 @@ describe('ZavorthCapabilityOsService', () => {
   });
 
   it('keeps free-text routes conversational (no matchImplicit keyword activation)', () => {
-    const append = jest.fn((entry: any) => entry);
+    const append = jest.fn((entry: unknown) => entry);
     const service = new ZavorthCapabilityOsService({
       now: () => new Date('2026-04-24T12:05:00.000Z'),
-      capabilityRegistry: createRegistry(capabilities) as any,
+      capabilityRegistry: asPartial(createRegistry(capabilities)),
       ledgerService: { append },
     });
 
@@ -171,7 +178,7 @@ describe('ZavorthCapabilityOsService', () => {
   it('routes explicit slash commands via findByCommand', () => {
     const service = new ZavorthCapabilityOsService({
       now: () => new Date('2026-04-24T12:06:00.000Z'),
-      capabilityRegistry: createRegistry(capabilities) as any,
+      capabilityRegistry: asPartial(createRegistry(capabilities)),
       ledgerService: null,
     });
 
@@ -189,7 +196,7 @@ describe('IntentRouterV2 and ExecutionGatewayV2', () => {
   it('keeps free-text fallback conversational when no explicit capability command is present', () => {
     const service = new ZavorthCapabilityOsService({
       now: () => new Date('2026-04-24T12:10:00.000Z'),
-      capabilityRegistry: createRegistry(capabilities) as any,
+      capabilityRegistry: asPartial(createRegistry(capabilities)),
       ledgerService: null,
     });
     const router = new IntentRouterV2({ capabilityOsService: service });
@@ -214,7 +221,7 @@ describe('IntentRouterV2 and ExecutionGatewayV2', () => {
   it('keeps fallback explainable for explicit slash capability routes', () => {
     const service = new ZavorthCapabilityOsService({
       now: () => new Date('2026-04-24T12:10:00.000Z'),
-      capabilityRegistry: createRegistry(capabilities) as any,
+      capabilityRegistry: asPartial(createRegistry(capabilities)),
       ledgerService: null,
     });
     const router = new IntentRouterV2({ capabilityOsService: service });

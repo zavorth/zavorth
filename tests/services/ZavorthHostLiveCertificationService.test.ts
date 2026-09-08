@@ -1,5 +1,12 @@
 import { ZavorthHostLiveCertificationService } from '../../src/services/ZavorthHostLiveCertificationService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const NOW = new Date('2026-05-10T12:00:00.000Z');
 
 describe('ZavorthHostLiveCertificationService', () => {
@@ -106,7 +113,7 @@ function buildService(input: {
   return new ZavorthHostLiveCertificationService({
     now: () => NOW,
     channelMeshService: {
-      buildSnapshot: () => ({
+      buildSnapshot: () => asPartial(({
         generatedAt: NOW.toISOString(),
         summary: {
           total: input.meshEntries.length,
@@ -126,10 +133,10 @@ function buildService(input: {
           headline: 'fixture',
           operatorSummary: 'fixture',
         },
-      }) as any,
+      })),
     },
     channelExperienceCertificationService: {
-      buildSnapshot: () => ({
+      buildSnapshot: () => asPartial(({
         generatedAt: NOW.toISOString(),
         contractVersion: 'channel-experience-certification.v1',
         profile: 'fixture',
@@ -153,7 +160,7 @@ function buildService(input: {
           operatorSummary: 'fixture',
           nextAction: 'fixture',
         },
-      }) as any,
+      })),
     },
   });
 }

@@ -1,22 +1,29 @@
 import { config } from '../../src/config/index';
 import { extractTaskPayload, getDefaultWorkspace, persistTask } from '../../src/telegram/TelegramTaskSupport';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramTaskSupport', () => {
   it('extracts payloads from explicit slash commands', () => {
     expect(
-      extractTaskPayload({
+      extractTaskPayload(asPartial({
         raw_message: '/run npm test',
         command_type: '/run',
-      } as any),
+      })),
     ).toBe('npm test');
   });
 
   it('returns the raw message for free-form tasks', () => {
     expect(
-      extractTaskPayload({
+      extractTaskPayload(asPartial({
         raw_message: 'me ajude com esse projeto',
         command_type: '/task',
-      } as any),
+      })),
     ).toBe('me ajude com esse projeto');
   });
 
@@ -27,7 +34,7 @@ describe('TelegramTaskSupport', () => {
 
   it('persists through TaskManager.saveTask when available', () => {
     const saveTask = jest.fn();
-    const task = { task_id: 'task-1' } as any;
+    const task = asPartial({ task_id: 'task-1' });
 
     persistTask({ saveTask }, task);
 

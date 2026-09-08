@@ -1,5 +1,12 @@
 import { SkillRoutingService } from '../../src/services/SkillRoutingService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SkillRoutingService', () => {
   it('prioritizes codenavi for code review and keeps security-threat-model as support when security is in scope', () => {
     const service = new SkillRoutingService({
@@ -20,7 +27,7 @@ describe('SkillRoutingService', () => {
             skillFilePath: 'C:/skills/codenavi/SKILL.md',
             searchText: 'codenavi code review debugging implementation coding planning',
             provenance: null,
-            metadata: {} as any,
+            metadata: asPartial({}),
           },
           {
             id: 'skill:security-threat-model',
@@ -37,7 +44,7 @@ describe('SkillRoutingService', () => {
             skillFilePath: 'C:/skills/security-threat-model/SKILL.md',
             searchText: 'security threat model codebase auth permission risk review',
             provenance: null,
-            metadata: {} as any,
+            metadata: asPartial({}),
           },
         ],
       },
@@ -74,7 +81,7 @@ describe('SkillRoutingService', () => {
             skillFilePath: 'C:/skills/chrome-devtools/SKILL.md',
             searchText: 'browser chrome devtools screenshot network console lighthouse web audit',
             provenance: null,
-            metadata: {} as any,
+            metadata: asPartial({}),
           },
         ],
       },

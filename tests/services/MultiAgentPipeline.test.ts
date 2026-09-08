@@ -4,6 +4,13 @@ import path from 'path';
 import { MultiAgentPipeline } from '../../src/services/MultiAgentPipeline';
 import { WorkflowRunService } from '../../src/services/WorkflowRunService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('MultiAgentPipeline', () => {
   it('routes maker and reviewer through the execution gateway with explicit ExternalExecutor bindings', async () => {
     const submit = jest
@@ -47,10 +54,10 @@ describe('MultiAgentPipeline', () => {
         },
       });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runReviewPipeline(ctx, 'Revisar modulo', 'C:/repo');
 
@@ -119,10 +126,10 @@ describe('MultiAgentPipeline', () => {
         },
       });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runWorkflow(ctx, 'ship', 'Implemente o fluxo de login', 'C:/repo');
 
@@ -171,10 +178,10 @@ describe('MultiAgentPipeline', () => {
         },
       });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runWorkflow(ctx, 'research', 'Pesquise o mercado de IA local', 'C:/repo');
 
@@ -286,15 +293,15 @@ describe('MultiAgentPipeline', () => {
     }));
 
     const pipeline = new MultiAgentPipeline(
-      { submit } as any,
+      asPartial({ submit }),
       {
         workflowRuns: new WorkflowRunService({ persist: false }),
-        sddOrchestrator: { inspect, handoff, isKnownFeature: jest.fn(() => true) } as any,
+        sddOrchestrator: asPartial({ inspect, handoff, isKnownFeature: jest.fn(() => true) }),
       },
     );
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runSddLoop(ctx, 'multisurface/shared-command-contract', 'C:/repo');
 
@@ -368,19 +375,19 @@ describe('MultiAgentPipeline', () => {
   it('blocks /workflow sdd when the feature is not scaffolded yet', async () => {
     const submit = jest.fn();
     const pipeline = new MultiAgentPipeline(
-      { submit } as any,
+      asPartial({ submit }),
       {
         workflowRuns: new WorkflowRunService({ persist: false }),
-        sddOrchestrator: {
+        sddOrchestrator: asPartial({
           isKnownFeature: jest.fn(() => false),
           inspect: jest.fn(),
           handoff: jest.fn(),
-        } as any,
+        }),
       },
     );
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runSddLoop(ctx, 'sandbox/ghost-feature', 'C:/repo');
 
@@ -398,10 +405,10 @@ describe('MultiAgentPipeline', () => {
       execution_result: null,
     });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runReviewPipeline(ctx, 'Revisar modulo', 'C:/repo');
 
@@ -426,10 +433,10 @@ describe('MultiAgentPipeline', () => {
       },
     });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runReviewPipeline(ctx, 'Revisar modulo', 'C:/repo');
 
@@ -462,10 +469,10 @@ describe('MultiAgentPipeline', () => {
         },
       });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runWorkflow(
       ctx,
@@ -547,10 +554,10 @@ describe('MultiAgentPipeline', () => {
         },
       });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runWorkflow(
       ctx,
@@ -638,10 +645,10 @@ describe('MultiAgentPipeline', () => {
         },
       });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any, { workflowRuns });
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }), { workflowRuns });
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runWorkflow(ctx, 'ship', 'Feche a entrega final', 'C:/repo');
 
@@ -707,10 +714,10 @@ describe('MultiAgentPipeline', () => {
       });
 
     const workflowRuns = new WorkflowRunService({ persist: false });
-    const pipeline = new MultiAgentPipeline({ submit } as any, { workflowRuns });
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }), { workflowRuns });
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runWorkflow(ctx, 'ship', 'Feche a entrega final', 'C:/repo');
 
@@ -801,10 +808,10 @@ describe('MultiAgentPipeline', () => {
         },
       });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runWorkflow(
       ctx,
@@ -931,10 +938,10 @@ describe('MultiAgentPipeline', () => {
         },
       });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runWorkflow(
       ctx,
@@ -1059,10 +1066,10 @@ describe('MultiAgentPipeline', () => {
         },
       });
 
-    const pipeline = new MultiAgentPipeline({ submit } as any);
-    const ctx = {
+    const pipeline = new MultiAgentPipeline(asPartial({ submit }));
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await pipeline.runWorkflow(
       ctx,

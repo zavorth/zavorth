@@ -19,6 +19,13 @@ import {
   AgentTeamCompilerService,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Free-text → product feature residuals (agent-first honesty)', () => {
   it('does not approve from free-text phrases', () => {
     const resolver = new UniversalApprovalIntentResolver();
@@ -102,7 +109,7 @@ describe('Free-text → product feature residuals (agent-first honesty)', () => 
   });
 
   it('keeps parseRuntimeMaintenanceIntent as a free-text no-op', () => {
-    const pack = new SharedSurfacePresentationCommandPack({} as any);
+    const pack = new SharedSurfacePresentationCommandPack(asPartial({}));
     expect(pack.parseRuntimeMaintenanceIntent('se autorepare agora')).toBeNull();
     expect(pack.parseRuntimeMaintenanceIntent('recarregue o zavorth')).toBeNull();
   });

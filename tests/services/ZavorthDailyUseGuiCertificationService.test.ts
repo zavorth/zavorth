@@ -1,7 +1,14 @@
 import { ZavorthDailyUseGuiCertificationService } from '../../src/services/ZavorthDailyUseGuiCertificationService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildPublicApi(overrides: Record<string, any> = {}) {
-  return {
+  return asPartial({
     readRuntimeStatus: jest.fn(() => ({
       surface: 'runtime-api-v1',
       status: 'ready',
@@ -53,7 +60,7 @@ function buildPublicApi(overrides: Record<string, any> = {}) {
     testProvider: jest.fn(),
     executeChannelAction: jest.fn(),
     ...overrides,
-  } as any;
+  });
 }
 
 describe('ZavorthDailyUseGuiCertificationService', () => {

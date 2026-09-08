@@ -6,9 +6,16 @@ import {
   type NaturalScheduleParseResult,
 } from '../../../src/services/scheduling/NaturalScheduleParser';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SchedulerService schedule parsing', () => {
   function makeService(): SchedulerService {
-    return new SchedulerService({
+    return new SchedulerService(asPartial({
       listActiveTasks: jest.fn(),
       listTasks: jest.fn(),
       updateLastRun: jest.fn(),
@@ -16,7 +23,7 @@ describe('SchedulerService schedule parsing', () => {
       getTask: jest.fn(),
       updateStatus: jest.fn(),
       deleteTask: jest.fn(),
-    } as any);
+    }));
   }
 
   it('parses canonical JSON schedules deterministically', () => {

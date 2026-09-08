@@ -22,7 +22,7 @@ const shutdownMock = jest.fn();
 
 jest.mock('@modelcontextprotocol/sdk/server/index.js', () => ({
   Server: jest.fn().mockImplementation(() => ({
-    setRequestHandler: (schema: any, handler: any) => {
+    setRequestHandler: (schema: unknown, handler: unknown) => {
       registeredHandlers.set(schema, handler);
     },
     connect: connectMock,
@@ -48,6 +48,13 @@ jest.mock('../../src/mcp/tools/AutomaticBrowserTool.js', () => ({
 }));
 
 import { McpToolPolicy } from '../../src/mcp/McpToolPolicy.js';
+
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
 
 describe('ZavorthMcpServer', () => {
   beforeEach(() => {
@@ -111,7 +118,7 @@ describe('ZavorthMcpServer', () => {
       ],
       getTool: (name: string) => (name === 'remote_shell' ? { execute: dangerousExecute } : undefined),
     };
-    const server = new ZavorthMcpServer(registry as any, {
+    const server = new ZavorthMcpServer(asPartial(registry), {
       toolPolicy: new McpToolPolicy({ profile: 'safe' }),
     });
 
@@ -127,9 +134,9 @@ describe('ZavorthMcpServer', () => {
       },
     });
 
-    expect(listResult.tools.map((tool: any) => tool.name)).toContain('get_datetime');
-    expect(listResult.tools.map((tool: any) => tool.name)).not.toContain('remote_shell');
-    expect(listResult.tools.map((tool: any) => tool.name)).not.toContain('evaluate_js');
+    expect(listResult.tools.map((tool: unknown) => tool.name)).toContain('get_datetime');
+    expect(listResult.tools.map((tool: unknown) => tool.name)).not.toContain('remote_shell');
+    expect(listResult.tools.map((tool: unknown) => tool.name)).not.toContain('evaluate_js');
     expect(dangerousExecute).not.toHaveBeenCalled();
     expect(callResult.isError).toBe(true);
     expect(callResult.content[0].text).toContain('blocked');
@@ -152,7 +159,7 @@ describe('ZavorthMcpServer', () => {
       ],
       getTool: (name: string) => (name === 'get_datetime' ? { execute: rawExecute } : undefined),
     };
-    const server = new ZavorthMcpServer(registry as any, {
+    const server = new ZavorthMcpServer(asPartial(registry), {
       toolPolicy: new McpToolPolicy({ profile: 'safe' }),
       toolExecutor: executor,
     });

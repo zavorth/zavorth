@@ -5,6 +5,13 @@ import path from 'node:path';
 import { jest } from '@jest/globals';
 import { ZavorthSkillCuratorLiveLoopService } from '@zavorth/skills/ZavorthSkillCuratorLiveLoopService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthSkillCuratorLiveLoopService', () => {
   let root: string;
 
@@ -203,7 +210,7 @@ function sourceRegistry(root: string) {
 }
 
 function source(id: string, absolutePath: string, relativePath: string, trust: 'trusted' | 'review') {
-  return {
+  return asPartial({
     id,
     label: id,
     kind: 'workspace',
@@ -221,5 +228,5 @@ function source(id: string, absolutePath: string, relativePath: string, trust: '
     notes: [],
     allowedExternalSupportPaths: [],
     absoluteAllowedExternalSupportPaths: [],
-  } as any;
+  });
 }

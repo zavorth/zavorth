@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-public-sync-${++index}`;
@@ -15,7 +22,7 @@ function productEntryRuntime() {
   return new ProductEntryRuntimeService({
     now: () => new Date('2026-05-04T02:49:00.000Z'),
     firstRunProfileService: {
-      buildPlan: () => ({
+      buildPlan: () => (asPartial({
         nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
         generatedAt: '2026-05-04T02:49:00.000Z',
         mode: 'dry-run',
@@ -33,8 +40,8 @@ function productEntryRuntime() {
         questions: [],
         writes: [],
         summary: ['Profile pronto.'],
-      } as any),
-      buildWorkspaceIdentitySnapshot: () => ({
+      })),
+      buildWorkspaceIdentitySnapshot: () => (asPartial({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
         configured: true,
         profilePath: 'data/runtime/first-run/profile.json',
@@ -45,8 +52,8 @@ function productEntryRuntime() {
         memoryMode: 'local-metadata',
         safetyPosture: 'preview-first',
         providerStatus: 'deferred',
-      } as any),
-      resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+      })),
+      resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
     },
     personalizationService: {
       getStatus: () => ({
@@ -167,7 +174,7 @@ describe('ZavorthControl Public Site Docs Demo Sync Channel mesh9', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      publicSiteDocsDemoSync: run.metadata.publicSiteDocsDemoSync as any,
+      publicSiteDocsDemoSync: asPartial(run.metadata.publicSiteDocsDemoSync),
     });
 
     expect(viewModel.publicSiteDocsDemoSync).toEqual(expect.objectContaining({
@@ -187,7 +194,7 @@ describe('ZavorthControl Public Site Docs Demo Sync Channel mesh9', () => {
   });
 
   it('maps gateway snapshots with Public Site Docs Demo Sync into runtime projection', async () => {
-    const gateway = new ZavorthAgentGateway({
+    const gateway = new ZavorthAgentGateway(asPartial({
       now: () => new Date('2026-05-04T02:49:00.000Z'),
       idFactory: createIdFactory(),
       productEntryRuntime: productEntryRuntime(),
@@ -196,7 +203,7 @@ describe('ZavorthControl Public Site Docs Demo Sync Channel mesh9', () => {
         summary: 'ok com public sync',
         replyText: 'ok',
       }),
-    } as any);
+    }));
 
     const result = await gateway.handle({
       userId: 'grey',

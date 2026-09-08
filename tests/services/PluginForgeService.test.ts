@@ -5,6 +5,13 @@ import path from 'node:path';
 import { PluginForgeService } from '../../src/services/PluginForgeService.js';
 import { PluginRegistryService } from '../../src/services/PluginRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('PluginForgeService', () => {
   const tempRoots: string[] = [];
 
@@ -71,14 +78,14 @@ describe('PluginForgeService', () => {
     const root = makeRoot();
     const service = new PluginForgeService({
       projectRoot: root,
-      testHarness: {
+      testHarness: asPartial({
         run: async () => ({
           ok: true,
           pluginId: 'forge-memory-test',
           pluginPath: '',
           results: [],
         }),
-      } as any,
+      }),
     });
     const plan = await service.plan('memory store for notes', { root, id: 'forge-memory-test' });
     const applied = await service.apply(plan.previewDir, { approved: true, root });

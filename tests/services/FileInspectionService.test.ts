@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { FileInspectionService } from '../../src/services/FileInspectionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('FileInspectionService', () => {
   it('compares two text files and returns a compact diff summary', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-inspect-compare-'));
@@ -20,9 +27,9 @@ describe('FileInspectionService', () => {
       const plan = await service.prepare(`compare "${left}" e "${right}"`);
 
       expect(plan.kind).toBe('result');
-      expect((plan as any).text).toContain('Comparacao entre left.txt e right.txt');
-      expect((plan as any).text).toContain('-linha 2');
-      expect((plan as any).text).toContain('+linha 3');
+      expect((asPartial(plan)).text).toContain('Comparacao entre left.txt e right.txt');
+      expect((asPartial(plan)).text).toContain('-linha 2');
+      expect((asPartial(plan)).text).toContain('+linha 3');
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
@@ -43,8 +50,8 @@ describe('FileInspectionService', () => {
       const plan = await service.prepare('o que mudou hoje na workspace');
 
       expect(plan.kind).toBe('result');
-      expect((plan as any).text).toContain('Arquivos alterados de hoje');
-      expect((plan as any).text).toContain('recent.html');
+      expect((asPartial(plan)).text).toContain('Arquivos alterados de hoje');
+      expect((asPartial(plan)).text).toContain('recent.html');
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
@@ -65,8 +72,8 @@ describe('FileInspectionService', () => {
       const plan = await service.prepare(`compare "${outsideFile}" e "${outsideFile}"`);
 
       expect(plan.kind).toBe('permission');
-      expect((plan as any).requestedPath).toBe(outsideDir);
-      expect((plan as any).reason).toContain('inspecao local');
+      expect((asPartial(plan)).requestedPath).toBe(outsideDir);
+      expect((asPartial(plan)).reason).toContain('inspecao local');
     } finally {
       fs.rmSync(workspaceDir, { recursive: true, force: true });
       fs.rmSync(outsideDir, { recursive: true, force: true });

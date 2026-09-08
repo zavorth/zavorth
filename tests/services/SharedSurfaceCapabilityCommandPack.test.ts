@@ -1,5 +1,12 @@
 import { SharedSurfaceCapabilityCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceCapabilityCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/enable sandbox once') {
   return {
     platform: 'telegram',
@@ -30,7 +37,7 @@ function buildManifest(overrides: Record<string, any> = {}) {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceCapabilityCommandPack {
   return new SharedSurfaceCapabilityCommandPack({
-    capabilityLifecycleService: {
+    capabilityLifecycleService: asPartial({
       getManifest: jest.fn(() => buildManifest()),
       registerCapabilityDemand: jest.fn(() => ({
         capability: { capabilityId: 'sandbox', state: 'provisioning' },
@@ -40,8 +47,8 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceCapability
       disableCapability: jest.fn(() => ({ notes: 'Desabilitada pelo operador.' })),
       markCapabilityState: jest.fn(),
       registerCapabilityUsage: jest.fn(),
-    } as any,
-    taskResourcePlannerService: {
+    }),
+    taskResourcePlannerService: asPartial({
       planCapabilityEnable: jest.fn(async () => ({
         generatedAt: '2026-04-14T16:10:00.000Z',
         taskKind: 'capability',
@@ -75,15 +82,15 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceCapability
         recurring: false,
         notes: ['Sandbox pesada.'],
       })),
-    } as any,
-    permissionService: {
+    }),
+    permissionService: asPartial({
       findApprovedRequest: jest.fn(async () => null),
       createRequest: jest.fn(async () => ({
         permission_id: 'perm-1',
         status: 'pending',
       })),
-    } as any,
-    capabilityRegistry: {
+    }),
+    capabilityRegistry: asPartial({
       getSummary: jest.fn(() => ({
         total: 2,
         builtin: 1,
@@ -111,7 +118,7 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceCapability
           routing_reason: 'Detecta demo.',
         },
       ]),
-    } as any,
+    }),
     ...overrides,
   });
 }
@@ -132,7 +139,7 @@ describe('SharedSurfaceCapabilityCommandPack', () => {
     const ctx = buildCtx('/enable sandbox once');
     const pack = buildPack();
 
-    await pack.handleEnable(ctx as any, 'sandbox once');
+    await pack.handleEnable(asPartial(ctx), 'sandbox once');
 
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('awaiting approval'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Impacto estimado: Sandbox, WSL e Docker Desktop.'));
@@ -142,7 +149,7 @@ describe('SharedSurfaceCapabilityCommandPack', () => {
   it('accepts free capability name as primary enable payload', async () => {
     const enableCapability = jest.fn(() => ({ fallbackBehavior: null }));
     const pack = buildPack({
-      capabilityLifecycleService: {
+      capabilityLifecycleService: asPartial({
         getManifest: jest.fn(() => buildManifest({ approvalRequired: false })),
         registerCapabilityDemand: jest.fn(() => ({
           capability: { capabilityId: 'sandbox', state: 'provisioning' },
@@ -152,11 +159,11 @@ describe('SharedSurfaceCapabilityCommandPack', () => {
         disableCapability: jest.fn(),
         markCapabilityState: jest.fn(),
         registerCapabilityUsage: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/enable sandbox');
 
-    await pack.handleEnable(ctx as any, 'sandbox');
+    await pack.handleEnable(asPartial(ctx), 'sandbox');
 
     expect(enableCapability).toHaveBeenCalledWith('sandbox', 'telegram-user', 'host');
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Capability Sandbox enabled.'));
@@ -166,18 +173,18 @@ describe('SharedSurfaceCapabilityCommandPack', () => {
   it('disables non-core capabilities and suggests rollback', async () => {
     const disableCapability = jest.fn(() => ({ notes: 'Disabled by operator.' }));
     const pack = buildPack({
-      capabilityLifecycleService: {
+      capabilityLifecycleService: asPartial({
         getManifest: jest.fn(() => buildManifest({ approvalRequired: false })),
         registerCapabilityDemand: jest.fn(),
         enableCapability: jest.fn(),
         disableCapability,
         markCapabilityState: jest.fn(),
         registerCapabilityUsage: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/disable sandbox');
 
-    await pack.handleDisable(ctx as any, 'sandbox');
+    await pack.handleDisable(asPartial(ctx), 'sandbox');
 
     expect(disableCapability).toHaveBeenCalledWith('sandbox', 'telegram-user');
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Capability Sandbox disabled.'));

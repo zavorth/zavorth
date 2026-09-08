@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-artifact-memory-${++index}`;
@@ -52,7 +59,7 @@ describe('ZavorthControl Artifact Memory Artifact Memory', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      artifactMemory: run.metadata.artifactMemory as any,
+      artifactMemory: asPartial(run.metadata.artifactMemory),
     });
 
     expect(viewModel.artifactMemory).toEqual(expect.objectContaining({

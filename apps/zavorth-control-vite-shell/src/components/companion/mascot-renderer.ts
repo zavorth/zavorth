@@ -1,6 +1,10 @@
-import type { MascotArtProvider } from './mascot-art';
 import type { MascotPalette } from './mascot-palette';
 import type { MascotPose } from './mascot-pose';
+
+export interface MascotArtProvider {
+  readonly id: string;
+  draw(context: CanvasRenderingContext2D, pose: MascotPose, palette: MascotPalette, size: number): void;
+}
 
 export interface MascotRenderRequest {
   readonly canvas: HTMLCanvasElement;

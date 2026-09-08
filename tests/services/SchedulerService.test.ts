@@ -1,5 +1,12 @@
 import { SchedulerService } from '../../src/services/SchedulerService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SchedulerService', () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -11,7 +18,7 @@ describe('SchedulerService', () => {
   });
 
   it('schedules recurring tasks from the previous scheduled run to avoid drift', async () => {
-    const repo = {
+    const repo = asPartial({
       listActiveTasks: jest.fn().mockReturnValue([
         {
           id: 'task-1',
@@ -30,14 +37,14 @@ describe('SchedulerService', () => {
       listTasks: jest.fn().mockReturnValue([]),
       updateStatus: jest.fn(),
       deleteTask: jest.fn(),
-    } as any;
+    });
 
     const dispatcher = jest.fn().mockResolvedValue({ summary: 'ok' });
     const deliveryService = { deliver: jest.fn() };
-    const service = new SchedulerService(repo, { deliveryService } as any);
-    (service as any).dispatcher = dispatcher;
+    const service = new SchedulerService(repo, asPartial({ deliveryService }));
+    (asPartial(service)).dispatcher = dispatcher;
 
-    await (service as any).tick();
+    await (asPartial(service)).tick();
 
     expect(dispatcher).toHaveBeenCalledWith('/deepresearch ia', 'u1', expect.objectContaining({ id: 'task-1' }));
     expect(deliveryService.deliver).not.toHaveBeenCalled();
@@ -53,7 +60,7 @@ describe('SchedulerService', () => {
   });
 
   it('keeps the deterministic parser canonical and language-agnostic', () => {
-    const service = new SchedulerService({
+    const service = new SchedulerService(asPartial({
       listActiveTasks: jest.fn(),
       listTasks: jest.fn(),
       updateLastRun: jest.fn(),
@@ -61,7 +68,7 @@ describe('SchedulerService', () => {
       getTask: jest.fn(),
       updateStatus: jest.fn(),
       deleteTask: jest.fn(),
-    } as any);
+    }));
 
     expect(service.parseSchedule('{"kind":"calendar_day","targetHour":9,"targetMinute":30}')).toMatchObject({
       kind: 'calendar_day',
@@ -75,7 +82,7 @@ describe('SchedulerService', () => {
   });
 
   it('auto-pauses repeated failures and records a system notice', async () => {
-    const repo = {
+    const repo = asPartial({
       listActiveTasks: jest.fn().mockReturnValue([
         {
           id: 'task-failing',
@@ -102,17 +109,17 @@ describe('SchedulerService', () => {
       listTasks: jest.fn().mockReturnValue([]),
       updateStatus: jest.fn(),
       deleteTask: jest.fn(),
-    } as any;
+    });
 
     const dispatcher = jest.fn().mockRejectedValue(new Error('boom'));
     const deliveryService = {
       deliver: jest.fn(),
       recordSystemNotice: jest.fn(),
     };
-    const service = new SchedulerService(repo, { deliveryService } as any);
-    (service as any).dispatcher = dispatcher;
+    const service = new SchedulerService(repo, asPartial({ deliveryService }));
+    (asPartial(service)).dispatcher = dispatcher;
 
-    await (service as any).tick();
+    await (asPartial(service)).tick();
 
     expect(repo.updateLastRun).toHaveBeenCalledWith(
       'task-failing',

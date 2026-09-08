@@ -5,6 +5,13 @@ import {
   resolveReleaseCandidatePreCanaryGateCliText,
 } from '../../src/cli/ZavorthCliReleaseCandidatePreCanaryGateRenderer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createFlags(json: boolean) {
   return {
     command: null,
@@ -30,7 +37,7 @@ describe('Zavorth CLI Release Candidate Pre-Canary Gate Pre-Canary Gate', () => 
     const writes: string[] = [];
 
     const result = await handleZavorthCliRegistryOpsCommand({
-      runtime: {} as any,
+      runtime: asPartial({}),
       effectiveFlags: createFlags(true),
       commandName: 'release-candidate-pre-canary',
       normalized: 'release-candidate-pre-canary',

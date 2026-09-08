@@ -1,5 +1,12 @@
 import { ZavorthSelfHealControlPlaneService } from '../../src/services/ZavorthSelfHealControlPlaneService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createHealthSnapshot(overrides: Record<string, unknown> = {}) {
   return {
     generatedAt: '2026-04-24T16:00:00.000Z',
@@ -53,7 +60,7 @@ describe('ZavorthSelfHealControlPlaneService', () => {
     const service = new ZavorthSelfHealControlPlaneService({
       now: () => new Date('2026-04-24T16:00:00.000Z'),
       operationsHealthService: {
-        readSnapshotFast: jest.fn(() => createHealthSnapshot({
+        readSnapshotFast: jest.fn(() => asPartial(createHealthSnapshot({
           sidecars: {
             AIGateway: {
               id: 'AIGateway',
@@ -64,14 +71,14 @@ describe('ZavorthSelfHealControlPlaneService', () => {
               message: 'AIGateway ainda nao iniciou nesta sessao.',
             },
           },
-        }) as any),
+        }))),
         readSnapshotLive: jest.fn(),
       },
-      autoRepairService: {
+      autoRepairService: asPartial({
         readLastReport: jest.fn(() => null),
         summarizeLastRun: jest.fn(() => 'sem autorepair anterior'),
         run,
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildPreview();
@@ -96,20 +103,20 @@ describe('ZavorthSelfHealControlPlaneService', () => {
     const service = new ZavorthSelfHealControlPlaneService({
       now: () => new Date('2026-04-24T16:00:00.000Z'),
       operationsHealthService: {
-        readSnapshotFast: jest.fn(() => createHealthSnapshot({
+        readSnapshotFast: jest.fn(() => asPartial(createHealthSnapshot({
           publish: {
             smokeTest: 'failed',
             gitPush: 'passed',
             recommendedAction: 'rollback recomendado',
           },
-        }) as any),
+        }))),
         readSnapshotLive: jest.fn(),
       },
-      autoRepairService: {
+      autoRepairService: asPartial({
         readLastReport: jest.fn(() => null),
         summarizeLastRun: jest.fn(() => 'sem autorepair anterior'),
         run,
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildPreview({ apply: true, requestedBy: 'tester' });
@@ -133,7 +140,7 @@ describe('ZavorthSelfHealControlPlaneService', () => {
     const service = new ZavorthSelfHealControlPlaneService({
       now: () => new Date('2026-04-24T16:00:00.000Z'),
       operationsHealthService: {
-        readSnapshotFast: jest.fn(() => createHealthSnapshot({
+        readSnapshotFast: jest.fn(() => asPartial(createHealthSnapshot({
           errors: {
             lastError: {
               category: 'artifact',
@@ -141,7 +148,7 @@ describe('ZavorthSelfHealControlPlaneService', () => {
             },
             recent: [],
           },
-        }) as any),
+        }))),
         readSnapshotLive: jest.fn(),
       },
     });
@@ -158,7 +165,7 @@ describe('ZavorthSelfHealControlPlaneService', () => {
     const service = new ZavorthSelfHealControlPlaneService({
       now: () => new Date('2026-04-24T16:00:00.000Z'),
       operationsHealthService: {
-        readSnapshotFast: jest.fn(() => createHealthSnapshot({
+        readSnapshotFast: jest.fn(() => asPartial(createHealthSnapshot({
           errors: {
             lastError: {
               category: 'runtime',
@@ -166,10 +173,10 @@ describe('ZavorthSelfHealControlPlaneService', () => {
             },
             recent: [],
           },
-        }) as any),
+        }))),
         readSnapshotLive: jest.fn(),
       },
-      autoRepairService: {
+      autoRepairService: asPartial({
         readLastReport: jest.fn(() => ({
           status: 'failed',
           attempts: [
@@ -180,7 +187,7 @@ describe('ZavorthSelfHealControlPlaneService', () => {
         })),
         summarizeLastRun: jest.fn(() => 'falhas repetidas'),
         run: jest.fn(),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildPreview({ apply: true });
@@ -194,7 +201,7 @@ describe('ZavorthSelfHealControlPlaneService', () => {
     const service = new ZavorthSelfHealControlPlaneService({
       now: () => new Date('2026-04-24T16:00:00.000Z'),
       operationsHealthService: {
-        readSnapshotFast: jest.fn(() => createHealthSnapshot({
+        readSnapshotFast: jest.fn(() => asPartial(createHealthSnapshot({
           remoteTransportDoctor: {
             status: 'failed',
             summary: 'Executor remoto perdeu sessao.',
@@ -206,7 +213,7 @@ describe('ZavorthSelfHealControlPlaneService', () => {
               },
             ],
           },
-        }) as any),
+        }))),
         readSnapshotLive: jest.fn(),
       },
     });

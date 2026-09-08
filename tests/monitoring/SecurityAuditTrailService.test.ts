@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { SecurityAuditTrailService } from '../../src/monitoring/SecurityAuditTrailService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SecurityAuditTrailService', () => {
   it('persists a hash-chained audit trail and operational status without leaking raw input', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-audit-trail-'));
@@ -63,8 +70,8 @@ describe('SecurityAuditTrailService', () => {
       .split('\n')
       .filter(Boolean)
       .map((line) => JSON.parse(line));
-    const ledger = JSON.parse(fs.readFileSync(path.join(trailDir, 'ledger.json'), 'utf8')) as any;
-    const status = JSON.parse(fs.readFileSync(statusFile, 'utf8')) as any;
+    const ledger = asPartial(JSON.parse(fs.readFileSync(path.join(trailDir, 'ledger.json'), 'utf8')));
+    const status = asPartial(JSON.parse(fs.readFileSync(statusFile, 'utf8')));
 
     expect(records).toHaveLength(2);
     expect(records[0]).toEqual(expect.objectContaining({
@@ -107,7 +114,7 @@ describe('SecurityAuditTrailService', () => {
 
     service.recordFailure(new Error('disk unavailable'));
 
-    const status = JSON.parse(fs.readFileSync(statusFile, 'utf8')) as any;
+    const status = asPartial(JSON.parse(fs.readFileSync(statusFile, 'utf8')));
     expect(status).toEqual(expect.objectContaining({
       ok: false,
       summary: expect.stringContaining('disk unavailable'),

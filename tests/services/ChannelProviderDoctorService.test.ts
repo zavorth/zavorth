@@ -270,7 +270,7 @@ describe('ChannelProviderDoctorService', () => {
     const service = new ChannelProviderDoctorService();
 
     const report = await service.run({ localOnly: true });
-    const discord = report.items.find((entry: any) => entry.channelId === 'discord');
+    const discord = report.items.find((entry: unknown) => entry.channelId === 'discord');
 
     expect(discord).toEqual(
       expect.objectContaining({
@@ -307,7 +307,7 @@ describe('ChannelProviderDoctorService', () => {
     const service = new ChannelProviderDoctorService();
 
     const report = await service.run({ localOnly: true });
-    const discord = report.items.find((entry: any) => entry.channelId === 'discord');
+    const discord = report.items.find((entry: unknown) => entry.channelId === 'discord');
 
     expect(discord).toEqual(
       expect.objectContaining({
@@ -682,7 +682,7 @@ describe('ChannelProviderDoctorService', () => {
     const ChannelProviderDoctorService = loadService();
     const service = new ChannelProviderDoctorService();
     const report = await service.run({ localOnly: true });
-    const email = report.items.find((item: any) => item.channelId === 'email');
+    const email = report.items.find((item: unknown) => item.channelId === 'email');
 
     expect(email).toMatchObject({
       channelId: 'email',

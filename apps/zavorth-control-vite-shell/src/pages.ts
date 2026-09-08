@@ -7,7 +7,7 @@
  * Skills / Config are React SSR islands (see react/DashboardReactIslands).
  */
 import { initLearningDreamsUi } from './learning-dreams-ui';
-import { initMemoryBrowserUi } from './memory-browser-ui';
+import { createMemoryBrowser } from './components/memory/memory-browser-view';
 import { initPolicySimulatorUi } from './policy-simulator-ui';
 import { initRuntimeEngineUi } from './runtime-engines-ui';
 import { bindModelPreferenceEvents } from './model-preference-actions';
@@ -76,7 +76,6 @@ export function initControlPages() {
  <div class="daily-page">
  ${dailyHeader('Memory', '', '<button class="daily-button daily-button--primary" type="button" data-prompt="Search Zavorth memory and show facts with provenance.">Search</button>')}
  <section class="daily-panel daily-panel--search">
- <input type="search" placeholder="Search memory" aria-label="Search memory" data-memory-search>
  <button class="daily-button" type="button" data-memory-search-run data-prompt="Search Zavorth memory for the typed topic and show provenance.">Search</button>
  </section>
  <section class="daily-action-row" aria-label="Memory actions">
@@ -84,35 +83,12 @@ export function initControlPages() {
  <button type="button" data-prompt="Forget a memory fact by id with receipt.">Forget</button>
  <button type="button" data-prompt="Correct a memory fact with receipt.">Correct</button>
  </section>
- <section class="daily-panel daily-panel--list daily-panel--flush" aria-label="Memory browser">
- <div class="daily-panel__head"><div><span>Mnemos</span><h2>Facts</h2></div></div>
- <ul class="memory-browser-list" data-memory-list>
- <li class="memory-browser-item" data-memory-item data-memory-search-text="facts provenance trust vault">
- <strong>Facts</strong><span>Provenance / trust</span>
- <div class="memory-browser-actions">
- <button type="button" data-prompt="Search Zavorth memory and show facts with provenance.">Search</button>
- <button type="button" data-prompt="Forget a memory fact by id with receipt.">Forget</button>
- <button type="button" data-prompt="Correct a memory fact with receipt.">Correct</button>
- </div>
- </li>
- <li class="memory-browser-item" data-memory-item data-memory-search-text="recall local search mnemos fts">
- <strong>Recall</strong><span>local search</span>
- <div class="memory-browser-actions">
- <button type="button" data-prompt="Recall useful memory with provenance.">Search</button>
- <button type="button" data-prompt="Forget a memory fact by id with receipt.">Forget</button>
- <button type="button" data-prompt="Correct a memory fact with receipt.">Correct</button>
- </div>
- </li>
- <li class="memory-browser-item" data-memory-item data-memory-search-text="folders workspaces scope">
- <strong>Folders</strong><span>Allowed scope</span>
- <div class="memory-browser-actions">
- <button type="button" data-prompt="Show trusted folder scopes for memory.">Search</button>
- <button type="button" data-prompt="Forget a memory fact by id with receipt.">Forget</button>
- <button type="button" data-prompt="Correct a memory fact with receipt.">Correct</button>
- </div>
- </li>
- </ul>
- </section>
+  <section class="daily-panel daily-panel--list daily-panel--flush" aria-label="Memory browser">
+  <div class="daily-panel__head"><div><span>Mnemos</span><h2>Facts</h2></div></div>
+  <div class="zv-memory-browser-host" data-zv-memory-browser aria-label="Persisted memory facts">
+  <div class="zv-mem-browser zv-mem-browser--loading" data-zv-mem-browser>Loading memory facts…</div>
+  </div>
+  </section>
  <section class="daily-layout daily-layout--main">
  <article class="daily-panel daily-panel--primary">
  <div class="daily-panel__head">
@@ -222,15 +198,57 @@ export function initControlPages() {
 
  // sector-cron: mounted via React islands
 
- window.ZavorthControlChat?.refreshDashboard?.();
- bindPromptActions();
- bindSkillFilters();
- bindLocaleSettings();
- initRuntimeEngineUi();
- initPolicySimulatorUi();
- initMemoryBrowserUi();
- normalizeStaticEmptyStates();
- window.ZavorthLocale?.apply();
+  window.ZavorthControlChat?.refreshDashboard?.();
+  bindPromptActions();
+  bindSkillFilters();
+  bindLocaleSettings();
+  initRuntimeEngineUi();
+  initPolicySimulatorUi();
+  mountPersistedMemoryBrowser();
+  normalizeStaticEmptyStates();
+  window.ZavorthLocale?.apply();
+
+  function mountPersistedMemoryBrowser() {
+    const host = document.querySelector<HTMLElement>('[data-zv-memory-browser]');
+    if (!host) return;
+
+    const authHeaders = () => {
+      const token = sessionStorage.getItem('zavorth.zavorthControl.webToken');
+      return token ? { 'X-Zavorth-Token': token } : {};
+    };
+
+    const http = {
+      get: async (url: string) => {
+        const response = await fetch(url, { headers: { Accept: 'application/json', ...authHeaders() } });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(payload?.error || `${url} returned HTTP ${response.status}`);
+        }
+        return payload;
+      },
+      post: async (url: string, body: Record<string, unknown>) => {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...authHeaders() },
+          body: JSON.stringify(body),
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(payload?.error || `${url} returned HTTP ${response.status}`);
+        }
+        return payload;
+      },
+    };
+
+    const browser = createMemoryBrowser({
+      http,
+      getSessionId: () => sessionStorage.getItem('zavorth.zavorthControl.sessionId') || '',
+      onNotice: (message) => window.emitSignal?.('info', 'Memory', message),
+    });
+
+    browser.bind(host);
+    void browser.refresh().then(() => browser.paint(host));
+  }
 
  function populate(id, html) {
  const el = document.getElementById(id);

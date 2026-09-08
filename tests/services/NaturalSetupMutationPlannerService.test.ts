@@ -4,6 +4,13 @@ import path from 'path';
 import { ZavorthMutationPlaneService } from '../../src/services/ZavorthMutationPlaneService.js';
 import { NaturalSetupMutationPlannerService } from '../../src/services/NaturalSetupMutationPlannerService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function naturalSetupSnapshot(overrides: Record<string, any> = {}) {
   return {
     selectedChannelId: 'slack',
@@ -76,7 +83,7 @@ describe('NaturalSetupMutationPlannerService', () => {
         buildSnapshot: jest.fn(async () => naturalSetupSnapshot()),
       },
       mutationPlaneService: mutationPlane,
-      trustDecisionService: trustDecisionService as any,
+      trustDecisionService: asPartial(trustDecisionService),
     });
 
     const preview = await planner.preview({
@@ -120,7 +127,7 @@ describe('NaturalSetupMutationPlannerService', () => {
         buildSnapshot: jest.fn(async () => naturalSetupSnapshot()),
       },
       mutationPlaneService: mutationPlane,
-      trustDecisionService: {
+      trustDecisionService: asPartial({
         evaluate: jest.fn(async () => ({
           generatedAt: '2026-04-13T12:00:01.000Z',
           decision: 'blocked',
@@ -131,8 +138,8 @@ describe('NaturalSetupMutationPlannerService', () => {
           capabilityId: 'slack',
           recommendedScope: 'once',
         })),
-      } as any,
-      channelSetupAssistant: channelSetupAssistant as any,
+      }),
+      channelSetupAssistant: asPartial(channelSetupAssistant),
     });
 
     const preview = await planner.preview({

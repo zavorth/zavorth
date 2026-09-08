@@ -1,5 +1,12 @@
 import { ChannelProgressRuntimeBridgeService } from '../../src/services/ChannelProgressRuntimeBridgeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ChannelProgressRuntimeBridgeService', () => {
   it('turns agent runtime events into editable channel progress updates', async () => {
     const published: any[] = [];
@@ -8,7 +15,7 @@ describe('ChannelProgressRuntimeBridgeService', () => {
       progressSurface: {
         publish: jest.fn(async (event) => {
           published.push(event);
-          return {} as any;
+          return asPartial({});
         }),
         snapshot: () => ({
           contractVersion: 'channel-progress-surface/1',
@@ -67,7 +74,7 @@ describe('ChannelProgressRuntimeBridgeService', () => {
       })),
     };
     const bridge = new ChannelProgressRuntimeBridgeService({
-      progressSurface: progressSurface as any,
+      progressSurface: asPartial(progressSurface),
       enabledChannels: ['telegram'],
     });
 

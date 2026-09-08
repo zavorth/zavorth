@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { SystemSupervisorSmokeService } from '../../src/services/SystemSupervisorSmokeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 function buildAction(overrides: Partial<any> = {}) {
   return {
@@ -94,7 +101,7 @@ describe('SystemSupervisorSmokeService', () => {
       shutdown: jest.fn(async () => undefined),
     };
     const gateway = {
-      execute: jest.fn(async (request: any) => {
+      execute: jest.fn(async (request: unknown) => {
         if (request.capability === 'browser.control') {
           return buildAction({
             actionId: 'browser-1',
@@ -131,10 +138,10 @@ describe('SystemSupervisorSmokeService', () => {
     };
 
     const service = new SystemSupervisorSmokeService({
-      gatewayService: gateway as any,
-      browserTool: browserTool as any,
-      publicTunnelService: tunnelService as any,
-      companionControlService: companionControlService as any,
+      gatewayService: asPartial(gateway),
+      browserTool: asPartial(browserTool),
+      publicTunnelService: asPartial(tunnelService),
+      companionControlService: asPartial(companionControlService),
       reportFile,
       platform: 'linux',
       createProbeServer: async () => ({
@@ -190,7 +197,7 @@ describe('SystemSupervisorSmokeService', () => {
       shutdown: jest.fn(async () => undefined),
     };
     const gateway = {
-      execute: jest.fn(async (request: any) => {
+      execute: jest.fn(async (request: unknown) => {
         if (request.capability === 'browser.control') {
           return buildAction({
             actionId: 'browser-1',
@@ -251,10 +258,10 @@ describe('SystemSupervisorSmokeService', () => {
     };
 
     const service = new SystemSupervisorSmokeService({
-      gatewayService: gateway as any,
-      browserTool: browserTool as any,
-      publicTunnelService: tunnelService as any,
-      companionControlService: companionControlService as any,
+      gatewayService: asPartial(gateway),
+      browserTool: asPartial(browserTool),
+      publicTunnelService: asPartial(tunnelService),
+      companionControlService: asPartial(companionControlService),
       reportFile,
       platform: 'linux',
       existsSync: jest.fn(() => true),
@@ -290,7 +297,7 @@ describe('SystemSupervisorSmokeService', () => {
       shutdown: jest.fn(async () => undefined),
     };
     const gateway = {
-      execute: jest.fn(async (request: any) => {
+      execute: jest.fn(async (request: unknown) => {
         if (request.capability === 'browser.control') {
           return buildAction({
             actionId: 'browser-1',
@@ -363,10 +370,10 @@ describe('SystemSupervisorSmokeService', () => {
     };
 
     const service = new SystemSupervisorSmokeService({
-      gatewayService: gateway as any,
-      browserTool: browserTool as any,
-      publicTunnelService: tunnelService as any,
-      companionControlService: companionControlService as any,
+      gatewayService: asPartial(gateway),
+      browserTool: asPartial(browserTool),
+      publicTunnelService: asPartial(tunnelService),
+      companionControlService: asPartial(companionControlService),
       reportFile,
       platform: 'linux',
       createProbeServer: async () => ({
@@ -416,7 +423,7 @@ describe('SystemSupervisorSmokeService', () => {
     };
     let dockerInspectCalls = 0;
     const gateway = {
-      execute: jest.fn(async (request: any) => {
+      execute: jest.fn(async (request: unknown) => {
         if (request.capability === 'browser.control') {
           return buildAction({
             actionId: 'browser-1',
@@ -506,7 +513,7 @@ describe('SystemSupervisorSmokeService', () => {
       stop: jest.fn(async () => buildTunnelStatus()),
     };
     const companionControlService = {
-      executeAction: jest.fn(async (input: any) => ({
+      executeAction: jest.fn(async (input: unknown) => ({
         ok: true,
         executed: true,
         companionId: input.companionId,
@@ -515,10 +522,10 @@ describe('SystemSupervisorSmokeService', () => {
     };
 
     const service = new SystemSupervisorSmokeService({
-      gatewayService: gateway as any,
-      browserTool: browserTool as any,
-      publicTunnelService: tunnelService as any,
-      companionControlService: companionControlService as any,
+      gatewayService: asPartial(gateway),
+      browserTool: asPartial(browserTool),
+      publicTunnelService: asPartial(tunnelService),
+      companionControlService: asPartial(companionControlService),
       reportFile,
       platform: 'win32',
       sleep: async () => undefined,

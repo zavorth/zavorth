@@ -8,11 +8,11 @@ const requireFromTest = createRequire(__filename);
 const PLUGIN_INDEX = path.resolve(__dirname, '../../plugins/gmail/index.js');
 
 function createMockCtx(workspace: string, permission = false) {
-  const capabilities = new Map<string, (args: any) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
   return {
     capabilities,
     ctx: {
-      bindCapability(id: string, handler: (args: any) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
         capabilities.set(id, handler);
       },
       getLogger() {

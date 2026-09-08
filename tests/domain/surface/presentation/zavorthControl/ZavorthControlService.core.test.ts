@@ -11,6 +11,14 @@ import {
   fetchNoKeepAlive,
 } from '../../../../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 jest.setTimeout(180000);
 
 function createInstallJourneyFixture() {
@@ -63,7 +71,7 @@ function createInstallJourneyFixture() {
     summary: 'Bootstrap ok.',
   };
 
-  return {
+  return asPartial({
     startedAt: now,
     finishedAt: now,
     dryRun: true,
@@ -128,21 +136,21 @@ function createInstallJourneyFixture() {
       },
     ],
     summary: 'Zavorth pronto para uso local e remoto',
-  } as any;
+  });
 }
 
 function createOfficialRemoteAccessFixture() {
   const now = new Date().toISOString();
-  return {
+  return asPartial({
     generatedAt: now,
     summary: 'Acesso remoto oficial pronto.',
     official: {
       generatedAt: now,
       summary: 'Zavorth pronto para uso local e remoto',
       tokenSource: 'env',
-      journey: {} as any,
-      manifest: {} as any,
-      readiness: {} as any,
+      journey: asPartial({}),
+      manifest: asPartial({}),
+      readiness: asPartial({}),
       local: {
         ready: true,
         appUrl: 'http://127.0.0.1:33333/zavorthControl',
@@ -207,15 +215,15 @@ function createOfficialRemoteAccessFixture() {
       recommendedProvider: 'local-cloudflare',
     },
     nextSteps: [],
-  } as any;
+  });
 }
 
 function createRemoteAccessFixture() {
   const now = new Date().toISOString();
-  return {
+  return asPartial({
     generatedAt: now,
     summary: 'Acesso remoto oficial pronto.',
-    official: {} as any,
+    official: asPartial({}),
     recommendedPathId: 'official',
     recommendedPathReason: 'O caminho oficial ja esta validado.',
     paths: [
@@ -229,7 +237,7 @@ function createRemoteAccessFixture() {
       },
     ],
     nextSteps: [],
-  } as any;
+  });
 }
 
 
@@ -247,7 +255,7 @@ describe('ZavorthControlService', () => {
   const tempDirs: string[] = [];
 
   beforeEach(() => {
-    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue([] as any);
+    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
     jest.spyOn(RuntimeInstallJourneyService.prototype, 'run').mockResolvedValue(createInstallJourneyFixture());
     jest.spyOn(RuntimeOfficialRemoteAccessService.prototype, 'inspect').mockResolvedValue(createOfficialRemoteAccessFixture());
     jest.spyOn(RuntimeRemoteAccessService.prototype, 'inspect').mockResolvedValue(createRemoteAccessFixture());
@@ -258,11 +266,11 @@ describe('ZavorthControlService', () => {
     config.zavorthWebAuthToken = originalWebAuthToken;
     config.zavorthControlRuntimeStateFile = originalZavorthControlRuntimeStateFile;
     config.workflowRunDir = originalWorkflowRunDir;
-    (config as any).llmProvider = originalProvider;
-    (config as any).geminiModel = originalGeminiModel;
-    (config as any).geminiApiKeys = [...originalGeminiKeys];
-    (config as any).openaiApiKey = originalOpenAiKey;
-    (config as any).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
+    (asPartial(config)).llmProvider = originalProvider;
+    (asPartial(config)).geminiModel = originalGeminiModel;
+    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    (asPartial(config)).openaiApiKey = originalOpenAiKey;
+    (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
     while (tempDirs.length > 0) {
       const target = tempDirs.pop();
       if (target && fs.existsSync(target)) {
@@ -358,7 +366,7 @@ describe('ZavorthControlService', () => {
           },
         ]),
       },
-      capabilityCatalogService: {
+      capabilityCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           summary: {
@@ -428,8 +436,8 @@ describe('ZavorthControlService', () => {
             operatorSummary: '6 comandos diretos e 3 rotas automaticas.',
           },
         })),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           summary: {
@@ -479,8 +487,8 @@ describe('ZavorthControlService', () => {
             operatorSummary: '3 modos prontos e 2 em preparo.',
           },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           summary: {
@@ -579,8 +587,8 @@ describe('ZavorthControlService', () => {
             operatorSummary: '1 pareado e 1 pending.',
           },
         })),
-      } as any,
-      teamCatalogService: {
+      }),
+      teamCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           summary: {
@@ -628,8 +636,8 @@ describe('ZavorthControlService', () => {
             operatorSummary: '3 composed teams e 1 retomada pronta.',
           },
         })),
-      } as any,
-      operationsHealthService: {
+      }),
+      operationsHealthService: asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           sidecars: {},
@@ -725,8 +733,8 @@ describe('ZavorthControlService', () => {
             recent: [],
           },
         })),
-      } as any,
-      operatorBriefService: {
+      }),
+      operatorBriefService: asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           posture: 'watch',
@@ -749,8 +757,8 @@ describe('ZavorthControlService', () => {
           },
           text: 'Briefing do operador',
         })),
-      } as any,
-      productObservabilityService: {
+      }),
+      productObservabilityService: asPartial({
         buildSnapshot: jest.fn().mockResolvedValue({
           generatedAt: new Date().toISOString(),
           windowHours: 168,
@@ -841,11 +849,11 @@ describe('ZavorthControlService', () => {
           },
           insights: ['Workflow com retomada pronta: ship em ExternalExecutor Reviewer.'],
         }),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasks: jest.fn(() => continuityTasks),
         getRecentTasksByChat: jest.fn(() => []),
-      } as any,
+      }),
       webUserId: '1',
     });
 

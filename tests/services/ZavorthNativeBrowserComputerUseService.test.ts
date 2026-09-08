@@ -1,5 +1,12 @@
 import { ZavorthNativeBrowserComputerUseService } from '../../src/services/ZavorthNativeBrowserComputerUseService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthNativeBrowserComputerUseService', () => {
   it('exposes native browser and computer-use capabilities without faking live sidecar execution', async () => {
     const service = new ZavorthNativeBrowserComputerUseService({
@@ -92,7 +99,7 @@ describe('ZavorthNativeBrowserComputerUseService', () => {
     };
     const service = new ZavorthNativeBrowserComputerUseService({
       sidecar: null,
-      computer: computer as any,
+      computer: asPartial(computer),
       now: () => new Date('2026-05-24T12:00:00.000Z'),
     });
 

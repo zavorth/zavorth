@@ -3,6 +3,13 @@ import {
   PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-personal-ops-${++index}`;
@@ -52,7 +59,7 @@ describe('AgentRunService Personal Ops Autopilot Personal Ops Autopilot', () => 
       requestedTools: ['workspace.read'],
     });
 
-    const autopilot = result.run.metadata.personalOpsAutopilot as any;
+    const autopilot = asPartial(result.run.metadata.personalOpsAutopilot);
     expect(result.run.status).toBe('completed');
     expect(autopilot).toEqual(expect.objectContaining({
       contractVersion: PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION,
@@ -70,7 +77,7 @@ describe('AgentRunService Personal Ops Autopilot Personal Ops Autopilot', () => 
         previewBeforeAutorepair: true,
       }),
     }));
-    expect(autopilot.suggestions.some((suggestion: any) => suggestion.category === 'provider')).toBe(true);
-    expect(autopilot.suggestions.some((suggestion: any) => suggestion.category === 'budget')).toBe(true);
+    expect(autopilot.suggestions.some((suggestion: unknown) => suggestion.category === 'provider')).toBe(true);
+    expect(autopilot.suggestions.some((suggestion: unknown) => suggestion.category === 'budget')).toBe(true);
   });
 });

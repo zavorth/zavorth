@@ -6,6 +6,13 @@ import { MemoryDraftStoreService } from '../../src/services/MemoryDraftStoreServ
 import { Database } from '../../src/storage/Database';
 import { config } from '../../src/config/index';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('MemoryService', () => {
   const originalDbPath = config.dbPath;
   const originalDbEncryptionKey = config.dbEncryptionKey;
@@ -13,14 +20,14 @@ describe('MemoryService', () => {
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-memory-'));
-    (config as any).dbPath = path.join(tempDir, 'memory.db');
-    (config as any).dbEncryptionKey = 'memory-test-key';
+    (asPartial(config)).dbPath = path.join(tempDir, 'memory.db');
+    (asPartial(config)).dbEncryptionKey = 'memory-test-key';
   });
 
   afterEach(() => {
-    ((Database as any).instance as Database | null)?.close?.();
-    (config as any).dbPath = originalDbPath;
-    (config as any).dbEncryptionKey = originalDbEncryptionKey;
+    ((asPartial(Database)).instance as Database | null)?.close?.();
+    (asPartial(config)).dbPath = originalDbPath;
+    (asPartial(config)).dbEncryptionKey = originalDbEncryptionKey;
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 

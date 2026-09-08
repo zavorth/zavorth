@@ -1,5 +1,12 @@
 import { ZavorthControlContractAdapterService } from '../../src/services/ZavorthControlContractAdapterService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthControlContractAdapterService', () => {
   it('builds the ZavorthControl projection from canonical API v1 contracts', async () => {
     const publicApi = {
@@ -38,7 +45,7 @@ describe('ZavorthControlContractAdapterService', () => {
         data: [],
       })),
     };
-    const service = new ZavorthControlContractAdapterService(publicApi as any);
+    const service = new ZavorthControlContractAdapterService(asPartial(publicApi));
 
     const snapshot = await service.buildSnapshot({
       includeAdvanced: true,

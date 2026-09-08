@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-public-adoption-pilot-${++index}`;
@@ -15,7 +22,7 @@ function productEntryRuntime() {
   return new ProductEntryRuntimeService({
     now: () => new Date('2026-05-04T04:51:00.000Z'),
     firstRunProfileService: {
-      buildPlan: () => ({
+      buildPlan: () => (asPartial({
         nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
         generatedAt: '2026-05-04T04:51:00.000Z',
         mode: 'dry-run',
@@ -33,8 +40,8 @@ function productEntryRuntime() {
         questions: [],
         writes: [],
         summary: ['Profile pronto.'],
-      } as any),
-      buildWorkspaceIdentitySnapshot: () => ({
+      })),
+      buildWorkspaceIdentitySnapshot: () => (asPartial({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
         configured: true,
         profilePath: 'data/runtime/first-run/profile.json',
@@ -45,8 +52,8 @@ function productEntryRuntime() {
         memoryMode: 'local-metadata',
         safetyPosture: 'preview-first',
         providerStatus: 'deferred',
-      } as any),
-      resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+      })),
+      resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
     },
     personalizationService: {
       getStatus: () => ({
@@ -116,7 +123,7 @@ describe('ZavorthControl Public Adoption Pilot Loop Public Adoption Pilot', () =
       runtime: { status: 'ready' },
       wsStatus: 'connected',
       agentRun: { id: run.id, status: 'completed', metadata: run.metadata },
-      publicAdoptionPilotLoop: run.metadata.publicAdoptionPilotLoop as any,
+      publicAdoptionPilotLoop: asPartial(run.metadata.publicAdoptionPilotLoop),
     });
 
     expect(viewModel.publicAdoptionPilotLoop).toEqual(expect.objectContaining({
@@ -138,12 +145,12 @@ describe('ZavorthControl Public Adoption Pilot Loop Public Adoption Pilot', () =
   });
 
   it('maps gateway snapshots with Public Adoption Pilot Loop into runtime projection', async () => {
-    const gateway = new ZavorthAgentGateway({
+    const gateway = new ZavorthAgentGateway(asPartial({
       now: () => new Date('2026-05-04T04:51:00.000Z'),
       idFactory: createIdFactory(),
       productEntryRuntime: productEntryRuntime(),
       executor: () => ({ status: 'completed', summary: 'ok com public adoption pilot', replyText: 'ok' }),
-    } as any);
+    }));
 
     const result = await gateway.handle({
       userId: 'grey',

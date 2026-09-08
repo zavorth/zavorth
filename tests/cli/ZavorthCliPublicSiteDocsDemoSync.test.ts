@@ -5,6 +5,13 @@ import {
   resolvePublicSiteDocsDemoSyncCliText,
 } from '../../src/cli/ZavorthCliPublicSiteDocsDemoSyncRenderer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createFlags(json: boolean) {
   return {
     command: null,
@@ -30,7 +37,7 @@ describe('Zavorth CLI Public Site Docs Demo Sync Channel mesh9', () => {
     const writes: string[] = [];
 
     const result = await handleZavorthCliRegistryOpsCommand({
-      runtime: {} as any,
+      runtime: asPartial({}),
       effectiveFlags: createFlags(true),
       commandName: 'public-sync',
       normalized: 'public-sync',

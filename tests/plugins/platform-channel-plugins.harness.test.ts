@@ -145,7 +145,7 @@ const CHANNEL_PLUGINS = [
 ] as const;
 
 function createMockCtx(permission = true) {
-  const capabilities = new Map<string, (args: any) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
   const channels: any[] = [];
   const permissionCalls: string[] = [];
   return {
@@ -153,21 +153,21 @@ function createMockCtx(permission = true) {
     channels,
     permissionCalls,
     ctx: {
-      bindCapability(id: string, handler: (args: any) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
         capabilities.set(id, handler);
       },
-      bindChannel(adapter: any) {
+      bindChannel(adapter: unknown) {
         channels.push(adapter);
         if (adapter.capabilityId && typeof adapter.send === 'function') {
           // Prefer explicit bindCapability registration; do not overwrite.
           if (!capabilities.has(adapter.capabilityId)) {
-            capabilities.set(adapter.capabilityId, async ({ input }: any) => ({
+            capabilities.set(adapter.capabilityId, async ({ input }: unknown) => ({
               output: await adapter.send(input || {}),
             }));
           }
         }
       },
-      registerPlatform(adapter: any) {
+      registerPlatform(adapter: unknown) {
         this.bindChannel(adapter);
       },
       getLogger() {

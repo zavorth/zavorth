@@ -1,9 +1,16 @@
 import { ZavorthControlPresentationDepsBridgeService } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlPresentationDepsBridgeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthControlPresentationDepsBridgeService', () => {
   it('builds classic, core, legacy, and CORS deps from a shared presentation source', () => {
     const bridge = new ZavorthControlPresentationDepsBridgeService();
-    const source = {
+    const source = asPartial({
       authService: { validate: jest.fn() },
       nodeHeartbeat: { claimPairing: jest.fn(), receiveHeartbeat: jest.fn() },
       nodeMesh: { buildSnapshot: jest.fn() },
@@ -46,7 +53,7 @@ describe('ZavorthControlPresentationDepsBridgeService', () => {
       skillInstallPlanPresentation: {
         buildSnapshot: jest.fn(),
       },
-    } as any;
+    });
     const input = {
       host: '127.0.0.1',
       port: 4100,
@@ -63,13 +70,13 @@ describe('ZavorthControlPresentationDepsBridgeService', () => {
     expect(classic.authService).toBe(source.authService);
     expect(core.nodeMesh).toBe(source.nodeMesh);
     expect(core.echo).toBe(source.echoService);
-    core.writeJson({} as any, { ok: true }, 202);
+    core.writeJson(asPartial({}), { ok: true }, 202);
     expect(source.responseWriter.writeJson).toHaveBeenCalledWith({}, { ok: true }, 202);
     expect(legacy.host).toBe('127.0.0.1');
     expect(legacy.snippetUserId).toBe('1');
     expect(legacy.getClassicZavorthControlHtml()).toBe('<html></html>');
     expect(source.getClassicZavorthControlHtml).toHaveBeenCalled();
-    legacy.getSkillInstallPlanSnapshot({ query: 'pkg' } as any);
+    legacy.getSkillInstallPlanSnapshot(asPartial({ query: 'pkg' }));
     expect(source.skillInstallPlanPresentation.buildSnapshot).toHaveBeenCalledWith({ query: 'pkg' });
     expect(cors).toEqual({
       host: '127.0.0.1',

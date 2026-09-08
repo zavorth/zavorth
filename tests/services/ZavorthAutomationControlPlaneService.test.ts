@@ -1,14 +1,21 @@
 import { ZavorthAutomationControlPlaneService } from '../../src/services/ZavorthAutomationControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('ZavorthAutomationControlPlaneService', () => {
   it('summarizes scheduled runs, maintenance and recent deliveries', async () => {
     const service = new ZavorthAutomationControlPlaneService({
-      runtimeProfileService: {
+      runtimeProfileService: asPartial({
         getProfile: () => 'ops',
         supportsRecurringAutomation: () => true,
-      } as any,
-      loadSchedulerService: async () => ({
+      }),
+      loadSchedulerService: async () => (asPartial({
         listTasks: () => [
           {
             id: 'task-1-abc',
@@ -75,8 +82,8 @@ describe('ZavorthAutomationControlPlaneService', () => {
         ],
         describeSchedule: (value: string) => value,
         findTaskByPrefix: () => null,
-      } as any),
-      loadMaintenanceService: async () => ({
+      })),
+      loadMaintenanceService: async () => (asPartial({
         getStatus: () => ({
           enabled: true,
           running: false,
@@ -91,8 +98,8 @@ describe('ZavorthAutomationControlPlaneService', () => {
           note: null,
           nextPlannedAt: '2026-04-13T04:30:00.000Z',
         }),
-      } as any),
-      deliveryService: {
+      })),
+      deliveryService: asPartial({
         readRecent: () => [
           {
             taskId: 'task-1-abc',
@@ -122,7 +129,7 @@ describe('ZavorthAutomationControlPlaneService', () => {
           lastQueuedAt: '2026-04-12T09:00:01.000Z',
           recommendation: 'Outbox possui entregas pendentes.',
         }),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot();

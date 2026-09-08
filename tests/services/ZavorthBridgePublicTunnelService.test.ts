@@ -4,6 +4,13 @@ import path from 'path';
 import { config } from '../../src/config/index.js';
 import { ZavorthBridgePublicTunnelService } from '../../src/services/ZavorthBridgePublicTunnelService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthBridgePublicTunnelService', () => {
   const tempDirs: string[] = [];
   const originalStateFile = config.zavorthBridgePublicTunnelStateFile;
@@ -61,9 +68,9 @@ describe('ZavorthBridgePublicTunnelService', () => {
     config.zavorthBridgePublicTunnelReadyTimeoutMs = 1_000;
     fs.writeFileSync(config.zavorthBridgePublicTunnelHostScriptPath, '// stub', 'utf8');
 
-    const spawn = jest.fn(() => ({
+    const spawn = asPartial(jest.fn(() => ({
       unref: jest.fn(),
-    })) as any;
+    })));
     let ticks = 0;
     const service = new ZavorthBridgePublicTunnelService({
       spawn,
@@ -105,7 +112,7 @@ describe('ZavorthBridgePublicTunnelService', () => {
 
   it('refuses to publish non-loopback targets', async () => {
     config.zavorthBridgePublicTunnelEnabled = true;
-    const spawn = jest.fn() as any;
+    const spawn = asPartial(jest.fn());
     const service = new ZavorthBridgePublicTunnelService({ spawn });
 
     const result = await service.ensureStarted({
@@ -130,9 +137,9 @@ describe('ZavorthBridgePublicTunnelService', () => {
 
     const originalSecret = process.env.OPENAI_API_KEY;
     process.env.OPENAI_API_KEY = 'redacted-test-secret';
-    const spawn = jest.fn(() => ({
+    const spawn = asPartial(jest.fn(() => ({
       unref: jest.fn(),
-    })) as any;
+    })));
 
     try {
       const service = new ZavorthBridgePublicTunnelService({

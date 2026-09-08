@@ -2679,6 +2679,7 @@ export function initRuntimeBridge() {
     state.salesPack = payload?.snapshot ? { data: payload.snapshot } : state.salesPack;
     state.salesPackChannelIo = payload?.channelIo ? { data: payload.channelIo } : state.salesPackChannelIo;
     applyRuntimeData();
+    window.dispatchEvent(new CustomEvent('zavorth:runtime-snapshot-applied'));
     return payload;
   }
 

@@ -5,16 +5,23 @@ import {
 } from '../../../src/domain/surface/presentation/shared-surface/workflow-governance/workflowGovernanceRenderers.js';
 import type { PermissionRequest } from '../../../src/contracts/PermissionRequest.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('UX friction batch: help layers + perm ordinals', () => {
   const pack = new SharedSurfacePresentationCommandPack({
-    securityMeshService: { buildSnapshot: () => ({}) } as any,
-    trustPlaneService: {
+    securityMeshService: asPartial({ buildSnapshot: () => ({}) }),
+    trustPlaneService: asPartial({
       buildSnapshot: () => ({ narrative: {}, surfaces: { mcp: {}, skills: {}, systemOverlord: {} } }),
-    } as any,
-    discordSurfacePolicyService: {
+    }),
+    discordSurfacePolicyService: asPartial({
       canUseOperationalCommand: () => false,
       getCommandExposure: () => 'minimal',
-    } as any,
+    }),
   });
 
   it('default /help is short daily layer without long-id catalog walls', () => {

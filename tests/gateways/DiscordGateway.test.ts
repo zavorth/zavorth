@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { DiscordGateway } from '../../src/gateways/channels/discord/DiscordGateway';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('DiscordGateway stub', () => {
   const tempDirs: string[] = [];
 
@@ -40,7 +47,7 @@ describe('DiscordGateway stub', () => {
       processMessage: jest.fn().mockResolvedValue(undefined),
       broadcast: jest.fn(),
     };
-    const gateway = new DiscordGateway(broker as any, {
+    const gateway = new DiscordGateway(asPartial(broker), {
       outboxDir: path.join(root, 'outbox'),
       statusFile: path.join(root, 'status.json'),
       allowedChannelIds: ['chat-1'],

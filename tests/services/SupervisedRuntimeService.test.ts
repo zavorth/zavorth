@@ -4,6 +4,13 @@ import path from 'path';
 import { config } from '../../src/config/index';
 import { SupervisedRuntimeService } from '../../src/services/SupervisedRuntimeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SupervisedRuntimeService', () => {
   const originalConfig = {
     projectRoot: config.projectRoot,
@@ -14,10 +21,10 @@ describe('SupervisedRuntimeService', () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
-    (config as any).projectRoot = originalConfig.projectRoot;
-    (config as any).hostSupervisorLockFile = originalConfig.hostSupervisorLockFile;
-    (config as any).telegramProcessLockFile = originalConfig.telegramProcessLockFile;
-    (config as any).supervisedReloadReportFile = originalConfig.supervisedReloadReportFile;
+    (asPartial(config)).projectRoot = originalConfig.projectRoot;
+    (asPartial(config)).hostSupervisorLockFile = originalConfig.hostSupervisorLockFile;
+    (asPartial(config)).telegramProcessLockFile = originalConfig.telegramProcessLockFile;
+    (asPartial(config)).supervisedReloadReportFile = originalConfig.supervisedReloadReportFile;
     jest.restoreAllMocks();
 
     while (tempDirs.length > 0) {
@@ -74,13 +81,13 @@ describe('SupervisedRuntimeService', () => {
       'utf8',
     );
 
-    (config as any).projectRoot = root;
-    (config as any).hostSupervisorLockFile = hostLockFile;
-    (config as any).telegramProcessLockFile = workerLockFile;
-    (config as any).supervisedReloadReportFile = reloadReportFile;
+    (asPartial(config)).projectRoot = root;
+    (asPartial(config)).hostSupervisorLockFile = hostLockFile;
+    (asPartial(config)).telegramProcessLockFile = workerLockFile;
+    (asPartial(config)).supervisedReloadReportFile = reloadReportFile;
 
     const service = new SupervisedRuntimeService({
-      execCommandSync: jest.fn((command: string, args: string[]) => {
+      execCommandSync: asPartial(jest.fn((command: string, args: string[]) => {
         if (command === 'git' && args[0] === 'status') {
           return '## main...origin/main\nM  src/index.ts\n M src/host.ts\n?? scripts/new-script.ps1';
         }
@@ -88,7 +95,7 @@ describe('SupervisedRuntimeService', () => {
           return 'abc123\t2 hours ago\tfeat: supervised reload\nfff111\t1 day ago\tfix: launcher boot';
         }
         throw new Error('unexpected git command');
-      }) as any,
+      })),
       kill: (pid: number) => {
         if (pid !== 7001 && pid !== 7002) {
           const error = Object.assign(new Error('missing pid'), { code: 'ESRCH' });
@@ -167,10 +174,10 @@ describe('SupervisedRuntimeService', () => {
     fs.utimesSync(packageLockPath, older, older);
     fs.utimesSync(packageJsonPath, newer, newer);
 
-    (config as any).projectRoot = root;
+    (asPartial(config)).projectRoot = root;
 
     const service = new SupervisedRuntimeService({
-      execCommandSync: jest.fn((command: string, args: string[]) => {
+      execCommandSync: asPartial(jest.fn((command: string, args: string[]) => {
         if (command === 'git' && args[0] === 'status') {
           return '## main...origin/main';
         }
@@ -178,7 +185,7 @@ describe('SupervisedRuntimeService', () => {
           return '';
         }
         throw new Error('unexpected git command');
-      }) as any,
+      })),
       kill: () => undefined,
     });
 
@@ -188,11 +195,11 @@ describe('SupervisedRuntimeService', () => {
   });
 
   it('requests a host-supervised reload through IPC', async () => {
-    let messageHandler: ((message: any) => void) | null = null;
-    const processRef = {
+    let messageHandler: ((message: unknown) => void) | null = null;
+    const processRef = asPartial({
       pid: 5050,
       env: { ZAVORTH_SUPERVISED: 'true' },
-      send: jest.fn((message: any) => {
+      send: jest.fn((message: unknown) => {
         setTimeout(() => {
           messageHandler?.({
             type: 'handoff_reload_ack',
@@ -203,13 +210,13 @@ describe('SupervisedRuntimeService', () => {
         }, 0);
         return true;
       }),
-      on: jest.fn((event: string, handler: (message: any) => void) => {
+      on: jest.fn((event: string, handler: (message: unknown) => void) => {
         if (event === 'message') {
           messageHandler = handler;
         }
       }),
       removeListener: jest.fn(),
-    } as any;
+    });
 
     const service = new SupervisedRuntimeService({
       processRef,
@@ -242,17 +249,17 @@ describe('SupervisedRuntimeService', () => {
   });
 
   it('skips a non-forced reload when the runtime already looks healthy', async () => {
-    const processRef = {
+    const processRef = asPartial({
       pid: 5050,
       env: { ZAVORTH_SUPERVISED: 'true' },
       send: jest.fn(),
       on: jest.fn(),
       removeListener: jest.fn(),
-    } as any;
+    });
 
     const service = new SupervisedRuntimeService({
       processRef,
-      execCommandSync: jest.fn((command: string, args: string[]) => {
+      execCommandSync: asPartial(jest.fn((command: string, args: string[]) => {
         if (command === 'git' && args[0] === 'status') {
           return '## main...origin/main';
         }
@@ -260,9 +267,9 @@ describe('SupervisedRuntimeService', () => {
           return '';
         }
         throw new Error('unexpected git command');
-      }) as any,
+      })),
     });
-    jest.spyOn(service, 'inspect').mockReturnValue({
+    jest.spyOn(service, 'inspect').mockReturnValue(asPartial({
       projectRoot: originalConfig.projectRoot,
       gitAvailable: true,
       branch: 'main',
@@ -330,7 +337,7 @@ describe('SupervisedRuntimeService', () => {
         summary: 'ok',
       },
       lastReloadReport: { status: 'success' },
-    } as any);
+    }));
 
     const result = await service.requestReload({
       reason: 'Teste de no-op.',

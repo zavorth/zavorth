@@ -5,6 +5,13 @@ import {
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildRemoteTransportSnapshot(selectedId: string | null = 'discord-transport') {
   return {
     generatedAt: '2026-04-02T12:00:00.000Z',
@@ -118,11 +125,11 @@ describe('ZavorthControl remote transport endpoint', () => {
 
   it('serves the remote transport plane through operations endpoint', async () => {
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
     };
 
     const service = new ZavorthControlService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
+      remoteTransportService: asPartial(remoteTransportService),
     });
 
     await service.start();
@@ -153,7 +160,7 @@ describe('ZavorthControl remote transport endpoint', () => {
 
   it('executes remote transport actions through operations endpoint', async () => {
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
     };
     const remoteTransportActionService = {
       execute: jest.fn(async () => ({
@@ -170,8 +177,8 @@ describe('ZavorthControl remote transport endpoint', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportActionService: remoteTransportActionService as any,
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportActionService: asPartial(remoteTransportActionService),
     });
 
     await service.start();
@@ -214,21 +221,21 @@ describe('ZavorthControl remote transport endpoint', () => {
 
   it('serves per-transport history and last doctor report through operations endpoint', async () => {
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
     };
     const remoteTransportActionService = {
       execute: jest.fn(),
-      readHistory: jest.fn(({ transportId }: any = {}) => buildRemoteTransportHistory(transportId || 'discord-transport')),
+      readHistory: jest.fn(({ transportId }: unknown = {}) => buildRemoteTransportHistory(transportId || 'discord-transport')),
     };
     const remoteTransportDoctorService = {
       run: jest.fn(),
-      readLastReport: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportDoctorReport(selectedId || 'discord-transport')),
+      readLastReport: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportDoctorReport(selectedId || 'discord-transport')),
     };
 
     const service = new ZavorthControlService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportActionService: remoteTransportActionService as any,
-      remoteTransportDoctorService: remoteTransportDoctorService as any,
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportActionService: asPartial(remoteTransportActionService),
+      remoteTransportDoctorService: asPartial(remoteTransportDoctorService),
     });
 
     await service.start();
@@ -267,16 +274,16 @@ describe('ZavorthControl remote transport endpoint', () => {
 
   it('runs remote transport doctor through operations endpoint', async () => {
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
     };
     const remoteTransportDoctorService = {
-      run: jest.fn(async ({ selectedId }: any = {}) => buildRemoteTransportDoctorReport(selectedId || 'discord-transport')),
+      run: jest.fn(async ({ selectedId }: unknown = {}) => buildRemoteTransportDoctorReport(selectedId || 'discord-transport')),
       readLastReport: jest.fn(),
     };
 
     const service = new ZavorthControlService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportDoctorService: remoteTransportDoctorService as any,
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportDoctorService: asPartial(remoteTransportDoctorService),
     });
 
     await service.start();
@@ -305,7 +312,7 @@ describe('ZavorthControl remote transport endpoint', () => {
 
   it('executes per-transport recover through operations endpoint', async () => {
     const remoteTransportService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildRemoteTransportSnapshot(selectedId || 'discord-transport')),
     };
     const remoteTransportActionService = {
       execute: jest.fn(async () => ({
@@ -319,12 +326,12 @@ describe('ZavorthControl remote transport endpoint', () => {
         selected: buildRemoteTransportSnapshot('discord-transport').selected,
         snapshot: buildRemoteTransportSnapshot('discord-transport'),
       })),
-      readHistory: jest.fn(({ transportId }: any = {}) => buildRemoteTransportHistory(transportId || 'discord-transport')),
+      readHistory: jest.fn(({ transportId }: unknown = {}) => buildRemoteTransportHistory(transportId || 'discord-transport')),
     };
 
     const service = new ZavorthControlService(logRepo, {
-      remoteTransportService: remoteTransportService as any,
-      remoteTransportActionService: remoteTransportActionService as any,
+      remoteTransportService: asPartial(remoteTransportService),
+      remoteTransportActionService: asPartial(remoteTransportActionService),
     });
 
     await service.start();

@@ -1,5 +1,12 @@
 import { ZavorthSupervisorGraphService } from '../../src/services/ZavorthSupervisorGraphService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createRoute(overrides: Record<string, unknown> = {}) {
   return {
     stage: '26',
@@ -64,7 +71,7 @@ describe('ZavorthSupervisorGraphService', () => {
     return new ZavorthSupervisorGraphService({
       now: () => new Date('2026-04-24T14:00:00.000Z'),
       capabilityOsService: {
-        explainRoute: jest.fn(() => route as any),
+        explainRoute: jest.fn(() => asPartial(route)),
       },
     });
   }

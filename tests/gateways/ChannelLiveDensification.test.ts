@@ -11,6 +11,14 @@ import { config } from '../../src/config/index';
 import path from 'node:path';
 import os from 'node:os';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('Priority channel live densification', () => {
   const originalEnv = { ...process.env };
 
@@ -36,17 +44,17 @@ describe('Priority channel live densification', () => {
   }
 
   it('Discord parses interaction/message shapes and posts via Bot API when configured', async () => {
-    const fetchImpl = jest.fn(async (url: any, init?: any) => {
+    const fetchImpl = jest.fn(async (url: unknown, init?: unknown) => {
       expect(String(url)).toContain('/channels/chan-1/messages');
       const headers = init?.headers || {};
       const auth = headers.authorization || headers.Authorization || '';
       expect(String(auth)).toMatch(/Bot /);
       return new Response('{}', { status: 200 });
     });
-    const gw = new DiscordGateway(baseOptions(fetchImpl as any) as any);
-    (gw as any).fetchImpl = fetchImpl;
-    applyLiveGatewayWebhookCompat(gw as any, 'discord');
-    (gw as any).extractInboundPayload = function (payload: Record<string, unknown>) {
+    const gw = new DiscordGateway(asPartial(baseOptions(asPartial(fetchImpl))));
+    (asPartial(gw)).fetchImpl = fetchImpl;
+    applyLiveGatewayWebhookCompat(asPartial(gw), 'discord');
+    (asPartial(gw)).extractInboundPayload = function (payload: Record<string, unknown>) {
       const author = payload.author as Record<string, unknown> | undefined;
       const userId = String(author?.id || '').trim();
       const chatId = String(payload.channel_id || '').trim();
@@ -88,9 +96,9 @@ describe('Priority channel live densification', () => {
   });
 
   it('Slack verifies signing optionally and parses Events API text', async () => {
-    const gw = new SlackGateway(baseOptions() as any);
-    applyLiveGatewayWebhookCompat(gw as any, 'slack');
-    (gw as any).extractInboundPayload = function (payload: Record<string, unknown>) {
+    const gw = new SlackGateway(asPartial(baseOptions()));
+    applyLiveGatewayWebhookCompat(asPartial(gw), 'slack');
+    (asPartial(gw)).extractInboundPayload = function (payload: Record<string, unknown>) {
       const userId = String(payload.user || '').trim();
       const chatId = String(payload.channel || '').trim();
       const rawText = String(payload.text || '').trim();
@@ -126,8 +134,8 @@ describe('Priority channel live densification', () => {
   it('WhatsApp Cloud API nested messages are flattened for inbound', async () => {
     const processMessage = jest.fn(async () => {});
     const broker = { processMessage };
-    const gw = new WhatsAppGateway(broker as any);
-    applyLiveGatewayWebhookCompat(gw as any, 'whatsapp');
+    const gw = new WhatsAppGateway(asPartial(broker));
+    applyLiveGatewayWebhookCompat(asPartial(gw), 'whatsapp');
     const prevProvider = config.whatsappProvider;
     config.whatsappProvider = 'cloud-api';
     await gw.initialize();
@@ -150,14 +158,14 @@ describe('Priority channel live densification', () => {
     });
     config.whatsappProvider = prevProvider;
     expect(result.statusCode).toBe(200);
-    expect((result.body as any).ok).toBe(true);
+    expect((asPartial(result.body)).ok).toBe(true);
     expect(processMessage).toHaveBeenCalled();
   });
 
   it('Signal parses signal-cli envelope dataMessage', async () => {
-    const gw = new SignalGateway(baseOptions() as any);
-    applyLiveGatewayWebhookCompat(gw as any, 'signal');
-    (gw as any).extractInboundPayload = function (payload: Record<string, unknown>) {
+    const gw = new SignalGateway(asPartial(baseOptions()));
+    applyLiveGatewayWebhookCompat(asPartial(gw), 'signal');
+    (asPartial(gw)).extractInboundPayload = function (payload: Record<string, unknown>) {
       const envelope = payload.envelope as Record<string, unknown> | undefined;
       if (!envelope) return null;
       const userId = String(envelope.source || '').trim();
@@ -178,9 +186,9 @@ describe('Priority channel live densification', () => {
   });
 
   it('Teams parses Bot Framework activity shape', async () => {
-    const gw = new TeamsGateway(baseOptions() as any);
-    applyLiveGatewayWebhookCompat(gw as any, 'teams');
-    (gw as any).extractInboundPayload = function (payload: Record<string, unknown>) {
+    const gw = new TeamsGateway(asPartial(baseOptions()));
+    applyLiveGatewayWebhookCompat(asPartial(gw), 'teams');
+    (asPartial(gw)).extractInboundPayload = function (payload: Record<string, unknown>) {
       const from = payload.from as Record<string, unknown> | undefined;
       const conversation = payload.conversation as Record<string, unknown> | undefined;
       const type = String(payload.type || '').trim().toLowerCase();
@@ -214,11 +222,11 @@ describe('Priority channel live densification', () => {
   it('Matrix remains densified Client-Server send path', async () => {
     process.env.MATRIX_BASE_URL = 'https://matrix.example';
     process.env.MATRIX_ACCESS_TOKEN = 'syt_token';
-    const gateway = new MatrixGateway(baseOptions(async (url, init) => {
+    const gateway = new MatrixGateway(asPartial(baseOptions(async (url, init) => {
       expect(String(url)).toContain('/_matrix/client/v3/rooms/');
       expect(String(init?.method || 'GET').toUpperCase()).toBe('PUT');
       return new Response('{}', { status: 200 });
-    }) as any);
+    })));
     await gateway.initialize();
     // configured via env may depend on already-loaded config module; still assert doctor first-class
     expect(gateway.doctorSnapshot().completeness.firstClass).toBe(true);

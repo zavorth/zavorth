@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { NodeInvocationStoreService } from '../../src/services/NodeInvocationStoreService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NodeInvocationStoreService', () => {
   const tempDirs: string[] = [];
 
@@ -118,7 +125,7 @@ describe('NodeInvocationStoreService', () => {
       resultSummary: null,
       output: null,
     };
-    (service as any).writeState(state);
+    (asPartial(service)).writeState(state);
 
     const summary = service.summarizeNode('oracle-node');
     const refreshedState = service.readState();
@@ -188,7 +195,7 @@ describe('NodeInvocationStoreService', () => {
       staleAt: null,
       staleReason: null,
     };
-    (service as any).writeState(state);
+    (asPartial(service)).writeState(state);
 
     const requeued = service.requeueStaleClaimed('oracle-node', 10);
     const refreshedState = service.readState();
@@ -264,7 +271,7 @@ describe('NodeInvocationStoreService', () => {
       staleAt: null,
       staleReason: null,
     };
-    (service as any).writeState(state);
+    (asPartial(service)).writeState(state);
 
     const result = service.pruneByNodeIds(['revoked-node', 'active-node']);
     const refreshedState = service.readState();

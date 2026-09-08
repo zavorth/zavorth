@@ -4,13 +4,20 @@ import * as path from 'path';
 import { ZavorthCli } from '../../src/cli/ZavorthCli';
 import { ProjectManifestLoader } from '../../src/project-workspace/index';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTempProject(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-workspace-'));
 }
 
 function createCli(writes: string[], errors: string[] = []): ZavorthCli {
   return new ZavorthCli({
-    runtime: {
+    runtime: asPartial({
       commandService: { maybeHandle: jest.fn(async () => false) },
       gatewayService: {
         buildHydratedSnapshot: jest.fn(async () => ({
@@ -18,7 +25,7 @@ function createCli(writes: string[], errors: string[] = []): ZavorthCli {
           narrative: { headline: 'stub', operatorSummary: 'stub' },
         })),
       },
-    } as any,
+    }),
     writer: {
       line: (text) => writes.push(text),
       error: (text) => errors.push(text),

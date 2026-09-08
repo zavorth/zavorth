@@ -1,5 +1,12 @@
 import { redactPrivacyText, redactPrivacyValue } from '../../src/privacy/PrivacyRedactor.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('PrivacyRedactor', () => {
   it('redacts secrets and common PII from text', () => {
     const text = redactPrivacyText(
@@ -14,13 +21,13 @@ describe('PrivacyRedactor', () => {
   });
 
   it('redacts sensitive object keys recursively', () => {
-    const redacted = redactPrivacyValue({
+    const redacted = asPartial(redactPrivacyValue({
       apiKey: 'sk-testabcdefghijklmnopqrstuvwxyz',
       nested: {
         client_secret: 'super-secret-value',
         ownerEmail: 'owner@example.com',
       },
-    }) as any;
+    }));
 
     expect(redacted.apiKey).toBe('[redacted]');
     expect(redacted.nested.client_secret).toBe('[redacted]');

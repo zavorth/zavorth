@@ -11,6 +11,13 @@ import {
   type DeveloperWorkspaceSurfaceActionInput,
 } from '../../src/domain/surface/application/developer-workspace/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Developer Workspace surface route', () => {
   const routeRoot = path.resolve(__dirname, '../../src', 'zavorth-control', 'app', 'api', 'developer-workspace');
 
@@ -35,7 +42,7 @@ describe('Developer Workspace surface route', () => {
 
   it('returns a read payload through the presenter contract', () => {
     const payload = buildDeveloperWorkspaceReadPayload({
-      service: {
+      service: asPartial({
         buildSnapshot: jest.fn(() => ({
           ok: true,
           contractVersion: DEVELOPER_WORKSPACE_SURFACE_CONTRACT_VERSION,
@@ -54,7 +61,7 @@ describe('Developer Workspace surface route', () => {
           warnings: [],
           error: null,
         })),
-      } as any,
+      }),
     });
 
     expect(payload).toEqual(expect.objectContaining({
@@ -73,7 +80,7 @@ describe('Developer Workspace surface route', () => {
       } satisfies DeveloperWorkspaceSurfaceActionInput),
     });
     const payload = await buildDeveloperWorkspaceActionPayload(request, {
-      service: {
+      service: asPartial({
         executeAction: jest.fn((input: DeveloperWorkspaceSurfaceActionInput) => ({
           ok: false,
           httpStatus: 403,
@@ -119,7 +126,7 @@ describe('Developer Workspace surface route', () => {
             error: null,
           },
         })),
-      } as any,
+      }),
     });
 
     expect(payload.httpStatus).toBe(403);

@@ -14,6 +14,13 @@ import { WorkspacePolicyPreviewService } from '../../src/services/WorkspacePolic
 import { ProviderRuntimeRouter } from '../../src/services/ProviderRuntimeRouter';
 import { ModelSelectionService } from '../../src/services/ModelSelectionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('../../src/services/ModelSelectionService');
 jest.mock('../../src/storage/Database', () => ({
   Database: {
@@ -102,7 +109,7 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
 
       const router = ProviderRuntimeRouter.getInstance();
       // workspaceId carried in request lets router pick up config.defaultProviderId
-      const result = await router.route({ workspaceId: WS_ID } as any);
+      const result = await router.route(asPartial({ workspaceId: WS_ID }));
       expect(result.providerId).toBe('ws-provider');
       // Result must not contain marker
       expect(JSON.stringify(result)).not.toContain(SMOKE_MARKER);
@@ -111,7 +118,7 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
     it('throws missing_key if provider not runtimeReady', async () => {
       mockSelectProvider.mockResolvedValue({ providerId: 'p1', runtimeReady: false, configured: false });
       const router = ProviderRuntimeRouter.getInstance();
-      await expect(router.route({ workspaceId: WS_ID } as any)).rejects.toThrow('missing_key');
+      await expect(router.route(asPartial({ workspaceId: WS_ID }))).rejects.toThrow('missing_key');
     });
 
     it('throws capability_not_supported when capability not in workspace allowedCapabilities', async () => {
@@ -119,7 +126,7 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
       mockSelectProvider.mockResolvedValue({ providerId: 'p1', runtimeReady: true, capabilities: ['chat', 'vision'] });
       const router = ProviderRuntimeRouter.getInstance();
       await expect(
-        router.route({ workspaceId: WS_ID, capability: 'vision' } as any)
+        router.route(asPartial({ workspaceId: WS_ID, capability: 'vision' }))
       ).rejects.toThrow('capability_not_supported');
     });
 
@@ -128,7 +135,7 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
       // so effectiveRequest.allowFallback must be false
       mockSelectProvider.mockResolvedValue({ providerId: 'p-primary', runtimeReady: true, capabilities: ['chat'] });
       const router = ProviderRuntimeRouter.getInstance();
-      const result = await router.route({ workspaceId: WS_ID, allowFallback: true } as any);
+      const result = await router.route(asPartial({ workspaceId: WS_ID, allowFallback: true }));
       // provider returned p-primary â€” fallback not needed, but we confirm route() succeeds
       expect(result.providerId).toBe('p-primary');
     });
@@ -141,7 +148,7 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
       const router = ProviderRuntimeRouter.getInstance();
       let caught: Error | null = null;
       try {
-        await router.route({ workspaceId: WS_ID } as any);
+        await router.route(asPartial({ workspaceId: WS_ID }));
       } catch (error: unknown) {
         caught = error instanceof Error ? error : new Error(String(error));
       }
@@ -156,7 +163,7 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
     it('routing_error normalized when unknown provider error occurs', async () => {
       mockSelectProvider.mockRejectedValue(new Error('some unexpected raw provider error with sk-fake-key-data'));
       const router = ProviderRuntimeRouter.getInstance();
-      await expect(router.route({ workspaceId: WS_ID } as any)).rejects.toThrow('routing_error');
+      await expect(router.route(asPartial({ workspaceId: WS_ID }))).rejects.toThrow('routing_error');
     });
   });
 
@@ -186,7 +193,7 @@ describe('AgentRuntimeWorkspaceSmoke', () => {
       mockSelectProvider.mockResolvedValue({ providerId: 'p1', runtimeReady: false });
       const router = ProviderRuntimeRouter.getInstance();
       // Even with allowFallback=true in request, runtimeReady=false still throws missing_key
-      await expect(router.route({ workspaceId: WS_ID, allowFallback: true } as any)).rejects.toThrow('missing_key');
+      await expect(router.route(asPartial({ workspaceId: WS_ID, allowFallback: true }))).rejects.toThrow('missing_key');
     });
   });
 });

@@ -2,6 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import { SelfModificationService } from '../../src/services/SelfModificationService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('SelfModificationService', () => {
   const projectRoot = path.join(__dirname, 'tmp', 'self-modification-service');
@@ -18,21 +25,21 @@ describe('SelfModificationService', () => {
   });
 
   function createService(responseContent: string) {
-    const provider = {
+    const provider = asPartial({
       name: 'mock',
       chat: jest.fn().mockResolvedValue({
         content: responseContent,
         toolCalls: [],
         finishReason: 'stop',
       }),
-    } as any;
+    });
 
-    const safeModificationService = {
+    const safeModificationService = asPartial({
       safeApply: jest.fn().mockResolvedValue({
         success: true,
         reason: 'Arquivo sample.ts modificado com sucesso. Backup criado pelo Host.',
       }),
-    } as any;
+    });
 
     const service = new SelfModificationService({
       projectRoot,

@@ -14,6 +14,14 @@ import {
   fetchZavorthControlJson,
 } from '../../../../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 jest.setTimeout(60000);
 
 beforeEach(() => {
@@ -81,7 +89,7 @@ function createInstallJourneyFixture() {
     summary: 'Bootstrap ok.',
   };
 
-  return {
+  return asPartial({
     startedAt: now,
     finishedAt: now,
     dryRun: true,
@@ -146,21 +154,21 @@ function createInstallJourneyFixture() {
       },
     ],
     summary: 'Zavorth pronto para uso local e remoto',
-  } as any;
+  });
 }
 
 function createOfficialRemoteAccessFixture() {
   const now = new Date().toISOString();
-  return {
+  return asPartial({
     generatedAt: now,
     summary: 'Acesso remoto oficial pronto.',
     official: {
       generatedAt: now,
       summary: 'Zavorth pronto para uso local e remoto',
       tokenSource: 'env',
-      journey: {} as any,
-      manifest: {} as any,
-      readiness: {} as any,
+      journey: asPartial({}),
+      manifest: asPartial({}),
+      readiness: asPartial({}),
       local: {
         ready: true,
         appUrl: 'http://127.0.0.1:33333/zavorthControl',
@@ -225,15 +233,15 @@ function createOfficialRemoteAccessFixture() {
       recommendedProvider: 'local-cloudflare',
     },
     nextSteps: [],
-  } as any;
+  });
 }
 
 function createRemoteAccessFixture() {
   const now = new Date().toISOString();
-  return {
+  return asPartial({
     generatedAt: now,
     summary: 'Acesso remoto oficial pronto.',
-    official: {} as any,
+    official: asPartial({}),
     recommendedPathId: 'official',
     recommendedPathReason: 'O caminho oficial ja esta validado.',
     paths: [
@@ -247,7 +255,7 @@ function createRemoteAccessFixture() {
       },
     ],
     nextSteps: [],
-  } as any;
+  });
 }
 
 
@@ -265,7 +273,7 @@ describe('ZavorthControlService', () => {
   const tempDirs: string[] = [];
 
   beforeEach(() => {
-    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue([] as any);
+    jest.spyOn(SkillLoader.prototype, 'loadAll').mockReturnValue(asPartial([]));
     jest.spyOn(RuntimeInstallJourneyService.prototype, 'run').mockResolvedValue(createInstallJourneyFixture());
     jest.spyOn(RuntimeOfficialRemoteAccessService.prototype, 'inspect').mockResolvedValue(createOfficialRemoteAccessFixture());
     jest.spyOn(RuntimeRemoteAccessService.prototype, 'inspect').mockResolvedValue(createRemoteAccessFixture());
@@ -276,11 +284,11 @@ describe('ZavorthControlService', () => {
     config.zavorthWebAuthToken = originalWebAuthToken;
     config.zavorthControlRuntimeStateFile = originalZavorthControlRuntimeStateFile;
     config.workflowRunDir = originalWorkflowRunDir;
-    (config as any).llmProvider = originalProvider;
-    (config as any).geminiModel = originalGeminiModel;
-    (config as any).geminiApiKeys = [...originalGeminiKeys];
-    (config as any).openaiApiKey = originalOpenAiKey;
-    (config as any).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
+    (asPartial(config)).llmProvider = originalProvider;
+    (asPartial(config)).geminiModel = originalGeminiModel;
+    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    (asPartial(config)).openaiApiKey = originalOpenAiKey;
+    (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
     while (tempDirs.length > 0) {
       const target = tempDirs.pop();
       if (target && fs.existsSync(target)) {
@@ -317,27 +325,27 @@ describe('ZavorthControlService', () => {
     const taskHandler = jest.fn();
     const service = new ZavorthControlService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasks: jest.fn(() => tasks),
         getRecentTasksByChat: jest.fn(() => tasks),
         getTask: jest.fn((taskId: string) => tasks.find((task) => task.task_id === taskId)),
         advanceState: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn(),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: taskHandler,
-      } as any,
-      permissionController: {
+      }),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
 
@@ -433,28 +441,28 @@ describe('ZavorthControlService', () => {
     };
     const service = new ZavorthControlService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasks: jest.fn(() => tasks),
         getRecentTasksByChat: jest.fn(() => tasks),
         getTask: jest.fn((taskId: string) => tasks.find((task) => task.task_id === taskId)),
         advanceState: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn(),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: taskHandler,
-      } as any,
-      workflowController: workflowController as any,
-      permissionController: {
+      }),
+      workflowController: asPartial(workflowController),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
 
@@ -551,28 +559,28 @@ describe('ZavorthControlService', () => {
     };
     const service = new ZavorthControlService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasks: jest.fn(() => tasks),
         getRecentTasksByChat: jest.fn(() => tasks),
         getTask: jest.fn((taskId: string) => tasks.find((task) => task.task_id === taskId)),
         advanceState: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn(),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: taskHandler,
-      } as any,
-      workflowController: workflowController as any,
-      permissionController: {
+      }),
+      workflowController: asPartial(workflowController),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
 
@@ -662,7 +670,7 @@ describe('ZavorthControlService', () => {
       },
     ];
 
-    const taskHandler = jest.fn(async (ctx: any, input: any) => {
+    const taskHandler = jest.fn(async (ctx: unknown, input: unknown) => {
       await ctx.reply('ACK CONTEXT');
       return {
         task_id: 'web-task-2',
@@ -685,16 +693,16 @@ describe('ZavorthControlService', () => {
 
     const service = new ZavorthControlService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasks: jest.fn(() => tasks),
         getRecentTasksByChat: jest.fn(() => tasks),
         getTask: jest.fn((taskId: string) => tasks.find((task) => task.task_id === taskId)),
         advanceState: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn((text: string) => ({
           command_type: '/task',
           command_args: text,
@@ -702,16 +710,16 @@ describe('ZavorthControlService', () => {
           explicit_executor: null,
           references_last_task: false,
         })),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: taskHandler,
-      } as any,
-      permissionController: {
+      }),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
 
@@ -785,27 +793,27 @@ describe('ZavorthControlService', () => {
     config.zavorthWebAuthToken = 'test-web-token';
     const service = new ZavorthControlService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasks: jest.fn(() => []),
         getRecentTasksByChat: jest.fn(() => []),
         getTask: jest.fn(),
         advanceState: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn(),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: jest.fn(),
-      } as any,
-      permissionController: {
+      }),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
 

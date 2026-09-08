@@ -1,10 +1,17 @@
 import { ZavorthSessionPlaneService } from '../../src/services/ZavorthSessionPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthSessionPlaneService', () => {
   it('builds an official session plane snapshot from gateway and session tools', async () => {
     const service = new ZavorthSessionPlaneService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      sessionToolsService: {
+      sessionToolsService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             tools: 4,
@@ -18,8 +25,8 @@ describe('ZavorthSessionPlaneService', () => {
             operatorSummary: 'Contexto pronto.',
           },
         })),
-      } as any,
-      gatewaySessionToolsService: {
+      }),
+      gatewaySessionToolsService: asPartial({
         buildDescriptors: jest.fn(() => [
           { id: 'sessions_list', readiness: 'ready' },
           { id: 'sessions_send', readiness: 'ready' },
@@ -48,8 +55,8 @@ describe('ZavorthSessionPlaneService', () => {
           },
           permissions: [{ status: 'pending' }],
         })),
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         resolveTarget: jest.fn(() => ({
           platform: 'web',
           chatId: 'web:session-1',
@@ -59,8 +66,8 @@ describe('ZavorthSessionPlaneService', () => {
           label: 'web:session-1',
         })),
         canSpawn: jest.fn(() => true),
-      } as any,
-      channelRegistryService: {
+      }),
+      channelRegistryService: asPartial({
         getChannel: jest.fn(() => ({
           id: 'web',
           label: 'Web',
@@ -68,7 +75,7 @@ describe('ZavorthSessionPlaneService', () => {
             sessionSend: true,
           },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot({
@@ -107,7 +114,7 @@ describe('ZavorthSessionPlaneService', () => {
 
   it('renders overview and history reports', async () => {
     const service = new ZavorthSessionPlaneService({
-      sessionToolsService: {
+      sessionToolsService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { linkedSurfaces: 1 },
           history: [],
@@ -116,8 +123,8 @@ describe('ZavorthSessionPlaneService', () => {
             operatorSummary: 'Operator summary.',
           },
         })),
-      } as any,
-      gatewaySessionToolsService: {
+      }),
+      gatewaySessionToolsService: asPartial({
         buildDescriptors: jest.fn(() => []),
         listSessions: jest.fn(async () => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
@@ -164,8 +171,8 @@ describe('ZavorthSessionPlaneService', () => {
         })),
         sendToSession: jest.fn(),
         spawnSession: jest.fn(),
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         resolveTarget: jest.fn(() => ({
           platform: 'web',
           chatId: 'web:session-1',
@@ -175,7 +182,7 @@ describe('ZavorthSessionPlaneService', () => {
           label: 'web:session-1',
         })),
         canSpawn: jest.fn(() => false),
-      } as any,
+      }),
     });
 
     const overview = await service.renderOverviewReport({
@@ -240,10 +247,10 @@ describe('ZavorthSessionPlaneService', () => {
     }));
 
     const service = new ZavorthSessionPlaneService({
-      sessionToolsService: {
+      sessionToolsService: asPartial({
         buildSnapshot: buildSessionTools,
-      } as any,
-      gatewaySessionToolsService: {
+      }),
+      gatewaySessionToolsService: asPartial({
         buildDescriptors: jest.fn(() => [
           { id: 'sessions_list', readiness: 'ready' },
           { id: 'sessions_send', readiness: 'ready' },
@@ -253,11 +260,11 @@ describe('ZavorthSessionPlaneService', () => {
         readHistory,
         sendToSession: jest.fn(),
         spawnSession: jest.fn(),
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         resolveTarget: jest.fn(() => null),
         canSpawn: jest.fn(() => true),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildStatusSummary({
@@ -303,7 +310,7 @@ describe('ZavorthSessionPlaneService', () => {
     }));
 
     const service = new ZavorthSessionPlaneService({
-      gatewaySessionToolsService: {
+      gatewaySessionToolsService: asPartial({
         buildDescriptors: jest.fn(() => []),
         listSessions: jest.fn(async () => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
@@ -314,11 +321,11 @@ describe('ZavorthSessionPlaneService', () => {
         readHistory: jest.fn(async () => null),
         sendToSession,
         spawnSession,
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         resolveTarget: jest.fn(() => null),
         canSpawn: jest.fn(() => true),
-      } as any,
+      }),
     });
 
     const sendResult = await service.sendToSession({
@@ -358,7 +365,7 @@ describe('ZavorthSessionPlaneService', () => {
       throw new Error('spawn bloqueado');
     });
     const service = new ZavorthSessionPlaneService({
-      gatewaySessionToolsService: {
+      gatewaySessionToolsService: asPartial({
         buildDescriptors: jest.fn(() => []),
         listSessions: jest.fn(async () => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
@@ -369,11 +376,11 @@ describe('ZavorthSessionPlaneService', () => {
         readHistory: jest.fn(async () => null),
         sendToSession,
         spawnSession,
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         resolveTarget: jest.fn(() => null),
         canSpawn: jest.fn(() => true),
-      } as any,
+      }),
     });
 
     await expect(

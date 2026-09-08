@@ -3,6 +3,13 @@ import {
   SKILL_MCP_QUARANTINE_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-skill-mcp-quarantine-${++index}`;
@@ -45,7 +52,7 @@ describe('AgentRunService Skill/MCP Quarantine Skill MCP Quarantine', () => {
       },
     });
 
-    const snapshot = run.metadata.skillMcpQuarantine as any;
+    const snapshot = asPartial(run.metadata.skillMcpQuarantine);
     expect(snapshot).toEqual(expect.objectContaining({
       contractVersion: SKILL_MCP_QUARANTINE_CONTRACT_VERSION,
       summary: expect.objectContaining({

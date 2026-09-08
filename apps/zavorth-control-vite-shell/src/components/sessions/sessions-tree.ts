@@ -43,7 +43,7 @@ const SESSION_COLORS = [
 ] as const;
 
 export function sessionColorToken(index: number): string {
-  return SESSION_COLORS[Math.abs(index) % SESSION_COLORS.length];
+  return SESSION_COLORS[Math.abs(index) % SESSION_COLORS.length] ?? SESSION_COLORS[0];
 }
 
 function readString(value: unknown, fallback = ''): string {

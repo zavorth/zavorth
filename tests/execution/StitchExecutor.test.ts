@@ -4,6 +4,13 @@ import path from 'path';
 import { StitchExecutor } from '../../src/execution/StitchExecutor';
 import { config } from '../../src/config';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('StitchExecutor', () => {
   function buildRequest() {
     return {
@@ -30,9 +37,9 @@ describe('StitchExecutor', () => {
 
   it('returns a friendly auth-missing error when Stitch is not configured', async () => {
     const executor = new StitchExecutor();
-    jest.spyOn(executor as any, 'resolveAuthConfig').mockReturnValue(null);
+    jest.spyOn(asPartial(executor), 'resolveAuthConfig').mockReturnValue(null);
 
-    const result = await executor.execute(buildRequest() as any);
+    const result = await executor.execute(asPartial(buildRequest()));
 
     expect(result.success).toBe(false);
     expect(result.error_code).toBe('STITCH_AUTH_MISSING');
@@ -41,8 +48,8 @@ describe('StitchExecutor', () => {
 
   it('confines attacker-controlled task ids to the Stitch artifact root', () => {
     const executor = new StitchExecutor();
-    const artifactRoot = path.resolve((config as any).stitchArtifactsDir);
-    const resolved = (executor as any).resolveArtifactDirectory('../../outside');
+    const artifactRoot = path.resolve((asPartial(config)).stitchArtifactsDir);
+    const resolved = (asPartial(executor)).resolveArtifactDirectory('../../outside');
 
     expect(resolved.startsWith(`${artifactRoot}${path.sep}`)).toBe(true);
     expect(path.relative(artifactRoot, resolved)).not.toMatch(/^\.\.(?:[\\/]|$)/);
@@ -70,10 +77,10 @@ describe('StitchExecutor', () => {
       ],
     });
 
-    jest.spyOn(executor as any, 'resolveAuthConfig').mockReturnValue({ apiKey: 'test-key' });
-    jest.spyOn(executor as any, 'resolveDeviceType').mockReturnValue('MOBILE');
-    jest.spyOn(executor as any, 'resolveModelId').mockReturnValue('GEMINI_3_FLASH');
-    jest.spyOn(executor as any, 'downloadArtifact').mockImplementation(async (url: string) => {
+    jest.spyOn(asPartial(executor), 'resolveAuthConfig').mockReturnValue({ apiKey: 'test-key' });
+    jest.spyOn(asPartial(executor), 'resolveDeviceType').mockReturnValue('MOBILE');
+    jest.spyOn(asPartial(executor), 'resolveModelId').mockReturnValue('GEMINI_3_FLASH');
+    jest.spyOn(asPartial(executor), 'downloadArtifact').mockImplementation(async (url: string) => {
       const isImage = url.includes('image');
       const filePath = path.join(tempDir, isImage ? 'preview.png' : 'screen.html');
       fs.writeFileSync(filePath, isImage ? 'png' : '<html></html>', 'utf8');
@@ -82,7 +89,7 @@ describe('StitchExecutor', () => {
         mimeType: isImage ? 'image/png' : 'text/html',
       };
     });
-    jest.spyOn(executor as any, 'loadSdk').mockResolvedValue({
+    jest.spyOn(asPartial(executor), 'loadSdk').mockResolvedValue({
       Stitch: jest.fn().mockImplementation(() => ({
         createProject: jest.fn().mockResolvedValue({
           id: 'project-123',
@@ -95,7 +102,7 @@ describe('StitchExecutor', () => {
     });
 
     try {
-      const result = await executor.execute(buildRequest() as any);
+      const result = await executor.execute(asPartial(buildRequest()));
 
       expect(result.success).toBe(true);
       expect(result.stdout).toContain('Stitch finished app generation successfully.');
@@ -161,10 +168,10 @@ describe('StitchExecutor', () => {
         ],
       });
 
-    jest.spyOn(executor as any, 'resolveAuthConfig').mockReturnValue({ apiKey: 'test-key' });
-    jest.spyOn(executor as any, 'resolveDeviceType').mockReturnValue('AGNOSTIC');
-    jest.spyOn(executor as any, 'resolveModelId').mockReturnValue('GEMINI_3_FLASH');
-    jest.spyOn(executor as any, 'downloadArtifact').mockImplementation(async (url: string) => {
+    jest.spyOn(asPartial(executor), 'resolveAuthConfig').mockReturnValue({ apiKey: 'test-key' });
+    jest.spyOn(asPartial(executor), 'resolveDeviceType').mockReturnValue('AGNOSTIC');
+    jest.spyOn(asPartial(executor), 'resolveModelId').mockReturnValue('GEMINI_3_FLASH');
+    jest.spyOn(asPartial(executor), 'downloadArtifact').mockImplementation(async (url: string) => {
       const isImage = url.includes('image');
       const filePath = path.join(tempDir, isImage ? 'retry.png' : 'retry.html');
       fs.writeFileSync(filePath, isImage ? 'png' : '<html></html>', 'utf8');
@@ -173,7 +180,7 @@ describe('StitchExecutor', () => {
         mimeType: isImage ? 'image/png' : 'text/html',
       };
     });
-    jest.spyOn(executor as any, 'loadSdk').mockResolvedValue({
+    jest.spyOn(asPartial(executor), 'loadSdk').mockResolvedValue({
       Stitch: jest.fn().mockImplementation(() => ({
         createProject: jest.fn().mockResolvedValue({
           id: 'project-123',
@@ -188,11 +195,11 @@ describe('StitchExecutor', () => {
     const longPrompt = `Crie um app inspirado no Zavorth.\n\n${'Detalhe muito longo. '.repeat(400)}`;
 
     try {
-      const result = await executor.execute({
+      const result = await executor.execute(asPartial({
         ...buildRequest(),
         task_id: 'task-stitch-timeout-retry',
         instructions: [longPrompt],
-      } as any);
+      }));
 
       expect(result.success).toBe(true);
       expect(callToolMock).toHaveBeenCalledTimes(2);

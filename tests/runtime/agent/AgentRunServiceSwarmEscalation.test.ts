@@ -2,6 +2,13 @@ import {
   AgentRunService,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-${++index}`;
@@ -94,7 +101,7 @@ describe('AgentRunService swarm escalation', () => {
 
   it('executes an approved swarm proposal through DynamicHierarchySwarmService and returns via ReplyPipeline', async () => {
     const executor = jest.fn();
-    const launchHierarchy = jest.fn((input: any) => ({
+    const launchHierarchy = jest.fn((input: unknown) => ({
       plan: {
         hierarchyId: input.hierarchyId,
         objective: input.objective,
@@ -135,7 +142,7 @@ describe('AgentRunService swarm escalation', () => {
       now: () => new Date('2026-04-27T10:00:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      swarmHierarchyService: { launchHierarchy } as any,
+      swarmHierarchyService: asPartial({ launchHierarchy }),
     });
     const request = {
       userId: 'operator',
@@ -180,7 +187,7 @@ describe('AgentRunService swarm escalation', () => {
   it('waits for approved swarm completion when the existing hierarchy service exposes a final snapshot', async () => {
     const executor = jest.fn();
     const launchHierarchy = jest.fn();
-    const launchHierarchyAndWait = jest.fn((input: any) => Promise.resolve({
+    const launchHierarchyAndWait = jest.fn((input: unknown) => Promise.resolve({
       plan: {
         hierarchyId: input.hierarchyId,
         objective: input.objective,
@@ -221,7 +228,7 @@ describe('AgentRunService swarm escalation', () => {
       now: () => new Date('2026-04-27T10:00:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      swarmHierarchyService: { launchHierarchy, launchHierarchyAndWait } as any,
+      swarmHierarchyService: asPartial({ launchHierarchy, launchHierarchyAndWait }),
     });
     const request = {
       userId: 'operator',
@@ -331,7 +338,7 @@ describe('AgentRunService swarm escalation', () => {
 
   it('executes an approved Swarm Scale Plane through the AgentRun approval path', async () => {
     const executor = jest.fn();
-    const launch = jest.fn(async (input: any) => ({
+    const launch = jest.fn(async (input: unknown) => ({
       contractVersion: '2026-06-01.swarm-scale-plane',
       runId: input.runId,
       objective: input.objective,
@@ -393,12 +400,12 @@ describe('AgentRunService swarm escalation', () => {
       now: () => new Date('2026-06-01T10:00:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      swarmScalePlaneService: {
+      swarmScalePlaneService: asPartial({
         launch,
         resume: jest.fn(),
         listRuns: jest.fn(() => []),
         getRun: jest.fn(),
-      } as any,
+      }),
     });
     const request = {
       userId: 'operator',

@@ -6,6 +6,13 @@ import type {
 } from '../../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 import type { ToolDefinition } from '../../../src/providers/ILlmProvider.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Effect Boundary regression coverage', () => {
   it('keeps Brasilia time questions on LLM tool use with safe observation execution', async () => {
     expect(
@@ -58,7 +65,7 @@ describe('Effect Boundary regression coverage', () => {
     };
 
     const result = await new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
       mutationPlaneService: null,
     }).executeIfAvailable(run(), {
@@ -123,7 +130,7 @@ describe('Effect Boundary regression coverage', () => {
     const toolRuntime = writeRuntime();
 
     const result = await new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
       mutationPlaneService: null,
     }).executeIfAvailable(runWithWriteExposure(), request());
@@ -174,9 +181,9 @@ describe('Effect Boundary regression coverage', () => {
     };
 
     const result = await new AgentRunLlmRuntimeExecutor({
-      llmRuntime: llmRuntime as any,
+      llmRuntime: asPartial(llmRuntime),
       toolRuntime,
-      mutationPlaneService: mutationPlane as any,
+      mutationPlaneService: asPartial(mutationPlane),
     }).executeIfAvailable(runWithWriteExposure(), request());
 
     expect(toolRuntime.executeTool).not.toHaveBeenCalled();

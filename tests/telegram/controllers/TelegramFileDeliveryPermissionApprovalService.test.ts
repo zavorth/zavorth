@@ -1,5 +1,12 @@
 import { TelegramFileDeliveryPermissionApprovalService } from '../../../src/telegram/controllers/TelegramFileDeliveryPermissionApprovalService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramFileDeliveryPermissionApprovalService', () => {
   function createService(overrides: Record<string, any> = {}) {
     return new TelegramFileDeliveryPermissionApprovalService({
@@ -17,17 +24,17 @@ describe('TelegramFileDeliveryPermissionApprovalService', () => {
     const service = createService({
       resumeFileDeliveryPermission,
     });
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const handled = await service.finalizeApproval(
       ctx,
-      {
+      asPartial({
         permission_id: 'perm-file-1',
         executor: 'file_delivery',
         kind: 'workspace_access',
-      } as any,
+      }),
     );
 
     expect(handled).toBe(true);
@@ -50,17 +57,17 @@ describe('TelegramFileDeliveryPermissionApprovalService', () => {
       resumeFileDeliveryPermission,
       resumeFileInspectionPermission,
     });
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     const handled = await service.finalizeApproval(
       ctx,
-      {
+      asPartial({
         permission_id: 'perm-file-2',
         executor: 'file_delivery',
         kind: 'workspace_access',
-      } as any,
+      }),
     );
 
     expect(handled).toBe(true);

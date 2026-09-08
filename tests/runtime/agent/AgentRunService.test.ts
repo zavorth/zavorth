@@ -15,6 +15,13 @@ import { ZavorthNativeAutonomySpineService } from '../../../src/services/Zavorth
 import type { SkillManifest } from '../../../src/context-engine/SkillScanner.js';
 import type { McpRuntimeSnapshot } from '../../../src/mcp/McpRuntimeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => {
@@ -331,8 +338,8 @@ describe('AgentRunService', () => {
         source: 'ProviderMeshConsolidationService',
       }),
     );
-    const providerMeshRef = (result.run.metadata.evidenceRefs as any).refs.find(
-      (ref: any) => ref.key === 'providerMeshConsolidation',
+    const providerMeshRef = (asPartial(result.run.metadata.evidenceRefs)).refs.find(
+      (ref: unknown) => ref.key === 'providerMeshConsolidation',
     );
     expect(service.readEvidenceSnapshot(result.run, providerMeshRef.id)).toEqual(providerMeshSnapshot);
     expect(result.run.metadata.lifecycleDefense).toEqual(
@@ -904,7 +911,7 @@ describe('AgentRunService', () => {
       idFactory: createIdFactory(),
       llmRuntime,
       modelPickerContractService: {
-        buildContract: jest.fn(() => createModelPickerContract() as any),
+        buildContract: jest.fn(() => asPartial(createModelPickerContract())),
       },
     });
 
@@ -1087,7 +1094,7 @@ describe('AgentRunService', () => {
         toolExposureGatedByContextProfile: false,
       }),
     );
-    expect((result.run.metadata.canonicalContext as any).profile).toEqual(
+    expect((asPartial(result.run.metadata.canonicalContext)).profile).toEqual(
       expect.objectContaining({
         depth: 'cold',
         gatesToolExposure: false,
@@ -1615,7 +1622,7 @@ describe('AgentRunService', () => {
     });
     const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(({ run }) => ({
       status: 'completed',
-      summary: `Quarentena observavel: ${(run.metadata.importedCapabilityTrust as any).total.quarantined}.`,
+      summary: `Quarentena observavel: ${(asPartial(run.metadata.importedCapabilityTrust)).total.quarantined}.`,
       replyText: 'Trust metadata pronta.',
     }));
     const service = new AgentRunService({
@@ -1669,7 +1676,7 @@ describe('AgentRunService', () => {
         blockedTools: expect.arrayContaining(['unsafe_imported_tool', 'unsafe_remote_tool']),
       }),
     );
-    expect((result.run.metadata.importedCapabilityTrust as any).riskReports).toEqual(
+    expect((asPartial(result.run.metadata.importedCapabilityTrust)).riskReports).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           kind: 'skill',

@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { CompanionBootstrapper } from '../../src/nodes/companion/CompanionBootstrapper.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CompanionBootstrapper', () => {
   const tempDirs: string[] = [];
 
@@ -76,10 +83,10 @@ describe('CompanionBootstrapper', () => {
       workspaceRoot: root,
       stateFile,
       fetchImpl,
-      capabilityService: {
+      capabilityService: asPartial({
         executeAssignment,
-      } as any,
-      pairingManager: {
+      }),
+      pairingManager: asPartial({
         readCredentials: jest.fn(async () => ({
           nodeId: 'desktop-a',
           sharedSecret: 'sec_live_123',
@@ -91,7 +98,7 @@ describe('CompanionBootstrapper', () => {
           surface: 'desktop-companion',
           stateFile,
         })),
-      } as any,
+      }),
     });
 
     await bootstrapper.startCompanion();
@@ -170,10 +177,10 @@ describe('CompanionBootstrapper', () => {
       workspaceRoot: root,
       stateFile,
       fetchImpl,
-      capabilityService: {
+      capabilityService: asPartial({
         executeAssignment,
-      } as any,
-      pairingManager: {
+      }),
+      pairingManager: asPartial({
         readCredentials: jest.fn(async () => ({
           nodeId: 'desktop-a',
           sharedSecret: 'sec_live_123',
@@ -186,7 +193,7 @@ describe('CompanionBootstrapper', () => {
           surface: 'desktop-companion',
           stateFile,
         })),
-      } as any,
+      }),
     });
 
     await bootstrapper.startCompanion();

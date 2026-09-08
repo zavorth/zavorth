@@ -15,6 +15,13 @@ import { ProviderInvocationService } from '../../src/services/ProviderInvocation
 import { ProviderRuntimeRouter } from '../../src/services/ProviderRuntimeRouter';
 import { ProviderRuntimeClientFactory, ProviderInvocationResult } from '../../src/services/ProviderRuntimeClientFactory';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.mock('../../src/services/ProviderRuntimeRouter');
 jest.mock('../../src/services/ProviderRuntimeClientFactory');
 
@@ -60,7 +67,7 @@ describe('AgentWorkspaceProviderRuntimeSmoke', () => {
       mockInvoke.mockResolvedValue(invocationResult);
 
       const svc = ProviderInvocationService.getInstance();
-      const result = await svc.invoke({ workspaceId: 'ws-21k-a' } as any, [{ role: 'user', content: 'Hello' }]);
+      const result = await svc.invoke(asPartial({ workspaceId: 'ws-21k-a' }), [{ role: 'user', content: 'Hello' }]);
 
       expect(result.providerId).toBe('ws-openai');
       expect(result.content).toBe('Hello from the model.');
@@ -85,7 +92,7 @@ describe('AgentWorkspaceProviderRuntimeSmoke', () => {
 
       const svc = ProviderInvocationService.getInstance();
       const sensitiveMessages = [{ role: 'user', content: `My API key is ${SMOKE_MARKER}` }];
-      const result = await svc.invoke({} as any, sensitiveMessages);
+      const result = await svc.invoke(asPartial({}), sensitiveMessages);
 
       // The result must not contain the sensitive message content
       expect(JSON.stringify(result)).not.toContain(SMOKE_MARKER);
@@ -100,7 +107,7 @@ describe('AgentWorkspaceProviderRuntimeSmoke', () => {
       const svc = ProviderInvocationService.getInstance();
       let caught: Error | null = null;
       try {
-        await svc.invoke({} as any, []);
+        await svc.invoke(asPartial({}), []);
       } catch (error: unknown) {
         caught = error instanceof Error ? error : new Error(String(error));
       }
@@ -115,7 +122,7 @@ describe('AgentWorkspaceProviderRuntimeSmoke', () => {
       mockRoute.mockRejectedValue(new Error('provider_not_found'));
 
       const svc = ProviderInvocationService.getInstance();
-      await expect(svc.invoke({ providerId: 'ghost-provider' } as any, [])).rejects.toThrow('provider_not_found');
+      await expect(svc.invoke(asPartial({ providerId: 'ghost-provider' }), [])).rejects.toThrow('provider_not_found');
     });
 
     it('throws capability_not_supported when workspace disallows requested capability', async () => {
@@ -123,7 +130,7 @@ describe('AgentWorkspaceProviderRuntimeSmoke', () => {
 
       const svc = ProviderInvocationService.getInstance();
       await expect(
-        svc.invoke({ capability: 'vision' } as any, [])
+        svc.invoke(asPartial({ capability: 'vision' }), [])
       ).rejects.toThrow('capability_not_supported');
     });
   });
@@ -137,7 +144,7 @@ describe('AgentWorkspaceProviderRuntimeSmoke', () => {
       const svc = ProviderInvocationService.getInstance();
       let caught: Error | null = null;
       try {
-        await svc.invoke({} as any, []);
+        await svc.invoke(asPartial({}), []);
       } catch (error: unknown) {
         caught = error instanceof Error ? error : new Error(String(error));
       }
@@ -158,7 +165,7 @@ describe('AgentWorkspaceProviderRuntimeSmoke', () => {
       mockRoute.mockRejectedValue(new Error('provider_not_found'));
 
       const svc = ProviderInvocationService.getInstance();
-      await expect(svc.invoke({ providerId: 'specific-provider', allowFallback: false } as any, []))
+      await expect(svc.invoke(asPartial({ providerId: 'specific-provider', allowFallback: false }), []))
         .rejects.toThrow('provider_not_found');
     });
   });

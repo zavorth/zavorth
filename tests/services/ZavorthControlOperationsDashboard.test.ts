@@ -6,6 +6,13 @@ import {
   fetchNoKeepAlive,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -156,12 +163,12 @@ describe('ZavorthControlService operations cockpit', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      operationsHealthService: {
+      operationsHealthService: asPartial({
         readSnapshot: jest.fn(() => operationsSnapshot),
-      } as any,
-      operationsCockpitService: {
+      }),
+      operationsCockpitService: asPartial({
         readSnapshot: jest.fn(() => cockpitSnapshot),
-      } as any,
+      }),
     });
 
     await service.start();

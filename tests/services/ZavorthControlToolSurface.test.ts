@@ -5,6 +5,13 @@ import {
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildToolSurfaceSnapshot(selectedId: string | null = 'read_file', query: string | null = null) {
   return {
     generatedAt: '2026-04-02T12:00:00.000Z',
@@ -99,11 +106,11 @@ describe('ZavorthControl tool surface endpoint', () => {
 
   it('serves the tool surface with selectedId/query through operations endpoint', async () => {
     const toolSurfaceService = {
-      buildSnapshot: jest.fn(({ selectedId, query }: any = {}) => buildToolSurfaceSnapshot(selectedId || 'read_file', query || null)),
+      buildSnapshot: jest.fn(({ selectedId, query }: unknown = {}) => buildToolSurfaceSnapshot(selectedId || 'read_file', query || null)),
     };
 
     const service = new ZavorthControlService(logRepo, {
-      toolSurfaceService: toolSurfaceService as any,
+      toolSurfaceService: asPartial(toolSurfaceService),
     });
 
     await service.start();

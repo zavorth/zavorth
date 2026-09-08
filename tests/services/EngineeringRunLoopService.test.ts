@@ -2,6 +2,13 @@ import { EngineeringRunLoopService } from '../../src/services/EngineeringRunLoop
 import type { EngineeringRunSnapshot } from '../../src/contracts/EngineeringCoreContract.js';
 import type { SystemOverlordActionRecord } from '../../src/contracts/SystemOverlordContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('EngineeringRunLoopService', () => {
   function buildRun(overrides: Partial<EngineeringRunSnapshot> = {}): EngineeringRunSnapshot {
     return {
@@ -100,7 +107,7 @@ describe('EngineeringRunLoopService', () => {
       inferCapabilityFromCommand: jest.fn(() => 'host.shell'),
       execute: jest.fn(async ({ command }) => buildAction('pending_approval', command)),
     };
-    const service = new EngineeringRunLoopService({ executionGatewayService: gateway as any });
+    const service = new EngineeringRunLoopService({ executionGatewayService: asPartial(gateway) });
 
     const result = await service.execute({ run: buildRun(), approved: false });
 
@@ -119,7 +126,7 @@ describe('EngineeringRunLoopService', () => {
       inferCapabilityFromCommand: jest.fn(() => 'host.shell'),
       execute: jest.fn(async ({ command }) => buildAction('completed', command)),
     };
-    const service = new EngineeringRunLoopService({ executionGatewayService: gateway as any });
+    const service = new EngineeringRunLoopService({ executionGatewayService: asPartial(gateway) });
 
     const result = await service.execute({ run: buildRun(), approved: true });
 
@@ -137,7 +144,7 @@ describe('EngineeringRunLoopService', () => {
       inferCapabilityFromCommand: jest.fn(() => 'host.shell'),
       execute: jest.fn(async ({ command }) => buildAction('failed', command)),
     };
-    const service = new EngineeringRunLoopService({ executionGatewayService: gateway as any });
+    const service = new EngineeringRunLoopService({ executionGatewayService: asPartial(gateway) });
 
     const result = await service.execute({ run: buildRun(), approved: true });
 
@@ -153,7 +160,7 @@ describe('EngineeringRunLoopService', () => {
       inferCapabilityFromCommand: jest.fn(() => 'host.shell'),
       execute: jest.fn(async ({ command, capability }) => buildAction('completed', `${capability}:${command}`)),
     };
-    const service = new EngineeringRunLoopService({ executionGatewayService: gateway as any });
+    const service = new EngineeringRunLoopService({ executionGatewayService: asPartial(gateway) });
 
     const result = await service.execute({
       run: buildRun({

@@ -6,6 +6,13 @@ import {
   fetchDashboardJson,
 } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -20,7 +27,7 @@ describe('Web app tenant governance endpoint', () => {
   it('exposes tenant governance on the protected web surface', async () => {
     config.zavorthWebAuthToken = 'checkpoint-5-token';
     const service = new DashboardService(logRepo, {
-      tenantGovernanceService: {
+      tenantGovernanceService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-03T16:15:00.000Z',
           summary: {
@@ -81,7 +88,7 @@ describe('Web app tenant governance endpoint', () => {
             nextAction: 'Fechar onboarding antes de abrir novas superficies.',
           },
         })),
-      } as any,
+      }),
       webUserId: '1',
     });
 
@@ -150,8 +157,8 @@ describe('Web app tenant governance endpoint', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      tenantGovernanceActionService: tenantGovernanceActionService as any,
-      tenantGovernanceService: {
+      tenantGovernanceActionService: asPartial(tenantGovernanceActionService),
+      tenantGovernanceService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 1 },
           tenants: [{ tenantId: 'discord-public' }],
@@ -163,7 +170,7 @@ describe('Web app tenant governance endpoint', () => {
             nextAction: 'Revisar runtime.',
           },
         })),
-      } as any,
+      }),
       webUserId: '1',
     });
 
@@ -246,9 +253,9 @@ describe('Web app tenant governance endpoint', () => {
       securityMesh: null,
     }));
     const service = new DashboardService(logRepo, {
-      tenantGovernanceActionService: {
+      tenantGovernanceActionService: asPartial({
         execute,
-      } as any,
+      }),
       webUserId: '1',
     });
 
@@ -334,9 +341,9 @@ describe('Web app tenant governance endpoint', () => {
       securityMesh: null,
     }));
     const service = new DashboardService(logRepo, {
-      tenantGovernanceActionService: {
+      tenantGovernanceActionService: asPartial({
         execute,
-      } as any,
+      }),
       webUserId: '1',
     });
 
@@ -426,9 +433,9 @@ describe('Web app tenant governance endpoint', () => {
       };
     });
     const service = new DashboardService(logRepo, {
-      tenantGovernanceActionService: {
+      tenantGovernanceActionService: asPartial({
         execute,
-      } as any,
+      }),
       webUserId: '1',
     });
 

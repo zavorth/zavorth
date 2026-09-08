@@ -3,6 +3,13 @@ import path from 'path';
 import { TemporaryDirectoryTrustService } from '../../src/services/TemporaryDirectoryTrustService.js';
 import { WorkspaceTaskMandateService } from '../../src/services/WorkspaceTaskMandateService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // ── Test helpers ──────────────────────────────────────────────────────────────
 
 const osTemp = os.tmpdir();
@@ -12,9 +19,9 @@ const WORKSPACE_ROOT = '/fake/workspace/root';
 const WORKSPACE_ID = 'root';
 
 function makeMockAuditLogger() {
-  return {
+  return asPartial({
     logWorkspaceEvent: jest.fn(),
-  } as any;
+  });
 }
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
@@ -118,7 +125,7 @@ describe('TemporaryDirectoryTrustService.proposeTrust', () => {
   it('throws if command.run is requested', () => {
     const svc = new TemporaryDirectoryTrustService(makeMockAuditLogger());
     expect(() =>
-      svc.proposeTrust(WORKSPACE_ID, validTempPath, ['command.run' as any])
+      svc.proposeTrust(WORKSPACE_ID, validTempPath, [asPartial('command.run')])
     ).toThrow(/command.run/i);
   });
 
@@ -314,19 +321,19 @@ describe('TemporaryDirectoryTrustService negative execution checks', () => {
     // Assert that the allowedOperations union never permits execution
     const svc = new TemporaryDirectoryTrustService(makeMockAuditLogger());
     expect(() =>
-      svc.proposeTrust(WORKSPACE_ID, validTempPath, ['command.run' as any])
+      svc.proposeTrust(WORKSPACE_ID, validTempPath, [asPartial('command.run')])
     ).toThrow();
 
     expect(() =>
-      svc.proposeTrust(WORKSPACE_ID, validTempPath, ['shell:true' as any])
+      svc.proposeTrust(WORKSPACE_ID, validTempPath, [asPartial('shell:true')])
     ).toThrow();
 
     expect(() =>
-      svc.proposeTrust(WORKSPACE_ID, validTempPath, ['PTY' as any])
+      svc.proposeTrust(WORKSPACE_ID, validTempPath, [asPartial('PTY')])
     ).toThrow();
 
     expect(() =>
-      svc.proposeTrust(WORKSPACE_ID, validTempPath, ['Host Power Mode' as any])
+      svc.proposeTrust(WORKSPACE_ID, validTempPath, [asPartial('Host Power Mode')])
     ).toThrow();
   });
 });

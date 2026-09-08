@@ -4,6 +4,13 @@ import path from 'path';
 import { ChannelPolicyManager } from '../../src/channels/policies/ChannelPolicyManager';
 import { TelegramChannelContractService } from '../../src/telegram/TelegramChannelContractService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramChannelContractService', () => {
   const tempDirs: string[] = [];
 
@@ -34,11 +41,11 @@ describe('TelegramChannelContractService', () => {
   it('builds canonical Telegram chat/thread identifiers for the Channel Mesh', () => {
     const { service } = createService();
 
-    const contract = service.buildContract({
+    const contract = service.buildContract(asPartial({
       chat: { id: -100123, type: 'supergroup' },
       from: { id: 42 },
       message: { text: '/status', message_thread_id: 777 },
-    } as any);
+    }));
 
     expect(contract.chatId).toBe('-100123');
     expect(contract.threadId).toBe('777');
@@ -58,21 +65,21 @@ describe('TelegramChannelContractService', () => {
       blockedList: ['user:666'],
     });
 
-    const allowed = await service.authorize({
+    const allowed = await service.authorize(asPartial({
       chat: { id: -100123, type: 'supergroup' },
       from: { id: 42 },
       message: { text: '/status' },
-    } as any);
-    const blocked = await service.authorize({
+    }));
+    const blocked = await service.authorize(asPartial({
       chat: { id: -100123, type: 'supergroup' },
       from: { id: 666 },
       message: { text: '/status' },
-    } as any);
-    const notAllowed = await service.authorize({
+    }));
+    const notAllowed = await service.authorize(asPartial({
       chat: { id: -100999, type: 'supergroup' },
       from: { id: 42 },
       message: { text: '/status' },
-    } as any);
+    }));
 
     expect(allowed.allowed).toBe(true);
     expect(blocked.allowed).toBe(false);
@@ -89,11 +96,11 @@ describe('TelegramChannelContractService', () => {
     });
     await manager.loadPolicies();
 
-    const blockedBeforeReload = await service.authorize({
+    const blockedBeforeReload = await service.authorize(asPartial({
       chat: { id: -100123, type: 'supergroup' },
       from: { id: 42 },
       message: { text: '/status' },
-    } as any);
+    }));
 
     writePolicyState(policyFile, '2026-04-27T12:00:01.000Z', {
       telegram: {
@@ -106,11 +113,11 @@ describe('TelegramChannelContractService', () => {
     });
     nowMs = Date.parse('2026-04-27T12:00:00.600Z');
 
-    const allowedAfterReload = await service.authorize({
+    const allowedAfterReload = await service.authorize(asPartial({
       chat: { id: -100123, type: 'supergroup' },
       from: { id: 42 },
       message: { text: '/status' },
-    } as any);
+    }));
 
     expect(blockedBeforeReload.allowed).toBe(false);
     expect(blockedBeforeReload.reason).toBe('telegram-policy-not-allowed');

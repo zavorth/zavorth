@@ -2,6 +2,14 @@ import * as http from 'http';
 import { WebAppRuntimeInteractionRouteService } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeInteractionRouteService.js';
 import type { WebAppRuntimeRouteDeps } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('WebAppRuntimeInteractionRouteService', () => {
   it('routes dedicated session commands to the canonical command backend', async () => {
     const service = new WebAppRuntimeInteractionRouteService();
@@ -12,9 +20,9 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL('http://localhost/api/web/session/status'),
       '/api/web/session/status',
       {} as WebAppRuntimeRouteDeps,
-      {
+      asPartial({
         handleSessionCommand,
-      } as any,
+      }),
     );
 
     expect(handled).toBe(true);
@@ -33,7 +41,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL('http://localhost/api/web/session/status'),
       '/api/web/session/status',
       deps,
-      { handleSessionCommand } as any,
+      asPartial({ handleSessionCommand }),
     );
 
     expect(safeHandled).toBe(true);
@@ -51,7 +59,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL('http://localhost/api/web/session/model?args=openai/gpt-5.5'),
       '/api/web/session/model',
       deps,
-      { handleSessionCommand } as any,
+      asPartial({ handleSessionCommand }),
     );
 
     expect(mutatingHandled).toBe(true);
@@ -81,15 +89,15 @@ describe('WebAppRuntimeInteractionRouteService', () => {
         patches: [{ path: 'C:/repo/src/app.ts', diff: '@@\n+ok\n', summary: null }],
       },
     };
-    const deps: WebAppRuntimeRouteDeps = {
-      realtime: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      realtime: asPartial({
         getResolvedSnapshot: jest.fn(async () => ({
           toolRuns: [toolRun],
         })),
-      } as any,
+      }),
       resolveSessionId: jest.fn(() => sessionId),
       writeJson,
-    } as any;
+    });
 
     const handledList = await service.handleRequest(
       { method: 'GET' } as http.IncomingMessage,
@@ -97,7 +105,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL(`http://localhost/api/web/tool-runs?sessionId=${sessionId}`),
       '/api/web/tool-runs',
       deps,
-      {} as any,
+      asPartial({}),
     );
 
     expect(handledList).toBe(true);
@@ -119,7 +127,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL(`http://localhost/api/web/tool-runs/${encodeURIComponent(toolRun.runId)}/diff?sessionId=${sessionId}`),
       `/api/web/tool-runs/${encodeURIComponent(toolRun.runId)}/diff`,
       deps,
-      {} as any,
+      asPartial({}),
     );
 
     expect(handledDiff).toBe(true);
@@ -169,21 +177,21 @@ describe('WebAppRuntimeInteractionRouteService', () => {
         },
       ],
     };
-    const deps: WebAppRuntimeRouteDeps = {
-      realtime: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      realtime: asPartial({
         getResolvedSnapshot: jest.fn(async () => ({
           toolRuns: [toolRun],
         })),
-      } as any,
-      agentGateway: {
+      }),
+      agentGateway: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-26T10:00:00.000Z',
           runs: [agentRun],
         })),
-      } as any,
+      }),
       resolveSessionId: jest.fn(() => sessionId),
       writeJson,
-    } as any;
+    });
 
     const handled = await service.handleRequest(
       { method: 'GET' } as http.IncomingMessage,
@@ -191,7 +199,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL(`http://localhost/api/web/artifacts?sessionId=${sessionId}`),
       '/api/web/artifacts',
       deps,
-      {} as any,
+      asPartial({}),
     );
 
     expect(handled).toBe(true);
@@ -233,23 +241,23 @@ describe('WebAppRuntimeInteractionRouteService', () => {
     const service = new WebAppRuntimeInteractionRouteService();
     const writeJson = jest.fn();
     const permission = { id: 'perm-1' };
-    const deps: WebAppRuntimeRouteDeps = {
-      runtime: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
         permissionController: {
           resolvePermissionReference: jest.fn(async () => permission),
           shortPermissionId: jest.fn(() => 'perm-1'),
           handlePermissionCallback: jest.fn(async () => undefined),
         },
-      } as any,
-      realtime: {
+      }),
+      realtime: asPartial({
         captureBaseline: jest.fn(async () => undefined),
         getResolvedSnapshot: jest.fn(async () => ({ sessionId: 'session-web-1' })),
-      } as any,
+      }),
       resolveSessionIdFromPermission: jest.fn(async () => 'session-web-1'),
       createWebContext: jest.fn(() => ({ surface: 'web' })),
       readJsonBody: jest.fn(async () => ({ permissionId: 'perm-1', scope: 'session' })),
       writeJson,
-    } as any;
+    });
 
     const handled = await service.handleRequest(
       { method: 'POST' } as http.IncomingMessage,
@@ -257,7 +265,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL('http://localhost/api/web/permissions/approve'),
       '/api/web/permissions/approve',
       deps,
-      {} as any,
+      asPartial({}),
     );
 
     expect(handled).toBe(true);
@@ -326,18 +334,18 @@ describe('WebAppRuntimeInteractionRouteService', () => {
         kind: 'memory',
       },
     }));
-    const deps: WebAppRuntimeRouteDeps = {
-      agentGateway: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      agentGateway: asPartial({
         approve,
         reject: jest.fn(),
         buildSnapshot,
-      } as any,
+      }),
       readJsonBody: jest.fn(async () => ({
         approvalId: 'approval-1',
         sessionId: 'session-web-1',
       })),
       writeJson,
-    } as any;
+    });
 
     const handled = await service.handleRequest(
       { method: 'POST' } as http.IncomingMessage,
@@ -345,7 +353,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL('http://localhost/api/web/agent-runs/approve'),
       '/api/web/agent-runs/approve',
       deps,
-      {} as any,
+      asPartial({}),
     );
 
     expect(handled).toBe(true);
@@ -401,21 +409,21 @@ describe('WebAppRuntimeInteractionRouteService', () => {
         },
       ],
     }));
-    const buildSnapshot = jest.fn((options?: any) => ({
+    const buildSnapshot = jest.fn((options?: unknown) => ({
       generatedAt: '2026-04-26T10:00:00.000Z',
       activeRun: options?.activeRunId === appliedRun.id ? appliedRun : sourceRun,
       runs: [sourceRun, appliedRun],
     }));
-    const deps: WebAppRuntimeRouteDeps = {
-      runtime: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
         webUserId: 'web-owner',
-      } as any,
-      agentGateway: {
+      }),
+      agentGateway: asPartial({
         approve: jest.fn(),
         reject: jest.fn(),
         buildSnapshot,
         handle,
-      } as any,
+      }),
       readJsonBody: jest.fn(async () => ({
         planId: 'plan-risk3-1',
         runId: sourceRun.id,
@@ -424,7 +432,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
         confirmOwnerControlledApply: true,
       })),
       writeJson,
-    } as any;
+    });
 
     const handled = await service.handleRequest(
       { method: 'POST' } as http.IncomingMessage,
@@ -432,7 +440,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL('http://localhost/api/web/agent-runs/apply-draft'),
       '/api/web/agent-runs/apply-draft',
       deps,
-      {} as any,
+      asPartial({}),
     );
 
     expect(handled).toBe(true);
@@ -507,21 +515,21 @@ describe('WebAppRuntimeInteractionRouteService', () => {
         },
       ],
     }));
-    const buildSnapshot = jest.fn((options?: any) => ({
+    const buildSnapshot = jest.fn((options?: unknown) => ({
       generatedAt: '2026-05-08T10:00:00.000Z',
       activeRun: options?.activeRunId === demoteRun.id ? demoteRun : sourceRun,
       runs: [sourceRun, demoteRun],
     }));
-    const deps: WebAppRuntimeRouteDeps = {
-      runtime: {
+    const deps: WebAppRuntimeRouteDeps = asPartial({
+      runtime: asPartial({
         webUserId: 'web-owner',
-      } as any,
-      agentGateway: {
+      }),
+      agentGateway: asPartial({
         approve: jest.fn(),
         reject: jest.fn(),
         buildSnapshot,
         handle,
-      } as any,
+      }),
       readJsonBody: jest.fn(async () => ({
         runId: sourceRun.id,
         sessionId: sourceRun.sessionId,
@@ -532,7 +540,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
         confirmOwnerControlledDemote: true,
       })),
       writeJson,
-    } as any;
+    });
 
     const handled = await service.handleRequest(
       { method: 'POST' } as http.IncomingMessage,
@@ -540,7 +548,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
       new URL('http://localhost/api/web/agent-runs/demote-fabric'),
       '/api/web/agent-runs/demote-fabric',
       deps,
-      {} as any,
+      asPartial({}),
     );
 
     expect(handled).toBe(true);

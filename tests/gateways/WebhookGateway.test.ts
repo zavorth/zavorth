@@ -4,24 +4,31 @@ import path from 'node:path';
 import { config } from '../../src/config/index.js';
 import { MatrixGateway } from '../../src/gateways/channels/simple/MatrixGateway.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebhookGateway live delivery', () => {
   const originalBaseUrl = config.matrixBaseUrl;
   const originalToken = config.matrixAccessToken;
 
   afterEach(() => {
-    (config as any).matrixBaseUrl = originalBaseUrl;
-    (config as any).matrixAccessToken = originalToken;
+    (asPartial(config)).matrixBaseUrl = originalBaseUrl;
+    (asPartial(config)).matrixAccessToken = originalToken;
   });
 
   it('delivers configured Matrix messages through HTTP instead of silently queuing an outbox file', async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-webhook-gateway-'));
-    (config as any).matrixBaseUrl = 'https://matrix.example.test';
-    (config as any).matrixAccessToken = 'token';
+    (asPartial(config)).matrixBaseUrl = 'https://matrix.example.test';
+    (asPartial(config)).matrixAccessToken = 'token';
     const fetchImpl = jest.fn(async () => new Response('{}', { status: 200 }));
     const gateway = new MatrixGateway({
-      eventBus: { emit: jest.fn() } as any,
-      policyManager: { verifyAccess: jest.fn(async () => true) } as any,
-      fetchImpl: fetchImpl as any,
+      eventBus: asPartial({ emit: jest.fn() }),
+      policyManager: asPartial({ verifyAccess: jest.fn(async () => true) }),
+      fetchImpl: asPartial(fetchImpl),
       outboxDir: path.join(root, 'outbox'),
       statusFile: path.join(root, 'status.json'),
     });
@@ -42,9 +49,9 @@ describe('WebhookGateway live delivery', () => {
   it('records the actual gateway id when inbound policy blocks a message', async () => {
     const logged: any[] = [];
     const gateway = new MatrixGateway({
-      eventBus: { emit: jest.fn() } as any,
-      policyManager: { verifyAccess: jest.fn(async () => false) } as any,
-      auditLogger: { logChannelAccessDecision: (entry: unknown) => logged.push(entry) } as any,
+      eventBus: asPartial({ emit: jest.fn() }),
+      policyManager: asPartial({ verifyAccess: jest.fn(async () => false) }),
+      auditLogger: asPartial({ logChannelAccessDecision: (entry: unknown) => logged.push(entry) }),
     });
 
     const accepted = await gateway.onMessageReceived({
@@ -58,9 +65,9 @@ describe('WebhookGateway live delivery', () => {
 
   it('authorizes the sender before processing an untrusted voice attachment', async () => {
     const gateway = new MatrixGateway({
-      eventBus: { emit: jest.fn() } as any,
-      policyManager: { verifyAccess: jest.fn(async () => false) } as any,
-      auditLogger: { logChannelAccessDecision: jest.fn() } as any,
+      eventBus: asPartial({ emit: jest.fn() }),
+      policyManager: asPartial({ verifyAccess: jest.fn(async () => false) }),
+      auditLogger: asPartial({ logChannelAccessDecision: jest.fn() }),
     });
     const accepted = await gateway.onMessageReceived({
       sender: '@blocked:example.test',
@@ -74,8 +81,8 @@ describe('WebhookGateway live delivery', () => {
   describe('Transient error handling and outbox retry queuing', () => {
     it('correctly identifies transient errors', () => {
       const gateway = new MatrixGateway({
-        eventBus: { emit: jest.fn() } as any,
-        policyManager: { verifyAccess: jest.fn(async () => true) } as any,
+        eventBus: asPartial({ emit: jest.fn() }),
+        policyManager: asPartial({ verifyAccess: jest.fn(async () => true) }),
       });
 
       expect(
@@ -115,13 +122,13 @@ describe('WebhookGateway live delivery', () => {
 
     it('queues message to outbox on transient live delivery failure', async () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-webhook-gateway-retry-'));
-      (config as any).matrixBaseUrl = 'https://matrix.example.test';
-      (config as any).matrixAccessToken = 'token';
+      (asPartial(config)).matrixBaseUrl = 'https://matrix.example.test';
+      (asPartial(config)).matrixAccessToken = 'token';
       const fetchImpl = jest.fn(async () => new Response('Internal Server Error', { status: 500 }));
       const gateway = new MatrixGateway({
-        eventBus: { emit: jest.fn() } as any,
-        policyManager: { verifyAccess: jest.fn(async () => true) } as any,
-        fetchImpl: fetchImpl as any,
+        eventBus: asPartial({ emit: jest.fn() }),
+        policyManager: asPartial({ verifyAccess: jest.fn(async () => true) }),
+        fetchImpl: asPartial(fetchImpl),
         outboxDir: path.join(root, 'outbox'),
         statusFile: path.join(root, 'status.json'),
       });

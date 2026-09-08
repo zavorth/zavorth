@@ -13,6 +13,13 @@ import {
 import { LocalMemoryBackend } from '../../../src/services/memory/LocalMemoryBackend';
 import { Mem0MemoryBackend } from '../../../src/services/memory/Mem0MemoryBackend';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function sampleRecord(overrides: Partial<MemoryRecord> = {}): MemoryRecord {
   return {
     id: '1',
@@ -115,7 +122,7 @@ describe('LocalMemoryBackend v2 (mocked MemoryService)', () => {
   it('writes metadata, soft-deletes, and filters by category/tags', async () => {
     const rows = new Map<string, any>();
     const memoryService = {
-      remember: jest.fn(async (userId: string, key: string, value: string, category: string, options?: any) => {
+      remember: jest.fn(async (userId: string, key: string, value: string, category: string, options?: unknown) => {
         rows.set(`${userId}:${key}`, {
           id: rows.size + 1,
           user_id: userId,
@@ -155,7 +162,7 @@ describe('LocalMemoryBackend v2 (mocked MemoryService)', () => {
         row.deleted_at = null;
         return true;
       }),
-      parseMetadata: (entry: any) => {
+      parseMetadata: (entry: unknown) => {
         try {
           return entry.metadata_json ? JSON.parse(entry.metadata_json) : {};
         } catch {
@@ -164,7 +171,7 @@ describe('LocalMemoryBackend v2 (mocked MemoryService)', () => {
       },
     };
 
-    const backend = new LocalMemoryBackend(memoryService as any);
+    const backend = new LocalMemoryBackend(asPartial(memoryService));
     expect(backend.contractVersion).toBe(2);
 
     const record = await backend.addMemoryRecord('u1', 'respostas curtas', {
@@ -209,7 +216,7 @@ describe('Mem0MemoryBackend v2', () => {
         public search = search;
       },
     });
-    const backend = new Mem0MemoryBackend('mem0-test-key', importer as any);
+    const backend = new Mem0MemoryBackend('mem0-test-key', asPartial(importer));
 
     const record = await backend.addMemoryRecord('u1', 'usuario prefere respostas curtas', {
       metadata: { category: 'preference', tags: ['style'] },

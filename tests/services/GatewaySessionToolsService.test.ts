@@ -1,30 +1,37 @@
 import { GatewaySessionToolsService } from '../../src/services/GatewaySessionToolsService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('GatewaySessionToolsService', () => {
   it('blocks send when the before_send hook vetoes the operation', async () => {
     const sendToSession = jest.fn();
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: event !== 'session.before_send' ? true : false,
       event,
       workspace: __dirname,
       listenerCount: 0,
       workspaceHookCount: 1,
     }));
-    const service = new GatewaySessionToolsService({} as any, {
-      channelRouterService: {
+    const service = new GatewaySessionToolsService(asPartial({}), {
+      channelRouterService: asPartial({
         canSendSessions: () => true,
         canSpawn: () => true,
         listSessions: jest.fn(),
         sendToSession,
         spawnSession: jest.fn(),
-      } as any,
-      sessionReadModelService: {
+      }),
+      sessionReadModelService: asPartial({
         buildSnapshot: jest.fn(),
-      } as any,
-      hookPipelineService: {
+      }),
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     await expect(
@@ -42,15 +49,15 @@ describe('GatewaySessionToolsService', () => {
   });
 
   it('runs after_send with taskId from the router result', async () => {
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: true,
       event,
       workspace: __dirname,
       listenerCount: 0,
       workspaceHookCount: 0,
     }));
-    const service = new GatewaySessionToolsService({} as any, {
-      channelRouterService: {
+    const service = new GatewaySessionToolsService(asPartial({}), {
+      channelRouterService: asPartial({
         canSendSessions: () => true,
         canSpawn: () => true,
         listSessions: jest.fn(),
@@ -63,13 +70,13 @@ describe('GatewaySessionToolsService', () => {
           snapshot: null,
         })),
         spawnSession: jest.fn(),
-      } as any,
-      sessionReadModelService: {
+      }),
+      sessionReadModelService: asPartial({
         buildSnapshot: jest.fn(),
-      } as any,
-      hookPipelineService: {
+      }),
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     const result = await service.sendToSession({
@@ -114,27 +121,27 @@ describe('GatewaySessionToolsService', () => {
       runtimeUserId: 'user-1',
       handoffCommand: '/task continuar sessao desktop',
     };
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: true,
       event,
       workspace: __dirname,
       listenerCount: 0,
       workspaceHookCount: 0,
     }));
-    const service = new GatewaySessionToolsService({} as any, {
-      channelRouterService: {
+    const service = new GatewaySessionToolsService(asPartial({}), {
+      channelRouterService: asPartial({
         canSendSessions: () => true,
         canSpawn: () => true,
         listSessions: jest.fn(),
         sendToSession: jest.fn(),
         spawnSession: jest.fn(async () => spawnResult),
-      } as any,
-      sessionReadModelService: {
+      }),
+      sessionReadModelService: asPartial({
         buildSnapshot: jest.fn(),
-      } as any,
-      hookPipelineService: {
+      }),
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     const result = await service.spawnSession({
@@ -179,20 +186,20 @@ describe('GatewaySessionToolsService', () => {
       runtimeUserId: 'user-1',
     }));
     const service = new GatewaySessionToolsService(
-      {
+      asPartial({
         listSessionsSummary,
-      } as any,
+      }),
       {
-        sessionReadModelService: {
+        sessionReadModelService: asPartial({
           buildSnapshotFast,
-        } as any,
-        channelRouterService: {
+        }),
+        channelRouterService: asPartial({
           canSendSessions: () => true,
           canSpawn: () => true,
           listSessions: jest.fn(),
           sendToSession: jest.fn(),
           spawnSession: jest.fn(),
-        } as any,
+        }),
       },
     );
 
@@ -230,27 +237,27 @@ describe('GatewaySessionToolsService', () => {
 
   it('blocks spawn when the before_spawn hook vetoes the operation', async () => {
     const spawnSession = jest.fn();
-    const run = jest.fn(async ({ event }: any) => ({
+    const run = jest.fn(async ({ event }: unknown) => ({
       ok: event !== 'session.before_spawn' ? true : false,
       event,
       workspace: __dirname,
       listenerCount: 0,
       workspaceHookCount: 1,
     }));
-    const service = new GatewaySessionToolsService({} as any, {
-      channelRouterService: {
+    const service = new GatewaySessionToolsService(asPartial({}), {
+      channelRouterService: asPartial({
         canSendSessions: () => true,
         canSpawn: () => true,
         listSessions: jest.fn(),
         sendToSession: jest.fn(),
         spawnSession,
-      } as any,
-      sessionReadModelService: {
+      }),
+      sessionReadModelService: asPartial({
         buildSnapshot: jest.fn(),
-      } as any,
-      hookPipelineService: {
+      }),
+      hookPipelineService: asPartial({
         run,
-      } as any,
+      }),
     });
 
     await expect(

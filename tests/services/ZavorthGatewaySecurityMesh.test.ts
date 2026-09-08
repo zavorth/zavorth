@@ -1,9 +1,16 @@
 import { ZavorthGatewayService } from '../../src/services/ZavorthGatewayService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthGatewayService security mesh slice', () => {
   it('includes the Runtime & Security Mesh in the gateway snapshot', () => {
     const service = new ZavorthGatewayService({
-      securityMeshService: {
+      securityMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           posture: {
             level: 'guarded',
@@ -40,35 +47,35 @@ describe('ZavorthGatewayService security mesh slice', () => {
             trustBoundary: 'Alto risco nao rebaixa.',
           },
         })),
-      } as any,
-      runtimeModesService: {
+      }),
+      runtimeModesService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { ready: 2 },
         })),
-      } as any,
-      capabilityCatalogService: {
+      }),
+      capabilityCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           integrations: { ready: 0 },
         })),
-      } as any,
-      toolSurfaceService: {
+      }),
+      toolSurfaceService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { families: 1 },
         })),
-      } as any,
-      hookPlaneService: {
+      }),
+      hookPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { supportedEvents: 1 },
         })),
-      } as any,
-      teamCatalogService: {
+      }),
+      teamCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 0, active: 0, resumable: 0, completedRecently: 0, executors: [] },
           teams: [],
           narrative: { headline: 'Sem teams.', operatorSummary: 'idle' },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 0, paired: 0, pending: 0, online: 0, offline: 0, invokable: 0, capabilities: 0 },
           entries: [],
@@ -77,16 +84,16 @@ describe('ZavorthGatewayService security mesh slice', () => {
           suggestedActions: [],
           narrative: { headline: 'Sem nodes.', operatorSummary: 'Nada pareado.' },
         })),
-      } as any,
-      pluginRegistryService: {
+      }),
+      pluginRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 0 },
         })),
-      } as any,
-      platformCapabilityService: {
+      }),
+      platformCapabilityService: asPartial({
         getCapabilities: jest.fn(() => []),
         getSummary: jest.fn(),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

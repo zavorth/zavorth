@@ -3,6 +3,13 @@ import { once } from 'events';
 import { WebSocket } from 'ws';
 import { ZavorthGatewayControlSocketService } from '../../src/services/ZavorthGatewayControlSocketService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 async function waitForSocketMessage(
   messages: Array<Record<string, any>>,
   matcher: (payload: Record<string, any>) => boolean,
@@ -26,7 +33,7 @@ describe('ZavorthGatewayControlSocketService', () => {
     const unsubscribe = jest.fn();
     const subscribeRealtime = jest.fn((sessionId: string, listener: (event: Record<string, any>) => void) => {
       setTimeout(() => {
-        listener({
+        listener(asPartial({
           id: 'evt-1',
           type: 'snapshot',
           createdAt: '2026-04-12T18:10:00.000Z',
@@ -41,7 +48,7 @@ describe('ZavorthGatewayControlSocketService', () => {
             handoff: null,
             workflowRuns: [],
           },
-        } as any);
+        }));
       }, 25);
       return unsubscribe;
     });
@@ -167,7 +174,7 @@ describe('ZavorthGatewayControlSocketService', () => {
         ensureSession: jest.fn(),
         captureBaseline: jest.fn(async () => undefined),
         subscribeRealtime,
-        buildCanonicalState: jest.fn(async (sessionId: string) => ({
+        buildCanonicalState: jest.fn(async (sessionId: string) => asPartial(({
           gateway: null,
           session: { sessionId, chatId: `web:${sessionId}`, tasks: [], permissions: [] },
           sessions: null,
@@ -210,8 +217,8 @@ describe('ZavorthGatewayControlSocketService', () => {
           },
           runtimeWarnings: ['Host em pressao moderada.'],
           actionRecommendations: [{ plane: 'resources', label: 'Inspecionar companions' }],
-        }) as any),
-        buildCanonicalHistory: jest.fn(async (sessionId: string) => ({
+        }))),
+        buildCanonicalHistory: jest.fn(async (sessionId: string) => asPartial(({
           gateway: null,
           session: {
             sessionId,
@@ -222,7 +229,7 @@ describe('ZavorthGatewayControlSocketService', () => {
           sessions: null,
           sessionsSummary: null,
           gatewaySessionTools: null,
-        }) as any),
+        }))),
         patchSession,
         listApprovals,
         resolveApproval,

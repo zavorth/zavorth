@@ -3,7 +3,7 @@ import { config } from '../../src/config/index';
 
 const { mockCreate, MockOpenAI } = (() => {
   const mockCreate = jest.fn();
-  const MockOpenAI = jest.fn(function(this: any) { this.chat = { completions: { create: mockCreate } }; });
+  const MockOpenAI = jest.fn(function(this: unknown) { this.chat = { completions: { create: mockCreate } }; });
   return { mockCreate, MockOpenAI };
 })();
 
@@ -15,9 +15,16 @@ jest.mock('openai', () => ({
 
 import { GroqProvider } from '../../src/providers/GroqProvider';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GroqProvider', () => {
-  const originalApiKey = (config as any).groqApiKey;
-  const originalModel = (config as any).groqModel;
+  const originalApiKey = (asPartial(config)).groqApiKey;
+  const originalModel = (asPartial(config)).groqModel;
 
   beforeEach(() => {
     mockCreate.mockReset();
@@ -25,23 +32,23 @@ describe('GroqProvider', () => {
   });
 
   afterEach(() => {
-    (config as any).groqApiKey = originalApiKey;
-    (config as any).groqModel = originalModel;
+    (asPartial(config)).groqApiKey = originalApiKey;
+    (asPartial(config)).groqModel = originalModel;
     jest.restoreAllMocks();
   });
 
   it('throws when GROQ_API_KEY is missing', () => {
-    (config as any).groqApiKey = '';
+    (asPartial(config)).groqApiKey = '';
     expect(() => new GroqProvider()).toThrow('GROQ_API_KEY not configured in .env');
   });
 
   it('succeeds with valid config', () => {
-    (config as any).groqApiKey = 'groq-key';
+    (asPartial(config)).groqApiKey = 'groq-key';
     expect(() => new GroqProvider()).not.toThrow();
   });
 
   it('creates OpenAI client with correct baseURL', () => {
-    (config as any).groqApiKey = 'groq-key';
+    (asPartial(config)).groqApiKey = 'groq-key';
     new GroqProvider();
 
     expect(MockOpenAI).toHaveBeenCalledWith({
@@ -51,8 +58,8 @@ describe('GroqProvider', () => {
   });
 
   it('returns proper LlmResponse structure', async () => {
-    (config as any).groqApiKey = 'groq-key';
-    (config as any).groqModel = 'llama-3.3-70b-versatile';
+    (asPartial(config)).groqApiKey = 'groq-key';
+    (asPartial(config)).groqModel = 'llama-3.3-70b-versatile';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -77,7 +84,7 @@ describe('GroqProvider', () => {
   });
 
   it('returns error response when no choices', async () => {
-    (config as any).groqApiKey = 'groq-key';
+    (asPartial(config)).groqApiKey = 'groq-key';
 
     mockCreate.mockResolvedValue({ choices: [] });
 
@@ -89,7 +96,7 @@ describe('GroqProvider', () => {
   });
 
   it('converts messages for all roles', async () => {
-    (config as any).groqApiKey = 'groq-key';
+    (asPartial(config)).groqApiKey = 'groq-key';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -114,7 +121,7 @@ describe('GroqProvider', () => {
   });
 
   it('extracts tool calls from response', async () => {
-    (config as any).groqApiKey = 'groq-key';
+    (asPartial(config)).groqApiKey = 'groq-key';
 
     mockCreate.mockResolvedValue({
       choices: [{

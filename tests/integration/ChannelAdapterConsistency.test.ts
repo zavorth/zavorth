@@ -5,6 +5,13 @@ import {
   type WebAppSurfaceRouteDeps,
 } from '../../src/services/WebAppSurfaceRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Channel adapter consistency', () => {
   const entries = [
     {
@@ -183,7 +190,7 @@ describe('Channel adapter consistency', () => {
     },
     gatewayChannelRouter: {
       getChannel: jest.fn((id: string) => entries.find((entry) => entry.id === id) || null),
-      sendToSession: jest.fn(async (input: any) => ({
+      sendToSession: jest.fn(async (input: unknown) => ({
         ok: true,
         taskId: `task-${input.platform}-1`,
         chatId: input.chatId || `${input.platform}:room-1`,
@@ -191,7 +198,7 @@ describe('Channel adapter consistency', () => {
         platform: input.platform,
         snapshot: { sessionId: `session-${input.platform}-1` },
       })),
-      spawnSession: jest.fn((input: any) => ({
+      spawnSession: jest.fn((input: unknown) => ({
         ok: true,
         platform: input.platform,
         sessionId: `session-${input.platform}-1`,
@@ -200,9 +207,9 @@ describe('Channel adapter consistency', () => {
         runtimeUserId: 'web-user',
       })),
     },
-    runtime: {
+    runtime: asPartial({
       webUserId: 'web-user',
-    } as any,
+    }),
     realtime: null,
     buildMemoryPlaneSnapshot: jest.fn(async () => null),
     resolveSessionId: jest.fn(() => 'session-web-1'),
@@ -255,7 +262,7 @@ describe('Channel adapter consistency', () => {
       );
 
       expect(handled).toBe(true);
-      expect((deps.gatewayChannelRouter as any).sendToSession).toHaveBeenCalledWith(
+      expect((asPartial(deps.gatewayChannelRouter)).sendToSession).toHaveBeenCalledWith(
         expect.objectContaining({
           platform: channelId,
           userId: 'web-user',
@@ -291,7 +298,7 @@ describe('Channel adapter consistency', () => {
 
       expect(handled).toBe(true);
       if (canSpawn) {
-        expect((deps.gatewayChannelRouter as any).spawnSession).toHaveBeenCalledWith({
+        expect((asPartial(deps.gatewayChannelRouter)).spawnSession).toHaveBeenCalledWith({
           userId: 'web-user',
           platform: channelId,
         });
@@ -304,7 +311,7 @@ describe('Channel adapter consistency', () => {
           200,
         );
       } else {
-        expect((deps.gatewayChannelRouter as any).spawnSession).not.toHaveBeenCalled();
+        expect((asPartial(deps.gatewayChannelRouter)).spawnSession).not.toHaveBeenCalled();
         expect(writeJson).toHaveBeenCalledWith(
           res,
           expect.objectContaining({

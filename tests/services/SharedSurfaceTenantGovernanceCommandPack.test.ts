@@ -1,5 +1,12 @@
 import { SharedSurfaceTenantGovernanceCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceTenantGovernanceCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 function buildCtx(rawText = '/tenants') {
   return {
@@ -76,13 +83,13 @@ function buildTenantSnapshot() {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceTenantGovernanceCommandPack {
   return new SharedSurfaceTenantGovernanceCommandPack({
-    teamCatalogService: {
+    teamCatalogService: asPartial({
       buildSnapshot: jest.fn(() => buildTeamSnapshot()),
-    } as any,
-    tenantGovernanceService: {
+    }),
+    tenantGovernanceService: asPartial({
       buildSnapshot: jest.fn(() => buildTenantSnapshot()),
-    } as any,
-    tenantGovernanceActionService: {
+    }),
+    tenantGovernanceActionService: asPartial({
       execute: jest.fn(async () => ({
         action: {
           label: 'Inspecionar tenant',
@@ -91,10 +98,10 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceTenantGove
         },
         tenantGovernance: buildTenantSnapshot(),
       })),
-    } as any,
-    channelMeshService: {
+    }),
+    channelMeshService: asPartial({
       renderReport: jest.fn(() => 'Channel mesh report'),
-    } as any,
+    }),
     formatSecurityMeshReply: jest.fn(() => 'Security mesh report'),
     ...overrides,
   });
@@ -105,7 +112,7 @@ describe('SharedSurfaceTenantGovernanceCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/teams');
 
-    await pack.handleTeams(ctx as any, '');
+    await pack.handleTeams(asPartial(ctx), '');
 
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Zavorth composite teams and workflows'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Ops Team (ops)'));
@@ -115,7 +122,7 @@ describe('SharedSurfaceTenantGovernanceCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/tenants');
 
-    await pack.handleTenants(ctx as any, '');
+    await pack.handleTenants(asPartial(ctx), '');
 
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Zavorth tenant governance'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('discord-public (publico)'));
@@ -131,11 +138,11 @@ describe('SharedSurfaceTenantGovernanceCommandPack', () => {
       tenantGovernance: buildTenantSnapshot(),
     }));
     const pack = buildPack({
-      tenantGovernanceActionService: { execute } as any,
+      tenantGovernanceActionService: asPartial({ execute }),
     });
     const ctx = buildCtx('/tenants discord-public inspect-tenant');
 
-    await pack.handleTenants(ctx as any, 'discord-public inspect-tenant');
+    await pack.handleTenants(asPartial(ctx), 'discord-public inspect-tenant');
 
     expect(execute).toHaveBeenCalledWith({
       tenantId: 'discord-public',

@@ -1,5 +1,12 @@
 import { TrustDecisionService } from '../../src/services/TrustDecisionService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TrustDecisionService', () => {
   const runtimeProfileService = {
     getProfile: jest.fn(() => 'core'),
@@ -13,8 +20,8 @@ describe('TrustDecisionService', () => {
       findApprovedRequest: jest.fn(),
     };
     const service = new TrustDecisionService({
-      runtimeProfileService: runtimeProfileService as any,
-      permissionService: permissionService as any,
+      runtimeProfileService: asPartial(runtimeProfileService),
+      permissionService: asPartial(permissionService),
     });
 
     const decision = await service.evaluate({
@@ -29,11 +36,11 @@ describe('TrustDecisionService', () => {
 
   it('blocks recurring automation activation in core profile', async () => {
     const service = new TrustDecisionService({
-      runtimeProfileService: runtimeProfileService as any,
-      permissionService: {
+      runtimeProfileService: asPartial(runtimeProfileService),
+      permissionService: asPartial({
         createRequest: jest.fn(),
         findApprovedRequest: jest.fn(),
-      } as any,
+      }),
     });
 
     const decision = await service.evaluate({
@@ -61,14 +68,14 @@ describe('TrustDecisionService', () => {
       registerCapabilityDemand: jest.fn(),
     };
     const service = new TrustDecisionService({
-      runtimeProfileService: {
+      runtimeProfileService: asPartial({
         ...runtimeProfileService,
         getProfile: jest.fn(() => 'ops'),
         isCore: jest.fn(() => false),
         supportsRecurringAutomation: jest.fn(() => true),
-      } as any,
-      capabilityLifecycleService: capabilityLifecycleService as any,
-      permissionService: permissionService as any,
+      }),
+      capabilityLifecycleService: asPartial(capabilityLifecycleService),
+      permissionService: asPartial(permissionService),
     });
 
     const decision = await service.evaluate({
@@ -103,13 +110,13 @@ describe('TrustDecisionService', () => {
       registerCapabilityDemand: jest.fn(),
     };
     const service = new TrustDecisionService({
-      runtimeProfileService: {
+      runtimeProfileService: asPartial({
         ...runtimeProfileService,
         getProfile: jest.fn(() => 'core'),
         isCore: jest.fn(() => true),
-      } as any,
-      capabilityLifecycleService: capabilityLifecycleService as any,
-      permissionService: permissionService as any,
+      }),
+      capabilityLifecycleService: asPartial(capabilityLifecycleService),
+      permissionService: asPartial(permissionService),
     });
 
     const decision = await service.evaluate({

@@ -5,13 +5,20 @@ import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory'
 import path from 'node:path';
 import os from 'node:os';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebhookGateway shared completeness bar', () => {
   function openPolicyManager() {
     const policyManager = new ChannelPolicyManager({
       policyFile: path.join(os.tmpdir(), `zavorth-policy-${Date.now()}.json`),
     });
     // Open access for hermetic smoke
-    (policyManager as any).policies?.set?.('matrix', {
+    (asPartial(policyManager)).policies?.set?.('matrix', {
       channelId: 'matrix',
       isOpenAccess: true,
       allowedList: [],

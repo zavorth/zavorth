@@ -1,8 +1,15 @@
 import { IntegrationHubService } from '../../src/services/IntegrationHubService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('IntegrationHubService', () => {
   it('includes vendor plane metadata in the catalog snapshot and selected detail', () => {
-    const manifest = {
+    const manifest = asPartial({
       id: 'AIGateway',
       label: 'AIGateway',
       aliases: ['ai-gateway-local'],
@@ -25,10 +32,10 @@ describe('IntegrationHubService', () => {
       installSteps: [],
       safetyNotes: [],
       goodFor: [],
-    } as any;
+    });
     const service = new IntegrationHubService({
       now: () => new Date('2026-04-07T19:00:00.000Z'),
-      routerService: {
+      routerService: asPartial({
         listCatalogEntries: jest.fn(() => [
           {
             manifest,
@@ -64,19 +71,19 @@ describe('IntegrationHubService', () => {
             },
           },
         ]),
-      } as any,
-      registryService: {
+      }),
+      registryService: asPartial({
         getManifestById: jest.fn(() => manifest),
         getSuggestedTemplates: jest.fn(() => []),
         resolveRequestedIntegration: jest.fn(() => ({
           manifest,
         })),
-      } as any,
-      installerService: {
+      }),
+      installerService: asPartial({
         getInstalled: jest.fn(() => null),
         getStoredSecretKeys: jest.fn(() => []),
-      } as any,
-      healthService: {
+      }),
+      healthService: asPartial({
         buildDoctorSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-07T19:00:00.000Z',
           integrationId: 'AIGateway',
@@ -94,8 +101,8 @@ describe('IntegrationHubService', () => {
             reason: 'Falta sidecar.',
           },
         })),
-      } as any,
-      actionService: {
+      }),
+      actionService: asPartial({
         buildActionPlan: jest.fn(() => ({
           generatedAt: '2026-04-07T19:00:00.000Z',
           integrationId: 'AIGateway',
@@ -112,12 +119,12 @@ describe('IntegrationHubService', () => {
             lines: [],
           },
         })),
-      } as any,
-      providerControlPlaneService: {
+      }),
+      providerControlPlaneService: asPartial({
         getCurrentModelForProvider: jest.fn(() => null),
         getUsageTargets: jest.fn(() => []),
-      } as any,
-      providerDoctorService: {
+      }),
+      providerDoctorService: asPartial({
         inspect: jest.fn(() => ({
           activeProviderName: 'gemini',
           activeModelName: 'gemini-2.5-flash',
@@ -140,8 +147,8 @@ describe('IntegrationHubService', () => {
           recommendations: [],
           providers: [],
         })),
-      } as any,
-      mcpCapabilityControlPlaneService: {
+      }),
+      mcpCapabilityControlPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-07T19:00:00.000Z',
           manifestPath: 'config/mcp-servers.json',
@@ -163,8 +170,8 @@ describe('IntegrationHubService', () => {
             operatorSummary: 'none',
           },
         })),
-      } as any,
-      vendorReleaseIndexService: {
+      }),
+      vendorReleaseIndexService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-07T19:00:00.000Z',
           summary: {
@@ -186,14 +193,14 @@ describe('IntegrationHubService', () => {
           vendorId: 'AIGateway',
           displayName: 'AIGateway',
         })),
-      } as any,
-      vendorLicenseGuardService: {
+      }),
+      vendorLicenseGuardService: asPartial({
         getDecision: jest.fn(() => ({
           vendorId: 'AIGateway',
           allowCoreCopy: true,
           summary: 'Sync normal.',
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildCatalogSnapshot('AIGateway');
@@ -220,17 +227,17 @@ describe('IntegrationHubService', () => {
 
   it('renders the catalog report even when the MCP snapshot comes back without summary', () => {
     const service = new IntegrationHubService({
-      routerService: {
+      routerService: asPartial({
         listCatalogEntries: jest.fn(() => []),
-      } as any,
-      registryService: {
+      }),
+      registryService: asPartial({
         getSuggestedTemplates: jest.fn(() => []),
-      } as any,
-      providerControlPlaneService: {
+      }),
+      providerControlPlaneService: asPartial({
         getCurrentModelForProvider: jest.fn(() => null),
         getUsageTargets: jest.fn(() => []),
-      } as any,
-      providerDoctorService: {
+      }),
+      providerDoctorService: asPartial({
         inspect: jest.fn(() => ({
           activeProviderName: 'gemini',
           activeModelName: 'gemini-2.5-flash',
@@ -253,8 +260,8 @@ describe('IntegrationHubService', () => {
           recommendations: [],
           providers: [],
         })),
-      } as any,
-      mcpCapabilityControlPlaneService: {
+      }),
+      mcpCapabilityControlPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-07T19:10:00.000Z',
           manifestPath: 'config/mcp-servers.json',
@@ -266,8 +273,8 @@ describe('IntegrationHubService', () => {
             operatorSummary: 'none',
           },
         })),
-      } as any,
-      vendorReleaseIndexService: {
+      }),
+      vendorReleaseIndexService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-07T19:10:00.000Z',
           summary: {
@@ -280,7 +287,7 @@ describe('IntegrationHubService', () => {
           },
           entries: [],
         })),
-      } as any,
+      }),
     });
 
     const report = service.renderCatalogReport();

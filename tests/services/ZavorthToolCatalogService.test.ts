@@ -1,10 +1,17 @@
 import { ZavorthToolCatalogService } from '../../src/services/ZavorthToolCatalogService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthToolCatalogService', () => {
   it('builds explicit tool families from commands, sessions, teams and integrations', () => {
     const service = new ZavorthToolCatalogService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      capabilityRegistry: {
+      capabilityRegistry: asPartial({
         getAll: () => [
           {
             id: 'command-review',
@@ -25,8 +32,8 @@ describe('ZavorthToolCatalogService', () => {
             type: 'research',
           },
         ],
-      } as any,
-      integrationHubService: {
+      }),
+      integrationHubService: asPartial({
         buildCatalogSnapshot: () => ({
           entries: [
             {
@@ -41,22 +48,22 @@ describe('ZavorthToolCatalogService', () => {
             },
           ],
         }),
-      } as any,
-      teamCatalogService: {
+      }),
+      teamCatalogService: asPartial({
         buildSnapshot: () => ({
           summary: { total: 2 },
           teams: [
             { id: 'ship', label: 'Ship Team', entryCommand: '/workflow ship <objetivo>' },
           ],
         }),
-      } as any,
-      gatewaySessionToolsService: {
+      }),
+      gatewaySessionToolsService: asPartial({
         buildDescriptors: () => [
           { id: 'sessions_list', label: 'sessions_list', readiness: 'ready' },
           { id: 'sessions_send', label: 'sessions_send', readiness: 'partial' },
         ],
-      } as any,
-      runtimeToolCatalogService: {
+      }),
+      runtimeToolCatalogService: asPartial({
         listTools: () => [
           {
             id: 'web_search',
@@ -67,7 +74,7 @@ describe('ZavorthToolCatalogService', () => {
             source: 'registry',
           },
         ],
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -94,7 +101,7 @@ describe('ZavorthToolCatalogService', () => {
 
   it('filters and selects explicit tools by query', () => {
     const service = new ZavorthToolCatalogService({
-      capabilityRegistry: {
+      capabilityRegistry: asPartial({
         getAll: () => [
           {
             id: 'command-review',
@@ -107,8 +114,8 @@ describe('ZavorthToolCatalogService', () => {
             },
           },
         ],
-      } as any,
-      runtimeToolCatalogService: {
+      }),
+      runtimeToolCatalogService: asPartial({
         listTools: () => [
           {
             id: 'read_file',
@@ -119,7 +126,7 @@ describe('ZavorthToolCatalogService', () => {
             source: 'registry',
           },
         ],
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ query: 'read_file', selectedId: 'read_file' });

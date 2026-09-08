@@ -1,5 +1,12 @@
 import { AgentRunService, ZavorthAgentGateway } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-${++index}`;
@@ -31,7 +38,7 @@ describe('AgentRunService selfmod escalation', () => {
       now: () => new Date('2026-04-27T11:00:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      selfModificationService: { createGoalPreview } as any,
+      selfModificationService: asPartial({ createGoalPreview }),
     });
 
     const result = await service.run({
@@ -104,7 +111,7 @@ describe('AgentRunService selfmod escalation', () => {
       now: () => new Date('2026-04-27T11:02:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      selfModificationService: { createGoalPreview } as any,
+      selfModificationService: asPartial({ createGoalPreview }),
     });
 
     const result = await service.run({
@@ -141,7 +148,7 @@ describe('AgentRunService selfmod escalation', () => {
       now: () => new Date('2026-04-27T11:05:00.000Z'),
       idFactory: createIdFactory(),
       executor,
-      selfModificationService: { createGoalPreview, applyPreview, rollbackChangeSet } as any,
+      selfModificationService: asPartial({ createGoalPreview, applyPreview, rollbackChangeSet }),
     });
 
     const result = await service.run({
@@ -204,7 +211,7 @@ describe('AgentRunService selfmod escalation', () => {
     const service = new AgentRunService({
       now: () => new Date('2026-04-27T11:10:00.000Z'),
       idFactory: createIdFactory(),
-      selfModificationService: { createGoalPreview, applyPreview, rollbackChangeSet } as any,
+      selfModificationService: asPartial({ createGoalPreview, applyPreview, rollbackChangeSet }),
     });
 
     const result = await service.run({
@@ -247,7 +254,7 @@ describe('AgentRunService selfmod escalation', () => {
     const gateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-27T11:15:00.000Z'),
       idFactory: createIdFactory(),
-      selfModificationService: { createGoalPreview, applyPreview, rollbackChangeSet } as any,
+      selfModificationService: asPartial({ createGoalPreview, applyPreview, rollbackChangeSet }),
     });
 
     const pending = await gateway.handle({

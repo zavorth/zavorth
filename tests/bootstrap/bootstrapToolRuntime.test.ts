@@ -1,5 +1,12 @@
 import { createBootstrapToolRuntime } from '../../src/bootstrap/bootstrapToolRuntime.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('bootstrapToolRuntime & ToolRegistry integration', () => {
   it('should register all new dynamic tools into ToolRegistry during runtime bootstrap', () => {
     const mockLogRepo = {
@@ -7,10 +14,10 @@ describe('bootstrapToolRuntime & ToolRegistry integration', () => {
       getLogs: jest.fn(),
     };
 
-    const runtime = createBootstrapToolRuntime(mockLogRepo as any);
+    const runtime = createBootstrapToolRuntime(asPartial(mockLogRepo));
     expect(runtime.toolRegistry).toBeDefined();
 
-    const registeredToolNames = runtime.toolRegistry.getAllTools().map((t: any) => t.name);
+    const registeredToolNames = runtime.toolRegistry.getAllTools().map((t: unknown) => t.name);
 
     // Verify all 9 tools from recent packages are physically registered in the active registry
     expect(registeredToolNames).toContain('zavorth_macro');

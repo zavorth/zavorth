@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService';
 import { createTestLogRepo, fetchDashboardJson } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -70,7 +77,7 @@ describe('WebApp channel mesh', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      channelMeshService: channelMeshService as any,
+      channelMeshService: asPartial(channelMeshService),
     });
 
     await service.start();
@@ -133,7 +140,7 @@ describe('WebApp channel mesh', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const channelMeshService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
         generatedAt: '2026-04-02T12:00:00.000Z',
         summary: {
           total: 5,
@@ -179,8 +186,8 @@ describe('WebApp channel mesh', () => {
     };
 
     const service = new DashboardService(logRepo, {
-      channelMeshService: channelMeshService as any,
-      channelActionService: channelActionService as any,
+      channelMeshService: asPartial(channelMeshService),
+      channelActionService: asPartial(channelActionService),
     });
 
     await service.start();
@@ -232,7 +239,7 @@ describe('WebApp channel mesh', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const channelMeshService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
         generatedAt: '2026-04-02T12:00:00.000Z',
         summary: {
           total: 5,
@@ -280,14 +287,14 @@ describe('WebApp channel mesh', () => {
     const broadcast = jest.fn(async () => undefined);
     const resolveBroadcastRecipients = jest.fn(() => ['discord:owner']);
     const service = new DashboardService(logRepo, {
-      channelMeshService: channelMeshService as any,
+      channelMeshService: asPartial(channelMeshService),
     });
     service.attachChannelBroadcastGateways({
-      discord: {
+      discord: asPartial({
         supportsRoleAwareBroadcast: true,
         resolveBroadcastRecipients,
         broadcast,
-      } as any,
+      }),
     });
 
     await service.start();
@@ -335,7 +342,7 @@ describe('WebApp channel mesh', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const channelMeshService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
         generatedAt: '2026-04-02T12:00:00.000Z',
         summary: {
           total: 5,
@@ -383,14 +390,14 @@ describe('WebApp channel mesh', () => {
     const broadcast = jest.fn(async () => undefined);
     const resolveBroadcastRecipients = jest.fn(() => ['slack:ops']);
     const service = new DashboardService(logRepo, {
-      channelMeshService: channelMeshService as any,
+      channelMeshService: asPartial(channelMeshService),
     });
     service.attachChannelBroadcastGateways({
-      slack: {
+      slack: asPartial({
         supportsRoleAwareBroadcast: false,
         resolveBroadcastRecipients,
         broadcast,
-      } as any,
+      }),
     });
 
     await service.start();
@@ -439,29 +446,29 @@ describe('WebApp channel mesh', () => {
 
     const service = new DashboardService(logRepo);
     service.attachChatRuntime({
-      permissionService: {
+      permissionService: asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      taskManager: {
+      }),
+      taskManager: asPartial({
         getRecentTasksByChat: jest.fn(() => []),
         getTask: jest.fn(),
-      } as any,
-      parser: {
+      }),
+      parser: asPartial({
         parse: jest.fn(),
-      } as any,
-      taskOrchestrationController: {
+      }),
+      taskOrchestrationController: asPartial({
         handleTaskMessage: jest.fn(),
-      } as any,
-      permissionController: {
+      }),
+      permissionController: asPartial({
         resolvePermissionReference: jest.fn(),
         shortPermissionId: jest.fn(),
         handlePermissionCallback: jest.fn(),
         formatPermissionCreatedMessage: jest.fn(() => 'Permissao pendente'),
-      } as any,
+      }),
       webUserId: '1',
     });
     service.attachChannelBroadcastGateways({
-      telegram: {
+      telegram: asPartial({
         supportsRoleAwareBroadcast: true,
         resolveBroadcastRecipients: jest.fn(() => ['telegram:admin']),
         broadcast: jest.fn(async () => undefined),
@@ -470,8 +477,8 @@ describe('WebApp channel mesh', () => {
           linkedBy: 'telegram-bot-gateway',
           verificationMethod: 'telegram-bot-token',
         })),
-      } as any,
-      discord: {
+      }),
+      discord: asPartial({
         supportsRoleAwareBroadcast: true,
         resolveBroadcastRecipients: jest.fn(() => ['discord:owner']),
         broadcast: jest.fn(async () => undefined),
@@ -486,8 +493,8 @@ describe('WebApp channel mesh', () => {
           started: true,
           lastError: null,
         })),
-      } as any,
-      slack: {
+      }),
+      slack: asPartial({
         supportsRoleAwareBroadcast: false,
         resolveBroadcastRecipients: jest.fn(() => ['slack:ops']),
         broadcast: jest.fn(async () => undefined),
@@ -505,8 +512,8 @@ describe('WebApp channel mesh', () => {
           transport: 'native',
           lastError: null,
         })),
-      } as any,
-      whatsapp: {
+      }),
+      whatsapp: asPartial({
         supportsRoleAwareBroadcast: false,
         resolveBroadcastRecipients: jest.fn(() => ['5511999999999']),
         broadcast: jest.fn(async () => undefined),
@@ -527,7 +534,7 @@ describe('WebApp channel mesh', () => {
           webhookConfigured: true,
           lastError: null,
         })),
-      } as any,
+      }),
     });
 
     await service.start();
@@ -577,7 +584,7 @@ describe('WebApp channel mesh', () => {
     config.dashboardRuntimeStateFile = path.join(root, 'dashboard-runtime.json');
 
     const channelMeshService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
         generatedAt: '2026-04-02T12:00:00.000Z',
         summary: {
           total: 5,
@@ -625,14 +632,14 @@ describe('WebApp channel mesh', () => {
     const broadcast = jest.fn(async () => undefined);
     const resolveBroadcastRecipients = jest.fn(() => ['whatsapp:chat-1']);
     const service = new DashboardService(logRepo, {
-      channelMeshService: channelMeshService as any,
+      channelMeshService: asPartial(channelMeshService),
     });
     service.attachChannelBroadcastGateways({
-      whatsapp: {
+      whatsapp: asPartial({
         supportsRoleAwareBroadcast: false,
         resolveBroadcastRecipients,
         broadcast,
-      } as any,
+      }),
     });
 
     await service.start();

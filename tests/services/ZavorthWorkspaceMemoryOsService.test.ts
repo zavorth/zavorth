@@ -4,6 +4,13 @@ import path from 'node:path';
 import type { MemoryEntry } from '../../src/services/MemoryService';
 import { ZavorthWorkspaceMemoryOsService } from '../../src/services/ZavorthWorkspaceMemoryOsService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createWorkspace(): string {
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-checkpoint-29-'));
   fs.mkdirSync(path.join(workspace, 'src'));
@@ -59,7 +66,7 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
       now: () => new Date('2026-04-24T15:00:00.000Z'),
       memoryService,
       memoryPlaneService: {
-        buildSnapshot: jest.fn(async () => ({
+        buildSnapshot: jest.fn(async () => (asPartial({
           generatedAt: '2026-04-24T15:00:00.000Z',
           summary: {
             persistedMemories: 2,
@@ -119,7 +126,7 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
             headline: 'Memoria pronta.',
             operatorSummary: 'Resumo.',
           },
-        } as any)),
+        }))),
       },
       layeredMemoryService: {
         buildStatus: jest.fn(),
@@ -159,7 +166,7 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
         })),
       },
       taskOperatingSystemService: {
-        buildSnapshot: jest.fn(async () => ({
+        buildSnapshot: jest.fn(async () => (asPartial({
           generatedAt: '2026-04-24T15:00:00.000Z',
           stage: '27',
           surface: 'task-os',
@@ -189,7 +196,7 @@ describe('ZavorthWorkspaceMemoryOsService', () => {
           contracts: {},
           commands: {},
           narrative: {},
-        } as any)),
+        }))),
       },
     });
     return { service, workspace, memoryService };

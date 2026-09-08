@@ -1,11 +1,18 @@
 import { OperationsCockpitSnapshotComposer } from '../../src/domain/observability/infrastructure/operations-cockpit/OperationsCockpitSnapshotComposer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('OperationsCockpitSnapshotComposer', () => {
   it('preserves the cockpit snapshot shape and healthy narrative', () => {
     const now = new Date('2026-04-17T12:00:00.000Z');
     const composer = new OperationsCockpitSnapshotComposer({ now: () => now });
 
-    const operationsSnapshot = {
+    const operationsSnapshot = asPartial({
       generatedAt: now.toISOString(),
       sidecars: {
         AIGateway: {
@@ -82,7 +89,7 @@ describe('OperationsCockpitSnapshotComposer', () => {
       errors: {
         recent: [],
       },
-    } as any;
+    });
 
     const stats = {
       uptime_seconds: 7260,

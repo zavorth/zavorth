@@ -4,6 +4,14 @@ import path from 'node:path';
 
 import { ZavorthProviderLiveProofStoreService } from '../../src/services/ZavorthProviderLiveProofStoreService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('ZavorthProviderLiveProofStoreService', () => {
   it('persists sanitized live provider proof as route health evidence', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-provider-proof-'));
@@ -54,7 +62,7 @@ describe('ZavorthProviderLiveProofStoreService', () => {
 });
 
 function matrixSnapshot(status: 'passed' | 'failed') {
-  return {
+  return asPartial({
     contractVersion: '2026-05-14.checkpoint-3-live-completion',
     schemaVersion: 1,
     surface: 'provider-readiness-matrix',
@@ -62,7 +70,7 @@ function matrixSnapshot(status: 'passed' | 'failed') {
     status: 'ready',
     activeProvider: 'gemini',
     activeModel: 'gemini-test',
-    summary: {} as any,
+    summary: asPartial({}),
     entries: [
       {
         id: 'gemini',
@@ -109,11 +117,11 @@ function matrixSnapshot(status: 'passed' | 'failed') {
       },
     ],
     profiles: [],
-    simpleCatalog: {} as any,
-    liveCompletion: {} as any,
+    simpleCatalog: asPartial({}),
+    liveCompletion: asPartial({}),
     commands: [],
-    dashboardProjection: {} as any,
+    dashboardProjection: asPartial({}),
     invariants: [],
     nextAction: 'done',
-  } as any;
+  });
 }

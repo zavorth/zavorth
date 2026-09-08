@@ -12,6 +12,13 @@ import {
 import { resolveSurfaceProfileForChannel } from '../../../src/domain/surface/application/surface-affordance/index.js';
 import { buildAgentPermissionApprovalResponse } from '../../../src/services/permission/AgentPermissionApprovalPresentation.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
 describe('DiscordSurfaceResponseSender', () => {
@@ -45,10 +52,10 @@ describe('DiscordSurfaceResponseSender', () => {
     expect(projected.replyOptions?.allowedMentions).toEqual({ parse: [] });
 
     // Non-API keys must be stripped from public replyOptions
-    expect((projected.replyOptions as any).suggestedReactions).toBeUndefined();
-    expect((projected.replyOptions as any).selectMenu).toBeUndefined();
-    expect((projected.replyOptions as any).reactionsHint).toBeUndefined();
-    expect((projected.replyOptions as any).numberedOptions).toBeUndefined();
+    expect((asPartial(projected.replyOptions)).suggestedReactions).toBeUndefined();
+    expect((asPartial(projected.replyOptions)).selectMenu).toBeUndefined();
+    expect((asPartial(projected.replyOptions)).reactionsHint).toBeUndefined();
+    expect((asPartial(projected.replyOptions)).numberedOptions).toBeUndefined();
 
     const events = listSurfaceProjectionTelemetry(10);
     expect(events.some((e) => e.channel === 'discord')).toBe(true);
@@ -70,10 +77,10 @@ describe('DiscordSurfaceResponseSender', () => {
     };
     const safe = extractDiscordApiSafeReplyOptions(dirty);
     expect(safe).toBeTruthy();
-    expect((safe as any).suggestedReactions).toBeUndefined();
-    expect((safe as any).selectMenu).toBeUndefined();
-    expect((safe as any).reactionsHint).toBeUndefined();
-    expect((safe as any).numberedOptions).toBeUndefined();
+    expect((asPartial(safe)).suggestedReactions).toBeUndefined();
+    expect((asPartial(safe)).selectMenu).toBeUndefined();
+    expect((asPartial(safe)).reactionsHint).toBeUndefined();
+    expect((asPartial(safe)).numberedOptions).toBeUndefined();
     expect(safe?.allowedMentions || safe?.components).toBeTruthy();
   });
 
@@ -97,7 +104,7 @@ describe('DiscordSurfaceResponseSender', () => {
     expect(result.messageId).toBe('msg-42');
     expect(result.usedNativeButtons).toBe(true);
     expect(sent).toHaveLength(1);
-    expect(Array.isArray((sent[0].options as any)?.components)).toBe(true);
+    expect(Array.isArray((asPartial(sent[0].options))?.components)).toBe(true);
 
     const pending = resolvePendingSurfaceApproval({
       surface: 'discord',

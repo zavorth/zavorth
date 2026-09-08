@@ -1,6 +1,13 @@
 import { config } from '../../../src/config/index';
 import { TelegramAiStudioPermissionApprovalService } from '../../../src/telegram/controllers/TelegramAiStudioPermissionApprovalService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramAiStudioPermissionApprovalService', () => {
   function createService(overrides: Record<string, any> = {}) {
     const permissionPolicy = {
@@ -22,8 +29,8 @@ describe('TelegramAiStudioPermissionApprovalService', () => {
       permissionPolicy,
       taskApprovalSupport,
       service: new TelegramAiStudioPermissionApprovalService({
-        permissionPolicy: permissionPolicy as any,
-        taskApprovalSupport: taskApprovalSupport as any,
+        permissionPolicy: asPartial(permissionPolicy),
+        taskApprovalSupport: asPartial(taskApprovalSupport),
         ...overrides,
       }),
     };
@@ -34,12 +41,12 @@ describe('TelegramAiStudioPermissionApprovalService', () => {
     const patch: Record<string, any> = {};
 
     service.prepareApprovalPatch(
-      {
+      asPartial({
         kind: 'builtin_tool_access',
         requested_value: 'google_search',
         resolved_value: null,
-      } as any,
-      patch as any,
+      }),
+      asPartial(patch),
     );
 
     expect(patch).toEqual({
@@ -63,13 +70,13 @@ describe('TelegramAiStudioPermissionApprovalService', () => {
     };
 
     const handled = await service.finalizeApproval(
-      {} as any,
-      {
+      asPartial({}),
+      asPartial({
         kind: 'builtin_tool_access',
-      } as any,
-      approved as any,
+      }),
+      asPartial(approved),
       '42',
-      task as any,
+      asPartial(task),
     );
 
     expect(handled).toBe(true);
@@ -99,8 +106,8 @@ describe('TelegramAiStudioPermissionApprovalService', () => {
       completeTaskApproval: jest.fn().mockResolvedValue(true),
     };
     const service = new TelegramAiStudioPermissionApprovalService({
-      permissionPolicy: permissionPolicy as any,
-      taskApprovalSupport: taskApprovalSupport as any,
+      permissionPolicy: asPartial(permissionPolicy),
+      taskApprovalSupport: asPartial(taskApprovalSupport),
     });
     const task = {
       metadata: {},
@@ -110,13 +117,13 @@ describe('TelegramAiStudioPermissionApprovalService', () => {
     };
 
     await service.finalizeApproval(
-      {} as any,
-      {
+      asPartial({}),
+      asPartial({
         kind: 'service_access',
-      } as any,
-      approved as any,
+      }),
+      asPartial(approved),
       '42',
-      task as any,
+      asPartial(task),
     );
 
     expect(permissionPolicy.mergeNormalizedValues).toHaveBeenCalledWith([], ['drive']);

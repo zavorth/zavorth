@@ -1,5 +1,12 @@
 import { ZavorthLiveReadinessEvidenceProofPackService } from '../../src/services/ZavorthLiveReadinessEvidenceProofPackService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const providerMatrix = {
   summary: {
     total: 2,
@@ -132,16 +139,16 @@ describe('ZavorthLiveReadinessEvidenceProofPackService Certification matrix', ()
     const snapshot = await new ZavorthLiveReadinessEvidenceProofPackService({
       now: () => new Date('2026-05-14T15:00:00.000Z'),
       providerMatrix: {
-        buildLiveSnapshot: async () => providerMatrix as any,
+        buildLiveSnapshot: async () => asPartial(providerMatrix),
       },
       channelMesh: {
-        readChannels: () => channelMesh as any,
+        readChannels: () => asPartial(channelMesh),
       },
       smokeProof: {
-        buildSnapshot: () => smokeProof as any,
+        buildSnapshot: () => asPartial(smokeProof),
       },
       terminalBackends: {
-        execute: () => terminalBackends as any,
+        execute: () => asPartial(terminalBackends),
       },
     }).buildSnapshot();
 
@@ -190,16 +197,16 @@ describe('ZavorthLiveReadinessEvidenceProofPackService Certification matrix', ()
     const snapshot = await new ZavorthLiveReadinessEvidenceProofPackService({
       now: () => new Date('2026-05-14T15:00:00.000Z'),
       providerMatrix: {
-        buildLiveSnapshot: async () => missingProviderLiveProof as any,
+        buildLiveSnapshot: async () => asPartial(missingProviderLiveProof),
       },
       channelMesh: {
-        readChannels: () => channelMesh as any,
+        readChannels: () => asPartial(channelMesh),
       },
       smokeProof: {
-        buildSnapshot: () => smokeProof as any,
+        buildSnapshot: () => asPartial(smokeProof),
       },
       terminalBackends: {
-        execute: () => terminalBackends as any,
+        execute: () => asPartial(terminalBackends),
       },
     }).buildSnapshot();
 
@@ -227,16 +234,16 @@ describe('ZavorthLiveReadinessEvidenceProofPackService Certification matrix', ()
     const snapshot = await new ZavorthLiveReadinessEvidenceProofPackService({
       now: () => new Date('2026-05-14T15:00:00.000Z'),
       providerMatrix: {
-        buildLiveSnapshot: async () => providerMatrix as any,
+        buildLiveSnapshot: async () => asPartial(providerMatrix),
       },
       channelMesh: {
-        readChannels: () => channelMesh as any,
+        readChannels: () => asPartial(channelMesh),
       },
       smokeProof: {
-        buildSnapshot: () => blockedSmokeProof as any,
+        buildSnapshot: () => asPartial(blockedSmokeProof),
       },
       terminalBackends: {
-        execute: () => terminalBackends as any,
+        execute: () => asPartial(terminalBackends),
       },
     }).buildSnapshot();
 

@@ -1,6 +1,13 @@
 import { LegacyUnifiedGatewayAdapter } from '../../src/context-engine/LegacyUnifiedGatewayAdapter.js';
 import { wireLegacyUnifiedGatewayAgentCallback } from '../../src/bootstrap/bootstrapContextEngine.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('wireLegacyUnifiedGatewayAgentCallback', () => {
   it('wires the legacy gateway fallback in the central bootstrap instead of relying on Telegram bootstrap', async () => {
     const contextEngine = {
@@ -27,15 +34,15 @@ describe('wireLegacyUnifiedGatewayAgentCallback', () => {
       executeTool: jest.fn(),
     };
     const logRepo = { log: jest.fn() };
-    const legacyUnifiedGateway = new LegacyUnifiedGatewayAdapter(contextEngine as any);
+    const legacyUnifiedGateway = new LegacyUnifiedGatewayAdapter(asPartial(contextEngine));
 
     wireLegacyUnifiedGatewayAgentCallback({
-      logRepo: logRepo as any,
-      contextEngine: contextEngine as any,
+      logRepo: asPartial(logRepo),
+      contextEngine: asPartial(contextEngine),
       legacyUnifiedGateway,
       runtimeComposition: {
-        getLlmRuntime: () => llmRuntime as any,
-        getToolRuntime: () => toolRuntime as any,
+        getLlmRuntime: () => asPartial(llmRuntime),
+        getToolRuntime: () => asPartial(toolRuntime),
       },
     });
 

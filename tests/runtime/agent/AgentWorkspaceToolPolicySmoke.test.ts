@@ -15,6 +15,13 @@
 
 import { ToolExposurePolicy } from '../../../src/runtime/agent/ToolExposurePolicy.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const SMOKE_MARKER = 'sk-zavorth-e2e-runtime-smoke-DO-NOT-LEAK-21K-A';
 
 /**
@@ -64,10 +71,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
   describe('safe default config blocks all risky tools', () => {
     it('PTY tool is blocked when allowPty=false (default)', () => {
       const workspace = buildWorkspaceMeta();
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_pty_start'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const blocked = profile.blockedTools?.some(b => b.id === 'workspace_pty_start');
       expect(blocked).toBe(true);
@@ -75,10 +82,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
 
     it('HPM tool is blocked when allowHostPowerMode=false (default)', () => {
       const workspace = buildWorkspaceMeta();
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_host_power_enable'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const blocked = profile.blockedTools?.some(b => b.id === 'workspace_host_power_enable');
       expect(blocked).toBe(true);
@@ -86,10 +93,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
 
     it('developer tool is blocked when allowDeveloperMode=false (default)', () => {
       const workspace = buildWorkspaceMeta();
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_developer_repl'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const blocked = profile.blockedTools?.some(b => b.id === 'workspace_developer_repl');
       expect(blocked).toBe(true);
@@ -97,10 +104,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
 
     it('temp directory trust tool is blocked when allowTemporaryDirectoryTrust=false (default)', () => {
       const workspace = buildWorkspaceMeta();
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_trust_tmp_add'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const blocked = profile.blockedTools?.some(b => b.id === 'workspace_trust_tmp_add');
       expect(blocked).toBe(true);
@@ -109,10 +116,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
     it('filesystem read tool is allowed with filesystemRead=true', () => {
       const workspace = buildWorkspaceMeta();
       // Use full workspace tool set as in the existing ToolExposurePolicy tests
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_filesystem_read', 'workspace_git_status'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const allowed = profile.tools.map(t => t.id);
       expect(allowed).toContain('workspace_filesystem_read');
@@ -123,10 +130,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
   describe('PTY requires both allowPty and allowHostPowerMode', () => {
     it('PTY tool blocked when only allowPty=true but allowHostPowerMode=false', () => {
       const workspace = buildWorkspaceMeta({ allowPty: true, allowHostPowerMode: false });
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_pty_start'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const blockedByPtyPolicy = profile.blockedTools?.some(b => b.id === 'workspace_pty_start');
       expect(blockedByPtyPolicy).toBe(true);
@@ -134,10 +141,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
 
     it('PTY tool blocked when only allowHostPowerMode=true but allowPty=false', () => {
       const workspace = buildWorkspaceMeta({ allowPty: false, allowHostPowerMode: true });
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_pty_start'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const blockedByPtyPolicy = profile.blockedTools?.some(b => b.id === 'workspace_pty_start');
       expect(blockedByPtyPolicy).toBe(true);
@@ -145,10 +152,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
 
     it('PTY tool not blocked by workspace-config when both allowPty=true AND allowHostPowerMode=true', () => {
       const workspace = buildWorkspaceMeta({ allowPty: true, allowHostPowerMode: true });
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_pty_start'],
         metadata: { workspace }
-      } as any);
+      }));
 
       // Must not be in blockedTools with the pty-denied reason
       const blockedByWorkspaceConfig = profile.blockedTools?.some(
@@ -162,10 +169,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
   describe('developer mode is gating only', () => {
     it('allowDeveloperMode=true removes the workspace-config-denied-developer-mode block', () => {
       const workspace = buildWorkspaceMeta({ allowDeveloperMode: true });
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_developer_repl'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const blockedByDeveloperConfig = profile.blockedTools?.some(
         b => b.id === 'workspace_developer_repl' && b.reason?.includes('developer-mode')
@@ -178,10 +185,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
   describe('task mandates and temporary directory trust', () => {
     it('mandate tool allowed when allowTaskMandates=true (default)', () => {
       const workspace = buildWorkspaceMeta({ allowTaskMandates: true });
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_mandate_create'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const blockedByTaskMandates = profile.blockedTools?.some(
         b => b.id === 'workspace_mandate_create' && b.reason?.includes('task-mandates')
@@ -191,10 +198,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
 
     it('mandate tool blocked when allowTaskMandates=false', () => {
       const workspace = buildWorkspaceMeta({ allowTaskMandates: false });
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_mandate_create'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const blocked = profile.blockedTools?.some(b => b.id === 'workspace_mandate_create');
       expect(blocked).toBe(true);
@@ -205,10 +212,10 @@ describe('AgentWorkspaceToolPolicySmoke', () => {
   describe('tool profile output security', () => {
     it('profile summary never contains the smoke security marker', () => {
       const workspace = buildWorkspaceMeta();
-      const profile = policy.buildProfile({
+      const profile = policy.buildProfile(asPartial({
         requestedTools: ['workspace_filesystem_read', 'workspace_pty_start'],
         metadata: { workspace }
-      } as any);
+      }));
 
       const serialized = JSON.stringify(profile);
       expect(serialized).not.toContain(SMOKE_MARKER);

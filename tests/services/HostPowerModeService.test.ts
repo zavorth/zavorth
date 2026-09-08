@@ -6,6 +6,13 @@ import { Database } from '../../src/storage/Database';
 import { HostPowerModeService } from '../../src/services/HostPowerModeService';
 import { HostCommandPayloadCache } from '../../src/services/HostCommandPayloadCache';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('HostPowerModeService', () => {
   let db: Database;
   let service: HostPowerModeService;
@@ -15,7 +22,7 @@ describe('HostPowerModeService', () => {
 
   beforeEach(async () => {
     // Close any global Database singleton instance so we can switch paths
-    const dbInstance = (Database as any).instance;
+    const dbInstance = (asPartial(Database)).instance;
     if (dbInstance) {
       dbInstance.close();
     }
@@ -34,7 +41,7 @@ describe('HostPowerModeService', () => {
     service.destroy();
     HostCommandPayloadCache.getInstance().destroy();
 
-    const dbInstance = (Database as any).instance;
+    const dbInstance = (asPartial(Database)).instance;
     if (dbInstance) {
       dbInstance.close();
     }

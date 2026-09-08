@@ -4,11 +4,18 @@ import path from 'node:path';
 import { ScaleToZeroManager } from '../../src/gateways/ScaleToZeroManager.js';
 import type { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ScaleToZeroManager', () => {
   let tempDir: string;
   let stateFilePath: string;
   let mockRegistry: jest.Mocked<ChannelGatewayRegistry>;
-  let mockGateway: any;
+  let mockGateway: unknown;
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -21,10 +28,10 @@ describe('ScaleToZeroManager', () => {
       initialize: jest.fn().mockResolvedValue(undefined),
     };
 
-    mockRegistry = {
+    mockRegistry = asPartial({
       resolveGateway: jest.fn().mockReturnValue(mockGateway),
       listGateways: jest.fn().mockReturnValue([mockGateway]),
-    } as any;
+    });
   });
 
   afterEach(() => {

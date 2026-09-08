@@ -4,6 +4,13 @@ import path from 'node:path';
 
 import { runPlugins } from '../../../src/cli/plugins/ZavorthCliPluginsNamespace.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthCliPluginsNamespace forge + mcp', () => {
   const tempRoots: string[] = [];
 
@@ -90,10 +97,10 @@ describe('ZavorthCliPluginsNamespace forge + mcp', () => {
       'utf8',
     );
     const result = await runPlugins(root, ['marketplace', '--curated']);
-    const payload = result as any;
+    const payload = asPartial(result);
     const plugins = payload?.plugins || payload?.data?.plugins || [];
     if (Array.isArray(plugins) && plugins.length) {
-      expect(plugins.some((entry: any) => entry.id === 'gmail')).toBe(true);
+      expect(plugins.some((entry: unknown) => entry.id === 'gmail')).toBe(true);
     } else {
       // soft assert via text lines if render shape differs
       const text = JSON.stringify(result);

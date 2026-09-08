@@ -6,6 +6,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-cc-uni-trust-${++index}`;
@@ -44,7 +51,7 @@ describe('ZavorthControl UNI / Trust enforcement Channel mesh4', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      universalIntentTrustEnforcement: run.metadata.universalIntentTrustEnforcement as any,
+      universalIntentTrustEnforcement: asPartial(run.metadata.universalIntentTrustEnforcement),
     });
 
     expect(viewModel.universalIntentTrustEnforcement).toEqual(expect.objectContaining({

@@ -1,6 +1,6 @@
 const { mockGetGenerativeModel, MockGoogleGenerativeAI } = (() => {
   const mockGetGenerativeModel = jest.fn();
-  const MockGoogleGenerativeAI = jest.fn(function(this: any) {
+  const MockGoogleGenerativeAI = jest.fn(function(this: unknown) {
     this.getGenerativeModel = mockGetGenerativeModel;
   });
   return { mockGetGenerativeModel, MockGoogleGenerativeAI };

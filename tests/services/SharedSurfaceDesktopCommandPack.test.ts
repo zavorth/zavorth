@@ -1,5 +1,12 @@
 import { SharedSurfaceDesktopCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceDesktopCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/doctor desktop') {
   return {
     platform: 'telegram',
@@ -37,31 +44,31 @@ function buildModeSnapshot(overrides: Record<string, any> = {}) {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceDesktopCommandPack {
   return new SharedSurfaceDesktopCommandPack({
-    desktopResourcePlaneService: {
+    desktopResourcePlaneService: asPartial({
       inspectLive: jest.fn(async () => ({ status: 'healthy' })),
       renderReport: jest.fn(() => 'Desktop Resource Plane\n\nRAM, CPU e Docker revisados.'),
-    } as any,
-    capabilityLifecycleService: {
+    }),
+    capabilityLifecycleService: asPartial({
       buildProductModeSnapshot: jest.fn(() => buildModeSnapshot()),
       setProductMode: jest.fn(() => buildModeSnapshot({ id: 'builder', label: 'Builder Mode' })),
-    } as any,
-    companionControlService: {
+    }),
+    companionControlService: asPartial({
       buildSnapshot: jest.fn(async () => ({ companions: [{ id: 'docker-desktop' }] })),
       inspectCompanion: jest.fn(async () => ({ id: 'docker-desktop', status: 'idle' })),
       executeAction: jest.fn(async () => ({ ok: true })),
       renderSnapshot: jest.fn(() => 'Companion Control Plane\n\nDocker Desktop ativo.'),
       renderCompanion: jest.fn(() => 'Docker Desktop\n\nStatus: idle.'),
       renderActionResult: jest.fn(() => 'Companion action aplicada.'),
-    } as any,
-    workspaceOptimizerService: {
+    }),
+    workspaceOptimizerService: asPartial({
       buildLoadProfile: jest.fn(async () => ({ workspaceName: 'Zavorth' })),
       previewOptimization: jest.fn(async () => ({ mutationPlan: { id: 'plan-workspace-1' } })),
       applyOptimization: jest.fn(async () => ({ applied: true })),
       renderLoadProfile: jest.fn(() => 'Workspace Doctor: Zavorth'),
       renderPreview: jest.fn(() => 'Workspace Optimize Preview: Zavorth'),
       renderApplyResult: jest.fn(() => 'Workspace Optimize Apply: Zavorth'),
-    } as any,
-    modeEscalationService: {
+    }),
+    modeEscalationService: asPartial({
       buildSnapshot: jest.fn(() => null),
       resolveRequest: jest.fn(() => ({
         summary: 'Mode escalation aprovado.',
@@ -69,7 +76,7 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceDesktopCom
         snapshot: { effectiveMode: { id: 'builder' } },
         request: { fallback: null },
       })),
-    } as any,
+    }),
     ...overrides,
   });
 }
@@ -79,11 +86,11 @@ describe('SharedSurfaceDesktopCommandPack', () => {
     const inspectLive = jest.fn(async () => ({ status: 'healthy' }));
     const renderReport = jest.fn(() => 'Desktop Resource Plane\n\nTudo pronto.');
     const pack = buildPack({
-      desktopResourcePlaneService: { inspectLive, renderReport } as any,
+      desktopResourcePlaneService: asPartial({ inspectLive, renderReport }),
     });
     const ctx = buildCtx('/doctor desktop');
 
-    await pack.handleDoctor(ctx as any, 'desktop');
+    await pack.handleDoctor(asPartial(ctx), 'desktop');
 
     expect(inspectLive).toHaveBeenCalledWith({ preferCachedWithinMs: 15_000 });
     expect(renderReport).toHaveBeenCalledWith({ status: 'healthy' });
@@ -94,13 +101,13 @@ describe('SharedSurfaceDesktopCommandPack', () => {
     const buildProductModeSnapshot = jest.fn(() => buildModeSnapshot());
     const setProductMode = jest.fn(() => buildModeSnapshot({ id: 'builder', label: 'Builder Mode' }));
     const pack = buildPack({
-      capabilityLifecycleService: { buildProductModeSnapshot, setProductMode } as any,
+      capabilityLifecycleService: asPartial({ buildProductModeSnapshot, setProductMode }),
     });
     const showCtx = buildCtx('/mode');
     const setCtx = buildCtx('/mode builder');
 
-    await pack.handleProductMode(showCtx as any, '');
-    await pack.handleProductMode(setCtx as any, 'builder');
+    await pack.handleProductMode(asPartial(showCtx), '');
+    await pack.handleProductMode(asPartial(setCtx), 'builder');
 
     expect(buildProductModeSnapshot).toHaveBeenCalledTimes(1);
     expect(showCtx.reply).toHaveBeenCalledWith(expect.stringContaining('Operator Mode'));
@@ -112,20 +119,20 @@ describe('SharedSurfaceDesktopCommandPack', () => {
     const buildLoadProfile = jest.fn(async () => ({ workspaceName: 'Zavorth' }));
     const previewOptimization = jest.fn(async () => ({ mutationPlan: { id: 'plan-workspace-1' } }));
     const pack = buildPack({
-      workspaceOptimizerService: {
+      workspaceOptimizerService: asPartial({
         buildLoadProfile,
         previewOptimization,
         applyOptimization: jest.fn(),
         renderLoadProfile: jest.fn(() => 'Workspace Doctor: Zavorth'),
         renderPreview: jest.fn(() => 'Workspace Optimize Preview: Zavorth'),
         renderApplyResult: jest.fn(),
-      } as any,
+      }),
     });
     const doctorCtx = buildCtx('/workspace doctor');
     const optimizeCtx = buildCtx('/workspace optimize zavorthBridge');
 
-    await pack.handleWorkspace(doctorCtx as any, 'doctor');
-    await pack.handleWorkspace(optimizeCtx as any, 'optimize zavorthBridge --workspace C:/workspace/demo');
+    await pack.handleWorkspace(asPartial(doctorCtx), 'doctor');
+    await pack.handleWorkspace(asPartial(optimizeCtx), 'optimize zavorthBridge --workspace C:/workspace/demo');
 
     expect(buildLoadProfile).toHaveBeenCalledWith({ workspaceHint: null });
     expect(previewOptimization).toHaveBeenCalledWith(expect.objectContaining({
@@ -141,18 +148,18 @@ describe('SharedSurfaceDesktopCommandPack', () => {
   it('treats bare preset free text as optimize preview', async () => {
     const previewOptimization = jest.fn(async () => ({ mutationPlan: { id: 'plan-workspace-2' } }));
     const pack = buildPack({
-      workspaceOptimizerService: {
+      workspaceOptimizerService: asPartial({
         buildLoadProfile: jest.fn(),
         previewOptimization,
         applyOptimization: jest.fn(),
         renderLoadProfile: jest.fn(),
         renderPreview: jest.fn(() => 'Workspace Optimize Preview: bare preset'),
         renderApplyResult: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/workspace zavorthBridge');
 
-    await pack.handleWorkspace(ctx as any, 'zavorthBridge');
+    await pack.handleWorkspace(asPartial(ctx), 'zavorthBridge');
 
     expect(previewOptimization).toHaveBeenCalledWith(expect.objectContaining({
       presetId: 'zavorthBridge',
@@ -163,18 +170,18 @@ describe('SharedSurfaceDesktopCommandPack', () => {
   it('accepts free-text preset name without optimize verb', async () => {
     const previewOptimization = jest.fn(async () => ({ mutationPlan: { id: 'plan-workspace-1' } }));
     const pack = buildPack({
-      workspaceOptimizerService: {
+      workspaceOptimizerService: asPartial({
         buildLoadProfile: jest.fn(),
         previewOptimization,
         applyOptimization: jest.fn(),
         renderLoadProfile: jest.fn(),
         renderPreview: jest.fn(() => 'Workspace Optimize Preview: free preset'),
         renderApplyResult: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/workspace zavorthBridge');
 
-    await pack.handleWorkspace(ctx as any, 'zavorthBridge');
+    await pack.handleWorkspace(asPartial(ctx), 'zavorthBridge');
 
     expect(previewOptimization).toHaveBeenCalledWith(expect.objectContaining({
       presetId: 'zavorthBridge',
@@ -187,18 +194,18 @@ describe('SharedSurfaceDesktopCommandPack', () => {
   it('accepts free-text workspace path as doctor hint', async () => {
     const buildLoadProfile = jest.fn(async () => ({ workspaceName: 'demo' }));
     const pack = buildPack({
-      workspaceOptimizerService: {
+      workspaceOptimizerService: asPartial({
         buildLoadProfile,
         previewOptimization: jest.fn(),
         applyOptimization: jest.fn(),
         renderLoadProfile: jest.fn(() => 'Workspace Doctor: demo'),
         renderPreview: jest.fn(),
         renderApplyResult: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/workspace C:/workspace/demo');
 
-    await pack.handleWorkspace(ctx as any, 'C:/workspace/demo');
+    await pack.handleWorkspace(asPartial(ctx), 'C:/workspace/demo');
 
     expect(buildLoadProfile).toHaveBeenCalledWith({ workspaceHint: 'C:/workspace/demo' });
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Workspace Doctor: demo'));
@@ -208,20 +215,20 @@ describe('SharedSurfaceDesktopCommandPack', () => {
     const buildSnapshot = jest.fn(async () => ({ companions: [{ id: 'docker-desktop' }] }));
     const inspectCompanion = jest.fn(async () => ({ id: 'docker-desktop', status: 'idle' }));
     const pack = buildPack({
-      companionControlService: {
+      companionControlService: asPartial({
         buildSnapshot,
         inspectCompanion,
         executeAction: jest.fn(),
         renderSnapshot: jest.fn(() => 'Companion Control Plane\n\nDocker Desktop ativo.'),
         renderCompanion: jest.fn(() => 'Docker Desktop\n\nStatus: idle.'),
         renderActionResult: jest.fn(),
-      } as any,
+      }),
     });
     const listCtx = buildCtx('/companion list');
     const inspectCtx = buildCtx('/companion inspect docker-desktop');
 
-    await pack.handleCompanion(listCtx as any, 'list');
-    await pack.handleCompanion(inspectCtx as any, 'inspect docker-desktop');
+    await pack.handleCompanion(asPartial(listCtx), 'list');
+    await pack.handleCompanion(asPartial(inspectCtx), 'inspect docker-desktop');
 
     expect(buildSnapshot).toHaveBeenCalledWith({ preferCachedWithinMs: 15_000 });
     expect(inspectCompanion).toHaveBeenCalledWith('docker-desktop', { preferCachedWithinMs: 15_000 });

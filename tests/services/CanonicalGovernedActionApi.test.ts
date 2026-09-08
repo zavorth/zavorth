@@ -1,7 +1,14 @@
 import { CanonicalPublicApiService } from '../../src/api/public/CanonicalPublicApiService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function baseRuntime(overrides: Record<string, any> = {}) {
-  return {
+  return asPartial({
     getRuntime: () => ({}),
     getGateway: () => null,
     getSessionPlane: () => null,
@@ -12,7 +19,7 @@ function baseRuntime(overrides: Record<string, any> = {}) {
     getLearningPlane: () => null,
     getLayeredMemory: () => null,
     ...overrides,
-  } as any;
+  });
 }
 
 function permissionFixture(status: 'pending' | 'approved' | 'rejected' = 'pending') {

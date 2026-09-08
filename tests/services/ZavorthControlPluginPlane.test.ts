@@ -5,6 +5,13 @@ import { config } from '../../src/config/index.js';
 import { ZavorthControlService } from '../../src/services/ZavorthControlService';
 import { createTestLogRepo, fetchZavorthControlJson } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildPluginSnapshot(selectedId: string | null = 'openrouter') {
   return {
     generatedAt: '2026-04-02T12:00:00.000Z',
@@ -141,7 +148,7 @@ describe('ZavorthControl plugin plane actions', () => {
     config.zavorthControlRuntimeStateFile = path.join(root, 'zavorthControl-runtime.json');
 
     const pluginRegistryService = {
-      buildSnapshot: jest.fn(({ selectedId }: any = {}) => buildPluginSnapshot(selectedId || 'openrouter')),
+      buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => buildPluginSnapshot(selectedId || 'openrouter')),
     };
     const pluginActionService = {
       execute: jest.fn(() => ({
@@ -158,8 +165,8 @@ describe('ZavorthControl plugin plane actions', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      pluginRegistryService: pluginRegistryService as any,
-      pluginActionService: pluginActionService as any,
+      pluginRegistryService: asPartial(pluginRegistryService),
+      pluginActionService: asPartial(pluginActionService),
     });
 
     await service.start();

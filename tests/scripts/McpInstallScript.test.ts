@@ -93,8 +93,8 @@ describe('zavorth-mcp-install.ts CLI Script', () => {
     const parsed = JSON.parse(stdout);
     expect(parsed.ok).toBe(true);
 
-    const approved = parsed.tools.find((t: any) => t.id === 'serverA:approved_tool');
-    const pending = parsed.tools.find((t: any) => t.id === 'serverA:pending_tool');
+    const approved = parsed.tools.find((t: unknown) => t.id === 'serverA:approved_tool');
+    const pending = parsed.tools.find((t: unknown) => t.id === 'serverA:pending_tool');
 
     expect(approved.effectiveAllowed).toBe(true);
     expect(approved.inAllowlist).toBe(true);

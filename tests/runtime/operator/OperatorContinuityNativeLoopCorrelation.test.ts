@@ -5,6 +5,13 @@ import {
 import type { OperatorContinuityEnvelope } from '../../../src/runtime/operator/OperatorContinuityEnvelope';
 import { ToolRuntimeService } from '../../../src/services/tools/ToolRuntimeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('OperatorContinuity native-loop correlation helpers', () => {
   it('ToolRuntimeService exposes getLastContinuityEnvelope from the executor', async () => {
     const envelope: OperatorContinuityEnvelope = {
@@ -30,14 +37,14 @@ describe('OperatorContinuity native-loop correlation helpers', () => {
         allowed: true,
         rule: 'SAFE',
         reasons: ['ok'],
-        brokerReceipt: {
+        brokerReceipt: asPartial({
           receiptId: 'broker-1',
           risk: 'safe',
           action: 'allow',
           rule: 'SAFE',
           reasons: ['ok'],
           generatedAt: '2026-07-10T12:00:00.000Z',
-        } as any,
+        }),
       },
       result: {
         ok: true,

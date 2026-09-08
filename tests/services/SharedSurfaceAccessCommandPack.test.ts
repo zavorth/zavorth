@@ -1,5 +1,12 @@
 import { SharedSurfaceAccessCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceAccessCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/access') {
   return {
     platform: 'telegram',
@@ -62,10 +69,10 @@ function buildManifest() {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceAccessCommandPack {
   return new SharedSurfaceAccessCommandPack({
-    runtimeAccessManifestService: {
+    runtimeAccessManifestService: asPartial({
       buildManifest: jest.fn(async () => buildManifest()),
-    } as any,
-    runtimeBootstrapService: {
+    }),
+    runtimeBootstrapService: asPartial({
       inspectLive: jest.fn(async () => ({
         summary: 'Bootstrap quase fechado.',
         env: {
@@ -90,8 +97,8 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceAccessComm
           },
         ],
       })),
-    } as any,
-    runtimeInstallJourneyService: {
+    }),
+    runtimeInstallJourneyService: asPartial({
       run: jest.fn(async () => ({
         phases: [
           {
@@ -101,8 +108,8 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceAccessComm
           },
         ],
       })),
-    } as any,
-    runtimeOfficialRemoteAccessService: {
+    }),
+    runtimeOfficialRemoteAccessService: asPartial({
       inspect: jest.fn(async () => ({
         remote: {
           ready: false,
@@ -113,8 +120,8 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceAccessComm
         recommendedPathReason: 'Ainda falta validar a URL publica oficial.',
         nextSteps: ['Validar tunnel oficial.'],
       })),
-    } as any,
-    sharedSurfaceConsistencyService: {
+    }),
+    sharedSurfaceConsistencyService: asPartial({
       buildManifest: jest.fn(() => ({
         summary: 'Web e Telegram estao alinhados para access, bootstrap e workflow.',
         recommended: [
@@ -124,7 +131,7 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceAccessComm
           },
         ],
       })),
-    } as any,
+    }),
     ...overrides,
   });
 }
@@ -134,7 +141,7 @@ describe('SharedSurfaceAccessCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/access');
 
-    const handled = await pack.maybeHandle(ctx as any, '/access', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/access', '');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Zavorth access manifest'));
@@ -148,7 +155,7 @@ describe('SharedSurfaceAccessCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/access local');
 
-    const handled = await pack.maybeHandle(ctx as any, '/access', 'local');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/access', 'local');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Zavorth local access'));
@@ -159,7 +166,7 @@ describe('SharedSurfaceAccessCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/bootstrap');
 
-    const handled = await pack.maybeHandle(ctx as any, '/bootstrap', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/bootstrap', '');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Zavorth operational bootstrap'));
@@ -175,7 +182,7 @@ describe('SharedSurfaceAccessCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/platform');
 
-    const handled = await pack.maybeHandle(ctx as any, '/platform', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/platform', '');
 
     expect(handled).toBe(false);
     expect(ctx.reply).not.toHaveBeenCalled();

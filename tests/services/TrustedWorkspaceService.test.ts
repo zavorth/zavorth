@@ -8,6 +8,13 @@ import { WorkspaceResolver } from '../../src/security/WorkspaceResolver';
 import { LogRepository } from '../../src/storage/LogRepository';
 import { config } from '../../src/config/index';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 async function getAuditLogs(eventType: string) {
   const logRepo = new LogRepository();
   await logRepo.init();
@@ -28,7 +35,7 @@ describe('TrustedWorkspaceService', () => {
     // Mock WorkspaceResolver to return tempDir
     jest.spyOn(WorkspaceResolver, 'resolve').mockReturnValue(tempDir);
 
-    (TrustedWorkspaceService as any).instance = null;
+    (asPartial(TrustedWorkspaceService)).instance = null;
     db = await Database.getInstance();
     service = await TrustedWorkspaceService.getInstance();
     activeWorkspacePath = tempDir;

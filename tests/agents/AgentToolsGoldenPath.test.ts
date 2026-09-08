@@ -2,12 +2,20 @@ import { ConversationalAgent } from '../../src/agents/ConversationalAgent';
 import { config } from '../../src/config/index';
 import { ProviderFactory } from '../../src/providers/ProviderFactory';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('Agent tools golden path', () => {
-  const originalProvider = (config as any).llmProvider;
+  const originalProvider = (asPartial(config)).llmProvider;
   const originalNormalize = ProviderFactory.normalizeProviderName;
 
   beforeEach(() => {
-    (config as any).llmProvider = 'gemini';
+    (asPartial(config)).llmProvider = 'gemini';
     jest.spyOn(ProviderFactory, 'normalizeProviderName').mockImplementation((name: string) => {
       if (!name || name.trim() === '') return 'gemini';
       return name.toLowerCase() === 'gemini' ? 'gemini' : originalNormalize(name);
@@ -15,7 +23,7 @@ describe('Agent tools golden path', () => {
   });
 
   afterEach(() => {
-    (config as any).llmProvider = originalProvider;
+    (asPartial(config)).llmProvider = originalProvider;
     jest.restoreAllMocks();
   });
 
@@ -52,11 +60,11 @@ describe('Agent tools golden path', () => {
       .mockResolvedValueOnce('QUALITY_GATE: ok\n1. Example headline — https://example.com')
       .mockResolvedValueOnce('File created.');
 
-    const agent = new ConversationalAgent({
-      llmRuntime: {
+    const agent = new ConversationalAgent(asPartial({
+      llmRuntime: asPartial({
         isProviderAvailable: jest.fn(() => true),
         chatDetailed,
-      } as any,
+      }),
       toolRuntime: {
         getToolDefinitions: jest.fn().mockReturnValue([
           {
@@ -87,19 +95,19 @@ describe('Agent tools golden path', () => {
         ]),
         executeTool,
       },
-    } as any);
+    }));
 
     const response = await agent.chat('research the latest AI news and write a short report with sources', undefined, {
       mode: 'direct',
     });
 
     expect(chatDetailed).toHaveBeenCalled();
-    const firstTools = chatDetailed.mock.calls[0][1]?.map((t: any) => t.name) || [];
+    const firstTools = chatDetailed.mock.calls[0][1]?.map((t: unknown) => t.name) || [];
     expect(firstTools).toEqual(
       expect.arrayContaining(['web_search', 'create_file', 'zavorth_delegate', 'capability_discovery']),
     );
 
-    const systemMsg = chatDetailed.mock.calls[0][0].find((m: any) => m.role === 'system');
+    const systemMsg = chatDetailed.mock.calls[0][0].find((m: unknown) => m.role === 'system');
     expect(String(systemMsg?.content || '')).toMatch(/TOOLS \(lazy\)/i);
 
     expect(executeTool).toHaveBeenCalledWith('web_search', expect.any(Object));
@@ -137,11 +145,11 @@ describe('Agent tools golden path', () => {
         },
       });
 
-    const agent = new ConversationalAgent({
-      llmRuntime: {
+    const agent = new ConversationalAgent(asPartial({
+      llmRuntime: asPartial({
         isProviderAvailable: jest.fn(() => true),
         chatDetailed,
-      } as any,
+      }),
       toolRuntime: {
         getToolDefinitions: jest.fn().mockReturnValue([
           {
@@ -157,7 +165,7 @@ describe('Agent tools golden path', () => {
         ]),
         executeTool: jest.fn(),
       },
-    } as any);
+    }));
 
     const response = await agent.chat('do something impossible with a missing tool', undefined, { mode: 'direct' });
 

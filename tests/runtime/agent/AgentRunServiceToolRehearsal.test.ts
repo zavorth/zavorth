@@ -3,6 +3,13 @@ import {
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-tool-rehearsal-${++index}`;
@@ -43,7 +50,7 @@ describe('AgentRunService Tool Rehearsal Tool Rehearsal', () => {
     expect(executor).not.toHaveBeenCalled();
 
     const afterScope = await gateway.approve(first.run.id);
-    const rehearsal = afterScope?.run.metadata.toolRehearsal as any;
+    const rehearsal = asPartial(afterScope?.run.metadata.toolRehearsal);
 
     expect(afterScope?.run.status).toBe('waiting_approval');
     expect(rehearsal).toEqual(expect.objectContaining({
@@ -74,6 +81,6 @@ describe('AgentRunService Tool Rehearsal Tool Rehearsal', () => {
 
     expect(afterRehearsal?.run.status).toBe('completed');
     expect(executor).toHaveBeenCalledTimes(1);
-    expect((afterRehearsal?.run.metadata.toolRehearsal as any).status).toBe('approved');
+    expect((asPartial(afterRehearsal?.run.metadata.toolRehearsal)).status).toBe('approved');
   });
 });

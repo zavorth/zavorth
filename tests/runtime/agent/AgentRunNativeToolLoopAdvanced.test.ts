@@ -218,8 +218,8 @@ describe('AgentRunNativeToolLoopService advanced harness', () => {
 });
 
 function buildService(runtime: {
-  llmRuntime: any;
-  toolRuntime: any;
+  llmRuntime: unknown;
+  toolRuntime: unknown;
 }): AgentRunNativeToolLoopService {
   return new AgentRunNativeToolLoopService({
     llmRuntime: runtime.llmRuntime,
@@ -245,7 +245,7 @@ function tool(name: string, description = name): ToolDefinition {
   };
 }
 
-function runtimeResult(content: string, toolCalls: any[], finishReason: string): any {
+function runtimeResult(content: string, toolCalls: any[], finishReason: string): unknown {
   return {
     providerName: 'test-provider',
     modelName: 'test-model',

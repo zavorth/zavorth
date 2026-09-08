@@ -6,11 +6,19 @@ import { IntegrationHealthService } from '../../src/services/IntegrationHealthSe
 import { IntegrationInstallerService } from '../../src/services/IntegrationInstallerService';
 import { IntegrationProbeService } from '../../src/services/IntegrationProbeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('IntegrationHealthService', () => {
   const originalDbEncryptionKey = config.dbEncryptionKey;
   const originalOpenAiApiKey = config.openaiApiKey;
   const originalOpenRouterApiKey = config.openRouterApiKey;
-  const originalMiniMaxApiKey = (config as any).minimaxApiKey;
+  const originalMiniMaxApiKey = (asPartial(config)).minimaxApiKey;
   const originalEnvOpenRouterApiKey = process.env.OPENROUTER_API_KEY;
   const originalTunnelHostname = config.cloudflareTunnelPublicHostname;
   const originalGatewayEnabled = config.cloudflareAiGatewayEnabled;
@@ -18,26 +26,26 @@ describe('IntegrationHealthService', () => {
   const originalGeminiApiKey = config.geminiApiKey;
 
   beforeEach(() => {
-    (config as any).dbEncryptionKey = 'integration-health-test-key';
-    (config as any).openaiApiKey = '';
-    (config as any).openRouterApiKey = '';
-    (config as any).minimaxApiKey = '';
-    (config as any).cloudflareTunnelPublicHostname = '';
-    (config as any).cloudflareAiGatewayEnabled = false;
-    (config as any).AIGatewaySidecarEnabled = false;
-    (config as any).geminiApiKey = '';
+    (asPartial(config)).dbEncryptionKey = 'integration-health-test-key';
+    (asPartial(config)).openaiApiKey = '';
+    (asPartial(config)).openRouterApiKey = '';
+    (asPartial(config)).minimaxApiKey = '';
+    (asPartial(config)).cloudflareTunnelPublicHostname = '';
+    (asPartial(config)).cloudflareAiGatewayEnabled = false;
+    (asPartial(config)).AIGatewaySidecarEnabled = false;
+    (asPartial(config)).geminiApiKey = '';
     delete process.env.OPENROUTER_API_KEY;
   });
 
   afterEach(() => {
-    (config as any).dbEncryptionKey = originalDbEncryptionKey;
-    (config as any).openaiApiKey = originalOpenAiApiKey;
-    (config as any).openRouterApiKey = originalOpenRouterApiKey;
-    (config as any).minimaxApiKey = originalMiniMaxApiKey;
-    (config as any).cloudflareTunnelPublicHostname = originalTunnelHostname;
-    (config as any).cloudflareAiGatewayEnabled = originalGatewayEnabled;
-    (config as any).AIGatewaySidecarEnabled = originalAIGatewaySidecarEnabled;
-    (config as any).geminiApiKey = originalGeminiApiKey;
+    (asPartial(config)).dbEncryptionKey = originalDbEncryptionKey;
+    (asPartial(config)).openaiApiKey = originalOpenAiApiKey;
+    (asPartial(config)).openRouterApiKey = originalOpenRouterApiKey;
+    (asPartial(config)).minimaxApiKey = originalMiniMaxApiKey;
+    (asPartial(config)).cloudflareTunnelPublicHostname = originalTunnelHostname;
+    (asPartial(config)).cloudflareAiGatewayEnabled = originalGatewayEnabled;
+    (asPartial(config)).AIGatewaySidecarEnabled = originalAIGatewaySidecarEnabled;
+    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
     if (typeof originalEnvOpenRouterApiKey === 'string') {
       process.env.OPENROUTER_API_KEY = originalEnvOpenRouterApiKey;
     } else {
@@ -48,7 +56,7 @@ describe('IntegrationHealthService', () => {
   it('reports native providers as healthy when runtime credentials already exist', () => {
     const previous = config.openRouterApiKey;
     const previousEnv = process.env.OPENROUTER_API_KEY;
-    (config as any).openRouterApiKey = 'test-key';
+    (asPartial(config)).openRouterApiKey = 'test-key';
     process.env.OPENROUTER_API_KEY = 'test-key';
 
     try {
@@ -59,7 +67,7 @@ describe('IntegrationHealthService', () => {
       expect(snapshot.findings.some((entry) => entry.title === 'Runtime detectado')).toBe(true);
       expect(snapshot.playbook?.headline).toBe('Integracao pronta para uso');
     } finally {
-      (config as any).openRouterApiKey = previous;
+      (asPartial(config)).openRouterApiKey = previous;
       if (typeof previousEnv === 'string') {
         process.env.OPENROUTER_API_KEY = previousEnv;
       } else {
@@ -69,8 +77,8 @@ describe('IntegrationHealthService', () => {
   });
 
   it('reports MiniMax direct as healthy when MINIMAX_API_KEY already exists in runtime', () => {
-    const previous = (config as any).minimaxApiKey;
-    (config as any).minimaxApiKey = 'minimax-runtime-key';
+    const previous = (asPartial(config)).minimaxApiKey;
+    (asPartial(config)).minimaxApiKey = 'minimax-runtime-key';
 
     try {
       const service = new IntegrationHealthService();
@@ -80,7 +88,7 @@ describe('IntegrationHealthService', () => {
       expect(snapshot.findings.some((entry) => entry.title === 'Runtime detectado')).toBe(true);
       expect(snapshot.playbook?.headline).toBe('Integracao pronta para uso');
     } finally {
-      (config as any).minimaxApiKey = previous;
+      (asPartial(config)).minimaxApiKey = previous;
     }
   });
 
@@ -173,16 +181,16 @@ describe('IntegrationHealthService', () => {
       secretsFile: path.join(tempDir, 'secrets.json'),
       now: () => new Date('2026-04-01T12:00:00.000Z'),
     });
-    (config as any).openRouterApiKey = 'sk-live-health';
+    (asPartial(config)).openRouterApiKey = 'sk-live-health';
     process.env.OPENROUTER_API_KEY = 'sk-live-health';
     const probe = new IntegrationProbeService({
       stateFile: path.join(tempDir, 'probes.json'),
       now: () => new Date('2026-04-01T12:00:00.000Z'),
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: false,
         status: 401,
         text: async () => 'invalid api key',
-      })) as any,
+      }))),
     });
     await probe.runProbe('openrouter');
 
@@ -206,16 +214,16 @@ describe('IntegrationHealthService', () => {
 
   it('reports when the last real probe succeeded', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-integration-health-'));
-    (config as any).openRouterApiKey = 'sk-live-health';
+    (asPartial(config)).openRouterApiKey = 'sk-live-health';
     process.env.OPENROUTER_API_KEY = 'sk-live-health';
     const probe = new IntegrationProbeService({
       stateFile: path.join(tempDir, 'probes.json'),
       now: () => new Date('2026-04-01T12:00:00.000Z'),
-      fetchImpl: jest.fn(async () => ({
+      fetchImpl: asPartial(jest.fn(async () => ({
         ok: true,
         status: 200,
         text: async () => '{"data":[]}',
-      })) as any,
+      }))),
     });
     await probe.runProbe('openrouter');
 
@@ -230,10 +238,10 @@ describe('IntegrationHealthService', () => {
   });
 
   it('suggests starting the AIGateway sidecar when the runtime is not ready yet', () => {
-    (config as any).AIGatewaySidecarEnabled = true;
+    (asPartial(config)).AIGatewaySidecarEnabled = true;
 
     const service = new IntegrationHealthService({
-      sidecarStatusService: {
+      sidecarStatusService: asPartial({
         readSummary: () => ({
           AIGateway: {
             id: 'AIGateway',
@@ -249,9 +257,9 @@ describe('IntegrationHealthService', () => {
             checkedAt: '',
             message: 'Ainda nao iniciou.',
           },
-          ZavorthTerminal: {} as any,
+          ZavorthTerminal: asPartial({}),
         }),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildDoctorSnapshot('AIGateway');
@@ -263,9 +271,9 @@ describe('IntegrationHealthService', () => {
 
   it('suggests starting the ZavorthBridge Remote sidecar when the runtime is not ready yet', () => {
     const service = new IntegrationHealthService({
-      sidecarStatusService: {
+      sidecarStatusService: asPartial({
         readSummary: () => ({
-          AIGateway: {} as any,
+          AIGateway: asPartial({}),
           ZavorthTerminal: {
             id: 'omni-zavorth-bridge-remote',
             name: 'ZavorthBridge Remote',
@@ -281,7 +289,7 @@ describe('IntegrationHealthService', () => {
             message: 'Ainda nao iniciou.',
           },
         }),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildDoctorSnapshot('omni-zavorth-bridge-remote-chat');
@@ -315,9 +323,9 @@ describe('IntegrationHealthService', () => {
   });
 
   it('recognizes the Oracle + Cloudflare + Gemma recipe when the stack markers exist', () => {
-    (config as any).cloudflareTunnelPublicHostname = 'zavorth.example.com';
-    (config as any).cloudflareAiGatewayEnabled = true;
-    (config as any).geminiApiKey = 'AIza-rollout';
+    (asPartial(config)).cloudflareTunnelPublicHostname = 'zavorth.example.com';
+    (asPartial(config)).cloudflareAiGatewayEnabled = true;
+    (asPartial(config)).geminiApiKey = 'AIza-rollout';
 
     const service = new IntegrationHealthService();
     const snapshot = service.buildDoctorSnapshot('oracle-cloudflare-gemma');

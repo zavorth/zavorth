@@ -2,6 +2,13 @@ import { SharedSurfaceWorkflowGovernanceCommandPack } from '../../src/domain/sur
 import { parseExplicitSelfModificationIntent } from '../../src/domain/surface/presentation/shared-surface/workflow-governance/workflowGovernanceIntents.js';
 import { formatPermissionListReply } from '../../src/domain/surface/presentation/shared-surface/workflow-governance/workflowGovernanceRenderers.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SharedSurfaceWorkflowGovernanceCommandPack', () => {
   it('explicit selfmod prefix still parses; free-text natural intents removed', () => {
     expect(parseExplicitSelfModificationIntent('selfmod preview foo')).toEqual({
@@ -22,10 +29,10 @@ describe('SharedSurfaceWorkflowGovernanceCommandPack', () => {
       workflowController,
       taskManager: null,
     });
-    const ctx = {
+    const ctx = asPartial({
       reply: jest.fn().mockResolvedValue(undefined),
       userId: '42',
-    } as any;
+    });
 
     const handled = await pack.maybeHandleCommand(ctx, '/workflow', 'resume wf-1234');
     expect(handled).toBe(true);

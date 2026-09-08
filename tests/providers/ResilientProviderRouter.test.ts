@@ -3,9 +3,9 @@ import { ILlmProvider } from '../../src/providers/ILlmProvider.js';
 
 class MockLlmProvider implements ILlmProvider {
   public readonly name: string;
-  private readonly behavior: () => any;
+  private readonly behavior: () => unknown;
 
-  constructor(name: string, behavior: () => any) {
+  constructor(name: string, behavior: () => unknown) {
     this.name = name;
     this.behavior = behavior;
   }
@@ -22,7 +22,7 @@ describe('ResilientProviderRouter', () => {
       { providerName: 'mock1', apiKey: 'key-1' },
       { providerName: 'mock2', apiKey: 'key-2' },
     ];
-    const buildProvider = (t: any) => new MockLlmProvider(t.providerName, mockBehavior);
+    const buildProvider = (t: unknown) => new MockLlmProvider(t.providerName, mockBehavior);
 
     const router = new ResilientProviderRouter('resilient-mock', targets, buildProvider);
     const response = await router.chat([]);
@@ -36,7 +36,7 @@ describe('ResilientProviderRouter', () => {
     const mockBehavior = jest.fn().mockImplementation(() => {
       callCount++;
       if (callCount === 1) {
-        const err: any = new Error('Rate limit exceeded');
+        const err: unknown = new Error('Rate limit exceeded');
         err.status = 429;
         throw err;
       }
@@ -47,7 +47,7 @@ describe('ResilientProviderRouter', () => {
       { providerName: 'mock1', apiKey: 'key-1' },
       { providerName: 'mock2', apiKey: 'key-2' },
     ];
-    const buildProvider = (t: any) => new MockLlmProvider(t.providerName, mockBehavior);
+    const buildProvider = (t: unknown) => new MockLlmProvider(t.providerName, mockBehavior);
 
     const router = new ResilientProviderRouter('resilient-mock', targets, buildProvider);
     const response = await router.chat([]);
@@ -58,7 +58,7 @@ describe('ResilientProviderRouter', () => {
 
   it('fails if all providers in the pool throw retryable errors', async () => {
     const mockBehavior = jest.fn().mockImplementation(() => {
-      const err: any = new Error('Too many requests');
+      const err: unknown = new Error('Too many requests');
       err.status = 429;
       throw err;
     });
@@ -67,7 +67,7 @@ describe('ResilientProviderRouter', () => {
       { providerName: 'mock1', apiKey: 'key-1' },
       { providerName: 'mock2', apiKey: 'key-2' },
     ];
-    const buildProvider = (t: any) => new MockLlmProvider(t.providerName, mockBehavior);
+    const buildProvider = (t: unknown) => new MockLlmProvider(t.providerName, mockBehavior);
 
     const router = new ResilientProviderRouter('resilient-mock', targets, buildProvider);
     await expect(router.chat([])).rejects.toThrow('Too many requests');
@@ -76,7 +76,7 @@ describe('ResilientProviderRouter', () => {
 
   it('does not retry and immediately throws non-retryable error', async () => {
     const mockBehavior = jest.fn().mockImplementation(() => {
-      const err: any = new Error('Validation failed');
+      const err: unknown = new Error('Validation failed');
       err.status = 400;
       throw err;
     });
@@ -85,7 +85,7 @@ describe('ResilientProviderRouter', () => {
       { providerName: 'mock1', apiKey: 'key-1' },
       { providerName: 'mock2', apiKey: 'key-2' },
     ];
-    const buildProvider = (t: any) => new MockLlmProvider(t.providerName, mockBehavior);
+    const buildProvider = (t: unknown) => new MockLlmProvider(t.providerName, mockBehavior);
 
     const router = new ResilientProviderRouter('resilient-mock', targets, buildProvider);
     await expect(router.chat([])).rejects.toThrow('Validation failed');

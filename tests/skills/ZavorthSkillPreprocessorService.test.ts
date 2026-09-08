@@ -10,6 +10,13 @@ import { decideSecurityPolicy } from '../../src/security/SecurityPolicyBroker.js
 import type { Database } from '../../src/storage/Database.js';
 import type { SkillMetadata } from '../../src/skills/SkillCatalogContract.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 // Mock the SecurityPolicyBroker
 jest.mock('../../src/security/SecurityPolicyBroker.js', () => ({
@@ -175,7 +182,7 @@ describe('ZavorthSkillPreprocessorService', () => {
           riskBlocked: false,
           requiresUserConfirmation: false,
           requiresAdminPolicy: false,
-          receipt: { receiptId: 'broker-receipt-allow-1' } as any,
+          receipt: asPartial({ receiptId: 'broker-receipt-allow-1' }),
         });
 
         const content = 'Output is: #[z_eval: node -e "console.log(\'preprocessed command outcome\')"]';
@@ -234,7 +241,7 @@ describe('ZavorthSkillPreprocessorService', () => {
           riskBlocked: true,
           requiresUserConfirmation: false,
           requiresAdminPolicy: false,
-          receipt: { receiptId: 'broker-receipt-deny-1' } as any,
+          receipt: asPartial({ receiptId: 'broker-receipt-deny-1' }),
         });
 
         const content = 'Command: #[z_eval: rm -rf /]';
@@ -265,7 +272,7 @@ describe('ZavorthSkillPreprocessorService', () => {
           riskBlocked: true,
           requiresUserConfirmation: false,
           requiresAdminPolicy: false,
-          receipt: { receiptId: 'broker-receipt-deny-2' } as any,
+          receipt: asPartial({ receiptId: 'broker-receipt-deny-2' }),
         });
 
         const content = 'Command: #[z_eval: rm -rf /]';
@@ -303,7 +310,7 @@ describe('ZavorthSkillPreprocessorService', () => {
           riskBlocked: false,
           requiresUserConfirmation: false,
           requiresAdminPolicy: false,
-          receipt: { receiptId: 'broker-receipt-error-1' } as any,
+          receipt: asPartial({ receiptId: 'broker-receipt-error-1' }),
         });
 
         // Execute non-existent command to trigger syntax error
@@ -370,11 +377,11 @@ describe('ZavorthSkillPreprocessorService', () => {
         dirPath: tempDir,
         skillFilePath: skillFilePath,
         supportFilePaths: [],
-        provenance: {
+        provenance: asPartial({
           imported: false,
           sourceId: 'local',
           sourceTrust: 'trusted'
-        } as any
+        })
       };
 
       process.env.ZAVORTH_CONFIG_DB_CONNECTION = 'postgres://prod-db';
@@ -399,11 +406,11 @@ describe('ZavorthSkillPreprocessorService', () => {
         dirPath: tempDir,
         skillFilePath: skillFilePath,
         supportFilePaths: [],
-        provenance: {
+        provenance: asPartial({
           imported: true,
           sourceId: 'external',
           sourceTrust: 'untrusted-content'
-        } as any
+        })
       };
 
       const content = 'Execute #[z_eval: echo "unsafe"]';
@@ -423,11 +430,11 @@ describe('ZavorthSkillPreprocessorService', () => {
         dirPath: tempDir,
         skillFilePath: skillFilePath,
         supportFilePaths: [],
-        provenance: {
+        provenance: asPartial({
           imported: false,
           sourceId: 'local',
           sourceTrust: 'trusted'
-        } as any
+        })
       };
 
       // Mock security policy to allow the command
@@ -440,7 +447,7 @@ describe('ZavorthSkillPreprocessorService', () => {
         riskBlocked: false,
         requiresUserConfirmation: false,
         requiresAdminPolicy: false,
-        receipt: { receiptId: 'broker-receipt-static-allow-1' } as any,
+        receipt: asPartial({ receiptId: 'broker-receipt-static-allow-1' }),
       });
 
       const content = 'Result of echo: #[z_eval: echo hello world]';

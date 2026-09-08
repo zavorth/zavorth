@@ -1,5 +1,12 @@
 import { SharedSurfaceControlPlaneCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceControlPlaneCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SharedSurfaceControlPlaneCommandPack', () => {
   it('routes /qa through the internal control-plane boundary', async () => {
     const qaControlPlaneService = {
@@ -7,15 +14,15 @@ describe('SharedSurfaceControlPlaneCommandPack', () => {
       renderReport: jest.fn(() => 'QA release: QA, budgets e release gates'),
     };
     const pack = new SharedSurfaceControlPlaneCommandPack({
-      evalControlPlaneService: { buildSnapshot: jest.fn() } as any,
-      qaControlPlaneService: qaControlPlaneService as any,
-      governanceControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      replayLearningControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      ecosystemControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      distributedRuntimeControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      runtimeStabilityControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      rolloutReadinessControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      naturalSetupControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
+      evalControlPlaneService: asPartial({ buildSnapshot: jest.fn() }),
+      qaControlPlaneService: asPartial(qaControlPlaneService),
+      governanceControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      replayLearningControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      ecosystemControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      distributedRuntimeControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      runtimeStabilityControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      rolloutReadinessControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      naturalSetupControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -27,7 +34,7 @@ describe('SharedSurfaceControlPlaneCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/qa', 'beta');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/qa', 'beta');
 
     expect(handled).toBe(true);
     expect(qaControlPlaneService.renderReport).toHaveBeenCalledWith({ profile: 'beta' });
@@ -37,7 +44,7 @@ describe('SharedSurfaceControlPlaneCommandPack', () => {
 
   it('formats /evals using the extracted command pack', async () => {
     const pack = new SharedSurfaceControlPlaneCommandPack({
-      evalControlPlaneService: {
+      evalControlPlaneService: asPartial({
         buildSnapshot: jest.fn(async () => ({
           summary: {
             posture: 'attention',
@@ -64,15 +71,15 @@ describe('SharedSurfaceControlPlaneCommandPack', () => {
             recommendation: 'Comparar com a janela anterior.',
           },
         })),
-      } as any,
-      qaControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      governanceControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      replayLearningControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      ecosystemControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      distributedRuntimeControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      runtimeStabilityControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      rolloutReadinessControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
-      naturalSetupControlPlaneService: { buildSnapshot: jest.fn(), renderReport: jest.fn() } as any,
+      }),
+      qaControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      governanceControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      replayLearningControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      ecosystemControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      distributedRuntimeControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      runtimeStabilityControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      rolloutReadinessControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
+      naturalSetupControlPlaneService: asPartial({ buildSnapshot: jest.fn(), renderReport: jest.fn() }),
     });
     const ctx = {
       platform: 'telegram',
@@ -84,7 +91,7 @@ describe('SharedSurfaceControlPlaneCommandPack', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    const handled = await pack.maybeHandle(ctx as any, '/evals', 'surface telegram');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/evals', 'surface telegram');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Eval observability: Eval + Observability'));

@@ -1,19 +1,26 @@
 import { CodexAdapter } from '../../src/agents/CodexAdapter';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CodexAdapter', () => {
   it('delegates legacy executeDirect calls to the real Codex CLI adapter', async () => {
-    const cliAdapter = {
+    const cliAdapter = asPartial({
       executeDirect: jest.fn().mockResolvedValue({
         success: true,
         stdout: 'ok',
         stderr: null,
       }),
-    } as any;
+    });
     const adapter = new CodexAdapter(cliAdapter);
-    const task = {
+    const task = asPartial({
       task_id: 'task-codex-1',
       normalized_message: '/codex revise o modulo atual',
-    } as any;
+    });
 
     const result = await adapter.executeDirect(task, ['revise o modulo atual'], 'core');
 

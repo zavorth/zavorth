@@ -1,10 +1,17 @@
 import { ZavorthSelfHealingUxService, sanitize } from '../../src/services/ZavorthSelfHealingUxService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthSelfHealingUxService', () => {
   it('turns missing provider state into contextual setup guidance', () => {
     const projection = new ZavorthSelfHealingUxService().buildProjection({
       attempted: 'Answer the user',
-      snapshot: {
+      snapshot: asPartial({
         agent: {
           providerLabel: 'not configured',
           modelLabel: 'not configured',
@@ -14,7 +21,7 @@ describe('ZavorthSelfHealingUxService', () => {
           summary: 'Provider missing',
           warnings: [],
         },
-      } as any,
+      }),
     });
 
     expect(projection.issue).toBe('provider_missing');
@@ -28,7 +35,7 @@ describe('ZavorthSelfHealingUxService', () => {
     const projection = new ZavorthSelfHealingUxService().buildProjection({
       attempted: 'Call provider',
       error: new Error('OpenAI insufficient_quota for sk-proj-secret-value-1234567890'),
-      snapshot: {
+      snapshot: asPartial({
         agent: {
           providerLabel: 'openai',
           modelLabel: 'gpt-test',
@@ -38,13 +45,13 @@ describe('ZavorthSelfHealingUxService', () => {
           summary: 'quota',
           warnings: [],
         },
-      } as any,
-      providerMatrix: {
+      }),
+      providerMatrix: asPartial({
         entries: [
           { id: 'gemini', status: 'ready', defaultRouteAllowed: true },
           { id: 'openrouter', status: 'ready', defaultRouteAllowed: true },
         ],
-      } as any,
+      }),
       debug: true,
     });
 
@@ -60,7 +67,7 @@ describe('ZavorthSelfHealingUxService', () => {
   it('does not render recovery for successful normal replies', () => {
     const projection = new ZavorthSelfHealingUxService().buildProjection({
       attempted: 'Answer normally',
-      result: {
+      result: asPartial({
         ok: true,
         handled: true,
         error: null,
@@ -83,7 +90,7 @@ describe('ZavorthSelfHealingUxService', () => {
           },
         },
         receipts: [],
-      } as any,
+      }),
     });
 
     expect(projection.issue).toBe('none');

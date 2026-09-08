@@ -3,6 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { AutonomousHousekeepingAgentService } from '../../src/domain/ops/infrastructure/AutonomousHousekeepingAgentService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AutonomousHousekeepingAgentService', () => {
   it('runs housekeeping operations and prepares a supervised refactor preview', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-housekeeping-runtime-cycle-'));
@@ -13,7 +20,7 @@ describe('AutonomousHousekeepingAgentService', () => {
     fs.writeFileSync(path.join(smokeDir, 'artifact.txt'), 'stale', 'utf8');
 
     const service = new AutonomousHousekeepingAgentService({
-      architectureScorecard: {
+      architectureScorecard: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-18T10:00:00.000Z',
           workspaceRoot: tempDir,
@@ -38,8 +45,8 @@ describe('AutonomousHousekeepingAgentService', () => {
             nextAction: 'Rodar qa:architecture.',
           },
         })),
-      } as any,
-      logMaintenanceService: {
+      }),
+      logMaintenanceService: asPartial({
         rotateOversizedLogs: jest.fn(() => [
           {
             file: path.join(runtimeDir, 'oversized.log'),
@@ -47,20 +54,20 @@ describe('AutonomousHousekeepingAgentService', () => {
             sizeBytes: 200,
           },
         ]),
-      } as any,
-      artifactMaintenanceService: {
+      }),
+      artifactMaintenanceService: asPartial({
         cleanupVisualSmokeProfiles: jest.fn(() => ({
           deletedEntries: 1,
           freedBytes: 5,
         })),
-      } as any,
-      maintenanceAutomationService: {
+      }),
+      maintenanceAutomationService: asPartial({
         triggerNow: jest.fn(() => ({
           lastActionId: 'scheduled-maintenance',
           note: 'ok',
         })),
-      } as any,
-      selfModificationCommandService: {
+      }),
+      selfModificationCommandService: asPartial({
         createGoalPreview: jest.fn(async (goal: string) => ({
           success: true,
           previewId: 'preview-runtime-cycle',
@@ -68,7 +75,7 @@ describe('AutonomousHousekeepingAgentService', () => {
           summary: `Preview pronta para: ${goal}`,
           reason: 'ok',
         })),
-      } as any,
+      }),
       now: () => new Date('2026-04-18T10:00:00.000Z'),
     });
 

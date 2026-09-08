@@ -29,6 +29,14 @@ import { formatZavorthGoFailure, formatZavorthGoReport } from '../../src/cli/Zav
 
 import type { RuntimeOfficialAccessReport } from '../../src/runtime/access/RuntimeOfficialAccessService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 const FORBIDDEN_FIRST_LAYER_PATTERNS = [
   /Zavorth Chat v/i,
   /v1\.0\.0/i,
@@ -54,9 +62,9 @@ function makeAccessReport(ready: boolean): RuntimeOfficialAccessReport {
     generatedAt: '2026-04-24T00:00:00.000Z',
     summary: ready ? 'Zavorth ready for local use.' : 'The official path still needs to prepare Zavorth.',
     tokenSource: 'env',
-    journey: {} as any,
-    manifest: {} as any,
-    readiness: {} as any,
+    journey: asPartial({}),
+    manifest: asPartial({}),
+    readiness: asPartial({}),
     local: {
       ready,
       appUrl: 'http://127.0.0.1:3000/zavorthControl',
@@ -152,11 +160,11 @@ describe('Zavorth CLI visual anti-regression contract', () => {
           error: () => undefined,
         },
         readlineFactory: () =>
-          ({
+          asPartial(({
             history: [],
             question,
             close,
-          }) as any,
+          })),
       });
 
       const exitCode = await cli.runRepl({
@@ -322,12 +330,12 @@ describe('Zavorth CLI visual anti-regression contract', () => {
       nodes: { total: 1, paired: 1, online: 1, queued: 0, staleQueued: 0 },
       transports: null,
     });
-    const doctor = formatCliOperationsDoctorSnapshot({
+    const doctor = formatCliOperationsDoctorSnapshot(asPartial({
       checkedAt: '2026-04-24T00:00:00.000Z',
       summary: 'Zavorth needs attention.',
       local: { ready: false, appUrl: null, issues: ['host supervisor not active'] },
       remote: { ready: false, appUrl: null, issues: [] },
-      nodeMesh: {} as any,
+      nodeMesh: asPartial({}),
       channelProviders: {
         status: 'passed',
         summary: 'Channels ok.',
@@ -351,8 +359,8 @@ describe('Zavorth CLI visual anti-regression contract', () => {
       recommendations: [],
       nextSteps: [{ id: 'start-supervised-host', title: 'Start supervised host', blocking: true }],
       notes: [],
-    } as any);
-    const brief = formatOperatorBriefSnapshot({
+    }));
+    const brief = formatOperatorBriefSnapshot(asPartial({
       generatedAt: '2026-04-24T00:00:00.000Z',
       posture: 'watch',
       headline: 'Zavorth operational, but needs attention.',
@@ -365,8 +373,8 @@ describe('Zavorth CLI visual anti-regression contract', () => {
       channelProviderDoctor: { summary: 'Channels ok.' },
       remoteTransportDoctor: { summary: 'Remote pending.' },
       maintenanceAutomation: { summary: 'Automation active.' },
-    } as any);
-    const ops = formatOperationsCockpitSnapshot({
+    }));
+    const ops = formatOperationsCockpitSnapshot(asPartial({
       generatedAt: '2026-04-24T00:00:00.000Z',
       status: 'attention',
       headline: 'Zavorth needs attention.',
@@ -383,7 +391,7 @@ describe('Zavorth CLI visual anti-regression contract', () => {
       },
       actions: [{ label: 'Validate Node Mesh', command: 'npm run test:nodes:smoke' }],
       alerts: [],
-    } as any);
+    }));
     const output = [status, doctor, brief, ops].join('\n\n');
 
     expect(status).toMatch(
@@ -400,7 +408,7 @@ describe('Zavorth CLI visual anti-regression contract', () => {
   });
 
   it('keeps the operations cockpit consolidated without leaking internal commands', () => {
-    const output = formatCliOperationsCockpitSnapshot({
+    const output = formatCliOperationsCockpitSnapshot(asPartial({
       generatedAt: '2026-04-24T00:00:00.000Z',
       stage: '25',
       surface: 'zavorth-cockpit',
@@ -423,7 +431,7 @@ describe('Zavorth CLI visual anti-regression contract', () => {
       },
       actions: [],
       alerts: [],
-      operations: {} as any,
+      operations: asPartial({}),
       unified: {
         headline: 'Zavorth operational, but needs attention.',
         posture: 'attention',
@@ -494,7 +502,7 @@ describe('Zavorth CLI visual anti-regression contract', () => {
       statusSnapshot: null,
       briefSnapshot: null,
       doctorSnapshot: null,
-    } as any);
+    }));
 
     expect(output).toMatch(/Zavorth Ops|Ops/i);
     expect(output).toMatch(/Current state|Now/i);

@@ -1,11 +1,18 @@
 import { SupervisedSecretsReadAdapter } from '../../../src/adapters/supervisor/SupervisedSecretsReadAdapter.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SupervisedSecretsReadAdapter', () => {
   it('returns masked env secret metadata instead of raw value', async () => {
     const adapter = new SupervisedSecretsReadAdapter({
-      env: {
+      env: asPartial({
         TEST_SECRET: 'abcdef123456',
-      } as any,
+      }),
     });
 
     const result = await adapter.execute(
@@ -15,9 +22,9 @@ describe('SupervisedSecretsReadAdapter', () => {
           secretName: 'TEST_SECRET',
         }),
       },
-      {
+      asPartial({
         runtimeTarget: 'host',
-      } as any,
+      }),
     );
 
     expect(result.ok).toBe(true);
@@ -28,10 +35,10 @@ describe('SupervisedSecretsReadAdapter', () => {
 
   it('supports masked reads from node secret storage', async () => {
     const adapter = new SupervisedSecretsReadAdapter({
-      env: {} as any,
-      nodeRegistryService: {
+      env: asPartial({}),
+      nodeRegistryService: asPartial({
         getSecretValue: jest.fn(() => 'pairing-secret'),
-      } as any,
+      }),
     });
 
     const result = await adapter.execute(
@@ -43,9 +50,9 @@ describe('SupervisedSecretsReadAdapter', () => {
           secretName: 'sharedSecret',
         }),
       },
-      {
+      asPartial({
         runtimeTarget: 'host',
-      } as any,
+      }),
     );
 
     expect(result.ok).toBe(true);

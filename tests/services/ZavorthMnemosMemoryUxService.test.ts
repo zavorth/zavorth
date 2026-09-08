@@ -1,20 +1,27 @@
 import { ZavorthMnemosMemoryUxService } from '../../src/services/ZavorthMnemosMemoryUxService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthMnemosMemoryUxService', () => {
   it('builds dashboard, cli and telegram memory controls without mutation', () => {
     const service = new ZavorthMnemosMemoryUxService({
       now: () => new Date('2026-05-18T12:00:00.000Z'),
       lintService: {
-        lint: () => ({
+        lint: () => (asPartial({
           status: 'passed',
           summary: { findings: 0 },
-        } as any),
+        })),
       },
       proceduralMemoryService: {
-        list: () => ({
+        list: () => (asPartial({
           summary: { total: 1 },
           rules: [{ status: 'active' }],
-        } as any),
+        })),
       },
     });
 
@@ -45,8 +52,8 @@ describe('ZavorthMnemosMemoryUxService', () => {
 
   it('formats compact CLI and Telegram summaries', () => {
     const service = new ZavorthMnemosMemoryUxService({
-      lintService: { lint: () => ({ status: 'passed', summary: { findings: 0 } } as any) },
-      proceduralMemoryService: { list: () => ({ summary: { total: 0 }, rules: [] } as any) },
+      lintService: { lint: () => (asPartial({ status: 'passed', summary: { findings: 0 } })) },
+      proceduralMemoryService: { list: () => (asPartial({ summary: { total: 0 }, rules: [] })) },
     });
 
     expect(service.formatCli()).toContain('Mnemos Memory UX');
@@ -57,8 +64,8 @@ describe('ZavorthMnemosMemoryUxService', () => {
 
   it('promotes blocked lint to blocked UX status', () => {
     const service = new ZavorthMnemosMemoryUxService({
-      lintService: { lint: () => ({ status: 'blocked', summary: { findings: 2 } } as any) },
-      proceduralMemoryService: { list: () => ({ summary: { total: 0 }, rules: [] } as any) },
+      lintService: { lint: () => (asPartial({ status: 'blocked', summary: { findings: 2 } })) },
+      proceduralMemoryService: { list: () => (asPartial({ summary: { total: 0 }, rules: [] })) },
     });
 
     const snapshot = service.buildSnapshot();

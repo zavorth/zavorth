@@ -1,6 +1,13 @@
 import { AgentRunService } from '../../../src/runtime/agent/index.js';
 import type { UniversalAgentExecutor } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-${++index}`;
@@ -15,7 +22,7 @@ describe('AgentRunService Trust Slider enforcement', () => {
     const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(({ run }) => ({
       status: 'completed',
       summary: 'Executado depois do Trust Slider.',
-      replyText: String((run.metadata.trustSlider as any).sandboxTier),
+      replyText: String((asPartial(run.metadata.trustSlider)).sandboxTier),
     }));
     const service = new AgentRunService({
       now: () => new Date('2026-05-03T12:00:00.000Z'),
@@ -114,6 +121,6 @@ describe('AgentRunService Trust Slider enforcement', () => {
       killSwitchRequired: true,
       ownerOrOperatorRequired: true,
     }));
-    expect((result.run.metadata.trustSlider as any).blockReason).toContain('kill switch');
+    expect((asPartial(result.run.metadata.trustSlider)).blockReason).toContain('kill switch');
   });
 });

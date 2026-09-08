@@ -3,6 +3,13 @@ import {
   PROVIDER_MESH_CONSOLIDATION_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-provider-mesh-${++index}`;
@@ -36,7 +43,7 @@ describe('AgentRunService Provider Mesh Consolidation Channel mesh3', () => {
       },
     });
 
-    const providerMesh = result.run.metadata.providerMeshConsolidation as any;
+    const providerMesh = asPartial(result.run.metadata.providerMeshConsolidation);
     expect(providerMesh).toEqual(expect.objectContaining({
       contractVersion: PROVIDER_MESH_CONSOLIDATION_CONTRACT_VERSION,
       source: 'ProviderMeshConsolidationService',

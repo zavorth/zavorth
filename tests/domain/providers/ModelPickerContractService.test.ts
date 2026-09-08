@@ -204,14 +204,14 @@ describe('ModelPickerContractService', () => {
 
     const serialized = JSON.parse(JSON.stringify(service.buildContract({ includeAdvanced: true })));
 
-    expect(serialized.families.families.find((entry: any) => entry.id === 'gemma')).toEqual(expect.objectContaining({
+    expect(serialized.families.families.find((entry: unknown) => entry.id === 'gemma')).toEqual(expect.objectContaining({
       vendorId: 'google',
       providerIds: ['gemini'],
       primaryRouteId: 'gemma',
       defaultModelName: 'gemma-2-27b-it',
       catalogSource: 'static',
     }));
-    expect(serialized.routes.routes.find((entry: any) => entry.id === 'AIGateway')).toEqual(expect.objectContaining({
+    expect(serialized.routes.routes.find((entry: unknown) => entry.id === 'AIGateway')).toEqual(expect.objectContaining({
       vendorId: 'zavorth',
       providerId: 'aigateway',
       routeKind: 'custom_compatible',

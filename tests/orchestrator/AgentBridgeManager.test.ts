@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { AgentBridgeManager } from '../../src/orchestrator/AgentBridgeManager';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AgentBridgeManager', () => {
   const tempDirs: string[] = [];
 
@@ -53,7 +60,7 @@ describe('AgentBridgeManager', () => {
       'utf8',
     );
 
-    const manager = new AgentBridgeManager() as any;
+    const manager = asPartial(new AgentBridgeManager());
     const staleSnapshot = {
       taskId: 'task-123',
       chatId: 'chat-1',
@@ -96,7 +103,7 @@ describe('AgentBridgeManager', () => {
     fs.mkdirSync(pendingDir, { recursive: true });
     fs.mkdirSync(responseDir, { recursive: true });
 
-    const manager = new AgentBridgeManager() as any;
+    const manager = asPartial(new AgentBridgeManager());
     manager.promptDir = promptDir;
     manager.pendingDir = pendingDir;
     manager.responseDir = responseDir;

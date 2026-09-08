@@ -1,10 +1,17 @@
 import { CodexRemoteReadModelService } from '../../src/services/CodexRemoteReadModelService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CodexRemoteReadModelService', () => {
   it('builds a read model with command summary, presence and guardrail details', async () => {
     const service = new CodexRemoteReadModelService({
       now: () => new Date('2026-04-07T18:30:00.000Z'),
-      profileRegistryService: {
+      profileRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           activeProfileId: 'default',
           profiles: [{ id: 'default', enabled: true }],
@@ -13,8 +20,8 @@ describe('CodexRemoteReadModelService', () => {
           id: 'default',
           label: 'Default Codex',
         })),
-      } as any,
-      sessionBrokerService: {
+      }),
+      sessionBrokerService: asPartial({
         listSessions: jest.fn(() => [
           {
             sessionId: 'codex-1',
@@ -118,7 +125,7 @@ describe('CodexRemoteReadModelService', () => {
             note: 'Sem aprovacoes ocultas.',
           },
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot({ selectedSessionId: 'codex-1' });

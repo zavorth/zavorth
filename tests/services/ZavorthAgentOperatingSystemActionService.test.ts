@@ -1,8 +1,15 @@
 import { ZavorthAgentOperatingSystemActionService } from '../../src/services/ZavorthAgentOperatingSystemActionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthAgentOperatingSystemActionService', () => {
   it('starts an SDD loop through the workflow controller', async () => {
-    const handleWorkflow = jest.fn(async (_ctx: any, args: string) => {
+    const handleWorkflow = jest.fn(async (_ctx: unknown, args: string) => {
       expect(args).toBe('sdd multisurface/shared-command-contract');
     });
 
@@ -10,7 +17,7 @@ describe('ZavorthAgentOperatingSystemActionService', () => {
       workflowController: {
         handleWorkflow,
       },
-      teamCatalogService: {
+      teamCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           teams: [
             {
@@ -19,17 +26,17 @@ describe('ZavorthAgentOperatingSystemActionService', () => {
             },
           ],
         })),
-      } as any,
-      agentOperatingSystemService: {
+      }),
+      agentOperatingSystemService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { loops: 1 },
         })),
-      } as any,
-      capabilityCatalogService: {
+      }),
+      capabilityCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           agentOs: { summary: { loops: 1 } },
         })),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -54,7 +61,7 @@ describe('ZavorthAgentOperatingSystemActionService', () => {
   });
 
   it('resumes a loop through the workflow controller', async () => {
-    const handleWorkflow = jest.fn(async (_ctx: any, args: string) => {
+    const handleWorkflow = jest.fn(async (_ctx: unknown, args: string) => {
       expect(args).toBe('resume wf-sdd-001 spec');
     });
 
@@ -62,7 +69,7 @@ describe('ZavorthAgentOperatingSystemActionService', () => {
       workflowController: {
         handleWorkflow,
       },
-      teamCatalogService: {
+      teamCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           teams: [
             {
@@ -71,12 +78,12 @@ describe('ZavorthAgentOperatingSystemActionService', () => {
             },
           ],
         })),
-      } as any,
-      agentOperatingSystemService: {
+      }),
+      agentOperatingSystemService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { loops: 1 },
         })),
-      } as any,
+      }),
     });
 
     const result = await service.execute({

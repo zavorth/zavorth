@@ -9,9 +9,9 @@ jest.mock('../../src/services/SecurityAuditLogger');
 
 describe('ProviderRuntimeAuditAttribution', () => {
   let service: ProviderInvocationService;
-  let mockRouter: any;
-  let mockFactory: any;
-  let mockLogger: any;
+  let mockRouter: unknown;
+  let mockFactory: unknown;
+  let mockLogger: unknown;
 
   beforeEach(() => {
     service = ProviderInvocationService.getInstance();

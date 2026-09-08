@@ -1,5 +1,12 @@
 import { ZavorthChannelActionService } from '../../src/services/ZavorthChannelActionService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildChannelSnapshot(selectedId = 'telegram') {
   const entries = [
     {
@@ -193,9 +200,9 @@ describe('ZavorthChannelActionService', () => {
   it('returns an inspect execution for manual channel inspection', async () => {
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
-        buildSnapshot: jest.fn(({ selectedId }: any) => buildChannelSnapshot(selectedId || 'telegram')),
-      } as any,
+      channelMeshService: asPartial({
+        buildSnapshot: jest.fn(({ selectedId }: unknown) => buildChannelSnapshot(selectedId || 'telegram')),
+      }),
     });
 
     const result = await service.execute({
@@ -210,8 +217,8 @@ describe('ZavorthChannelActionService', () => {
   });
 
   it('reloads channel policies through the existing channel mesh action plane', async () => {
-    const buildSnapshot = jest.fn(({ selectedId }: any) => buildChannelSnapshot(selectedId || 'telegram'));
-    const reloadChannelPolicies = jest.fn(async ({ selectedId }: any) => ({
+    const buildSnapshot = jest.fn(({ selectedId }: unknown) => buildChannelSnapshot(selectedId || 'telegram'));
+    const reloadChannelPolicies = jest.fn(async ({ selectedId }: unknown) => ({
       generatedAt: '2026-04-02T12:01:00.000Z',
       selectedId,
       receipt: {
@@ -231,10 +238,10 @@ describe('ZavorthChannelActionService', () => {
     }));
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:01:00.000Z'),
-      channelMeshService: {
+      channelMeshService: asPartial({
         buildSnapshot,
         reloadChannelPolicies,
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -259,9 +266,9 @@ describe('ZavorthChannelActionService', () => {
     const resolveBroadcastRecipients = jest.fn(() => ['chat-1', 'chat-2']);
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
-        buildSnapshot: jest.fn(({ selectedId }: any) => buildChannelSnapshot(selectedId || 'telegram')),
-      } as any,
+      channelMeshService: asPartial({
+        buildSnapshot: jest.fn(({ selectedId }: unknown) => buildChannelSnapshot(selectedId || 'telegram')),
+      }),
       broadcastGateways: {
         telegram: {
           supportsRoleAwareBroadcast: true,
@@ -288,9 +295,9 @@ describe('ZavorthChannelActionService', () => {
     const resolveBroadcastRecipients = jest.fn(() => ['whatsapp:chat-1']);
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
-        buildSnapshot: jest.fn(({ selectedId }: any) => buildChannelSnapshot(selectedId || 'whatsapp')),
-      } as any,
+      channelMeshService: asPartial({
+        buildSnapshot: jest.fn(({ selectedId }: unknown) => buildChannelSnapshot(selectedId || 'whatsapp')),
+      }),
       broadcastGateways: {
         whatsapp: {
           supportsRoleAwareBroadcast: false,
@@ -330,9 +337,9 @@ describe('ZavorthChannelActionService', () => {
     }));
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
-        buildSnapshot: jest.fn(({ selectedId }: any) => buildChannelSnapshot(selectedId || 'whatsapp')),
-      } as any,
+      channelMeshService: asPartial({
+        buildSnapshot: jest.fn(({ selectedId }: unknown) => buildChannelSnapshot(selectedId || 'whatsapp')),
+      }),
       broadcastGateways: {
         whatsapp: {
           supportsRoleAwareBroadcast: false,
@@ -370,9 +377,9 @@ describe('ZavorthChannelActionService', () => {
     }));
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
-        buildSnapshot: jest.fn(({ selectedId }: any) => buildChannelSnapshot(selectedId || 'whatsapp')),
-      } as any,
+      channelMeshService: asPartial({
+        buildSnapshot: jest.fn(({ selectedId }: unknown) => buildChannelSnapshot(selectedId || 'whatsapp')),
+      }),
       broadcastGateways: {
         whatsapp: {
           supportsRoleAwareBroadcast: false,
@@ -443,9 +450,9 @@ describe('ZavorthChannelActionService', () => {
     };
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
+      channelMeshService: asPartial({
         buildSnapshot: jest.fn(() => slackSnapshot),
-      } as any,
+      }),
       broadcastGateways: {
         slack: {
           supportsRoleAwareBroadcast: false,
@@ -471,9 +478,9 @@ describe('ZavorthChannelActionService', () => {
   it('returns a guided preparation plan for planned channels like Slack', async () => {
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
-        buildSnapshot: jest.fn(({ selectedId }: any) => buildChannelSnapshot(selectedId || 'slack')),
-      } as any,
+      channelMeshService: asPartial({
+        buildSnapshot: jest.fn(({ selectedId }: unknown) => buildChannelSnapshot(selectedId || 'slack')),
+      }),
     });
 
     const result = await service.execute({
@@ -524,9 +531,9 @@ describe('ZavorthChannelActionService', () => {
     };
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
+      channelMeshService: asPartial({
         buildSnapshot: jest.fn(() => slackNativeSnapshot),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -576,9 +583,9 @@ describe('ZavorthChannelActionService', () => {
     };
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
+      channelMeshService: asPartial({
         buildSnapshot: jest.fn(() => whatsAppCloudSnapshot),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -628,9 +635,9 @@ describe('ZavorthChannelActionService', () => {
     };
     const service = new ZavorthChannelActionService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelMeshService: {
+      channelMeshService: asPartial({
         buildSnapshot: jest.fn(() => instagramSnapshot),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -646,9 +653,9 @@ describe('ZavorthChannelActionService', () => {
 
   it('fails honestly when the runtime has no broadcast bridge for the channel', async () => {
     const service = new ZavorthChannelActionService({
-      channelMeshService: {
-        buildSnapshot: jest.fn(({ selectedId }: any) => buildChannelSnapshot(selectedId || 'telegram')),
-      } as any,
+      channelMeshService: asPartial({
+        buildSnapshot: jest.fn(({ selectedId }: unknown) => buildChannelSnapshot(selectedId || 'telegram')),
+      }),
     });
 
     await expect(service.execute({

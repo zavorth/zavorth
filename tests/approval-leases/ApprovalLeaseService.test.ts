@@ -2,6 +2,13 @@ import { ApprovalLeaseService } from '../../src/approval-leases/ApprovalLeaseSer
 import { InMemoryApprovalLeaseStore } from '../../src/approval-leases/InMemoryApprovalLeaseStore.js';
 import type { ApprovalLeaseAuditSink, SafeApprovalLeaseAuditEvent } from '../../src/approval-leases/ApprovalLeaseAudit.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 class MockAuditSink implements ApprovalLeaseAuditSink {
   public readonly loggedEvents: SafeApprovalLeaseAuditEvent[] = [];
   public logApprovalLeaseEvent(event: SafeApprovalLeaseAuditEvent): void {
@@ -83,7 +90,7 @@ describe('ApprovalLeaseService Tests', () => {
 
   test('grant rejects forbidden secret-bearing fields', () => {
     expect(() => {
-      service.grantLease({
+      service.grantLease(asPartial({
         subjectId: 'user-alice',
         workspaceId: '/home/workspace/a',
         toolQualifiedName: 'fs:read_file',
@@ -96,7 +103,7 @@ describe('ApprovalLeaseService Tests', () => {
         auditCorrelationId: 'correlation-123',
         // Injected secretRef key
         secretRef: 'my-secret-id',
-      } as any);
+      }));
     }).toThrow('Security Violation: Forbidden secret-bearing key "secretRef" detected.');
 
 

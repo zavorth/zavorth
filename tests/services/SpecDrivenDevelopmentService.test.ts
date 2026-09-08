@@ -1,6 +1,13 @@
 import fs from 'fs';
 import { SpecDrivenDevelopmentService } from '../../src/services/SpecDrivenDevelopmentService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SpecDrivenDevelopmentService', () => {
   it('creates spec, plan and tasks files from templates', () => {
     const writes: Record<string, string> = {};
@@ -12,7 +19,7 @@ describe('SpecDrivenDevelopmentService', () => {
           || normalized.endsWith('/specs/_templates/feature-plan.md')
           || normalized.endsWith('/specs/_templates/feature-tasks.md');
       },
-      mkdirSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
       writeFileSync: (filePath: fs.PathOrFileDescriptor, data: string | NodeJS.ArrayBufferView) => {
         writes[String(filePath).replace(/\\/g, '/')] = String(data);
       },
@@ -52,8 +59,8 @@ describe('SpecDrivenDevelopmentService', () => {
     const service = new SpecDrivenDevelopmentService({
       projectRoot: 'C:/tmp/zavorth',
       existsSync: (filePath: fs.PathLike) => existing.has(String(filePath).replace(/\\/g, '/')),
-      mkdirSync: () => undefined as any,
-      writeFileSync: () => undefined as any,
+      mkdirSync: () => asPartial(undefined),
+      writeFileSync: () => asPartial(undefined),
       readFileSync: () => 'template',
     });
 

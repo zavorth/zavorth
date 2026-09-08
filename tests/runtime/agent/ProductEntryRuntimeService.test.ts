@@ -4,6 +4,13 @@ import {
   ProductEntryRuntimeService,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-product-entry-${++index}`;
@@ -25,7 +32,7 @@ function createRun(metadata: Record<string, unknown> = {}) {
 }
 
 function profileSnapshot(configured: boolean) {
-  return {
+  return asPartial({
     nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
     configured,
     profilePath: 'data/runtime/first-run/profile.json',
@@ -36,11 +43,11 @@ function profileSnapshot(configured: boolean) {
     memoryMode: configured ? 'local-metadata' : null,
     safetyPosture: configured ? 'preview-first' : null,
     providerStatus: configured ? 'deferred' : null,
-  } as any;
+  });
 }
 
 function bootstrapPlan(status = 'ready') {
-  return {
+  return asPartial({
     nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
     generatedAt: '2026-05-04T02:47:00.000Z',
     mode: 'dry-run',
@@ -58,7 +65,7 @@ function bootstrapPlan(status = 'ready') {
     questions: [],
     writes: [{ path: 'data/runtime/first-run/profile.json', action: 'skip', reason: 'profile existente' }],
     summary: ['Profile pronto.'],
-  } as any;
+  });
 }
 
 function personalization(pending: boolean) {
@@ -94,7 +101,7 @@ describe('ProductEntryRuntimeService Channel mesh7', () => {
       firstRunProfileService: {
         buildPlan: () => bootstrapPlan('ready'),
         buildWorkspaceIdentitySnapshot: () => profileSnapshot(false),
-        resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+        resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
       },
       personalizationService: {
         getStatus: () => personalization(true),
@@ -155,7 +162,7 @@ describe('ProductEntryRuntimeService Channel mesh7', () => {
       firstRunProfileService: {
         buildPlan: () => bootstrapPlan('ready'),
         buildWorkspaceIdentitySnapshot: () => profileSnapshot(true),
-        resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+        resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
       },
       personalizationService: {
         getStatus: () => personalization(false),

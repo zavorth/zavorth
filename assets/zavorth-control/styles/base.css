@@ -543,7 +543,10 @@ ot {
 * must keep at least AA at every surface.
 */
 
-* Brand colors — provider logos never follow the active UI theme. */
+* Provider brand identity colors — theme-invariant. This list is
+* intentionally short: providers without a token here derive a stable
+* palette color at runtime (name hash over the --b-session-color-* set),
+* so adding a provider never requires touching this file. */
 -b-brand-codex: #10a37f;
 -b-brand-claude: #d97757;
 -b-brand-google: #4285f4;

@@ -1,12 +1,19 @@
 import { ComposerContextService } from '../../src/services/ComposerContextService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ComposerContextService', () => {
   it('appends file and artifact context to the execution message', () => {
     const service = new ComposerContextService();
 
     const result = service.buildExecutionText(
       '/task revisar isso',
-      [
+      asPartial([
         {
           id: 'action:file',
           type: 'action',
@@ -31,7 +38,7 @@ describe('ComposerContextService', () => {
             taskId: 'task-123456789',
           },
         },
-      ] as any,
+      ]),
     );
 
     expect(result).toContain('/task revisar isso');
@@ -44,12 +51,12 @@ describe('ComposerContextService', () => {
 
   it('treats a selected command as explicit execution context', () => {
     const service = new ComposerContextService();
-    const mentions = [{
+    const mentions = asPartial([{
       id: '/task',
       type: 'command',
       label: '/task',
       payload: { command: '/task' },
-    }] as any;
+    }]);
 
     expect(service.hasCommandMention(mentions)).toBe(true);
     expect(service.buildExecutionText('review this change', mentions)).toBe('/task review this change');
@@ -62,28 +69,28 @@ describe('ComposerContextService', () => {
     expect(
       service.hasPendingFollowupActionWithoutMessage(
         '   ',
-        [
+        asPartial([
           {
             id: 'action:file',
             type: 'action',
             label: '#usar-arquivo:index.ts',
             payload: { action: 'attach_file_context' },
           },
-        ] as any,
+        ]),
       ),
     ).toBe(true);
 
     expect(
       service.hasPendingFollowupActionWithoutMessage(
         'analise esse arquivo',
-        [
+        asPartial([
           {
             id: 'action:file',
             type: 'action',
             label: '#usar-arquivo:index.ts',
             payload: { action: 'attach_file_context' },
           },
-        ] as any,
+        ]),
       ),
     ).toBe(false);
   });

@@ -1,18 +1,25 @@
 import * as http from 'http';
 import { WebAppRuntimeRouteService, type WebAppRuntimeRouteDeps } from '../../../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function makeDeps(body: Record<string, unknown>, overrides: Partial<WebAppRuntimeRouteDeps> = {}): WebAppRuntimeRouteDeps {
   return {
-    auth: {} as any,
-    accessReadiness: {} as any,
-    accessManifest: {} as any,
-    installJourney: {} as any,
-    officialRemoteAccess: { inspect: jest.fn(), runAction: jest.fn() } as any,
-    remoteAccess: { inspect: jest.fn() } as any,
-    surfaceConsistency: {} as any,
-    consoleAssets: {} as any,
-    runtime: {} as any,
-    realtime: {} as any,
+    auth: asPartial({}),
+    accessReadiness: asPartial({}),
+    accessManifest: asPartial({}),
+    installJourney: asPartial({}),
+    officialRemoteAccess: asPartial({ inspect: jest.fn(), runAction: jest.fn() }),
+    remoteAccess: asPartial({ inspect: jest.fn() }),
+    surfaceConsistency: asPartial({}),
+    consoleAssets: asPartial({}),
+    runtime: asPartial({}),
+    realtime: asPartial({}),
     runtimeGateway: null,
     runtimeSessionTools: null,
     sessionTools: null,
@@ -213,9 +220,9 @@ describe('WebAppRuntimeRouteService chat extensions', () => {
       backoffMs: 1500,
       maxAttempts: 2,
     }, {
-      agentGateway: {
+      agentGateway: asPartial({
         steer,
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(

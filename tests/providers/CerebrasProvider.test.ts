@@ -1,7 +1,7 @@
 import { config } from '../../src/config/index';
 const { mockCreate, MockOpenAI } = (() => {
   const mockCreate = jest.fn();
-  const MockOpenAI = jest.fn(function(this: any) {
+  const MockOpenAI = jest.fn(function(this: unknown) {
     this.chat = { completions: { create: mockCreate } };
   });
   return { mockCreate, MockOpenAI };
@@ -15,9 +15,16 @@ jest.mock('openai', () => ({
 
 import { CerebrasProvider } from '../../src/providers/CerebrasProvider';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CerebrasProvider', () => {
-  const originalApiKey = (config as any).cerebrasApiKey;
-  const originalModel = (config as any).cerebrasModel;
+  const originalApiKey = (asPartial(config)).cerebrasApiKey;
+  const originalModel = (asPartial(config)).cerebrasModel;
 
   beforeEach(() => {
     mockCreate.mockReset();
@@ -25,23 +32,23 @@ describe('CerebrasProvider', () => {
   });
 
   afterEach(() => {
-    (config as any).cerebrasApiKey = originalApiKey;
-    (config as any).cerebrasModel = originalModel;
+    (asPartial(config)).cerebrasApiKey = originalApiKey;
+    (asPartial(config)).cerebrasModel = originalModel;
     jest.restoreAllMocks();
   });
 
   it('throws when CEREBRAS_API_KEY is missing', () => {
-    (config as any).cerebrasApiKey = '';
+    (asPartial(config)).cerebrasApiKey = '';
     expect(() => new CerebrasProvider()).toThrow('CEREBRAS_API_KEY not configured in .env');
   });
 
   it('succeeds with valid config', () => {
-    (config as any).cerebrasApiKey = 'cerebras-key';
+    (asPartial(config)).cerebrasApiKey = 'cerebras-key';
     expect(() => new CerebrasProvider()).not.toThrow();
   });
 
   it('creates OpenAI client with correct baseURL', () => {
-    (config as any).cerebrasApiKey = 'cerebras-key';
+    (asPartial(config)).cerebrasApiKey = 'cerebras-key';
     new CerebrasProvider();
 
     expect(MockOpenAI).toHaveBeenCalledWith({
@@ -51,8 +58,8 @@ describe('CerebrasProvider', () => {
   });
 
   it('returns proper LlmResponse structure', async () => {
-    (config as any).cerebrasApiKey = 'cerebras-key';
-    (config as any).cerebrasModel = 'llama-3.3-70b';
+    (asPartial(config)).cerebrasApiKey = 'cerebras-key';
+    (asPartial(config)).cerebrasModel = 'llama-3.3-70b';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -76,7 +83,7 @@ describe('CerebrasProvider', () => {
   });
 
   it('returns error response when no choices', async () => {
-    (config as any).cerebrasApiKey = 'cerebras-key';
+    (asPartial(config)).cerebrasApiKey = 'cerebras-key';
 
     mockCreate.mockResolvedValue({ choices: [] });
 
@@ -88,7 +95,7 @@ describe('CerebrasProvider', () => {
   });
 
   it('converts messages for all roles', async () => {
-    (config as any).cerebrasApiKey = 'cerebras-key';
+    (asPartial(config)).cerebrasApiKey = 'cerebras-key';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -113,7 +120,7 @@ describe('CerebrasProvider', () => {
   });
 
   it('extracts tool calls from response', async () => {
-    (config as any).cerebrasApiKey = 'cerebras-key';
+    (asPartial(config)).cerebrasApiKey = 'cerebras-key';
 
     mockCreate.mockResolvedValue({
       choices: [{

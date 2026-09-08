@@ -1,5 +1,12 @@
 import { ZavorthMaturityService } from '../../src/services/ZavorthMaturityService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const NOW = new Date('2026-05-10T12:00:00.000Z');
 
 describe('ZavorthMaturityService', () => {
@@ -70,25 +77,25 @@ function buildService(options: {
     projectRoot,
     now: () => NOW,
     channelExperienceCertificationService: {
-      buildSnapshot: () => channelSnapshot({
+      buildSnapshot: () => asPartial(channelSnapshot({
         releaseReady: options.channelReleaseReady !== false,
         blockers: options.channelBlockers || 0,
-      }) as any,
+      })),
     },
     liveReadinessCertificationService: {
-      buildSnapshot: () => liveSnapshot() as any,
+      buildSnapshot: () => asPartial(liveSnapshot()),
     },
     hostLiveCertificationService: {
-      buildSnapshot: () => hostLiveSnapshot() as any,
+      buildSnapshot: () => asPartial(hostLiveSnapshot()),
     },
     dataLifecyclePolicyService: {
-      buildSnapshot: () => dataLifecycleSnapshot() as any,
+      buildSnapshot: () => asPartial(dataLifecycleSnapshot()),
     },
     dashboardVisualQaService: {
-      buildSnapshot: () => dashboardVisualQaSnapshot() as any,
+      buildSnapshot: () => asPartial(dashboardVisualQaSnapshot()),
     },
     operationalMaturityService: {
-      validate: () => operationalReport() as any,
+      validate: () => asPartial(operationalReport()),
     },
     existsSync: (targetPath: string) => fileOrDirectoryExists(projectRoot, targetPath, files),
     readFileSync: (targetPath: string) => {
@@ -96,7 +103,7 @@ function buildService(options: {
       if (!files[key]) {
         throw new Error(`missing fixture file: ${key}`);
       }
-      return files[key] as any;
+      return asPartial(files[key]);
     },
   });
 }

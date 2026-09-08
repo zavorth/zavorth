@@ -2,6 +2,13 @@
 import type { DockerSandboxStatus } from '../../src/services/sandbox/DockerSandboxRuntime';
 import type { FirecrackerSandboxStatus } from '../../src/services/sandbox/FirecrackerSandboxRuntime';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('SandboxHostReadinessService', () => {
   it('reports Firecracker as dormant on Windows without blocking the core', async () => {
     const microvmSmoke = jest.fn();
@@ -204,7 +211,7 @@ describe('SandboxHostReadinessService', () => {
 });
 
 function baseConfig(overrides: Record<string, unknown> = {}) {
-  return {
+  return asPartial({
     dockerSandboxEnabled: true,
     dockerSandboxRequired: false,
     dockerCliPath: 'docker',
@@ -218,7 +225,7 @@ function baseConfig(overrides: Record<string, unknown> = {}) {
     firecrackerKernelPath: '/repo/data/firecracker/vmlinux',
     firecrackerRootfsPath: '/repo/data/firecracker/rootfs.ext4',
     ...overrides,
-  } as any;
+  });
 }
 
 function dockerStatus(overrides: Partial<DockerSandboxStatus> = {}): DockerSandboxStatus {

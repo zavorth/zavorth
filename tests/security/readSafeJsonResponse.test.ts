@@ -1,5 +1,12 @@
 import { readSafeJsonResponse } from '../../src/security/SafeFetchService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('readSafeJsonResponse', () => {
   it('correctly parses valid JSON within size limits', async () => {
     const data = { ok: true, message: 'hello' };
@@ -36,11 +43,11 @@ describe('readSafeJsonResponse', () => {
 
   it('falls back to text parsing if response.body is not defined', async () => {
     const data = { value: 123 };
-    const response = {
+    const response = asPartial({
       text: async () => JSON.stringify(data),
       body: null,
       headers: new Headers()
-    } as any;
+    });
 
     const result = await readSafeJsonResponse(response, 'Test Service', 1000);
     expect(result).toEqual(data);

@@ -18,6 +18,13 @@ import {
   replyWithSharedSurfaceResponse,
 } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceResponseSender.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
 describe('SurfaceProjectors (F3)', () => {
@@ -61,18 +68,18 @@ describe('SurfaceProjectors (F3)', () => {
     expect(out.channel).toBe('telegram');
     expect(out.usedNativeButtons).toBe(true);
     expect(out.replyOptions).toBeTruthy();
-    expect((out.replyOptions as any).reply_markup?.inline_keyboard?.length).toBeGreaterThan(0);
-    const flat = (out.replyOptions as any).reply_markup.inline_keyboard.flat();
-    expect(flat.some((b: any) => String(b.callback_data || '').includes('once'))).toBe(true);
-    expect(flat.some((b: any) => String(b.callback_data || '').includes('deny'))).toBe(true);
+    expect((asPartial(out.replyOptions)).reply_markup?.inline_keyboard?.length).toBeGreaterThan(0);
+    const flat = (asPartial(out.replyOptions)).reply_markup.inline_keyboard.flat();
+    expect(flat.some((b: unknown) => String(b.callback_data || '').includes('once'))).toBe(true);
+    expect(flat.some((b: unknown) => String(b.callback_data || '').includes('deny'))).toBe(true);
   });
 
   it('discord projector emits components', () => {
     const response = approvalResponse('discord');
     const out = projectResponseForChannel('discord', response);
     expect(out.usedNativeButtons).toBe(true);
-    expect(Array.isArray((out.replyOptions as any)?.components)).toBe(true);
-    expect((out.replyOptions as any).components.length).toBeGreaterThan(0);
+    expect(Array.isArray((asPartial(out.replyOptions))?.components)).toBe(true);
+    expect((asPartial(out.replyOptions)).components.length).toBeGreaterThan(0);
   });
 
   it('cli/plain are text-only; signal has numbered metadata without native buttons', () => {
@@ -85,19 +92,19 @@ describe('SurfaceProjectors (F3)', () => {
     }
     const signal = projectResponseForChannel('signal', approvalResponse('signal'));
     expect(signal.usedNativeButtons).toBe(false);
-    expect((signal.replyOptions as any)?.numberedPrompt).toBe(true);
+    expect((asPartial(signal.replyOptions))?.numberedPrompt).toBe(true);
     expect(signal.text).toMatch(/\/approve|once|Reply with a number|Approval/i);
   });
 
   it('web/desktop projectors expose structured surfaceActions', () => {
     const web = projectResponseForChannel('web', approvalResponse('web'));
     expect(web.replyOptions).toBeTruthy();
-    expect(Array.isArray((web.replyOptions as any).surfaceActions)).toBe(true);
-    expect((web.replyOptions as any).surfaceActions.length).toBeGreaterThanOrEqual(4);
+    expect(Array.isArray((asPartial(web.replyOptions)).surfaceActions)).toBe(true);
+    expect((asPartial(web.replyOptions)).surfaceActions.length).toBeGreaterThanOrEqual(4);
 
     const desktop = projectResponseForChannel('desktop', approvalResponse('desktop'));
-    expect((desktop.replyOptions as any).surface).toBe('desktop');
-    expect((desktop.replyOptions as any).keyboardShortcuts).toBe(true);
+    expect((asPartial(desktop.replyOptions)).surface).toBe('desktop');
+    expect((asPartial(desktop.replyOptions)).keyboardShortcuts).toBe(true);
   });
 
   it('unknown channel falls back to plain projector', () => {
@@ -120,7 +127,7 @@ describe('SurfaceProjectors (F3)', () => {
             format: 'telegram-text',
             text: 'custom-telegram',
             actions: [],
-            native: null as any,
+            native: asPartial(null),
           },
           usedNativeButtons: false,
           profileId: 'custom',
@@ -142,7 +149,7 @@ describe('SurfaceProjectors (F3)', () => {
     const reply = jest.fn().mockResolvedValue(undefined);
     const rendered = await replyWithSharedSurfaceResponse(
       {
-        platform: 'telegram' as any,
+        platform: asPartial('telegram'),
         userId: '1',
         chatId: '1',
         isGroup: false,

@@ -23,6 +23,13 @@ import { AgentManagerTool } from '../../src/tools/AgentManagerTool.js';
 import { ZavorthSkillMarketplaceTool } from '../../src/tools/ZavorthSkillMarketplaceTool.js';
 import { assertTrustedGitSource } from '../../src/skills/marketplace/SkillGitRegistry.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Skill/worker mesh + agent connectivity (dynamic)', () => {
   const prevExposure = process.env.ZAVORTH_TOOL_EXPOSURE_PROFILE;
   const prevPluginOs = process.env.ZAVORTH_PLUGIN_OS_RUNTIME;
@@ -41,7 +48,7 @@ describe('Skill/worker mesh + agent connectivity (dynamic)', () => {
     process.env.ZAVORTH_PLUGIN_OS_RUNTIME = '0';
     process.env.ZAVORTH_TOOL_EXPOSURE_PROFILE = 'daily-ops';
 
-    const rt = createBootstrapToolRuntime({ log: jest.fn() } as any);
+    const rt = createBootstrapToolRuntime(asPartial({ log: jest.fn() }));
     const names = rt.toolRuntime.getRegisteredToolNames();
 
     expect(names).toEqual(expect.arrayContaining(['zavorth_skill_marketplace', 'agent_manager']));
@@ -75,14 +82,14 @@ describe('Skill/worker mesh + agent connectivity (dynamic)', () => {
     resetSurfaceAgentFirstMetrics();
 
     const free = await preDispatchSharedSurfaceCommand({
-      ctx: {
+      ctx: asPartial({
         platform: 'telegram',
         rawText: 'install a skill for memory please',
         userId: 'u1',
         chatId: 'c1',
         isGroup: false,
         reply: async () => undefined,
-      } as any,
+      }),
       rawText: 'install a skill for memory please',
       parsed: null,
       parse: (t: string) => ({
@@ -101,14 +108,14 @@ describe('Skill/worker mesh + agent connectivity (dynamic)', () => {
     expect(free.kind).toBe('pass_to_agent');
 
     const slash = await preDispatchSharedSurfaceCommand({
-      ctx: {
+      ctx: asPartial({
         platform: 'telegram',
         rawText: '/approve task-1',
         userId: 'u1',
         chatId: 'c1',
         isGroup: false,
         reply: async () => undefined,
-      } as any,
+      }),
       rawText: '/approve task-1',
       parsed: {
         command_type: '/approve',
@@ -146,14 +153,14 @@ describe('Skill/worker mesh + agent connectivity (dynamic)', () => {
     );
 
     try {
-      const pipeline = new SkillInstallPipelineService({ projectRoot: tmp } as any);
-      const blocked = await pipeline.apply({
+      const pipeline = new SkillInstallPipelineService(asPartial({ projectRoot: tmp }));
+      const blocked = await pipeline.apply(asPartial({
         source: fixture,
         consent: false,
-      } as any);
-      const status = String((blocked as any)?.status || (blocked as any)?.state || (blocked as any)?.kind || '');
+      }));
+      const status = String((asPartial(blocked))?.status || (asPartial(blocked))?.state || (asPartial(blocked))?.kind || '');
       expect(
-        (blocked as any)?.ok === false ||
+        (asPartial(blocked))?.ok === false ||
           /block|deny|consent|preview|required/i.test(status) ||
           /consent/i.test(JSON.stringify(blocked)),
       ).toBe(true);

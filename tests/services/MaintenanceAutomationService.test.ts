@@ -4,6 +4,13 @@ import path from 'path';
 import { MaintenanceAutomationService } from '../../src/services/MaintenanceAutomationService';
 import { createTestLogRepo } from '../helpers/testLogRepoUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('MaintenanceAutomationService', () => {
   it('dispatches the recurring maintenance once when the daily window is reached', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-maint-automation-'));
@@ -19,26 +26,26 @@ describe('MaintenanceAutomationService', () => {
     const now = new Date('2026-03-29T04:35:00');
 
     const service = new MaintenanceAutomationService(
-      actionService as any,
+      asPartial(actionService),
       logRepo,
       stateFile,
       4,
       30,
       {
         now: () => new Date(now),
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => ({
             nodeMeshSmoke: {
               status: 'passed',
               stale: false,
             },
           })),
-        } as any,
+        }),
       },
     );
 
     service.enable('test', 'Ativada no teste.');
-    await (service as any).tick();
+    await (asPartial(service)).tick();
 
     expect(actionService.execute).toHaveBeenCalledTimes(1);
     expect(actionService.execute).toHaveBeenCalledWith('scheduled-maintenance');
@@ -63,21 +70,21 @@ describe('MaintenanceAutomationService', () => {
       })),
     };
     const service = new MaintenanceAutomationService(
-      actionService as any,
-      { log: jest.fn() } as any,
+      asPartial(actionService),
+      asPartial({ log: jest.fn() }),
       stateFile,
       4,
       30,
       {
         now: () => new Date('2026-03-29T03:00:00'),
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => ({
             nodeMeshSmoke: {
               status: 'passed',
               stale: false,
             },
           })),
-        } as any,
+        }),
       },
     );
 
@@ -105,14 +112,14 @@ describe('MaintenanceAutomationService', () => {
       })),
     };
     const service = new MaintenanceAutomationService(
-      actionService as any,
-      { log: jest.fn() } as any,
+      asPartial(actionService),
+      asPartial({ log: jest.fn() }),
       stateFile,
       4,
       30,
       {
         now: () => new Date('2026-03-29T03:00:00'),
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => ({
             nodeMeshSmoke: {
               status: 'passed',
@@ -120,12 +127,12 @@ describe('MaintenanceAutomationService', () => {
               checkedAt: '2026-03-28T00:00:00.000Z',
             },
           })),
-        } as any,
+        }),
       },
     );
 
     service.enable('test', 'Ativada no teste.');
-    await (service as any).tick();
+    await (asPartial(service)).tick();
 
     expect(actionService.execute).toHaveBeenCalledTimes(1);
     expect(actionService.execute).toHaveBeenCalledWith('validate-node-mesh-smoke');
@@ -150,15 +157,15 @@ describe('MaintenanceAutomationService', () => {
       })),
     };
     const service = new MaintenanceAutomationService(
-      actionService as any,
-      { log: jest.fn() } as any,
+      asPartial(actionService),
+      asPartial({ log: jest.fn() }),
       stateFile,
       4,
       30,
       {
         now: () => new Date('2026-03-29T03:00:00'),
         priorityCooldownMs: 60 * 60 * 1000,
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => ({
             nodeMeshSmoke: {
               status: 'failed',
@@ -166,13 +173,13 @@ describe('MaintenanceAutomationService', () => {
               error: 'system.run nao retornou o marcador esperado.',
             },
           })),
-        } as any,
+        }),
       },
     );
 
     service.enable('test', 'Ativada no teste.');
-    await (service as any).tick();
-    await (service as any).tick();
+    await (asPartial(service)).tick();
+    await (asPartial(service)).tick();
 
     expect(actionService.execute).toHaveBeenCalledTimes(1);
     expect(service.getStatus()).toEqual(
@@ -196,14 +203,14 @@ describe('MaintenanceAutomationService', () => {
       })),
     };
     const service = new MaintenanceAutomationService(
-      actionService as any,
-      { log: jest.fn() } as any,
+      asPartial(actionService),
+      asPartial({ log: jest.fn() }),
       stateFile,
       4,
       30,
       {
         now: () => new Date('2026-03-29T03:00:00'),
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => ({
             nodeMeshSmoke: {
               status: 'passed',
@@ -216,12 +223,12 @@ describe('MaintenanceAutomationService', () => {
               summary: 'Doctor dos canais nativos validou os providers configurados.',
             },
           })),
-        } as any,
+        }),
       },
     );
 
     service.enable('test', 'Ativada no teste.');
-    await (service as any).tick();
+    await (asPartial(service)).tick();
 
     expect(actionService.execute).toHaveBeenCalledTimes(1);
     expect(actionService.execute).toHaveBeenCalledWith('validate-channel-providers');
@@ -246,14 +253,14 @@ describe('MaintenanceAutomationService', () => {
       })),
     };
     const service = new MaintenanceAutomationService(
-      actionService as any,
-      { log: jest.fn() } as any,
+      asPartial(actionService),
+      asPartial({ log: jest.fn() }),
       stateFile,
       4,
       30,
       {
         now: () => new Date('2026-03-29T03:00:00'),
-        operationsHealthService: {
+        operationsHealthService: asPartial({
           readSnapshot: jest.fn(() => ({
             nodeMeshSmoke: {
               status: 'passed',
@@ -270,12 +277,12 @@ describe('MaintenanceAutomationService', () => {
               summary: 'Doctor dos transportes remotos validou os fluxos configurados.',
             },
           })),
-        } as any,
+        }),
       },
     );
 
     service.enable('test', 'Ativada no teste.');
-    await (service as any).tick();
+    await (asPartial(service)).tick();
 
     expect(actionService.execute).toHaveBeenCalledTimes(1);
     expect(actionService.execute).toHaveBeenCalledWith('validate-remote-transports');

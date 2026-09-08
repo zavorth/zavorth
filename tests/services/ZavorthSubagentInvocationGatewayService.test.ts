@@ -3,7 +3,7 @@ import type { ZavorthSubagentRuntimeSnapshot } from '../../src/contracts/Zavorth
 
 describe('ZavorthSubagentInvocationGatewayService', () => {
   it('routes cron, skill and plugin directed subagent work into the same runtime contract', async () => {
-    const execute = jest.fn(async (input: any) => ({
+    const execute = jest.fn(async (input: unknown) => ({
       generatedAt: '2026-05-10T15:00:00.000Z',
       status: 'completed',
       action: input.action,
@@ -20,7 +20,7 @@ describe('ZavorthSubagentInvocationGatewayService', () => {
     const gateway = new ZavorthSubagentInvocationGatewayService({
       subagentRuntime: {
         execute,
-        formatSnapshotText: jest.fn((snapshot: any) => `status=${snapshot.status}`),
+        formatSnapshotText: jest.fn((snapshot: unknown) => `status=${snapshot.status}`),
       },
     });
 

@@ -1,19 +1,23 @@
-import type { MascotArtProvider } from './mascot-art';
-import type { MascotPalette } from './mascot-palette';
+import type { MascotColorScheme } from './mascot-palette';
+import { MascotAnimator } from './mascot-motion';
+import { mascotPaletteForScheme, watchColorScheme, type MascotPalette } from './mascot-palette';
+import { renderMascot, type MascotArtProvider } from './mascot-renderer';
 import {
   createMascotPose,
   staticMascotPose,
   type MascotMoodId,
 } from './mascot-pose';
-import type { MascotColorScheme } from './mascot-palette';
-import { MascotAnimator } from './mascot-motion';
-import { mascotPaletteForScheme, watchColorScheme } from './mascot-palette';
-import { renderMascot } from './mascot-renderer';
-import { drawMascot as drawOrbitalMascot } from './mascot-canvas';
-import type { MascotPalette as OrbitalPalette } from './mascot-pose.types';
+import { drawPixelbotMascot } from './mascot-art-pixelbot';
 
 const TAG = 'zavorth-mascot';
 const MOOD_EVENT = 'zavorth:mascot-mood';
+
+const ORBITAL_ART: MascotArtProvider = {
+  id: 'pixelbot',
+  draw(context, pose, palette, size) {
+    drawPixelbotMascot(context, pose, palette, size);
+  },
+};
 
 const moodValues: ReadonlyArray<MascotMoodId> = [
   'idle',
@@ -209,27 +213,9 @@ export class ZavorthMascotElement extends HTMLElement {
       pose,
       palette,
       size: this.currentSize,
-      art: buildOrbitalMascotArt(),
+      art: ORBITAL_ART,
     });
   }
-}
-
-function buildOrbitalMascotArt(): MascotArtProvider {
-  return {
-    id: 'orbital-companion',
-    draw(context, pose, palette, size) {
-      const orbitalPalette: OrbitalPalette = {
-        body: palette.body,
-        bodyDark: palette.bodyDark,
-        eye: palette.eye,
-        eyeGlow: palette.eyeGlow,
-        blush: palette.blush,
-        accent: palette.accent,
-        ring: palette.ring,
-      };
-      drawOrbitalMascot(context, pose, orbitalPalette, { size });
-    },
-  };
 }
 
 export function registerZavorthMascot(): void {

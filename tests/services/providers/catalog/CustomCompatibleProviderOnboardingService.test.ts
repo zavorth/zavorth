@@ -1,5 +1,12 @@
 import { CustomCompatibleProviderOnboardingService } from '../../../../src/services/providers/catalog/CustomCompatibleProviderOnboardingService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CustomCompatibleProviderOnboardingService', () => {
   it('creates a declared OpenAI-compatible manifest for long-tail vendors', () => {
     const result = new CustomCompatibleProviderOnboardingService().createDraft({
@@ -32,8 +39,8 @@ describe('CustomCompatibleProviderOnboardingService', () => {
     expect(() => new CustomCompatibleProviderOnboardingService().createDraft({
       id: 'unsafe',
       label: 'Unsafe',
-      compatibility: '' as any,
-      authKind: '' as any,
+      compatibility: asPartial(''),
+      authKind: asPartial(''),
       baseUrl: 'https://unsafe.example/v1',
     })).toThrow(/compatibility/i);
   });

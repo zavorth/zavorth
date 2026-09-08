@@ -1,5 +1,12 @@
 import { AGENT_TEAM_COMPILER_CONTRACT_VERSION, AgentRunService } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-team-${++index}`;
@@ -42,7 +49,7 @@ describe('AgentRunService Agent Team Compiler Channel mesh0', () => {
       },
     });
 
-    const compiler = result.run.metadata.agentTeamCompiler as any;
+    const compiler = asPartial(result.run.metadata.agentTeamCompiler);
     expect(result.run.status).toBe('completed');
     expect(compiler).toEqual(
       expect.objectContaining({
@@ -63,7 +70,7 @@ describe('AgentRunService Agent Team Compiler Channel mesh0', () => {
         }),
       }),
     );
-    expect(compiler.roles.some((role: any) => role.roleId === 'implementer')).toBe(true);
-    expect(compiler.roles.every((role: any) => role.approval.required === true)).toBe(true);
+    expect(compiler.roles.some((role: unknown) => role.roleId === 'implementer')).toBe(true);
+    expect(compiler.roles.every((role: unknown) => role.approval.required === true)).toBe(true);
   });
 });

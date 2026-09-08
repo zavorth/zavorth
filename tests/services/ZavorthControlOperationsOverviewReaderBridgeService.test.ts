@@ -1,17 +1,24 @@
 import { ZavorthControlOperationsOverviewReaderBridgeService } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlOperationsOverviewReaderBridgeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthControlOperationsOverviewReaderBridgeService', () => {
   it('delegates all canonical overview reads through the shared snapshot service', async () => {
-    const deps = {
+    const deps = asPartial({
       workspaceRoot: 'C:/workspace',
       continuityUserId: '1',
-    } as any;
+    });
     const getDeps = jest.fn(() => deps);
-    const snapshots = {
+    const snapshots = asPartial({
       readOperationalOverviewSnapshot: jest.fn().mockResolvedValue({ summary: { posture: 'healthy' } }),
       readTrustOverviewSnapshot: jest.fn().mockResolvedValue({ summary: { posture: 'attention' } }),
       readProductOverviewSnapshot: jest.fn().mockResolvedValue({ summary: { posture: 'critical' } }),
-    } as any;
+    });
 
     const bridge = new ZavorthControlOperationsOverviewReaderBridgeService(getDeps, snapshots);
     const readers = bridge.buildReaders();

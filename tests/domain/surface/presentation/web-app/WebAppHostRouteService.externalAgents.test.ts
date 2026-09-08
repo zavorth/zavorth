@@ -4,6 +4,13 @@ import path from 'node:path';
 import { WebAppHostRouteService } from '../../../../../src/domain/surface/presentation/web-app/WebAppHostRouteService.js';
 import { ZavorthExternalAgentGatewayService } from '../../../../../src/services/ZavorthExternalAgentGatewayService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppHostRouteService Zavorth runtime adapter dashboard routes', () => {
   const now = () => new Date('2026-05-31T15:00:00.000Z');
   let root: string;
@@ -18,29 +25,29 @@ describe('WebAppHostRouteService Zavorth runtime adapter dashboard routes', () =
 
   it('exposes registry, registration and invocation through governed host routes', async () => {
     const service = new WebAppHostRouteService();
-    (service as any).externalAgentGateway = new ZavorthExternalAgentGatewayService({
+    (asPartial(service)).externalAgentGateway = new ZavorthExternalAgentGatewayService({
       now,
       projectRoot: root,
       registryFile: path.join(root, 'profiles.json'),
-      spawnSync: jest.fn().mockReturnValue({
+      spawnSync: asPartial(jest.fn().mockReturnValue({
         status: 0,
         stdout: 'external-route-ok',
         stderr: '',
         signal: null,
-      }) as any,
+      })),
     });
-    const responses: Array<{ status: number; payload: any }> = [];
-    const deps = {
+    const responses: Array<{ status: number; payload: unknown }> = [];
+    const deps = asPartial({
       runtime: { webUserId: 'route-test' },
       readJsonBody: jest.fn(),
-      writeJson: jest.fn((_res: unknown, payload: any, status: number) => {
+      writeJson: jest.fn((_res: unknown, payload: unknown, status: number) => {
         responses.push({ status, payload });
       }),
-    } as any;
+    });
 
     await service.handleRequest(
-      { method: 'GET' } as any,
-      {} as any,
+      asPartial({ method: 'GET' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/zavorth-runtime-adapters'),
       '/api/web/zavorth-runtime-adapters',
       deps,
@@ -56,8 +63,8 @@ describe('WebAppHostRouteService Zavorth runtime adapter dashboard routes', () =
       approveRegistration: true,
     });
     await service.handleRequest(
-      { method: 'POST' } as any,
-      {} as any,
+      asPartial({ method: 'POST' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/zavorth-runtime-adapters/register'),
       '/api/web/zavorth-runtime-adapters/register',
       deps,
@@ -68,8 +75,8 @@ describe('WebAppHostRouteService Zavorth runtime adapter dashboard routes', () =
       prompt: 'route prompt',
     });
     await service.handleRequest(
-      { method: 'POST' } as any,
-      {} as any,
+      asPartial({ method: 'POST' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/zavorth-runtime-adapters/invoke'),
       '/api/web/zavorth-runtime-adapters/invoke',
       deps,
@@ -81,8 +88,8 @@ describe('WebAppHostRouteService Zavorth runtime adapter dashboard routes', () =
       approveExternalExecution: true,
     });
     await service.handleRequest(
-      { method: 'POST' } as any,
-      {} as any,
+      asPartial({ method: 'POST' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/zavorth-runtime-adapters/invoke'),
       '/api/web/zavorth-runtime-adapters/invoke',
       deps,

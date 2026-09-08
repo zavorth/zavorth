@@ -1,13 +1,21 @@
 import * as http from 'http';
 import { WebAppRuntimeRouteService } from '../../../../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('WebAppRuntimeRouteService', () => {
   it('hydrates the canonical gateway state payload with approvals, artifacts, resources, companions and selfmod planes', async () => {
     const routeService = new WebAppRuntimeRouteService();
     const payload = await routeService.buildCanonicalStatePayload(
       'session-web-1',
-      {
-        runtime: {
+      asPartial({
+        runtime: asPartial({
           webUserId: 'telegram-admin',
           permissionController: {
             resolvePermissionReference: jest.fn(),
@@ -15,8 +23,8 @@ describe('WebAppRuntimeRouteService', () => {
           taskManager: {
             getRecentTasksByChat: jest.fn(() => []),
           },
-        } as any,
-        realtime: {
+        }),
+        realtime: asPartial({
           getChatId: jest.fn(() => 'web:session-web-1'),
           getResolvedSnapshot: jest.fn(async () => ({
             sessionId: 'session-web-1',
@@ -35,19 +43,19 @@ describe('WebAppRuntimeRouteService', () => {
             ],
           })),
           getSnapshot: jest.fn(() => null),
-        } as any,
+        }),
         runtimeGateway: null,
         runtimeSessionTools: null,
         sessionTools: null,
         runtimeGatewaySessionTools: null,
-        auth: {} as any,
-        accessReadiness: {} as any,
-        accessManifest: {} as any,
-        installJourney: {} as any,
-        officialRemoteAccess: {} as any,
-        remoteAccess: {} as any,
-        surfaceConsistency: {} as any,
-        consoleAssets: {} as any,
+        auth: asPartial({}),
+        accessReadiness: asPartial({}),
+        accessManifest: asPartial({}),
+        installJourney: asPartial({}),
+        officialRemoteAccess: asPartial({}),
+        remoteAccess: asPartial({}),
+        surfaceConsistency: asPartial({}),
+        consoleAssets: asPartial({}),
         buildMemoryPlaneSnapshot: jest.fn(async () => null),
         buildLayeredMemoryStatus: jest.fn(async () => null),
         buildLearningPlaneStatus: jest.fn(async () => null),
@@ -70,7 +78,7 @@ describe('WebAppRuntimeRouteService', () => {
         readJsonBody: jest.fn(),
         getComposerCatalog: jest.fn(),
         getGatewaySessionTools: jest.fn(),
-        capabilityLifecycle: {
+        capabilityLifecycle: asPartial({
           buildSnapshot: jest.fn(() => ({
             profile: 'core',
             capabilities: [{ id: 'watch-mode', state: 'dormant' }],
@@ -84,14 +92,14 @@ describe('WebAppRuntimeRouteService', () => {
               requiringApproval: 1,
             },
           })),
-        } as any,
-        selfModification: {
+        }),
+        selfModification: asPartial({
           createPreview: jest.fn(),
           createGoalPreview: jest.fn(),
           applyPreview: jest.fn(),
           rollbackChangeSet: jest.fn(),
-        } as any,
-        mutationPlane: {
+        }),
+        mutationPlane: asPartial({
           listPlans: jest.fn(() => [{
             id: 'plan-selfmod-1',
             domain: 'selfmod',
@@ -103,8 +111,8 @@ describe('WebAppRuntimeRouteService', () => {
             approval: { permissionId: 'perm-2', status: 'pending' },
             payload: { previewId: 'preview-1', sessionId: 'session-web-1' },
           }]),
-        } as any,
-        desktopResources: {
+        }),
+        desktopResources: asPartial({
           inspectLive: jest.fn(async () => ({
             generatedAt: '2026-04-14T19:00:00.000Z',
             host: {
@@ -127,8 +135,8 @@ describe('WebAppRuntimeRouteService', () => {
             warnings: ['Host under moderate pressure.'],
             recommendations: ['Review active companions before loading more packs.'],
           })),
-        } as any,
-        companions: {
+        }),
+        companions: asPartial({
           buildSnapshot: jest.fn(async () => ({
             generatedAt: '2026-04-14T19:00:00.000Z',
             companions: [{
@@ -157,8 +165,8 @@ describe('WebAppRuntimeRouteService', () => {
             warnings: ['Docker Desktop segue carregado mesmo sem containers.'],
             recommendations: ['Desligue Docker Desktop se nao houver stack ativa.'],
           })),
-        } as any,
-      } as any,
+        }),
+      }),
       {
         historyMode: 'none',
         sessionPlaneMode: 'none',
@@ -224,7 +232,7 @@ describe('WebAppRuntimeRouteService', () => {
   it('serves canonical session-v2 and zavorth-ensemble aliases without breaking experimental routes', async () => {
     const routeService = new WebAppRuntimeRouteService();
     const writeJson = jest.fn();
-    const deps = {
+    const deps = asPartial({
       experimentalSessionV2: {
         listSessions: jest.fn(() => [{ sessionId: 'pty-1' }]),
       },
@@ -232,7 +240,7 @@ describe('WebAppRuntimeRouteService', () => {
         listSwarms: jest.fn(() => [{ swarmId: 'swarm-1', status: 'running' }]),
       },
       writeJson,
-    } as any;
+    });
 
     const handledSession = await routeService.handleRequest(
       { method: 'GET' } as http.IncomingMessage,
@@ -320,7 +328,7 @@ describe('WebAppRuntimeRouteService', () => {
       getSwarm: jest.fn(),
       cancelSwarm: jest.fn(),
     };
-    const deps = {
+    const deps = asPartial({
       zavorthEnsemble,
       writeJson,
       readJsonBody: jest.fn(async () => ({
@@ -343,7 +351,7 @@ describe('WebAppRuntimeRouteService', () => {
         label: 'QA Specialist',
         systemPrompt: 'Verify carefully.',
       })),
-    } as any;
+    });
 
     await routeService.handleRequest(
       { method: 'GET' } as http.IncomingMessage,
@@ -425,7 +433,7 @@ describe('WebAppRuntimeRouteService', () => {
       getSwarm: jest.fn(),
       cancelSwarm: jest.fn(),
     };
-    const deps = {
+    const deps = asPartial({
       zavorthEnsemble,
       writeJson,
       readJsonBody: jest.fn(async () => ({
@@ -433,7 +441,7 @@ describe('WebAppRuntimeRouteService', () => {
         roles: [{ id: 'operator', label: 'Operator', command: 'git', args: ['status'] }],
         toolSpecs: [{ id: 'shell', command: 'git', args: ['status'] }],
       })),
-    } as any;
+    });
 
     const handled = await routeService.handleRequest(
       { method: 'POST' } as http.IncomingMessage,
@@ -476,7 +484,7 @@ describe('WebAppRuntimeRouteService', () => {
       getRun: jest.fn(() => completedSnapshot),
       resume: jest.fn(async () => completedSnapshot),
     };
-    const deps = {
+    const deps = asPartial({
       swarmScalePlane,
       writeJson,
       readJsonBody: jest.fn(async () => ({
@@ -486,7 +494,7 @@ describe('WebAppRuntimeRouteService', () => {
         maxConcurrency: 256,
         executionMode: 'deterministic',
       })),
-    } as any;
+    });
 
     await routeService.handleRequest(
       { method: 'GET', headers: {} } as http.IncomingMessage,
@@ -514,10 +522,10 @@ describe('WebAppRuntimeRouteService', () => {
       {} as http.ServerResponse,
       new URL('http://localhost/api/web/gateway/swarm-scale/resume'),
       '/api/web/gateway/swarm-scale/resume',
-      {
+      asPartial({
         ...deps,
         readJsonBody: jest.fn(async () => ({ runId: 'scale-1' })),
-      } as any,
+      }),
     );
 
     expect(swarmScalePlane.listRuns).toHaveBeenCalledTimes(1);

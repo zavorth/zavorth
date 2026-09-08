@@ -1,8 +1,15 @@
 import { TelegramGroupAdminController } from '../../../src/telegram/controllers/TelegramGroupAdminController';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramGroupAdminController', () => {
   function createWelcomeServiceMock(overrides: Record<string, any> = {}) {
-    return {
+    return asPartial({
       setGroupRules: jest.fn().mockResolvedValue(undefined),
       getGroupRules: jest.fn().mockResolvedValue(null),
       getConfig: jest.fn().mockResolvedValue(null),
@@ -11,11 +18,11 @@ describe('TelegramGroupAdminController', () => {
       setWelcomeMessage: jest.fn().mockResolvedValue(undefined),
       setGoodbyeMessage: jest.fn().mockResolvedValue(undefined),
       ...overrides,
-    } as any;
+    });
   }
 
-  function createDeps(welcomeService: any) {
-    return {
+  function createDeps(welcomeService: unknown) {
+    return asPartial({
       warnService: {
         warn: jest.fn().mockResolvedValue({ warnCount: 1, limitReached: false, limitAction: 'ban' }),
         getLimitConfig: jest.fn().mockResolvedValue({ max_warns: 3, action_on_limit: 'ban' }),
@@ -46,7 +53,7 @@ describe('TelegramGroupAdminController', () => {
         getBlockedTypes: jest.fn().mockResolvedValue([]),
         setFilter: jest.fn().mockResolvedValue(undefined),
       },
-    } as any;
+    });
   }
 
   it('updates group rules through /rules and reflects them via getGroupRules', async () => {
@@ -54,11 +61,11 @@ describe('TelegramGroupAdminController', () => {
     const getGroupRules = jest.fn().mockResolvedValue('1. Seja gentil com todos');
     const welcomeService = createWelcomeServiceMock({ setGroupRules, getGroupRules });
     const controller = new TelegramGroupAdminController(createDeps(welcomeService));
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -1001, type: 'supergroup' },
       from: { id: 10 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await controller.handleRules(ctx, '1. Seja gentil com todos');
 
@@ -73,12 +80,12 @@ describe('TelegramGroupAdminController', () => {
     const welcomeService = createWelcomeServiceMock();
     const deps = createDeps(welcomeService);
     const controller = new TelegramGroupAdminController(deps);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -1001, type: 'supergroup' },
       from: { id: 10 },
       message: { reply_to_message: { from: { id: 42 } } },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await controller.handleMute(ctx, '30m');
 
@@ -93,12 +100,12 @@ describe('TelegramGroupAdminController', () => {
     const welcomeService = createWelcomeServiceMock();
     const deps = createDeps(welcomeService);
     const controller = new TelegramGroupAdminController(deps);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -1001, type: 'supergroup' },
       from: { id: 10 },
       message: { reply_to_message: { from: { id: 42 } } },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await controller.handleWarn(ctx, 'spam link');
 
@@ -123,12 +130,12 @@ describe('TelegramGroupAdminController', () => {
     });
 
     const controller = new TelegramGroupAdminController(deps);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -1001, type: 'supergroup' },
       from: { id: 10 },
       message: { reply_to_message: { from: { id: 42 } } },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await controller.handleWarn(ctx, 'spam link');
 
@@ -148,12 +155,12 @@ describe('TelegramGroupAdminController', () => {
       limitAction: 'kick',
     });
     const controller = new TelegramGroupAdminController(deps);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -1001, type: 'supergroup' },
       from: { id: 10 },
       message: { reply_to_message: { from: { id: 42 } } },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await controller.handleWarn(ctx, 'spam reincidente');
 
@@ -168,12 +175,12 @@ describe('TelegramGroupAdminController', () => {
     const welcomeService = createWelcomeServiceMock();
     const deps = createDeps(welcomeService);
     const controller = new TelegramGroupAdminController(deps);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -1001, type: 'supergroup' },
       from: { id: 10 },
       message: { reply_to_message: { from: { id: 42 } } },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await controller.handleMute(ctx, '30');
 
@@ -186,11 +193,11 @@ describe('TelegramGroupAdminController', () => {
     const welcomeService = createWelcomeServiceMock();
     const deps = createDeps(welcomeService);
     const controller = new TelegramGroupAdminController(deps);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -1001, type: 'supergroup' },
       from: { id: 10 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await controller.handleAntiSpam(ctx, 'antilink off');
 
@@ -202,11 +209,11 @@ describe('TelegramGroupAdminController', () => {
     const welcomeService = createWelcomeServiceMock();
     const deps = createDeps(welcomeService);
     const controller = new TelegramGroupAdminController(deps);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: -1001, type: 'supergroup' },
       from: { id: 10 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await controller.handleFilter(ctx, 'photo on');
 

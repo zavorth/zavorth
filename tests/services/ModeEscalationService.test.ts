@@ -5,6 +5,13 @@ import { ModeEscalationService } from '../../src/services/ModeEscalationService'
 import type { TaskResourceImpact } from '../../src/contracts/TaskResourcePlannerContract';
 import { buildZavorthProductModeSnapshot } from '../../src/services/ProductModeService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createImpact(overrides: Partial<TaskResourceImpact> = {}): TaskResourceImpact {
   return {
     generatedAt: '2026-04-14T18:00:00.000Z',
@@ -55,11 +62,11 @@ describe('ModeEscalationService', () => {
     const service = new ModeEscalationService({
       now: () => new Date('2026-04-14T18:00:00.000Z'),
       stateFilePath: createStateFile(),
-      capabilityLifecycle: {
+      capabilityLifecycle: asPartial({
         getProductMode: () => 'chat',
         getProfile: () => 'core',
         buildProductModeSnapshot: () => buildZavorthProductModeSnapshot('chat', 'core'),
-      } as any,
+      }),
     });
 
     const result = service.evaluateChatRequest({
@@ -84,11 +91,11 @@ describe('ModeEscalationService', () => {
     const service = new ModeEscalationService({
       now: () => new Date('2026-04-14T18:00:00.000Z'),
       stateFilePath: createStateFile(),
-      capabilityLifecycle: {
+      capabilityLifecycle: asPartial({
         getProductMode: () => 'assistant',
         getProfile: () => 'core',
         buildProductModeSnapshot: () => buildZavorthProductModeSnapshot('assistant', 'core'),
-      } as any,
+      }),
     });
 
     const firstPass = service.evaluateChatRequest({
@@ -130,11 +137,11 @@ describe('ModeEscalationService', () => {
     const service = new ModeEscalationService({
       now: () => new Date('2026-04-14T18:00:00.000Z'),
       stateFilePath: createStateFile(),
-      capabilityLifecycle: {
+      capabilityLifecycle: asPartial({
         getProductMode: () => 'chat',
         getProfile: () => 'core',
         buildProductModeSnapshot: () => buildZavorthProductModeSnapshot('chat', 'core'),
-      } as any,
+      }),
     });
 
     const request = service.evaluateChatRequest({

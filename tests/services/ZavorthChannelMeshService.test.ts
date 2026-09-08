@@ -1,10 +1,17 @@
 ﻿import { ZavorthChannelMeshService } from '../../src/services/ZavorthChannelMeshService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthChannelMeshService', () => {
   it('builds a channel mesh snapshot with runtime channels including slack readiness', () => {
     const service = new ZavorthChannelMeshService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      channelPolicyManager: {
+      channelPolicyManager: asPartial({
         describePolicy: jest.fn((channelId: string) => {
           if (channelId === 'slack') {
             return {
@@ -45,8 +52,8 @@ describe('ZavorthChannelMeshService', () => {
             summary: 'Canal fechado ate configurar allowlist ou open access supervisionado.',
           };
         }),
-      } as any,
-      channelAdapterRegistryService: {
+      }),
+      channelAdapterRegistryService: asPartial({
         listAdapters: jest.fn(() => [
           {
             id: 'web',
@@ -171,7 +178,7 @@ describe('ZavorthChannelMeshService', () => {
           },
         ]),
         getAdapter: jest.fn(),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -286,7 +293,7 @@ describe('ZavorthChannelMeshService', () => {
     const service = new ZavorthChannelMeshService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
       channelPolicyManager: null,
-      channelAdapterRegistryService: {
+      channelAdapterRegistryService: asPartial({
         listAdapters: jest.fn(() => [
           {
             id: 'whatsapp',
@@ -313,7 +320,7 @@ describe('ZavorthChannelMeshService', () => {
           },
         ]),
         getAdapter: jest.fn(),
-      } as any,
+      }),
     });
 
     const whatsapp = service.buildSnapshot({ selectedId: 'whatsapp' }).selected;
@@ -346,7 +353,7 @@ describe('ZavorthChannelMeshService', () => {
     }));
     const service = new ZavorthChannelMeshService({
       now: () => new Date('2026-04-02T12:01:00.000Z'),
-      channelPolicyManager: {
+      channelPolicyManager: asPartial({
         reloadPolicies,
         describePolicy: jest.fn((channelId: string) => ({
           channelId,
@@ -356,8 +363,8 @@ describe('ZavorthChannelMeshService', () => {
           blockedCount: 0,
           summary: 'Canal restrito por allowlist com 2 identidades permitidas.',
         })),
-      } as any,
-      channelAdapterRegistryService: {
+      }),
+      channelAdapterRegistryService: asPartial({
         listAdapters: jest.fn(() => [
           {
             id: 'slack',
@@ -382,7 +389,7 @@ describe('ZavorthChannelMeshService', () => {
           },
         ]),
         getAdapter: jest.fn(),
-      } as any,
+      }),
     });
 
     const result = await service.reloadChannelPolicies({

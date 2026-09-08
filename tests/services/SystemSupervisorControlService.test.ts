@@ -1,5 +1,12 @@
 import { SystemSupervisorControlService } from '../../src/services/SystemSupervisorControlService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('SystemSupervisorControlService', () => {
   function buildAction(overrides: Record<string, any> = {}) {
@@ -63,7 +70,7 @@ describe('SystemSupervisorControlService', () => {
       })),
       execute: jest.fn(),
     };
-    const service = new SystemSupervisorControlService({ executionGatewayService: gateway as any });
+    const service = new SystemSupervisorControlService({ executionGatewayService: asPartial(gateway) });
 
     const snapshot = service.buildSnapshot(4);
 
@@ -120,7 +127,7 @@ describe('SystemSupervisorControlService', () => {
         request: input,
       })),
     };
-    const service = new SystemSupervisorControlService({ executionGatewayService: gateway as any });
+    const service = new SystemSupervisorControlService({ executionGatewayService: asPartial(gateway) });
 
     const result = await service.executeAction({
       actionId: 'a-4',
@@ -194,7 +201,7 @@ describe('SystemSupervisorControlService', () => {
         },
       })),
     };
-    const service = new SystemSupervisorControlService({ executionGatewayService: gateway as any });
+    const service = new SystemSupervisorControlService({ executionGatewayService: asPartial(gateway) });
 
     const result = await service.decideApproval({
       actionId: 'approval-1',
@@ -262,7 +269,7 @@ describe('SystemSupervisorControlService', () => {
       execute: jest.fn(),
       recordApprovalDecision: jest.fn(() => rejected),
     };
-    const service = new SystemSupervisorControlService({ executionGatewayService: gateway as any });
+    const service = new SystemSupervisorControlService({ executionGatewayService: asPartial(gateway) });
 
     const result = await service.decideApproval({
       actionId: 'approval-2',
@@ -316,7 +323,7 @@ describe('SystemSupervisorControlService', () => {
       cancelAction: jest.fn(async () => buildAction({ actionId: 'running-1', status: 'cancelled' })),
       rollbackAction: jest.fn(async () => buildAction({ actionId: 'rollback-1', capability: 'network.tunnel' })),
     };
-    const service = new SystemSupervisorControlService({ executionGatewayService: gateway as any });
+    const service = new SystemSupervisorControlService({ executionGatewayService: asPartial(gateway) });
 
     const snapshot = service.buildSnapshot(5);
     const killSwitch = await service.setKillSwitch({

@@ -1,11 +1,19 @@
 import { ZavorthCapabilityCatalogService } from '../../src/services/ZavorthCapabilityCatalogService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('ZavorthCapabilityCatalogService', () => {
   it('builds a unified snapshot with categories, platforms and integrations', () => {
     const service = new ZavorthCapabilityCatalogService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      capabilityRegistry: {
-        getAll: () => ([
+      capabilityRegistry: asPartial({
+        getAll: () => (asPartial([
           {
             id: 'executor-codex',
             label: 'Codex CLI',
@@ -53,7 +61,7 @@ describe('ZavorthCapabilityCatalogService', () => {
             matchers: [],
             source: 'plugin',
           },
-        ] as any),
+        ])),
         getSummary: () => ({
           total: 3,
           builtin: 2,
@@ -61,9 +69,9 @@ describe('ZavorthCapabilityCatalogService', () => {
           commands: 2,
           implicitRoutes: 1,
         }),
-      } as any,
-      platformCapabilityService: {
-        getCapabilities: () => ([
+      }),
+      platformCapabilityService: asPartial({
+        getCapabilities: () => (asPartial([
           {
             platform: 'telegram',
             implementationState: 'full',
@@ -91,9 +99,9 @@ describe('ZavorthCapabilityCatalogService', () => {
             envKeys: [],
             notes: [],
           },
-        ] as any),
-      } as any,
-      integrationHubService: {
+        ])),
+      }),
+      integrationHubService: asPartial({
         buildCatalogSnapshot: () => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           mcp: {
@@ -200,8 +208,8 @@ describe('ZavorthCapabilityCatalogService', () => {
             },
           ],
         }),
-      } as any,
-      providerDoctorService: {
+      }),
+      providerDoctorService: asPartial({
         inspect: () => ({
           activeProviderName: 'gemini',
           activeModelName: 'gemini-2.5-flash',
@@ -264,8 +272,8 @@ describe('ZavorthCapabilityCatalogService', () => {
           },
           recommendations: ['Mantenha Gemini como fallback seguro.'],
         }),
-      } as any,
-      agentOperatingSystemService: {
+      }),
+      agentOperatingSystemService: asPartial({
         buildSnapshot: () => ({
           generatedAt: '2026-04-02T12:00:00.000Z',
           kernel: {
@@ -301,15 +309,15 @@ describe('ZavorthCapabilityCatalogService', () => {
             operatorSummary: '1 loop ativo e 1 com retomada.',
           },
         }),
-      } as any,
-      capabilityActionSurfaceService: {
+      }),
+      capabilityActionSurfaceService: asPartial({
         buildSnapshot: () => ({
           surface: 'capability-action-surface',
           status: 'ready',
           summary: { exposed: 1, blocked: 0, receipts: 1, visibleSurfaces: 3 },
           items: [{ actionId: 'capability.candidate.research-pack', title: 'Research pack', status: 'available' }],
         }),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();

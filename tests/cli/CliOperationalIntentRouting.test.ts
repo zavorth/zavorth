@@ -1,7 +1,14 @@
 import { executeCliUniversalAgentRuntime } from '../../src/cli/ZavorthCliFlowHelpers';
 import { ZavorthAgentGateway } from '../../src/runtime/agent';
 
-function createFlags(command: string | null = null): any {
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+function createFlags(command: string | null = null): unknown {
   return {
     command,
     repl: true,
@@ -32,7 +39,7 @@ describe('CLI operational intent routing', () => {
       },
     });
     const legacyUnifiedGateway = {
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Ola pelo CLI legado.');
         return {
           responseText: 'Ola pelo CLI legado.',
@@ -48,7 +55,7 @@ describe('CLI operational intent routing', () => {
     };
 
     const result = await executeCliUniversalAgentRuntime(
-      { agentGateway, legacyUnifiedGateway } as any,
+      asPartial({ agentGateway, legacyUnifiedGateway }),
       'ola',
       createFlags(null),
       writer,
@@ -79,7 +86,7 @@ describe('CLI operational intent routing', () => {
       idFactory: (prefix) => `${prefix}-cli-task`,
     });
     const legacyUnifiedGateway = {
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Executado pelo gateway legado.');
         return {
           responseText: 'Executado pelo gateway legado.',
@@ -91,7 +98,7 @@ describe('CLI operational intent routing', () => {
     const writer = { line: jest.fn(), error: jest.fn() };
 
     const result = await executeCliUniversalAgentRuntime(
-      { agentGateway, legacyUnifiedGateway } as any,
+      asPartial({ agentGateway, legacyUnifiedGateway }),
       'ola',
       createFlags('task'),
       writer,
@@ -125,7 +132,7 @@ describe('CLI operational intent routing', () => {
       },
     });
     const legacyUnifiedGateway = {
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Legacy hello.');
         return {
           responseText: 'Legacy hello.',
@@ -141,7 +148,7 @@ describe('CLI operational intent routing', () => {
     };
 
     const result = await executeCliUniversalAgentRuntime(
-      { agentGateway, legacyUnifiedGateway } as any,
+      asPartial({ agentGateway, legacyUnifiedGateway }),
       'hello',
       createFlags(null),
       writer,

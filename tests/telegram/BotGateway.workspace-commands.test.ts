@@ -1,8 +1,15 @@
 import { BotGateway } from '../../src/telegram/BotGateway';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('BotGateway workspace reusable commands', () => {
   it('resolves unknown slash commands through workspace command aliases', async () => {
-    const gateway = Object.create(BotGateway.prototype) as any;
+    const gateway = asPartial(Object.create(BotGateway.prototype));
     gateway.parser = {
       parse: jest.fn().mockReturnValue({
         command_type: '/workflow',

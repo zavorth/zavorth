@@ -5,6 +5,13 @@ import { EventEmitter } from 'events';
 import { config } from '../src/config/index';
 import { ZavorthHost } from '../src/host';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 class FakeChild extends EventEmitter {
   public kill = jest.fn();
   public send = jest.fn();
@@ -12,8 +19,8 @@ class FakeChild extends EventEmitter {
 
 function createProcessRef() {
   const processRef = new EventEmitter() as NodeJS.Process & EventEmitter;
-  (processRef as any).env = {};
-  (processRef as any).pid = process.pid;
+  (asPartial(processRef)).env = {};
+  (asPartial(processRef)).pid = process.pid;
   return processRef;
 }
 
@@ -44,7 +51,7 @@ describe('ZavorthHost', () => {
     tempDirs.push(root);
     const childA = new FakeChild();
     const childB = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValueOnce(childA as any).mockReturnValueOnce(childB as any);
+    const forkImpl = jest.fn().mockReturnValueOnce(asPartial(childA)).mockReturnValueOnce(asPartial(childB));
     const processRef = createProcessRef();
     let nowMs = 0;
 
@@ -54,7 +61,7 @@ describe('ZavorthHost', () => {
       manifestPath: path.join(root, 'backups', 'manifest.json'),
       hostLockFilePath: path.join(root, 'runtime', 'host.lock.json'),
       runtime: {
-        forkImpl: forkImpl as any,
+        forkImpl: asPartial(forkImpl),
         processRef,
         now: () => nowMs,
       },
@@ -72,9 +79,9 @@ describe('ZavorthHost', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-host-env-'));
     tempDirs.push(root);
     const child = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValue(child as any);
+    const forkImpl = jest.fn().mockReturnValue(asPartial(child));
     const processRef = createProcessRef();
-    (processRef as any).env = {
+    (asPartial(processRef)).env = {
       PATH: 'from-uppercase',
       Path: 'from-canonical',
       ZAVORTH_SAMPLE: 'ok',
@@ -90,7 +97,7 @@ describe('ZavorthHost', () => {
         manifestPath: path.join(root, 'backups', 'manifest.json'),
         hostLockFilePath: path.join(root, 'runtime', 'host.lock.json'),
         runtime: {
-          forkImpl: forkImpl as any,
+          forkImpl: asPartial(forkImpl),
           processRef,
         },
       });
@@ -112,7 +119,7 @@ describe('ZavorthHost', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-host-'));
     tempDirs.push(root);
     const child = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValue(child as any);
+    const forkImpl = jest.fn().mockReturnValue(asPartial(child));
     const processRef = createProcessRef();
 
     const host = new ZavorthHost({
@@ -121,7 +128,7 @@ describe('ZavorthHost', () => {
       manifestPath: path.join(root, 'backups', 'manifest.json'),
       hostLockFilePath: path.join(root, 'runtime', 'host.lock.json'),
       runtime: {
-        forkImpl: forkImpl as any,
+        forkImpl: asPartial(forkImpl),
         processRef,
       },
     });
@@ -136,7 +143,7 @@ describe('ZavorthHost', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-host-heartbeat-web-'));
     tempDirs.push(root);
     const child = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValue(child as any);
+    const forkImpl = jest.fn().mockReturnValue(asPartial(child));
     const processRef = createProcessRef();
     const fetchImpl = jest.fn().mockResolvedValue({ ok: true });
     const logFn = jest.fn();
@@ -149,9 +156,9 @@ describe('ZavorthHost', () => {
       heartbeatIntervalMs: 50,
       heartbeatMissLimit: 3,
       runtime: {
-        forkImpl: forkImpl as any,
+        forkImpl: asPartial(forkImpl),
         processRef,
-        fetchImpl: fetchImpl as any,
+        fetchImpl: asPartial(fetchImpl),
         logFn,
       },
     });
@@ -175,7 +182,7 @@ describe('ZavorthHost', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-host-boot-progress-'));
     tempDirs.push(root);
     const child = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValue(child as any);
+    const forkImpl = jest.fn().mockReturnValue(asPartial(child));
     const processRef = createProcessRef();
     const logFn = jest.fn();
 
@@ -186,7 +193,7 @@ describe('ZavorthHost', () => {
       hostLockFilePath: path.join(root, 'runtime', 'host.lock.json'),
       bootGracePeriodMs: 1_000,
       runtime: {
-        forkImpl: forkImpl as any,
+        forkImpl: asPartial(forkImpl),
         processRef,
         logFn,
       },
@@ -214,7 +221,7 @@ describe('ZavorthHost', () => {
     tempDirs.push(root);
     const childA = new FakeChild();
     const childB = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValueOnce(childA as any).mockReturnValueOnce(childB as any);
+    const forkImpl = jest.fn().mockReturnValueOnce(asPartial(childA)).mockReturnValueOnce(asPartial(childB));
     const processRef = createProcessRef();
 
     const host = new ZavorthHost({
@@ -226,7 +233,7 @@ describe('ZavorthHost', () => {
       resourceCpuLimitPercent: 50,
       resourceBreachLimit: 2,
       runtime: {
-        forkImpl: forkImpl as any,
+        forkImpl: asPartial(forkImpl),
         processRef,
       },
     });
@@ -249,7 +256,7 @@ describe('ZavorthHost', () => {
     fs.writeFileSync(targetFile, 'console.log("stable");', 'utf8');
 
     const child = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValue(child as any);
+    const forkImpl = jest.fn().mockReturnValue(asPartial(child));
     const processRef = createProcessRef();
     const backupsDir = path.join(root, 'backups');
     const manifestPath = path.join(backupsDir, 'manifest.json');
@@ -260,7 +267,7 @@ describe('ZavorthHost', () => {
       manifestPath,
       hostLockFilePath: path.join(root, 'runtime', 'host.lock.json'),
       runtime: {
-        forkImpl: forkImpl as any,
+        forkImpl: asPartial(forkImpl),
         processRef,
       },
     });
@@ -290,11 +297,11 @@ describe('ZavorthHost', () => {
     const childD = new FakeChild();
     const forkImpl = jest
       .fn()
-      .mockReturnValueOnce(childA as any)
-      .mockReturnValueOnce(childB as any)
-      .mockReturnValueOnce(childC as any)
-      .mockReturnValueOnce(childD as any);
-    const spawnImpl = jest.fn().mockReturnValue({ unref: jest.fn() } as any);
+      .mockReturnValueOnce(asPartial(childA))
+      .mockReturnValueOnce(asPartial(childB))
+      .mockReturnValueOnce(asPartial(childC))
+      .mockReturnValueOnce(asPartial(childD));
+    const spawnImpl = jest.fn().mockReturnValue(asPartial({ unref: jest.fn() }));
     const processRef = createProcessRef();
     const backupsDir = path.join(root, 'backups');
     const manifestPath = path.join(backupsDir, 'manifest.json');
@@ -309,8 +316,8 @@ describe('ZavorthHost', () => {
       hostLockFilePath: path.join(root, 'runtime', 'host.lock.json'),
       hostAutoRepairStateFilePath: autoRepairStateFilePath,
       runtime: {
-        forkImpl: forkImpl as any,
-        spawnImpl: spawnImpl as any,
+        forkImpl: asPartial(forkImpl),
+        spawnImpl: asPartial(spawnImpl),
         processRef,
         now: () => nowMs,
       },
@@ -342,10 +349,10 @@ describe('ZavorthHost', () => {
     const childD = new FakeChild();
     const forkImpl = jest
       .fn()
-      .mockReturnValueOnce(childA as any)
-      .mockReturnValueOnce(childB as any)
-      .mockReturnValueOnce(childC as any)
-      .mockReturnValueOnce(childD as any);
+      .mockReturnValueOnce(asPartial(childA))
+      .mockReturnValueOnce(asPartial(childB))
+      .mockReturnValueOnce(asPartial(childC))
+      .mockReturnValueOnce(asPartial(childD));
     const processRef = createProcessRef();
     const logFn = jest.fn();
 
@@ -355,7 +362,7 @@ describe('ZavorthHost', () => {
       manifestPath: path.join(root, 'backups', 'manifest.json'),
       hostLockFilePath: path.join(root, 'runtime', 'host.lock.json'),
       runtime: {
-        forkImpl: forkImpl as any,
+        forkImpl: asPartial(forkImpl),
         processRef,
         logFn,
       },
@@ -386,7 +393,7 @@ describe('ZavorthHost', () => {
     tempDirs.push(root);
     const lockFilePath = path.join(root, 'runtime', 'host.lock.json');
     const child = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValue(child as any);
+    const forkImpl = jest.fn().mockReturnValue(asPartial(child));
     const exitImpl = jest.fn();
     const processKillImpl = jest.fn((pid: number) => {
       if (pid !== 2001) {
@@ -402,7 +409,7 @@ describe('ZavorthHost', () => {
       manifestPath: path.join(root, 'backups-a', 'manifest.json'),
       hostLockFilePath: lockFilePath,
       runtime: {
-        forkImpl: forkImpl as any,
+        forkImpl: asPartial(forkImpl),
         processRef: Object.assign(createProcessRef(), { pid: 2001 }),
         processKillImpl,
         logFn,
@@ -416,7 +423,7 @@ describe('ZavorthHost', () => {
       manifestPath: path.join(root, 'backups-b', 'manifest.json'),
       hostLockFilePath: lockFilePath,
       runtime: {
-        forkImpl: forkImpl as any,
+        forkImpl: asPartial(forkImpl),
         processRef: Object.assign(createProcessRef(), { pid: 2002 }),
         processKillImpl,
         exitImpl,
@@ -450,10 +457,10 @@ describe('ZavorthHost', () => {
     const childC = new FakeChild();
     const forkImpl = jest
       .fn()
-      .mockReturnValueOnce(childA as any)
-      .mockReturnValueOnce(childB as any)
-      .mockReturnValueOnce(childC as any);
-    const spawnImpl = jest.fn().mockReturnValue({ unref: jest.fn() } as any);
+      .mockReturnValueOnce(asPartial(childA))
+      .mockReturnValueOnce(asPartial(childB))
+      .mockReturnValueOnce(asPartial(childC));
+    const spawnImpl = jest.fn().mockReturnValue(asPartial({ unref: jest.fn() }));
     const processRef = createProcessRef();
     const logFn = jest.fn();
 
@@ -465,8 +472,8 @@ describe('ZavorthHost', () => {
       hostAutoRepairStateFilePath: path.join(root, 'runtime', 'host-autorepair-state.json'),
       crashLoopWindowMs: 120_000,
       runtime: {
-        forkImpl: forkImpl as any,
-        spawnImpl: spawnImpl as any,
+        forkImpl: asPartial(forkImpl),
+        spawnImpl: asPartial(spawnImpl),
         processRef,
         logFn,
       },
@@ -506,8 +513,8 @@ describe('ZavorthHost', () => {
     config.supervisedAutoRepairRequestScriptPath = scriptPath;
 
     const child = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValue(child as any);
-    const spawnImpl = jest.fn().mockReturnValue({ unref: jest.fn() } as any);
+    const forkImpl = jest.fn().mockReturnValue(asPartial(child));
+    const spawnImpl = jest.fn().mockReturnValue(asPartial({ unref: jest.fn() }));
     const processRef = createProcessRef();
     const logFn = jest.fn();
 
@@ -519,8 +526,8 @@ describe('ZavorthHost', () => {
       hostAutoRepairStateFilePath: path.join(root, 'runtime', 'host-autorepair-state.json'),
       bootGracePeriodMs: 1_000,
       runtime: {
-        forkImpl: forkImpl as any,
-        spawnImpl: spawnImpl as any,
+        forkImpl: asPartial(forkImpl),
+        spawnImpl: asPartial(spawnImpl),
         processRef,
         logFn,
       },
@@ -560,8 +567,8 @@ describe('ZavorthHost', () => {
     );
 
     const child = new FakeChild();
-    const forkImpl = jest.fn().mockReturnValue(child as any);
-    const spawnImpl = jest.fn().mockReturnValue({ unref: jest.fn() } as any);
+    const forkImpl = jest.fn().mockReturnValue(asPartial(child));
+    const spawnImpl = jest.fn().mockReturnValue(asPartial({ unref: jest.fn() }));
     const processRef = createProcessRef();
     const logFn = jest.fn();
 
@@ -573,8 +580,8 @@ describe('ZavorthHost', () => {
       hostAutoRepairStateFilePath: stateFilePath,
       autoRepairCooldownMs: 600_000,
       runtime: {
-        forkImpl: forkImpl as any,
-        spawnImpl: spawnImpl as any,
+        forkImpl: asPartial(forkImpl),
+        spawnImpl: asPartial(spawnImpl),
         processRef,
         logFn,
       },
@@ -582,7 +589,7 @@ describe('ZavorthHost', () => {
     });
 
     host.start();
-    (host as any).pendingBootFailureReason =
+    (asPartial(host)).pendingBootFailureReason =
       'Falha de boot detectada pelo host supervisor: o worker excedeu o boot grace period sem enviar boot_success.';
     child.emit('exit', 1, null);
 

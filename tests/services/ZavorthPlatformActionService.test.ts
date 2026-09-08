@@ -5,6 +5,13 @@ import { ZavorthPlatformActionService } from '../../src/services/ZavorthPlatform
 import { ZavorthPlatformRegistryService } from '../../src/services/ZavorthPlatformRegistryService.js';
 import { PluginStateService } from '../../src/services/PluginStateService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthPlatformActionService', () => {
   it('delegates plugin lifecycle actions to the plugin plane', async () => {
     const execute = jest.fn(async () => ({
@@ -18,7 +25,7 @@ describe('ZavorthPlatformActionService', () => {
       selected: null,
       snapshot: {},
     }));
-    const buildSnapshot = jest.fn(({ selectedId }: any = {}) => ({
+    const buildSnapshot = jest.fn(({ selectedId }: unknown = {}) => ({
       generatedAt: '2026-04-04T12:00:00.000Z',
       summary: {
         total: 1,
@@ -80,12 +87,12 @@ describe('ZavorthPlatformActionService', () => {
 
     const service = new ZavorthPlatformActionService({
       now: () => new Date('2026-04-04T12:00:20.000Z'),
-      platformRegistryService: {
+      platformRegistryService: asPartial({
         buildSnapshot,
-      } as any,
-      pluginActionService: {
+      }),
+      pluginActionService: asPartial({
         execute,
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -122,7 +129,7 @@ describe('ZavorthPlatformActionService', () => {
     const execute = jest.fn();
     const service = new ZavorthPlatformActionService({
       now: () => new Date('2026-04-04T12:10:00.000Z'),
-      platformRegistryService: {
+      platformRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-04T12:10:00.000Z',
           summary: {
@@ -168,10 +175,10 @@ describe('ZavorthPlatformActionService', () => {
             operatorSummary: 'Resumo',
           },
         })),
-      } as any,
-      pluginActionService: {
+      }),
+      pluginActionService: asPartial({
         execute,
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -200,7 +207,7 @@ describe('ZavorthPlatformActionService', () => {
       const registry = new ZavorthPlatformRegistryService({
         now,
         pluginStateService: pluginState,
-        pluginRegistryService: {
+        pluginRegistryService: asPartial({
           buildSnapshot: () => ({
             generatedAt: '2026-04-04T12:15:00.000Z',
             summary: {
@@ -223,8 +230,8 @@ describe('ZavorthPlatformActionService', () => {
               operatorSummary: 'Resumo',
             },
           }),
-        } as any,
-        catalogSourceService: {
+        }),
+        catalogSourceService: asPartial({
           listEntries: () => [
             {
               id: 'mcp:playwright',
@@ -243,21 +250,21 @@ describe('ZavorthPlatformActionService', () => {
               searchText: 'mcp playwright',
             },
           ],
-        } as any,
-        skillLoader: {
+        }),
+        skillLoader: asPartial({
           loadAll: () => [],
-        } as any,
-        mcpManifestLoader: {
+        }),
+        mcpManifestLoader: asPartial({
           load: () => [],
-        } as any,
+        }),
       });
       const service = new ZavorthPlatformActionService({
         now,
         platformRegistryService: registry,
         pluginStateService: pluginState,
-        pluginActionService: {
+        pluginActionService: asPartial({
           execute: jest.fn(),
-        } as any,
+        }),
       });
 
       const result = await service.execute({
@@ -293,7 +300,7 @@ describe('ZavorthPlatformActionService', () => {
       const registry = new ZavorthPlatformRegistryService({
         now,
         pluginStateService: pluginState,
-        pluginRegistryService: {
+        pluginRegistryService: asPartial({
           buildSnapshot: () => ({
             generatedAt: '2026-04-04T12:20:00.000Z',
             summary: {
@@ -316,11 +323,11 @@ describe('ZavorthPlatformActionService', () => {
               operatorSummary: 'Resumo',
             },
           }),
-        } as any,
-        catalogSourceService: {
+        }),
+        catalogSourceService: asPartial({
           listEntries: () => [],
-        } as any,
-        skillLoader: {
+        }),
+        skillLoader: asPartial({
           loadAll: () => [
             {
               name: 'zavorthBridge',
@@ -330,18 +337,18 @@ describe('ZavorthPlatformActionService', () => {
               supportFilePaths: [],
             },
           ],
-        } as any,
-        mcpManifestLoader: {
+        }),
+        mcpManifestLoader: asPartial({
           load: () => [],
-        } as any,
+        }),
       });
       const service = new ZavorthPlatformActionService({
         now,
         platformRegistryService: registry,
         pluginStateService: pluginState,
-        pluginActionService: {
+        pluginActionService: asPartial({
           execute: jest.fn(),
-        } as any,
+        }),
       });
 
       const reviewResult = await service.execute({
@@ -390,7 +397,7 @@ describe('ZavorthPlatformActionService', () => {
       const registry = new ZavorthPlatformRegistryService({
         now,
         pluginStateService: pluginState,
-        pluginRegistryService: {
+        pluginRegistryService: asPartial({
           buildSnapshot: () => ({
             generatedAt: '2026-04-04T12:25:00.000Z',
             summary: {
@@ -440,8 +447,8 @@ describe('ZavorthPlatformActionService', () => {
               operatorSummary: 'Resumo',
             },
           }),
-        } as any,
-        catalogSourceService: {
+        }),
+        catalogSourceService: asPartial({
           listEntries: () => [
             {
               id: 'mcp:playwright',
@@ -475,13 +482,13 @@ describe('ZavorthPlatformActionService', () => {
               searchText: 'collection agent federation',
             },
           ],
-        } as any,
-        skillLoader: {
+        }),
+        skillLoader: asPartial({
           loadAll: () => [],
-        } as any,
-        mcpManifestLoader: {
+        }),
+        mcpManifestLoader: asPartial({
           load: () => [],
-        } as any,
+        }),
       });
       const execute = jest.fn(async () => ({
         generatedAt: '2026-04-04T12:25:10.000Z',
@@ -498,9 +505,9 @@ describe('ZavorthPlatformActionService', () => {
         now,
         platformRegistryService: registry,
         pluginStateService: pluginState,
-        pluginActionService: {
+        pluginActionService: asPartial({
           execute,
-        } as any,
+        }),
       });
 
       const result = await service.execute({
@@ -555,7 +562,7 @@ describe('ZavorthPlatformActionService', () => {
       const registry = new ZavorthPlatformRegistryService({
         now,
         pluginStateService: pluginState,
-        pluginRegistryService: {
+        pluginRegistryService: asPartial({
           buildSnapshot: () => ({
             generatedAt: '2026-04-04T12:30:00.000Z',
             summary: {
@@ -578,8 +585,8 @@ describe('ZavorthPlatformActionService', () => {
               operatorSummary: 'Resumo',
             },
           }),
-        } as any,
-        catalogSourceService: {
+        }),
+        catalogSourceService: asPartial({
           listEntries: () => [
             {
               id: 'mcp:playwright',
@@ -646,21 +653,21 @@ describe('ZavorthPlatformActionService', () => {
             command: 'zavorth platform sync',
             summary: 'Registry remoto pronto.',
           }),
-        } as any,
-        skillLoader: {
+        }),
+        skillLoader: asPartial({
           loadAll: () => [],
-        } as any,
-        mcpManifestLoader: {
+        }),
+        mcpManifestLoader: asPartial({
           load: () => [],
-        } as any,
+        }),
       });
       const service = new ZavorthPlatformActionService({
         now,
         platformRegistryService: registry,
         pluginStateService: pluginState,
-        pluginActionService: {
+        pluginActionService: asPartial({
           execute: jest.fn(),
-        } as any,
+        }),
       });
 
       const result = await service.execute({
@@ -699,7 +706,7 @@ describe('ZavorthPlatformActionService', () => {
       const registry = new ZavorthPlatformRegistryService({
         now,
         pluginStateService: pluginState,
-        pluginRegistryService: {
+        pluginRegistryService: asPartial({
           buildSnapshot: () => ({
             generatedAt: '2026-04-04T12:35:00.000Z',
             summary: {
@@ -722,8 +729,8 @@ describe('ZavorthPlatformActionService', () => {
               operatorSummary: 'Resumo',
             },
           }),
-        } as any,
-        catalogSourceService: {
+        }),
+        catalogSourceService: asPartial({
           listEntries: () => [
             {
               id: 'skill:remote-debug',
@@ -765,21 +772,21 @@ describe('ZavorthPlatformActionService', () => {
             command: 'zavorth platform sync',
             summary: 'Registry remoto pronto.',
           }),
-        } as any,
-        skillLoader: {
+        }),
+        skillLoader: asPartial({
           loadAll: () => [],
-        } as any,
-        mcpManifestLoader: {
+        }),
+        mcpManifestLoader: asPartial({
           load: () => [],
-        } as any,
+        }),
       });
       const service = new ZavorthPlatformActionService({
         now,
         platformRegistryService: registry,
         pluginStateService: pluginState,
-        pluginActionService: {
+        pluginActionService: asPartial({
           execute: jest.fn(),
-        } as any,
+        }),
       });
 
       const result = await service.execute({
@@ -803,7 +810,7 @@ describe('ZavorthPlatformActionService', () => {
   });
 
   it('delegates learned entries to the learning plane through platform actions', async () => {
-    const executeLearning = jest.fn(({ candidateId, actionId }: any) => ({
+    const executeLearning = jest.fn(({ candidateId, actionId }: unknown) => ({
       generatedAt: '2026-04-09T16:20:00.000Z',
       candidateId,
       actionId,
@@ -832,8 +839,8 @@ describe('ZavorthPlatformActionService', () => {
     }));
     const service = new ZavorthPlatformActionService({
       now: () => new Date('2026-04-09T16:20:00.000Z'),
-      platformRegistryService: {
-        buildSnapshot: jest.fn(({ selectedId }: any = {}) => ({
+      platformRegistryService: asPartial({
+        buildSnapshot: jest.fn(({ selectedId }: unknown = {}) => ({
           generatedAt: '2026-04-09T16:20:00.000Z',
           summary: {
             total: 1,
@@ -876,13 +883,13 @@ describe('ZavorthPlatformActionService', () => {
             operatorSummary: 'Resumo',
           },
         })),
-      } as any,
-      pluginActionService: {
+      }),
+      pluginActionService: asPartial({
         execute: jest.fn(),
-      } as any,
-      learningPlaneService: {
+      }),
+      learningPlaneService: asPartial({
         executeAction: executeLearning,
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -910,7 +917,7 @@ describe('ZavorthPlatformActionService', () => {
   });
 
   it('maps platform review on learned entries to quarantine in the learning plane', async () => {
-    const executeLearning = jest.fn(({ candidateId, actionId }: any) => ({
+    const executeLearning = jest.fn(({ candidateId, actionId }: unknown) => ({
       generatedAt: '2026-04-09T16:25:00.000Z',
       candidateId,
       actionId,
@@ -939,7 +946,7 @@ describe('ZavorthPlatformActionService', () => {
     }));
     const service = new ZavorthPlatformActionService({
       now: () => new Date('2026-04-09T16:25:00.000Z'),
-      platformRegistryService: {
+      platformRegistryService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-09T16:25:00.000Z',
           summary: {
@@ -982,13 +989,13 @@ describe('ZavorthPlatformActionService', () => {
             operatorSummary: 'Resumo',
           },
         })),
-      } as any,
-      pluginActionService: {
+      }),
+      pluginActionService: asPartial({
         execute: jest.fn(),
-      } as any,
-      learningPlaneService: {
+      }),
+      learningPlaneService: asPartial({
         executeAction: executeLearning,
-      } as any,
+      }),
     });
 
     const result = await service.execute({

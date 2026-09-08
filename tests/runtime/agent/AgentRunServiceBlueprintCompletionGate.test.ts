@@ -4,6 +4,13 @@ import {
 } from '../../../src/runtime/agent/index.js';
 import { blueprintMetadata } from './BlueprintCompletionGateService.test.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-blueprint-${++index}`;
@@ -18,12 +25,12 @@ describe('AgentRunService Blueprint Completion final gate', () => {
     const service = new AgentRunService({
       now: () => new Date('2026-05-04T07:00:00.000Z'),
       idFactory: createIdFactory(),
-      releaseCandidatePreCanaryGate: {
+      releaseCandidatePreCanaryGate: asPartial({
         buildSnapshot: () => ({
           status: 'pre-canary-ready',
           readiness: { canOpenPreCanary: true },
         }),
-      } as any,
+      }),
       executor: () => ({
         status: 'completed' as const,
         summary: 'Blueprint completo.',
@@ -41,7 +48,7 @@ describe('AgentRunService Blueprint Completion final gate', () => {
       metadata: blueprintMetadata(),
     });
 
-    const snapshot = result.run.metadata.blueprintCompletionGate as any;
+    const snapshot = asPartial(result.run.metadata.blueprintCompletionGate);
     expect(result.run.metadata.releaseCandidatePreCanaryGate).toBeTruthy();
     expect(snapshot).toEqual(expect.objectContaining({
       contractVersion: BLUEPRINT_COMPLETION_GATE_CONTRACT_VERSION,

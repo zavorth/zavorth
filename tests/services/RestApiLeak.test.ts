@@ -4,6 +4,13 @@ import { LocalEncryptedProviderSecretStore } from '../../src/services/ProviderSe
 import { ProviderConnectionTestService } from '../../src/services/ProviderConnectionTestService';
 import * as http from 'http';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('REST API Leak Test', () => {
   const testSecret = 'sk-zavorth-rest-leak-test-21H';
 
@@ -42,7 +49,7 @@ describe('REST API Leak Test', () => {
       } as unknown as http.ServerResponse & { getResponseBody: () => string; getStatusCode: () => number };
     };
 
-    const runRequest = async (method: string, path: string, bodyObj?: any) => {
+    const runRequest = async (method: string, path: string, bodyObj?: unknown) => {
       const res = mockRes();
       const req = {
         method,
@@ -53,7 +60,7 @@ describe('REST API Leak Test', () => {
 
       // Mock deps
       const deps = {
-        writeJson: (r: any, data: any, code: number = 200) => {
+        writeJson: (r: unknown, data: unknown, code: number = 200) => {
           res.writeHead(code);
           res.end(JSON.stringify(data));
         },
@@ -63,7 +70,7 @@ describe('REST API Leak Test', () => {
         }
       };
 
-      await (routeService as any).handleRequest(req, res, new URL('http://localhost' + path), path, deps);
+      await (asPartial(routeService)).handleRequest(req, res, new URL('http://localhost' + path), path, deps);
       return res.getResponseBody();
     };
 

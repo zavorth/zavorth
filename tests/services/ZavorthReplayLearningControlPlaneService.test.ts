@@ -1,5 +1,12 @@
 import { ZavorthReplayLearningControlPlaneService } from '../../src/services/ZavorthReplayLearningControlPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthReplayLearningControlPlaneService', () => {
   const createWorkflowRun = (overrides: Record<string, any> = {}) => ({
     workflow_run_id: 'workflow-run-1',
@@ -48,7 +55,7 @@ describe('ZavorthReplayLearningControlPlaneService', () => {
   });
 
   const createService = (overrides: Record<string, any> = {}) =>
-    new ZavorthReplayLearningControlPlaneService({
+    new ZavorthReplayLearningControlPlaneService(asPartial({
       now: () => new Date('2026-04-12T18:00:00.000Z'),
       workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',
       memoryPlaneService: {
@@ -193,7 +200,7 @@ describe('ZavorthReplayLearningControlPlaneService', () => {
         ]),
       },
       ...overrides,
-    } as any);
+    }));
 
   it('builds a Replay learning snapshot with replay, reusable artifacts and learning candidates', async () => {
     const service = createService();

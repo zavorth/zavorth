@@ -26,7 +26,7 @@ const CORR = 'corr-beta-rollback';
 
 describe('ExtensionLeaseBetaRollback', () => {
   let leaseService: ApprovalLeaseService;
-  let mockDecisionSink: any;
+  let mockDecisionSink: unknown;
   let decisionEvents: any[];
 
   beforeEach(() => {
@@ -39,7 +39,7 @@ describe('ExtensionLeaseBetaRollback', () => {
 
     decisionEvents = [];
     mockDecisionSink = {
-      logIntegrationEvent: (e: any) => { decisionEvents.push(e); },
+      logIntegrationEvent: (e: unknown) => { decisionEvents.push(e); },
     };
   });
 

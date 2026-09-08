@@ -6,19 +6,19 @@ const requireFromTest = createRequire(__filename);
 const PLUGINS = path.resolve(__dirname, '../../plugins');
 
 function createMockCtx(permission = true) {
-  const capabilities = new Map<string, (args: any) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
   const providers: any[] = [];
   return {
     capabilities,
     providers,
     ctx: {
-      bindCapability(id: string, handler: (args: any) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
         capabilities.set(id, handler);
       },
-      bindProvider(provider: any) {
+      bindProvider(provider: unknown) {
         providers.push(provider);
         if (provider.capabilityId && typeof provider.complete === 'function') {
-          capabilities.set(provider.capabilityId, async ({ input }: any) => ({
+          capabilities.set(provider.capabilityId, async ({ input }: unknown) => ({
             output: await provider.complete(input || {}),
           }));
         }

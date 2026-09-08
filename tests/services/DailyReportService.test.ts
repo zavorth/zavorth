@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { DailyReportService } from '../../src/services/DailyReportService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('DailyReportService', () => {
   it('builds a concise report and sends it once per day when due', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-daily-report-'));
@@ -10,7 +17,7 @@ describe('DailyReportService', () => {
     const now = new Date('2026-03-28T12:15:00.000Z');
     const broadcast = jest.fn().mockResolvedValue(undefined);
     const service = new DailyReportService(
-      {
+      asPartial({
         getRecentTasks: jest.fn().mockReturnValue([
           {
             task_id: 'task-ok-1',
@@ -27,11 +34,11 @@ describe('DailyReportService', () => {
             command_type: '/external_executor',
           },
         ]),
-      } as any,
-      {
+      }),
+      asPartial({
         getRecentLogs: jest.fn().mockReturnValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         listRequests: jest.fn().mockResolvedValue([
           {
             permission_id: 'perm-1',
@@ -40,8 +47,8 @@ describe('DailyReportService', () => {
             reason: 'Precisa acessar uma pasta especifica.',
           },
         ]),
-      } as any,
-      {
+      }),
+      asPartial({
         buildSnapshot: jest.fn().mockReturnValue({
           process: {
             rssMb: 250,
@@ -65,7 +72,7 @@ describe('DailyReportService', () => {
           },
           logs: { lastError: null },
         }),
-      } as any,
+      }),
       stateFile,
       9,
       0,
@@ -98,16 +105,16 @@ describe('DailyReportService', () => {
     const stateFile = path.join(tempDir, 'daily-report-state.json');
     const broadcast = jest.fn().mockResolvedValue(undefined);
     const service = new DailyReportService(
-      {
+      asPartial({
         getRecentTasks: jest.fn().mockReturnValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         getRecentLogs: jest.fn().mockReturnValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         buildSnapshot: jest.fn().mockReturnValue({
           process: { rssMb: 100, heapMb: 40 },
           runtime: {
@@ -121,7 +128,7 @@ describe('DailyReportService', () => {
           },
           logs: { lastError: null },
         }),
-      } as any,
+      }),
       stateFile,
       23,
       59,
@@ -147,16 +154,16 @@ describe('DailyReportService', () => {
       buildTextReport: jest.fn().mockResolvedValue('Relatorio consolidado customizado'),
     };
     const service = new DailyReportService(
-      {
+      asPartial({
         getRecentTasks: jest.fn().mockReturnValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         getRecentLogs: jest.fn().mockReturnValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         buildSnapshot: jest.fn().mockReturnValue({
           process: { rssMb: 100, heapMb: 40 },
           runtime: {
@@ -170,14 +177,14 @@ describe('DailyReportService', () => {
           },
           logs: { lastError: null },
         }),
-      } as any,
+      }),
       stateFile,
       9,
       0,
       ['admin'],
       {
         now: () => new Date('2026-03-29T12:00:00.000Z'),
-        reportBuilder: reportBuilder as any,
+        reportBuilder: asPartial(reportBuilder),
       },
     );
 
@@ -199,16 +206,16 @@ describe('DailyReportService', () => {
       readProductOverviewSnapshot: jest.fn(),
     };
     const service = new DailyReportService(
-      {
+      asPartial({
         getRecentTasks: jest.fn().mockReturnValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         getRecentLogs: jest.fn().mockReturnValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         listRequests: jest.fn().mockResolvedValue([]),
-      } as any,
-      {
+      }),
+      asPartial({
         buildSnapshot: jest.fn().mockReturnValue({
           process: { rssMb: 100, heapMb: 40 },
           runtime: {
@@ -222,14 +229,14 @@ describe('DailyReportService', () => {
           },
           logs: { lastError: null },
         }),
-      } as any,
+      }),
       stateFile,
       9,
       0,
       ['admin'],
       {
         now: () => new Date('2026-03-29T18:00:00.000Z'),
-        reportBuilder: reportBuilder as any,
+        reportBuilder: asPartial(reportBuilder),
         reportOverviewReaders: overviewReaders,
       },
     );

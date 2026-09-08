@@ -1,10 +1,17 @@
 import { ZavorthPlatformRegistryService } from '../../src/services/ZavorthPlatformRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthPlatformRegistryService', () => {
   it('merges registry metadata into observed entries and exposes discovery-only skills and MCPs', () => {
     const service = new ZavorthPlatformRegistryService({
       now: () => new Date('2026-04-04T14:00:00.000Z'),
-      pluginRegistryService: {
+      pluginRegistryService: asPartial({
         buildSnapshot: () => ({
           generatedAt: '2026-04-04T14:00:00.000Z',
           summary: {
@@ -54,8 +61,8 @@ describe('ZavorthPlatformRegistryService', () => {
             operatorSummary: 'Resumo',
           },
         }),
-      } as any,
-      catalogSourceService: {
+      }),
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'plugin:openrouter',
@@ -154,8 +161,8 @@ describe('ZavorthPlatformRegistryService', () => {
           command: 'zavorth platform sync',
           summary: 'Registry remoto pronto com 3 item(ns), 1 colecao(oes) e 1 recipe(s).',
         }),
-      } as any,
-      skillLoader: {
+      }),
+      skillLoader: asPartial({
         loadAll: () => [
           {
             name: 'zavorthBridge',
@@ -165,8 +172,8 @@ describe('ZavorthPlatformRegistryService', () => {
             supportFilePaths: [],
           },
         ],
-      } as any,
-      mcpManifestLoader: {
+      }),
+      mcpManifestLoader: asPartial({
         load: () => [
           {
             id: 'filesystem',
@@ -177,7 +184,7 @@ describe('ZavorthPlatformRegistryService', () => {
             env: {},
           },
         ],
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -289,10 +296,10 @@ describe('ZavorthPlatformRegistryService', () => {
 
     const service = new ZavorthPlatformRegistryService({
       now: () => new Date('2026-04-04T14:00:00.000Z'),
-      pluginRegistryService: {
+      pluginRegistryService: asPartial({
         buildStatusSummary: buildPluginStatusSummary,
-      } as any,
-      catalogSourceService: {
+      }),
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'plugin:openrouter',
@@ -391,11 +398,11 @@ describe('ZavorthPlatformRegistryService', () => {
           command: 'zavorth platform sync',
           summary: 'Registry remoto pronto com 3 item(ns), 1 colecao(oes) e 1 recipe(s).',
         }),
-      } as any,
-      skillLoader: {
+      }),
+      skillLoader: asPartial({
         loadAll: loadSkills,
-      } as any,
-      mcpManifestLoader: {
+      }),
+      mcpManifestLoader: asPartial({
         load: () => [
           {
             id: 'filesystem',
@@ -406,7 +413,7 @@ describe('ZavorthPlatformRegistryService', () => {
             env: {},
           },
         ],
-      } as any,
+      }),
     });
 
     const snapshot = service.buildStatusSummarySnapshot();
@@ -431,7 +438,7 @@ describe('ZavorthPlatformRegistryService', () => {
     );
     expect(snapshot.narrative.headline).toContain('fast path da CLI');
     expect(snapshot.narrative.operatorSummary).toContain('2 skill(s)');
-    expect((snapshot as any).entries).toBeUndefined();
+    expect((asPartial(snapshot)).entries).toBeUndefined();
   });
 
   it('reflects local lifecycle overrides for observed skills and discovery-only MCPs', () => {
@@ -456,7 +463,7 @@ describe('ZavorthPlatformRegistryService', () => {
       }
       return null;
     });
-    const resolveState = jest.fn((entryId: string, defaults: any) => {
+    const resolveState = jest.fn((entryId: string, defaults: unknown) => {
       const stored = getState(entryId);
       return stored || {
         pluginId: entryId,
@@ -469,11 +476,11 @@ describe('ZavorthPlatformRegistryService', () => {
 
     const service = new ZavorthPlatformRegistryService({
       now: () => new Date('2026-04-04T15:00:00.000Z'),
-      pluginStateService: {
+      pluginStateService: asPartial({
         getState,
         resolveState,
-      } as any,
-      pluginRegistryService: {
+      }),
+      pluginRegistryService: asPartial({
         buildSnapshot: () => ({
           generatedAt: '2026-04-04T15:00:00.000Z',
           summary: {
@@ -496,8 +503,8 @@ describe('ZavorthPlatformRegistryService', () => {
             operatorSummary: 'Resumo',
           },
         }),
-      } as any,
-      catalogSourceService: {
+      }),
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'mcp:playwright',
@@ -564,8 +571,8 @@ describe('ZavorthPlatformRegistryService', () => {
           command: 'zavorth platform sync',
           summary: 'Registry remoto sincronizado, mas cache venceu.',
         }),
-      } as any,
-      skillLoader: {
+      }),
+      skillLoader: asPartial({
         loadAll: () => [
           {
             name: 'zavorthBridge',
@@ -575,10 +582,10 @@ describe('ZavorthPlatformRegistryService', () => {
             supportFilePaths: [],
           },
         ],
-      } as any,
-      mcpManifestLoader: {
+      }),
+      mcpManifestLoader: asPartial({
         load: () => [],
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot();
@@ -639,7 +646,7 @@ describe('ZavorthPlatformRegistryService', () => {
   it('surfaces disabled MCP manifest entries as local review candidates instead of discovery-only plans', () => {
     const service = new ZavorthPlatformRegistryService({
       now: () => new Date('2026-04-10T10:00:00.000Z'),
-      pluginRegistryService: {
+      pluginRegistryService: asPartial({
         buildSnapshot: () => ({
           generatedAt: '2026-04-10T10:00:00.000Z',
           summary: {
@@ -662,8 +669,8 @@ describe('ZavorthPlatformRegistryService', () => {
             operatorSummary: 'Resumo',
           },
         }),
-      } as any,
-      catalogSourceService: {
+      }),
+      catalogSourceService: asPartial({
         listEntries: () => [
           {
             id: 'mcp:playwright',
@@ -705,11 +712,11 @@ describe('ZavorthPlatformRegistryService', () => {
           command: 'zavorth platform sync',
           summary: 'Registry remoto desabilitado.',
         }),
-      } as any,
-      skillLoader: {
+      }),
+      skillLoader: asPartial({
         loadAll: () => [],
-      } as any,
-      mcpManifestLoader: {
+      }),
+      mcpManifestLoader: asPartial({
         load: () => [
           {
             id: 'playwright',
@@ -721,7 +728,7 @@ describe('ZavorthPlatformRegistryService', () => {
             allowedEnv: ['PATH'],
           },
         ],
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ selectedId: 'mcp:playwright' });
@@ -750,7 +757,7 @@ describe('ZavorthPlatformRegistryService', () => {
   it('surfaces learned candidates inside the platform plane with review-first lifecycle', () => {
     const service = new ZavorthPlatformRegistryService({
       now: () => new Date('2026-04-09T16:00:00.000Z'),
-      pluginRegistryService: {
+      pluginRegistryService: asPartial({
         buildSnapshot: () => ({
           generatedAt: '2026-04-09T16:00:00.000Z',
           summary: {
@@ -773,14 +780,14 @@ describe('ZavorthPlatformRegistryService', () => {
             operatorSummary: 'Resumo',
           },
         }),
-      } as any,
-      skillLoader: {
+      }),
+      skillLoader: asPartial({
         loadAll: () => [],
-      } as any,
-      mcpManifestLoader: {
+      }),
+      mcpManifestLoader: asPartial({
         load: () => [],
-      } as any,
-      learningPlaneService: {
+      }),
+      learningPlaneService: asPartial({
         buildSnapshot: () => ({
           generatedAt: '2026-04-09T16:00:00.000Z',
           summary: {
@@ -826,7 +833,7 @@ describe('ZavorthPlatformRegistryService', () => {
             operatorSummary: '1 candidato pendente.',
           },
         }),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({

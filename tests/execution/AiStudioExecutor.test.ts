@@ -10,6 +10,13 @@ jest.mock('@google/generative-ai', () => ({
 import { AiStudioExecutor } from '../../src/execution/AiStudioExecutor';
 import { config } from '../../src/config/index';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AiStudioExecutor', () => {
   const originalApiKey = config.aiStudioApiKey;
   const originalGeminiApiKey = config.geminiApiKey;
@@ -38,25 +45,25 @@ describe('AiStudioExecutor', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    (config as any).aiStudioApiKey = originalApiKey;
-    (config as any).geminiApiKey = originalGeminiApiKey;
-    (config as any).aiStudioModel = originalModel;
-    (config as any).aiStudioMaxToolRounds = originalRounds;
+    (asPartial(config)).aiStudioApiKey = originalApiKey;
+    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
+    (asPartial(config)).aiStudioModel = originalModel;
+    (asPartial(config)).aiStudioMaxToolRounds = originalRounds;
   });
 
   afterAll(() => {
-    (config as any).aiStudioApiKey = originalApiKey;
-    (config as any).geminiApiKey = originalGeminiApiKey;
-    (config as any).aiStudioModel = originalModel;
-    (config as any).aiStudioMaxToolRounds = originalRounds;
+    (asPartial(config)).aiStudioApiKey = originalApiKey;
+    (asPartial(config)).geminiApiKey = originalGeminiApiKey;
+    (asPartial(config)).aiStudioModel = originalModel;
+    (asPartial(config)).aiStudioMaxToolRounds = originalRounds;
   });
 
   it('returns a friendly auth-missing error when AI Studio is not configured', async () => {
-    (config as any).aiStudioApiKey = '';
-    (config as any).geminiApiKey = '';
+    (asPartial(config)).aiStudioApiKey = '';
+    (asPartial(config)).geminiApiKey = '';
     const executor = new AiStudioExecutor();
 
-    const result = await executor.execute(buildRequest() as any);
+    const result = await executor.execute(asPartial(buildRequest()));
 
     expect(result.success).toBe(false);
     expect(result.error_code).toBe('AISTUDIO_AUTH_MISSING');
@@ -64,7 +71,7 @@ describe('AiStudioExecutor', () => {
   });
 
   it('does not inject built-in tools from free-text news keywords', async () => {
-    (config as any).aiStudioApiKey = 'test-key';
+    (asPartial(config)).aiStudioApiKey = 'test-key';
     const generateContent = jest.fn().mockResolvedValue({
       response: {
         candidates: [
@@ -84,9 +91,9 @@ describe('AiStudioExecutor', () => {
     const executor = new AiStudioExecutor();
 
     const result = await executor.execute(
-      buildRequest({
+      asPartial(buildRequest({
         instructions: ['Search the main AI news for today.'],
-      }) as any,
+      })),
     );
 
     expect(result.success).toBe(true);
@@ -98,13 +105,13 @@ describe('AiStudioExecutor', () => {
   });
 
   it('requests approval when tools are requested via explicit structured tools= token', async () => {
-    (config as any).aiStudioApiKey = 'test-key';
+    (asPartial(config)).aiStudioApiKey = 'test-key';
     const executor = new AiStudioExecutor();
 
     const result = await executor.execute(
-      buildRequest({
+      asPartial(buildRequest({
         instructions: ['tools=google_search Search the main AI news for today.'],
-      }) as any,
+      })),
     );
 
     expect(result.success).toBe(false);
@@ -117,8 +124,8 @@ describe('AiStudioExecutor', () => {
   });
 
   it('returns a structured summary on success', async () => {
-    (config as any).aiStudioApiKey = 'test-key';
-    (config as any).aiStudioModel = 'gemini-2.5-pro';
+    (asPartial(config)).aiStudioApiKey = 'test-key';
+    (asPartial(config)).aiStudioModel = 'gemini-2.5-pro';
     const generateContent = jest.fn().mockResolvedValue({
       response: {
         candidates: [
@@ -147,7 +154,7 @@ describe('AiStudioExecutor', () => {
     }));
 
     const executor = new AiStudioExecutor();
-    const result = await executor.execute(buildRequest() as any);
+    const result = await executor.execute(asPartial(buildRequest()));
 
     expect(result.success).toBe(true);
     expect(result.stdout).toContain('Google AI Studio completed the task.');
@@ -167,7 +174,7 @@ describe('AiStudioExecutor', () => {
   });
 
   it('normalizes AI Studio candidate parts before reading response fields', async () => {
-    (config as any).aiStudioApiKey = 'test-key';
+    (asPartial(config)).aiStudioApiKey = 'test-key';
     const generateContent = jest.fn().mockResolvedValue({
       response: {
         candidates: [
@@ -189,7 +196,7 @@ describe('AiStudioExecutor', () => {
     }));
 
     const executor = new AiStudioExecutor();
-    const result = await executor.execute(buildRequest() as any);
+    const result = await executor.execute(asPartial(buildRequest()));
 
     expect(result.success).toBe(true);
     expect(result.stdout).toContain('Resumo seguro.');
@@ -208,7 +215,7 @@ describe('AiStudioExecutor', () => {
   });
 
   it('uses the supported googleSearch tool when web search is approved', async () => {
-    (config as any).aiStudioApiKey = 'test-key';
+    (asPartial(config)).aiStudioApiKey = 'test-key';
     const generateContent = jest.fn().mockResolvedValue({
       response: {
         candidates: [
@@ -228,12 +235,12 @@ describe('AiStudioExecutor', () => {
 
     const executor = new AiStudioExecutor();
     const result = await executor.execute(
-      buildRequest({
+      asPartial(buildRequest({
         instructions: ['Search the main technology news for today.'],
         metadata: {
           aistudio_allowed_tools: ['google_search'],
         },
-      }) as any,
+      })),
     );
 
     expect(result.success).toBe(true);
@@ -245,12 +252,12 @@ describe('AiStudioExecutor', () => {
   });
 
   it('returns a clear unsupported message when external services are requested explicitly', async () => {
-    (config as any).aiStudioApiKey = 'test-key';
+    (asPartial(config)).aiStudioApiKey = 'test-key';
     const executor = new AiStudioExecutor();
     const result = await executor.execute(
-      buildRequest({
+      asPartial(buildRequest({
         instructions: ['services=drive Resuma esse pedido usando um documento do Drive.'],
-      }) as any,
+      })),
     );
 
     expect(result.success).toBe(false);

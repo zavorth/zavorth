@@ -1,5 +1,12 @@
 import { ZavorthSandboxControlPlaneService } from '../../src/services/ZavorthSandboxControlPlaneService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 const dockerStatus = (overrides: Record<string, unknown> = {}) => ({
   enabled: true,
   language: 'javascript',
@@ -42,16 +49,16 @@ describe('ZavorthSandboxControlPlaneService', () => {
     const isGvisorActive = jest.fn(() => true);
     const service = new ZavorthSandboxControlPlaneService({
       now: () => new Date('2026-04-18T10:00:00.000Z'),
-      dockerRuntime: {
+      dockerRuntime: asPartial({
         getStatus: jest.fn(() => dockerStatus({ sandboxRuntime: 'runsc' })),
         isGvisorActive,
-      } as any,
-      firecrackerRuntime: {
+      }),
+      firecrackerRuntime: asPartial({
         getStatus: jest.fn(() => firecrackerStatus()),
-      } as any,
-      wasmCapabilityService: {
+      }),
+      wasmCapabilityService: asPartial({
         getStatus: jest.fn(() => wasmStatus()),
-      } as any,
+      }),
       env: {},
       platform: 'win32',
     });
@@ -71,10 +78,10 @@ describe('ZavorthSandboxControlPlaneService', () => {
   it('creates a high-risk envelope with budget, temp-only filesystem and approval posture', () => {
     const service = new ZavorthSandboxControlPlaneService({
       now: () => new Date('2026-04-18T10:00:00.000Z'),
-      dockerRuntime: {
+      dockerRuntime: asPartial({
         getStatus: jest.fn(() => dockerStatus()),
-      } as any,
-      firecrackerRuntime: {
+      }),
+      firecrackerRuntime: asPartial({
         getStatus: jest.fn(() => firecrackerStatus({
           enabled: true,
           firecrackerReachable: true,
@@ -84,10 +91,10 @@ describe('ZavorthSandboxControlPlaneService', () => {
           canRun: true,
           detail: 'Firecracker pronto.',
         })),
-      } as any,
-      wasmCapabilityService: {
+      }),
+      wasmCapabilityService: asPartial({
         getStatus: jest.fn(() => wasmStatus()),
-      } as any,
+      }),
       env: {},
       platform: 'linux',
     });
@@ -125,7 +132,7 @@ describe('ZavorthSandboxControlPlaneService', () => {
 
   it('separates not-installed, unsupported, dormant and disabled doctor states', () => {
     const service = new ZavorthSandboxControlPlaneService({
-      dockerRuntime: {
+      dockerRuntime: asPartial({
         getStatus: jest.fn(() => dockerStatus({
           dockerReachable: false,
           daemonReachable: false,
@@ -133,16 +140,16 @@ describe('ZavorthSandboxControlPlaneService', () => {
           canRun: false,
           detail: 'Docker CLI nao encontrado.',
         })),
-      } as any,
-      firecrackerRuntime: {
+      }),
+      firecrackerRuntime: asPartial({
         getStatus: jest.fn(() => firecrackerStatus({
           enabled: true,
           detail: 'Plataforma atual win32 nao suporta Firecracker direto.',
         })),
-      } as any,
-      wasmCapabilityService: {
+      }),
+      wasmCapabilityService: asPartial({
         getStatus: jest.fn(() => wasmStatus({ enabled: false })),
-      } as any,
+      }),
       env: {},
       platform: 'win32',
     });

@@ -4,6 +4,13 @@ import {
   ToolRehearsalService,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-tool-rehearsal-${++index}`;
@@ -31,7 +38,7 @@ function createSensitiveRun() {
 describe('ToolRehearsalService Tool Rehearsal', () => {
   it('builds a no-effect rehearsal proposal inside an approved scope', () => {
     const run = createSensitiveRun();
-    const negotiation = run.metadata.capabilityNegotiation as any;
+    const negotiation = asPartial(run.metadata.capabilityNegotiation);
     run.metadata.capabilityNegotiation = {
       ...negotiation,
       status: 'approved',

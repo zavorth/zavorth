@@ -5,6 +5,13 @@ import {
   fetchDashboardJson,
 } from '../helpers/dashboardWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -66,7 +73,7 @@ describe('WebApp control plane endpoint', () => {
       buildHydratedSnapshot: jest.fn(async () => snapshot),
     };
     const service = new DashboardService(logRepo, {
-      gatewayService: gatewayService as any,
+      gatewayService: asPartial(gatewayService),
     });
 
     await service.start();

@@ -3,18 +3,25 @@ import os from 'os';
 import path from 'path';
 import { ZavorthInspectService } from '../../../src/services/ZavorthInspectService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Zavorth inspect command', () => {
   it('builds a redacted inspection snapshot without reading raw secrets', () => {
     const root = makeProjectRoot();
     process.env.OPENAI_API_KEY = 'test-secret-value';
-    const service = new ZavorthInspectService(root, {
+    const service = new ZavorthInspectService(root, asPartial({
       projectRoot: root,
       llmProvider: 'openai',
       modelSelectionModelId: 'gpt-test',
       modelSelectionRouteId: '',
       modelSelectionFamilyId: '',
       openaiModel: 'gpt-test',
-    } as any);
+    }));
 
     const snapshot = service.buildSnapshot();
 
@@ -27,14 +34,14 @@ describe('Zavorth inspect command', () => {
 
   it('projects runtime receipts and approvals when an overlay is provided', () => {
     const root = makeProjectRoot();
-    const service = new ZavorthInspectService(root, {
+    const service = new ZavorthInspectService(root, asPartial({
       projectRoot: root,
       llmProvider: 'ollama',
       modelSelectionModelId: '',
       modelSelectionRouteId: '',
       modelSelectionFamilyId: '',
       geminiModel: 'gemini-fixture',
-    } as any);
+    }));
 
     const snapshot = service.buildSnapshot({
       runtime: {

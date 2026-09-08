@@ -1,5 +1,12 @@
 import { IntegrationConnectorMeshService } from '../../src/services/IntegrationConnectorMeshService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('IntegrationConnectorMeshService', () => {
   it('registers the expected connector brokers', () => {
     const service = new IntegrationConnectorMeshService({ env: {} });
@@ -18,7 +25,7 @@ describe('IntegrationConnectorMeshService', () => {
 
   it('reports missing config honestly without calling the network', async () => {
     const fetchImpl = jest.fn();
-    const service = new IntegrationConnectorMeshService({ env: {}, fetchImpl: fetchImpl as any });
+    const service = new IntegrationConnectorMeshService({ env: {}, fetchImpl: asPartial(fetchImpl) });
 
     const doctor = await service.doctor('composio');
 
@@ -33,8 +40,8 @@ describe('IntegrationConnectorMeshService', () => {
       headers: { 'content-type': 'application/json' },
     }));
     const service = new IntegrationConnectorMeshService({
-      env: { COMPOSIO_API_KEY: 'secret-composio-key' } as any,
-      fetchImpl: fetchImpl as any,
+      env: asPartial({ COMPOSIO_API_KEY: 'secret-composio-key' }),
+      fetchImpl: asPartial(fetchImpl),
       now: () => new Date('2026-06-01T10:00:00.000Z'),
     });
 
@@ -57,8 +64,8 @@ describe('IntegrationConnectorMeshService', () => {
       headers: { 'content-type': 'application/json' },
     }));
     const service = new IntegrationConnectorMeshService({
-      env: { NANGO_SECRET_KEY: 'secret-nango-key' } as any,
-      fetchImpl: fetchImpl as any,
+      env: asPartial({ NANGO_SECRET_KEY: 'secret-nango-key' }),
+      fetchImpl: asPartial(fetchImpl),
     });
 
     const doctor = await service.doctor('nango');
@@ -76,7 +83,7 @@ describe('IntegrationConnectorMeshService', () => {
 
   it('builds approval-gated execution previews and redacts input secrets', () => {
     const service = new IntegrationConnectorMeshService({
-      env: { COMPOSIO_API_KEY: 'secret-composio-key' } as any,
+      env: asPartial({ COMPOSIO_API_KEY: 'secret-composio-key' }),
     });
 
     const preview = service.buildExecutePreview({
@@ -93,9 +100,9 @@ describe('IntegrationConnectorMeshService', () => {
 
   it('builds n8n webhook execution previews without requiring an API key', () => {
     const service = new IntegrationConnectorMeshService({
-      env: {
+      env: asPartial({
         N8N_EXECUTE_URL: 'http://127.0.0.1:5678/webhook/private-secret-path',
-      } as any,
+      }),
     });
 
     const preview = service.buildExecutePreview({
@@ -119,10 +126,10 @@ describe('IntegrationConnectorMeshService', () => {
       headers: { 'content-type': 'application/json' },
     }));
     const service = new IntegrationConnectorMeshService({
-      env: {
+      env: asPartial({
         N8N_EXECUTE_URL: 'http://127.0.0.1:5678/webhook/private-secret-path',
-      } as any,
-      fetchImpl: fetchImpl as any,
+      }),
+      fetchImpl: asPartial(fetchImpl),
     });
 
     const execution = await service.executeTool({
@@ -147,15 +154,15 @@ describe('IntegrationConnectorMeshService', () => {
     ['zapier', 'ZAPIER_EXECUTE_URL', 'ZAPIER_API_KEY', 'Bearer secret-zapier-key'],
     ['workato', 'WORKATO_EXECUTE_URL', 'WORKATO_API_TOKEN', 'Bearer secret-workato-key'],
   ])('executes %s through an approval-gated configured endpoint', async (connectorId, executeKey, apiKey, authHeader) => {
-    const env = {
+    const env = asPartial({
       [executeKey]: `https://example.com/hooks/${connectorId}/private-secret`,
       [apiKey]: `secret-${connectorId}-key`,
-    } as any;
+    });
     const fetchImpl = jest.fn(async () => new Response(JSON.stringify({ ok: true }), {
       status: 202,
       headers: { 'content-type': 'application/json' },
     }));
-    const service = new IntegrationConnectorMeshService({ env, fetchImpl: fetchImpl as any });
+    const service = new IntegrationConnectorMeshService({ env, fetchImpl: asPartial(fetchImpl) });
 
     const preview = service.buildExecutePreview({
       connectorId,
@@ -187,10 +194,10 @@ describe('IntegrationConnectorMeshService', () => {
       headers: { 'content-type': 'application/json' },
     }));
     const service = new IntegrationConnectorMeshService({
-      env: {
+      env: asPartial({
         N8N_HEALTH_URL: 'http://127.0.0.1:5678/healthz',
-      } as any,
-      fetchImpl: fetchImpl as any,
+      }),
+      fetchImpl: asPartial(fetchImpl),
     });
 
     const doctor = await service.doctor('n8n');

@@ -5,6 +5,13 @@
 import Database from 'better-sqlite3';
 import { ensureWebhooksFilterColumnOn } from '../../../src/ai-gateway/lib/db/webhooksFilterColumn.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('webhooks filter column residual', () => {
   it('adds filter column when missing and is idempotent', () => {
     const db = new Database(':memory:');
@@ -26,12 +33,12 @@ describe('webhooks filter column residual', () => {
     const before = db.prepare(`PRAGMA table_info(webhooks)`).all() as Array<{ name: string }>;
     expect(before.some((c) => c.name === 'filter')).toBe(false);
 
-    expect(ensureWebhooksFilterColumnOn(db as any)).toBe(true);
+    expect(ensureWebhooksFilterColumnOn(asPartial(db))).toBe(true);
     const after = db.prepare(`PRAGMA table_info(webhooks)`).all() as Array<{ name: string }>;
     expect(after.some((c) => c.name === 'filter')).toBe(true);
 
     // Second call must not throw
-    expect(ensureWebhooksFilterColumnOn(db as any)).toBe(true);
+    expect(ensureWebhooksFilterColumnOn(asPartial(db))).toBe(true);
 
     db.prepare(
       `INSERT INTO webhooks (id, url, events, secret, description, filter)

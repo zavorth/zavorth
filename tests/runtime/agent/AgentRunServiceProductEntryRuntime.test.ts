@@ -4,6 +4,13 @@ import {
   ProductEntryRuntimeService,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-product-entry-${++index}`;
@@ -13,7 +20,7 @@ function productEntryRuntime() {
   return new ProductEntryRuntimeService({
     now: () => new Date('2026-05-04T02:47:00.000Z'),
     firstRunProfileService: {
-      buildPlan: () => ({
+      buildPlan: () => (asPartial({
         nativeContract: 'ZavorthFirstRunBootstrapPlan/v1',
         generatedAt: '2026-05-04T02:47:00.000Z',
         mode: 'dry-run',
@@ -31,8 +38,8 @@ function productEntryRuntime() {
         questions: [],
         writes: [],
         summary: ['Profile pronto.'],
-      } as any),
-      buildWorkspaceIdentitySnapshot: () => ({
+      })),
+      buildWorkspaceIdentitySnapshot: () => (asPartial({
         nativeContract: 'ZavorthWorkspaceIdentityProfileSnapshot/v1',
         configured: true,
         profilePath: 'data/runtime/first-run/profile.json',
@@ -43,8 +50,8 @@ function productEntryRuntime() {
         memoryMode: 'local-metadata',
         safetyPosture: 'preview-first',
         providerStatus: 'deferred',
-      } as any),
-      resolvePaths: () => ({ profilePath: 'data/runtime/first-run/profile.json' } as any),
+      })),
+      resolvePaths: () => (asPartial({ profilePath: 'data/runtime/first-run/profile.json' })),
     },
     personalizationService: {
       getStatus: () => ({
@@ -106,7 +113,7 @@ describe('AgentRunService Product Entry Runtime Channel mesh7', () => {
       },
     });
 
-    const entry = result.run.metadata.productEntryRuntime as any;
+    const entry = asPartial(result.run.metadata.productEntryRuntime);
     expect(result.run.metadata.productizationEvidence).toBeTruthy();
     expect(entry).toEqual(expect.objectContaining({
       contractVersion: PRODUCT_ENTRY_RUNTIME_CONTRACT_VERSION,

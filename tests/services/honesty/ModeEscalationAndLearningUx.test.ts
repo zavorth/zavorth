@@ -7,6 +7,13 @@ import {
   resolveSurfaceProfileForChannel,
 } from '../../../src/domain/surface/application/surface-affordance/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Mode escalate card + /learning ordinal UX', () => {
   it('builds mode escalate card with buttons on telegram', () => {
     const profile = resolveSurfaceProfileForChannel('telegram');
@@ -20,8 +27,8 @@ describe('Mode escalate card + /learning ordinal UX', () => {
         recommendedScope: 'once',
         fallback: 'Stay in chat mode',
         reasons: ['code edit requested'],
-        requiredMode: { id: 'builder' } as any,
-        effectiveMode: { id: 'chat' } as any,
+        requiredMode: asPartial({ id: 'builder' }),
+        effectiveMode: asPartial({ id: 'chat' }),
       },
     });
 
@@ -42,8 +49,8 @@ describe('Mode escalate card + /learning ordinal UX', () => {
         recommendedScope: 'session',
         fallback: 'Stay light',
         reasons: ['remote mesh'],
-        requiredMode: { id: 'operator' } as any,
-        effectiveMode: { id: 'chat' } as any,
+        requiredMode: asPartial({ id: 'operator' }),
+        effectiveMode: asPartial({ id: 'chat' }),
       },
     });
     expect(card.usedNativeButtons).toBe(false);
@@ -53,13 +60,13 @@ describe('Mode escalate card + /learning ordinal UX', () => {
 
   it('/learning list is numbered and actions accept ordinal 1', async () => {
     const replies: string[] = [];
-    const ctx = {
+    const ctx = asPartial({
       platform: 'telegram',
       userId: 'u1',
       reply: async (text: string) => {
         replies.push(String(text || ''));
       },
-    } as any;
+    });
 
     const candidates = [
       {
@@ -83,7 +90,7 @@ describe('Mode escalate card + /learning ordinal UX', () => {
     ];
 
     const pack = new SharedSurfaceLearningCommandPack({
-      learningPlaneService: {
+      learningPlaneService: asPartial({
         buildSnapshot: () => ({
           narrative: {
             headline: 'Learning plane home',
@@ -108,7 +115,7 @@ describe('Mode escalate card + /learning ordinal UX', () => {
           silentInstallBlocked: false,
           skillCandidateId: null,
         }),
-      } as any,
+      }),
     });
 
     await pack.maybeHandle(ctx, '/learning', 'list');

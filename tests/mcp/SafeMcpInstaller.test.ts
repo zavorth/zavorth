@@ -2,7 +2,7 @@ import { SafeMcpInstaller } from '../../src/mcp/SafeMcpInstaller';
 
 function createHarness(overrides: Record<string, unknown> = {}) {
   const manifest: any[] = [];
-  const policy: any = { version: 1, updatedAt: null, profile: 'safe', allowlist: [], tools: {} };
+  const policy: unknown = { version: 1, updatedAt: null, profile: 'safe', allowlist: [], tools: {} };
   const auditRecords: any[] = [];
   const installer = new SafeMcpInstaller({
     now: () => new Date('2026-06-17T12:00:00.000Z'),
@@ -104,7 +104,7 @@ describe('SafeMcpInstaller', () => {
     const result = await installer.install({ id: 'risky', command: 'node', confirmInstall: true });
 
     expect(result.ok).toBe(true);
-    expect(Object.values(policy.tools).map((tool: any) => tool.status)).toEqual([
+    expect(Object.values(policy.tools).map((tool: unknown) => tool.status)).toEqual([
       'pending_approval',
       'pending_approval',
       'pending_approval',

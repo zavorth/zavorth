@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { buildReliabilityCompatReport } from '../../qa/compat/ReliabilityCompat';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ReliabilityCompat', () => {
   const tempDirs: string[] = [];
 
@@ -51,8 +58,8 @@ describe('ReliabilityCompat', () => {
     const report = buildReliabilityCompatReport({
       qaRuntimeDir: root,
       readAutoRepairEntries: () => [
-        { status: 'repaired' } as any,
-        { status: 'failed' } as any,
+        asPartial({ status: 'repaired' }),
+        asPartial({ status: 'failed' }),
       ],
     });
 

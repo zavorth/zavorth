@@ -16,6 +16,13 @@
 
 import { ApprovalLeaseFeedbackSanitizer } from '../../src/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ExtensionLeaseFeedbackCapture', () => {
   test('safe feedback object can be created with correct fields', () => {
     const feedback = ApprovalLeaseFeedbackSanitizer.sanitizeFeedback({
@@ -46,7 +53,7 @@ describe('ExtensionLeaseFeedbackCapture', () => {
         scenarioId: 'scen-01-echo',
         extensionFixtureName: 'local.tester_echo',
         leaseDecisionStatus: 'lease_satisfied',
-        severity: 'INVALID_SEVERITY' as any
+        severity: asPartial('INVALID_SEVERITY')
       });
     }).toThrow('Invalid severity');
   });

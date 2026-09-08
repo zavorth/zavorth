@@ -1,5 +1,12 @@
 import { SharedSurfaceCodexRemoteCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceCodexRemoteCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/codexremote') {
   return {
     platform: 'telegram',
@@ -14,7 +21,7 @@ function buildCtx(rawText = '/codexremote') {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceCodexRemoteCommandPack {
   return new SharedSurfaceCodexRemoteCommandPack({
-    controlPlaneService: {
+    controlPlaneService: asPartial({
       buildSnapshot: jest.fn(async () => ({
         narrative: {
           headline: 'Codex Remote ativo.',
@@ -47,14 +54,14 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceCodexRemot
           profiles: [],
         },
       })),
-    } as any,
-    actionService: {
+    }),
+    actionService: asPartial({
       execute: jest.fn(async () => ({
         action: { note: 'Acao Codex Remote executada.' },
         permission: null,
         session: null,
       })),
-    } as any,
+    }),
     sessionPlaneService: null,
     ...overrides,
   });
@@ -68,11 +75,11 @@ describe('SharedSurfaceCodexRemoteCommandPack', () => {
       session: null,
     }));
     const pack = buildPack({
-      actionService: { execute } as any,
+      actionService: asPartial({ execute }),
     });
     const ctx = buildCtx('/codexremote profile create work');
 
-    await pack.handle(ctx as any, 'profile create work -- {"label":"Work Codex","codexHome":"C:\\\\Users\\\\ermys\\\\.codex-work"}');
+    await pack.handle(asPartial(ctx), 'profile create work -- {"label":"Work Codex","codexHome":"C:\\\\Users\\\\ermys\\\\.codex-work"}');
 
     expect(execute).toHaveBeenCalledWith(expect.objectContaining({
       actionId: 'create-profile',
@@ -101,11 +108,11 @@ describe('SharedSurfaceCodexRemoteCommandPack', () => {
       },
     }));
     const pack = buildPack({
-      actionService: { execute } as any,
+      actionService: asPartial({ execute }),
     });
     const ctx = buildCtx('/codexremote fix the flaky test');
 
-    await pack.handle(ctx as any, 'fix the flaky test');
+    await pack.handle(asPartial(ctx), 'fix the flaky test');
 
     expect(execute).toHaveBeenCalledWith(expect.objectContaining({
       actionId: 'start-session',
@@ -121,11 +128,11 @@ describe('SharedSurfaceCodexRemoteCommandPack', () => {
       session: null,
     }));
     const pack = buildPack({
-      actionService: { execute } as any,
+      actionService: asPartial({ execute }),
     });
     const ctx = buildCtx('/codexremote start -- fix the flaky test');
 
-    await pack.handle(ctx as any, 'start -- fix the flaky test');
+    await pack.handle(asPartial(ctx), 'start -- fix the flaky test');
 
     expect(execute).toHaveBeenCalledWith(expect.objectContaining({
       actionId: 'start-session',
@@ -149,11 +156,11 @@ describe('SharedSurfaceCodexRemoteCommandPack', () => {
       },
     }));
     const pack = buildPack({
-      controlPlaneService: { buildSnapshot } as any,
+      controlPlaneService: asPartial({ buildSnapshot }),
     });
     const ctx = buildCtx('/codexremote approvals');
 
-    await pack.handle(ctx as any, 'approvals');
+    await pack.handle(asPartial(ctx), 'approvals');
 
     expect(buildSnapshot).toHaveBeenCalledWith({
       runtimeUserId: 'telegram-user',

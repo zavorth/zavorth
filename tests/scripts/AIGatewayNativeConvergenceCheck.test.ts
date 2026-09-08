@@ -18,7 +18,7 @@ describe('AI Gateway native hygiene convergence check', () => {
     const payload = JSON.parse(result.stdout);
     expect(payload.status).toBe('passed');
     expect(payload.summary.failed).toBe(0);
-    expect(payload.rules.map((entry: any) => entry.id)).toEqual(expect.arrayContaining([
+    expect(payload.rules.map((entry: unknown) => entry.id)).toEqual(expect.arrayContaining([
       'c8-native-hygiene-convergence-service',
       'runtime-attaches-c8-snapshot',
       'agent-gateway-real-snapshot-consumer',

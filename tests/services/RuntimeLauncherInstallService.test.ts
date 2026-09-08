@@ -1,5 +1,12 @@
 import { RuntimeLauncherInstallService } from '../../src/services/RuntimeLauncherInstallService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('RuntimeLauncherInstallService', () => {
   it('builds the desktop launcher install command', () => {
     const service = new RuntimeLauncherInstallService({
@@ -52,7 +59,7 @@ describe('RuntimeLauncherInstallService', () => {
       platform: 'win32',
       projectRoot: 'C:/repo',
       existsSync: jest.fn(() => true),
-      spawnSyncImpl: spawnSyncImpl as any,
+      spawnSyncImpl: asPartial(spawnSyncImpl),
       systemRoot: 'C:/Windows',
     });
 
@@ -77,7 +84,7 @@ describe('RuntimeLauncherInstallService', () => {
       platform: 'win32',
       projectRoot: 'C:/repo',
       existsSync: jest.fn(() => true),
-      spawnSyncImpl: spawnSyncImpl as any,
+      spawnSyncImpl: asPartial(spawnSyncImpl),
       systemRoot: 'C:/Windows',
     });
 
@@ -106,7 +113,7 @@ describe('RuntimeLauncherInstallService', () => {
       platform: 'win32',
       projectRoot: 'C:/repo',
       existsSync,
-      spawnSyncImpl: spawnSyncImpl as any,
+      spawnSyncImpl: asPartial(spawnSyncImpl),
       systemRoot: 'C:/Windows',
     });
 

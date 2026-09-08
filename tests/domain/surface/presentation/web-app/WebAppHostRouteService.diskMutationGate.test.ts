@@ -4,6 +4,13 @@ import * as path from 'path';
 import { config } from '../../../../../src/config/index.js';
 import { WebAppHostRouteService } from '../../../../../src/domain/surface/presentation/web-app/WebAppHostRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppHostRouteService disk mutation gate route', () => {
   const originalWorkspaceRoot = config.workspaceRoot;
   let workspaceRoot: string;
@@ -21,16 +28,16 @@ describe('WebAppHostRouteService disk mutation gate route', () => {
   it('previews and applies disk mutations through the web host route', async () => {
     const service = new WebAppHostRouteService();
     let requestBody: Record<string, unknown> = {};
-    let response: { status: number; payload: any } | null = null;
-    const deps = {
+    let response: { status: number; payload: unknown } | null = null;
+    const deps = asPartial({
       runtime: {
         webUserId: 'route-test',
       },
       readJsonBody: jest.fn(async () => requestBody),
-      writeJson: jest.fn((_res: unknown, payload: any, status: number) => {
+      writeJson: jest.fn((_res: unknown, payload: unknown, status: number) => {
         response = { status, payload };
       }),
-    } as any;
+    });
 
     requestBody = {
       workspaceRoot,
@@ -44,8 +51,8 @@ describe('WebAppHostRouteService disk mutation gate route', () => {
     };
 
     await service.handleRequest(
-      { method: 'POST' } as any,
-      {} as any,
+      asPartial({ method: 'POST' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/disk-mutation-gate'),
       '/api/web/disk-mutation-gate',
       deps,
@@ -64,8 +71,8 @@ describe('WebAppHostRouteService disk mutation gate route', () => {
     };
 
     await service.handleRequest(
-      { method: 'POST' } as any,
-      {} as any,
+      asPartial({ method: 'POST' }),
+      asPartial({}),
       new URL('http://zavorth.local/api/web/disk-mutation-gate'),
       '/api/web/disk-mutation-gate',
       deps,

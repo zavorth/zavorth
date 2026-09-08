@@ -1,6 +1,8 @@
 
 import fs from 'fs';
 import path from 'path';
+import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
+import { PLATFORM_KEYS } from '../../src/contracts/core/PlatformContract.js';
 
 
 const GATEWAYS_DIR = path.resolve(__dirname, '../../src/gateways');
@@ -492,10 +494,8 @@ describe('Stub gateway files', () => {
 describe('ChannelGatewayFactory gateway count', () => {
   const content = readGatewayFile('ChannelGatewayFactory.ts');
 
-  it('registers exactly all PLATFORM_KEYS channels', async () => {
+  it('registers exactly all PLATFORM_KEYS channels', () => {
     // Dynamic single-source check: factory list must equal PLATFORM_KEYS.
-    const { ChannelGatewayFactory } = await import('../../src/gateways/ChannelGatewayFactory.js');
-    const { PLATFORM_KEYS } = await import('../../src/contracts/core/PlatformContract.js');
     expect(ChannelGatewayFactory.listSupportedChannelIds().sort()).toEqual([...PLATFORM_KEYS].sort());
   });
 

@@ -1,10 +1,18 @@
 import { SkillCatalogApiService } from '../../src/services/SkillCatalogApiService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('SkillCatalogApiService', () => {
   it('selects skills and surfaces recipe recommendations from the shared catalog', () => {
     const service = new SkillCatalogApiService({
       now: () => new Date('2026-04-08T12:00:00.000Z'),
-      skillCatalogService: {
+      skillCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-08T11:59:00.000Z',
           summary: {
@@ -34,7 +42,7 @@ describe('SkillCatalogApiService', () => {
               skillFilePath: 'C:/skills/chrome-devtools/SKILL.md',
               searchText: 'chrome devtools browser inspection security',
               provenance: null,
-              metadata: {} as any,
+              metadata: asPartial({}),
             },
             {
               id: 'skill:security-threat-model',
@@ -51,7 +59,7 @@ describe('SkillCatalogApiService', () => {
               skillFilePath: 'C:/skills/security-threat-model/SKILL.md',
               searchText: 'security threat model release hardening',
               provenance: null,
-              metadata: {} as any,
+              metadata: asPartial({}),
             },
             {
               id: 'skill:web-quality-audit',
@@ -68,11 +76,11 @@ describe('SkillCatalogApiService', () => {
               skillFilePath: 'C:/skills/web-quality-audit/SKILL.md',
               searchText: 'web quality audit security release',
               provenance: null,
-              metadata: {} as any,
+              metadata: asPartial({}),
             },
           ],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({

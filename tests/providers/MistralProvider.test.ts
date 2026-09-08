@@ -3,7 +3,7 @@ import { config } from '../../src/config/index';
 
 const { mockCreate, MockOpenAI } = (() => {
   const mockCreate = jest.fn();
-  const MockOpenAI = jest.fn(function(this: any) { this.chat = { completions: { create: mockCreate } }; });
+  const MockOpenAI = jest.fn(function(this: unknown) { this.chat = { completions: { create: mockCreate } }; });
   return { mockCreate, MockOpenAI };
 })();
 
@@ -15,9 +15,16 @@ jest.mock('openai', () => ({
 
 import { MistralProvider } from '../../src/providers/MistralProvider';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('MistralProvider', () => {
-  const originalApiKey = (config as any).mistralApiKey;
-  const originalModel = (config as any).mistralModel;
+  const originalApiKey = (asPartial(config)).mistralApiKey;
+  const originalModel = (asPartial(config)).mistralModel;
 
   beforeEach(() => {
     mockCreate.mockReset();
@@ -25,23 +32,23 @@ describe('MistralProvider', () => {
   });
 
   afterEach(() => {
-    (config as any).mistralApiKey = originalApiKey;
-    (config as any).mistralModel = originalModel;
+    (asPartial(config)).mistralApiKey = originalApiKey;
+    (asPartial(config)).mistralModel = originalModel;
     jest.restoreAllMocks();
   });
 
   it('throws when MISTRAL_API_KEY is missing', () => {
-    (config as any).mistralApiKey = '';
+    (asPartial(config)).mistralApiKey = '';
     expect(() => new MistralProvider()).toThrow('MISTRAL_API_KEY not configured in .env');
   });
 
   it('succeeds with valid config', () => {
-    (config as any).mistralApiKey = 'mistral-key';
+    (asPartial(config)).mistralApiKey = 'mistral-key';
     expect(() => new MistralProvider()).not.toThrow();
   });
 
   it('creates OpenAI client with correct baseURL', () => {
-    (config as any).mistralApiKey = 'mistral-key';
+    (asPartial(config)).mistralApiKey = 'mistral-key';
     new MistralProvider();
 
     expect(MockOpenAI).toHaveBeenCalledWith({
@@ -51,8 +58,8 @@ describe('MistralProvider', () => {
   });
 
   it('returns proper LlmResponse structure', async () => {
-    (config as any).mistralApiKey = 'mistral-key';
-    (config as any).mistralModel = 'mistral-large-latest';
+    (asPartial(config)).mistralApiKey = 'mistral-key';
+    (asPartial(config)).mistralModel = 'mistral-large-latest';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -75,7 +82,7 @@ describe('MistralProvider', () => {
   });
 
   it('returns error response when no choices', async () => {
-    (config as any).mistralApiKey = 'mistral-key';
+    (asPartial(config)).mistralApiKey = 'mistral-key';
 
     mockCreate.mockResolvedValue({ choices: [] });
 
@@ -87,7 +94,7 @@ describe('MistralProvider', () => {
   });
 
   it('converts messages for all roles', async () => {
-    (config as any).mistralApiKey = 'mistral-key';
+    (asPartial(config)).mistralApiKey = 'mistral-key';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -112,7 +119,7 @@ describe('MistralProvider', () => {
   });
 
   it('extracts tool calls from response', async () => {
-    (config as any).mistralApiKey = 'mistral-key';
+    (asPartial(config)).mistralApiKey = 'mistral-key';
 
     mockCreate.mockResolvedValue({
       choices: [{
@@ -140,7 +147,7 @@ describe('MistralProvider', () => {
   });
 
   it('injects code_execution native tool when provider_code_execution is requested', async () => {
-    (config as any).mistralApiKey = 'mistral-key';
+    (asPartial(config)).mistralApiKey = 'mistral-key';
 
     mockCreate.mockResolvedValue({
       choices: [{

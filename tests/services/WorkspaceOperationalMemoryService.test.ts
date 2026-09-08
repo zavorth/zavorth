@@ -4,6 +4,13 @@ import path from 'path';
 import type { Task } from '../../src/contracts/TaskContract';
 import { WorkspaceOperationalMemoryService } from '../../src/services/WorkspaceOperationalMemoryService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.setTimeout(15000);
 
 function createTask(overrides: Partial<Task> = {}): Task {
@@ -933,7 +940,7 @@ describe('WorkspaceOperationalMemoryService', () => {
           listApprovedRequests: jest.fn().mockResolvedValue([]),
         },
         root,
-        {
+        asPartial({
           listRuns: jest.fn().mockReturnValue([
             {
               workflow_run_id: 'wf-ship-closed-1',
@@ -972,7 +979,7 @@ describe('WorkspaceOperationalMemoryService', () => {
               externalized_state: null,
             },
           ]),
-        } as any,
+        }),
       );
 
       const memory = await service.getMemory('C:/repo', '42');

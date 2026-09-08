@@ -6,7 +6,7 @@ import { SalesPackBusinessModeService } from '../../../src/services/SalesPackBus
 
 
 type WriteCall = {
-  body: any;
+  body: unknown;
   statusCode: number;
 };
 

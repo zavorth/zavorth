@@ -1,5 +1,12 @@
 import { ZavorthTrustPlaneActionService } from '../../src/services/ZavorthTrustPlaneActionService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildSnapshot() {
   return {
     summary: {
@@ -15,7 +22,7 @@ function buildSnapshot() {
 function buildLedgerMock() {
   let sequence = 0;
   return {
-    append: jest.fn((entry: any) => ({
+    append: jest.fn((entry: unknown) => ({
       id: `ledger-${++sequence}`,
       at: '2026-04-12T11:00:00.000Z',
       ...entry,
@@ -52,7 +59,7 @@ describe('ZavorthTrustPlaneActionService', () => {
       removeTool: jest.fn(),
     };
     const policyLedgerService = buildLedgerMock();
-    const createPlan = jest.fn((input: any) => ({
+    const createPlan = jest.fn((input: unknown) => ({
       id: 'plan-trust-1',
       status: 'waiting_approval',
       approval: { permissionId: null, required: true, status: 'pending', defaultScope: 'once' },
@@ -62,7 +69,7 @@ describe('ZavorthTrustPlaneActionService', () => {
       sourceSurface: input.sourceSurface || null,
       payload: input.payload,
     }));
-    const attachApproval = jest.fn((planId: string, approval: any) => ({
+    const attachApproval = jest.fn((planId: string, approval: unknown) => ({
       id: planId,
       status: 'waiting_approval',
       approval: {
@@ -88,8 +95,8 @@ describe('ZavorthTrustPlaneActionService', () => {
       })),
     };
     const service = new ZavorthTrustPlaneActionService({
-      mcpToolPolicyFileService: mcpToolPolicyFileService as any,
-      skillTrustPolicyService: {
+      mcpToolPolicyFileService: asPartial(mcpToolPolicyFileService),
+      skillTrustPolicyService: asPartial({
         readPolicy: jest.fn(() => ({
           version: 1,
           updatedAt: null,
@@ -100,18 +107,18 @@ describe('ZavorthTrustPlaneActionService', () => {
         savePolicy: jest.fn(),
         setDefaultPolicy: jest.fn(),
         setSourceRule: jest.fn(),
-      } as any,
-      trustPlaneService: { buildSnapshot: jest.fn(() => buildSnapshot()) } as any,
-      mutationPlaneService: {
+      }),
+      trustPlaneService: asPartial({ buildSnapshot: jest.fn(() => buildSnapshot()) }),
+      mutationPlaneService: asPartial({
         createPlan,
         readPlan: jest.fn(),
         attachApproval,
         approvePlan: jest.fn(),
         markApplied: jest.fn(),
         markBlocked: jest.fn(),
-      } as any,
-      trustDecisionService: trustDecisionService as any,
-      policyLedgerService: policyLedgerService as any,
+      }),
+      trustDecisionService: asPartial(trustDecisionService),
+      policyLedgerService: asPartial(policyLedgerService),
     });
 
     const result = await service.execute({
@@ -172,7 +179,7 @@ describe('ZavorthTrustPlaneActionService', () => {
     };
     const policyLedgerService = buildLedgerMock();
     const service = new ZavorthTrustPlaneActionService({
-      mcpToolPolicyFileService: {
+      mcpToolPolicyFileService: asPartial({
         readPolicy: jest.fn(() => ({
           version: 1,
           updatedAt: null,
@@ -183,10 +190,10 @@ describe('ZavorthTrustPlaneActionService', () => {
         setProfile: jest.fn(),
         allowTool: jest.fn(),
         removeTool: jest.fn(),
-      } as any,
-      skillTrustPolicyService: skillTrustPolicyService as any,
-      trustPlaneService: { buildSnapshot: jest.fn(() => buildSnapshot()) } as any,
-      policyLedgerService: policyLedgerService as any,
+      }),
+      skillTrustPolicyService: asPartial(skillTrustPolicyService),
+      trustPlaneService: asPartial({ buildSnapshot: jest.fn(() => buildSnapshot()) }),
+      policyLedgerService: asPartial(policyLedgerService),
     });
 
     const result = await service.execute({
@@ -226,7 +233,7 @@ describe('ZavorthTrustPlaneActionService', () => {
       })),
     };
     const service = new ZavorthTrustPlaneActionService({
-      mcpToolPolicyFileService: {
+      mcpToolPolicyFileService: asPartial({
         readPolicy: jest.fn(() => ({
           version: 1,
           updatedAt: null,
@@ -237,8 +244,8 @@ describe('ZavorthTrustPlaneActionService', () => {
         setProfile: jest.fn(),
         allowTool: jest.fn(),
         removeTool: jest.fn(),
-      } as any,
-      skillTrustPolicyService: {
+      }),
+      skillTrustPolicyService: asPartial({
         readPolicy: jest.fn(() => ({
           version: 1,
           updatedAt: null,
@@ -249,10 +256,10 @@ describe('ZavorthTrustPlaneActionService', () => {
         savePolicy: jest.fn(),
         setDefaultPolicy: jest.fn(),
         setSourceRule: jest.fn(),
-      } as any,
-      trustPlaneService: { buildSnapshot: jest.fn(() => buildSnapshot()) } as any,
-      mutationPlaneService: {
-        createPlan: jest.fn((input: any) => ({
+      }),
+      trustPlaneService: asPartial({ buildSnapshot: jest.fn(() => buildSnapshot()) }),
+      mutationPlaneService: asPartial({
+        createPlan: jest.fn((input: unknown) => ({
           id: 'plan-danger',
           status: 'waiting_approval',
           approval: { permissionId: null, required: true, status: 'pending', defaultScope: 'once' },
@@ -260,7 +267,7 @@ describe('ZavorthTrustPlaneActionService', () => {
           payload: input.payload,
         })),
         readPlan: jest.fn(),
-        attachApproval: jest.fn((planId: string, approval: any) => ({
+        attachApproval: jest.fn((planId: string, approval: unknown) => ({
           id: planId,
           status: 'waiting_approval',
           approval: { permissionId: approval.permissionId, required: true, status: 'pending', defaultScope: 'once' },
@@ -270,9 +277,9 @@ describe('ZavorthTrustPlaneActionService', () => {
         approvePlan: jest.fn(),
         markApplied: jest.fn(),
         markBlocked: jest.fn(),
-      } as any,
-      trustDecisionService: trustDecisionService as any,
-      policyLedgerService: policyLedgerService as any,
+      }),
+      trustDecisionService: asPartial(trustDecisionService),
+      policyLedgerService: asPartial(policyLedgerService),
     });
 
     const result = await service.execute({
@@ -339,8 +346,8 @@ describe('ZavorthTrustPlaneActionService', () => {
       },
     };
     const service = new ZavorthTrustPlaneActionService({
-      mcpToolPolicyFileService: mcpToolPolicyFileService as any,
-      skillTrustPolicyService: {
+      mcpToolPolicyFileService: asPartial(mcpToolPolicyFileService),
+      skillTrustPolicyService: asPartial({
         readPolicy: jest.fn(() => ({
           version: 1,
           updatedAt: null,
@@ -351,18 +358,18 @@ describe('ZavorthTrustPlaneActionService', () => {
         savePolicy: jest.fn(),
         setDefaultPolicy: jest.fn(),
         setSourceRule: jest.fn(),
-      } as any,
-      trustPlaneService: { buildSnapshot: jest.fn(() => buildSnapshot()) } as any,
-      mutationPlaneService: {
+      }),
+      trustPlaneService: asPartial({ buildSnapshot: jest.fn(() => buildSnapshot()) }),
+      mutationPlaneService: asPartial({
         createPlan: jest.fn(),
         readPlan: jest.fn(() => plan),
         attachApproval: jest.fn(),
         approvePlan: jest.fn(),
         markApplied: jest.fn(() => ({ ...plan, status: 'applied' })),
         markBlocked: jest.fn(),
-      } as any,
-      permissionService: { getRequest: jest.fn() } as any,
-      policyLedgerService: policyLedgerService as any,
+      }),
+      permissionService: asPartial({ getRequest: jest.fn() }),
+      policyLedgerService: asPartial(policyLedgerService),
     });
 
     const result = await service.apply({ planId: 'plan-approved', requestedBy: 'operator' });
@@ -419,15 +426,15 @@ describe('ZavorthTrustPlaneActionService', () => {
       },
     ]);
     const service = new ZavorthTrustPlaneActionService({
-      mcpToolPolicyFileService: mcpToolPolicyFileService as any,
-      skillTrustPolicyService: {
+      mcpToolPolicyFileService: asPartial(mcpToolPolicyFileService),
+      skillTrustPolicyService: asPartial({
         readPolicy: jest.fn(),
         savePolicy: jest.fn(),
         setDefaultPolicy: jest.fn(),
         setSourceRule: jest.fn(),
-      } as any,
-      trustPlaneService: { buildSnapshot: jest.fn(() => buildSnapshot()) } as any,
-      policyLedgerService: policyLedgerService as any,
+      }),
+      trustPlaneService: asPartial({ buildSnapshot: jest.fn(() => buildSnapshot()) }),
+      policyLedgerService: asPartial(policyLedgerService),
     });
 
     const result = await service.rollback({

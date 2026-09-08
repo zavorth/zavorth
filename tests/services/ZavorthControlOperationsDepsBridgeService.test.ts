@@ -1,9 +1,16 @@
 import { ZavorthControlOperationsDepsBridgeService } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlOperationsDepsBridgeService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthControlOperationsDepsBridgeService', () => {
   it('builds operational route deps, snapshot deps, and overview deps from a shared source', async () => {
     const bridge = new ZavorthControlOperationsDepsBridgeService();
-    const source = {
+    const source = asPartial({
       continuityUserId: '42',
       authService: { validate: jest.fn() },
       classicAccess: {
@@ -77,7 +84,7 @@ describe('ZavorthControlOperationsDepsBridgeService', () => {
       skillLibraryPresentation: { buildSnapshot: jest.fn() },
       skillInstallPlanPresentation: { buildSnapshot: jest.fn() },
       mcpRuntime: { readSnapshot: jest.fn(), reloadServer: jest.fn(), stopServer: jest.fn() },
-    } as any;
+    });
     const input = {
       workspaceRoot: 'C:/workspace',
       continuityUserId: '1',

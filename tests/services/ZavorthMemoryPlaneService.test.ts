@@ -1,10 +1,17 @@
 import { ZavorthMemoryPlaneService } from '../../src/services/ZavorthMemoryPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthMemoryPlaneService', () => {
   it('hydrates memory, replay, artifacts and workspace signals into one snapshot', async () => {
     const service = new ZavorthMemoryPlaneService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      gatewaySessionReadModelService: {
+      gatewaySessionReadModelService: asPartial({
         buildSnapshot: jest.fn(async () => ({
           sessionId: 'session-1',
           chatId: 'web:session-1',
@@ -74,8 +81,8 @@ describe('ZavorthMemoryPlaneService', () => {
           handoff: null,
           tasks: [],
         })),
-      } as any,
-      memoryService: {
+      }),
+      memoryService: asPartial({
         listAll: jest.fn(async () => [
           {
             key: 'workspace-focus',
@@ -94,8 +101,8 @@ describe('ZavorthMemoryPlaneService', () => {
             updated_at: '2026-04-02T11:40:00.000Z',
           },
         ]),
-      } as any,
-      workspaceOperationalMemoryService: {
+      }),
+      workspaceOperationalMemoryService: asPartial({
         getMemory: jest.fn(async () => ({
           workspace: 'C:/repo',
           summary: 'Workspace com briefing final e recomendacao de ship.',
@@ -121,7 +128,7 @@ describe('ZavorthMemoryPlaneService', () => {
             },
           ],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot({
@@ -194,7 +201,7 @@ describe('ZavorthMemoryPlaneService', () => {
 
   it('keeps the fast snapshot lightweight and honest', () => {
     const service = new ZavorthMemoryPlaneService({
-      gatewaySessionReadModelService: {
+      gatewaySessionReadModelService: asPartial({
         buildSnapshotFast: jest.fn(() => ({
           sessionId: 'session-1',
           chatId: 'web:session-1',
@@ -204,7 +211,7 @@ describe('ZavorthMemoryPlaneService', () => {
           handoff: null,
           tasks: [],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshotFast({
@@ -223,7 +230,7 @@ describe('ZavorthMemoryPlaneService', () => {
 
   it('keeps changed facts visible through timeline conflicts', async () => {
     const service = new ZavorthMemoryPlaneService({
-      memoryService: {
+      memoryService: asPartial({
         listAll: jest.fn(async () => [
           {
             key: 'workspace-focus',
@@ -243,7 +250,7 @@ describe('ZavorthMemoryPlaneService', () => {
           },
         ]),
         listHistoricalRelevant: jest.fn(async () => []),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot({
@@ -271,7 +278,7 @@ describe('ZavorthMemoryPlaneService', () => {
 
   it('uses persisted historical memory when the current relevant set is empty', async () => {
     const service = new ZavorthMemoryPlaneService({
-      memoryService: {
+      memoryService: asPartial({
         listAll: jest.fn(async () => [
           {
             key: 'provider-profile',
@@ -293,7 +300,7 @@ describe('ZavorthMemoryPlaneService', () => {
             event_type: 'superseded',
           },
         ]),
-      } as any,
+      }),
     });
 
     const snapshot = await service.buildSnapshot({

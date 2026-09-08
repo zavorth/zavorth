@@ -1,6 +1,13 @@
 import { ModelSelectionService } from '../../src/services/ModelSelectionService.js';
 import { ProviderConfigService } from '../../src/services/ProviderConfigService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Mock ProviderConfigService
 jest.mock('../../src/services/ProviderConfigService.js', () => {
   return {
@@ -90,6 +97,6 @@ describe('ModelSelectionService', () => {
     expect(jsonStr).not.toContain('secretRef');
     expect(jsonStr).not.toContain('apiKey');
     expect(jsonStr).not.toContain('sk-zavorth-runtime-DO-NOT-LEAK-21I');
-    expect((res as any).secretRef).toBeUndefined();
+    expect((asPartial(res)).secretRef).toBeUndefined();
   });
 });

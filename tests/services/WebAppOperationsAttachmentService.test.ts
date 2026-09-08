@@ -2,11 +2,18 @@ import { ZavorthPlatformActionService } from '../../src/services/ZavorthPlatform
 import { ZavorthPluginActionService } from '../../src/services/ZavorthPluginActionService.js';
 import { WebAppOperationsAttachmentService } from '../../src/domain/surface/presentation/web-app/WebAppOperationsAttachmentService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppOperationsAttachmentService', () => {
   it('applies WebApp operations deps to runtime state and builds gateway attachment payloads', () => {
     const service = new WebAppOperationsAttachmentService();
-    const adapters = [{ id: 'web' }, { id: 'slack' }] as any;
-    const state = {
+    const adapters = asPartial([{ id: 'web' }, { id: 'slack' }]);
+    const state = asPartial({
       capabilityCatalog: null,
       channelActions: null,
       channelMesh: null,
@@ -57,8 +64,8 @@ describe('WebAppOperationsAttachmentService', () => {
       AIGatewayCompatibilityDoctor: null,
       AIGatewayUpstreamSync: null,
       runtimeChannelAdapters: [],
-    } as any;
-    const deps = {
+    });
+    const deps = asPartial({
       channelActionService: { id: 'channelActions' },
       channelMeshService: { id: 'channelMesh' },
       gatewayService: { id: 'gateway' },
@@ -75,7 +82,7 @@ describe('WebAppOperationsAttachmentService', () => {
       providerControlPlaneService: { id: 'providerControlPlane' },
       integrationHubService: { id: 'integrationHub' },
       runtimeChannelAdapters: adapters,
-    } as any;
+    });
 
     service.apply(state, deps);
     const gatewayAttachment = service.buildGatewayRuntimeAttachment(state);

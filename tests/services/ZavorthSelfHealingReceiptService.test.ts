@@ -3,6 +3,13 @@ import path from 'path';
 import { ZavorthSelfHealingReceiptService } from '../../src/services/ZavorthSelfHealingReceiptService.js';
 import { ZavorthSelfHealingUxService } from '../../src/services/ZavorthSelfHealingUxService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthSelfHealingReceiptService', () => {
   it('writes redacted receipts and projects them into Experience receipts', () => {
     const service = new ZavorthSelfHealingReceiptService({
@@ -12,13 +19,13 @@ describe('ZavorthSelfHealingReceiptService', () => {
     const projection = new ZavorthSelfHealingUxService().buildProjection({
       attempted: 'Call provider',
       error: new Error('quota failed for OPENAI_API_KEY=sk-secret-value-1234567890'),
-      snapshot: {
+      snapshot: asPartial({
         agent: { providerLabel: 'openai', modelLabel: 'gpt-test' },
         health: { status: 'attention', summary: 'quota', warnings: [] },
-      } as any,
-      providerMatrix: {
+      }),
+      providerMatrix: asPartial({
         entries: [{ id: 'gemini', status: 'ready', defaultRouteAllowed: true }],
-      } as any,
+      }),
     });
 
     const receipt = service.append({

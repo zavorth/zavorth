@@ -1,10 +1,17 @@
 import { NodeMeshRecoveryService } from '../../src/services/NodeMeshRecoveryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('NodeMeshRecoveryService', () => {
   it('reports stale pairing drafts and stale queue debt in doctor mode', () => {
     const service = new NodeMeshRecoveryService({
       now: () => new Date('2026-04-05T10:00:00.000Z'),
-      nodeMeshService: {
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           entries: [
             {
@@ -30,7 +37,7 @@ describe('NodeMeshRecoveryService', () => {
             },
           ],
         })),
-      } as any,
+      }),
     });
 
     const report = service.runDoctor();
@@ -57,7 +64,7 @@ describe('NodeMeshRecoveryService', () => {
 
   it('ignores stale pairing lifecycle markers once the draft was already revoked', () => {
     const service = new NodeMeshRecoveryService({
-      nodeMeshService: {
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           entries: [
             {
@@ -74,7 +81,7 @@ describe('NodeMeshRecoveryService', () => {
           ],
           selected: null,
         })),
-      } as any,
+      }),
     });
 
     const report = service.runDoctor();
@@ -97,8 +104,8 @@ describe('NodeMeshRecoveryService', () => {
       buildSnapshot: jest.fn(() => ({ entries: [], selected: { id: 'desktop-node' } })),
     };
     const service = new NodeMeshRecoveryService({
-      nodeMeshService: nodeMeshService as any,
-      nodePairingService: nodePairingService as any,
+      nodeMeshService: asPartial(nodeMeshService),
+      nodePairingService: asPartial(nodePairingService),
     });
 
     const result = service.recover({
@@ -141,8 +148,8 @@ describe('NodeMeshRecoveryService', () => {
       buildSnapshot: jest.fn(() => ({ entries: [], selected: { id: 'oracle-node' } })),
     };
     const service = new NodeMeshRecoveryService({
-      nodeMeshService: nodeMeshService as any,
-      nodeInvokeService: nodeInvokeService as any,
+      nodeMeshService: asPartial(nodeMeshService),
+      nodeInvokeService: asPartial(nodeInvokeService),
     });
 
     const result = service.recover({
@@ -182,8 +189,8 @@ describe('NodeMeshRecoveryService', () => {
       buildSnapshot: jest.fn(() => ({ entries: [], selected: { id: 'oracle-node' } })),
     };
     const service = new NodeMeshRecoveryService({
-      nodeMeshService: nodeMeshService as any,
-      nodeInvokeService: nodeInvokeService as any,
+      nodeMeshService: asPartial(nodeMeshService),
+      nodeInvokeService: asPartial(nodeInvokeService),
     });
 
     const result = service.recover({
@@ -216,7 +223,7 @@ describe('NodeMeshRecoveryService', () => {
       buildSnapshot: jest.fn(() => ({ entries: [] })),
     };
     const service = new NodeMeshRecoveryService({
-      nodeMeshService: nodeMeshService as any,
+      nodeMeshService: asPartial(nodeMeshService),
     });
 
     const result = service.recover({

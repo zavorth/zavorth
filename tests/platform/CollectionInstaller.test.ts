@@ -3,12 +3,19 @@ import {
   RecipeRunner,
 } from '../../src/platform/collections/CollectionInstaller.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CollectionInstaller', () => {
   it('installs all packages resolved from a platform collection', async () => {
     const install = jest.fn(async () => true);
     const installer = new CollectionInstaller({
-      registryClient: { install } as any,
-      platformRegistryService: {
+      registryClient: asPartial({ install }),
+      platformRegistryService: asPartial({
         buildSnapshot: () => ({
           selectedCollection: {
             id: 'collection:ui-debug',
@@ -16,7 +23,7 @@ describe('CollectionInstaller', () => {
             missingCount: 0,
           },
         }),
-      } as any,
+      }),
     });
 
     await expect(installer.installCollection('ui-debug')).resolves.toEqual(
@@ -31,15 +38,15 @@ describe('CollectionInstaller', () => {
   it('runs install steps in a recipe and keeps manual steps explicit', async () => {
     const install = jest.fn(async () => true);
     const runner = new RecipeRunner({
-      installer: {
+      installer: asPartial({
         installCollection: jest.fn(async () => ({
           collectionId: 'collection:ui-debug',
           resolvedPackageIds: ['skill:playwright-interactive'],
           installedCount: 1,
           missingCount: 0,
         })),
-      } as any,
-      registryClient: { install } as any,
+      }),
+      registryClient: asPartial({ install }),
     });
 
     await expect(runner.runRecipe({

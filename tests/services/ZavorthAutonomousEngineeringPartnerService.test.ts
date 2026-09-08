@@ -3,11 +3,18 @@ import os from 'os';
 import path from 'path';
 import { ZavorthAutonomousEngineeringPartnerService } from '../../src/services/ZavorthAutonomousEngineeringPartnerService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function mutationPlaneMock() {
   const plans: any[] = [];
   return {
     plans,
-    createPlan: jest.fn((input: any) => {
+    createPlan: jest.fn((input: unknown) => {
       const plan = {
         id: `partner-plan-${plans.length + 1}`,
         domain: input.domain,
@@ -36,7 +43,7 @@ function mutationPlaneMock() {
     }),
     listPlans: jest.fn(() => plans),
     readPlan: jest.fn((planId: string) => plans.find((entry) => entry.id === planId) || null),
-    approvePlan: jest.fn((planId: string, approval: any) => {
+    approvePlan: jest.fn((planId: string, approval: unknown) => {
       const plan = plans.find((entry) => entry.id === planId);
       if (!plan) {
         throw new Error('missing plan');
@@ -49,7 +56,7 @@ function mutationPlaneMock() {
       };
       return plan;
     }),
-    attachApproval: jest.fn((planId: string, approval: any) => {
+    attachApproval: jest.fn((planId: string, approval: unknown) => {
       const plan = plans.find((entry) => entry.id === planId);
       if (!plan) {
         throw new Error('missing plan');
@@ -83,7 +90,7 @@ function mutationPlaneMock() {
   };
 }
 
-function snapshotService(snapshot: any) {
+function snapshotService(snapshot: unknown) {
   return {
     buildSnapshot: jest.fn(async () => snapshot),
   };
@@ -164,7 +171,7 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
     })),
   };
   const policyLedger = overrides.policyLedger || {
-    append: jest.fn((entry: any) => entry),
+    append: jest.fn((entry: unknown) => entry),
     summarize: jest.fn(() => ({ total: 0 })),
   };
   const service = new ZavorthAutonomousEngineeringPartnerService({
@@ -172,9 +179,9 @@ function buildService(root: string, overrides: Record<string, any> = {}) {
     workspaceRoot: root,
     stateFile: path.join(root, 'missions.json'),
     ...sourceSnapshots(overrides.sources || {}),
-    mutationPlaneService: mutationPlane as any,
-    trustDecisionService: trustDecision as any,
-    policyLedgerService: policyLedger as any,
+    mutationPlaneService: asPartial(mutationPlane),
+    trustDecisionService: asPartial(trustDecision),
+    policyLedgerService: asPartial(policyLedger),
   });
   return { service, mutationPlane, trustDecision, policyLedger };
 }

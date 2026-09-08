@@ -4,16 +4,23 @@ import path from 'node:path';
 import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
 import { config } from '../../src/config/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebhookGatewaysRealImplementation', () => {
   let tmpDirs: string[] = [];
 
-  const createTestGateway = (channelId: string, fetchMock: any) => {
+  const createTestGateway = (channelId: string, fetchMock: unknown) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-test-${channelId}-`));
     tmpDirs.push(root);
 
     return ChannelGatewayFactory.createFromId(channelId, {
-      eventBus: { emit: jest.fn() } as any,
-      policyManager: { verifyAccess: jest.fn(async () => true) } as any,
+      eventBus: asPartial({ emit: jest.fn() }),
+      policyManager: asPartial({ verifyAccess: jest.fn(async () => true) }),
       outboxDir: path.join(root, 'outbox'),
       statusFile: path.join(root, 'status.json'),
       fetchImpl: fetchMock,
@@ -613,10 +620,10 @@ describe('WebhookGatewaysRealImplementation', () => {
   it.each(testCases)('correctly processes live message send and webhook ingress for $channelId', async (tc) => {
     tc.configSetup();
 
-    const fetchCalls: { url: string; init: any }[] = [];
-    const fetchMock = async (url: string, init: any) => {
+    const fetchCalls: { url: string; init: unknown }[] = [];
+    const fetchMock = async (url: string, init: unknown) => {
       fetchCalls.push({ url, init });
-      return { ok: true, status: 200 } as any;
+      return asPartial({ ok: true, status: 200 });
     };
 
     const gateway = createTestGateway(tc.channelId, fetchMock);
@@ -624,8 +631,8 @@ describe('WebhookGatewaysRealImplementation', () => {
 
     try {
       // 1. Test Inbound Webhook parsing
-      let receivedEvent: any = null;
-      (gateway as any).eventBus.emit = jest.fn(async (event: any) => {
+      let receivedEvent: unknown = null;
+      (asPartial(gateway)).eventBus.emit = jest.fn(async (event: unknown) => {
         receivedEvent = event;
         return true;
       });

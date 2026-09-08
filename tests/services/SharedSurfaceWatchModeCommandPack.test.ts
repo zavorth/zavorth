@@ -1,5 +1,12 @@
 import { SharedSurfaceWatchModeCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceWatchModeCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/watchmode') {
   return {
     platform: 'telegram',
@@ -14,15 +21,15 @@ function buildCtx(rawText = '/watchmode') {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceWatchModeCommandPack {
   return new SharedSurfaceWatchModeCommandPack({
-    watchModeControlPlaneService: {
+    watchModeControlPlaneService: asPartial({
       renderReport: jest.fn(() => 'Watch mode: Watch Mode supervisionado\nPostura: healthy.'),
-    } as any,
-    watchModePolicyFileService: {
+    }),
+    watchModePolicyFileService: asPartial({
       setStrictApprovalDefault: jest.fn(),
       allowApp: jest.fn(),
       allowSite: jest.fn(),
-    } as any,
-    permissionService: {
+    }),
+    permissionService: asPartial({
       findApprovedRequest: jest.fn(async () => null),
       createRequest: jest.fn(async () => ({
         permission_id: 'perm-watch-1',
@@ -30,7 +37,7 @@ function buildPack(overrides: Record<string, any> = {}): SharedSurfaceWatchModeC
         scope: 'once',
       })),
       getRequest: jest.fn(async () => null),
-    } as any,
+    }),
     ...overrides,
   });
 }
@@ -39,11 +46,11 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
   it('renders the Watch Mode control plane', async () => {
     const renderReport = jest.fn(() => 'Watch Mode supervisionado');
     const pack = buildPack({
-      watchModeControlPlaneService: { renderReport } as any,
+      watchModeControlPlaneService: asPartial({ renderReport }),
     });
     const ctx = buildCtx('/watchmode status');
 
-    const handled = await pack.maybeHandle(ctx as any, '/watchmode', 'status');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/watchmode', 'status');
 
     expect(handled).toBe(true);
     expect(renderReport).toHaveBeenCalledTimes(1);
@@ -54,16 +61,16 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
     const setStrictApprovalDefault = jest.fn();
     const renderReport = jest.fn(() => 'Watch Mode strict policy on');
     const pack = buildPack({
-      watchModeControlPlaneService: { renderReport } as any,
-      watchModePolicyFileService: {
+      watchModeControlPlaneService: asPartial({ renderReport }),
+      watchModePolicyFileService: asPartial({
         setStrictApprovalDefault,
         allowApp: jest.fn(),
         allowSite: jest.fn(),
-      } as any,
+      }),
     });
     const ctx = buildCtx('/watchmode strict on');
 
-    const handled = await pack.maybeHandle(ctx as any, '/watchmode', 'strict on');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/watchmode', 'strict on');
 
     expect(handled).toBe(true);
     expect(setStrictApprovalDefault).toHaveBeenCalledWith(true);
@@ -83,16 +90,16 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
       getRequest: jest.fn(async () => null),
     };
     const pack = buildPack({
-      watchModePolicyFileService: {
+      watchModePolicyFileService: asPartial({
         setStrictApprovalDefault,
         allowApp: jest.fn(),
         allowSite: jest.fn(),
-      } as any,
-      permissionService: permissionService as any,
+      }),
+      permissionService: asPartial(permissionService),
     });
     const ctx = buildCtx('/watchmode strict off');
 
-    const handled = await pack.maybeHandle(ctx as any, '/watchmode', 'strict off');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/watchmode', 'strict off');
 
     expect(handled).toBe(true);
     expect(setStrictApprovalDefault).not.toHaveBeenCalled();
@@ -105,7 +112,7 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/watchmode allow-app');
 
-    const handled = await pack.maybeHandle(ctx as any, '/watchmode', 'allow-app');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/watchmode', 'allow-app');
 
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('/watchmode <janela>'));
@@ -122,10 +129,10 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
       })),
       getRequest: jest.fn(async () => null),
     };
-    const pack = buildPack({ permissionService: permissionService as any });
+    const pack = buildPack({ permissionService: asPartial(permissionService) });
     const ctx = buildCtx('/watchmode Chrome');
 
-    const handled = await pack.maybeHandle(ctx as any, '/watchmode', 'allow-app Chrome');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/watchmode', 'allow-app Chrome');
 
     expect(handled).toBe(true);
     expect(permissionService.createRequest).toHaveBeenCalled();
@@ -137,7 +144,7 @@ describe('SharedSurfaceWatchModeCommandPack', () => {
     const pack = buildPack();
     const ctx = buildCtx('/hub');
 
-    const handled = await pack.maybeHandle(ctx as any, '/hub', '');
+    const handled = await pack.maybeHandle(asPartial(ctx), '/hub', '');
 
     expect(handled).toBe(false);
     expect(ctx.reply).not.toHaveBeenCalled();

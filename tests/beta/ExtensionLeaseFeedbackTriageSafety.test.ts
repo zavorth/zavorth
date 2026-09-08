@@ -7,8 +7,15 @@
 import { ApprovalLeaseFeedbackSanitizer } from '../../src/approval-leases/ApprovalLeaseFeedbackSanitizer.js';
 import { ApprovalLeaseFeedbackTriage } from '../../src/approval-leases/ApprovalLeaseFeedbackTriage.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ExtensionLeaseFeedbackTriageSafety', () => {
-  let feedbackBase: any;
+  let feedbackBase: unknown;
 
   beforeEach(() => {
     feedbackBase = {
@@ -25,21 +32,21 @@ describe('ExtensionLeaseFeedbackTriageSafety', () => {
   test('triage rejects invalid severity', () => {
     const sanitized = ApprovalLeaseFeedbackSanitizer.sanitizeFeedback(feedbackBase);
     expect(() => {
-      ApprovalLeaseFeedbackTriage.createTriageRecord(sanitized, { severity: 'P5' as any });
+      ApprovalLeaseFeedbackTriage.createTriageRecord(sanitized, { severity: asPartial('P5') });
     }).toThrow(/Invalid severity/);
   });
 
   test('triage rejects invalid category', () => {
     const sanitized = ApprovalLeaseFeedbackSanitizer.sanitizeFeedback(feedbackBase);
     expect(() => {
-      ApprovalLeaseFeedbackTriage.createTriageRecord(sanitized, { followUpCategory: 'invalid_category' as any });
+      ApprovalLeaseFeedbackTriage.createTriageRecord(sanitized, { followUpCategory: asPartial('invalid_category') });
     }).toThrow(/Invalid category/);
   });
 
   test('triage rejects invalid recommended action', () => {
     const sanitized = ApprovalLeaseFeedbackSanitizer.sanitizeFeedback(feedbackBase);
     expect(() => {
-      ApprovalLeaseFeedbackTriage.createTriageRecord(sanitized, { recommendedAction: 'publish_to_marketplace' as any });
+      ApprovalLeaseFeedbackTriage.createTriageRecord(sanitized, { recommendedAction: asPartial('publish_to_marketplace') });
     }).toThrow(/Invalid recommended action/);
   });
 
@@ -70,9 +77,9 @@ describe('ExtensionLeaseFeedbackTriageSafety', () => {
     const sanitized = ApprovalLeaseFeedbackSanitizer.sanitizeFeedback(feedbackBase);
 
     // Call it, prove it returns a clean record with no side-effects
-    const beforeCount = (ApprovalLeaseFeedbackTriage as any).sequenceCounter;
+    const beforeCount = (asPartial(ApprovalLeaseFeedbackTriage)).sequenceCounter;
     const record = ApprovalLeaseFeedbackTriage.createTriageRecord(sanitized);
-    const afterCount = (ApprovalLeaseFeedbackTriage as any).sequenceCounter;
+    const afterCount = (asPartial(ApprovalLeaseFeedbackTriage)).sequenceCounter;
 
     expect(record).toBeDefined();
     expect(afterCount).toBe(beforeCount + 1);

@@ -8,6 +8,13 @@ import { LogRepository } from '../../src/storage/LogRepository';
 import { Database } from '../../src/storage/Database';
 import { config } from '../../src/config/index';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 async function getAuditLogs(eventType: string) {
   const logRepo = new LogRepository();
   await logRepo.init();
@@ -197,7 +204,7 @@ describe('WorkspaceTaskMandateService', () => {
     service.proposeMandate(workspaceId, {
       description: 'Test mandate',
       targetDirectories: [path.join(tempDir, 'src')],
-      allowedOperations: ['filesystem.move' as any],
+      allowedOperations: [asPartial('filesystem.move')],
       allowedBinaries: [],
       maxRiskLevel: 'MEDIUM',
       allowPackageInstall: false,

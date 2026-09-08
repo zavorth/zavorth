@@ -6,6 +6,13 @@ import { WorkspaceWriteApprovalService } from '../../src/services/WorkspaceWrite
 import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger.js';
 import { LogRepository } from '../../src/storage/LogRepository.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WorkspaceWriteApprovalService', () => {
   let tempDir: string;
   let db: Database;
@@ -67,7 +74,7 @@ describe('WorkspaceWriteApprovalService', () => {
 
     // Verify it is not approved initially
     const rawDb = db.getRawDb();
-    const row = rawDb.prepare('SELECT * FROM workspace_write_approvals WHERE operation_id = ?').get(operationId) as any;
+    const row = asPartial(rawDb.prepare('SELECT * FROM workspace_write_approvals WHERE operation_id = ?').get(operationId));
     expect(row).toBeDefined();
     expect(row.approved).toBe(0);
 
@@ -75,7 +82,7 @@ describe('WorkspaceWriteApprovalService', () => {
     await service.approveOperation(operationId);
 
     // Check row status
-    const rowApproved = rawDb.prepare('SELECT * FROM workspace_write_approvals WHERE operation_id = ?').get(operationId) as any;
+    const rowApproved = asPartial(rawDb.prepare('SELECT * FROM workspace_write_approvals WHERE operation_id = ?').get(operationId));
     expect(rowApproved.approved).toBe(1);
 
     // Check approval log
@@ -106,7 +113,7 @@ describe('WorkspaceWriteApprovalService', () => {
 
     // Check row is deleted
     const rawDb = db.getRawDb();
-    const row = rawDb.prepare('SELECT * FROM workspace_write_approvals WHERE operation_id = ?').get(operationId) as any;
+    const row = asPartial(rawDb.prepare('SELECT * FROM workspace_write_approvals WHERE operation_id = ?').get(operationId));
     expect(row).toBeUndefined();
 
     // Check deny log

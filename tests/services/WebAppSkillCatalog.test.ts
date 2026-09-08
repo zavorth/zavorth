@@ -4,6 +4,13 @@ import {
   type WebAppSurfaceRouteDeps,
 } from '../../src/services/WebAppSurfaceRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebApp skill catalog routes', () => {
   function createDeps(
     overrides: Partial<WebAppSurfaceRouteDeps> = {},
@@ -71,7 +78,7 @@ describe('WebApp skill catalog routes', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      skillCatalogApi: {
+      skillCatalogApi: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: { total: 7, visible: 2, imported: 7, local: 0, recipes: 3, readyRecipes: 3, recommendations: 1 },
           entries: [{ id: 'skill:chrome-devtools', name: 'chrome-devtools' }],
@@ -80,7 +87,7 @@ describe('WebApp skill catalog routes', () => {
           selectedRecipe: null,
           recommendations: [{ id: 'security-hardening', kind: 'recipe', label: 'Hardening e auditoria de seguranca' }],
         })),
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(
@@ -113,12 +120,12 @@ describe('WebApp skill catalog routes', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      skillMcpSidecar: {
+      skillMcpSidecar: asPartial({
         buildSnapshot: jest.fn(() => ({
           capability: 'skill-catalog',
           summary: { tools: 4, resources: 10 },
         })),
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(
@@ -149,7 +156,7 @@ describe('WebApp skill catalog routes', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      skillLibraryPresentation: {
+      skillLibraryPresentation: asPartial({
         buildSnapshot: jest.fn(() => ({
           catalog: {
             selected: null,
@@ -157,7 +164,7 @@ describe('WebApp skill catalog routes', () => {
           },
           actions: [{ command: '/skills library' }],
         })),
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(
@@ -187,13 +194,13 @@ describe('WebApp skill catalog routes', () => {
     const writeJson = jest.fn();
     const deps = createDeps({
       writeJson,
-      skillInstallPlanPresentation: {
+      skillInstallPlanPresentation: asPartial({
         buildSnapshot: jest.fn(() => ({
           focus: { kind: 'recipe', id: 'security-hardening' },
           steps: [{ label: 'Abrir recipe', command: '/skills recipe security-hardening' }],
           actions: [{ command: '/skills plan recipe security-hardening' }],
         })),
-      } as any,
+      }),
     });
 
     const handled = await routeService.handleRequest(

@@ -3,6 +3,13 @@ import {
   ARTIFACT_MEMORY_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-artifact-memory-${++index}`;
@@ -57,7 +64,7 @@ describe('AgentRunService Artifact Memory Artifact Memory', () => {
       requestedTools: ['workspace.read'],
     });
 
-    const artifactMemory = result.run.metadata.artifactMemory as any;
+    const artifactMemory = asPartial(result.run.metadata.artifactMemory);
     expect(result.run.status).toBe('completed');
     expect(artifactMemory).toEqual(expect.objectContaining({
       contractVersion: ARTIFACT_MEMORY_CONTRACT_VERSION,
@@ -74,7 +81,7 @@ describe('AgentRunService Artifact Memory Artifact Memory', () => {
         reusedArtifactMustCiteOrigin: true,
       }),
     }));
-    expect(artifactMemory.entries.some((entry: any) => entry.artifactId === 'artifact-agent-plan')).toBe(true);
-    expect(artifactMemory.entries.some((entry: any) => entry.kind === 'run-summary')).toBe(true);
+    expect(artifactMemory.entries.some((entry: unknown) => entry.artifactId === 'artifact-agent-plan')).toBe(true);
+    expect(artifactMemory.entries.some((entry: unknown) => entry.kind === 'run-summary')).toBe(true);
   });
 });

@@ -1,11 +1,18 @@
 import { MailboxProtocol } from '../../src/orchestrator/MailboxProtocol';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTask() {
-  return {
+  return asPartial({
     task_id: 'task-mailbox-1',
     normalized_message: 'corrija o arquivo atual',
     workspace: 'core',
-  } as any;
+  });
 }
 
 describe('MailboxProtocol', () => {

@@ -1,15 +1,22 @@
 import { InternalSurfaceApiService } from '../../src/api/internal/InternalSurfaceApiService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('InternalSurfaceApiService', () => {
   it('returns a canonical command result and captures replies', async () => {
     const delegate = {
-      maybeHandle: jest.fn(async (ctx: any) => {
+      maybeHandle: jest.fn(async (ctx: unknown) => {
         await ctx.reply('Shared surface handled.');
         return true;
       }),
     };
     const service = new InternalSurfaceApiService({
-      commandService: delegate as any,
+      commandService: asPartial(delegate),
     });
     const ctx = {
       platform: 'telegram',
@@ -22,7 +29,7 @@ describe('InternalSurfaceApiService', () => {
     };
 
     const result = await service.handleCommand({
-      context: ctx as any,
+      context: asPartial(ctx),
       parsedCommand: {
         command_type: '/hub',
         command_args: '',
@@ -43,11 +50,11 @@ describe('InternalSurfaceApiService', () => {
 
   it('maps execution errors into the canonical taxonomy without throwing from handleCommand', async () => {
     const service = new InternalSurfaceApiService({
-      commandService: {
+      commandService: asPartial({
         maybeHandle: jest.fn(async () => {
           throw new Error('Approval required before mutating runtime.');
         }),
-      } as any,
+      }),
     });
     const ctx = {
       platform: 'web',
@@ -60,7 +67,7 @@ describe('InternalSurfaceApiService', () => {
     };
 
     const result = await service.handleCommand({
-      context: ctx as any,
+      context: asPartial(ctx),
     });
 
     expect(result.ok).toBe(false);
@@ -71,11 +78,11 @@ describe('InternalSurfaceApiService', () => {
 
   it('preserves legacy maybeHandle behavior by rethrowing delegate failures', async () => {
     const service = new InternalSurfaceApiService({
-      commandService: {
+      commandService: asPartial({
         maybeHandle: jest.fn(async () => {
           throw new Error('runtime bootstrap unhealthy');
         }),
-      } as any,
+      }),
     });
     const ctx = {
       platform: 'discord',
@@ -87,6 +94,6 @@ describe('InternalSurfaceApiService', () => {
       editMessage: jest.fn(async () => undefined),
     };
 
-    await expect(service.maybeHandle(ctx as any)).rejects.toThrow('runtime bootstrap unhealthy');
+    await expect(service.maybeHandle(asPartial(ctx))).rejects.toThrow('runtime bootstrap unhealthy');
   });
 });

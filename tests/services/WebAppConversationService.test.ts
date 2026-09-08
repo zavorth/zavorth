@@ -3,6 +3,13 @@ import { ZavorthAgentGateway } from '../../src/runtime/agent/index.js';
 import { FirstRunPersonalizationService } from '../../src/services/FirstRunPersonalizationService.js';
 import { ZavorthConversationalSetupService } from '../../src/services/ZavorthConversationalSetupService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createRealtimeMock() {
   const messages: Array<{ role: string; content: string; kind?: string | null }> = [];
   return {
@@ -94,16 +101,16 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn();
     const sharedSurface = {
-      maybeHandle: jest.fn(async (ctx: any) => {
+      maybeHandle: jest.fn(async (ctx: unknown) => {
         await ctx.reply('Entendi que voce quer colocar o Zavorth no Discord.');
         return true;
       }),
     };
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => sharedSurface as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(sharedSurface),
     });
 
     const result = await service.processChatSend({
@@ -138,7 +145,7 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn();
     const surfaceApi = {
-      handleCommand: jest.fn(async (input: any) => {
+      handleCommand: jest.fn(async (input: unknown) => {
         await input.context.reply(`Boundary ${input.request.surface}: ${input.context.rawText}`);
         return {
           ok: true,
@@ -159,10 +166,10 @@ describe('WebAppConversationService natural-first routing', () => {
       }),
     };
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => surfaceApi as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(surfaceApi),
     });
 
     const result = await service.processChatSend({
@@ -197,7 +204,7 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'task-web-legacy' }));
     const legacyUnifiedGateway = {
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply(`Gateway web: ${event.text}`);
         return {
           responseText: `Gateway web: ${event.text}`,
@@ -213,10 +220,10 @@ describe('WebAppConversationService natural-first routing', () => {
       legacyUnifiedGateway,
     };
     const service = new WebAppConversationService({
-      runtime: runtime as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial(runtime),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
     });
 
     const result = await service.processChatSend({
@@ -250,13 +257,13 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'task-web-legacy' }));
     const echoOutputStage = {
-      deliver: jest.fn(async (request: any) => {
+      deliver: jest.fn(async (request: unknown) => {
         await request.sink.sendText(`stage:${request.text}`);
         return { delivered: 'text' };
       }),
     };
     const legacyUnifiedGateway = {
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply(`Gateway web: ${event.text}`);
         return {
           responseText: `Gateway web: ${event.text}`,
@@ -273,10 +280,10 @@ describe('WebAppConversationService natural-first routing', () => {
       echoOutputStage,
     };
     const service = new WebAppConversationService({
-      runtime: runtime as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial(runtime),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
     });
 
     await service.processChatSend({
@@ -308,10 +315,10 @@ describe('WebAppConversationService natural-first routing', () => {
       maybeHandle: jest.fn(async () => false),
     };
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => sharedSurface as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(sharedSurface),
     });
 
     const result = await service.processChatSend({
@@ -335,10 +342,10 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'task-profile-string' }));
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
     });
 
     await service.processChatSend({
@@ -364,7 +371,7 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'should-not-open' }));
     const legacyUnifiedGateway = {
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         await event.reply('Ol?! Como posso ajudar voc? hoje?');
         return {
           responseText: 'Ol?! Como posso ajudar voc? hoje?',
@@ -386,10 +393,10 @@ describe('WebAppConversationService natural-first routing', () => {
       })(),
     });
     const service = new WebAppConversationService({
-      runtime: { ...createRuntime(), legacyUnifiedGateway } as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial({ ...createRuntime(), legacyUnifiedGateway }),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
       agentGateway,
     });
 
@@ -438,10 +445,10 @@ describe('WebAppConversationService natural-first routing', () => {
       idFactory: (prefix: string) => `${prefix}-file-inspection`,
     });
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
       agentGateway,
     });
 
@@ -469,10 +476,10 @@ describe('WebAppConversationService natural-first routing', () => {
       idFactory: (prefix: string) => `${prefix}-selected-skill`,
     });
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
       agentGateway,
     });
 
@@ -531,7 +538,7 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'should-not-run' }));
     const legacyUnifiedGateway = {
-      handleEvent: jest.fn(async (event: any) => {
+      handleEvent: jest.fn(async (event: unknown) => {
         expect(event.text).toContain('Conteudo:');
         expect(event.text).toContain('QvSxjZLRMQHD');
         expect(event.text).toContain('Classificacao estrutural');
@@ -553,10 +560,10 @@ describe('WebAppConversationService natural-first routing', () => {
       idFactory: (prefix: string) => `${prefix}-text-attachment`,
     });
     const service = new WebAppConversationService({
-      runtime: { ...createRuntime(), legacyUnifiedGateway } as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial({ ...createRuntime(), legacyUnifiedGateway }),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
       agentGateway,
     });
 
@@ -613,10 +620,10 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'should-not-run' }));
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
     });
     const encodedText = 'QvSxjZLRMQHD%2Bo2UQfv05oFK6Ev%2BsA%2B%2BKRbIMbVDbc8T6EJfayYIqAiXvvmlMJ03q%2FLxhcFz%2F6'.repeat(
       4,
@@ -656,10 +663,10 @@ describe('WebAppConversationService natural-first routing', () => {
       idFactory: (prefix: string) => `${prefix}-binary-attachment`,
     });
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
       agentGateway,
     });
 
@@ -705,10 +712,10 @@ describe('WebAppConversationService natural-first routing', () => {
       })(),
     });
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => sharedSurface as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(sharedSurface),
       agentGateway,
     });
 
@@ -783,10 +790,10 @@ describe('WebAppConversationService natural-first routing', () => {
       })(),
     });
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
       agentGateway,
     });
 
@@ -868,10 +875,10 @@ describe('WebAppConversationService natural-first routing', () => {
       })(),
     });
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
       agentGateway,
     });
 
@@ -905,11 +912,11 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'task-web-2' }));
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
-      taskResourcePlanner: {
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
+      taskResourcePlanner: asPartial({
         planChatTask: jest.fn(async () => ({
           generatedAt: '2026-04-14T16:00:00.000Z',
           taskKind: 'chat',
@@ -935,7 +942,7 @@ describe('WebAppConversationService natural-first routing', () => {
           warnings: [],
         })),
         renderImpactSummary: jest.fn(() => 'Impacto estimado: QA visual e Sandbox.'),
-      } as any,
+      }),
     });
 
     const result = await service.processChatSend({
@@ -962,15 +969,15 @@ describe('WebAppConversationService natural-first routing', () => {
     const realtime = createRealtimeMock();
     const sendToSession = jest.fn(async () => ({ taskId: 'task-web-3' }));
     const service = new WebAppConversationService({
-      runtime: createRuntime() as any,
-      realtime: realtime as any,
-      getGatewaySessionTools: () => ({ sendToSession }) as any,
-      getSharedSurfaceCommandService: () => ({ maybeHandle: jest.fn(async () => false) }) as any,
-      taskResourcePlanner: {
+      runtime: asPartial(createRuntime()),
+      realtime: asPartial(realtime),
+      getGatewaySessionTools: () => asPartial(({ sendToSession })),
+      getSharedSurfaceCommandService: () => asPartial(({ maybeHandle: jest.fn(async () => false) })),
+      taskResourcePlanner: asPartial({
         planChatTask: jest.fn(async () => createImpact()),
         renderImpactSummary: jest.fn(() => 'Impacto estimado.'),
-      } as any,
-      modeEscalation: {
+      }),
+      modeEscalation: asPartial({
         evaluateChatRequest: jest.fn(() => ({
           allowed: false,
           request: {
@@ -1017,7 +1024,7 @@ describe('WebAppConversationService natural-first routing', () => {
           },
         })),
         buildSnapshot: jest.fn(() => null),
-      } as any,
+      }),
     });
 
     const result = await service.processChatSend({
@@ -1080,12 +1087,12 @@ describe('WebAppConversationService natural-first routing', () => {
         });
 
       const service = new WebAppConversationService({
-        runtime: {
+        runtime: asPartial({
           webUserId: 'web-user',
           projectRoot: '/fake/root',
-        } as any,
-        realtime: realtime as any,
-        getGatewaySessionTools: () => ({ sendToSession }) as any,
+        }),
+        realtime: asPartial(realtime),
+        getGatewaySessionTools: () => asPartial(({ sendToSession })),
       });
 
       const result = await service.processChatSend({

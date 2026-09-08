@@ -1,9 +1,16 @@
 import { Mem0MemoryBackend } from '../../../src/services/memory/Mem0MemoryBackend';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('Mem0MemoryBackend', () => {
   it('stays unavailable when no API key is configured', async () => {
     const importer = jest.fn();
-    const backend = new Mem0MemoryBackend('', importer as any);
+    const backend = new Mem0MemoryBackend('', asPartial(importer));
 
     await expect(backend.isAvailable()).resolves.toBe(false);
     expect(importer).not.toHaveBeenCalled();
@@ -18,7 +25,7 @@ describe('Mem0MemoryBackend', () => {
         public search = search;
       },
     });
-    const backend = new Mem0MemoryBackend('mem0-test-key', importer as any);
+    const backend = new Mem0MemoryBackend('mem0-test-key', asPartial(importer));
 
     await expect(backend.isAvailable()).resolves.toBe(true);
     await backend.addMemory('u1', 'fato importante');

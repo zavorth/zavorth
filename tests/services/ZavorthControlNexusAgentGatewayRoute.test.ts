@@ -18,7 +18,7 @@ describe('ZavorthControl Nexus agent gateway route', () => {
     const agentGateway = {
       attachWatchModeService: jest.fn(),
       addRuntimeEventBus: jest.fn(),
-      handle: jest.fn(async (input: any) => ({
+      handle: jest.fn(async (input: unknown) => ({
         ok: true,
         run: {
           id: 'run-zavorthControl-nexus',

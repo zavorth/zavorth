@@ -17,10 +17,10 @@ export interface MascotTheme {
 }
 
 const PALETTE_DARK: MascotPalette = {
-  body: '#134e4a',
-  bodyDark: '#0b2e2b',
-  eye: '#a7f3d0',
-  eyeGlow: '#00ffaa',
+  body: '#00e88f',
+  bodyDark: '#00c978',
+  eye: '#062b1d',
+  eyeGlow: '#7dffc4',
   blush: '#5eead4',
   accent: '#00e88f',
   ring: '#2dd4bf',
@@ -28,9 +28,9 @@ const PALETTE_DARK: MascotPalette = {
 };
 
 const PALETTE_LIGHT: MascotPalette = {
-  body: '#0d9488',
-  bodyDark: '#0f766e',
-  eye: '#134e4a',
+  body: '#00c978',
+  bodyDark: '#00a562',
+  eye: '#052e1f',
   eyeGlow: '#059669',
   blush: '#f9a8d4',
   accent: '#059669',

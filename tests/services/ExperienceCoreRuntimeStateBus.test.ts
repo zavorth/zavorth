@@ -10,6 +10,13 @@ import type {
   UniversalAgentWorkflowJob,
 } from '../../src/runtime/agent/UniversalAgentRuntimeTypes.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function makeRun(request: UniversalAgentRequest, overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRun {
   const now = '2026-06-09T10:00:00.000Z';
   return {
@@ -80,16 +87,16 @@ describe('ExperienceCoreService runtime state bus integration', () => {
     const service = new ExperienceCoreService({
       now: () => new Date('2026-06-09T10:00:00.000Z'),
       runtimeOperationalSpine: null,
-      runtimeStateBus: {
+      runtimeStateBus: asPartial({
         buildSnapshot: jest.fn(),
         syncExperienceCommand: jest.fn(),
         dispatch: rawDispatch,
-      } as any,
-      runtimeSecureIntegration: {
+      }),
+      runtimeSecureIntegration: asPartial({
         dispatch: secureDispatch,
-      } as any,
+      }),
     });
-    const action = {
+    const action = asPartial({
       type: 'set-provider-connection',
       approved: true,
       source: 'zavorth-desktop-bridge',
@@ -100,7 +107,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
           apiKey: 'test-provider-token-fixture',
         },
       },
-    } as any;
+    });
 
     const result = service.dispatchRuntimeStateAction(action);
 
@@ -119,7 +126,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       allowedWorkspaceRoots: [root],
       now: () => new Date('2026-06-09T10:00:00.000Z'),
     });
-    const agentGateway = {
+    const agentGateway = asPartial({
       handle: jest.fn(async (request: UniversalAgentRequest): Promise<UniversalAgentRunResult> => {
         capturedRequest = request;
         return {
@@ -144,7 +151,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       })),
       approve: jest.fn(),
       reject: jest.fn(),
-    } as any;
+    });
 
     const service = new ExperienceCoreService({
       agentGateway,
@@ -209,7 +216,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       },
     });
 
-    const runtimeState = (result.snapshot.raw?.runtimeState || {}) as any;
+    const runtimeState = asPartial((result.snapshot.raw?.runtimeState || {}));
     expect(runtimeState.state.model.id).toBe('openai:gpt-5');
     expect(runtimeState.state.effort.level).toBe('ultra-code');
     expect(runtimeState.projections.lifecycle.defaultFlow).toBe('preview -> approval -> execution -> receipt -> learning');
@@ -238,7 +245,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       allowedWorkspaceRoots: [root],
       now: () => new Date('2026-06-09T10:00:00.000Z'),
     });
-    const agentGateway = {
+    const agentGateway = asPartial({
       handle: jest.fn(async (request: UniversalAgentRequest): Promise<UniversalAgentRunResult> => {
         capturedRequest = request;
         return {
@@ -263,7 +270,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       })),
       approve: jest.fn(),
       reject: jest.fn(),
-    } as any;
+    });
     const service = new ExperienceCoreService({
       agentGateway,
       runtimeStateBus,
@@ -357,7 +364,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       }],
     });
     const workflowJob = makeWorkflowJob(request);
-    const agentGateway = {
+    const agentGateway = asPartial({
       handle: jest.fn(),
       buildSnapshot: jest.fn(() => ({
         generatedAt: '2026-06-09T10:00:00.000Z',
@@ -375,7 +382,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       })),
       approve: jest.fn(),
       reject: jest.fn(),
-    } as any;
+    });
 
     const service = new ExperienceCoreService({
       agentGateway,
@@ -389,7 +396,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       userId: 'desktop-user',
       workspace: root,
     });
-    const runtimeState = (home.raw?.runtimeState || {}) as any;
+    const runtimeState = asPartial((home.raw?.runtimeState || {}));
 
     expect(runtimeState.state.gateway.status).toBe('attention');
     expect(runtimeState.state.agents.status).toBe('running');
@@ -397,8 +404,8 @@ describe('ExperienceCoreService runtime state bus integration', () => {
     expect(runtimeState.state.context.status).toBe('ready');
     expect(runtimeState.state.session.sessionId).toBe('session-live');
     expect(runtimeState.state.session.surface).toBe('api');
-    expect(runtimeState.receipts.some((receipt: any) => receipt.action === 'domain-state' && receipt.domain === 'agents')).toBe(true);
-    expect(runtimeState.receipts.some((receipt: any) => receipt.action === 'domain-state' && receipt.domain === 'cron')).toBe(true);
+    expect(runtimeState.receipts.some((receipt: unknown) => receipt.action === 'domain-state' && receipt.domain === 'agents')).toBe(true);
+    expect(runtimeState.receipts.some((receipt: unknown) => receipt.action === 'domain-state' && receipt.domain === 'cron')).toBe(true);
   });
 
   it('records learning decisions as learning-phase runtime receipts', async () => {
@@ -480,7 +487,7 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       })),
     };
     const service = new ExperienceCoreService({
-      learningPlane: learningPlane as any,
+      learningPlane: asPartial(learningPlane),
       runtimeStateBus,
       now: () => new Date('2026-06-09T10:00:00.000Z'),
     });
@@ -497,10 +504,10 @@ describe('ExperienceCoreService runtime state bus integration', () => {
       },
     });
 
-    const runtimeState = (result.snapshot.raw?.runtimeState || {}) as any;
+    const runtimeState = asPartial((result.snapshot.raw?.runtimeState || {}));
     expect(result.ok).toBe(true);
     expect(runtimeState.state.context.summary).toContain('Learning approved');
-    expect(runtimeState.receipts.some((receipt: any) => (
+    expect(runtimeState.receipts.some((receipt: unknown) => (
       receipt.domain === 'context'
       && receipt.action === 'domain-state'
       && receipt.phase === 'learning'

@@ -1,5 +1,13 @@
 import { SkillLibraryPresentationService } from '../../src/services/SkillLibraryPresentationService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
+
 describe('SkillLibraryPresentationService', () => {
   function createVendorEntry(overrides: Record<string, any> = {}) {
     return {
@@ -69,7 +77,7 @@ describe('SkillLibraryPresentationService', () => {
   it('builds a library snapshot with bundles, trust and vendor actions', () => {
     const service = new SkillLibraryPresentationService({
       now: () => new Date('2026-04-08T12:30:00.000Z'),
-      skillCatalogApiService: {
+      skillCatalogApiService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-08T12:00:00.000Z',
           query: 'security',
@@ -102,7 +110,7 @@ describe('SkillLibraryPresentationService', () => {
               skillFilePath: 'C:/skills/security-threat-model/SKILL.md',
               searchText: 'security threat model',
               provenance: null,
-              metadata: {} as any,
+              metadata: asPartial({}),
             },
             {
               id: 'skill:web-quality-audit',
@@ -119,7 +127,7 @@ describe('SkillLibraryPresentationService', () => {
               skillFilePath: 'C:/skills/web-quality-audit/SKILL.md',
               searchText: 'web quality audit',
               provenance: null,
-              metadata: {} as any,
+              metadata: asPartial({}),
             },
           ],
           recipes: [
@@ -155,8 +163,8 @@ describe('SkillLibraryPresentationService', () => {
             operatorSummary: 'operator summary',
           },
         })),
-      } as any,
-      skillCatalogService: {
+      }),
+      skillCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-08T12:00:00.000Z',
           summary: {
@@ -183,8 +191,8 @@ describe('SkillLibraryPresentationService', () => {
           ],
           entries: [],
         })),
-      } as any,
-      skillMcpSidecarService: {
+      }),
+      skillMcpSidecarService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-08T12:00:00.000Z',
           capability: 'skill-catalog',
@@ -206,8 +214,8 @@ describe('SkillLibraryPresentationService', () => {
             operatorSummary: 'mcp summary',
           },
         })),
-      } as any,
-      vendorReleaseIndexService: {
+      }),
+      vendorReleaseIndexService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-08T12:00:00.000Z',
           summary: {
@@ -220,7 +228,7 @@ describe('SkillLibraryPresentationService', () => {
           },
           entries: [createVendorEntry()],
         })),
-      } as any,
+      }),
     });
 
     const snapshot = service.buildSnapshot({ query: 'security' });

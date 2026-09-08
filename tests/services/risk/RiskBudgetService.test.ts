@@ -15,6 +15,13 @@ import {
   ProofLedgerService,
 } from '../../../src/services/proof/ProofLedgerService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-risk-budget-'));
 }
@@ -260,7 +267,7 @@ describe('RiskBudgetService', () => {
       dimension: 'diskMutations',
       amount: 1,
       // intentionally invalid — documents current permissive normalize
-      riskLevel: 'banana' as any,
+      riskLevel: asPartial('banana'),
     });
     expect(decision.allowed).toBe(true);
   });

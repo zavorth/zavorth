@@ -3,6 +3,13 @@ import {
   GeminiCliExecutor,
 } from '../../src/execution/GeminiCliExecutor';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GeminiCliExecutor', () => {
   function buildRequest() {
     return {
@@ -25,12 +32,12 @@ describe('GeminiCliExecutor', () => {
 
   it('maps quota failures to a friendly classified error', async () => {
     const executor = new GeminiCliExecutor();
-    jest.spyOn(executor as any, 'spawnGemini').mockRejectedValue({
+    jest.spyOn(asPartial(executor), 'spawnGemini').mockRejectedValue({
       message: 'Gemini CLI saiu com codigo 1',
       stderr: 'TerminalQuotaError: You have exhausted your daily quota on this model.',
     });
 
-    const result = await executor.execute(buildRequest() as any);
+    const result = await executor.execute(asPartial(buildRequest()));
 
     expect(result.success).toBe(false);
     expect(result.error_code).toBe('GEMINI_CLI_QUOTA_EXCEEDED');
@@ -63,13 +70,13 @@ describe('GeminiCliExecutor', () => {
 
   it('blocks execution when the requested workspace is outside the allowed roots', async () => {
     const executor = new GeminiCliExecutor();
-    const spawnGemini = jest.spyOn(executor as any, 'spawnGemini');
+    const spawnGemini = jest.spyOn(asPartial(executor), 'spawnGemini');
     const request = {
       ...buildRequest(),
       workspace: 'C:/definitely-outside-zavorth-policy',
     };
 
-    const result = await executor.execute(request as any);
+    const result = await executor.execute(asPartial(request));
 
     expect(result.success).toBe(false);
     expect(result.error_message).toContain('Workspace');

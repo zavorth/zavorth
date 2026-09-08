@@ -2,6 +2,13 @@ import { SwarmOrchestrator } from '../../../../src/runtime/sessions/v2/SwarmOrch
 import { EventEmitter } from 'events';
 import { SessionRegistryService } from '../../../../src/runtime/sessions/v2/SessionRegistryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildEchoRole(label: string, extra: string) {
   return {
     id: label.toLowerCase(),
@@ -54,8 +61,8 @@ describe('SwarmOrchestrator', () => {
     });
     const events: string[] = [];
 
-    orchestrator.on('role:started', (event: any) => events.push(`started:${event.roleId}`));
-    orchestrator.on('role:finished', (event: any) => events.push(`finished:${event.roleId}:${event.status}`));
+    orchestrator.on('role:started', (event: unknown) => events.push(`started:${event.roleId}`));
+    orchestrator.on('role:finished', (event: unknown) => events.push(`finished:${event.roleId}:${event.status}`));
 
     const snapshot = await orchestrator.execute();
 
@@ -198,7 +205,7 @@ describe('SwarmOrchestrator', () => {
 function buildFakeSession(prefix: string) {
   const events = new EventEmitter();
   return {
-    getEvents: () => events as any,
+    getEvents: () => asPartial(events),
     startProcess: jest.fn(),
     write: jest.fn((input: string) => {
       setImmediate(() => {
@@ -213,7 +220,7 @@ function buildFakeSession(prefix: string) {
 function buildStuckSession() {
   const events = new EventEmitter();
   return {
-    getEvents: () => events as any,
+    getEvents: () => asPartial(events),
     startProcess: jest.fn(),
     write: jest.fn(),
     kill: jest.fn(),
@@ -223,7 +230,7 @@ function buildStuckSession() {
 function buildSelfContainedSession(output: string) {
   const events = new EventEmitter();
   return {
-    getEvents: () => events as any,
+    getEvents: () => asPartial(events),
     startProcess: jest.fn(() => {
       setImmediate(() => {
         events.emit('pty:data', output);

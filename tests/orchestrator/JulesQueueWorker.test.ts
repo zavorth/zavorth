@@ -1,10 +1,17 @@
 import { JulesQueueWorker } from '../../src/orchestrator/JulesQueueWorker';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 jest.setTimeout(15000);
 
 describe('JulesQueueWorker', () => {
   it('delivers the final Jules result to Telegram when the remote session completes', async () => {
-    const task = {
+    const task = asPartial({
       task_id: 'task-jules-1',
       chat_id: '42',
       user_id: '42',
@@ -16,17 +23,17 @@ describe('JulesQueueWorker', () => {
       metadata: {
         jules_session_id: 'sessions/123',
       },
-    } as any;
-    const taskManager = {
+    });
+    const taskManager = asPartial({
       claimNextTaskByCommands: jest.fn().mockReturnValue(task),
-      advanceState: jest.fn((targetTask: any, status: string) => {
+      advanceState: jest.fn((targetTask: unknown, status: string) => {
         targetTask.status = status;
       }),
       saveTask: jest.fn(),
-    } as any;
-    const botApi = {
+    });
+    const botApi = asPartial({
       sendMessage: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const worker = new JulesQueueWorker({
       taskManager,
       botApi,
@@ -40,7 +47,7 @@ describe('JulesQueueWorker', () => {
       },
     });
 
-    await (worker as any).tick();
+    await (asPartial(worker)).tick();
 
     expect(botApi.sendMessage).toHaveBeenCalled();
     expect(task.result_summary).toBe('Resumo final do Jules');
@@ -49,7 +56,7 @@ describe('JulesQueueWorker', () => {
   });
 
   it('keeps Jules tasks in waiting_approval while the external plan still awaits approval', async () => {
-    const task = {
+    const task = asPartial({
       task_id: 'task-jules-approval',
       chat_id: '42',
       user_id: '42',
@@ -61,17 +68,17 @@ describe('JulesQueueWorker', () => {
       metadata: {
         jules_session_id: 'sessions/approval',
       },
-    } as any;
-    const taskManager = {
+    });
+    const taskManager = asPartial({
       claimNextTaskByCommands: jest.fn().mockReturnValue(task),
-      advanceState: jest.fn((targetTask: any, status: string) => {
+      advanceState: jest.fn((targetTask: unknown, status: string) => {
         targetTask.status = status;
       }),
       saveTask: jest.fn(),
-    } as any;
-    const botApi = {
+    });
+    const botApi = asPartial({
       sendMessage: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
     const worker = new JulesQueueWorker({
       taskManager,
       botApi,
@@ -83,7 +90,7 @@ describe('JulesQueueWorker', () => {
       },
     });
 
-    await (worker as any).tick();
+    await (asPartial(worker)).tick();
 
     expect(task.status).toBe('waiting_approval');
     expect(task.metadata.jules_requires_approval).toBe(true);

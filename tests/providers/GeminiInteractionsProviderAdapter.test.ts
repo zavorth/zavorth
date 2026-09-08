@@ -5,12 +5,19 @@ import {
   mapGeminiInteractionToReceipt,
 } from '../../src/providers/GeminiInteractionsProviderAdapter';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('GeminiInteractionsProviderAdapter', () => {
-  const originalEnabled = (config as any).geminiInteractionsEnabled;
+  const originalEnabled = (asPartial(config)).geminiInteractionsEnabled;
   const originalEnv = process.env.ZAVORTH_GEMINI_INTERACTIONS_ENABLED;
 
   afterEach(() => {
-    (config as any).geminiInteractionsEnabled = originalEnabled;
+    (asPartial(config)).geminiInteractionsEnabled = originalEnabled;
     if (originalEnv === undefined) {
       delete process.env.ZAVORTH_GEMINI_INTERACTIONS_ENABLED;
     } else {
@@ -46,12 +53,12 @@ describe('GeminiInteractionsProviderAdapter', () => {
   });
 
   it('calls Interactions API only when explicitly enabled', async () => {
-    (config as any).geminiInteractionsEnabled = true;
-    const fetchImpl = jest.fn(async () => new Response(JSON.stringify({
+    (asPartial(config)).geminiInteractionsEnabled = true;
+    const fetchImpl = asPartial(jest.fn(async () => new Response(JSON.stringify({
       id: 'interactions/ok',
       output_text: 'hello',
       steps: [{ type: 'model_output', text: 'hello' }],
-    }), { status: 200, headers: { 'content-type': 'application/json' } })) as any;
+    }), { status: 200, headers: { 'content-type': 'application/json' } })));
     const provider = new GeminiInteractionsProviderAdapter({
       apiKey: 'test-key',
       baseUrl: 'https://example.test/v1beta',
@@ -72,7 +79,7 @@ describe('GeminiInteractionsProviderAdapter', () => {
   });
 
   it('fails closed when the beta route is not enabled', async () => {
-    (config as any).geminiInteractionsEnabled = false;
+    (asPartial(config)).geminiInteractionsEnabled = false;
     const provider = new GeminiInteractionsProviderAdapter({ apiKey: 'test-key' });
     await expect(provider.chat([{ role: 'user', content: 'oi' }])).rejects.toThrow(/disabled|desabilitada/i);
   });

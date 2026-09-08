@@ -1,6 +1,13 @@
 import { ApprovalManager } from '../../src/orchestrator/ApprovalManager';
 import type { Task } from '../../src/contracts/TaskContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildWaitingTask(overrides: Partial<Task> = {}): Task {
   return {
     task_id: 'task-approval-1',
@@ -68,7 +75,7 @@ describe('ApprovalManager', () => {
     const task = buildWaitingTask();
     const taskManager = {
       getTask: jest.fn(() => task),
-      advanceState: jest.fn((target: Task, nextStatus: Task['status'], options: any) => {
+      advanceState: jest.fn((target: Task, nextStatus: Task['status'], options: unknown) => {
         target.status = nextStatus;
         target.metadata = {
           ...(target.metadata || {}),
@@ -77,7 +84,7 @@ describe('ApprovalManager', () => {
       }),
     };
 
-    const manager = new ApprovalManager(taskManager as any);
+    const manager = new ApprovalManager(asPartial(taskManager));
     const updated = manager.processApproval('task-approval-1', 'approve', { surface: 'telegram' });
 
     expect(updated.status).toBe('approved');
@@ -111,7 +118,7 @@ describe('ApprovalManager', () => {
         target.status = nextStatus;
       }),
     };
-    const manager = new ApprovalManager(taskManager as any);
+    const manager = new ApprovalManager(asPartial(taskManager));
     const updated = manager.processApproval('task-approval-1', 'approve', { surface: 'desktop' });
     expect(updated.status).toBe('approved');
     expect(task.metadata?.highRiskGate?.requiresTotp).toBe(false);

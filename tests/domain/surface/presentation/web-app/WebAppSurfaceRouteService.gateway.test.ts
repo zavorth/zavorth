@@ -5,6 +5,13 @@ import {
   type WebAppSurfaceRouteDeps,
 } from '../../../../../src/services/WebAppSurfaceRouteService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('WebAppSurfaceRouteService', () => {
   const makeChannelSnapshot = (selectedId: string | null = null) => {
     const entries = [
@@ -224,7 +231,7 @@ describe('WebAppSurfaceRouteService', () => {
             }
           : null;
       }),
-      sendToSession: jest.fn(async (input: any) => ({
+      sendToSession: jest.fn(async (input: unknown) => ({
         ok: true,
         taskId: 'task-1',
         chatId: `${input?.platform || 'web'}:room-1`,
@@ -245,9 +252,9 @@ describe('WebAppSurfaceRouteService', () => {
         handoffCommand: '/open-session session-web-1',
       })),
     },
-    runtime: {
+    runtime: asPartial({
       webUserId: 'web-user',
-    } as any,
+    }),
     realtime: null,
     buildMemoryPlaneSnapshot: jest.fn(async () => null),
     resolveSessionId: jest.fn(() => 'session-web-1'),
@@ -314,7 +321,7 @@ describe('WebAppSurfaceRouteService', () => {
           },
         ],
       })),
-      applyScaffold: jest.fn((input: any) => ({
+      applyScaffold: jest.fn((input: unknown) => ({
         generatedAt: '2026-04-09T12:01:00.000Z',
         channelId: input.channelId,
         mode: input.mode,
@@ -418,7 +425,7 @@ describe('WebAppSurfaceRouteService', () => {
         sourceUserId: 'room-1',
       })),
       gatewayChannelRouter: {
-        ...(createDeps().gatewayChannelRouter as any),
+        ...(asPartial(createDeps().gatewayChannelRouter)),
         sendToSession,
       },
     });
@@ -466,7 +473,7 @@ describe('WebAppSurfaceRouteService', () => {
     const res = {} as http.ServerResponse;
     const req = { method: 'POST' } as http.IncomingMessage;
     const writeJson = jest.fn();
-    const sendToSession = jest.fn(async (input: any) => ({
+    const sendToSession = jest.fn(async (input: unknown) => ({
       ok: true,
       taskId: `task-${input.platform}-1`,
       chatId: input.chatId,
@@ -482,7 +489,7 @@ describe('WebAppSurfaceRouteService', () => {
         sourceUserId: 'room-1',
       })),
       gatewayChannelRouter: {
-        ...(createDeps().gatewayChannelRouter as any),
+        ...(asPartial(createDeps().gatewayChannelRouter)),
         sendToSession,
       },
     });
@@ -538,7 +545,7 @@ describe('WebAppSurfaceRouteService', () => {
     const deps = createDeps({
       writeJson,
       gatewayChannelRouter: {
-        ...(createDeps().gatewayChannelRouter as any),
+        ...(asPartial(createDeps().gatewayChannelRouter)),
         spawnSession,
       },
     });
@@ -583,7 +590,7 @@ describe('WebAppSurfaceRouteService', () => {
       const deps = createDeps({
         writeJson,
         gatewayChannelRouter: {
-          ...(createDeps().gatewayChannelRouter as any),
+          ...(asPartial(createDeps().gatewayChannelRouter)),
           spawnSession,
         },
       });

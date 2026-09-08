@@ -5,6 +5,13 @@ import {
   fetchZavorthControlJson,
 } from '../helpers/zavorthControlWebTestUtils.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 // Real HTTP servers boot in these suites; give them room beyond the 5s default.
 jest.setTimeout(60_000);
 
@@ -32,8 +39,8 @@ describe('ZavorthControlService operations actions', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      operationsActionService: actionService as any,
-      operationsHealthService: {
+      operationsActionService: asPartial(actionService),
+      operationsHealthService: asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           sidecars: {},
@@ -134,8 +141,8 @@ describe('ZavorthControlService operations actions', () => {
             recent: [],
           },
         })),
-      } as any,
-      operationsCockpitService: {
+      }),
+      operationsCockpitService: asPartial({
         readSnapshot: jest.fn(() => ({
           generatedAt: new Date().toISOString(),
           status: 'healthy',
@@ -167,7 +174,7 @@ describe('ZavorthControlService operations actions', () => {
           alerts: [],
           operations: {},
         })),
-      } as any,
+      }),
     });
 
     await service.start();
@@ -199,11 +206,11 @@ describe('ZavorthControlService operations actions', () => {
     };
 
     const service = new ZavorthControlService(logRepo, {
-      operationsActionService: actionService as any,
+      operationsActionService: asPartial(actionService),
     });
 
-    const statusBag = { code: 0, payload: null as any };
-    const req: any = {
+    const statusBag = { code: 0, payload: asPartial(null) };
+    const req: unknown = {
       method: 'POST',
       headers: {},
       socket: {
@@ -219,7 +226,7 @@ describe('ZavorthControlService operations actions', () => {
         return this;
       },
     };
-    const res: any = {
+    const res: unknown = {
       setHeader: jest.fn(),
       writeHead: jest.fn((code: number) => {
         statusBag.code = code;
@@ -229,7 +236,7 @@ describe('ZavorthControlService operations actions', () => {
       }),
     };
 
-    await (service as any).handleOperationsActionRequest(req, res);
+    await (asPartial(service)).handleOperationsActionRequest(req, res);
 
     expect(statusBag.code).toBe(403);
     expect(statusBag.payload).toEqual(

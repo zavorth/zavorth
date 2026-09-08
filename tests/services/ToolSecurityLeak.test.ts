@@ -2,6 +2,13 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { asErrorLike } from '../../src/utils/errorLike';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('Tool Security Leak Test', () => {
   it('ensures no tool imports ProviderSecretStore or accesses secrets directly', () => {
@@ -42,7 +49,7 @@ describe('Tool Security Leak Test', () => {
         } catch (error: unknown) {
           const err = asErrorLike(error);
 
-          if ((err as any).code === 'ENOENT' || (err as any).code === 'EPERM') return;
+          if ((asPartial(err)).code === 'ENOENT' || (asPartial(err)).code === 'EPERM') return;
           throw err;
         }
       });

@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import { McpPluginToolsServer } from '../../src/mcp/McpPluginToolsServer.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('McpPluginToolsServer', () => {
   let server: McpPluginToolsServer;
   let executeTool: jest.MockedFunction<(name: string, args: Record<string, unknown>) => Promise<string>>;
@@ -10,7 +17,7 @@ describe('McpPluginToolsServer', () => {
     rawExecute = jest.fn(async () => 'raw result');
     executeTool = jest.fn(async () => 'result');
 
-    const mockRegistry = {
+    const mockRegistry = asPartial({
       getAllTools: () => [
         {
           name: 'test_tool',
@@ -30,7 +37,7 @@ describe('McpPluginToolsServer', () => {
         }
         return null;
       },
-    } as any;
+    });
 
     server = new McpPluginToolsServer(mockRegistry, {
       toolExecutor: { executeTool },
@@ -51,7 +58,7 @@ describe('McpPluginToolsServer', () => {
   });
 
   it('requires a configured ToolExecutor for tool calls', async () => {
-    const mockRegistry = {
+    const mockRegistry = asPartial({
       getAllTools: () => [],
       getTool: () => ({
         name: 'test_tool',
@@ -59,7 +66,7 @@ describe('McpPluginToolsServer', () => {
         parameters: { type: 'object' },
         execute: rawExecute,
       }),
-    } as any;
+    });
     const unconfigured = new McpPluginToolsServer(mockRegistry);
     const result = await unconfigured.callTool('test_tool', {});
     expect(result.isError).toBe(true);
@@ -87,7 +94,7 @@ describe('McpPluginToolsServer', () => {
       id: 1,
       method: 'tools/list',
     });
-    expect((response.result as any).tools).toBeDefined();
+    expect((asPartial(response.result)).tools).toBeDefined();
   });
 
   it('handles tools/call request', async () => {

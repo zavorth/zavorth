@@ -1,10 +1,17 @@
 import { ZavorthLayeredMemoryService } from '../../src/services/ZavorthLayeredMemoryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthLayeredMemoryService', () => {
   it('builds layered status across episodic, semantic and procedural memory', async () => {
     const service = new ZavorthLayeredMemoryService({
       now: () => new Date('2026-04-09T15:00:00.000Z'),
-      memoryPlaneService: {
+      memoryPlaneService: asPartial({
         buildSnapshot: jest.fn(async () => ({
           timeline: {
             recent: [
@@ -35,8 +42,8 @@ describe('ZavorthLayeredMemoryService', () => {
             ],
           },
         })),
-      } as any,
-      memoryService: {
+      }),
+      memoryService: asPartial({
         listAll: jest.fn(async () => [
           {
             id: 1,
@@ -50,8 +57,8 @@ describe('ZavorthLayeredMemoryService', () => {
         ]),
         listRelevant: jest.fn(async () => []),
         listHistoricalRelevant: jest.fn(async () => []),
-      } as any,
-      learningPlaneService: {
+      }),
+      learningPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-09T15:00:00.000Z',
           summary: {
@@ -97,10 +104,10 @@ describe('ZavorthLayeredMemoryService', () => {
             operatorSummary: '1 item promovido.',
           },
         })),
-      } as any,
-      workflowRunService: {
+      }),
+      workflowRunService: asPartial({
         listRuns: jest.fn(() => []),
-      } as any,
+      }),
     });
 
     const status = await service.buildStatus({
@@ -124,7 +131,7 @@ describe('ZavorthLayeredMemoryService', () => {
   it('searches and explains recall provenance across layers', async () => {
     const service = new ZavorthLayeredMemoryService({
       now: () => new Date('2026-04-09T15:00:00.000Z'),
-      memoryPlaneService: {
+      memoryPlaneService: asPartial({
         buildSnapshot: jest.fn(async () => ({
           timeline: {
             recent: [
@@ -144,8 +151,8 @@ describe('ZavorthLayeredMemoryService', () => {
             timeline: [],
           },
         })),
-      } as any,
-      memoryService: {
+      }),
+      memoryService: asPartial({
         listAll: jest.fn(async () => []),
         listRelevant: jest.fn(async () => [
           {
@@ -159,8 +166,8 @@ describe('ZavorthLayeredMemoryService', () => {
           },
         ]),
         listHistoricalRelevant: jest.fn(async () => []),
-      } as any,
-      learningPlaneService: {
+      }),
+      learningPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-09T15:00:00.000Z',
           summary: {
@@ -206,10 +213,10 @@ describe('ZavorthLayeredMemoryService', () => {
             operatorSummary: '1 draft disponivel.',
           },
         })),
-      } as any,
-      workflowRunService: {
+      }),
+      workflowRunService: asPartial({
         listRuns: jest.fn(() => []),
-      } as any,
+      }),
     });
 
     const search = await service.search({
@@ -251,7 +258,7 @@ describe('ZavorthLayeredMemoryService', () => {
   it('emits layered memory metrics with pressure and procedure composition', async () => {
     const service = new ZavorthLayeredMemoryService({
       now: () => new Date('2026-04-09T15:00:00.000Z'),
-      memoryPlaneService: {
+      memoryPlaneService: asPartial({
         buildSnapshot: jest.fn(async () => ({
           timeline: {
             recent: new Array(8).fill(null).map((_, index) => ({
@@ -269,8 +276,8 @@ describe('ZavorthLayeredMemoryService', () => {
             timeline: [],
           },
         })),
-      } as any,
-      memoryService: {
+      }),
+      memoryService: asPartial({
         listAll: jest.fn(async () => [
           {
             id: 1,
@@ -284,8 +291,8 @@ describe('ZavorthLayeredMemoryService', () => {
         ]),
         listRelevant: jest.fn(async () => []),
         listHistoricalRelevant: jest.fn(async () => []),
-      } as any,
-      learningPlaneService: {
+      }),
+      learningPlaneService: asPartial({
         buildSnapshot: jest.fn(() => ({
           generatedAt: '2026-04-09T15:00:00.000Z',
           summary: {
@@ -357,10 +364,10 @@ describe('ZavorthLayeredMemoryService', () => {
             operatorSummary: '2 items disponiveis.',
           },
         })),
-      } as any,
-      workflowRunService: {
+      }),
+      workflowRunService: asPartial({
         listRuns: jest.fn(() => []),
-      } as any,
+      }),
     });
 
     const metrics = await service.readMetrics({

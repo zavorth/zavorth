@@ -3,6 +3,13 @@ import {
   RUN_ARTIFACT_RECEIPT_REPLAY_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createIdFactory() {
   let index = 0;
   return (prefix: string) => `${prefix}-agent-replay-hardening-${++index}`;
@@ -53,7 +60,7 @@ describe('AgentRunService run/artifact/receipt replay hardening Channel mesh5', 
       requestedTools: ['workspace.read'],
     });
 
-    const replay = result.run.metadata.runArtifactReceiptReplay as any;
+    const replay = asPartial(result.run.metadata.runArtifactReceiptReplay);
     expect(result.run.status).toBe('completed');
     expect(replay).toEqual(expect.objectContaining({
       contractVersion: RUN_ARTIFACT_RECEIPT_REPLAY_CONTRACT_VERSION,

@@ -1,5 +1,12 @@
 import { HybridMemoryService } from '../../src/services/HybridMemoryService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('HybridMemoryService', () => {
   it('keeps ledger sources authoritative while adding vector recall as support', async () => {
     const vectorStore = {
@@ -193,7 +200,7 @@ describe('HybridMemoryService', () => {
         readProcedures: jest.fn(),
       },
       memoryPlane: {
-        buildSnapshot: jest.fn(async () => ({
+        buildSnapshot: jest.fn(async () => (asPartial({
           generatedAt: '2026-04-14T12:00:00.000Z',
           summary: {
             persistedMemories: 2,
@@ -213,7 +220,7 @@ describe('HybridMemoryService', () => {
           workspace: null,
           suggestedActions: [],
           narrative: { headline: 'Memory', operatorSummary: 'ok' },
-        } as any)),
+        }))),
       },
       createVectorStore: null,
     });

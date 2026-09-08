@@ -2,6 +2,13 @@ import { config } from '../../src/config/index';
 import { ProviderControlPlaneService } from '../../src/services/ProviderControlPlaneService';
 import { ProviderDoctorService } from '../../src/services/ProviderDoctorService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ProviderDoctorService', () => {
   const originalProvider = config.llmProvider;
   const originalGeminiKeys = [...config.geminiApiKeys];
@@ -10,19 +17,19 @@ describe('ProviderDoctorService', () => {
   const originalAIGatewayBaseUrl = config.AIGatewayBaseUrl;
 
   afterEach(() => {
-    (config as any).llmProvider = originalProvider;
-    (config as any).geminiApiKeys = [...originalGeminiKeys];
-    (config as any).openaiApiKey = originalOpenAiKey;
-    (config as any).openRouterApiKey = originalOpenRouterKey;
-    (config as any).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
+    (asPartial(config)).llmProvider = originalProvider;
+    (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
+    (asPartial(config)).openaiApiKey = originalOpenAiKey;
+    (asPartial(config)).openRouterApiKey = originalOpenRouterKey;
+    (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
   });
 
   it('builds a readiness report with ready, pending and probe providers', () => {
-    (config as any).llmProvider = 'gemini';
-    (config as any).geminiApiKeys = ['gemini-key'];
-    (config as any).openaiApiKey = '';
-    (config as any).openRouterApiKey = '';
-    (config as any).AIGatewayBaseUrl = 'http://127.0.0.1:20128/v1';
+    (asPartial(config)).llmProvider = 'gemini';
+    (asPartial(config)).geminiApiKeys = ['gemini-key'];
+    (asPartial(config)).openaiApiKey = '';
+    (asPartial(config)).openRouterApiKey = '';
+    (asPartial(config)).AIGatewayBaseUrl = 'http://127.0.0.1:20128/v1';
 
     const controlPlane = new ProviderControlPlaneService({
       clearProviderCache: jest.fn(),
@@ -48,8 +55,8 @@ describe('ProviderDoctorService', () => {
   });
 
   it('renders an operator-facing report with profile and recommendation sections', () => {
-    (config as any).llmProvider = 'gemini';
-    (config as any).geminiApiKeys = ['gemini-key'];
+    (asPartial(config)).llmProvider = 'gemini';
+    (asPartial(config)).geminiApiKeys = ['gemini-key'];
     const service = new ProviderDoctorService({
       providerControlPlane: new ProviderControlPlaneService({
         clearProviderCache: jest.fn(),

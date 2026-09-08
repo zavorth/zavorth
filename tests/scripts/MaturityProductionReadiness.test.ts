@@ -21,7 +21,7 @@ function runExportedCheck(): {
   status: number | null;
   stdout: string;
   stderr: string;
-  report: any;
+  report: unknown;
 } {
   const scriptUrl = path.resolve(scriptPath).replace(/\\/g, '/');
   const href = `file:///${scriptUrl}`;
@@ -37,7 +37,7 @@ function runExportedCheck(): {
     env: process.env,
   });
 
-  let report: any = null;
+  let report: unknown = null;
   if (result.status === 0 && result.stdout) {
     report = JSON.parse(result.stdout);
   }

@@ -1,5 +1,12 @@
 import { TelegramCallbackController } from '../../src/telegram/controllers/TelegramCallbackController';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('TelegramCallbackController Echo callbacks', () => {
   it('routes echo callbacks to the Echo approval handler', async () => {
     const handleEchoApprovalCallback = jest.fn();
@@ -14,9 +21,9 @@ describe('TelegramCallbackController Echo callbacks', () => {
       handleModeAction: jest.fn(),
       handleModelsAction: jest.fn(),
     });
-    const ctx = {
+    const ctx = asPartial({
       answerCallbackQuery: jest.fn(),
-    } as any;
+    });
 
     await controller.handleCallback(ctx, 'echo:approve:approval-echo-1');
 

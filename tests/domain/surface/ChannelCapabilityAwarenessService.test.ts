@@ -1,6 +1,13 @@
 import { buildModelsSurfaceResponseExample } from '../../../src/domain/surface/application/surface-response';
 import { ZavorthChannelCapabilityAwarenessService } from '../../../src/services/ZavorthChannelCapabilityAwarenessService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthChannelCapabilityAwarenessService', () => {
   const now = () => new Date('2026-05-12T10:00:00.000Z');
 
@@ -36,7 +43,7 @@ describe('ZavorthChannelCapabilityAwarenessService', () => {
     expect(adapted.status).toBe('native');
     expect(adapted.nativeMode).toBe('telegram_inline_keyboard');
     expect(adapted.capabilityUsed.nativeButtons).toBe(true);
-    expect((adapted.rendered.native as any).replyMarkup.inline_keyboard.flat()).toEqual([
+    expect((asPartial(adapted.rendered.native)).replyMarkup.inline_keyboard.flat()).toEqual([
       expect.objectContaining({ text: 'Gemini', callback_data: '/model gemini' }),
       expect.objectContaining({ text: 'OpenAI', callback_data: '/model openai' }),
       expect.objectContaining({ text: 'Gemma', callback_data: '/model gemma-2-27b-it' }),
@@ -51,8 +58,8 @@ describe('ZavorthChannelCapabilityAwarenessService', () => {
     expect(adapted.status).toBe('native');
     expect(adapted.nativeMode).toBe('discord_components');
     expect(adapted.capabilityUsed.nativeButtons).toBe(true);
-    expect((adapted.rendered.native as any).allowedMentions).toEqual({ parse: [] });
-    expect((adapted.rendered.native as any).components[0].components).toEqual([
+    expect((asPartial(adapted.rendered.native)).allowedMentions).toEqual({ parse: [] });
+    expect((asPartial(adapted.rendered.native)).components[0].components).toEqual([
       expect.objectContaining({ label: 'Gemini' }),
       expect.objectContaining({ label: 'OpenAI' }),
       expect.objectContaining({ label: 'Gemma' }),

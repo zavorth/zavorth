@@ -4,6 +4,13 @@ import {
   type AgentRunEvidencePipelineStep,
 } from '../../../src/runtime/agent/index.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AgentRunEvidencePipeline', () => {
   function createPipeline(calls: string[]) {
     const stepIds = [
@@ -84,8 +91,8 @@ describe('AgentRunEvidencePipeline', () => {
   it('keeps operational evidence ahead of product evidence for initial runs', () => {
     const calls: string[] = [];
     createPipeline(calls).applyInitial({
-      run: { metadata: {} } as any,
-      request: {} as any,
+      run: asPartial({ metadata: {} }),
+      request: asPartial({}),
       generatedAt: '2026-05-06T12:00:00.000Z',
     });
 
@@ -102,11 +109,11 @@ describe('AgentRunEvidencePipeline', () => {
 
   it('keeps frontloaded evidence free of bootstrap-only steps', () => {
     const calls: string[] = [];
-    const run = { metadata: {} } as any;
+    const run = asPartial({ metadata: {} });
     const pipeline = createPipeline(calls);
     pipeline.applyFrontloaded({
       run,
-      request: {} as any,
+      request: asPartial({}),
       generatedAt: '2026-05-06T12:00:00.000Z',
     });
 
@@ -150,10 +157,10 @@ describe('AgentRunEvidencePipeline', () => {
   it('schedules heavy collectors without blocking inline safety/runtime evidence', () => {
     const calls: string[] = [];
     const jobs: any[] = [];
-    const run = { id: 'run-1', metadata: {} } as any;
+    const run = asPartial({ id: 'run-1', metadata: {} });
     createAsyncPipeline(calls, jobs).applyFrontloaded({
       run,
-      request: {} as any,
+      request: asPartial({}),
       generatedAt: '2026-05-06T12:00:00.000Z',
     });
 
@@ -202,7 +209,7 @@ describe('AgentRunEvidencePipeline', () => {
       id,
       apply: () => calls.push(id),
     }));
-    const run = { id: 'run-pending-confirmation', metadata: {} } as any;
+    const run = asPartial({ id: 'run-pending-confirmation', metadata: {} });
 
     new AgentRunEvidencePipeline({
       steps,
@@ -215,7 +222,7 @@ describe('AgentRunEvidencePipeline', () => {
       },
     }).applyFrontloaded({
       run,
-      request: {} as any,
+      request: asPartial({}),
       generatedAt: '2026-05-06T12:00:00.000Z',
     });
 
@@ -262,7 +269,7 @@ describe('AgentRunEvidencePipeline', () => {
       id,
       apply: () => calls.push(id),
     }));
-    const run = { id: 'run-2', metadata: {} } as any;
+    const run = asPartial({ id: 'run-2', metadata: {} });
     new AgentRunEvidencePipeline({
       steps,
       worker: {
@@ -270,7 +277,7 @@ describe('AgentRunEvidencePipeline', () => {
       },
     }).applyFrontloaded({
       run,
-      request: {} as any,
+      request: asPartial({}),
       generatedAt: '2026-05-06T12:00:00.000Z',
     });
 
@@ -296,7 +303,7 @@ describe('AgentRunEvidencePipeline', () => {
       id,
       apply: () => calls.push(id),
     }));
-    const run = { id: 'run-async-fallback', metadata: {} } as any;
+    const run = asPartial({ id: 'run-async-fallback', metadata: {} });
 
     new AgentRunEvidencePipeline({
       steps,
@@ -306,7 +313,7 @@ describe('AgentRunEvidencePipeline', () => {
       },
     }).applyFrontloaded({
       run,
-      request: {} as any,
+      request: asPartial({}),
       generatedAt: '2026-05-06T12:00:00.000Z',
     });
 
@@ -341,12 +348,12 @@ describe('AgentRunEvidencePipeline', () => {
 
   it('keeps evidence refs durable by run id and preserves per-key history', () => {
     const store = new AgentRunEvidenceStore();
-    const run = {
+    const run = asPartial({
       id: 'run-evidence-history',
       createdAt: '2026-05-06T12:00:00.000Z',
       updatedAt: '2026-05-06T12:00:00.000Z',
       metadata: {},
-    } as any;
+    });
     const firstSnapshot = {
       source: 'FixtureEvidence',
       status: 'empty',
@@ -362,9 +369,9 @@ describe('AgentRunEvidencePipeline', () => {
 
     const firstRef = store.put(run, 'fixtureEvidence', firstSnapshot, false);
     const secondRef = store.put(run, 'fixtureEvidence', secondSnapshot, true);
-    const refs = (run.metadata.evidenceRefs as any).refs;
+    const refs = (asPartial(run.metadata.evidenceRefs)).refs;
 
-    expect(refs.filter((ref: any) => ref.key === 'fixtureEvidence')).toHaveLength(2);
+    expect(refs.filter((ref: unknown) => ref.key === 'fixtureEvidence')).toHaveLength(2);
     expect(store.get(run, 'fixtureEvidence')).toEqual(secondSnapshot);
     expect(store.getHistory(run, 'fixtureEvidence')).toEqual([
       firstSnapshot,

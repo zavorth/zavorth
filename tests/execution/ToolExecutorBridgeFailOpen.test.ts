@@ -1,21 +1,28 @@
 import { describe, it, expect, jest } from '@jest/globals';
 import { ToolExecutor } from '../../src/execution/ToolExecutor.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ToolExecutor - Scoped Procedural Guidance & Fail-Open', () => {
   it('executes tool normally and logs guidance when proceduralBridgeService returns active rules', async () => {
     const executeMock = jest.fn(async () => 'file content here');
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn(() => ({
         name: 'read_file',
         execute: executeMock,
       })),
-    } as any;
+    });
 
     const logMock = jest.fn();
     const telemetryRecordMock = jest.fn(async () => {});
-    const telemetryRuntime = {
+    const telemetryRuntime = asPartial({
       record: telemetryRecordMock,
-    } as any;
+    });
 
     const mockBridge = {
       getScopedGuidanceForTool: jest.fn(async () => [
@@ -25,7 +32,7 @@ describe('ToolExecutor - Scoped Procedural Guidance & Fail-Open', () => {
 
     const executor = new ToolExecutor(
       registry,
-      { log: logMock } as any,
+      asPartial({ log: logMock }),
       telemetryRuntime,
       {
         proceduralBridgeService: mockBridge,
@@ -45,12 +52,12 @@ describe('ToolExecutor - Scoped Procedural Guidance & Fail-Open', () => {
 
   it('fails open and executes tool when proceduralBridgeService throws an unhandled error', async () => {
     const executeMock = jest.fn(async () => 'command output');
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn(() => ({
         name: 'read_file',
         execute: executeMock,
       })),
-    } as any;
+    });
 
     const logMock = jest.fn();
     const mockFailingBridge = {
@@ -61,7 +68,7 @@ describe('ToolExecutor - Scoped Procedural Guidance & Fail-Open', () => {
 
     const executor = new ToolExecutor(
       registry,
-      { log: logMock } as any,
+      asPartial({ log: logMock }),
       null,
       {
         proceduralBridgeService: mockFailingBridge,
@@ -76,16 +83,16 @@ describe('ToolExecutor - Scoped Procedural Guidance & Fail-Open', () => {
 
   it('executes tool without errors when proceduralBridgeService is not provided', async () => {
     const executeMock = jest.fn(async () => 'success');
-    const registry = {
+    const registry = asPartial({
       getTool: jest.fn(() => ({
         name: 'read_file',
         execute: executeMock,
       })),
-    } as any;
+    });
 
     const executor = new ToolExecutor(
       registry,
-      { log: jest.fn() } as any,
+      asPartial({ log: jest.fn() }),
       null,
       {},
     );

@@ -1,5 +1,12 @@
 import { SharedSurfaceZavorthBridgeMobileCommandPack } from '../../src/domain/surface/presentation/shared-surface/SharedSurfaceZavorthBridgeMobileCommandPack';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function buildCtx(rawText = '/agmobile status') {
   return {
     platform: 'telegram',
@@ -39,13 +46,13 @@ function buildAccessResult(overrides: Record<string, any> = {}) {
 
 function buildPack(overrides: Record<string, any> = {}): SharedSurfaceZavorthBridgeMobileCommandPack {
   return new SharedSurfaceZavorthBridgeMobileCommandPack({
-    accessService: {
+    accessService: asPartial({
       start: jest.fn(async () => buildAccessResult({ action: 'start' })),
       status: jest.fn(async () => buildAccessResult()),
       guide: jest.fn(async () => buildAccessResult({ action: 'guide' })),
       stop: jest.fn(async () => buildAccessResult({ action: 'stop', state: 'stopped' })),
       ...overrides,
-    } as any,
+    }),
   });
 }
 
@@ -55,7 +62,7 @@ describe('SharedSurfaceZavorthBridgeMobileCommandPack', () => {
     const pack = buildPack({ status });
     const ctx = buildCtx('/agmobile status');
 
-    await pack.handle(ctx as any, 'status');
+    await pack.handle(asPartial(ctx), 'status');
 
     expect(status).toHaveBeenCalledTimes(1);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('ZavorthBridge mobile'));
@@ -85,7 +92,7 @@ describe('SharedSurfaceZavorthBridgeMobileCommandPack', () => {
     const pack = buildPack({ start });
     const ctx = buildCtx('/agmobile start');
 
-    await pack.handle(ctx as any, 'start');
+    await pack.handle(asPartial(ctx), 'start');
 
     expect(start).toHaveBeenCalledWith({ requestedBy: 'telegram-user' });
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('https://ag.example.com'));

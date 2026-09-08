@@ -1,5 +1,12 @@
 import { ZavorthComputerControlPlaneService } from '../../../src/services/ZavorthComputerControlPlaneService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthComputerControlPlaneService', () => {
   it('builds read-only observe plans without desktop mutation', async () => {
     const service = new ZavorthComputerControlPlaneService();
@@ -104,7 +111,7 @@ describe('ZavorthComputerControlPlaneService', () => {
     const stopRun = jest.fn(() => ({ runId: 'run-123' }));
     const service = new ZavorthComputerControlPlaneService({
       watchMode: {
-        buildSnapshot: () => ({
+        buildSnapshot: () => asPartial(({
           activeRun: { status: 'running' },
           policy: {
             strictApprovalDefault: true,
@@ -117,7 +124,7 @@ describe('ZavorthComputerControlPlaneService', () => {
               idleTtlMs: 10000,
             },
           },
-        }) as any,
+        })),
         previewMutation: jest.fn(),
         pauseRun: jest.fn(),
         stopRun,

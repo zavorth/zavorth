@@ -3,11 +3,18 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthRemoteTransportService', () => {
   it('aggregates bridge, sidecars and node host into one transport plane snapshot', () => {
     const service = new ZavorthRemoteTransportService({
       now: () => new Date('2026-04-02T12:00:00.000Z'),
-      sidecarStatusService: {
+      sidecarStatusService: asPartial({
         readSummary: jest.fn(() => ({
           AIGateway: {
             id: 'AIGateway',
@@ -32,8 +39,8 @@ describe('ZavorthRemoteTransportService', () => {
             message: 'booting',
           },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 2,
@@ -62,16 +69,16 @@ describe('ZavorthRemoteTransportService', () => {
             },
           },
         })),
-      } as any,
-      existsSync: jest.fn(() => true) as any,
-      readFileSync: jest.fn(() => JSON.stringify({
+      }),
+      existsSync: asPartial(jest.fn(() => true)),
+      readFileSync: asPartial(jest.fn(() => JSON.stringify({
         mode: 'bridge',
         enabled: true,
         started: true,
         pendingInbox: 1,
         pendingOutbox: 0,
         updatedAt: '2026-04-02T11:59:00.000Z',
-      })) as any,
+      }))),
     });
 
     const snapshot = service.buildSnapshot({ selectedId: 'node-host' });
@@ -151,7 +158,7 @@ describe('ZavorthRemoteTransportService', () => {
       capabilityLifecycleStateFile: lifecycleFile,
       bridgeStatusFilePath: bridgeStatusFile,
       discordRequiredOnBoot: false,
-      sidecarStatusService: {
+      sidecarStatusService: asPartial({
         readSummary: jest.fn(() => ({
           AIGateway: {
             id: 'AIGateway',
@@ -176,8 +183,8 @@ describe('ZavorthRemoteTransportService', () => {
             message: null,
           },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 0,
@@ -190,9 +197,9 @@ describe('ZavorthRemoteTransportService', () => {
           },
           selected: null,
         })),
-      } as any,
-      existsSync: jest.fn((target: string) => target === lifecycleFile || target === bridgeStatusFile) as any,
-      readFileSync: jest.fn((target: string) => {
+      }),
+      existsSync: asPartial(jest.fn((target: string) => target === lifecycleFile || target === bridgeStatusFile)),
+      readFileSync: asPartial(jest.fn((target: string) => {
         if (target === lifecycleFile) {
           return fs.readFileSync(lifecycleFile, 'utf8');
         }
@@ -200,7 +207,7 @@ describe('ZavorthRemoteTransportService', () => {
           return fs.readFileSync(bridgeStatusFile, 'utf8');
         }
         return '';
-      }) as any,
+      })),
     });
 
     const snapshot = service.buildSnapshot({ selectedId: 'discord-transport' });
@@ -239,7 +246,7 @@ describe('ZavorthRemoteTransportService', () => {
 
     const service = new ZavorthRemoteTransportService({
       capabilityLifecycleStateFile: lifecycleFile,
-      sidecarStatusService: {
+      sidecarStatusService: asPartial({
         readSummary: jest.fn(() => ({
           AIGateway: {
             id: 'AIGateway',
@@ -265,8 +272,8 @@ describe('ZavorthRemoteTransportService', () => {
             message: 'booting',
           },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 1,
@@ -295,9 +302,9 @@ describe('ZavorthRemoteTransportService', () => {
             },
           },
         })),
-      } as any,
-      existsSync: jest.fn((target: string) => target === lifecycleFile) as any,
-      readFileSync: jest.fn((target: string) => {
+      }),
+      existsSync: asPartial(jest.fn((target: string) => target === lifecycleFile)),
+      readFileSync: asPartial(jest.fn((target: string) => {
         if (target === lifecycleFile) {
           return fs.readFileSync(lifecycleFile, 'utf8');
         }
@@ -309,7 +316,7 @@ describe('ZavorthRemoteTransportService', () => {
           pendingOutbox: 0,
           updatedAt: '2026-04-02T11:59:00.000Z',
         });
-      }) as any,
+      })),
     });
 
     const snapshot = service.buildSnapshot();
@@ -346,7 +353,7 @@ describe('ZavorthRemoteTransportService', () => {
 
     const service = new ZavorthRemoteTransportService({
       capabilityLifecycleStateFile: lifecycleFile,
-      sidecarStatusService: {
+      sidecarStatusService: asPartial({
         readSummary: jest.fn(() => ({
           AIGateway: {
             id: 'AIGateway',
@@ -373,8 +380,8 @@ describe('ZavorthRemoteTransportService', () => {
             message: 'booting',
           },
         })),
-      } as any,
-      nodeMeshService: {
+      }),
+      nodeMeshService: asPartial({
         buildSnapshot: jest.fn(() => ({
           summary: {
             total: 0,
@@ -387,9 +394,9 @@ describe('ZavorthRemoteTransportService', () => {
           },
           selected: null,
         })),
-      } as any,
-      existsSync: jest.fn((target: string) => target === lifecycleFile) as any,
-      readFileSync: jest.fn((target: string) => {
+      }),
+      existsSync: asPartial(jest.fn((target: string) => target === lifecycleFile)),
+      readFileSync: asPartial(jest.fn((target: string) => {
         if (target === lifecycleFile) {
           return fs.readFileSync(lifecycleFile, 'utf8');
         }
@@ -401,7 +408,7 @@ describe('ZavorthRemoteTransportService', () => {
           pendingOutbox: 0,
           updatedAt: '2026-04-02T11:59:00.000Z',
         });
-      }) as any,
+      })),
     });
 
     const snapshot = service.buildSnapshot({ selectedId: 'AIGateway' });

@@ -3,6 +3,13 @@ import os from 'os';
 import path from 'path';
 import { SkillCuratorPlaneService } from '../../src/skills/SkillCuratorPlaneService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 type FakeTelemetryRow = {
   skill_id: string;
   use_count: number;
@@ -344,13 +351,13 @@ describe('SkillCuratorPlaneService', () => {
     minIdleHours?: number;
     staleAfterDays?: number;
     archiveAfterDays?: number;
-    llmRuntime?: any;
+    llmRuntime?: unknown;
     llmReviewEnabled?: boolean;
     profileId?: string;
-    improvementPolicy?: any;
+    improvementPolicy?: unknown;
   }) {
     return new SkillCuratorPlaneService({
-      database: options.db as any,
+      database: asPartial(options.db),
       stateFilePath: path.join(options.tempDir, 'state.json'),
       reportsDir: path.join(options.tempDir, 'reports'),
       now: () => new Date(options.now),
@@ -363,7 +370,7 @@ describe('SkillCuratorPlaneService', () => {
       profileId: options.profileId,
       improvementPolicy: options.improvementPolicy,
       catalogService: {
-        listEntries: () => options.skills as any,
+        listEntries: () => asPartial(options.skills),
       },
       curationService: {
         archiveSkill: async (skillId: string) => {

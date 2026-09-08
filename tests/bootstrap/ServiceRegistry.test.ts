@@ -2,6 +2,13 @@ import { ServiceRegistry } from '../../src/bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../src/bootstrap/ServiceTokens.js';
 import { SecurityAuditLogger } from '../../src/services/SecurityAuditLogger.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ServiceRegistry Tests', () => {
   beforeEach(() => {
     ServiceRegistry.resetForTests();
@@ -40,10 +47,10 @@ describe('ServiceRegistry Tests', () => {
   });
 
   it('rejects fake/unknown/forged tokens', () => {
-    const forgedToken = {
+    const forgedToken = asPartial({
       id: Symbol.for('zavorth.FakeService'),
       description: 'FakeService',
-    } as any;
+    });
 
     expect(() => {
       ServiceRegistry.register(forgedToken, {});

@@ -4,6 +4,13 @@ import path from 'node:path';
 
 import { ZavorthCapabilityUsageSignalsService } from '../../src/services/ZavorthCapabilityUsageSignalsService.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthCapabilityUsageSignalsService', () => {
   test('records local adoption and performance signals without prompt content', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-capability-usage-signals-test-'));
@@ -19,14 +26,14 @@ describe('ZavorthCapabilityUsageSignalsService', () => {
         '2026-06-02T12:00:05.000Z',
       ]),
       actionSurface: {
-        buildSnapshot: () => ({
+        buildSnapshot: () => (asPartial({
           items: [
             {
               actionId: 'capability.candidate.research-pack',
               title: 'Research pack',
             },
           ],
-        } as any),
+        })),
       },
     });
 
@@ -97,7 +104,7 @@ describe('ZavorthCapabilityUsageSignalsService', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-capability-usage-signals-test-'));
     const service = new ZavorthCapabilityUsageSignalsService({
       storeFile: path.join(tmp, 'usage.json'),
-      actionSurface: { buildSnapshot: () => ({ items: [] }) as any },
+      actionSurface: { buildSnapshot: () => asPartial(({ items: [] })) },
     });
 
     service.record({

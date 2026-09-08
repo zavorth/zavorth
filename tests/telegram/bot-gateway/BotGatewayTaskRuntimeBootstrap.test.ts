@@ -3,6 +3,13 @@ import {
 } from '../../../src/telegram/bot-gateway/BotGatewayTaskRuntimeBootstrap';
 import type { Task } from '../../../src/contracts/TaskContract';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 function createTask(overrides: Partial<Task> = {}): Task {
   return {
     task_id: 'task-12345678',
@@ -44,9 +51,9 @@ function createTask(overrides: Partial<Task> = {}): Task {
 describe('BotGatewayTaskRuntimeBootstrap', () => {
   it('routes task natural conversation through the LegacyUnifiedGatewayAdapter fallback and persists the result summary', async () => {
     const task = createTask();
-    const taskManager = {
+    const taskManager = asPartial({
       saveTask: jest.fn(),
-    } as any;
+    });
     const gateway = {
       logRepo: {
         log: jest.fn(),
@@ -58,11 +65,11 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
       },
     };
     const ingress = buildTaskNaturalConversationIngress(gateway, taskManager);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 42, type: 'private' },
       from: { id: 99 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await ingress(ctx, task, 'me ajude com esse projeto');
 
@@ -84,9 +91,9 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
 
   it('delivers LegacyUnifiedGatewayAdapter task replies through the Echo output stage when available', async () => {
     const task = createTask();
-    const taskManager = {
+    const taskManager = asPartial({
       saveTask: jest.fn(),
-    } as any;
+    });
     const echoOutputStage = {
       deliver: jest.fn().mockResolvedValue({ delivered: 'voice' }),
     };
@@ -96,7 +103,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
       },
       echoOutputStage,
       legacyUnifiedGateway: {
-        handleEvent: jest.fn(async (event: any) => {
+        handleEvent: jest.fn(async (event: unknown) => {
           await event.reply('Resposta por voz pelo ingresso unificado.');
           return {
             responseText: 'Resposta por voz pelo ingresso unificado.',
@@ -105,7 +112,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
       },
     };
     const ingress = buildTaskNaturalConversationIngress(gateway, taskManager);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 42, type: 'private' },
       from: { id: 99 },
       api: {
@@ -113,7 +120,7 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
       },
       reply: jest.fn().mockResolvedValue(undefined),
       replyWithVoice: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await ingress(ctx, task, 'voce pode responder em audio?');
 
@@ -135,9 +142,9 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
 
   it('returns a safe user-facing error instead of falling back to the legacy conversation controller when LegacyUnifiedGatewayAdapter is unavailable', async () => {
     const task = createTask();
-    const taskManager = {
+    const taskManager = asPartial({
       saveTask: jest.fn(),
-    } as any;
+    });
     const gateway = {
       logRepo: {
         log: jest.fn(),
@@ -145,11 +152,11 @@ describe('BotGatewayTaskRuntimeBootstrap', () => {
       legacyUnifiedGateway: null,
     };
     const ingress = buildTaskNaturalConversationIngress(gateway, taskManager);
-    const ctx = {
+    const ctx = asPartial({
       chat: { id: 42, type: 'private' },
       from: { id: 99 },
       reply: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     await ingress(ctx, task, 'me ajude com esse projeto');
 

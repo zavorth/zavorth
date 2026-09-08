@@ -1,5 +1,12 @@
 import { CodexRemoteActionService } from '../../src/services/CodexRemoteActionService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('CodexRemoteActionService', () => {
   const codexRemoteSnapshot = {
     generatedAt: '2026-04-07T12:00:00.000Z',
@@ -74,13 +81,13 @@ describe('CodexRemoteActionService', () => {
           },
         })),
       },
-      profileRegistryService: {
+      profileRegistryService: asPartial({
         selectProfile,
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         canSpawn: jest.fn(() => true),
         createSession: jest.fn(),
-      } as any,
+      }),
       runtimeUserId: 'web-user',
     });
 
@@ -109,13 +116,13 @@ describe('CodexRemoteActionService', () => {
       controlPlaneService: {
         buildSnapshot: jest.fn(async () => codexRemoteSnapshot),
       },
-      profileRegistryService: {
+      profileRegistryService: asPartial({
         selectProfile: jest.fn(),
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         canSpawn: jest.fn(() => true),
         createSession,
-      } as any,
+      }),
       runtimeUserId: 'web-user',
     });
 
@@ -157,16 +164,16 @@ describe('CodexRemoteActionService', () => {
           },
         })),
       },
-      permissionService: {
+      permissionService: asPartial({
         createRequest,
         getRequest: jest.fn(),
         approveRequest: jest.fn(),
         rejectRequest: jest.fn(),
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         canSpawn: jest.fn(() => true),
         createSession: jest.fn(),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -211,24 +218,24 @@ describe('CodexRemoteActionService', () => {
       controlPlaneService: {
         buildSnapshot: jest.fn(async () => codexRemoteSnapshot),
       },
-      permissionService: {
+      permissionService: asPartial({
         createRequest: jest.fn(),
         getRequest,
         approveRequest,
         rejectRequest: jest.fn(),
-      } as any,
-      sessionBrokerService: {
+      }),
+      sessionBrokerService: asPartial({
         startSession: jest.fn(),
         resumeSession,
         stopSession: jest.fn(),
         openWebSession: jest.fn(),
         attachSpawnedWebSession: jest.fn(),
         readSession: jest.fn(),
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         canSpawn: jest.fn(() => true),
         createSession: jest.fn(),
-      } as any,
+      }),
     });
 
     const result = await service.execute({
@@ -284,21 +291,21 @@ describe('CodexRemoteActionService', () => {
           },
         })),
       },
-      permissionService: {
+      permissionService: asPartial({
         createRequest: jest.fn(),
         getRequest,
         approveRequest,
         rejectRequest: jest.fn(),
-      } as any,
-      profileRegistryService: {
+      }),
+      profileRegistryService: asPartial({
         selectProfile: jest.fn(),
         upsertProfile: jest.fn(),
         deleteProfile,
-      } as any,
-      sessionStoreService: {
+      }),
+      sessionStoreService: asPartial({
         canSpawn: jest.fn(() => true),
         createSession: jest.fn(),
-      } as any,
+      }),
     });
 
     const result = await service.execute({

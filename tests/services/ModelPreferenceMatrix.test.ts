@@ -2,7 +2,7 @@ import { MultiModalPreferencesService } from '../../src/services/MultiModalPrefe
 import type { ZavorthModality } from '../../src/contracts/MultiModalPreferencesContract';
 
 describe('MultiModalPreferencesService - Combinatorial Matrix Tests', () => {
-  let mockFs: any;
+  let mockFs: unknown;
   let service: MultiModalPreferencesService;
   let fileContent: string;
 

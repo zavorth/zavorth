@@ -2,12 +2,19 @@ import path from 'path';
 import fs from 'fs';
 import { SafeModificationService } from '../../src/services/SafeModificationService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('SafeModificationService', () => {
   it('blocks writes outside the project root before validating syntax', async () => {
     const projectRoot = path.join(__dirname, 'tmp', 'safe-mod-root');
     const service = new SafeModificationService(projectRoot);
-    const validateSyntax = jest.spyOn(service as any, 'validateSyntax');
+    const validateSyntax = jest.spyOn(asPartial(service), 'validateSyntax');
 
     const result = await service.safeApply('../outside.ts', 'export const value = 1;');
 
@@ -23,8 +30,8 @@ describe('SafeModificationService', () => {
     fs.writeFileSync(targetFile, 'export const initialValue = 1;\n', 'utf8');
 
     const service = new SafeModificationService(projectRoot);
-    jest.spyOn(service as any, 'validateSyntax').mockReturnValue({ passes: true, output: '' });
-    jest.spyOn(service as any, 'requestHostBackup').mockResolvedValue(undefined);
+    jest.spyOn(asPartial(service), 'validateSyntax').mockReturnValue({ passes: true, output: '' });
+    jest.spyOn(asPartial(service), 'requestHostBackup').mockResolvedValue(undefined);
 
     const result = await service.safeApply('src/dummy.ts', 'export const initialValue = 2;\n');
 
@@ -36,7 +43,7 @@ describe('SafeModificationService', () => {
     const projectRoot = path.join(__dirname, 'tmp', 'safe-mod-root-ps1');
     const service = new SafeModificationService(projectRoot);
     const powerShellValidator = jest
-      .spyOn(service as any, 'validatePowerShellSyntax')
+      .spyOn(asPartial(service), 'validatePowerShellSyntax')
       .mockReturnValue({ passes: true, output: '' });
 
     const result = service.validateCandidate('scripts/launch-zavorth-supervised.ps1', 'Write-Host "ok"\n');

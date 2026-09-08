@@ -4,6 +4,13 @@ import path from 'node:path';
 import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
 import { writeProviderPreference } from '../../../src/services/UserSelectionResolver.js';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 
 describe('V9 secondary-model runtime path', () => {
   it('retries the selected provider with the saved secondary model before provider fallback', async () => {
@@ -18,7 +25,7 @@ describe('V9 secondary-model runtime path', () => {
 
     process.chdir(projectRoot);
     try {
-      const runtime = new LlmRuntimeService('openai') as any;
+      const runtime = asPartial(new LlmRuntimeService('openai'));
       runtime.isProviderAvailable = () => true;
       runtime.createProvider = () => ({});
       runtime.chatProvider = jest.fn(async (input: { modelName: string }) => {
@@ -65,7 +72,7 @@ describe('V9 secondary-model runtime path', () => {
 
     process.chdir(projectRoot);
     try {
-      const runtime = new LlmRuntimeService('openai') as any;
+      const runtime = asPartial(new LlmRuntimeService('openai'));
       runtime.isProviderAvailable = () => true;
       runtime.createProvider = () => ({});
       runtime.chatProvider = jest.fn(async () => {

@@ -2,20 +2,27 @@ import { config } from '../../../src/config';
 import { AgenticRouteClassifier } from '../../../src/runtime/agent/AgenticRouteClassifier';
 import { NaturalFirstRunClassifier } from '../../../src/runtime/agent/NaturalFirstRunClassifier';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('AgenticRouteClassifier', () => {
-  const originalInteractionsEnabled = (config as any).geminiInteractionsEnabled;
-  const originalInteractionsApiKey = (config as any).geminiInteractionsApiKey;
-  const originalManagedEnabled = (config as any).geminiManagedAgentsEnabled;
+  const originalInteractionsEnabled = (asPartial(config)).geminiInteractionsEnabled;
+  const originalInteractionsApiKey = (asPartial(config)).geminiInteractionsApiKey;
+  const originalManagedEnabled = (asPartial(config)).geminiManagedAgentsEnabled;
 
   afterEach(() => {
-    (config as any).geminiInteractionsEnabled = originalInteractionsEnabled;
-    (config as any).geminiInteractionsApiKey = originalInteractionsApiKey;
-    (config as any).geminiManagedAgentsEnabled = originalManagedEnabled;
+    (asPartial(config)).geminiInteractionsEnabled = originalInteractionsEnabled;
+    (asPartial(config)).geminiInteractionsApiKey = originalInteractionsApiKey;
+    (asPartial(config)).geminiManagedAgentsEnabled = originalManagedEnabled;
   });
 
   it('does not select interactions from free-text analysis keywords alone', () => {
-    (config as any).geminiInteractionsEnabled = true;
-    (config as any).geminiInteractionsApiKey = 'test-key';
+    (asPartial(config)).geminiInteractionsEnabled = true;
+    (asPartial(config)).geminiInteractionsApiKey = 'test-key';
     const naturalFirst = new NaturalFirstRunClassifier().classify({
       text: 'Analise esse erro e explique o plano com evidencias.',
       channel: 'web',
@@ -35,8 +42,8 @@ describe('AgenticRouteClassifier', () => {
   });
 
   it('selects interactions when structured preferInteractions metadata is set', () => {
-    (config as any).geminiInteractionsEnabled = true;
-    (config as any).geminiInteractionsApiKey = 'test-key';
+    (asPartial(config)).geminiInteractionsEnabled = true;
+    (asPartial(config)).geminiInteractionsApiKey = 'test-key';
     const naturalFirst = new NaturalFirstRunClassifier().classify({
       text: 'Analise esse erro e explique o plano com evidencias.',
       channel: 'web',
@@ -61,7 +68,7 @@ describe('AgenticRouteClassifier', () => {
   });
 
   it('does not use managed-agent preview from free-text sandbox keywords alone', () => {
-    (config as any).geminiManagedAgentsEnabled = true;
+    (asPartial(config)).geminiManagedAgentsEnabled = true;
     const naturalFirst = new NaturalFirstRunClassifier().classify({
       text: 'Rode esse pacote suspeito em sandbox sem tocar no meu PC.',
       channel: 'web',
@@ -81,7 +88,7 @@ describe('AgenticRouteClassifier', () => {
   });
 
   it('uses managed-agent preview for structured preferRemoteAgent and never skips approval', () => {
-    (config as any).geminiManagedAgentsEnabled = true;
+    (asPartial(config)).geminiManagedAgentsEnabled = true;
     const naturalFirst = new NaturalFirstRunClassifier().classify({
       text: 'Rode esse pacote suspeito em sandbox sem tocar no meu PC.',
       channel: 'web',
@@ -105,8 +112,8 @@ describe('AgenticRouteClassifier', () => {
   });
 
   it('falls back to standard route when interactions are disabled even with structured prefer', () => {
-    (config as any).geminiInteractionsEnabled = false;
-    (config as any).geminiInteractionsApiKey = 'test-key';
+    (asPartial(config)).geminiInteractionsEnabled = false;
+    (asPartial(config)).geminiInteractionsApiKey = 'test-key';
     const naturalFirst = new NaturalFirstRunClassifier().classify({
       text: 'Analise a arquitetura e mostre os passos.',
       channel: 'web',

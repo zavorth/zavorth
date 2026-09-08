@@ -2,6 +2,13 @@ import { ZavorthSurfaceMatrixAdapterService } from '../../../src/services/surfac
 import { ZavorthKanbanBoardService } from '../../../src/services/kanban/ZavorthKanbanBoardService';
 import { ZavorthDiagramRendererService } from '../../../src/services/diagram/ZavorthDiagramRendererService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 describe('ZavorthSurfaceMatrixAdapterService', () => {
   let adapter: ZavorthSurfaceMatrixAdapterService;
   let kanbanService: ZavorthKanbanBoardService;
@@ -20,7 +27,7 @@ describe('ZavorthSurfaceMatrixAdapterService', () => {
     // 1. Web Dashboard projection
     const webProj = adapter.projectKanbanBoard(state, 'WEB_DASHBOARD');
     expect(webProj.format).toBe('STRUCTURED_JSON');
-    expect((webProj.contentPayload as any).totalTasks).toBe(1);
+    expect((asPartial(webProj.contentPayload)).totalTasks).toBe(1);
 
     // 2. Chat Gateway projection
     const chatProj = adapter.projectKanbanBoard(state, 'DISCORD_GATEWAY');
@@ -42,7 +49,7 @@ describe('ZavorthSurfaceMatrixAdapterService', () => {
 
     const webDiag = adapter.projectDiagram(diag, 'WEB_DASHBOARD');
     expect(webDiag.format).toBe('STRUCTURED_JSON');
-    expect((webDiag.contentPayload as any).boxes.length).toBe(2);
+    expect((asPartial(webDiag.contentPayload)).boxes.length).toBe(2);
 
     const chatDiag = adapter.projectDiagram(diag, 'TELEGRAM_GATEWAY');
     expect(chatDiag.format).toBe('MARKDOWN');

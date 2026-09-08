@@ -1,5 +1,12 @@
 import { WebAppRuntimeSessionMutationService } from '../../src/services/WebAppRuntimeSessionMutationService';
 
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
+
+
 type CompactOptions = { receiptId: string; keepLastMessages?: number };
 
 interface MockDeps {
@@ -125,7 +132,7 @@ describe('WebAppRuntimeSessionMutationService compact', () => {
       toolRuns: [],
     });
 
-    await service.executeCanonicalCompact({ sessionId: 'session-empty' }, deps as any, helpers as any);
+    await service.executeCanonicalCompact({ sessionId: 'session-empty' }, asPartial(deps), asPartial(helpers));
 
     const summary = compactSessionTranscript.mock.calls[0]?.[1] || '';
     expect(summary).toContain('No previous transcript content was available.');
@@ -139,7 +146,7 @@ describe('WebAppRuntimeSessionMutationService compact', () => {
     await service.executeCanonicalCompact({
       sessionId: 'session-keep',
       keepLastMessages,
-    }, deps as any, helpers as any);
+    }, asPartial(deps), asPartial(helpers));
 
     expect(compactSessionTranscript).toHaveBeenCalledWith(
       'session-keep',
@@ -156,7 +163,7 @@ describe('WebAppRuntimeSessionMutationService compact', () => {
       throw new Error('SECRET_TOKEN=super-secret-value');
     });
 
-    await service.handleCompact({} as any, {} as any, deps as any, helpers as any);
+    await service.handleCompact(asPartial({}), asPartial({}), asPartial(deps), asPartial(helpers));
 
     expect(deps.writeJson).toHaveBeenCalledWith(
       expect.anything(),
