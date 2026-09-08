@@ -1,15 +1,80 @@
 import { config } from './ZavorthControlServiceDependencies.js';
-import { RuntimeAccessManifestService } from './ZavorthControlServiceDependencies.js';
-import { SessionContinuityService } from './ZavorthControlServiceDependencies.js';
-import { SessionHandoffService } from './ZavorthControlServiceDependencies.js';
-import { SessionReplayService } from './ZavorthControlServiceDependencies.js';
-import { WorkflowRunService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthControlObservabilityService } from './ZavorthControlServiceDependencies.js';
-import { OperationsHealthService } from './ZavorthControlServiceDependencies.js';
-import { OperatorBriefService } from './ZavorthControlServiceDependencies.js';
-import { OperationsReportService } from './ZavorthControlServiceDependencies.js';
-import { ProductObservabilityService } from './ZavorthControlServiceDependencies.js';
-import { LogRepository } from './ZavorthControlServiceDependencies.js';
+import {
+  RuntimeAccessManifestService,
+  SessionContinuityService,
+  SessionHandoffService,
+  SessionReplayService,
+  WorkflowRunService,
+  ZavorthControlObservabilityService,
+  OperationsHealthService,
+  OperatorBriefService,
+  OperationsReportService,
+  ProductObservabilityService,
+  LogRepository,
+  OperationsActionService,
+  ZavorthSecurityMeshService,
+  ZavorthCapabilityCatalogService,
+  ZavorthRuntimeModesService,
+  ZavorthAgentOperatingSystemService,
+  ZavorthAgentOperatingSystemActionService,
+  ZavorthTeamCatalogService,
+  ZavorthTenantGovernanceService,
+  ZavorthTenantGovernanceActionService,
+  CodexRemoteControlPlaneService,
+  CodexRemoteActionService,
+  IntegrationHubService,
+  NodeCapabilityService,
+  SkillCatalogApiService,
+  SkillMcpSidecarService,
+  SkillLibraryPresentationService,
+  UniversalSkillBridgeRegistryService,
+  SkillInstallPlanPresentationService,
+  McpCapabilityControlPlaneService,
+  NodeInvocationStoreService,
+  NodeDeviceProfileService,
+  NodeRegistryService,
+  OperationsCockpitService,
+  ProviderControlPlaneService,
+  ZavorthBridgeMobileAccessService,
+  AIGatewayProxyService,
+  ZavorthGatewayLauncherService,
+  GatewayCompatibilityDoctorService,
+  GatewayUpstreamSyncService,
+  SidecarStatusService,
+  WebAppService,
+  WorkspaceExtensionRegistryService,
+  AutomaticBrowserDoctorService,
+  ZavorthA2UIService,
+  ZavorthProactivePermissionService,
+  ZavorthEchoService,
+  WebAppOperationsDepsBridgeService,
+  ZavorthPackagePublisher,
+  NodeInvokeService,
+  NodeHeartbeatService,
+  NodePairingService,
+  RemoteTransportDoctorService,
+  ZavorthHookPipelineService,
+} from './ZavorthControlServiceDependencies.js';
+import type {
+  ZavorthChannelMeshService,
+  ZavorthChannelActionService,
+  ZavorthMemoryPlaneService,
+  ZavorthLearningPlaneService,
+  ZavorthLayeredMemoryService,
+  ZavorthNodeMeshService,
+  ZavorthPluginRegistryService,
+  ZavorthPluginActionService,
+  ZavorthPlatformRegistryService,
+  ZavorthPlatformCatalogSyncService,
+  ZavorthPlatformActionService,
+  ZavorthRemoteTransportService,
+  ZavorthRemoteTransportActionService,
+  ZavorthSessionPlaneService,
+  ZavorthSessionToolsService,
+  ZavorthToolSurfaceService,
+  ZavorthGatewayService,
+  ZavorthHookPlaneService,
+} from './ZavorthControlServiceDependencies.js';
 import { ZavorthControlAuthService } from '../ZavorthControlAuthService.js';
 import { ZavorthControlClassicAccessService } from '../ZavorthControlClassicAccessService.js';
 import { ZavorthControlClassicAssetService } from '../ZavorthControlClassicAssetService.js';
@@ -26,51 +91,13 @@ import { ZavorthControlOperationsDepsBridgeService } from '../ZavorthControlOper
 import { ZavorthControlPresentationDepsBridgeService } from '../ZavorthControlPresentationDepsBridgeService.js';
 import { ZavorthControlResponseWriterService } from '../ZavorthControlResponseWriterService.js';
 import { ZavorthControlRuntimeStateService } from '../ZavorthControlRuntimeStateService.js';
-import { OperationsActionService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthHookPipelineService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthSecurityMeshService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthCapabilityCatalogService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthRuntimeModesService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthAgentOperatingSystemService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthAgentOperatingSystemActionService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthTeamCatalogService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthTenantGovernanceService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthTenantGovernanceActionService } from './ZavorthControlServiceDependencies.js';
-import { CodexRemoteControlPlaneService } from './ZavorthControlServiceDependencies.js';
-import { CodexRemoteActionService } from './ZavorthControlServiceDependencies.js';
-import { IntegrationHubService } from './ZavorthControlServiceDependencies.js';
-import { NodeCapabilityService } from './ZavorthControlServiceDependencies.js';
-import { SkillCatalogApiService } from './ZavorthControlServiceDependencies.js';
-import { SkillMcpSidecarService } from './ZavorthControlServiceDependencies.js';
-import { SkillLibraryPresentationService } from './ZavorthControlServiceDependencies.js';
-import { UniversalSkillBridgeRegistryService } from './ZavorthControlServiceDependencies.js';
-import { SkillInstallPlanPresentationService } from './ZavorthControlServiceDependencies.js';
-import { McpCapabilityControlPlaneService } from './ZavorthControlServiceDependencies.js';
-import { NodeInvocationStoreService } from './ZavorthControlServiceDependencies.js';
-import { NodeDeviceProfileService } from './ZavorthControlServiceDependencies.js';
-import { NodeRegistryService } from './ZavorthControlServiceDependencies.js';
-import { OperationsCockpitService } from './ZavorthControlServiceDependencies.js';
-import { ProviderControlPlaneService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthBridgeMobileAccessService } from './ZavorthControlServiceDependencies.js';
-import { AIGatewayProxyService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthGatewayLauncherService } from './ZavorthControlServiceDependencies.js';
-import { GatewayCompatibilityDoctorService } from './ZavorthControlServiceDependencies.js';
-import { GatewayUpstreamSyncService } from './ZavorthControlServiceDependencies.js';
-import { SidecarStatusService } from './ZavorthControlServiceDependencies.js';
-import { WebAppService } from './ZavorthControlServiceDependencies.js';
-import { WorkspaceExtensionRegistryService } from './ZavorthControlServiceDependencies.js';
-import { AutomaticBrowserDoctorService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthA2UIService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthProactivePermissionService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthEchoService } from './ZavorthControlServiceDependencies.js';
 import type { ZavorthControlOperationsDepsBridgeSource } from '../ZavorthControlOperationsDepsBridgeService.js';
-import { WebAppOperationsDepsBridgeService } from './ZavorthControlServiceDependencies.js';
-import { ZavorthPackagePublisher } from './ZavorthControlServiceDependencies.js';
 import type { ZavorthControlFacadeCompat } from './ZavorthControlServiceHelpers.js';
 import type { TaskManager } from '../../../../../orchestrator/TaskManager.js';
 import type { PermissionService } from '../../../../../services/PermissionService.js';
 import type { TaskManagerLike } from '../../../../../services/product-observability/types.js';
 import type { PermissionServiceLike } from '../../../../../services/product-observability/types.js';
+import type { ZavorthAgentGateway, UniversalAgentToolRuntime } from '../../../../../runtime/agent/index.js';
 import {
   attachChatRuntime,
   buildChannelActionService,
@@ -100,8 +127,8 @@ import {
 
 interface ZavorthControlServiceDeps {
   trustedDeviceAccess?: TrustedDeviceAccessService;
-  agentGateway?: unknown;
-  toolRuntime?: unknown;
+  agentGateway?: ZavorthAgentGateway | null;
+  toolRuntime?: UniversalAgentToolRuntime | null;
   webUserId?: string;
   workflowRunService?: WorkflowRunService;
   executionGateway?: { listActions: (...args: unknown[]) => unknown };
@@ -126,29 +153,31 @@ interface ZavorthControlServiceDeps {
   securityMeshService?: ZavorthSecurityMeshService;
   teamCatalogService?: ZavorthTeamCatalogService;
   tenantGovernanceService?: ZavorthTenantGovernanceService;
+  tenantGovernanceActionService?: ZavorthTenantGovernanceActionService;
   codexRemoteControlPlaneService?: CodexRemoteControlPlaneService;
-  gatewayService?: unknown;
-  channelActionService?: unknown;
-  channelMeshService?: unknown;
-  hookPlaneService?: unknown;
-  memoryPlaneService?: unknown;
-  layeredMemoryService?: unknown;
-  learningPlaneService?: unknown;
-  nodeMeshService?: unknown;
-  nodeInvokeService?: unknown;
-  nodeHeartbeatService?: unknown;
-  nodePairingService?: unknown;
-  pluginActionService?: unknown;
-  platformActionService?: unknown;
-  pluginRegistryService?: unknown;
-  platformRegistryService?: unknown;
-  platformCatalogSyncService?: unknown;
-  remoteTransportDoctorService?: unknown;
-  remoteTransportActionService?: unknown;
-  remoteTransportService?: unknown;
-  sessionPlaneService?: unknown;
-  sessionToolsService?: unknown;
-  toolSurfaceService?: unknown;
+  codexRemoteActionService?: CodexRemoteActionService;
+  gatewayService?: ZavorthGatewayService;
+  channelActionService?: ZavorthChannelActionService;
+  channelMeshService?: ZavorthChannelMeshService;
+  hookPlaneService?: ZavorthHookPlaneService;
+  memoryPlaneService?: ZavorthMemoryPlaneService;
+  layeredMemoryService?: ZavorthLayeredMemoryService;
+  learningPlaneService?: ZavorthLearningPlaneService;
+  nodeMeshService?: ZavorthNodeMeshService;
+  nodeInvokeService?: NodeInvokeService;
+  nodeHeartbeatService?: NodeHeartbeatService;
+  nodePairingService?: NodePairingService;
+  pluginActionService?: ZavorthPluginActionService;
+  platformActionService?: ZavorthPlatformActionService;
+  pluginRegistryService?: ZavorthPluginRegistryService;
+  platformRegistryService?: ZavorthPlatformRegistryService;
+  platformCatalogSyncService?: ZavorthPlatformCatalogSyncService;
+  remoteTransportDoctorService?: RemoteTransportDoctorService;
+  remoteTransportActionService?: ZavorthRemoteTransportActionService;
+  remoteTransportService?: ZavorthRemoteTransportService;
+  sessionPlaneService?: ZavorthSessionPlaneService;
+  sessionToolsService?: ZavorthSessionToolsService;
+  toolSurfaceService?: ZavorthToolSurfaceService;
   platformPublisherService?: ZavorthPackagePublisher;
   operationsReportService?: OperationsReportService;
   productObservabilityService?: ProductObservabilityService;
@@ -161,8 +190,6 @@ interface ZavorthControlServiceDeps {
   echoOutputStage?: unknown;
   permissionController?: unknown;
   hostIdentityService?: unknown;
-  // Dynamic service bag: route handlers access dozens of services by key.
-  [key: string]: any;
 }
 
 export function initializeZavorthControlService(service: ZavorthControlFacadeCompat, logRepo: LogRepository, deps: ZavorthControlServiceDeps = {}): void {
@@ -177,8 +204,8 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
   });
   service.agentGateway = deps.agentGateway || null;
   service.webApp = new WebAppService(service.authService, {
-    agentGateway: service.agentGateway as any,
-    toolRuntime: deps.toolRuntime as any,
+    agentGateway: service.agentGateway || null,
+    toolRuntime: deps.toolRuntime || null,
   });
   service.classicAccess = new ZavorthControlClassicAccessService();
   service.classicAssets = new ZavorthControlClassicAssetService();
@@ -397,34 +424,33 @@ function initializeRuntimeComposition(service: ZavorthControlFacadeCompat, deps:
       service.productObservability,
     );
 
-  const anyDeps = deps as any;
-  service.channelMesh = anyDeps.channelMeshService || buildChannelMeshService(service);
-  service.channelActions = anyDeps.channelActionService || buildChannelActionService(service);
-  service.hookPlane = anyDeps.hookPlaneService || buildHookPlaneService(service);
-  service.memoryPlane = anyDeps.memoryPlaneService || buildMemoryPlaneService(service);
-  service.learningPlane = anyDeps.learningPlaneService || buildLearningPlaneService(service);
-  service.layeredMemory = anyDeps.layeredMemoryService || buildLayeredMemoryService(service);
-  service.nodeInvoke = anyDeps.nodeInvokeService || buildNodeInvokeService(service);
-  service.nodePairing = anyDeps.nodePairingService || buildNodePairingService(service);
-  service.nodeHeartbeat = anyDeps.nodeHeartbeatService || buildNodeHeartbeatService(service);
-  service.nodeMesh = anyDeps.nodeMeshService || buildNodeMeshService(service);
-  service.pluginRegistry = anyDeps.pluginRegistryService || buildPluginRegistryService(service);
-  service.pluginActions = anyDeps.pluginActionService || buildPluginActionService(service);
-  service.platformCatalogSync = anyDeps.platformCatalogSyncService || buildPlatformCatalogSyncService();
-  service.platformRegistry = anyDeps.platformRegistryService || buildPlatformRegistryService(service);
-  service.platformActions = anyDeps.platformActionService || buildPlatformActionService(service);
-  service.platformPublisher = anyDeps.platformPublisherService || new ZavorthPackagePublisher();
-  service.remoteTransports = anyDeps.remoteTransportService || buildRemoteTransportService(service);
+  service.channelMesh = deps.channelMeshService || buildChannelMeshService(service);
+  service.channelActions = deps.channelActionService || buildChannelActionService(service);
+  service.hookPlane = deps.hookPlaneService || buildHookPlaneService(service);
+  service.memoryPlane = deps.memoryPlaneService || buildMemoryPlaneService(service);
+  service.learningPlane = deps.learningPlaneService || buildLearningPlaneService(service);
+  service.layeredMemory = deps.layeredMemoryService || buildLayeredMemoryService(service);
+  service.nodeInvoke = deps.nodeInvokeService || buildNodeInvokeService(service);
+  service.nodePairing = deps.nodePairingService || buildNodePairingService(service);
+  service.nodeHeartbeat = deps.nodeHeartbeatService || buildNodeHeartbeatService(service);
+  service.nodeMesh = deps.nodeMeshService || buildNodeMeshService(service);
+  service.pluginRegistry = deps.pluginRegistryService || buildPluginRegistryService(service);
+  service.pluginActions = deps.pluginActionService || buildPluginActionService(service);
+  service.platformCatalogSync = deps.platformCatalogSyncService || buildPlatformCatalogSyncService();
+  service.platformRegistry = deps.platformRegistryService || buildPlatformRegistryService(service);
+  service.platformActions = deps.platformActionService || buildPlatformActionService(service);
+  service.platformPublisher = deps.platformPublisherService || new ZavorthPackagePublisher();
+  service.remoteTransports = deps.remoteTransportService || buildRemoteTransportService(service);
   service.remoteTransportDoctor =
-    anyDeps.remoteTransportDoctorService || buildRemoteTransportDoctorService(service);
+    deps.remoteTransportDoctorService || buildRemoteTransportDoctorService(service);
   service.remoteTransportActions =
-    anyDeps.remoteTransportActionService || buildRemoteTransportActionService(service);
-  service.sessionPlane = anyDeps.sessionPlaneService || buildSessionPlaneService(service);
-  service.sessionTools = anyDeps.sessionToolsService || buildSessionToolsService(service);
-  service.toolSurface = anyDeps.toolSurfaceService || buildToolSurfaceService(service);
-  service.gateway = anyDeps.gatewayService || buildGatewayService(service);
+    deps.remoteTransportActionService || buildRemoteTransportActionService(service);
+  service.sessionPlane = deps.sessionPlaneService || buildSessionPlaneService(service);
+  service.sessionTools = deps.sessionToolsService || buildSessionToolsService(service);
+  service.toolSurface = deps.toolSurfaceService || buildToolSurfaceService(service);
+  service.gateway = deps.gatewayService || buildGatewayService(service);
   service.tenantGovernanceActions =
-    anyDeps.tenantGovernanceActionService ||
+    deps.tenantGovernanceActionService ||
     new ZavorthTenantGovernanceActionService({
       tenantGovernanceService: service.tenantGovernance,
       teamCatalogService: service.teamCatalog,
@@ -437,10 +463,10 @@ function initializeRuntimeComposition(service: ZavorthControlFacadeCompat, deps:
       runtimeUserId: continuityUserId,
     });
   service.codexRemoteActions =
-    anyDeps.codexRemoteActionService ||
+    deps.codexRemoteActionService ||
     new CodexRemoteActionService({
       controlPlaneService: service.codexRemote,
-      permissionService: anyDeps.permissionService as Pick<PermissionService, 'createRequest' | 'getRequest' | 'approveRequest' | 'rejectRequest'>,
+      permissionService: deps.permissionService as Pick<PermissionService, 'createRequest' | 'getRequest' | 'approveRequest' | 'rejectRequest'>,
       runtimeUserId: continuityUserId,
     });
 

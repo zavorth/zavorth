@@ -2,11 +2,6 @@ import * as http from 'http';
 import type { Socket } from 'net';
 import type { ZavorthControlFacadeCompat } from './ZavorthControlServiceHelpers.js';
 
-interface RuntimeStateWriter {
-  write(data: { filePath: string; host: string; port: number; url: string; pid: number }): void;
-  clear(filePath: string, pid: number): void;
-}
-
 export interface ZavorthControlServerService extends ZavorthControlFacadeCompat {
   isRunning: boolean;
   server: http.Server | null;
@@ -14,7 +9,7 @@ export interface ZavorthControlServerService extends ZavorthControlFacadeCompat 
   host: string;
   port: number;
   runtimeStateFile: string;
-  runtimeState: RuntimeStateWriter;
+  runtimeState: import('../ZavorthControlRuntimeStateService.js').ZavorthControlRuntimeStateService;
   openSockets: Set<Socket>;
   routeRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void>;
 }

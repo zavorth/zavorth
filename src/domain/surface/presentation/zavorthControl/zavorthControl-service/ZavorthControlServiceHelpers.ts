@@ -141,7 +141,7 @@ export interface ZavorthControlFacadeCompat {
   echoRoutes: ZavorthControlEchoRouteService;
   echoService: import('./ZavorthControlServiceDependencies.js').ZavorthEchoService;
   responseWriter: ZavorthControlResponseWriterService;
-  agentGateway: unknown;
+  agentGateway: import('../../../../../runtime/agent/index.js').ZavorthAgentGateway | null;
   agentOperatingSystemActions: import('./ZavorthControlServiceDependencies.js').ZavorthAgentOperatingSystemActionService;
   teamCatalog: import('./ZavorthControlServiceDependencies.js').ZavorthTeamCatalogService;
   agentOperatingSystem: import('./ZavorthControlServiceDependencies.js').ZavorthAgentOperatingSystemService;
@@ -182,8 +182,23 @@ export interface ZavorthControlFacadeCompat {
   logRepo: import('./ZavorthControlServiceDependencies.js').LogRepository;
   AIGatewayGateway: import('./ZavorthControlServiceDependencies.js').AIGatewayProxyService;
   AIGatewayCompatibilityDoctor: import('./ZavorthControlServiceDependencies.js').GatewayCompatibilityDoctorService;
-  // Dynamic service bag: dozens of surface fields accessed by key.
-  [key: string]: any;
+  a2ui: import('./ZavorthControlServiceDependencies.js').ZavorthA2UIService;
+  operationalSnapshots: import('../ZavorthControlOperationalSnapshotService.js').ZavorthControlOperationalSnapshotService;
+  observability: import('./ZavorthControlServiceDependencies.js').ZavorthControlObservabilityService;
+  runtimeState: import('../ZavorthControlRuntimeStateService.js').ZavorthControlRuntimeStateService;
+  operationsOverviewBridge: import('../ZavorthControlOperationsOverviewReaderBridgeService.js').ZavorthControlOperationsOverviewReaderBridgeService;
+  sessionHandoff: import('./ZavorthControlServiceDependencies.js').SessionHandoffService | null;
+  sessionReplay: import('./ZavorthControlServiceDependencies.js').SessionReplayService | null;
+  accessManifest: import('./ZavorthControlServiceDependencies.js').RuntimeAccessManifestService;
+  executionGateway: { listActions: (...args: unknown[]) => unknown } | null;
+  operationsActions: import('./ZavorthControlServiceDependencies.js').OperationsActionService;
+  zavorthBridgeMobileAccess: import('./ZavorthControlServiceDependencies.js').ZavorthBridgeMobileAccessService;
+  AIGatewayGatewayLauncher: import('./ZavorthControlServiceDependencies.js').ZavorthGatewayLauncherService;
+  AIGatewayUpstreamSync: import('./ZavorthControlServiceDependencies.js').GatewayUpstreamSyncService;
+  mcpCapabilityControlPlane: import('./ZavorthControlServiceDependencies.js').McpCapabilityControlPlaneService;
+  mcpRuntime: unknown | null;
+  mcpBrowserDoctor: import('./ZavorthControlServiceDependencies.js').AutomaticBrowserDoctorService;
+  platformPublisher: import('./ZavorthControlServiceDependencies.js').ZavorthPackagePublisher;
 }
 
 export interface ZavorthControlRuntimeCompat {
@@ -191,10 +206,10 @@ export interface ZavorthControlRuntimeCompat {
   permissionService: PermissionService | null;
   webUserId?: string;
   workflowRunService?: import('./ZavorthControlServiceDependencies.js').WorkflowRunService;
-  agentGateway?: unknown;
-  workflowController?: { handleWorkflow: (ctx: any, args: string) => Promise<void> } | null;
+  agentGateway?: import('../../../../../runtime/agent/index.js').ZavorthAgentGateway | null;
+  workflowController?: { handleWorkflow: (ctx: unknown, args: string) => Promise<void> } | null;
   // Dynamic service bag: runtime fields accessed by key.
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export type ZavorthControlGatewayMapCompat = Partial<Record<string, RuntimeAwareChannelGateway | null>>;
@@ -205,8 +220,6 @@ interface ZavorthControlRouteDepsCompat {
   snippetUserId: string;
   localBaseUrl: string;
   publicBaseUrl: string | null;
-  // Dynamic service bag: route deps accessed by key.
-  [key: string]: any;
 }
 
 export function buildRuntimeChannelAdapters(service: ZavorthControlFacadeCompat) {
