@@ -1,4 +1,5 @@
 import { TaskManager } from './TaskManager.js';
+import type { Task } from '../contracts/TaskContract.js';
 import fs from 'fs';
 import { LogRepository } from '../storage/LogRepository.js';
 import { Database } from '../storage/Database.js';
@@ -140,7 +141,7 @@ export class RecoveryManager {
   }
 
   private reconcileFinishedZavorthBridgeTask(
-    task: any,
+    task: Task,
     tracking: {
       completedAt?: string | null;
       deliveredResponse?: boolean;
@@ -194,8 +195,8 @@ export class RecoveryManager {
     this.taskManager.saveTask(task);
   }
 
-  private readZavorthBridgeTracking(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    task: any): {
+  private readZavorthBridgeTracking(
+    task: Task): {
     launchedAt?: string | null;
     completedAt?: string | null;
     deliveredResponse?: boolean;
@@ -203,7 +204,7 @@ export class RecoveryManager {
     pendingDeliverySummary?: string | null;
     lastDeliveryError?: string | null;
   } | null {
-    const trackingFile = String(task?.metadata?.zavorthBridgeTrackingFile || '').trim();
+    const trackingFile = String((task?.metadata as Record<string, unknown> | undefined)?.zavorthBridgeTrackingFile || '').trim();
     if (!trackingFile || !fs.existsSync(trackingFile)) {
       return null;
     }
@@ -220,9 +221,9 @@ export class RecoveryManager {
     } catch (error: unknown) {logger.warn('[Recovery Manager] JSON parse failed', error); return null; }
   }
 
-  private closeZavorthBridgeTracking(// eslint-disable-next-line @typescript-eslint/no-explicit-any
-    task: any, reason: string): void {
-    const trackingFile = String(task?.metadata?.zavorthBridgeTrackingFile || '').trim();
+  private closeZavorthBridgeTracking(
+    task: Task, reason: string): void {
+    const trackingFile = String((task?.metadata as Record<string, unknown> | undefined)?.zavorthBridgeTrackingFile || '').trim();
     if (!trackingFile || !fs.existsSync(trackingFile)) {
       return;
     }

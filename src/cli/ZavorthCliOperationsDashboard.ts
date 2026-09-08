@@ -179,20 +179,26 @@ function resolvePosture(cockpit: OperationsCockpitSnapshot): CliOperationsCockpi
   return 'attention';
 }
 
-function summarizeMemory(memorySnapshot: any): CliStage25MemorySummary | null {
+function summarizeMemory(memorySnapshotInput: unknown): CliStage25MemorySummary | null {
+  const memorySnapshot = memorySnapshotInput && typeof memorySnapshotInput === 'object'
+    ? memorySnapshotInput as Record<string, unknown>
+    : null;
   if (!memorySnapshot || !memorySnapshot.summary) {
     return null;
   }
-  const recentArtifact = memorySnapshot.artifacts?.recent?.[0] || null;
-  const suggestedAction = memorySnapshot.suggestedActions?.[0] || null;
+  const summary = memorySnapshot.summary as Record<string, unknown>;
+  const artifacts = memorySnapshot.artifacts as { recent?: Array<Record<string, unknown>> } | undefined;
+  const suggestedActions = memorySnapshot.suggestedActions as Array<Record<string, unknown>> | undefined;
+  const recentArtifact = artifacts?.recent?.[0] || null;
+  const suggestedAction = suggestedActions?.[0] || null;
   return {
-    artifacts: Number(memorySnapshot.summary.artifacts || 0),
-    replayTasks: Number(memorySnapshot.summary.replayTasks || 0),
-    recentArtifact: recentArtifact?.label ? cleanHumanLine(recentArtifact.label) : null,
+    artifacts: Number(summary.artifacts || 0),
+    replayTasks: Number(summary.replayTasks || 0),
+    recentArtifact: recentArtifact?.label ? cleanHumanLine(String(recentArtifact.label)) : null,
     suggestedAction: suggestedAction
       ? {
-          label: cleanHumanLine(suggestedAction.label, 'Resume recent work'),
-          command: formatHumanCommand(suggestedAction.command),
+          label: cleanHumanLine(String(suggestedAction.label), 'Resume recent work'),
+          command: formatHumanCommand(suggestedAction.command as string | null),
         }
       : null,
   };

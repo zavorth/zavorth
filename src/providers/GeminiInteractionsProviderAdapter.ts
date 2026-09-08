@@ -87,12 +87,15 @@ export class GeminiInteractionsProviderAdapter implements ILlmProvider {
       },
       body: JSON.stringify(payload),
     });
-    const body = await readSafeJsonResponse<any>(response, 'Gemini Interactions API').catch((err) => {
+    const body = await readSafeJsonResponse<Record<string, unknown>>(response, 'Gemini Interactions API').catch((err) => {
       logger.warn('[Gemini Interactions API] Failed to parse response body', err);
       return null;
     });
+    const errorBag = body?.error && typeof body.error === 'object' ? body.error as Record<string, unknown> : null;
     if (!response.ok) {
-      const detail = body?.error?.message || body?.message || `HTTP ${response.status}`;
+      const detail = (errorBag?.message as string | undefined)
+        || (typeof body?.message === 'string' ? body.message : undefined)
+        || `HTTP ${response.status}`;
       throw new Error(`Gemini Interactions API error: ${detail}`);
     }
 
@@ -104,14 +107,14 @@ export class GeminiInteractionsProviderAdapter implements ILlmProvider {
         name: step.toolName || 'tool',
         arguments: step.toolArguments || {},
       }));
-    const content = body?.output_text
+    const content = (typeof body?.output_text === 'string' ? body.output_text : undefined)
       || receipt.steps.filter((step) => step.kind === 'model_output' && step.text).map((step) => step.text).join('\n')
       || null;
 
     return {
       content,
       toolCalls,
-      finishReason: body?.finish_reason || body?.finishReason || 'stop',
+      finishReason: (body?.finish_reason as string | undefined) || (body?.finishReason as string | undefined) || 'stop',
       // Preserve timeline without widening the public interface.
       ...( { metadata: { geminiInteractionReceipt: receipt } } as unknown as Partial<LlmResponse> ),
     };

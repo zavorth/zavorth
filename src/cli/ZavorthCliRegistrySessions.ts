@@ -459,21 +459,26 @@ function parseProceduralMemoryArgs(tokens: string[]): {
   };
 }
 
-function formatProceduralMemoryCli(snapshot: any): string {
+function formatProceduralMemoryCli(snapshotInput: unknown): string {
+  const bag = snapshotInput && typeof snapshotInput === 'object'
+    ? snapshotInput as Record<string, unknown>
+    : {};
+  const summaryBag = (bag.summary && typeof bag.summary === 'object' ? bag.summary : {}) as Record<string, unknown>;
+  const ruleBag = (bag.rule && typeof bag.rule === 'object' ? bag.rule : null) as Record<string, unknown> | null;
+  const rules = (Array.isArray(bag.rules) ? bag.rules : []) as Array<Record<string, unknown>>;
   const lines = [
     'Mnemos Procedural Memory',
-    `status: ${snapshot.status}`,
-    `action: ${snapshot.action}`,
-    `rules: ${snapshot.summary?.active || 0}/${snapshot.summary?.total || 0} active`,
+    `status: ${bag.status}`,
+    `action: ${bag.action}`,
+    `rules: ${summaryBag.active || 0}/${summaryBag.total || 0} active`,
   ];
-  if (snapshot.rule) {
-    lines.push(`rule: ${snapshot.rule.id}`);
-    lines.push(`kind: ${snapshot.rule.kind}`);
-    lines.push(`risk: ${snapshot.rule.risk}`);
-    lines.push(`statement: ${snapshot.rule.statement}`);
+  if (ruleBag) {
+    lines.push(`rule: ${ruleBag.id}`);
+    lines.push(`kind: ${ruleBag.kind}`);
+    lines.push(`risk: ${ruleBag.risk}`);
+    lines.push(`statement: ${ruleBag.statement}`);
   }
-  const rules = Array.isArray(snapshot.rules) ? snapshot.rules.slice(0, 8) : [];
-  for (const rule of rules) {
+  for (const rule of rules.slice(0, 8)) {
     lines.push(`- ${rule.id} [${rule.status}/${rule.kind}/${rule.risk}] ${rule.statement}`);
   }
   return lines.join('\n');
@@ -500,13 +505,21 @@ function formatBridgeCandidatesCli(
   return lines.join('\n');
 }
 
-function formatMnemosQueryCli(snapshot: any): string {
+function formatMnemosQueryCli(snapshotInput: unknown): string {
+  const bag = snapshotInput && typeof snapshotInput === 'object'
+    ? snapshotInput as Record<string, unknown>
+    : {};
+  const snapshot = {
+    status: bag.status,
+    summary: (bag.summary && typeof bag.summary === 'object' ? bag.summary : {}) as Record<string, unknown>,
+    hits: (Array.isArray(bag.hits) ? bag.hits : []) as Array<Record<string, unknown>>,
+  };
   const lines = [
     'Mnemos Wiki Query',
     `status: ${snapshot.status}`,
     `hits: ${snapshot.summary?.hits || 0}/${snapshot.summary?.pagesScanned || 0}`,
   ];
-  for (const hit of Array.isArray(snapshot.hits) ? snapshot.hits.slice(0, 6) : []) {
+  for (const hit of snapshot.hits.slice(0, 6)) {
     lines.push(`- ${hit.title || hit.pageId} (${hit.score}): ${hit.path}`);
   }
   if (!snapshot.hits?.length) {

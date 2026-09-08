@@ -94,7 +94,7 @@ export class AnthropicCompatibleModelDiscoveryAdapter {
         label: input.label,
         active: true,
         source: 'live_api',
-        models: rawModels.map((model: any) => ({
+        models: rawModels.map((model: Record<string, unknown>) => ({
           id: String(model.id || model.name || '').replace(/^models\//, ''),
           name: String(model.name || model.id || '').replace(/^models\//, ''),
           type: 'chat',

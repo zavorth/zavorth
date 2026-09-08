@@ -415,7 +415,8 @@ function createDefaultSender(env: NodeJS.ProcessEnv, fetchImpl: typeof fetch): C
       if (!response.ok || data?.ok === false) {
         throw new Error(`Telegram sendMessage failed: ${response.status}`);
       }
-      return { messageId: data?.result?.message_id ?? null };
+      const resultBag = data?.result && typeof data.result === 'object' ? data.result as Record<string, unknown> : null;
+      return { messageId: (resultBag?.message_id as number | undefined) ?? null };
     },
     async editMessage(input) {
       if (input.channel !== 'telegram') {
@@ -435,12 +436,13 @@ function createDefaultSender(env: NodeJS.ProcessEnv, fetchImpl: typeof fetch): C
       if (!response.ok || data?.ok === false) {
         throw new Error(`Telegram editMessageText failed: ${response.status}`);
       }
-      return { messageId: data?.result?.message_id ?? input.messageId };
+      const resultBag = data?.result && typeof data.result === 'object' ? data.result as Record<string, unknown> : null;
+      return { messageId: (resultBag?.message_id as number | undefined) ?? input.messageId };
     },
   };
 }
 
-async function readTelegramResponse(response: Response): Promise<any> {
+async function readTelegramResponse(response: Response): Promise<Record<string, unknown> | null> {
   try {
     return await response.json();
   } catch (error: unknown) {logger.warn('[Channel Progress Surface] filesystem check failed', error); return null; }

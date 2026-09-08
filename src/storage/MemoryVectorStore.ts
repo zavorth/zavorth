@@ -20,8 +20,8 @@ import type { VectorEmbeddingService } from '../services/VectorEmbeddingService.
 
 type SqliteDatabase = {
   prepare(sql: string): {
-    run(...params: unknown[]): any;
-    get(...params: unknown[]): any;
+    run(...params: unknown[]): unknown;
+    get(...params: unknown[]): unknown;
     all(...params: unknown[]): unknown[];
   };
   exec(sql: string): void;
@@ -217,7 +217,7 @@ export class MemoryVectorStore {
     if (this.db && !this.useFallback) {
       const result = this.db.prepare(
         'DELETE FROM memory_chunks WHERE session_id = ?'
-      ).run(sessionId);
+      ).run(sessionId) as { changes?: number };
       return result.changes || 0;
     }
 

@@ -209,7 +209,9 @@ export class ProviderAutoDiscoveryService {
     }
 
     const kind = input.kind || 'openai_compatible';
-    let discoveryResult: any;
+    let discoveryResult:
+      | import('./discovery/AnthropicCompatibleModelDiscoveryAdapter.js').AnthropicCompatibleModelDiscoveryResult
+      | import('./discovery/OpenAiCompatibleModelDiscoveryAdapter.js').OpenAiCompatibleModelDiscoveryResult;
 
     try {
       if (kind === 'anthropic_compatible') {
