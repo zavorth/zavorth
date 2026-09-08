@@ -56,11 +56,15 @@ export class ZavorthMemoryConsolidator {
 
     logger.info('[MemoryConsolidator] Registering runtime.after_execute and gateway.after_dispatch listeners');
 
-    const afterExecute = async (payload: any) => {
-      await this.consolidate(payload.workspace);
+    const readWorkspace = (payload: unknown): string | null => {
+      const value = payload && typeof payload === 'object' ? (payload as Record<string, unknown>).workspace : null;
+      return typeof value === 'string' ? value : null;
     };
-    const afterDispatch = async (payload: any) => {
-      await this.consolidate(payload.workspace);
+    const afterExecute = async (payload: unknown) => {
+      await this.consolidate(readWorkspace(payload));
+    };
+    const afterDispatch = async (payload: unknown) => {
+      await this.consolidate(readWorkspace(payload));
     };
 
     const unsub1 = this.hookPipeline.registerListener('runtime.after_execute', afterExecute);

@@ -187,9 +187,9 @@ export class ZavorthMemoryLearningLoopService {
     const rows = ftsQuery
       ? this.searchFts(db, ftsQuery, input, layers, limit, nowIso)
       : this.searchLike(db, query, input, layers, limit, nowIso);
-    const entries = rows.map((row: any) => ({
+    const entries = (rows as unknown[]).map((row) => ({
       ...this.mapEntry(row),
-      score: Number(row.score || 0),
+      score: Number((row && typeof row === 'object' ? (row as Record<string, unknown>).score : 0) || 0),
       trustBoundary: 'untrusted_memory' as const,
     }));
 

@@ -299,7 +299,7 @@ export class ZavorthToolCatalogService {
   private buildTeamEntries(// eslint-disable-next-line @typescript-eslint/no-explicit-any
     teamSnapshot: any): ZavorthToolCatalogEntrySnapshot[] {
     const entries = Array.isArray(teamSnapshot?.teams) ? teamSnapshot.teams : [];
-    return entries.map((entry: any) => ({
+    return entries.map((entry: Record<string, unknown>) => ({
       id: String(entry.id || '').trim(),
       label: String(entry.label || entry.id || 'team').trim(),
       familyId: 'team',

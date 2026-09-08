@@ -247,7 +247,7 @@ export class ZavorthNativeIntegrationService {
   private channelManifestConfigRefs(// eslint-disable-next-line @typescript-eslint/no-explicit-any
     manifest: any, id: string): string[] {
     const refs = (manifest.requirements || [])
-      .map((requirement: any) => String(requirement.envKey || requirement.key || '').trim())
+      .map((requirement: Record<string, unknown>) => String(requirement.envKey || requirement.key || '').trim())
       .filter(Boolean);
     return refs.length > 0 ? refs : fallbackChannelConfigRefs(id);
   }

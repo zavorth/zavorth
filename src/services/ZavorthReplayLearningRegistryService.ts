@@ -240,7 +240,7 @@ export class ZavorthReplayLearningRegistryService {
     if (!Array.isArray(value)) {
       return [];
     }
-    return value.map((entry: any) => ({
+    return value.map((entry: Record<string, unknown>) => ({
       id: this.normalizeToken(entry?.id),
       summary: String(entry?.summary || '').trim(),
       confidence: Math.max(0, Math.min(Number(entry?.confidence || 0), 1)),

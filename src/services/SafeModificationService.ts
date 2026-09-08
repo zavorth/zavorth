@@ -250,8 +250,9 @@ export class SafeModificationService {
         resolve();
       }, 5000);
 
-      const handler = (msg: any) => {
-        if (msg?.type === 'backup_done') {
+      const handler = (msg: unknown) => {
+        const record = msg && typeof msg === 'object' ? msg as Record<string, unknown> : null;
+        if (record?.type === 'backup_done') {
           clearTimeout(timeout);
           process.removeListener('message', handler);
           resolve();
