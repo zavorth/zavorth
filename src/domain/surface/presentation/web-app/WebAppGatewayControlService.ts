@@ -1,8 +1,28 @@
 import { HYBRID_MEMORY_CONTRACT_VERSION } from '../../../../contracts/HybridMemoryContract.js';
 import { WebAppGatewaySelfmodSupport } from './web-app-gateway-control/WebAppGatewaySelfmodSupport.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
-// Dynamic service bag: route handlers access dozens of services by key.
-type LooseRecord = any;
+// Structural bag for gateway control payloads assembled from realtime
+// snapshots: tool runs, artifacts, diffs, permissions and plane payloads.
+type LooseRecord = {
+  [key: string]: unknown;
+  runId?: string;
+  status?: string;
+  artifacts?: LooseRecord[];
+  filesTouched?: string[];
+  diff?: {
+    summary?: string | null;
+    patches?: Array<LooseRecord & { path?: string; diff?: string }>;
+    consolidatedDiff?: string | null;
+  } | null;
+  id?: string;
+  key?: string;
+  toolRunId?: string | null;
+  path?: string | null;
+  name?: string;
+  metadata?: LooseRecord | null;
+  responseDecision?: unknown;
+  artifactPolicy?: unknown;
+};
 import type {
   HybridMemoryRecallInput,
   HybridMemoryRecallResult,
@@ -112,7 +132,7 @@ export class WebAppGatewayControlService {
     return {
       generatedAt: new Date().toISOString(),
       sessionId,
-      pending: sessionPermissions.filter((entry: LooseRecord) => entry?.status === 'pending').slice(0, limit),
+      pending: sessionPermissions.filter((entry) => entry?.status === 'pending').slice(0, limit),
       recent: sessionPermissions.slice(0, limit),
       mutationPlans: mutationPlans.map((plan) => ({
         id: plan.id,
@@ -244,29 +264,31 @@ export class WebAppGatewayControlService {
     input: { toolRunId?: string | null } = {},
   ): Promise<LooseRecord> {
     const snapshot = await deps.realtime.getResolvedSnapshot(sessionId);
-    const toolRuns = Array.isArray((snapshot as LooseRecord).toolRuns) ? (snapshot as LooseRecord).toolRuns : [];
+    const toolRuns: LooseRecord[] = Array.isArray((snapshot as LooseRecord).toolRuns)
+      ? (snapshot as LooseRecord).toolRuns as LooseRecord[]
+      : [];
     const toolRunId = String(input.toolRunId || '').trim() || null;
     const filteredToolRuns = toolRunId
-      ? toolRuns.filter((entry: LooseRecord) => String(entry?.runId || '').trim() === toolRunId)
+      ? toolRuns.filter((entry) => String(entry?.runId || '').trim() === toolRunId)
       : toolRuns;
-    const visibleToolRuns = filteredToolRuns.filter((entry: LooseRecord) => this.shouldExposeArtifactsForRecord(entry));
+    const visibleToolRuns = filteredToolRuns.filter((entry) => this.shouldExposeArtifactsForRecord(entry));
     const artifacts = Array.from(new Map(
       visibleToolRuns
-        .flatMap((run: LooseRecord) => Array.isArray(run?.artifacts) ? run.artifacts.map((artifact: LooseRecord) => ({
+        .flatMap((run) => Array.isArray(run?.artifacts) ? run.artifacts.map((artifact) => ({
           ...artifact,
           toolRunId: run.runId,
         })) : [])
-        .map((artifact: LooseRecord) => [String(artifact?.id || artifact?.key || `${artifact?.toolRunId}:${artifact?.path || artifact?.name || 'artifact'}`).trim(), artifact]),
+        .map((artifact) => [String(artifact?.id || artifact?.key || `${artifact?.toolRunId}:${artifact?.path || artifact?.name || 'artifact'}`).trim(), artifact]),
     ).values());
     return {
       ok: true,
       generatedAt: new Date().toISOString(),
       sessionId,
-      toolRunId,
+      toolRunId: toolRunId || undefined,
       toolRuns: filteredToolRuns,
       artifacts,
       filesTouched: Array.from(new Set(
-        visibleToolRuns.flatMap((run: LooseRecord) => Array.isArray(run?.filesTouched) ? run.filesTouched : []),
+        visibleToolRuns.flatMap((run) => Array.isArray(run?.filesTouched) ? run.filesTouched : []),
       )),
     };
   }
@@ -285,14 +307,16 @@ export class WebAppGatewayControlService {
       throw new Error('sessionId and toolRunId are required for artifact.diff.');
     }
     const snapshot = await deps.realtime.getResolvedSnapshot(sessionId);
-    const toolRuns = Array.isArray((snapshot as LooseRecord).toolRuns) ? (snapshot as LooseRecord).toolRuns : [];
-    const toolRun = toolRuns.find((entry: LooseRecord) => String(entry?.runId || '').trim() === toolRunId) || null;
+    const toolRuns: LooseRecord[] = Array.isArray((snapshot as LooseRecord).toolRuns)
+      ? (snapshot as LooseRecord).toolRuns as LooseRecord[]
+      : [];
+    const toolRun = toolRuns.find((entry) => String(entry?.runId || '').trim() === toolRunId) || null;
     if (!toolRun) {
       throw new Error('Tool run not found for this session.');
     }
     const targetPath = String(input.path || '').trim();
     const patches = Array.isArray(toolRun?.diff?.patches)
-      ? toolRun.diff.patches.filter((entry: LooseRecord) => !targetPath || String(entry?.path || '').trim() === targetPath)
+      ? toolRun.diff.patches.filter((entry) => !targetPath || String(entry?.path || '').trim() === targetPath)
       : [];
     return {
       ok: true,
@@ -303,7 +327,7 @@ export class WebAppGatewayControlService {
       diff: {
         summary: toolRun?.diff?.summary || null,
         patches,
-        consolidatedDiff: patches.map((entry: LooseRecord) => String(entry?.diff || '').trim()).filter(Boolean).join('\n\n') || null,
+        consolidatedDiff: patches.map((entry) => String(entry?.diff || '').trim()).filter(Boolean).join('\n\n') || null,
       },
     };
   }
