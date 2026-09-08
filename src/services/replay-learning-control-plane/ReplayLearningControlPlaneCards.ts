@@ -1,16 +1,21 @@
 import type {
   ZavorthReplayLearningCard,
   ZavorthReplayLearningControlPlaneSnapshot,
+  LayeredMemoryMetricsSnapshot,
+  LayeredMemoryProceduresSnapshot,
+  LayeredMemoryStatusSnapshot,
+  LearningPlaneSnapshot,
+  MemoryPlaneSnapshot,
 } from '../ZavorthReplayLearningControlPlaneService.js';
 import type { ExecutionLifecycleReadModelSnapshot } from '../ExecutionLifecycleReadModelService.js';
 import { isReplayLearningColdStart, text } from './ReplayLearningControlPlaneSupport.js';
 
 export function buildReplayLearningCards(input: {
-  memoryPlane: any;
-  layeredMemory: any;
-  layeredMemoryMetrics: any;
-  learningPlane: any;
-  procedures: any;
+  memoryPlane: MemoryPlaneSnapshot;
+  layeredMemory: LayeredMemoryStatusSnapshot;
+  layeredMemoryMetrics: LayeredMemoryMetricsSnapshot;
+  learningPlane: LearningPlaneSnapshot;
+  procedures: LayeredMemoryProceduresSnapshot;
   lifecycle: ExecutionLifecycleReadModelSnapshot;
   summary: ZavorthReplayLearningControlPlaneSnapshot['summary'];
 }): ZavorthReplayLearningCard[] {

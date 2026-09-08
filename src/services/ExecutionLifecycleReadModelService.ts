@@ -5,8 +5,24 @@ import type {
 } from '../contracts/ExecutionLifecycleContract.js';
 import type { Task } from '../contracts/TaskContract.js';
 import type { WorkflowRunSnapshot } from './WorkflowRunService.js';
-// Dynamic service bag: read model accepts arbitrary execution snapshot shapes.
-type ExecutionLifecycleDynamic = any;
+// Structural reader over unknown execution-snapshot shapes. The read model
+// normalizes heterogeneous runtime records; every access goes through
+// defensive readers instead of trusting producer types.
+type LifecycleRecordBag = Record<string, unknown>;
+
+function asBag(value: unknown): LifecycleRecordBag | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as LifecycleRecordBag
+    : null;
+}
+
+function bagList(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function readBag(bag: LifecycleRecordBag | null | undefined, key: string): unknown {
+  return bag ? bag[key] : undefined;
+}
 
 export type ExecutionLifecycleReadModelOrigin =
   | 'task'
@@ -76,16 +92,16 @@ export type ExecutionLifecycleReadModelSnapshot = {
 };
 
 type BuildLifecycleReadModelInput = {
-  tasks?: Array<Partial<Task> | Record<string, ExecutionLifecycleDynamic>> | null;
-  workflowRuns?: Array<Partial<WorkflowRunSnapshot> | Record<string, ExecutionLifecycleDynamic>> | null;
-  hostActions?: Array<Record<string, ExecutionLifecycleDynamic>> | null;
-  automationExecutions?: Array<Record<string, ExecutionLifecycleDynamic>> | null;
-  nodeInvocations?: Array<Record<string, ExecutionLifecycleDynamic>> | null;
-  swarmRuns?: Array<Record<string, ExecutionLifecycleDynamic>> | null;
-  selfModificationResults?: Array<Record<string, ExecutionLifecycleDynamic>> | null;
-  replay?: Record<string, ExecutionLifecycleDynamic> | null;
-  memoryPlane?: Record<string, ExecutionLifecycleDynamic> | null;
-  lifecycle?: Array<Partial<ExecutionLifecycleRecord> | Record<string, ExecutionLifecycleDynamic>> | null;
+  tasks?: Array<Partial<Task> | LifecycleRecordBag> | null;
+  workflowRuns?: Array<Partial<WorkflowRunSnapshot> | LifecycleRecordBag> | null;
+  hostActions?: Array<LifecycleRecordBag> | null;
+  automationExecutions?: Array<LifecycleRecordBag> | null;
+  nodeInvocations?: Array<LifecycleRecordBag> | null;
+  swarmRuns?: Array<LifecycleRecordBag> | null;
+  selfModificationResults?: Array<LifecycleRecordBag> | null;
+  replay?: LifecycleRecordBag | null;
+  memoryPlane?: LifecycleRecordBag | null;
+  lifecycle?: Array<Partial<ExecutionLifecycleRecord> | LifecycleRecordBag> | null;
   limit?: number | null;
 };
 
@@ -167,9 +183,8 @@ export class ExecutionLifecycleReadModelService {
         workflowRunCount: Array.isArray(input.workflowRuns) ? input.workflowRuns.length : 0,
         hostActionCount: Array.isArray(input.hostActions) ? input.hostActions.length : 0,
         directLifecycleCount: Array.isArray(input.lifecycle) ? input.lifecycle.length : 0,
-        replayLifecycleCount: Array.isArray(input.replay?.lifecycle)
-          ? input.replay!.lifecycle.length
-          : (Array.isArray(input.memoryPlane?.replay?.lifecycle) ? input.memoryPlane!.replay.lifecycle.length : 0),
+        replayLifecycleCount: bagList(readBag(input.replay, 'lifecycle')).length
+          || bagList(readBag(asBag(readBag(input.memoryPlane, 'replay')), 'lifecycle')).length,
         automationExecutionCount: Array.isArray(input.automationExecutions) ? input.automationExecutions.length : 0,
         nodeInvocationCount: Array.isArray(input.nodeInvocations) ? input.nodeInvocations.length : 0,
         swarmRunCount: Array.isArray(input.swarmRuns) ? input.swarmRuns.length : 0,
@@ -181,54 +196,70 @@ export class ExecutionLifecycleReadModelService {
   private collectEntries(input: BuildLifecycleReadModelInput): ExecutionLifecycleReadModelEntry[] {
     const entries: ExecutionLifecycleReadModelEntry[] = [];
     this.pushLifecycle(entries, input.lifecycle, 'direct', null);
-    this.pushLifecycle(entries, input.replay?.lifecycle, 'replay', this.text(input.replay?.recommendedEntry?.targetId, null));
-    this.pushLifecycle(entries, input.memoryPlane?.replay?.lifecycle, 'memory-plane', this.text(input.memoryPlane?.replay?.recommendedEntry?.targetId, null));
+    const replayBag = asBag(input.replay);
+    const memoryReplayBag = asBag(readBag(asBag(input.memoryPlane), 'replay'));
+    this.pushLifecycle(entries, readBag(replayBag, 'lifecycle'), 'replay', this.text(readBag(asBag(readBag(replayBag, 'recommendedEntry')), 'targetId'), null));
+    this.pushLifecycle(entries, readBag(memoryReplayBag, 'lifecycle'), 'memory-plane', this.text(readBag(asBag(readBag(memoryReplayBag, 'recommendedEntry')), 'targetId'), null));
 
     for (const task of Array.isArray(input.tasks) ? input.tasks : []) {
-      const taskRecord = task as Record<string, ExecutionLifecycleDynamic>;
-      const taskId = this.text(taskRecord?.task_id || taskRecord?.taskId, null);
-      this.pushLifecycle(entries, taskRecord?.execution?.lifecycle, 'task', taskId);
-      this.pushLifecycle(entries, taskRecord?.metadata?.execution_lifecycle, 'task', taskId);
-      this.pushLifecycle(entries, taskRecord?.metadata?.artifacts_manifest?.lifecycle, 'task-artifact-manifest', taskId);
-      this.pushLifecycle(entries, taskRecord?.metadata?.artifact_manifest?.lifecycle, 'task-artifact-manifest', taskId);
+      const taskRecord = asBag(task);
+      const taskId = this.text(readBag(taskRecord, 'task_id') || readBag(taskRecord, 'taskId'), null);
+      const executionBag = asBag(readBag(taskRecord, 'execution'));
+      const metadataBag = asBag(readBag(taskRecord, 'metadata'));
+      this.pushLifecycle(entries, readBag(executionBag, 'lifecycle'), 'task', taskId);
+      this.pushLifecycle(entries, readBag(metadataBag, 'execution_lifecycle'), 'task', taskId);
+      this.pushLifecycle(entries, readBag(asBag(readBag(metadataBag, 'artifacts_manifest')), 'lifecycle'), 'task-artifact-manifest', taskId);
+      this.pushLifecycle(entries, readBag(asBag(readBag(metadataBag, 'artifact_manifest')), 'lifecycle'), 'task-artifact-manifest', taskId);
     }
 
     for (const run of Array.isArray(input.workflowRuns) ? input.workflowRuns : []) {
-      const runRecord = run as Record<string, ExecutionLifecycleDynamic>;
-      const runId = this.text(runRecord?.workflow_run_id || runRecord?.runId, null);
-      this.pushLifecycle(entries, (run as ExecutionLifecycleDynamic)?.execution_lifecycle, 'workflow', runId);
-      this.pushLifecycle(entries, (run as ExecutionLifecycleDynamic)?.artifacts_manifest?.lifecycle, 'workflow-artifact-manifest', runId);
+      const runRecord = asBag(run);
+      const runId = this.text(readBag(runRecord, 'workflow_run_id') || readBag(runRecord, 'runId'), null);
+      this.pushLifecycle(entries, readBag(runRecord, 'execution_lifecycle'), 'workflow', runId);
+      this.pushLifecycle(entries, readBag(asBag(readBag(runRecord, 'artifacts_manifest')), 'lifecycle'), 'workflow-artifact-manifest', runId);
     }
 
     for (const action of Array.isArray(input.hostActions) ? input.hostActions : []) {
-      const actionRecord = action as Record<string, ExecutionLifecycleDynamic>;
-      const actionId = this.text(actionRecord?.actionId || actionRecord?.action_id, null);
-      this.pushLifecycle(entries, actionRecord?.metadata?.execution_lifecycle, 'host-action', actionId);
+      const actionRecord = asBag(action);
+      const actionId = this.text(readBag(actionRecord, 'actionId') || readBag(actionRecord, 'action_id'), null);
+      this.pushLifecycle(entries, readBag(asBag(readBag(actionRecord, 'metadata')), 'execution_lifecycle'), 'host-action', actionId);
     }
 
     for (const automation of Array.isArray(input.automationExecutions) ? input.automationExecutions : []) {
-      const automationRecord = automation as Record<string, ExecutionLifecycleDynamic>;
-      const automationId = this.text(automationRecord?.runId || automationRecord?.actionId || automationRecord?.action_id, null);
-      this.pushLifecycle(entries, automationRecord?.execution_lifecycle, 'automation', automationId);
-      this.pushLifecycle(entries, automationRecord?.execution?.lifecycle, 'automation', automationId);
+      const automationRecord = asBag(automation);
+      const automationId = this.text(
+        readBag(automationRecord, 'runId') || readBag(automationRecord, 'actionId') || readBag(automationRecord, 'action_id'),
+        null,
+      );
+      this.pushLifecycle(entries, readBag(automationRecord, 'execution_lifecycle'), 'automation', automationId);
+      this.pushLifecycle(entries, readBag(asBag(readBag(automationRecord, 'execution')), 'lifecycle'), 'automation', automationId);
     }
 
     for (const invocation of Array.isArray(input.nodeInvocations) ? input.nodeInvocations : []) {
-      const invocationRecord = invocation as Record<string, ExecutionLifecycleDynamic>;
-      const invocationId = this.text(invocationRecord?.id || invocationRecord?.invocationId || invocationRecord?.invocation_id, null);
-      this.pushLifecycle(entries, invocationRecord?.execution_lifecycle, 'node-invoke', invocationId);
+      const invocationRecord = asBag(invocation);
+      const invocationId = this.text(
+        readBag(invocationRecord, 'id') || readBag(invocationRecord, 'invocationId') || readBag(invocationRecord, 'invocation_id'),
+        null,
+      );
+      this.pushLifecycle(entries, readBag(invocationRecord, 'execution_lifecycle'), 'node-invoke', invocationId);
     }
 
     for (const swarm of Array.isArray(input.swarmRuns) ? input.swarmRuns : []) {
-      const swarmRecord = swarm as Record<string, ExecutionLifecycleDynamic>;
-      const swarmId = this.text(swarmRecord?.swarmId || swarmRecord?.runId || swarmRecord?.run_id, null);
-      this.pushLifecycle(entries, swarmRecord?.execution_lifecycle, 'swarm', swarmId);
+      const swarmRecord = asBag(swarm);
+      const swarmId = this.text(
+        readBag(swarmRecord, 'swarmId') || readBag(swarmRecord, 'runId') || readBag(swarmRecord, 'run_id'),
+        null,
+      );
+      this.pushLifecycle(entries, readBag(swarmRecord, 'execution_lifecycle'), 'swarm', swarmId);
     }
 
     for (const result of Array.isArray(input.selfModificationResults) ? input.selfModificationResults : []) {
-      const resultRecord = result as Record<string, ExecutionLifecycleDynamic>;
-      const selfmodId = this.text(resultRecord?.runId || resultRecord?.changeId || resultRecord?.previewId, null);
-      this.pushLifecycle(entries, resultRecord?.execution_lifecycle, 'selfmod', selfmodId);
+      const resultRecord = asBag(result);
+      const selfmodId = this.text(
+        readBag(resultRecord, 'runId') || readBag(resultRecord, 'changeId') || readBag(resultRecord, 'previewId'),
+        null,
+      );
+      this.pushLifecycle(entries, readBag(resultRecord, 'execution_lifecycle'), 'selfmod', selfmodId);
     }
 
     return entries;
@@ -261,7 +292,7 @@ export class ExecutionLifecycleReadModelService {
       return null;
     }
 
-    const raw = record as Record<string, ExecutionLifecycleDynamic>;
+    const raw = asBag(record) || {};
     const kind = this.normalizeKind(raw.kind);
     const status = this.normalizeStatus(raw.status);
     const traceId = this.text(raw.traceId || raw.trace_id, this.text(raw.runId || raw.run_id || originId, 'trace:unknown'))!;
@@ -286,7 +317,7 @@ export class ExecutionLifecycleReadModelService {
       createdAt,
       updatedAt,
       metadata: {
-        ...(raw.metadata || {}),
+        ...(asBag(raw.metadata) || {}),
       },
       origin,
       originId,

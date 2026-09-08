@@ -1,10 +1,11 @@
 import type {
   ZavorthReplayLearningArtifactEntry,
+  MemoryPlaneSnapshot,
 } from '../ZavorthReplayLearningControlPlaneService.js';
 import type { WorkflowRunSnapshot } from '../WorkflowRunService.js';
 
 export function resolveReplayLearningResumeReady(
-  memoryPlane: any,
+  memoryPlane: MemoryPlaneSnapshot,
   workflowRuns: WorkflowRunSnapshot[],
   artifacts: ZavorthReplayLearningArtifactEntry[],
 ): boolean {
@@ -17,7 +18,7 @@ export function resolveReplayLearningResumeReady(
 }
 
 export function resolveReplayLearningRestoreReady(
-  memoryPlane: any,
+  memoryPlane: MemoryPlaneSnapshot,
   workflowRuns: WorkflowRunSnapshot[],
 ): boolean {
   return Boolean(

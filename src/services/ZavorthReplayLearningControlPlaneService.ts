@@ -57,15 +57,15 @@ type LearningPlaneLike = Pick<ZavorthLearningPlaneService, 'buildSnapshot' | 're
 
 type WorkflowRunLike = Pick<WorkflowRunService, 'listRuns'>;
 type HostActionLike = {
-  listActions: (limit?: number) => any[]; // eslint-disable-line @typescript-eslint/no-explicit-any
+  listActions: (limit?: number) => Record<string, unknown>[];
 };
 
-type MemoryPlaneSnapshot = Awaited<ReturnType<AsyncSnapshotLike['buildSnapshot']>> | null;
-type LayeredMemoryStatusSnapshot = Awaited<ReturnType<NonNullable<LayeredMemoryLike['buildStatus']>>> | null | undefined;
-type LayeredMemoryMetricsSnapshot = Awaited<ReturnType<NonNullable<LayeredMemoryLike['readMetrics']>>> | null | undefined;
-type LayeredMemoryProceduresSnapshot = Awaited<ReturnType<NonNullable<LayeredMemoryLike['readProcedures']>>> | null | undefined;
-type LearningPlaneSnapshot = Awaited<ReturnType<NonNullable<LearningPlaneLike['buildSnapshot']>>> | null;
-type LearningPlaneMetricsSnapshot = Awaited<ReturnType<NonNullable<LearningPlaneLike['readMetrics']>>> | null | undefined;
+export type MemoryPlaneSnapshot = Awaited<ReturnType<AsyncSnapshotLike['buildSnapshot']>> | null;
+export type LayeredMemoryStatusSnapshot = Awaited<ReturnType<NonNullable<LayeredMemoryLike['buildStatus']>>> | null | undefined;
+export type LayeredMemoryMetricsSnapshot = Awaited<ReturnType<NonNullable<LayeredMemoryLike['readMetrics']>>> | null | undefined;
+export type LayeredMemoryProceduresSnapshot = Awaited<ReturnType<NonNullable<LayeredMemoryLike['readProcedures']>>> | null | undefined;
+export type LearningPlaneSnapshot = Awaited<ReturnType<NonNullable<LearningPlaneLike['buildSnapshot']>>> | null;
+export type LearningPlaneMetricsSnapshot = Awaited<ReturnType<NonNullable<LearningPlaneLike['readMetrics']>>> | null | undefined;
 
 type ReplayLearningRuntime = {
   now?: () => Date;

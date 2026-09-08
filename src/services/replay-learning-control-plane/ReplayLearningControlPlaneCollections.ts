@@ -1,12 +1,15 @@
 import type {
   ZavorthReplayLearningArtifactEntry,
   ZavorthReplayLearningControlPlaneSnapshot,
+  LearningPlaneSnapshot,
+  MemoryPlaneSnapshot,
 } from '../ZavorthReplayLearningControlPlaneService.js';
+import type { LearningCandidateSnapshot } from '../ZavorthLearningPlaneService.js';
 import type { WorkflowRunSnapshot } from '../WorkflowRunService.js';
 import { nullableText, text } from './ReplayLearningControlPlaneSupport.js';
 
 export function collectReplayLearningArtifacts(input: {
-  memoryPlane: any;
+  memoryPlane: MemoryPlaneSnapshot;
   workflowRuns: WorkflowRunSnapshot[];
   limit: number;
 }): ZavorthReplayLearningArtifactEntry[] {
@@ -27,7 +30,7 @@ export function collectReplayLearningArtifacts(input: {
       kind: artifact?.kind,
       summary: artifact?.summary,
       path: artifact?.path,
-      url: artifact?.url,
+      url: null,
       createdAt: artifact?.createdAt,
       source: artifact?.sourceTaskId ? 'task' : 'replay',
       sourceRunId: artifact?.sourceTaskId || null,
@@ -54,7 +57,7 @@ export function collectReplayLearningArtifacts(input: {
 }
 
 export function collectReplayLearningTimeline(input: {
-  memoryPlane: any;
+  memoryPlane: MemoryPlaneSnapshot;
   workflowRuns: WorkflowRunSnapshot[];
   artifacts: ZavorthReplayLearningArtifactEntry[];
   limit: number;
@@ -70,7 +73,7 @@ export function collectReplayLearningTimeline(input: {
       kind: text(entry?.kind, 'replay'),
       status: nullableText(entry?.status),
       happenedAt: nullableText(entry?.happenedAt),
-      summary: text(entry?.detail || entry?.summary, 'Evento de replay.'),
+      summary: text(entry?.detail, 'Evento de replay.'),
     });
   }
   for (const run of input.workflowRuns) {
@@ -99,11 +102,13 @@ export function collectReplayLearningTimeline(input: {
 }
 
 export function collectReplayLearningCandidates(
-  learningPlane: any,
+  learningPlane: LearningPlaneSnapshot,
   limit: number,
 ): ZavorthReplayLearningControlPlaneSnapshot['learningCandidates'] {
-  const entries = Array.isArray(learningPlane?.candidates) ? learningPlane.candidates : [];
-  return entries.slice(0, limit).map((entry: any) => ({
+  const entries: LearningCandidateSnapshot[] = Array.isArray(learningPlane?.candidates)
+    ? learningPlane.candidates
+    : [];
+  return entries.slice(0, limit).map((entry) => ({
     id: text(entry?.id, 'candidate:unknown'),
     title: text(entry?.title, 'Learning candidate'),
     kind: text(entry?.kind, 'playbook'),
