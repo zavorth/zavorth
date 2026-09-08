@@ -165,7 +165,7 @@ export class RuntimeAccessReadinessReportService {
     if (input.providers.readyCount > 0) lines.push(`The provider plane has ${input.providers.readyCount} ready route(s); current ${input.providers.activeProviderName}/${input.providers.activeModelName} with profile ${input.providers.recommendedProfile}.`);
     else lines.push('No ready provider was found; configure at least one cloud route before treating the runtime as operational.');
     for (const recommendation of input.providers.recommendations.slice(0, 2)) lines.push(recommendation);
-    if (mcpSummary.enabled > 0) lines.push(mcpSummary.connected > 0 ? `The MCP control plane has ${mcpSummary.connected}/${mcpSummary.enabled} connected server(s) with ${mcpSummary.toolCount} ready tool(s).` : 'MCP servers are enabled, but none reached connected state in the current runtime.');
+    if (Number(mcpSummary.enabled) > 0) lines.push(Number(mcpSummary.connected) > 0 ? `The MCP control plane has ${mcpSummary.connected}/${mcpSummary.enabled} connected server(s) with ${mcpSummary.toolCount} ready tool(s).` : 'MCP servers are enabled, but none reached connected state in the current runtime.');
     for (const recommendation of input.mcp.recommendations.slice(0, 1)) lines.push(recommendation);
     if (input.tenants.pendingOnboardingCount > 0) {
       const firstPending = input.tenants.pendingOnboarding[0];
@@ -228,7 +228,7 @@ export class RuntimeAccessReadinessReportService {
     else if (!input.providers.readyProviders.includes(input.providers.activeProviderName)) steps.push({ id: 'align-provider-default', title: 'Align the default provider', description: `The active provider does not appear as ready yet. Consider switching the default to ${input.providers.readyProviders[0] || 'a configured route'}.`, blocking: false });
     if (discordRepair.status === 'attention') steps.push({ id: 'recover-discord-bridge', title: input.discordBridge.mode === 'native' ? 'Recover the Discord gateway' : 'Recover the Discord bridge', description: discordRepair.nextStep || (input.discordBridge.mode === 'native' ? 'Use /autorepair or /reload to reconcile the native Discord gateway before opening the remote channel.' : 'Use /autorepair or /reload to reconcile the local Discord relay before opening the remote channel.'), blocking: false });
     if (healthRenewal.status === 'renewal_recommended') steps.push({ id: 'renew-gateway-health', title: 'Renew lightweight health checks', description: `${healthRenewal.summary} Useful commands: ${healthRenewal.commands.slice(0, 3).join(' | ')}.`.trim(), blocking: false });
-    if (this.normalizeMcpSummary(input.mcp).enabled > 0 && this.normalizeMcpSummary(input.mcp).connected === 0) steps.push({ id: 'recover-mcp-runtime', title: 'Reconnect the MCP runtime', description: 'The MCP manifest is present, but no enabled capability stayed connected. Review manifest, binaries, and MCP runtime bootstrap.', blocking: false });
+    if (Number(this.normalizeMcpSummary(input.mcp).enabled) > 0 && Number(this.normalizeMcpSummary(input.mcp).connected) === 0) steps.push({ id: 'recover-mcp-runtime', title: 'Reconnect the MCP runtime', description: 'The MCP manifest is present, but no enabled capability stayed connected. Review manifest, binaries, and MCP runtime bootstrap.', blocking: false });
     if (input.tenants.pendingOnboardingCount > 0) steps.push({ id: 'finish-tenant-onboarding', title: 'Finish shared tenant onboarding', description: 'Configure owner IDs, allowlisted channels, and pending tenant policy before opening the runtime to multiple servers.', blocking: false });
     if (input.learning.available && input.learning.summary.pending > 0) steps.push({ id: 'review-learning-candidates', title: 'Review learned candidates', description: 'Use /learning candidates to approve, promote, or quarantine learned drafts before exposing new automations in the trusted runtime.', blocking: false });
     if (input.layeredMemory.available && input.layeredMemory.summary.procedural > 0) steps.push({ id: 'consult-procedural-memory', title: 'Consult procedural memory', description: 'Use /memory procedures or the memory card in /zavorthControl to reuse validated procedures before repeating a routine manually.', blocking: false });
@@ -283,8 +283,9 @@ export class RuntimeAccessReadinessReportService {
     return `${targets.slice(0, -1).join(', ')} and ${targets[targets.length - 1]}`;
   }
 
-  private normalizeMcpSummary(snapshot: Pick<{ summary: any }, 'summary'> | null | undefined): any {
-    const summary = snapshot?.summary;
+  private normalizeMcpSummary(snapshotInput: unknown): Record<string, unknown> {
+    const bag = snapshotInput && typeof snapshotInput === 'object' ? snapshotInput as { summary?: Record<string, unknown> | null } : null;
+    const summary = bag?.summary || {};
     return {
       total: Number(summary?.total || 0),
       enabled: Number(summary?.enabled || 0),

@@ -30,7 +30,7 @@ import {
 
 
 type OverviewServiceLike<TSnapshot> = {
-  buildSnapshot: (input?: any) => TSnapshot | Promise<TSnapshot>;
+  buildSnapshot: (input?: Record<string, unknown>) => TSnapshot | Promise<TSnapshot>;
 };
 
 type ZavorthControlPlaneCatalogRuntime = {

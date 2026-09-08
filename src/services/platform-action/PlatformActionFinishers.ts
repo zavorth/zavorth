@@ -8,7 +8,7 @@ import type { ZavorthPluginActionExecution } from '../ZavorthPluginActionService
 import type { LearningPlaneActionExecution } from '../ZavorthLearningPlaneService.js';
 import type { ZavorthPlatformActionExecution } from '../ZavorthPlatformActionService.js';
 
-type RegistrySnapshotReader = Pick<{ buildSnapshot: (input?: any) => ZavorthPlatformRegistrySnapshot }, 'buildSnapshot'>;
+type RegistrySnapshotReader = Pick<{ buildSnapshot: (input?: { selectedId?: string | null; query?: string | null }) => ZavorthPlatformRegistrySnapshot }, 'buildSnapshot'>;
 
 export function finishPlatformEntry(
   platformRegistry: RegistrySnapshotReader,

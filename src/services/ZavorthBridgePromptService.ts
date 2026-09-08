@@ -95,8 +95,8 @@ export class ZavorthBridgePromptService {
     this.bridgeManager = new AgentBridgeManager();
     this.uiCaptureService = new ZavorthBridgeUiCaptureService();
     this.automator = new ZavorthBridgeWindowAutomator();
-    this.artifactSupport = new ZavorthBridgePromptArtifactSupport(this);
-    this.surfaceSupport = new ZavorthBridgePromptSurfaceSupport(this);
+    this.artifactSupport = new ZavorthBridgePromptArtifactSupport(this as unknown as ConstructorParameters<typeof ZavorthBridgePromptArtifactSupport>[0]);
+    this.surfaceSupport = new ZavorthBridgePromptSurfaceSupport(this as unknown as ConstructorParameters<typeof ZavorthBridgePromptSurfaceSupport>[0]);
   }
 
   public async start(

@@ -222,7 +222,7 @@ export type SharedSurfaceCommandServiceDeps = {
     | null;
   buildPermissionKeyboard?: ((permission: PermissionRequest) => PermissionKeyboardMarkup) | null;
   workflowController?: {
-    handleWorkflow: (ctx: SurfaceControllerContext, args: string) => Promise<void>;
+    handleWorkflow: (ctx: unknown, args: string) => Promise<void>;
   } | null;
   engineeringCoreService?: EngineeringCoreService | null;
   channelInstallService?: Pick<

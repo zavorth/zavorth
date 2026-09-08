@@ -282,8 +282,19 @@ export class ToolExposurePolicy {
     });
 
     // Apply workspace policy validation
-    const workspaceMeta = input.metadata?.workspace as any;
-    const perms = workspaceMeta?.workspacePermissions;
+    const workspaceMeta = input.metadata?.workspace as
+      | {
+          workspaceId?: unknown;
+          workspaceRoot?: unknown;
+          rootPathHash?: unknown;
+          rootPathSuffix?: unknown;
+          config?: unknown;
+          workspacePermissions?: unknown;
+        }
+      | undefined;
+    const perms = workspaceMeta?.workspacePermissions as
+      | { gitReadOnly?: unknown; filesystemWrite?: unknown; filesystemRead?: unknown; notes?: unknown }
+      | undefined;
 
     const filteredTools: UniversalToolExposure[] = [];
     for (const tool of tools) {
@@ -342,8 +353,14 @@ export class ToolExposurePolicy {
           }
         }
 
-        if (allowed && workspaceMeta.config) {
-          const config = workspaceMeta.config;
+        if (allowed && workspaceMeta?.config) {
+          const config = workspaceMeta.config as {
+            allowPty?: unknown;
+            allowHostPowerMode?: unknown;
+            allowDeveloperMode?: unknown;
+            allowTaskMandates?: unknown;
+            allowTemporaryDirectoryTrust?: unknown;
+          };
           const isPtyTool = normalizedId.startsWith('workspace:workspace.pty.') || normalizedId.startsWith('workspace_pty_');
           const isHostPowerTool = normalizedId.startsWith('workspace:workspace.host.') || normalizedId.startsWith('workspace_host_');
           const isDeveloperTool = normalizedId.startsWith('workspace:workspace.developer.') || normalizedId.startsWith('workspace_developer_') || tool.risk === 'danger';
@@ -378,13 +395,13 @@ export class ToolExposurePolicy {
           });
           auditLogger.logWorkspaceEvent({
             event: 'workspace_tool_blocked',
-            workspaceId: workspaceMeta?.workspaceId || 'unknown',
+            workspaceId: (typeof workspaceMeta?.workspaceId === 'string' ? workspaceMeta.workspaceId : undefined) || 'unknown',
             toolName: tool.id,
             decision: 'blocked',
             reason: blockReason,
-            ...(workspaceMeta?.workspaceRoot ? { rootPath: workspaceMeta.workspaceRoot } : {}),
-            ...(workspaceMeta?.rootPathHash ? { rootPathHash: workspaceMeta.rootPathHash } : {}),
-            ...(workspaceMeta?.rootPathSuffix ? { rootPathSuffix: workspaceMeta.rootPathSuffix } : {}),
+            ...(typeof workspaceMeta?.workspaceRoot === 'string' ? { rootPath: workspaceMeta.workspaceRoot } : {}),
+            ...(typeof workspaceMeta?.rootPathHash === 'string' ? { rootPathHash: workspaceMeta.rootPathHash } : {}),
+            ...(typeof workspaceMeta?.rootPathSuffix === 'string' ? { rootPathSuffix: workspaceMeta.rootPathSuffix } : {}),
           });
         }
       } else {

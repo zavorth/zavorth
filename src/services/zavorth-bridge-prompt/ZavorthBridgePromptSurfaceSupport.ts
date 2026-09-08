@@ -9,9 +9,25 @@ import {
 import type { ZavorthBridgePromptStartResult } from '../ZavorthBridgePromptService.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import type { PendingZavorthBridgeSession, ZavorthBridgeArtifact } from './ZavorthBridgePromptArtifactSupport.js';
+type BridgePromptHost = {
+  bridgeManager: import('../../orchestrator/AgentBridgeManager.js').AgentBridgeManager;
+  collectArtifacts: () => Promise<ZavorthBridgeArtifact[]>;
+  matchesSession: (session: PendingZavorthBridgeSession, artifact: ZavorthBridgeArtifact) => boolean;
+  getArtifactPriority: (artifactType: string) => number;
+  resolveArtifactContentPath: (dirPath: string, baseName: string) => Promise<string | null>;
+  logRepo: import('../../storage/LogRepository.js').LogRepository;
+  uiCaptureService: import('../ZavorthBridgeUiCaptureService.js').ZavorthBridgeUiCaptureService;
+  bridge: import('../../agents/ZavorthBridgeCompanionBridge.js').ZavorthBridgeCompanionBridge;
+  delay: (ms: number) => Promise<void>;
+  probeConversationSurface: (processId?: number, expectedModel?: string | null) => Promise<{ ready: boolean; message: string | null; diagnostics: Record<string, unknown> | null }>;
+  recoverConversationSurface: (processId?: number, expectedModel?: string | null) => Promise<{ ready: boolean; message: string | null; diagnostics: Record<string, unknown> | null }>;
+  automator: import('../../agents/ZavorthBridgeWindowAutomator.js').ZavorthBridgeWindowAutomator;
+  asDiagnostics: (value: unknown) => Record<string, unknown> | null;
+};
 
 export class ZavorthBridgePromptSurfaceSupport {
-  constructor(private readonly host: any) {}
+  constructor(private readonly host: BridgePromptHost) {}
 
   public async tryCaptureUiState(
     start: ZavorthBridgePromptStartResult,

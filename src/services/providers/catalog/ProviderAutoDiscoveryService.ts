@@ -246,7 +246,7 @@ export class ProviderAutoDiscoveryService {
     }
 
     const rawModels = discoveryResult.providerCatalog?.models || [];
-    const models: ProviderAutoDiscoveryModelInfo[] = rawModels.map((m: any) => {
+    const models: ProviderAutoDiscoveryModelInfo[] = rawModels.map((m: Record<string, unknown>) => {
       const modelId = sanitizeModelId(String(m.id || m.name || ''));
       const validation = validateModelId(modelId);
       if (!validation.valid) {

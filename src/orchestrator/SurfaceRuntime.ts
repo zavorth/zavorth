@@ -73,7 +73,7 @@ export type PermissionControllerLike = {
 };
 
 export type WorkflowControllerLike = {
-  handleWorkflow(ctx: SurfaceControllerContext, args: string): Promise<void>;
+  handleWorkflow(ctx: unknown, args: string): Promise<void>;
 };
 
 export type HostIdentityServiceLike = {

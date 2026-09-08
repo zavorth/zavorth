@@ -132,7 +132,7 @@ export class WelcomeService {
       params.push(chatId);
       this.db.run(`UPDATE group_welcome SET ${sets.join(', ')} WHERE chat_id = ?`, params);
     } else {
-      const allFields: any = {
+      const allFields: Record<string, unknown> = {
         chat_id: chatId,
         welcome_message: null,
         goodbye_message: null,

@@ -12,7 +12,7 @@ import {
 } from './ZavorthTeamCatalogService.js';
 
 type WorkflowControllerLike = {
-  handleWorkflow: (ctx: any, args: string) => Promise<void>;
+  handleWorkflow: (ctx: unknown, args: string) => Promise<void>;
 };
 
 type AgentOperatingSystemLike = Pick<ZavorthAgentOperatingSystemService, 'buildSnapshot'>;

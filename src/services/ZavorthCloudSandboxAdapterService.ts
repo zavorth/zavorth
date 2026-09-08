@@ -79,7 +79,7 @@ export type ZavorthCloudSandboxExecutionResult = {
 type Runtime = {
   env?: Record<string, string | undefined>;
   now?: () => number;
-  importer?: (moduleName: string) => Promise<any>;
+  importer?: (moduleName: string) => Promise<unknown>;
   localExecutor?: (input: ZavorthCloudSandboxExecutorInput) => Promise<ZavorthCloudSandboxExecutorOutput>;
   localDockerExecutor?: (input: ZavorthCloudSandboxExecutorInput) => Promise<ZavorthCloudSandboxExecutorOutput>;
   fetcher?: typeof fetch;
@@ -109,7 +109,7 @@ const MAX_TTL_MS = 24 * 60 * 60_000;
 export class ZavorthCloudSandboxAdapterService {
   private readonly env: Record<string, string | undefined>;
   private readonly now: () => number;
-  private readonly importer: (moduleName: string) => Promise<any>;
+  private readonly importer: (moduleName: string) => Promise<unknown>;
   private readonly localExecutor: (input: ZavorthCloudSandboxExecutorInput) => Promise<ZavorthCloudSandboxExecutorOutput>;
   private readonly localDockerExecutor: (input: ZavorthCloudSandboxExecutorInput) => Promise<ZavorthCloudSandboxExecutorOutput>;
   private readonly fetcher: typeof fetch;
@@ -342,7 +342,8 @@ export class ZavorthCloudSandboxAdapterService {
 
   private async importSdk(moduleName: string, installCommand: string): Promise<ImportedSdkModule> {
     try {
-      return await this.importer(moduleName);
+      const loaded = await this.importer(moduleName) as ImportedSdkModule;
+      return loaded;
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const code = (error as NodeJS.ErrnoException)?.code;

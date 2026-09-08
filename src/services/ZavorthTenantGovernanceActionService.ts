@@ -38,7 +38,7 @@ type RuntimeModesLike = Pick<ZavorthRuntimeModesService, 'buildSnapshot'>;
 type SecurityMeshLike = Pick<ZavorthSecurityMeshService, 'buildSnapshot'>;
 type SessionPlaneLike = Pick<ZavorthSessionPlaneService, 'buildSnapshot'>;
 type WorkflowControllerLike = {
-  handleWorkflow: (ctx: any, args: string) => Promise<void>;
+  handleWorkflow: (ctx: unknown, args: string) => Promise<void>;
 };
 
 export type ZavorthTenantGovernanceGuidedActionId =
