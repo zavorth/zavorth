@@ -16,6 +16,19 @@ export interface PtySessionProposal {
   expiresAt: string;
 }
 
+interface PtySessionRow {
+  session_id: string;
+  workspace_id: string;
+  shell: string;
+  cwd_hash: string;
+  cwd_suffix: string;
+  risk_level: PtySessionProposal['riskLevel'];
+  status: PtySessionProposal['status'];
+  reason_redacted: string;
+  created_at: string;
+  expires_at: string;
+}
+
 export class PtySessionApprovalService {
   private db: Database | null = null;
   private logger: SecurityAuditLogger;
@@ -84,13 +97,13 @@ export class PtySessionApprovalService {
   public async getPendingProposals(workspaceId: string): Promise<PtySessionProposal[]> {
     const now = new Date().toISOString();
     const db = await this.getDb();
-    const rows = await db.all<any>(
+    const rows = await db.all<PtySessionRow>(
       `SELECT * FROM workspace_pty_sessions
        WHERE workspace_id = ? AND status = 'pending' AND expires_at > ?`,
       [workspaceId, now]
     );
 
-    return rows.map((r: any) => ({
+    return rows.map((r) => ({
       sessionId: r.session_id,
       workspaceId: r.workspace_id,
       shell: r.shell,
@@ -111,7 +124,7 @@ export class PtySessionApprovalService {
   ): Promise<void> {
     const now = new Date().toISOString();
     const db = await this.getDb();
-    const row = await db.get<any>(
+    const row = await db.get<PtySessionRow>(
       `SELECT * FROM workspace_pty_sessions WHERE session_id = ? AND workspace_id = ?`,
       [sessionId, workspaceId]
     );
@@ -157,7 +170,7 @@ export class PtySessionApprovalService {
 
   public async getApprovedSession(sessionId: string, workspaceId: string): Promise<PtySessionProposal | null> {
     const db = await this.getDb();
-    const row = await db.get<any>(
+    const row = await db.get<PtySessionRow>(
       `SELECT * FROM workspace_pty_sessions WHERE session_id = ? AND workspace_id = ? AND status = 'approved'`,
       [sessionId, workspaceId]
     );

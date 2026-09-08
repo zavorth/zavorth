@@ -1,30 +1,11 @@
+import type { NodeHeartbeatService } from './NodeHeartbeatService.js';
+import type { NodeMeshStatus } from '../contracts/core/NodeMeshContract.js';
+
 type NodeMeshLike = {
   buildSnapshot: (input: { selectedNodeId: string }) => unknown;
 };
 
-type ClaimPairingInput = {
-  nodeId: string;
-  pairingCode: string | null;
-  capabilityIds: string[] | null;
-  hostHints: Record<string, unknown> | null;
-  operatorSummary: string | null;
-};
-
-type ReceiveHeartbeatInput = {
-  nodeId: string;
-  sharedSecret: string | null;
-  status: string;
-  capabilityIds: string[] | null;
-  hostHints: Record<string, unknown> | null;
-  results: unknown[] | null;
-};
-
-type ClaimResult = { node: { id: string } } | null;
-
-type NodeHeartbeatLike = {
-  claimPairing: (input: ClaimPairingInput) => ClaimResult;
-  receiveHeartbeat: (input: ReceiveHeartbeatInput) => ClaimResult;
-};
+type NodeHeartbeatLike = Pick<NodeHeartbeatService, 'claimPairing' | 'receiveHeartbeat'>;
 
 export type NodeMeshTransportRouteDeps = {
   nodeHeartbeat: NodeHeartbeatLike;
@@ -69,10 +50,12 @@ export class NodeMeshTransportRouteService {
     body: Record<string, unknown>,
     deps: NodeMeshTransportRouteDeps,
   ): NodeMeshTransportRouteResponse {
+    const rawStatus = String(body.status || '').trim();
+    const validStatuses: NodeMeshStatus[] = ['online', 'idle', 'offline', 'blocked', 'pairing'];
     const heartbeat = deps.nodeHeartbeat.receiveHeartbeat({
       nodeId: String(body.nodeId || '').trim(),
       sharedSecret: String(body.sharedSecret || '').trim() || null,
-      status: String(body.status || '').trim(),
+      status: validStatuses.includes(rawStatus as NodeMeshStatus) ? rawStatus as NodeMeshStatus : null,
       capabilityIds: Array.isArray(body.capabilityIds) ? body.capabilityIds : null,
       hostHints: body.hostHints && typeof body.hostHints === 'object' ? body.hostHints as Record<string, unknown> : null,
       results: Array.isArray(body.results)

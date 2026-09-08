@@ -16,6 +16,20 @@ export interface PtyInputApprovalProposal {
   requiresStrongConfirmation: boolean;
 }
 
+interface PtyInputApprovalRow {
+  operation_id: string;
+  session_id: string;
+  workspace_id: string;
+  input_hash: string;
+  input_preview_redacted: string;
+  risk_level: PtyInputApprovalProposal['riskLevel'];
+  status: PtyInputApprovalProposal['status'];
+  created_at: string;
+  expires_at: string;
+  requires_strong_confirmation: number;
+  strong_confirmation_phrase: string | null;
+}
+
 export class PtyInputApprovalService {
   private db: Database | null = null;
   private logger: SecurityAuditLogger;
@@ -88,13 +102,13 @@ export class PtyInputApprovalService {
   public async getPendingProposals(workspaceId: string): Promise<PtyInputApprovalProposal[]> {
     const now = new Date().toISOString();
     const db = await this.getDb();
-    const rows = await db.all<any>(
+    const rows = await db.all<PtyInputApprovalRow>(
       `SELECT * FROM workspace_pty_input_approvals
        WHERE workspace_id = ? AND status = 'pending' AND expires_at > ?`,
       [workspaceId, now]
     );
 
-    return rows.map((r: any) => ({
+    return rows.map((r) => ({
       operationId: r.operation_id,
       sessionId: r.session_id,
       workspaceId: r.workspace_id,
@@ -116,7 +130,7 @@ export class PtyInputApprovalService {
   ): Promise<void> {
     const now = new Date().toISOString();
     const db = await this.getDb();
-    const row = await db.get<any>(
+    const row = await db.get<PtyInputApprovalRow>(
       `SELECT * FROM workspace_pty_input_approvals WHERE operation_id = ? AND workspace_id = ?`,
       [operationId, workspaceId]
     );
@@ -169,7 +183,7 @@ export class PtyInputApprovalService {
     const inputHash = this.hashId(inputRaw);
     const now = new Date().toISOString();
 
-    const row = await db.get<any>(
+    const row = await db.get<{ operation_id: string }>(
       "SELECT operation_id FROM workspace_pty_input_approvals WHERE session_id = ? AND workspace_id = ? AND input_hash = ? AND status = 'approved' AND expires_at > ?",
       [sessionId, workspaceId, inputHash, now]
     );

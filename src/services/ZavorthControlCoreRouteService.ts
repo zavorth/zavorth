@@ -1,5 +1,6 @@
 import { asErrorLike } from '../utils/errorLike';
 import { SalesPackBusinessModeService } from './SalesPackBusinessModeService.js';
+import type { NodeHeartbeatService } from './NodeHeartbeatService.js';
 
 import * as http from 'http';
 import path from 'path';
@@ -64,10 +65,7 @@ type NodeMeshLike = {
   buildSnapshot: (input?: { selectedNodeId?: string | null }) => unknown;
 };
 
-type NodeHeartbeatLike = {
-  claimPairing: (input: any) => any;
-  receiveHeartbeat: (input: any) => any;
-};
+type NodeHeartbeatLike = Pick<NodeHeartbeatService, 'claimPairing' | 'receiveHeartbeat'>;
 
 type A2UISurfaceSnapshot = {
   generatedAt: string;
