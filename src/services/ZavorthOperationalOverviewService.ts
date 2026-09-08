@@ -2,6 +2,9 @@ import { config } from '../config/index.js';
 import { ZavorthDistributedRuntimeControlPlaneService } from './ZavorthDistributedRuntimeControlPlaneService.js';
 import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
 import { ZavorthReplayLearningControlPlaneService } from './ZavorthReplayLearningControlPlaneService.js';
+import type { ZavorthDistributedRuntimeSnapshot } from './distributed-runtime/ZavorthDistributedRuntimeTypes.js';
+import type { ZavorthRuntimeStabilitySnapshot } from './ZavorthRuntimeStabilityControlPlaneService.js';
+import type { ZavorthReplayLearningControlPlaneSnapshot } from './ZavorthReplayLearningControlPlaneService.js';
 import {
   buildOverviewCard,
   buildOverviewNarrative,
@@ -59,9 +62,9 @@ export type ZavorthOperationalOverviewSnapshot = {
   cards: ControlPlaneOverviewCard[];
   actions: ControlPlaneOverviewAction[];
   sourceSnapshots: {
-    distributedRuntime: any;
-    runtimeStability: any;
-    replayLearning: any;
+    distributedRuntime: ZavorthDistributedRuntimeSnapshot;
+    runtimeStability: ZavorthRuntimeStabilitySnapshot;
+    replayLearning: ZavorthReplayLearningControlPlaneSnapshot;
   };
   narrative: ControlPlaneOverviewNarrative;
 };
@@ -225,9 +228,9 @@ export class ZavorthOperationalOverviewService {
   }
 
   private buildCards(input: {
-    distributedRuntime: any;
-    runtimeStability: any;
-    replayLearning: any;
+    distributedRuntime: ZavorthDistributedRuntimeSnapshot;
+    runtimeStability: ZavorthRuntimeStabilitySnapshot;
+    replayLearning: ZavorthReplayLearningControlPlaneSnapshot;
   }): ControlPlaneOverviewCard[] {
     return [
       buildOverviewCard({

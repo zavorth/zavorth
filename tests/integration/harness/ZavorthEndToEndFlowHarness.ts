@@ -6,6 +6,7 @@ import {
 import { TelegramChannelContractService } from '../../../src/telegram/TelegramChannelContractService';
 
 import { SurfaceTaskDispatchService } from '../../../src/orchestrator/SurfaceTaskDispatchService';
+import type { SurfaceIdentityService } from '../../../src/services/SurfaceIdentityService';
 import type { PermissionRequest } from '../../../src/contracts/PermissionRequest';
 import type { Task } from '../../../src/contracts/TaskContract';
 
@@ -28,7 +29,7 @@ type FlowTelemetryEvent = {
   traceId: string;
   eventType: string;
   status: string;
-  payload: Record<string, any>;
+  payload: Record<string, unknown>;
 };
 
 type ExecutorCall = {
@@ -46,6 +47,45 @@ type WebSessionState = {
   approvals: string[];
 };
 
+type HarnessContext = {
+  chat: { id: string | number; type: string };
+  from: { id: string | number };
+  msg?: { message_id: number };
+  api?: {
+    editMessageText?: () => Promise<unknown>;
+    sendChatAction?: () => Promise<unknown>;
+  };
+  reply: (text: string) => Promise<{ message_id: number }>;
+};
+
+type TaskSurfaceMetadata = {
+  platform?: string;
+  sessionId?: string;
+  threadId?: string;
+  tenant?: { workspace?: string };
+} & Record<string, unknown>;
+
+type TaskMessageInput = {
+  parsed?: ParsedCommand;
+  text: string;
+  source?: string;
+  chatId?: string;
+  userId?: string;
+  surfaceMetadata?: TaskSurfaceMetadata;
+};
+
+type TelemetryRecordInput = {
+  traceId?: unknown;
+  eventType?: unknown;
+  status?: unknown;
+  payload?: Record<string, unknown>;
+};
+
+type SurfaceIdentityInput = {
+  sourceUserId?: unknown;
+  fallbackRuntimeUserId?: unknown;
+};
+
 export class ZavorthEndToEndFlowHarness {
   public readonly parser = new ChannelCommandParser();
   public readonly replies: FlowReply[] = [];
@@ -58,7 +98,7 @@ export class ZavorthEndToEndFlowHarness {
   private taskSequence = 0;
   private permissionSequence = 0;
   private traceSequence = 0;
-  private readonly taskContexts = new Map<string, any>();
+  private readonly taskContexts = new Map<string, HarnessContext>();
   private readonly permissionBroker: GatewayPermissionBroker;
   private readonly surfaceTaskDispatcher: SurfaceTaskDispatchService;
 
@@ -88,10 +128,10 @@ export class ZavorthEndToEndFlowHarness {
         handleTaskMessage: async (ctx, input) => this.handleTaskMessage(ctx, input),
       },
       surfaceIdentityService: {
-        resolveRuntimeUserId: ({ sourceUserId, fallbackRuntimeUserId }: any) =>
+        resolveRuntimeUserId: ({ sourceUserId, fallbackRuntimeUserId }: SurfaceIdentityInput) =>
           String(sourceUserId || fallbackRuntimeUserId || 'operator'),
         linkIdentity: () => undefined,
-      } as any,
+      } as unknown as SurfaceIdentityService,
     });
   }
 
@@ -188,7 +228,7 @@ export class ZavorthEndToEndFlowHarness {
         log: () => undefined,
       },
       telemetryRuntime: {
-        record: async (event: any) => {
+        record: async (event: TelemetryRecordInput) => {
           this.telemetryEvents.push({
             traceId: String(event.traceId || 'telegram-ingress'),
             eventType: String(event.eventType || 'unknown'),
@@ -215,30 +255,30 @@ export class ZavorthEndToEndFlowHarness {
         handleCommandChain: async () => undefined,
       },
       hubController: {
-        handleStartCommand: async (ctx: any) => ctx.reply('Zavorth pronto.'),
+        handleStartCommand: async (ctx: HarnessContext) => ctx.reply('Zavorth pronto.'),
       },
       opsController: {
-        handleStatus: async (ctx: any) => ctx.reply('Status operacional: ok.'),
-        handleReadiness: async (ctx: any) => ctx.reply('Readiness: pronto.'),
-        handleReadinessFixes: async (ctx: any) => ctx.reply('Fixes: nenhum pendente.'),
-        handleReadyToGo: async (ctx: any) => ctx.reply('Ready To Go: pronto.'),
-        handleStayOnline: async (ctx: any) => ctx.reply('Stay Online: monitorando.'),
+        handleStatus: async (ctx: HarnessContext) => ctx.reply('Status operacional: ok.'),
+        handleReadiness: async (ctx: HarnessContext) => ctx.reply('Readiness: pronto.'),
+        handleReadinessFixes: async (ctx: HarnessContext) => ctx.reply('Fixes: nenhum pendente.'),
+        handleReadyToGo: async (ctx: HarnessContext) => ctx.reply('Ready To Go: pronto.'),
+        handleStayOnline: async (ctx: HarnessContext) => ctx.reply('Stay Online: monitorando.'),
       },
       capabilityController: {
         handleCommand: async () => false,
       },
       commandRoutingService: {
-        dispatchPrivateCommand: async (ctx: any, parsed: ParsedCommand) =>
+        dispatchPrivateCommand: async (ctx: HarnessContext, parsed: ParsedCommand) =>
           this.permissionBroker.dispatchPrivateCommand(ctx, parsed),
         dispatchGroupCommand: async () => false,
       },
       getSharedSurfaceCommandService: () => null,
       legacyUnifiedGateway: null,
       surfaceTaskDispatcher: this.surfaceTaskDispatcher,
-    } as any;
+    } as unknown as Parameters<typeof processTextMessage>[0];
   }
 
-  private async handleTaskMessage(ctx: any, input: any): Promise<Task> {
+  private async handleTaskMessage(ctx: HarnessContext, input: TaskMessageInput): Promise<Task> {
     const task = this.createTask(input);
     this.tasks.set(task.task_id, task);
     this.taskContexts.set(task.task_id, ctx);
@@ -261,7 +301,7 @@ export class ZavorthEndToEndFlowHarness {
     return this.executeLocal(ctx, task, 'local_executor', 'Tarefa concluida pelo executor deterministico.');
   }
 
-  private createTask(input: any): Task {
+  private createTask(input: TaskMessageInput): Task {
     const now = new Date('2026-04-24T12:00:00.000Z').toISOString();
     const taskId = `approval-gate3-task-${String(++this.taskSequence).padStart(3, '0')}`;
     const traceId = `approval-gate3-trace-${String(++this.traceSequence).padStart(3, '0')}`;
@@ -310,7 +350,7 @@ export class ZavorthEndToEndFlowHarness {
   }
 
   private async executeLocal(
-    ctx: any,
+    ctx: HarnessContext,
     task: Task,
     executor: string,
     summary: string,
@@ -328,7 +368,7 @@ export class ZavorthEndToEndFlowHarness {
     return task;
   }
 
-  private async requestApproval(ctx: any, task: Task): Promise<Task> {
+  private async requestApproval(ctx: HarnessContext, task: Task): Promise<Task> {
     const permission = this.createPermission(task);
     task.status = 'waiting_approval';
     task.requires_approval = true;
@@ -346,7 +386,7 @@ export class ZavorthEndToEndFlowHarness {
   }
 
   private async resolvePermission(
-    ctx: any,
+    ctx: HarnessContext,
     ref: string,
     status: 'approved' | 'rejected',
     decidedBy: string,
@@ -391,7 +431,7 @@ export class ZavorthEndToEndFlowHarness {
     return permission;
   }
 
-  private async executeExternalExecutorWithWorkspaceRepair(ctx: any, task: Task): Promise<Task> {
+  private async executeExternalExecutorWithWorkspaceRepair(ctx: HarnessContext, task: Task): Promise<Task> {
     task.executor_used = 'external_executor';
     task.status = 'running';
     const mismatch = this.runExecutor(task, 'external_executor', 'workspace_mismatch');
@@ -419,7 +459,7 @@ export class ZavorthEndToEndFlowHarness {
     return task;
   }
 
-  private async executeZavorthBridgeWithFallback(ctx: any, task: Task): Promise<Task> {
+  private async executeZavorthBridgeWithFallback(ctx: HarnessContext, task: Task): Promise<Task> {
     task.executor_used = 'zavorthBridge';
     task.status = 'running';
     this.runExecutor(task, 'zavorthBridge', 'timeout');
@@ -494,7 +534,7 @@ export class ZavorthEndToEndFlowHarness {
     }
   }
 
-  private async replyWithPendingPermissions(ctx: any, _args: string): Promise<void> {
+  private async replyWithPendingPermissions(ctx: HarnessContext, _args: string): Promise<void> {
     const pending = [...this.permissions.values()].filter((permission) => permission.status === 'pending');
     const summary = pending.length
       ? pending.map((permission) => permission.permission_id).join(', ')
@@ -514,7 +554,7 @@ export class ZavorthEndToEndFlowHarness {
     );
   }
 
-  private recordTaskEvent(task: Task, eventType: string, status: string, payload: Record<string, any>): void {
+  private recordTaskEvent(task: Task, eventType: string, status: string, payload: Record<string, unknown>): void {
     this.telemetryEvents.push({
       traceId: task.metadata.correlation.traceId,
       eventType,
@@ -544,7 +584,7 @@ export class ZavorthEndToEndFlowHarness {
         });
         return { message_id: this.replies.length };
       },
-    } as any;
+    } as unknown as HarnessContext;
   }
 
   private createWebContext(session: WebSessionState, surface: 'web' | 'control' = 'web') {
@@ -561,7 +601,7 @@ export class ZavorthEndToEndFlowHarness {
         session.messages.push({ role: 'assistant', content: text, traceId: this.extractTrace(text) });
         return { message_id: this.replies.length };
       },
-    } as any;
+    } as unknown as HarnessContext;
   }
 
   private getWebSession(sessionId: string): WebSessionState {

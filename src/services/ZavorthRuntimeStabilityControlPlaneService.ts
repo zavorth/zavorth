@@ -1,26 +1,50 @@
 import { config } from '../config/index.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
-import { ZavorthRemoteTransportService } from './ZavorthRemoteTransportService.js';
+import {
+  ZavorthRemoteTransportService,
+  type ZavorthRemoteTransportSnapshot,
+} from './ZavorthRemoteTransportService.js';
 import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from './KeepaliveStatusService.js';
 import { NodeMeshRecoveryService } from './NodeMeshRecoveryService.js';
-import { RemoteTransportDoctorService } from './RemoteTransportDoctorService.js';
+import type {
+  NodeMeshSnapshot,
+  NodeMeshDoctorReport,
+  NodeMeshDoctorIssue,
+} from '../contracts/core/NodeMeshContract.js';
+import {
+  RemoteTransportDoctorService,
+  type RemoteTransportDoctorReport,
+} from './RemoteTransportDoctorService.js';
 import { logger } from '../logger.js';
-// Dynamic service bag: accepts arbitrary runtime service snapshot shapes.
-type RuntimeStabilityDynamic = any;
+
+// Union of every concrete snapshot shape this plane aggregates.
+type RuntimeStabilityDynamic =
+  | NodeMeshSnapshot
+  | ZavorthRemoteTransportSnapshot
+  | NodeMeshDoctorReport
+  | RemoteTransportDoctorReport
+  | Record<string, unknown>;
 
 type RuntimeStabilityPosture = 'healthy' | 'attention' | 'critical';
 type RuntimeStabilitySeverity = 'info' | 'warn' | 'critical';
 type RuntimeStabilityGateStatus = 'passed' | 'warning' | 'failed';
 
-type SyncSnapshotLike = {
-  buildSnapshot: (input?: RuntimeStabilityDynamic) => RuntimeStabilityDynamic;
+// Read-side protocols: each consumer declares only the members it reads.
+// ZavorthNodeMeshService and ZavorthRemoteTransportService satisfy these
+// structurally without the plane knowing their concrete types.
+type NodeMeshSnapshotReader = {
+  buildSnapshot: (input?: { selectedNodeId?: string | null }) => NodeMeshSnapshot;
+};
+
+type RemoteTransportSnapshotReader = {
+  buildSnapshot: (input?: { selectedId?: string | null }) => ZavorthRemoteTransportSnapshot;
 };
 
 type RuntimeStabilityDeps = {
   now?: () => Date;
   workspaceRoot?: string | null;
-  nodeMeshService?: SyncSnapshotLike | null;
-  remoteTransportService?: SyncSnapshotLike | null;
+  nodeMeshService?: NodeMeshSnapshotReader | null;
+  remoteTransportService?: RemoteTransportSnapshotReader | null;
   nodeMeshRecoveryService?: Pick<NodeMeshRecoveryService, 'runDoctor'> | null;
   remoteTransportDoctorService?: Pick<RemoteTransportDoctorService, 'readLastReport'> | null;
   keepaliveStatusService?: Pick<KeepaliveStatusService, 'readSnapshot'> | null;
@@ -84,10 +108,10 @@ export type ZavorthRuntimeStabilitySnapshot = {
   gate: ZavorthRuntimeStabilityGate;
   keepalive: KeepaliveStatusSnapshot | null;
   sourceSnapshots: {
-    nodes: RuntimeStabilityDynamic;
-    nodeDoctor: RuntimeStabilityDynamic;
-    transports: RuntimeStabilityDynamic;
-    transportDoctor: RuntimeStabilityDynamic;
+    nodes: NodeMeshSnapshot;
+    nodeDoctor: NodeMeshDoctorReport;
+    transports: ZavorthRemoteTransportSnapshot;
+    transportDoctor: RemoteTransportDoctorReport | null;
   };
   narrative: {
     headline: string;
@@ -99,8 +123,8 @@ export type ZavorthRuntimeStabilitySnapshot = {
 export class ZavorthRuntimeStabilityControlPlaneService {
   private readonly now: () => Date;
   private readonly workspaceRoot: string;
-  private readonly nodeMesh: SyncSnapshotLike;
-  private readonly remoteTransports: SyncSnapshotLike;
+  private readonly nodeMesh: NodeMeshSnapshotReader;
+  private readonly remoteTransports: RemoteTransportSnapshotReader;
   private readonly nodeRecovery: Pick<NodeMeshRecoveryService, 'runDoctor'>;
   private readonly transportDoctor: Pick<RemoteTransportDoctorService, 'readLastReport'>;
   private readonly keepaliveStatus: Pick<KeepaliveStatusService, 'readSnapshot'>;
@@ -113,28 +137,83 @@ export class ZavorthRuntimeStabilityControlPlaneService {
     this.remoteTransports =
       runtime.remoteTransportService
       || new ZavorthRemoteTransportService({
-        nodeMeshService: this.nodeMesh as RuntimeStabilityDynamic,
+        nodeMeshService: this.nodeMesh as unknown as ZavorthNodeMeshService,
       });
     this.nodeRecovery =
       runtime.nodeMeshRecoveryService
       || new NodeMeshRecoveryService({
-        nodeMeshService: this.nodeMesh as RuntimeStabilityDynamic,
+        nodeMeshService: this.nodeMesh as unknown as ZavorthNodeMeshService,
       });
     this.injectedNodeRecovery = Boolean(runtime.nodeMeshRecoveryService);
     this.transportDoctor =
       runtime.remoteTransportDoctorService
       || new RemoteTransportDoctorService({
-        remoteTransportService: this.remoteTransports as RuntimeStabilityDynamic,
+        remoteTransportService: this.remoteTransports as unknown as ZavorthRemoteTransportService,
       });
     this.keepaliveStatus = runtime.keepaliveStatusService || new KeepaliveStatusService();
   }
 
+  private emptyNodeMeshSnapshot(): NodeMeshSnapshot {
+    return {
+      generatedAt: this.now().toISOString(),
+      summary: {
+        total: 0,
+        paired: 0,
+        pending: 0,
+        online: 0,
+        offline: 0,
+        invokable: 0,
+        capabilities: 0,
+        queued: 0,
+        completedRecently: 0,
+      },
+      entries: [],
+      selected: null,
+      capabilityCatalog: [],
+      deviceProfiles: [],
+      recommendedProfiles: [],
+      suggestedActions: [],
+      selectedActivity: null,
+      narrative: {
+        headline: 'Node Mesh snapshot unavailable',
+        operatorSummary: 'Node Mesh snapshot was unavailable while building the stability plane.',
+      },
+    };
+  }
+
+  private emptyTransportSnapshot(): ZavorthRemoteTransportSnapshot {
+    return {
+      generatedAt: this.now().toISOString(),
+      summary: {
+        total: 0,
+        ready: 0,
+        partial: 0,
+        planned: 0,
+        disabled: 0,
+        live: 0,
+        reachable: 0,
+        attentionRequired: 0,
+        pendingWork: 0,
+      },
+      entries: [],
+      selected: null,
+      suggestedActions: [],
+      narrative: {
+        headline: 'Remote transports snapshot unavailable',
+        operatorSummary: 'Remote transports snapshot was unavailable while building the stability plane.',
+      },
+    };
+  }
+
   public buildSnapshot(input: { deepDoctor?: boolean } = {}): ZavorthRuntimeStabilitySnapshot {
-    const nodes = this.safeSnapshot(() => this.nodeMesh.buildSnapshot(), { entries: [], summary: {} });
+    const nodes = this.safeSnapshot(() => this.nodeMesh.buildSnapshot(), this.emptyNodeMeshSnapshot());
     const nodeDoctor = input.deepDoctor || this.injectedNodeRecovery
       ? this.safeSnapshot(() => this.nodeRecovery.runDoctor(), this.buildLightweightNodeDoctor(nodes))
       : this.buildLightweightNodeDoctor(nodes);
-    const transports = this.safeSnapshot(() => this.remoteTransports.buildSnapshot(), { entries: [], summary: {}, suggestedActions: [] });
+    const transports = this.safeSnapshot(
+      () => this.remoteTransports.buildSnapshot(),
+      this.emptyTransportSnapshot(),
+    );
     const transportDoctor = this.transportDoctor.readLastReport() || null;
     const keepalive = this.keepaliveStatus.readSnapshot();
     const cards = this.buildCards({ nodes, nodeDoctor, transports, transportDoctor, keepalive });
@@ -154,7 +233,7 @@ export class ZavorthRuntimeStabilityControlPlaneService {
       keepaliveReadyProcesses: Number(keepalive?.summary?.ready || 0) || 0,
       keepaliveTotalProcesses: Number(keepalive?.summary?.total || 0) || 0,
       recoverableIssues: Array.isArray(nodeDoctor?.issues)
-        ? nodeDoctor.issues.filter((entry: RuntimeStabilityDynamic) => entry?.recoverable).length
+        ? nodeDoctor.issues.filter((entry) => entry.recoverable).length
         : 0,
     };
     const gate = this.buildGate(summary, actions);
@@ -220,14 +299,14 @@ export class ZavorthRuntimeStabilityControlPlaneService {
   }
 
   private buildCards(input: {
-    nodes: RuntimeStabilityDynamic;
-    nodeDoctor: RuntimeStabilityDynamic;
-    transports: RuntimeStabilityDynamic;
-    transportDoctor: RuntimeStabilityDynamic;
+    nodes: NodeMeshSnapshot;
+    nodeDoctor: NodeMeshDoctorReport;
+    transports: ZavorthRemoteTransportSnapshot;
+    transportDoctor: RemoteTransportDoctorReport | null;
     keepalive: KeepaliveStatusSnapshot | null;
   }): ZavorthRuntimeStabilityCard[] {
     const recoverableIssues = Array.isArray(input.nodeDoctor?.issues)
-      ? input.nodeDoctor.issues.filter((entry: RuntimeStabilityDynamic) => entry?.recoverable).length
+      ? input.nodeDoctor.issues.filter((entry) => entry.recoverable).length
       : 0;
     const keepaliveReady = input.keepalive?.ok === true;
     return [
@@ -291,10 +370,10 @@ export class ZavorthRuntimeStabilityControlPlaneService {
   }
 
   private buildActions(input: {
-    nodes: RuntimeStabilityDynamic;
-    nodeDoctor: RuntimeStabilityDynamic;
-    transports: RuntimeStabilityDynamic;
-    transportDoctor: RuntimeStabilityDynamic;
+    nodes: NodeMeshSnapshot;
+    nodeDoctor: NodeMeshDoctorReport;
+    transports: ZavorthRemoteTransportSnapshot;
+    transportDoctor: RemoteTransportDoctorReport | null;
     keepalive: KeepaliveStatusSnapshot | null;
   }): ZavorthRuntimeStabilitySnapshot['actions'] {
     const actions: ZavorthRuntimeStabilitySnapshot['actions'] = [];
@@ -352,33 +431,23 @@ export class ZavorthRuntimeStabilityControlPlaneService {
     return 'healthy';
   }
 
-  private buildLightweightNodeDoctor(nodes: RuntimeStabilityDynamic): {
-    checkedAt: string;
-    status: 'healthy' | 'attention';
-    summary: string;
-    selectedNodeId: string | null;
-    issues: Array<{
-      nodeId: string;
-      label: string;
-      kind: string;
-      recoverable: boolean;
-      summary: string;
-    }>;
-  } {
+  private buildLightweightNodeDoctor(nodes: NodeMeshSnapshot): NodeMeshDoctorReport {
     const entries = Array.isArray(nodes?.entries) ? nodes.entries : [];
-    const issues = entries
-      .filter((entry: RuntimeStabilityDynamic) =>
+    const issues: NodeMeshDoctorIssue[] = entries
+      .filter((entry) =>
         Boolean(entry?.lifecycle?.pairingDraftStale)
         || (Number(entry?.stalePendingInvocations || 0) || 0) > 0
         || (Number(entry?.staleClaimedInvocations || 0) || 0) > 0)
-      .map((entry: RuntimeStabilityDynamic) => ({
+      .map((entry) => ({
         nodeId: this.text(entry?.id, 'node'),
         label: this.text(entry?.label, entry?.id || 'node'),
         kind: entry?.lifecycle?.pairingDraftStale
           ? 'expired-pairing-draft'
           : 'stale-queue-debt',
         recoverable: true,
+        recoverKind: entry?.lifecycle?.pairingDraftStale ? 'regenerate-pairing-draft' : 'queue-node-host-maintenance',
         summary: this.text(entry?.nextAction, 'Node Mesh has a recoverable stale queue or pairing draft.'),
+        actionHint: this.text(entry?.nextAction, '') || null,
       }));
 
     return {

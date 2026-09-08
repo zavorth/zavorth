@@ -81,13 +81,13 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
     expect(snapshot.summary.keepaliveReadyProcesses).toBe(3);
     expect(snapshot.gate.status).toBe('warning');
     expect(snapshot.gate.canProceedToRollout).toBe(true);
-    expect(snapshot.gate.warnings).toContain('Fila stale deve ficar em zero para rollout limpo.');
+    expect(snapshot.gate.warnings).toContain('Stale queue must be zero for a clean rollout.');
     expect(snapshot.actions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 'node-doctor' }),
       ]),
     );
-    expect(service.renderReport()).toContain('Fleet e transports supervisionados');
+    expect(service.renderReport()).toContain('Fleet and transports monitored');
     expect(service.renderReport()).toContain('Gate: warning');
   });
 
@@ -153,7 +153,7 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
 
     expect(snapshot.gate.status).toBe('warning');
     expect(snapshot.gate.canProceedToRollout).toBe(true);
-    expect(snapshot.gate.warnings).toContain('Node pareado offline deixa a malha em modo lazy; ligue um node host para status passed.');
+    expect(snapshot.gate.warnings).toContain('Paired offline node leaves the mesh in lazy mode; start a node host for passed status.');
   });
 
   it('fails the stability gate when paired nodes are offline with queued remote work', () => {
@@ -218,6 +218,6 @@ describe('ZavorthRuntimeStabilityControlPlaneService', () => {
 
     expect(snapshot.gate.status).toBe('failed');
     expect(snapshot.gate.canProceedToRollout).toBe(false);
-    expect(snapshot.gate.blockingReasons).toContain('Node pareado offline bloqueia rollout somente quando existe fila remota ativa.');
+    expect(snapshot.gate.blockingReasons).toContain('Paired offline node blocks rollout only when there is an active remote queue.');
   });
 });
