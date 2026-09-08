@@ -315,7 +315,11 @@ export async function handleWebAppSurfaceOperationRoutes(
 
     const body = await deps.readJsonBody(req);
     const actionId = String(body?.actionId || '').trim();
-    if (!actionId) {
+    const automationActionIds = [
+      'create', 'pause', 'resume', 'remove', 'reapprove',
+      'maintenance-on', 'maintenance-off', 'maintenance-run',
+    ] as const;
+    if (!actionId || !(automationActionIds as readonly string[]).includes(actionId)) {
       deps.writeJson(res, { ok: false, error: 'actionId required.' }, 400);
       return true;
     }
@@ -325,7 +329,7 @@ export async function handleWebAppSurfaceOperationRoutes(
     const action = actionId === 'apply' && planId && deps.automationActions.apply
       ? await deps.automationActions.apply({ planId, requestedBy })
       : await deps.automationActions.execute({
-        actionId,
+        actionId: actionId as typeof automationActionIds[number],
         intentText: String(body?.intentText || body?.intent || '').trim() || null,
         taskId: String(body?.taskId || '').trim() || null,
         requestedBy,

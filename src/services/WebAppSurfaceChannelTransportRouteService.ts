@@ -504,7 +504,14 @@ export class WebAppSurfaceChannelTransportRouteService {
         deps.writeJson(res, { ok: false, error: `Channel ${channelId} not found.` }, 404);
         return true;
       }
-      const features = channel?.features || registryChannel?.features || null;
+      type SessionFeaturesBag = {
+      sessionSend?: boolean;
+      sessionSpawn?: boolean;
+      [key: string]: unknown;
+    };
+    const channelBag = channel as { features?: SessionFeaturesBag | null } | null;
+    const registryBag = registryChannel as { features?: SessionFeaturesBag | null } | null;
+    const features = channelBag?.features || registryBag?.features || null;
 
       try {
         const body = await deps.readJsonBody(req);

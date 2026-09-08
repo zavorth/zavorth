@@ -216,7 +216,7 @@ export class WebAppSurfaceToolingRouteService {
       try {
         const body = await deps.readJsonBody(req);
         const event = String(body?.event || '').trim();
-        const workspace = String(body?.workspace || '').trim() || deps.workspaceRoot;
+        const workspace = String(body?.workspace || '').trim() || deps.workspaceRoot || process.cwd();
         const dryRun = body?.dryRun !== false;
         if (!event) {
           deps.writeJson(res, { ok: false, error: 'event required.' }, 400);

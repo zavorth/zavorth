@@ -1,4 +1,41 @@
 import * as http from 'http';
+import type { ZavorthChannelMeshService } from '../ZavorthChannelMeshService.js';
+import type { ZavorthChannelActionService } from '../ZavorthChannelActionService.js';
+import type { ChannelSetupAssistantService } from '../ChannelSetupAssistantService.js';
+import type { ChannelInstallScaffoldService } from '../ChannelInstallScaffoldService.js';
+import type { ChannelProviderDoctorService } from '../ChannelProviderDoctorService.js';
+import type { NaturalChannelSetupTurnService } from '../NaturalChannelSetupTurnService.js';
+import type { ZavorthRemoteTransportService } from '../ZavorthRemoteTransportService.js';
+import type { ZavorthRemoteTransportActionService } from '../ZavorthRemoteTransportActionService.js';
+import type { RemoteTransportDoctorService } from '../RemoteTransportDoctorService.js';
+import type { ZavorthToolSurfaceService } from '../ZavorthToolSurfaceService.js';
+import type { ZavorthPluginRegistryService } from '../ZavorthPluginRegistryService.js';
+import type { ZavorthPluginActionService } from '../ZavorthPluginActionService.js';
+import type { ZavorthPlatformRegistryService } from '../ZavorthPlatformRegistryService.js';
+import type { ZavorthPlatformActionService } from '../ZavorthPlatformActionService.js';
+import type { ZavorthPlatformCatalogSyncService } from '../ZavorthPlatformCatalogSyncService.js';
+import type { ZavorthPackagePublisher } from '../../platform/publish/ZavorthPackagePublisher.js';
+import type { ZavorthHookPlaneService } from '../ZavorthHookPlaneService.js';
+import type { ZavorthHookPipelineService } from '../ZavorthHookPipelineService.js';
+import type { WorkspaceExtensionRegistryService } from '../WorkspaceExtensionRegistryService.js';
+import type { ZavorthRuntimeModesService } from '../ZavorthRuntimeModesService.js';
+import type { ZavorthSecurityMeshService } from '../ZavorthSecurityMeshService.js';
+import type { ZavorthTrustPlaneService } from '../ZavorthTrustPlaneService.js';
+import type { ZavorthTrustPlaneActionService } from '../ZavorthTrustPlaneActionService.js';
+import type { ZavorthTeamCatalogService } from '../ZavorthTeamCatalogService.js';
+import type { ZavorthTenantGovernanceService } from '../ZavorthTenantGovernanceService.js';
+import type { ZavorthTenantGovernanceActionService } from '../ZavorthTenantGovernanceActionService.js';
+import type { ZavorthAgentOperatingSystemService } from '../ZavorthAgentOperatingSystemService.js';
+import type { ZavorthAgentOperatingSystemActionService } from '../ZavorthAgentOperatingSystemActionService.js';
+import type { OperationsActionService } from '../OperationsActionService.js';
+import type { ZavorthBridgeMobileAccessService } from '../ZavorthBridgeMobileAccessService.js';
+import type { AIGatewayProxyService } from '../AIGatewayProxyService.js';
+import type { GatewayCompatibilityDoctorService } from '../GatewayCompatibilityDoctorService.js';
+import type { GatewayUpstreamSyncService } from '../GatewayUpstreamSyncService.js';
+import type { ZavorthGatewayLauncherService } from '../ZavorthGatewayLauncherService.js';
+import type { IntegrationHubService } from '../IntegrationHubService.js';
+import type { ProviderControlPlaneService } from '../ProviderControlPlaneService.js';
+import type { GatewayChannelRegistryService } from '../GatewayChannelRegistryService.js';
 
 // Gateway snapshot input
 interface GatewaySnapshotInput {
@@ -140,84 +177,71 @@ interface EvalControlPlane {
 }
 
 // QA control plane
-interface QaControlPlane {
+export interface QaControlPlane {
   buildSnapshot: (options: ControlPlaneSnapshotOptions) => unknown;
 }
 
 // Governance control plane
-interface GovernanceControlPlane {
+export interface GovernanceControlPlane {
   buildSnapshot: (options: ControlPlaneSnapshotOptions) => unknown;
 }
 
 // Replay learning control plane
-interface ReplayLearningControlPlane {
+export interface ReplayLearningControlPlane {
   buildSnapshot: (options: ControlPlaneSnapshotOptions) => Promise<unknown>;
 }
 
 // Ecosystem control plane
-interface EcosystemControlPlane {
+export interface EcosystemControlPlane {
   buildSnapshot: (options: ControlPlaneSnapshotOptions) => unknown;
 }
 
 // Distributed runtime control plane
-interface DistributedRuntimeControlPlane {
+export interface DistributedRuntimeControlPlane {
   buildSnapshot: (options: ControlPlaneSnapshotOptions) => Promise<unknown>;
 }
 
 // Runtime stability control plane
-interface RuntimeStabilityControlPlane {
+export interface RuntimeStabilityControlPlane {
   buildSnapshot: () => unknown;
 }
 
 // Rollout readiness control plane
-interface RolloutReadinessControlPlane {
+export interface RolloutReadinessControlPlane {
   buildSnapshot: (options: ControlPlaneSnapshotOptions) => Promise<unknown>;
 }
 
 // Natural setup control plane
-interface NaturalSetupControlPlane {
-  buildSnapshot: (options: ControlPlaneSnapshotOptions) => Promise<unknown>;
-}
+export // Natural setup control plane — mirrors the concrete service contract
+type NaturalSetupControlPlane = Pick<
+  import('../ZavorthNaturalSetupControlPlaneService.js').ZavorthNaturalSetupControlPlaneService,
+  'buildSnapshot'
+>;
 
 // Automation control plane
-interface AutomationControlPlane {
+export interface AutomationControlPlane {
   buildSnapshot: (options?: ControlPlaneSnapshotOptions) => Promise<unknown>;
 }
 
 // Automation actions
-interface AutomationActions {
-  execute: (options: {
-    actionId: string;
-    intentText?: string | null;
-    taskId?: string | null;
-    requestedBy: string;
-    sourceSurface: string;
-  }) => Promise<{
-    ok: boolean;
-    status?: string;
-    snapshot?: unknown;
-    [key: string]: unknown;
-  }>;
-  apply?: (options: {
-    planId: string;
-    requestedBy?: string;
-  }) => Promise<{
-    [key: string]: unknown;
-  }>;
-}
+// Automation actions — mirrors the concrete service contract
+export type AutomationActions = Pick<
+  import('../ZavorthAutomationActionService.js').ZavorthAutomationActionService,
+  'execute' | 'apply'
+>;
 
 // Watch mode control plane
-interface WatchModeControlPlane {
+export interface WatchModeControlPlane {
   buildSnapshot: (options?: ControlPlaneSnapshotOptions) => unknown;
 }
 
 // Hub control plane
-interface HubControlPlane {
+export interface HubControlPlane {
   buildSnapshot: (options?: ControlPlaneSnapshotOptions) => unknown;
 }
 
 // Hub actions
-interface HubActions {
+export interface HubActions {
   execute: (options: {
     actionId: string;
     requestedBy: string;
@@ -387,6 +411,46 @@ export type WebAppSurfaceRouteDeps = {
   capabilityCatalog?: CapabilityCatalog;
   operatorBrief?: OperatorBrief;
   workspaceRoot?: string;
-  // Dynamic service bag: route handlers access dozens of services by key.
-  [key: string]: any;
+
+  // Channel and transport services
+  channelMesh?: ZavorthChannelMeshService;
+  channelActions?: ZavorthChannelActionService;
+  channelInstall?: ChannelInstallScaffoldService;
+  channelProviderDoctor?: ChannelProviderDoctorService;
+  channelSetupAssistant?: ChannelSetupAssistantService;
+  gatewayChannelRegistry?: GatewayChannelRegistryService;
+  naturalChannelSetupTurn?: NaturalChannelSetupTurnService;
+  remoteTransports?: ZavorthRemoteTransportService;
+  remoteTransportActions?: ZavorthRemoteTransportActionService;
+  remoteTransportDoctor?: RemoteTransportDoctorService;
+
+  // Tooling and platform services
+  runtimeToolSurface?: ZavorthToolSurfaceService;
+  toolSurface?: ZavorthToolSurfaceService;
+  pluginRegistry?: ZavorthPluginRegistryService;
+  pluginActions?: ZavorthPluginActionService;
+  platformRegistry?: ZavorthPlatformRegistryService;
+  platformActions?: ZavorthPlatformActionService;
+  platformCatalogSync?: ZavorthPlatformCatalogSyncService;
+  platformPublisher?: ZavorthPackagePublisher;
+  hookPlane?: ZavorthHookPlaneService;
+  hookPipeline?: ZavorthHookPipelineService;
+  workspaceExtensions?: WorkspaceExtensionRegistryService;
+  runtimeModes?: ZavorthRuntimeModesService;
+  securityMesh?: ZavorthSecurityMeshService;
+  trustPlane?: ZavorthTrustPlaneService;
+  trustPlaneActions?: ZavorthTrustPlaneActionService;
+  teamCatalog?: ZavorthTeamCatalogService;
+  tenantGovernance?: ZavorthTenantGovernanceService;
+  tenantGovernanceActions?: ZavorthTenantGovernanceActionService;
+  agentOperatingSystem?: ZavorthAgentOperatingSystemService;
+  agentOperatingSystemActions?: ZavorthAgentOperatingSystemActionService;
+  operationsActions?: OperationsActionService;
+  zavorthBridgeMobileAccess?: ZavorthBridgeMobileAccessService;
+  AIGatewayGateway?: AIGatewayProxyService;
+  AIGatewayCompatibilityDoctor?: GatewayCompatibilityDoctorService;
+  AIGatewayUpstreamSync?: GatewayUpstreamSyncService;
+  AIGatewayGatewayLauncher?: ZavorthGatewayLauncherService;
+  integrationHub?: IntegrationHubService;
+  providerControlPlane?: ProviderControlPlaneService;
 };

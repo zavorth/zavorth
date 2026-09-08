@@ -3,7 +3,7 @@ import type { WebAppSurfaceRouteDeps } from './WebAppSurfaceRouteTypes.js';
 
 export function buildNaturalSetupMutationPlanner(deps: WebAppSurfaceRouteDeps) {
   return deps.naturalSetupMutationPlanner || new NaturalSetupMutationPlannerService({
-    controlPlaneService: deps.naturalSetupControlPlane as any || undefined,
+    controlPlaneService: deps.naturalSetupControlPlane || undefined,
     channelSetupAssistant: deps.channelSetupAssistant || null,
     channelActions: deps.channelActions || null,
   });
