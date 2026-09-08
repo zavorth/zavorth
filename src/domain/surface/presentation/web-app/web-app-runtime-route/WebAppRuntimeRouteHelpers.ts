@@ -7,8 +7,52 @@ import {
   HYBRID_MEMORY_DEFAULT_CONTEXT_TOKEN_BUDGET,
   HYBRID_MEMORY_DEFAULT_TOP_K,
 } from '../../../../../contracts/HybridMemoryContract.js';
-// Dynamic service bag: route handlers access dozens of services by key.
-type LooseRecord = any;
+// Structural bags for runtime payloads assembled from many optional planes.
+// Each consumer reads a known subset of keys; unknown keys pass through.
+type LooseRecord = {
+  [key: string]: unknown;
+  sessionId?: string;
+  chatId?: string;
+  continuity?: LooseRecord & {
+    suggestedAction?: { prompt?: string } | null;
+    summary?: string;
+  } | null;
+  tasks?: Array<LooseRecord & {
+    summary?: string;
+    title?: string;
+    objective?: string;
+    command?: string;
+  }>;
+  workflowRuns?: LooseRecord[];
+  toolRuns?: Array<LooseRecord & { filesTouched?: string[] }>;
+  permissions?: Array<LooseRecord & { status?: string }>;
+  messages?: Array<LooseRecord & {
+    role?: string;
+    source?: string;
+    sender?: string;
+    text?: string;
+    message?: string;
+    content?: string;
+    body?: string;
+  }>;
+  summary?: LooseRecord;
+  narrative?: LooseRecord;
+  warnings?: unknown[];
+  budgets?: LooseRecord;
+  procedures?: LooseRecord;
+  counts?: LooseRecord;
+  operations?: LooseRecord;
+  learning?: LooseRecord;
+  memory?: LooseRecord;
+  platform?: LooseRecord;
+  score?: number;
+  healthy?: boolean;
+  generatedAt?: string;
+  auth?: LooseRecord;
+  health?: LooseRecord;
+  sessionBus?: LooseRecord | null;
+  handoff?: LooseRecord & { handoffPrompt?: string };
+};
 
 
 import type { HybridMemoryRecallResult } from '../../../../../contracts/HybridMemoryContract.js';
@@ -110,12 +154,12 @@ export function buildWebAppRuntimeLightweightStateResponse(
         workflowRuns: Array.isArray(state.snapshot.workflowRuns) ? state.snapshot.workflowRuns : [],
         toolRuns: Array.isArray((state.snapshot as LooseRecord).toolRuns) ? (state.snapshot as LooseRecord).toolRuns : [],
         filesTouched: Array.from(new Set(
-          Array.isArray((state.snapshot as LooseRecord).toolRuns)
-            ? (state.snapshot as LooseRecord).toolRuns.flatMap((run: { filesTouched?: string[] }) => Array.isArray(run?.filesTouched) ? run.filesTouched : [])
+          Array.isArray(state.snapshot.toolRuns)
+            ? state.snapshot.toolRuns.flatMap((run) => Array.isArray(run?.filesTouched) ? run.filesTouched : [])
             : [],
         )),
         taskCount: Array.isArray(state.snapshot.tasks) ? state.snapshot.tasks.length : 0,
-        toolRunCount: Array.isArray((state.snapshot as LooseRecord).toolRuns) ? (state.snapshot as LooseRecord).toolRuns.length : 0,
+        toolRunCount: Array.isArray(state.snapshot.toolRuns) ? state.snapshot.toolRuns.length : 0,
         pendingPermissions: Array.isArray(state.snapshot.permissions)
           ? state.snapshot.permissions.filter((entry: LooseRecord) => entry?.status === 'pending').length
           : 0,
@@ -230,11 +274,12 @@ export function buildWebAppRuntimeProductMode(
   return buildZavorthProductModeSnapshot(config.zavorthProductMode, config.zavorthProfile);
 }
 
-export function buildWebAppRuntimeRecallQueryFromSnapshot(snapshot: LooseRecord | null | undefined): string {
+export function buildWebAppRuntimeRecallQueryFromSnapshot(snapshot: unknown): string {
   if (!snapshot || typeof snapshot !== 'object') {
     return '';
   }
-  const messages = Array.isArray(snapshot.messages) ? snapshot.messages : [];
+  const bag = snapshot as LooseRecord;
+  const messages = Array.isArray(bag.messages) ? bag.messages : [];
   for (const message of messages.slice().reverse()) {
     const role = String(message?.role || message?.source || message?.sender || '').trim().toLowerCase();
     const body = String(message?.text || message?.message || message?.content || message?.body || '').trim();
@@ -242,8 +287,8 @@ export function buildWebAppRuntimeRecallQueryFromSnapshot(snapshot: LooseRecord 
       return body.slice(0, 500);
     }
   }
-  const tasks = Array.isArray(snapshot.tasks) ? snapshot.tasks : [];
-  const latestTask = tasks.slice().reverse().find((task: { summary?: string; title?: string; objective?: string; command?: string }) =>
+  const tasks = Array.isArray(bag.tasks) ? bag.tasks : [];
+  const latestTask = tasks.slice().reverse().find((task) =>
     String(task?.summary || task?.title || task?.objective || task?.command || '').trim(),
   );
   if (latestTask) {
@@ -256,9 +301,9 @@ export function buildWebAppRuntimeRecallQueryFromSnapshot(snapshot: LooseRecord 
     ).trim().slice(0, 500);
   }
   return String(
-    snapshot.continuity?.suggestedAction?.prompt
-    || snapshot.handoff?.handoffPrompt
-    || snapshot.continuity?.summary
+    bag.continuity?.suggestedAction?.prompt
+    || bag.handoff?.handoffPrompt
+    || bag.continuity?.summary
     || '',
   ).trim().slice(0, 500);
 }
