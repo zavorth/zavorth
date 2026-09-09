@@ -6,6 +6,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import { GitWorktreeManager } from '../agents/worktree/GitWorktreeManager.js';
+import { IsolationPlane } from '../isolation/isolationPlane.js';
 
 export interface ZavorthWorktreeInput {
   action: 'create' | 'list' | 'diff' | 'commit' | 'cleanup';
@@ -43,13 +44,13 @@ export class ZavorthWorktreeTool extends BaseTool {
     required: ['action'] as string[],
   };
 
-  private static globalManager: GitWorktreeManager | null = null;
+  private static globalPlane: IsolationPlane | null = null;
 
   public static getManager(): GitWorktreeManager {
-    if (!this.globalManager) {
-      this.globalManager = new GitWorktreeManager();
+    if (!this.globalPlane) {
+      this.globalPlane = new IsolationPlane({ mode: 'worktree' });
     }
-    return this.globalManager;
+    return this.globalPlane.getWorktreeManager();
   }
 
   readonly name = ZavorthWorktreeTool.name;

@@ -1,5 +1,6 @@
 ﻿import fs from 'fs';
-import { applyPatch, createTwoFilesPatch } from 'diff';
+import { createTwoFilesPatch } from 'diff';
+import { HybridPatchEngine } from '../../patch/hybridPatchEngine.js';
 import type { ToolDefinition } from '../../providers/ILlmProvider.js';
 import { DiskMutationGateService } from '../../services/DiskMutationGateService.js';
 import { BaseTool } from '../BaseTool.js';
@@ -134,17 +135,15 @@ export class WorkspaceApplyPatchTool extends BaseTool {
     }
 
     const currentContent = fs.readFileSync(resolved.absolutePath, 'utf8');
-    let proposedContent: string | false;
-    try {
-      proposedContent = applyPatch(currentContent, patch);
-    } catch (error: unknown) {logger.warn('[Workspace Apply Patch] filesystem operation failed', error);
-    proposedContent = false;
-  }
-    if (proposedContent === false) {
+    const engine = new HybridPatchEngine();
+    const engineResult = engine.applyUnifiedDiff(currentContent, patch);
+    if (!engineResult.success) {
       return JSON.stringify({
         success: false,
         applied: false,
         error: 'Invalid patch or incompatible with current content. No file was changed.',
+        strategy: engineResult.strategy,
+        suggestion: engineResult.suggestion,
         policy: {
           access: resolved.access,
           scope: resolved.scope,
@@ -157,6 +156,7 @@ export class WorkspaceApplyPatchTool extends BaseTool {
         },
       });
     }
+    const proposedContent: string = engineResult.patchedContent;
 
     const audit = buildAudit(filepath, currentContent, proposedContent);
     const preview = gate.createPreview({

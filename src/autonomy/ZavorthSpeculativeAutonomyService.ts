@@ -37,6 +37,8 @@ import {
 } from './ZavorthSpeculativeSandboxRunner.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { DockerSandboxRuntime, type DockerSandboxStatus } from '../services/sandbox/DockerSandboxRuntime.js';
+import { IsolationPlane, type IsolationBackendKind } from '../isolation/isolationPlane.js';
+import { ContextPlane } from '../context/contextPlane.js';
 
 export {
   buildSpeculativeDockerValidationArgs,
@@ -110,6 +112,7 @@ export type ZavorthSpeculativeValidationResult = {
   stderr: string;
   durationMs: number;
   timedOut?: boolean;
+  aborted?: boolean;
 };
 
 export type ZavorthSpeculativeSandboxIsolation = 'auto' | 'local-copy' | 'container' | 'microvm';
@@ -163,6 +166,7 @@ export type ZavorthSpeculativeCommandRunnerInput = {
   cwd: string;
   timeoutMs: number;
   env?: NodeJS.ProcessEnv;
+  signal?: AbortSignal | null;
 };
 
 export type ZavorthSpeculativeCommandRunner = (
@@ -174,6 +178,7 @@ export type ZavorthSpeculativeDockerValidationRunnerInput = {
   args: string[];
   timeoutMs: number;
   originalCommand: string;
+  signal?: AbortSignal | null;
 };
 
 export type ZavorthSpeculativeDockerValidationRunner = (
@@ -225,6 +230,8 @@ export type PrepareZavorthSpeculativeAutonomyInput = {
   tokenBudget?: number | null;
   shouldCancel?: ZavorthSpeculativeCancellationCheck | null;
   sandboxIsolation?: ZavorthSpeculativeSandboxIsolation | null;
+  workspaceIsolation?: 'copy' | 'worktree' | 'auto' | null;
+  condenseCorrectionLogs?: boolean | null;
   correctionProvider?: ZavorthSpeculativeCorrectionProvider | null;
 };
 
@@ -299,10 +306,14 @@ type SpeculativeAutonomyRuntime = {
   dockerRunner?: ZavorthSpeculativeDockerValidationRunner;
   dockerRuntime?: Pick<DockerSandboxRuntime, 'getStatus'> | null;
   sandboxIsolation?: ZavorthSpeculativeSandboxIsolation | null;
+  workspaceIsolation?: 'copy' | 'worktree' | 'auto' | null;
+  condenseCorrectionLogs?: boolean | null;
   maxCopyFiles?: number;
   maxCopyBytes?: number;
   validationTimeoutMs?: number;
-  cancellationRegistry?: Pick<ZavorthSpeculativeAutonomyCancellationRegistry, 'isCancelled'> | null;
+  cancellationRegistry?: (Pick<ZavorthSpeculativeAutonomyCancellationRegistry, 'isCancelled'> & {
+    requestCancel?: (runId: string | null | undefined, reason?: string) => void;
+  }) | null;
 };
 
 type WorkspaceCopyStats = {
@@ -368,7 +379,17 @@ export class ZavorthSpeculativeAutonomyService {
   private readonly maxCopyFiles: number;
   private readonly maxCopyBytes: number;
   private readonly validationTimeoutMs: number;
-  private readonly cancellationRegistry: Pick<ZavorthSpeculativeAutonomyCancellationRegistry, 'isCancelled'> | null;
+  private readonly cancellationRegistry: (Pick<ZavorthSpeculativeAutonomyCancellationRegistry, 'isCancelled'> & {
+    requestCancel?: (runId: string | null | undefined, reason?: string) => void;
+  }) | null;
+  private readonly workspaceIsolation: 'copy' | 'worktree' | 'auto';
+  private readonly isolationPlane: IsolationPlane;
+  private readonly attemptIsolation = new Map<string, IsolationBackendKind>();
+  private readonly contextPlane: ContextPlane;
+  private readonly condenseCorrectionLogs: boolean;
+  private readonly liveControllers = new Map<string, AbortController>();
+  private readonly liveAbortReasons = new Map<string, string>();
+  private readonly liveIdsBySeed = new Map<string, Set<string>>();
 
   constructor(runtime: SpeculativeAutonomyRuntime = {}) {
     this.runRoot = runtime.runRoot || path.resolve(config.projectRoot, 'data', 'runtime', 'speculative-runs');
@@ -393,10 +414,25 @@ export class ZavorthSpeculativeAutonomyService {
     this.cancellationRegistry = runtime.cancellationRegistry === null
       ? null
       : runtime.cancellationRegistry || defaultZavorthSpeculativeAutonomyCancellationRegistry;
+    this.workspaceIsolation = this.normalizeWorkspaceIsolation(runtime.workspaceIsolation);
+    this.isolationPlane = new IsolationPlane({
+      mode: this.workspaceIsolation,
+      runRoot: this.runRoot,
+      maxCopyFiles: this.maxCopyFiles,
+      maxCopyBytes: this.maxCopyBytes,
+    });
+    this.condenseCorrectionLogs = runtime.condenseCorrectionLogs !== false;
+    this.contextPlane = new ContextPlane();
   }
 
   public async prepare(input: PrepareZavorthSpeculativeAutonomyInput): Promise<ZavorthSpeculativeAutonomyResult> {
     const id = this.buildRunId(input.runId);
+    const controller = new AbortController();
+    this.liveControllers.set(id, controller);
+    const seed = normalizeText(input.runId, 'run');
+    const seeded = this.liveIdsBySeed.get(seed) || new Set<string>();
+    seeded.add(id);
+    this.liveIdsBySeed.set(seed, seeded);
     const workspaceRoot = path.resolve(input.workspaceRoot);
     const initialCandidate: EditCandidate = {
       writes: this.normalizeWrites(input.writes || []),
@@ -428,7 +464,7 @@ export class ZavorthSpeculativeAutonomyService {
         round: 0,
         reason: `Speculative workspace is invalid, missing, or a symbolic link: ${workspaceRoot}.`,
       });
-      return this.resultFromAttempts({
+      return this.finishPrepare({
         id,
         workspaceRoot,
         validationCommands,
@@ -445,7 +481,7 @@ export class ZavorthSpeculativeAutonomyService {
         round: 0,
         reason: 'No structured write or patch was provided for the speculative rehearsal.',
       });
-      return this.resultFromAttempts({
+      return this.finishPrepare({
         id,
         workspaceRoot,
         validationCommands,
@@ -481,6 +517,8 @@ export class ZavorthSpeculativeAutonomyService {
         validationCommands,
         validationMode: input.validationMode || 'auto',
         sandboxIsolation: this.normalizeSandboxIsolation(input.sandboxIsolation || this.sandboxIsolation),
+        workspaceIsolation: this.normalizeWorkspaceIsolation(input.workspaceIsolation || this.workspaceIsolation),
+        signal: controller.signal,
       });
       attempts.push(attempt);
       if (attempt.status === 'approved' || attempt.status === 'blocked') {
@@ -507,10 +545,11 @@ export class ZavorthSpeculativeAutonomyService {
         break;
       }
 
+      const condense = input.condenseCorrectionLogs !== false && this.condenseCorrectionLogs;
       const correction = await input.correctionProvider({
         task: input.task,
         workspaceRoot,
-        attempt,
+        attempt: condense ? this.contextPlane.condenseCorrectionAttempt(attempt) : attempt,
       });
       const nextCandidate: EditCandidate = {
         writes: this.normalizeWrites(correction?.writes || []),
@@ -523,7 +562,7 @@ export class ZavorthSpeculativeAutonomyService {
       candidate = nextCandidate;
     }
 
-    return this.resultFromAttempts({
+    return this.finishPrepare({
       id,
       workspaceRoot,
       validationCommands,
@@ -531,6 +570,65 @@ export class ZavorthSpeculativeAutonomyService {
       input,
       controlState,
     });
+  }
+
+  /**
+   * Cancels a live rehearsal by run id or by the original run seed.
+   * Aborts in-flight validation commands within milliseconds; the run
+   * settles as blocked instead of timing out.
+   */
+  public cancelRun(runId: string, reason = 'operator-requested'): boolean {
+    const targets = new Set<string>();
+    const direct = this.liveControllers.get(runId);
+    if (direct) {
+      targets.add(runId);
+    }
+    const seeded = this.liveIdsBySeed.get(normalizeText(runId, 'run'));
+    if (seeded) {
+      for (const id of seeded) {
+        if (this.liveControllers.has(id)) {
+          targets.add(id);
+        }
+      }
+    }
+    if (targets.size === 0) {
+      return false;
+    }
+    for (const id of targets) {
+      this.liveAbortReasons.set(id, reason);
+      this.liveControllers.get(id)?.abort();
+    }
+    try {
+      this.cancellationRegistry?.requestCancel?.(runId, reason);
+    } catch {
+      // Registry propagation is best effort; the abort signal is authoritative.
+    }
+    return true;
+  }
+
+  private finishPrepare(input: {
+    id: string;
+    workspaceRoot: string;
+    validationCommands: string[];
+    attempts: ZavorthSpeculativeAttempt[];
+    input: PrepareZavorthSpeculativeAutonomyInput;
+    controlState: {
+      startedAt: Date;
+      maxElapsedMs: number;
+      tokenBudget: number | null;
+      cancelRequested: boolean;
+      timedOut: boolean;
+    };
+  }): ZavorthSpeculativeAutonomyResult {
+    this.liveControllers.delete(input.id);
+    this.liveAbortReasons.delete(input.id);
+    for (const [seed, ids] of this.liveIdsBySeed) {
+      ids.delete(input.id);
+      if (ids.size === 0) {
+        this.liveIdsBySeed.delete(seed);
+      }
+    }
+    return this.resultFromAttempts(input);
   }
 
   private async runAttempt(input: {
@@ -542,19 +640,37 @@ export class ZavorthSpeculativeAutonomyService {
     validationCommands: string[];
     validationMode: 'auto' | 'provided' | 'skip';
     sandboxIsolation: ZavorthSpeculativeSandboxIsolation;
+    workspaceIsolation: 'copy' | 'worktree' | 'auto';
+    signal?: AbortSignal | null;
   }): Promise<ZavorthSpeculativeAttempt> {
     const attemptId = `${input.id}-round-${input.round + 1}`;
-    const sandboxWorkspace = path.join(this.runRoot, input.id, `round-${input.round + 1}`, 'workspace');
+    const legacySandboxWorkspace = path.join(this.runRoot, input.id, `round-${input.round + 1}`, 'workspace');
     const blockedReasons: string[] = [];
     const sandboxBackend = this.resolveSandboxBackend({
       requested: input.sandboxIsolation,
       validationMode: input.validationMode,
     });
-    fs.mkdirSync(path.dirname(sandboxWorkspace), { recursive: true });
-
-    let copyStats: WorkspaceCopyStats;
+    const preAbort = this.abortReason(input);
+    if (preAbort) {
+      return this.blockedAttempt({
+        id: input.id,
+        workspaceRoot: input.workspaceRoot,
+        round: input.round,
+        reason: preAbort,
+        sandboxWorkspace: legacySandboxWorkspace,
+        sandboxBackend,
+      });
+    }
+    let provisioned: { sandboxWorkspace: string; copyStats: WorkspaceCopyStats; backend: IsolationBackendKind };
     try {
-      copyStats = this.copyWorkspace(input.workspaceRoot, sandboxWorkspace);
+      provisioned = await this.provisionAttemptWorkspace({
+        attemptId,
+        workspaceRoot: input.workspaceRoot,
+        runId: input.id,
+        round: input.round,
+        mode: input.workspaceIsolation,
+        legacySandboxWorkspace,
+      });
     } catch (error: unknown) {
       const err = asErrorLike(error);
       const reason = error instanceof Error ? err.message : String(error);
@@ -563,10 +679,13 @@ export class ZavorthSpeculativeAutonomyService {
         workspaceRoot: input.workspaceRoot,
         round: input.round,
         reason,
-        sandboxWorkspace,
+        sandboxWorkspace: legacySandboxWorkspace,
         sandboxBackend,
       });
     }
+    const sandboxWorkspace = provisioned.sandboxWorkspace;
+    const copyStats = provisioned.copyStats;
+    this.attemptIsolation.set(attemptId, provisioned.backend);
 
     const touchedFiles: string[] = [];
     for (const write of input.candidate.writes) {
@@ -651,7 +770,20 @@ export class ZavorthSpeculativeAutonomyService {
         sandboxWorkspace,
         commands: input.validationCommands,
         sandboxBackend,
+        signal: input.signal,
+        shouldCancel: () => this.cancellationRegistry?.isCancelled(input.id) === true,
       });
+    const abortAfterValidation = this.abortReason(input);
+    if (abortAfterValidation) {
+      return this.blockedAttempt({
+        id: input.id,
+        workspaceRoot: input.workspaceRoot,
+        round: input.round,
+        reason: abortAfterValidation,
+        sandboxWorkspace,
+        sandboxBackend,
+      });
+    }
     const critic = this.reviewAttempt({
       diffText,
       validationResults,
@@ -844,6 +976,7 @@ export class ZavorthSpeculativeAutonomyService {
         ...(input.controlState.cancelRequested ? ['auto-healing-cancelled'] : []),
         ...(input.controlState.timedOut ? ['auto-healing-budget-exhausted'] : []),
         ...(mutationPlan ? ['governed-mutation-plan-created'] : ['host-workspace-not-mutated']),
+        ...this.consumeIsolationReceipts(input.attempts),
       ],
     };
   }
@@ -1150,6 +1283,17 @@ export class ZavorthSpeculativeAutonomyService {
     return 'auto';
   }
 
+  private normalizeWorkspaceIsolation(value: unknown): 'copy' | 'worktree' | 'auto' {
+    const normalized = normalizeText(value, '').toLowerCase().replaceAll('_', '-');
+    if (normalized === 'worktree' || normalized === 'git-worktree' || normalized === 'git') {
+      return 'worktree';
+    }
+    if (normalized === 'auto') {
+      return 'auto';
+    }
+    return 'copy';
+  }
+
   private normalizeWrites(writes: ZavorthSpeculativeWorkspaceWrite[]): ZavorthSpeculativeWorkspaceWrite[] {
     return writes
       .map((write) => ({
@@ -1212,6 +1356,58 @@ export class ZavorthSpeculativeAutonomyService {
     return copyWorkspace(sourceRoot, targetRoot, this.maxCopyFiles, this.maxCopyBytes);
   }
 
+  private planeForMode(mode: 'copy' | 'worktree' | 'auto'): IsolationPlane {
+    if (this.isolationPlane.resolveMode() === mode) {
+      return this.isolationPlane;
+    }
+    return new IsolationPlane({
+      mode,
+      runRoot: this.runRoot,
+      maxCopyFiles: this.maxCopyFiles,
+      maxCopyBytes: this.maxCopyBytes,
+    });
+  }
+
+  private async provisionAttemptWorkspace(input: {
+    attemptId: string;
+    workspaceRoot: string;
+    runId: string;
+    round: number;
+    mode: 'copy' | 'worktree' | 'auto';
+    legacySandboxWorkspace: string;
+  }): Promise<{ sandboxWorkspace: string; copyStats: WorkspaceCopyStats; backend: IsolationBackendKind }> {
+    if (input.mode === 'copy') {
+      fs.mkdirSync(path.dirname(input.legacySandboxWorkspace), { recursive: true });
+      const copyStats = this.copyWorkspace(input.workspaceRoot, input.legacySandboxWorkspace);
+      return { sandboxWorkspace: input.legacySandboxWorkspace, copyStats, backend: 'copy' };
+    }
+    const provisioned = await this.planeForMode(input.mode).prepare({
+      workspaceRoot: input.workspaceRoot,
+      runId: input.runId,
+      round: input.round,
+    });
+    return {
+      sandboxWorkspace: provisioned.workspace.path,
+      copyStats: { files: 0, bytes: 0, skipped: [] },
+      backend: provisioned.receipt.backend,
+    };
+  }
+
+  private consumeIsolationReceipts(attempts: ZavorthSpeculativeAttempt[]): string[] {
+    const backends = new Set<IsolationBackendKind>();
+    for (const attempt of attempts) {
+      const backend = this.attemptIsolation.get(attempt.id);
+      if (backend) {
+        backends.add(backend);
+        this.attemptIsolation.delete(attempt.id);
+      }
+    }
+    if (backends.size === 0) {
+      return [];
+    }
+    return [`workspace-isolation:${Array.from(backends).sort().join('+')}`];
+  }
+
   private shouldSkipCopy(relativePath: string, sourcePath: string): boolean {
     return shouldSkipCopy(relativePath, sourcePath);
   }
@@ -1254,11 +1450,24 @@ export class ZavorthSpeculativeAutonomyService {
     return safeReadWorkspaceTextFile(absolutePath);
   }
 
+  private abortReason(input: { id: string; signal?: AbortSignal | null }): string | null {
+    if (input.signal?.aborted) {
+      const reason = this.liveAbortReasons.get(input.id) || 'operator-requested';
+      return `Speculative rehearsal aborted: ${reason}.`;
+    }
+    if (this.cancellationRegistry?.isCancelled(input.id) === true) {
+      return 'Speculative rehearsal cancelled before validation completed.';
+    }
+    return null;
+  }
+
   private async runValidationCommands(input: {
     originalWorkspace: string;
     sandboxWorkspace: string;
     commands: string[];
     sandboxBackend: ZavorthSpeculativeSandboxBackendReceipt;
+    signal?: AbortSignal | null;
+    shouldCancel?: () => boolean;
   }): Promise<ZavorthSpeculativeValidationResult[]> {
     return runValidationCommands({
       ...input,

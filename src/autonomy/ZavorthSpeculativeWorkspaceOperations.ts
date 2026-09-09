@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createTwoFilesPatch } from 'diff';
+import { ContextFuzzyStrategy } from '../patch/contextFuzzyStrategy.js';
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 import type {
   ZavorthSpeculativeWorkspaceWrite,
@@ -151,10 +152,16 @@ export function applyPatch(input: {
       }
       const currentContent = fs.readFileSync(targetPath, 'utf8');
       let nextContent = currentContent;
+      const fuzzy = new ContextFuzzyStrategy();
       for (const [index, hunk] of input.patch.hunks.entries()) {
         const occurrences = countOccurrences(nextContent, hunk.search);
         if (occurrences === 0) {
-          return { relativePath, blockedReason: `Patch blocked because hunk ${index + 1} was not found in ${relativePath}.` };
+          const retry = fuzzy.tryApply(nextContent, [{ targetContent: hunk.search, replacementContent: hunk.replace }]);
+          if (!retry.applied) {
+            return { relativePath, blockedReason: `Patch blocked because hunk ${index + 1} was not found in ${relativePath}.` };
+          }
+          nextContent = retry.patchedContent;
+          continue;
         }
         if (occurrences > 1) {
           return { relativePath, blockedReason: `Patch blocked because hunk ${index + 1} appears ${occurrences} times in ${relativePath}.` };

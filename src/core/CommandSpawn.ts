@@ -79,3 +79,38 @@ export function execNativeCommandSync(
     shell: false,
   });
 }
+
+/**
+ * Best-effort process-tree kill, shared by every child-process runner so
+ * timeout and abort paths terminate the same way on every platform.
+ */
+export function killChildProcess(child: ChildProcess): void {
+  try {
+    if (process.platform === 'win32' && child.pid) {
+      execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      child.kill('SIGKILL');
+    }
+  } catch {
+    // Best effort: the process may already be gone.
+  }
+}
+
+/**
+ * Links an AbortSignal to a live child process. Kills promptly on abort and
+ * returns an unlink function for settlement cleanup. No-op without a signal.
+ */
+export function linkAbortToKill(child: ChildProcess, signal: AbortSignal | null | undefined): () => void {
+  if (!signal) {
+    return () => undefined;
+  }
+  if (signal.aborted) {
+    killChildProcess(child);
+    return () => undefined;
+  }
+  const onAbort = (): void => {
+    killChildProcess(child);
+  };
+  signal.addEventListener('abort', onAbort, { once: true });
+  return () => signal.removeEventListener('abort', onAbort);
+}

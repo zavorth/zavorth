@@ -3,7 +3,7 @@ import { GlassBoxTraceService } from './GlassBoxTraceService';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { applyPatch } from 'diff';
+import { HybridPatchEngine } from '../patch/hybridPatchEngine.js';
 import type {
   ExecutionEngineId,
   GlassBoxTraceEvent,
@@ -202,8 +202,8 @@ export class InteractiveDiffReviewService {
         };
       }
       const before = fs.existsSync(targetPath) ? fs.readFileSync(targetPath, 'utf8') : '';
-      const next = applyPatch(before, input.diffText);
-      if (typeof next !== 'string') {
+      const engineResult = new HybridPatchEngine().applyUnifiedDiff(before, input.diffText);
+      if (!engineResult.success) {
         const event = this.trace.append({
           kind: 'diff',
           title: 'Interactive diff apply failed',
@@ -225,6 +225,7 @@ export class InteractiveDiffReviewService {
         };
       }
 
+      const next: string = engineResult.patchedContent;
       const afterHash = sha256(next);
       const beforeHash = sha256(before);
       if (!input.dryRun) {

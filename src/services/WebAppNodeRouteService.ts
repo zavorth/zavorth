@@ -4,48 +4,62 @@ import { NodeMeshRecoveryService } from './NodeMeshRecoveryService.js';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
 import { NodeOnboardingService } from './NodeOnboardingService.js';
 import type { SharedSurfaceRuntime } from '../orchestrator/SurfaceRuntime.js';
+import type {
+  NodeMeshSnapshot as NodeMeshSnapshotContract,
+  NodeMeshPairingDraft as NodeMeshPairingDraftContract,
+} from '../contracts/core/NodeMeshContract.js';
 import { errorMessage } from '../utils/errorLike.js';
 // Dynamic service bag: route handlers access node services by key.
-type NodeRouteDynamic = any;
+type NodeRouteDynamic = {
+  [key: string]: unknown;
+  status?: unknown;
+  summary?: Record<string, unknown>;
+  narrative?: Record<string, unknown>;
+  cards?: Array<Record<string, unknown>>;
+  actions?: Array<Record<string, unknown>>;
+  entries?: Array<Record<string, unknown>>;
+  generatedAt?: unknown;
+  workspaceRoot?: unknown;
+};;
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
-type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, NodeRouteDynamic>>;
+type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>;
 
 type SnapshotReader = {
-  buildSnapshot: (input?: NodeRouteDynamic) => NodeRouteDynamic;
-  getNodeEntry?: (nodeId: string | null | undefined) => NodeRouteDynamic;
-  buildActivitySnapshot?: (nodeId: string | null | undefined) => NodeRouteDynamic;
-  buildCapabilitiesSnapshot?: (nodeId: string | null | undefined) => NodeRouteDynamic;
+  buildSnapshot(input?: { selectedNodeId?: string | null }): NodeRouteDynamic;
+  getNodeEntry?(nodeId: string | null | undefined): NodeRouteDynamic | null;
+  buildActivitySnapshot?(nodeId: string | null | undefined): NodeRouteDynamic | null;
+  buildCapabilitiesSnapshot?(nodeId: string | null | undefined): NodeRouteDynamic | null;
 };
 
 type NodeInvokeLike = {
-  invoke: (input: NodeRouteDynamic) => NodeRouteDynamic;
-  requeueStaleClaimed?: (nodeId: string | null | undefined, limit?: number) => NodeRouteDynamic[];
+  invoke(input?: NodeRouteDynamic): NodeRouteDynamic;
+  requeueStaleClaimed?(nodeId: string | null | undefined, limit?: number): NodeRouteDynamic[];
 };
 
 type NodePairingLike = {
-  createPairingDraft: (input: NodeRouteDynamic) => NodeRouteDynamic;
-  buildBootstrapForNode?: (nodeId: string | null | undefined) => NodeRouteDynamic;
-  regeneratePairingDraft?: (nodeId: string | null | undefined, input?: NodeRouteDynamic) => NodeRouteDynamic;
-  approvePairing: (nodeId: string, input: NodeRouteDynamic) => NodeRouteDynamic;
-  setApprovedCapabilities?: (
+  createPairingDraft(input?: NodeRouteDynamic): NodeRouteDynamic;
+  buildBootstrapForNode?(nodeId: string | null | undefined): NodeRouteDynamic | null;
+  regeneratePairingDraft?(nodeId: string | null | undefined, input?: NodeRouteDynamic): NodeRouteDynamic | null;
+  approvePairing(nodeId: string, input?: NodeRouteDynamic): NodeRouteDynamic | null;
+  setApprovedCapabilities?(
     nodeId: string,
-    approvedCapabilityIds: NodeRouteDynamic,
+    approvedCapabilityIds: import('../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[] | null | undefined,
     input?: NodeRouteDynamic,
-  ) => NodeRouteDynamic;
-  revokePairing: (nodeId: string, reason: string | null) => NodeRouteDynamic;
+  ): NodeRouteDynamic | null;
+  revokePairing(nodeId: string, reason: string | null): NodeRouteDynamic | null;
 };
 
 type NodeHeartbeatLike = {
-  claimPairing: (input: NodeRouteDynamic) => NodeRouteDynamic;
-  receiveHeartbeat: (input: NodeRouteDynamic) => NodeRouteDynamic;
+  claimPairing(input?: NodeRouteDynamic): NodeRouteDynamic;
+  receiveHeartbeat(input?: NodeRouteDynamic): NodeRouteDynamic;
 };
 
 export type WebAppNodeRouteDeps = {
   nodeMesh: SnapshotReader | null;
   nodeInvoke: NodeInvokeLike | null;
   nodePairing: NodePairingLike | null;
-  nodeHeartbeat: NodeHeartbeatLike | null;
+  nodeHeartbeat: Pick<import("./NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat"> | null;
   runtime: SharedSurfaceRuntime | null;
   writeJson: WriteJson;
   readJsonBody: ReadJsonBody;
@@ -61,9 +75,9 @@ export class WebAppNodeRouteService {
       return null;
     }
     return new NodeMeshRecoveryService({
-      nodeMeshService: deps.nodeMesh as NodeRouteDynamic,
-      nodePairingService: deps.nodePairing as NodeRouteDynamic,
-      nodeInvokeService: deps.nodeInvoke as NodeRouteDynamic,
+      nodeMeshService: deps.nodeMesh as unknown as import("./ZavorthNodeMeshService.js").ZavorthNodeMeshService,
+      nodePairingService: deps.nodePairing as unknown as import("./NodePairingService.js").NodePairingService,
+      nodeInvokeService: deps.nodeInvoke as unknown as import("./NodeInvokeService.js").NodeInvokeService,
     });
   }
 
@@ -101,7 +115,7 @@ export class WebAppNodeRouteService {
           ok: true,
           nodeMesh,
           onboarding: this.onboarding.buildOnboardingSnapshot({
-            nodeMeshSnapshot: nodeMesh,
+            nodeMeshSnapshot: nodeMesh as unknown as Partial<import("../contracts/core/NodeMeshContract.js").NodeMeshSnapshot>,
             selectedNodeId,
           }),
         },
@@ -126,9 +140,9 @@ export class WebAppNodeRouteService {
         {
           ok: true,
           onboarding: this.onboarding.buildOnboardingSnapshot({
-            nodeMeshSnapshot: nodeMesh,
+            nodeMeshSnapshot: nodeMesh as unknown as Partial<import("../contracts/core/NodeMeshContract.js").NodeMeshSnapshot>,
             selectedNodeId,
-            bootstrapDraft,
+            bootstrapDraft: bootstrapDraft as unknown as Partial<import("../contracts/core/NodeMeshContract.js").NodeMeshPairingDraft> | null,
           }),
           nodeMesh,
         },
@@ -266,7 +280,7 @@ export class WebAppNodeRouteService {
         deps.writeJson(res, { ok: false, error: 'Node not found or no pending bootstrap in the current mesh.' }, 404);
         return true;
       }
-      const nodeMesh = deps.nodeMesh.buildSnapshot({ selectedNodeId: draft.entry.id });
+      const nodeMesh = deps.nodeMesh.buildSnapshot({ selectedNodeId: (draft.entry as { id?: string | null }).id });
 
       deps.writeJson(
         res,
@@ -274,9 +288,9 @@ export class WebAppNodeRouteService {
           ok: true,
           draft,
           onboarding: this.onboarding.buildOnboardingSnapshot({
-            nodeMeshSnapshot: nodeMesh,
-            selectedNodeId: draft.entry.id,
-            bootstrapDraft: draft,
+            nodeMeshSnapshot: nodeMesh as unknown as Partial<NodeMeshSnapshotContract>,
+            selectedNodeId: (draft.entry as { id?: string | null }).id,
+            bootstrapDraft: draft as unknown as Partial<NodeMeshPairingDraftContract>,
           }),
           nodeMesh,
         },
@@ -298,7 +312,7 @@ export class WebAppNodeRouteService {
         return true;
       }
 
-      const updated = deps.nodePairing.setApprovedCapabilities(approvedCapabilitiesNodeId, body.approvedCapabilityIds, {
+      const updated = deps.nodePairing.setApprovedCapabilities(approvedCapabilitiesNodeId, body.approvedCapabilityIds as import('../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[], {
         approvedBy: deps.runtime?.webUserId || 'web-user',
         reason: String(body.reason || '').trim() || null,
         mode: String(body.mode || '').trim() || (body.approvedCapabilityIds.length > 0 ? 'custom' : 'clear'),
@@ -313,7 +327,7 @@ export class WebAppNodeRouteService {
         {
           ok: true,
           node: updated,
-          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: updated.id }),
+          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: updated.id as string | null }),
         },
         200,
       );
@@ -360,24 +374,24 @@ export class WebAppNodeRouteService {
         nodeId: String(body.nodeId || '').trim() || null,
         profileId: String(body.profileId || '').trim() || null,
         label: String(body.label || '').trim() || null,
-        kind: String(body.kind || '').trim() as NodeRouteDynamic,
-        transport: String(body.transport || '').trim() as NodeRouteDynamic,
+        kind: String(body.kind || '').trim() || null as import('../contracts/core/NodeMeshContract.js').NodeMeshNodeKind | null,
+        transport: String(body.transport || '').trim() || null as import('../contracts/core/NodeMeshContract.js').NodeMeshTransport | null,
         capabilityIds: Array.isArray(body.capabilityIds) ? body.capabilityIds : null,
         approvedCapabilityIds: Array.isArray(body.approvedCapabilityIds) ? body.approvedCapabilityIds : null,
         requestedBy: String(body.requestedBy || deps.runtime?.webUserId || '').trim() || null,
         hostHints: body.hostHints && typeof body.hostHints === 'object' ? body.hostHints : null,
         notes: Array.isArray(body.notes) ? body.notes : null,
       });
-      const nodeMesh = deps.nodeMesh.buildSnapshot({ selectedNodeId: draft.entry.id });
+      const nodeMesh = deps.nodeMesh.buildSnapshot({ selectedNodeId: (draft.entry as { id?: string | null }).id });
       deps.writeJson(
         res,
         {
           ok: true,
           draft,
           onboarding: this.onboarding.buildOnboardingSnapshot({
-            nodeMeshSnapshot: nodeMesh,
-            selectedNodeId: draft.entry.id,
-            bootstrapDraft: draft,
+            nodeMeshSnapshot: nodeMesh as unknown as Partial<NodeMeshSnapshotContract>,
+            selectedNodeId: (draft.entry as { id?: string | null }).id,
+            bootstrapDraft: draft as unknown as Partial<NodeMeshPairingDraftContract>,
           }),
           nodeMesh,
         },
@@ -398,7 +412,7 @@ export class WebAppNodeRouteService {
         actionId: String(body.actionId || '').trim() || null,
         kind: String(body.kind || '').trim() || null,
         nodeId: String(body.nodeId || '').trim() || null,
-        limit: body.limit,
+        limit: Number(body.limit) || undefined,
         profileId: String(body.profileId || '').trim() || null,
         label: String(body.label || '').trim() || null,
         notes: Array.isArray(body.notes) ? body.notes : null,
@@ -439,7 +453,7 @@ export class WebAppNodeRouteService {
         {
           ok: true,
           node: approved,
-          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: approved.id }),
+          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: approved.id as string | null }),
         },
         200,
       );
@@ -467,7 +481,7 @@ export class WebAppNodeRouteService {
         {
           ok: true,
           node: revoked,
-          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: revoked.id }),
+          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: revoked.id as string | null }),
         },
         200,
       );

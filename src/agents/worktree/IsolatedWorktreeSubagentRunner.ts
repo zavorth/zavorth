@@ -5,6 +5,9 @@
  */
 
 import { logger } from '../../logger.js';
+import { StaticExecutionAdvisor, type IExecutionAdvisor } from '../../isolation/executionAdvisor.js';
+import { IsolationPlane } from '../../isolation/isolationPlane.js';
+import type { IsolatedWorkspace } from '../../isolation/isolationTypes.js';
 import { GitWorktreeManager, type WorktreeInfo } from './GitWorktreeManager.js';
 
 export interface WorktreeTaskInput {
@@ -28,11 +31,47 @@ export interface WorktreeTaskResult {
   error?: string;
 }
 
+export interface WorktreeTaskResult {
+  taskId: string;
+  worktree: WorktreeInfo;
+  status: 'success' | 'failed';
+  diff: string;
+  output: string;
+  commitHash?: string;
+  durationMs: number;
+  error?: string;
+  executionTier?: 'host' | 'container' | 'microvm';
+}
+
 export class IsolatedWorktreeSubagentRunner {
   private readonly manager: GitWorktreeManager;
+  private readonly plane: IsolationPlane | null;
+  private readonly executionAdvisor: IExecutionAdvisor;
 
-  constructor(manager: GitWorktreeManager = new GitWorktreeManager()) {
-    this.manager = manager;
+  constructor(managerOrPlane: GitWorktreeManager | IsolationPlane = new GitWorktreeManager(), executionAdvisor?: IExecutionAdvisor) {
+    if (managerOrPlane instanceof IsolationPlane) {
+      this.plane = managerOrPlane;
+      this.manager = managerOrPlane.getWorktreeManager();
+    } else {
+      this.plane = null;
+      this.manager = managerOrPlane;
+    }
+    this.executionAdvisor = executionAdvisor || new StaticExecutionAdvisor();
+  }
+
+  private suggestTier(worktree: WorktreeInfo): 'host' | 'container' | 'microvm' {
+    const workspace: IsolatedWorkspace = {
+      kind: 'git-worktree',
+      path: worktree.path,
+      worktreeId: worktree.id,
+      branch: worktree.branch,
+      baseBranch: worktree.baseBranch,
+      createdAt: worktree.createdAt,
+    };
+    if (this.plane) {
+      return this.plane.suggestExecution(workspace).tier;
+    }
+    return this.executionAdvisor.suggestTier(workspace).tier;
   }
 
   public async runTask(input: WorktreeTaskInput): Promise<WorktreeTaskResult> {
@@ -62,7 +101,6 @@ export class IsolatedWorktreeSubagentRunner {
       } else {
         output = `Executed task prompt: "${input.prompt}" in ${worktree.path}`;
       }
-
       let diff = '';
       try {
         diff = await this.manager.getWorktreeDiff(worktree.id);
@@ -91,6 +129,7 @@ export class IsolatedWorktreeSubagentRunner {
         output,
         commitHash,
         durationMs,
+        executionTier: this.suggestTier(worktree),
       };
     } catch (err: unknown) {
       const durationMs = Date.now() - startTime;
@@ -105,11 +144,16 @@ export class IsolatedWorktreeSubagentRunner {
         output: '',
         durationMs,
         error: errorMsg,
+        executionTier: this.suggestTier(worktree),
       };
     }
   }
 
   public getManager(): GitWorktreeManager {
     return this.manager;
+  }
+
+  public getPlane(): IsolationPlane | null {
+    return this.plane;
   }
 }

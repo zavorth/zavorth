@@ -16,11 +16,21 @@ export type ZavorthGovernancePosture = 'healthy' | 'attention' | 'critical';
 export type ZavorthGovernanceDecisionSeverity = 'info' | 'warn' | 'critical';
 
 type SnapshotLike = {
-  buildSnapshot: (input?: GovernanceCompatPayload) => GovernanceCompatPayload;
+  buildSnapshot(input?: unknown): GovernanceCompatPayload;
 };
 
 // Compatibility payload: accepts any service snapshot shape for cross-service wiring.
-type GovernanceCompatPayload = any;
+type GovernanceCompatPayload = {
+  [key: string]: unknown;
+  status?: unknown;
+  summary?: Record<string, unknown>;
+  narrative?: Record<string, unknown>;
+  cards?: Array<Record<string, unknown>>;
+  actions?: Array<Record<string, unknown>>;
+  entries?: Array<Record<string, unknown>>;
+  generatedAt?: unknown;
+  workspaceRoot?: unknown;
+};;
 
 type GovernanceRuntime = {
   now?: () => Date;
@@ -128,7 +138,7 @@ export class ZavorthGovernanceControlPlaneService {
     this.plugins = runtime.pluginRegistryService || new ZavorthPluginRegistryService();
     this.platform = runtime.platformRegistryService || new ZavorthPlatformRegistryService();
     this.transports = runtime.remoteTransportService || new ZavorthRemoteTransportService({
-      nodeMeshService: this.nodes as GovernanceCompatPayload,
+      nodeMeshService: this.nodes as unknown as ZavorthNodeMeshService,
     });
     this.teams = runtime.teamCatalogService || new ZavorthTeamCatalogService();
     this.trustPlane =
@@ -138,8 +148,8 @@ export class ZavorthGovernanceControlPlaneService {
         mcpToolPolicy: McpToolPolicy.fromEnv(),
         mcpCapabilityControlPlaneService: new McpCapabilityControlPlaneService(),
         skillTrustPolicyService: new SkillTrustPolicyService(),
-        pluginRegistryService: this.plugins as GovernanceCompatPayload,
-        nodeMeshService: this.nodes as GovernanceCompatPayload,
+        pluginRegistryService: this.plugins as unknown as ZavorthPluginRegistryService,
+        nodeMeshService: this.nodes as unknown as ZavorthNodeMeshService,
       });
   }
 
@@ -290,7 +300,7 @@ export class ZavorthGovernanceControlPlaneService {
         posture: surfacePosture('tenants'),
         boundary: `${Number(input.tenants?.summary?.shared || 0)} shared / ${Number(input.tenants?.summary?.personal || 0)} personal`,
         allowlistState: `${Number(input.tenants?.summary?.publicServers || 0)} public server(s), ${Number(input.tenants?.summary?.restrictedShared || 0)} restrito(s)`,
-        auditState: `${Number(input.tenants?.featuredRecipes?.length || 0)} recipe(s) de governanca`,
+        auditState: `${Number((input.tenants?.featuredRecipes as unknown[] | undefined)?.length || 0)} recipe(s) de governanca`,
         nextAction: this.text(input.tenants?.narrative?.nextAction, 'Observar novos tenants before enable automations.'),
         command: '/tenants',
       },
@@ -298,7 +308,7 @@ export class ZavorthGovernanceControlPlaneService {
         id: 'trust',
         label: 'Trust plane',
         posture: surfacePosture('trust'),
-        boundary: this.text(input.trust?.surfaces?.runtime?.trustBoundary, 'runtime-default'),
+        boundary: this.text(((input.trust?.surfaces as Record<string, unknown> | undefined)?.runtime as Record<string, unknown> | undefined)?.trustBoundary, 'runtime-default'),
         allowlistState: `MCP ${this.text(input.trust?.summary?.mcpProfile, 'safe')} | skills ${this.text(input.trust?.summary?.skillDefaultPolicy, 'deny')}`,
         auditState: `${Number(input.trust?.summary?.pendingApprovals || 0)} approval(s) pending(s)`,
         nextAction: 'review approvals, profile MCP e capabilities sensitive.',
@@ -340,7 +350,7 @@ export class ZavorthGovernanceControlPlaneService {
         posture: surfacePosture('platform'),
         boundary: `${Number(input.platform?.summary?.total || 0)} entry(s)`,
         allowlistState: `${Number(input.platform?.summary?.trusted || 0)} trusted | ${platformReviewPending} review`,
-        auditState: this.text(input.platform?.catalogSync?.status, 'local'),
+        auditState: this.text((input.platform?.catalogSync as Record<string, unknown> | undefined)?.status, 'local'),
         nextAction: platformReviewPending > 0 ? 'review entradas do registry at review.' : 'Keep optional sync and origin policy.',
         command: '/platform',
       },
@@ -401,7 +411,7 @@ export class ZavorthGovernanceControlPlaneService {
         label: 'Tenant compartilhado fail-closed',
         severity: 'critical',
         decision: 'deny',
-        rationale: `${input.tenants.summary.restrictedShared} tenant(s) public tenant(s) still lack enough channel allowlist.`,
+        rationale: `${input.tenants?.summary?.restrictedShared ?? 0} tenant(s) public tenant(s) still lack enough channel allowlist.`,
         command: '/tenants',
       });
     }
@@ -412,7 +422,7 @@ export class ZavorthGovernanceControlPlaneService {
         label: 'Onboarding de tenant pending',
         severity: 'warn',
         decision: 'ask',
-        rationale: `${input.tenants.summary.pendingOnboarding} tenant(s) need owner scope, policy profile, or allowlist before broad automation.`,
+        rationale: `${input.tenants?.summary?.pendingOnboarding ?? 0} tenant(s) need owner scope, policy profile, or allowlist before broad automation.`,
         command: '/tenants',
       });
     }
@@ -435,7 +445,7 @@ export class ZavorthGovernanceControlPlaneService {
         label: 'Approvals pending',
         severity: 'warn',
         decision: 'ask',
-        rationale: `${input.trust.summary.pendingApprovals} approval(s) aguardam decision humana.`,
+        rationale: `${input.trust?.summary?.pendingApprovals} approval(s) aguardam decision humana.`,
         command: '/perm pending',
       });
     }
@@ -477,7 +487,7 @@ export class ZavorthGovernanceControlPlaneService {
     }
 
     const platformReviewPending = Number(input.platform?.summary?.reviewPending || 0) || 0;
-    if (platformReviewPending > 0 && input.platform?.catalogSync?.sourceTrusted !== false) {
+    if (platformReviewPending > 0 && (input.platform?.catalogSync as Record<string, unknown> | undefined)?.sourceTrusted !== false) {
       push({
         id: 'platform-review-pending',
         surface: 'platform',
@@ -613,28 +623,31 @@ export class ZavorthGovernanceControlPlaneService {
 
   private countRestrictedNodes(nodeSnapshot: GovernanceCompatPayload): number {
     const entries = Array.isArray(nodeSnapshot?.entries) ? nodeSnapshot.entries : [];
-    return entries.filter((entry: GovernanceCompatPayload) => {
-      const approved = Number(entry?.approvedCapabilityIds?.length || 0);
-      const capabilities = Number(entry?.capabilityIds?.length || 0);
+    return entries.filter((entry: Record<string, unknown>) => {
+      const bag = entry as { approvedCapabilityIds?: unknown[]; capabilityIds?: unknown[] };
+      const approved = Number(bag?.approvedCapabilityIds?.length || 0);
+      const capabilities = Number(bag?.capabilityIds?.length || 0);
       return approved > 0 && approved < capabilities;
     }).length;
   }
 
   private countRemoteAttention(transportSnapshot: GovernanceCompatPayload): number {
     const entries = Array.isArray(transportSnapshot?.entries) ? transportSnapshot.entries : [];
-    return entries.filter((entry: GovernanceCompatPayload) =>
-      Number(entry?.telemetry?.pendingWork || 0) > 0 || Boolean(this.text(entry?.telemetry?.lastError, '')),
-    ).length;
+    return entries.filter((entry: Record<string, unknown>) => {
+      const bag = entry as { telemetry?: { pendingWork?: unknown; lastError?: unknown } };
+      return Number(bag?.telemetry?.pendingWork || 0) > 0 || Boolean(this.text(bag?.telemetry?.lastError, ''));
+    }).length;
   }
 
   private countConfiguredChannelsWithoutGroupPolicy(channelSnapshot: GovernanceCompatPayload): number {
     const entries = Array.isArray(channelSnapshot?.entries) ? channelSnapshot.entries : [];
-    return entries.filter((entry: GovernanceCompatPayload) =>
-      entry?.configured === true
-      && entry?.readiness !== 'planned'
-      && entry?.readiness !== 'disabled'
-      && entry?.features?.groupPolicy !== true,
-    ).length;
+    return entries.filter((entry: Record<string, unknown>) => {
+      const bag = entry as { configured?: unknown; readiness?: unknown; features?: { groupPolicy?: unknown } };
+      return bag?.configured === true
+      && bag?.readiness !== 'planned'
+      && bag?.readiness !== 'disabled'
+      && bag?.features?.groupPolicy !== true;
+    }).length;
   }
 
   private text(value: unknown, fallback: string): string {

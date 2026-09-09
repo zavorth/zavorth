@@ -1,10 +1,20 @@
 import * as http from 'http';
 import { errorMessage } from '../utils/errorLike.js';
 // Dynamic service bag: route handlers access operations services by key.
-type OperationsPlaneDynamic = any;
+type OperationsPlaneDynamic = {
+  [key: string]: unknown;
+  status?: unknown;
+  summary?: Record<string, unknown>;
+  narrative?: Record<string, unknown>;
+  cards?: Array<Record<string, unknown>>;
+  actions?: Array<Record<string, unknown>>;
+  entries?: Array<Record<string, unknown>>;
+  generatedAt?: unknown;
+  workspaceRoot?: unknown;
+};;
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
-type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, OperationsPlaneDynamic>>;
+type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>;
 
 type SnapshotBuilder = {
   buildSnapshot: (input?: OperationsPlaneDynamic) => OperationsPlaneDynamic;
@@ -313,7 +323,7 @@ export class ZavorthControlOperationsPlaneRouteService {
         const body = await deps.readJsonBody(req);
         const packagePath = String(body?.packagePath || '').trim();
         const authToken = String(body?.authToken || process.env.ZAVORTH_PLATFORM_PUBLISH_TOKEN || '').trim();
-        const signLocal = body?.signLocal !== false;
+        const signLocal = (body?.signLocal as unknown) !== false;
         if (!packagePath) {
           deps.writeJson(res, { ok: false, error: 'packagePath required.' }, 400);
           return true;
@@ -359,7 +369,7 @@ export class ZavorthControlOperationsPlaneRouteService {
         const body = await deps.readJsonBody(req);
         const event = String(body?.event || '').trim();
         const workspace = String(body?.workspace || '').trim() || deps.workspaceRoot;
-        const dryRun = body?.dryRun !== false;
+        const dryRun = (body?.dryRun as unknown) !== false;
         if (!event) {
           deps.writeJson(res, { ok: false, error: 'event required.' }, 400);
           return true;

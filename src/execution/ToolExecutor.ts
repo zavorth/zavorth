@@ -23,6 +23,11 @@ import {
   formatSecurityPolicyReceipt,
   type SecurityPolicyBrokerDecision,
 } from '../security/SecurityPolicyBroker.js';
+import { AutoClassifier } from '../policy/autoClassifier.js';
+import { HandoffAuditor } from '../policy/handoffAuditor.js';
+import { SecuritySessionBreaker } from '../policy/securitySessionBreaker.js';
+import { UnifiedPolicyKernel } from '../policy/unifiedPolicyKernel.js';
+import { InnerLoopGate } from '../loop/innerLoopGate.js';
 import {
   detectSensitiveData,
   redactSensitiveText,
@@ -56,6 +61,8 @@ type ToolExecutorRuntime = {
   securityPolicyEngine?: Pick<AgentSecurityPolicyEngine, 'evaluateToolInvocation'>;
   continuityKernel?: OperatorContinuityKernel;
   proceduralBridgeService?: Pick<UserModelMnemosProceduralBridgeService, 'getScopedGuidanceForTool'>;
+  autoClassifier?: AutoClassifier | null;
+  innerLoopGate?: InnerLoopGate | null;
 };
 
 /**
@@ -115,6 +122,10 @@ export class ToolExecutor {
   private securityPolicyEngine: Pick<AgentSecurityPolicyEngine, 'evaluateToolInvocation'> | null;
   private continuityKernel: OperatorContinuityKernel;
   private proceduralBridge: Pick<UserModelMnemosProceduralBridgeService, 'getScopedGuidanceForTool'> | null;
+  private readonly unifiedAuditor: HandoffAuditor;
+  private readonly unifiedBreaker: SecuritySessionBreaker;
+  private readonly autoClassifier: AutoClassifier;
+  private readonly innerLoopGate: InnerLoopGate;
   private lastContinuityEnvelope: OperatorContinuityEnvelope | null = null;
 
   constructor(
@@ -131,6 +142,12 @@ export class ToolExecutor {
     this.securityPolicyEngine = runtime.securityPolicyEngine || null;
     this.continuityKernel = runtime.continuityKernel || new OperatorContinuityKernel();
     this.proceduralBridge = runtime.proceduralBridgeService || null;
+    this.unifiedAuditor = new HandoffAuditor();
+    this.unifiedBreaker = new SecuritySessionBreaker();
+    this.autoClassifier = runtime.autoClassifier || new AutoClassifier({
+      kernel: new UnifiedPolicyKernel({ auditor: this.unifiedAuditor, breaker: this.unifiedBreaker }),
+    });
+    this.innerLoopGate = runtime.innerLoopGate || new InnerLoopGate();
   }
 
   public getLastContinuityEnvelope(): OperatorContinuityEnvelope | null {
@@ -250,6 +267,42 @@ export class ToolExecutor {
       throw new Error(`Tool "${toolName}" not found in the registry.`);
     }
 
+    const fastReject = this.innerLoopGate.fastReject(toolName, input);
+    if (fastReject) {
+      continuity = this.continuityKernel.attachResult(continuity, resultFromToolOutcome({
+        ok: false,
+        status: 'blocked',
+        summary: this.formatFastRejectMessage(toolName, fastReject.rule, fastReject.reasons),
+        data: {
+          fastRejectRule: fastReject.rule,
+        },
+      }));
+      continuity = this.continuityKernel.finalizeReceipt(continuity, {
+        receiptId: `${traceId}:fast-reject`,
+      });
+      this.lastContinuityEnvelope = continuity;
+      await this.recordTelemetry(traceId, 'tool.failed', 'rejected_by_inner_loop', {
+        toolName,
+        argKeys,
+        fastRejectRule: fastReject.rule,
+        operatorContinuity: this.continuityKernel.toPublicView(continuity),
+      });
+      await this.hookPipeline.run({
+        event: 'runtime.exec_failed',
+        workspace,
+        context: {
+          traceId,
+          toolName,
+          reason: 'rejected_by_inner_loop',
+          fastRejectRule: fastReject.rule,
+        },
+      });
+      throw new Error([
+        this.formatFastRejectMessage(toolName, fastReject.rule, fastReject.reasons),
+        fastReject.suggestion,
+      ].join(' '));
+    }
+
     const securityDecision = this.evaluateSecurityPolicy(toolName, input, metadata, workspace);
     const securityBrokerDecision = this.evaluateSecurityPolicyBroker(
       toolName,
@@ -258,6 +311,16 @@ export class ToolExecutor {
       workspace,
       securityDecision,
     );
+    const unifiedEvaluation = this.autoClassifier.classify({
+      toolName,
+      operation: 'execute',
+      target: this.resolveUnifiedTarget(input),
+      workspace,
+      sourceTrust: this.resolveInputTrust(input, metadata),
+      userText: this.resolveUnifiedUserText(input, metadata),
+      argKeys,
+      capabilities: securityDecision.capabilities,
+    });
     continuity = this.continuityKernel.attachDecision(
       continuity,
       decisionFromBroker(securityBrokerDecision),
@@ -302,6 +365,43 @@ export class ToolExecutor {
         },
       });
       throw new Error(this.formatSecurityBlockMessage(securityDecision, securityBrokerDecision));
+    }
+    if (unifiedEvaluation.decision.decision === 'hard_deny' || unifiedEvaluation.suspended) {
+      continuity = this.continuityKernel.attachResult(continuity, resultFromToolOutcome({
+        ok: false,
+        status: 'blocked',
+        summary: this.formatUnifiedBlockMessage(toolName, unifiedEvaluation.decision.rule, unifiedEvaluation.decision.reasons, unifiedEvaluation.receipt.receiptId),
+        data: {
+          policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
+          unifiedReceiptId: unifiedEvaluation.receipt.receiptId,
+          unifiedRule: unifiedEvaluation.decision.rule,
+        },
+      }));
+      continuity = this.continuityKernel.finalizeReceipt(continuity, {
+        receiptId: unifiedEvaluation.receipt.receiptId,
+      });
+      this.lastContinuityEnvelope = continuity;
+      await this.recordTelemetry(traceId, 'tool.failed', 'blocked_by_unified_policy', {
+        toolName,
+        argKeys,
+        unifiedRule: unifiedEvaluation.decision.rule,
+        unifiedReceiptId: unifiedEvaluation.receipt.receiptId,
+        suspended: unifiedEvaluation.suspended,
+        policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
+        operatorContinuity: this.continuityKernel.toPublicView(continuity),
+      });
+      await this.hookPipeline.run({
+        event: 'runtime.exec_failed',
+        workspace,
+        context: {
+          traceId,
+          toolName,
+          reason: unifiedEvaluation.suspended ? 'suspended_by_session_breaker' : 'blocked_by_unified_policy',
+          unifiedRule: unifiedEvaluation.decision.rule,
+          unifiedReceiptId: unifiedEvaluation.receipt.receiptId,
+        },
+      });
+      throw new Error(this.formatUnifiedBlockMessage(toolName, unifiedEvaluation.decision.rule, unifiedEvaluation.decision.reasons, unifiedEvaluation.receipt.receiptId));
     }
 
     const sensitiveDataFindings = this.evaluateSensitiveDataPolicy(input, securityDecision);
@@ -915,6 +1015,55 @@ Return only the corrected TypeScript file content.`;
       `Findings: ${summary}.`,
       formatSecurityPolicyReceipt(brokerDecision.receipt),
     ].join(' ');
+  }
+
+  private formatFastRejectMessage(toolName: string, rule: string, reasons: string[]): string {
+    return [
+      `Tool "${toolName}" was rejected by the inner loop gate before execution.`,
+      `Rule: ${rule}.`,
+      `Reasons: ${reasons.slice(0, 3).join(' ')}`,
+    ].join(' ');
+  }
+
+  private formatUnifiedBlockMessage(toolName: string, rule: string, reasons: string[], receiptId: string): string {
+    return [
+      `Tool "${toolName}" was blocked by the unified policy kernel.`,
+      `Rule: ${rule}.`,
+      `Reasons: ${reasons.slice(0, 3).join(' ')}`,
+      `Receipt: ${receiptId}.`,
+    ].join(' ');
+  }
+
+  private resolveUnifiedTarget(input: Record<string, unknown>): string {
+    const candidates = [
+      input.target,
+      input.path,
+      input.filePath,
+      input.file,
+      input.url,
+      input.branch,
+    ];
+    for (const candidate of candidates) {
+      if (typeof candidate === 'string' && candidate.trim()) {
+        return candidate.trim().slice(0, 1024);
+      }
+    }
+    return '';
+  }
+
+  private resolveUnifiedUserText(input: Record<string, unknown>, metadata: Record<string, unknown>): string {
+    const candidates = [
+      metadata.userText,
+      metadata.originalRequest,
+      metadata.user_request,
+      input.userText,
+    ];
+    for (const candidate of candidates) {
+      if (typeof candidate === 'string' && candidate.trim()) {
+        return candidate.slice(0, 8000);
+      }
+    }
+    return '';
   }
 
   private resolveWorkspace(value: string | null | undefined): string | null {

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 ml lang="en-US" data-theme="zavorth">
 ad>
 meta charset="UTF-8">
@@ -16,21 +16,21 @@ link rel="stylesheet" href="styles/pages.css">
 link rel="stylesheet" href="styles/overlays.css">
 link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
 link rel="icon" type="image/svg+xml" href="assets/zavorth-icon.svg">
-script type="module" crossorigin src="./assets/index-DdX5T9KL.js"></script>
+script type="module" crossorigin src="./assets/index-BF6e1lgt.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-aKtaBQYM.js">
   <link rel="modulepreload" crossorigin href="./assets/vendor-pdf-BPxmJfjV.js">
-  <link rel="modulepreload" crossorigin href="./assets/runtime-control-heZojqOb.js">
-  <link rel="modulepreload" crossorigin href="./assets/settings-control-BKR5y11i.js">
+  <link rel="modulepreload" crossorigin href="./assets/runtime-control-JEQmyHfE.js">
+  <link rel="modulepreload" crossorigin href="./assets/settings-control-CgUL1ao4.js">
 </head>
 dy>
 div class="core-frame" id="core-frame">
  <!-- Top telemetry bar -->
  <header class="bridge" id="bridge">
    <div class="bridge__left">
-     <button class="bridge__menu-trigger" id="mobile-menu-trigger" aria-label="Open menu">
+     <button class="bridge__menu-trigger" id="mobile-menu-trigger" aria-label="Open menu" data-tooltip="Open menu">
        <svg viewBox="0 0 24 24" width="20" height="20"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
      </button>
-     <button class="bridge__sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-pressed="false" title="Collapse sidebar">
+     <button class="bridge__sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-pressed="false" title="Collapse sidebar" data-tooltip="Collapse sidebar">
        <svg class="bridge__sidebar-toggle-icon bridge__sidebar-toggle-icon--collapse" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M10 4v16"/></svg>
        <svg class="bridge__sidebar-toggle-icon bridge__sidebar-toggle-icon--expand" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M14 4v16"/></svg>
      </button>
@@ -56,7 +56,7 @@ div class="core-frame" id="core-frame">
          <span class="bridge__pulse-label">Ready</span>
        </div>
      </div>
-     <button class="bridge__action-btn" id="theme-toggle" aria-label="Toggle theme">
+     <button class="bridge__action-btn" id="theme-toggle" aria-label="Toggle theme" data-tooltip="Toggle theme">
        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="2" style="display:none;">
          <circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
        </svg>
@@ -100,13 +100,13 @@ div class="core-frame" id="core-frame">
                </div>
              </div>
              <div class="chat-console-bar__actions">
-               <button class="chat-console-icon" type="button" data-dashboard-doctor aria-label="Ready check / Doctor" title="Ready check / Doctor">
+               <button class="chat-console-icon" type="button" data-dashboard-doctor aria-label="Ready check / Doctor" title="Ready check / Doctor" data-tooltip="Ready check / Doctor">
                  <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
                </button>
-               <button class="chat-console-icon" type="button" data-prompt="Show pending approvals with clear accept or reject actions." aria-label="Approvals">
+               <button class="chat-console-icon" type="button" data-prompt="Show pending approvals with clear accept or reject actions." aria-label="Approvals" data-tooltip="Approvals">
                  <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-5"/></svg>
                </button>
-               <button class="chat-console-icon" type="button" data-prompt="Open memory status, Mnemos scopes and recent file understanding results." aria-label="Memory">
+               <button class="chat-console-icon" type="button" data-prompt="Open memory status, Mnemos scopes and recent file understanding results." aria-label="Memory" data-tooltip="Memory">
                  <svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7v4a7 7 0 0 0 14 0v-4a7 7 0 0 0-7-7z"/><path d="M8 10h8"/><path d="M8 14h8"/></svg>
                </button>
              </div>
@@ -235,7 +235,7 @@ div class="core-frame" id="core-frame">
              <button type="button" class="trust-rail__action" data-dashboard-sector="instances">Proof</button>
            </div>
            <div class="trust-rail__body" id="trust-receipt-rail">
-             <p class="trust-rail__empty">—</p>
+             <p class="trust-rail__empty">â€”</p>
            </div>
          </section>
          <section class="trust-rail__section" data-trust-section="diff">
@@ -249,7 +249,7 @@ div class="core-frame" id="core-frame">
              <span>Trust score</span>
            </div>
            <div class="trust-rail__body session-trust-score" id="session-trust-score" data-session-trust-score>
-             <strong data-session-trust-value>—</strong>
+             <strong data-session-trust-value>â€”</strong>
              <span data-session-trust-label></span>
            </div>
          </section>
@@ -294,32 +294,32 @@ div class="core-frame" id="core-frame">
    <section class="sector" id="sector-cron"></section>
  </main>
 
- <!-- Bottom navigation — primary ≤6 (Inbox, Work, Review, Proof, More, Settings) -->
+ <!-- Bottom navigation â€” primary â‰¤6 (Inbox, Work, Review, Proof, More, Settings) -->
  <nav class="nexus-dock" id="nexus-dock">
    <div class="nexus-dock__rail">
      <div class="dock-group dock-group--primary">
-       <a class="dock-node active" data-sector="terminal" href="#" title="Inbox"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span><span class="dock-node__label">Inbox</span></a>
-       <a class="dock-node" data-sector="overview" href="#" title="Work"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span class="dock-node__label">Work</span></a>
-       <a class="dock-node" data-sector="sales-os" href="#" title="Review"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-5"/></svg></span><span class="dock-node__label">Review</span></a>
-       <a class="dock-node" data-sector="instances" href="#" title="Proof"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg></span><span class="dock-node__label">Proof</span></a>
+       <a class="dock-node active" data-sector="terminal" href="#" title="Inbox" data-tooltip="Inbox"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span><span class="dock-node__label">Inbox</span></a>
+       <a class="dock-node" data-sector="overview" href="#" title="Work" data-tooltip="Work"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span class="dock-node__label">Work</span></a>
+       <a class="dock-node" data-sector="sales-os" href="#" title="Review" data-tooltip="Review"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-5"/></svg></span><span class="dock-node__label">Review</span></a>
+       <a class="dock-node" data-sector="instances" href="#" title="Proof" data-tooltip="Proof"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg></span><span class="dock-node__label">Proof</span></a>
        <div class="dock-more" id="dock-more">
-         <button class="dock-node dock-more__trigger" type="button" id="dock-more-trigger" aria-expanded="false" aria-controls="dock-more-panel" title="More">
+         <button class="dock-node dock-more__trigger" type="button" id="dock-more-trigger" aria-expanded="false" aria-controls="dock-more-panel" title="More" data-tooltip="More">
            <span class="dock-node__glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>
            <span class="dock-node__label">More</span>
          </button>
          <div class="dock-more__panel" id="dock-more-panel" role="menu" aria-label="Command Center" hidden>
-           <a class="dock-node dock-more__item" data-sector="channels" href="#" role="menuitem" title="Channels"><span class="dock-node__label">Channels</span></a>
-           <a class="dock-node dock-more__item" data-sector="nodes" href="#" role="menuitem" title="Memory"><span class="dock-node__label">Memory</span></a>
-           <a class="dock-node dock-more__item" data-sector="dreams" href="#" role="menuitem" title="Learning"><span class="dock-node__label">Learning</span></a>
-           <a class="dock-node dock-more__item" data-sector="skills" href="#" role="menuitem" title="Tools"><span class="dock-node__label">Tools</span></a>
-           <a class="dock-node dock-more__item" data-sector="agents" href="#" role="menuitem" title="Agents"><span class="dock-node__label">Agents</span></a>
-           <a class="dock-node dock-more__item" data-sector="usage" href="#" role="menuitem" title="Models"><span class="dock-node__label">Models</span></a>
-           <a class="dock-node dock-more__item" data-sector="canvas" href="#" role="menuitem" title="Canvas"><span class="dock-node__label">Canvas</span></a>
-           <a class="dock-node dock-more__item" data-sector="cron" href="#" role="menuitem" title="Cron"><span class="dock-node__label">Cron</span></a>
-           <a class="dock-node dock-more__item" data-sector="sessions" href="#" role="menuitem" title="Sessions"><span class="dock-node__label">Sessions</span></a>
+           <a class="dock-node dock-more__item" data-sector="channels" href="#" role="menuitem" title="Channels" data-tooltip="Channels"><span class="dock-node__label">Channels</span></a>
+           <a class="dock-node dock-more__item" data-sector="nodes" href="#" role="menuitem" title="Memory" data-tooltip="Memory"><span class="dock-node__label">Memory</span></a>
+           <a class="dock-node dock-more__item" data-sector="dreams" href="#" role="menuitem" title="Learning" data-tooltip="Learning"><span class="dock-node__label">Learning</span></a>
+           <a class="dock-node dock-more__item" data-sector="skills" href="#" role="menuitem" title="Tools" data-tooltip="Tools"><span class="dock-node__label">Tools</span></a>
+           <a class="dock-node dock-more__item" data-sector="agents" href="#" role="menuitem" title="Agents" data-tooltip="Agents"><span class="dock-node__label">Agents</span></a>
+           <a class="dock-node dock-more__item" data-sector="usage" href="#" role="menuitem" title="Models" data-tooltip="Models"><span class="dock-node__label">Models</span></a>
+           <a class="dock-node dock-more__item" data-sector="canvas" href="#" role="menuitem" title="Canvas" data-tooltip="Canvas"><span class="dock-node__label">Canvas</span></a>
+           <a class="dock-node dock-more__item" data-sector="cron" href="#" role="menuitem" title="Cron" data-tooltip="Cron"><span class="dock-node__label">Cron</span></a>
+           <a class="dock-node dock-more__item" data-sector="sessions" href="#" role="menuitem" title="Sessions" data-tooltip="Sessions"><span class="dock-node__label">Sessions</span></a>
          </div>
        </div>
-       <a class="dock-node" data-sector="config" href="#" title="Settings"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></span><span class="dock-node__label">Settings</span></a>
+       <a class="dock-node" data-sector="config" href="#" title="Settings" data-tooltip="Settings"><span class="dock-node__glyph"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></span><span class="dock-node__label">Settings</span></a>
      </div>
    </div>
    <div class="dock-sys-info"><span class="dock-sys-info__version">v2026.4</span><span class="dock-sys-info__status dock-sys-info__status--live"></span></div>

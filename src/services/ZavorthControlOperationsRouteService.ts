@@ -31,9 +31,19 @@ import { SkillRegistryOpsHttpApiService } from './SkillRegistryOpsHttpApiService
 
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
-type ReadJsonBody = (req: http.IncomingMessage) => Promise<RouteCompatRecord>;
+type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>;
 // Dynamic service bag: route handlers access operations services by key.
-type RouteCompatPayload = any;
+type RouteCompatPayload = {
+  [key: string]: unknown;
+  status?: unknown;
+  summary?: Record<string, unknown>;
+  narrative?: Record<string, unknown>;
+  cards?: Array<Record<string, unknown>>;
+  actions?: Array<Record<string, unknown>>;
+  entries?: Array<Record<string, unknown>>;
+  generatedAt?: unknown;
+  workspaceRoot?: unknown;
+};;
 type RouteCompatRecord = Record<string, RouteCompatPayload>;
 
 type SnapshotReader = {
@@ -41,13 +51,13 @@ type SnapshotReader = {
 };
 
 type SnapshotBuilder = {
-  buildSnapshot: (input?: RouteCompatPayload) => RouteCompatPayload;
+  buildSnapshot(input?: RouteCompatPayload): RouteCompatPayload;
 };
 
 type AsyncPipelineBuilder = {
-  buildSnapshot: (workspaceHint?: string | null) => Promise<RouteCompatPayload>;
-  buildExecutionPlan: (input: { workspace: string; event: string }) => Promise<RouteCompatPayload[]>;
-  runEvent: (input: { workspace: string; event: string; dryRun?: boolean }) => Promise<RouteCompatPayload>;
+  buildSnapshot(workspaceHint?: string | null): Promise<RouteCompatPayload>;
+  buildExecutionPlan(input: { workspace: string; event: string }): Promise<RouteCompatPayload[]>;
+  runEvent(input: { workspace: string; event: string; dryRun?: boolean }): Promise<RouteCompatPayload>;
 };
 
 type AsyncSnapshotBuilder = {
@@ -58,19 +68,19 @@ type OperationsReportBuilder = {
   buildSnapshot: (
     referenceDate?: Date,
     overviewReaders?: {
-      readOperationalOverviewSnapshot?: () => Promise<RouteCompatRecord>;
-      readTrustOverviewSnapshot?: () => Promise<RouteCompatRecord>;
-      readProductOverviewSnapshot?: () => Promise<RouteCompatRecord>;
+      readOperationalOverviewSnapshot?: () => Promise<RouteCompatPayload>;
+      readTrustOverviewSnapshot?: () => Promise<RouteCompatPayload>;
+      readProductOverviewSnapshot?: () => Promise<RouteCompatPayload>;
     },
   ) => Promise<RouteCompatPayload>;
 };
 
 type HydratedGatewayBuilder = {
-  buildHydratedSnapshot: (input: RouteCompatPayload) => Promise<RouteCompatPayload>;
+  buildHydratedSnapshot(input: RouteCompatPayload): Promise<{ controlPlane?: unknown; domains?: unknown }>;
 };
 
 type ManifestBuilder = {
-  buildManifest: () => Promise<RouteCompatPayload>;
+  buildManifest(): Promise<RouteCompatPayload>;
 };
 
 type TransportActionExecutor = {
@@ -94,8 +104,8 @@ type MaybeAsyncActionExecutor = {
 };
 
 type RemoteTransportDoctorLike = {
-  run: (input?: { selectedId?: string | null }) => Promise<RouteCompatPayload>;
-  readLastReport?: (input?: { selectedId?: string | null }) => RouteCompatPayload;
+  run(input?: { selectedId?: string | null }): Promise<RouteCompatPayload>;
+  readLastReport?(input?: { selectedId?: string | null }): RouteCompatPayload;
 };
 
 type RemoteTransportActionPlaneLike = {
@@ -108,28 +118,22 @@ type OperationsActionExecutor = {
 };
 
 type NodeMeshLike = {
-  buildSnapshot: (input?: RouteCompatPayload) => RouteCompatPayload;
+  buildSnapshot(input?: { selectedNodeId?: string | null }): RouteCompatPayload;
 };
 
 type NodeInvokeLike = {
-  invoke: (input: RouteCompatPayload) => RouteCompatPayload;
+  invoke(input: RouteCompatPayload): RouteCompatPayload;
 };
 
 type NodePairingLike = {
-  createPairingDraft: (input: RouteCompatPayload) => RouteCompatPayload;
-  approvePairing: (nodeId: string, input: RouteCompatPayload) => RouteCompatPayload;
-  revokePairing: (nodeId: string, reason: string | null) => RouteCompatPayload;
+  createPairingDraft(input?: RouteCompatPayload): RouteCompatPayload;
+  approvePairing(nodeId: string, input?: RouteCompatPayload): RouteCompatPayload;
+  revokePairing(nodeId: string, reason: string | null): RouteCompatPayload;
 };
 
-type NodeHeartbeatLike = {
-  claimPairing: (input: RouteCompatPayload) => RouteCompatPayload;
-  receiveHeartbeat: (input: RouteCompatPayload) => RouteCompatPayload;
-};
+type NodeHeartbeatLike = Pick<import('./NodeHeartbeatService.js').NodeHeartbeatService, 'claimPairing' | 'receiveHeartbeat'>;
 
-type IntegrationHubLike = {
-  buildCatalogSnapshot: (selectedId?: string | null) => RouteCompatPayload;
-  executeGuidedAction: (integrationId: string, actionId: string, context: RouteCompatPayload) => Promise<RouteCompatPayload>;
-};
+type IntegrationHubLike = Pick<import('./IntegrationHubService.js').IntegrationHubService, 'buildCatalogSnapshot' | 'executeGuidedAction'>;
 
 type ZavorthControlAuthLike = {
   validate: (token: string | null) => boolean;
@@ -178,15 +182,15 @@ export type ZavorthControlOperationsRouteDeps = {
   integrationHub: IntegrationHubLike;
   operationsReport: OperationsReportBuilder;
   operationsActions: OperationsActionExecutor;
-  readOperationsOverviewSnapshot: () => Promise<RouteCompatRecord>;
-  readOperationsTrustOverviewSnapshot: () => Promise<RouteCompatRecord>;
-  readOperationsProductOverviewSnapshot: () => Promise<RouteCompatRecord>;
-  readOperationsControlPlaneCatalogSnapshot: () => Promise<RouteCompatRecord>;
-  readOperationsContinuitySnapshot: () => RouteCompatRecord;
-  readOperationsMemoryPlaneSnapshot: () => Promise<RouteCompatRecord>;
-  readOperationsReplaySnapshot: () => RouteCompatRecord;
-  readOperationsLifecycleSnapshot: () => RouteCompatRecord;
-  readOperationsHandoffSnapshot: () => RouteCompatRecord;
+  readOperationsOverviewSnapshot: () => Promise<RouteCompatPayload>;
+  readOperationsTrustOverviewSnapshot: () => Promise<RouteCompatPayload>;
+  readOperationsProductOverviewSnapshot: () => Promise<RouteCompatPayload>;
+  readOperationsControlPlaneCatalogSnapshot: () => Promise<RouteCompatPayload>;
+  readOperationsContinuitySnapshot: () => RouteCompatPayload;
+  readOperationsMemoryPlaneSnapshot: () => Promise<RouteCompatPayload>;
+  readOperationsReplaySnapshot: () => RouteCompatPayload;
+  readOperationsLifecycleSnapshot: () => RouteCompatPayload;
+  readOperationsHandoffSnapshot: () => RouteCompatPayload;
   writeJson: WriteJson;
   readJsonBody: ReadJsonBody;
 };

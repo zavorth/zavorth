@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { redactSecretValue } from '../security/SecretRedactionService.js';
 import { config } from '../config/index.js';
-import { spawnCommand } from '../core/CommandSpawn.js';
+import { linkAbortToKill, spawnCommand } from '../core/CommandSpawn.js';
 import type { DockerSandboxStatus, DockerSandboxRuntime } from '../services/sandbox/DockerSandboxRuntime.js';
 import type {
   ZavorthSpeculativeValidationResult,
@@ -71,6 +71,18 @@ function skippedValidation(reason: string): ZavorthSpeculativeValidationResult {
   };
 }
 
+function abortedValidation(command: string, startedAt: number): ZavorthSpeculativeValidationResult {
+  return {
+    command: redactSensitiveText(command, 1200),
+    status: 'failed',
+    exitCode: null,
+    stdout: '',
+    stderr: 'Validation aborted by operator steering.',
+    durationMs: Date.now() - startedAt,
+    aborted: true,
+  };
+}
+
 export async function runValidationCommands(input: {
     originalWorkspace: string;
     sandboxWorkspace: string;
@@ -79,12 +91,18 @@ export async function runValidationCommands(input: {
     timeoutMs: number;
     commandRunner: ZavorthSpeculativeCommandRunner;
     dockerRunner: ZavorthSpeculativeDockerValidationRunner;
+    signal?: AbortSignal | null;
+    shouldCancel?: () => boolean;
   }): Promise<ZavorthSpeculativeValidationResult[]> {
     if (input.commands.length === 0) {
       return [skippedValidation('No validation command was detected for this workspace.')];
     }
     const results: ZavorthSpeculativeValidationResult[] = [];
     for (const command of input.commands.slice(0, MAX_VALIDATION_COMMANDS)) {
+      if (input.signal?.aborted || input.shouldCancel?.() === true) {
+        results.push(abortedValidation(command, Date.now()));
+        break;
+      }
       const parsed = parseSpeculativeValidationCommand(command);
       if (!parsed) {
         results.push({
@@ -117,12 +135,14 @@ export async function runValidationCommands(input: {
           sandboxBackend: input.sandboxBackend,
           timeoutMs: input.timeoutMs,
           dockerRunner: input.dockerRunner,
+          signal: input.signal,
         })
         : await input.commandRunner({
           command,
           cwd: input.sandboxWorkspace,
           timeoutMs: input.timeoutMs,
           env: buildValidationEnv(input.originalWorkspace),
+          signal: input.signal,
         });
       results.push(redactValidationResult(result));
     }
@@ -242,6 +262,7 @@ export async function runDockerValidationCommand(input: {
     sandboxBackend: ZavorthSpeculativeSandboxBackendReceipt;
     timeoutMs: number;
     dockerRunner: ZavorthSpeculativeDockerValidationRunner;
+    signal?: AbortSignal | null;
   }): Promise<ZavorthSpeculativeValidationResult> {
     const image = input.sandboxBackend.docker?.image || config.dockerSandboxJavascriptImage;
     const dockerArgs = buildDockerValidationArgs({
@@ -254,6 +275,7 @@ export async function runDockerValidationCommand(input: {
       args: dockerArgs,
       timeoutMs: input.timeoutMs,
       originalCommand: input.command,
+      signal: input.signal,
     });
   }
 
@@ -286,6 +308,9 @@ export function defaultCommandRunner(
       durationMs: 0,
     });
   }
+  if (input.signal?.aborted) {
+    return Promise.resolve(abortedValidation(input.command, startedAt));
+  }
   return new Promise((resolve) => {
     let stdout = '';
     let stderr = '';
@@ -297,12 +322,14 @@ export function defaultCommandRunner(
       shell: false,
       windowsHide: true,
     });
+    const unlinkAbort = linkAbortToKill(child, input.signal);
     const finish = (result: ZavorthSpeculativeValidationResult): void => {
       if (settled) {
         return;
       }
       settled = true;
       clearTimeout(timer);
+      unlinkAbort();
       resolve(result);
     };
     const timer = setTimeout(() => {
@@ -316,6 +343,10 @@ export function defaultCommandRunner(
       stderr = clampText(`${stderr}${String(chunk)}`);
     });
     child?.on('error', (error) => {
+      if (input.signal?.aborted) {
+        finish(abortedValidation(input.command, startedAt));
+        return;
+      }
       finish({
         command: redactSensitiveText(input.command, 1200),
         status: 'failed',
@@ -327,6 +358,10 @@ export function defaultCommandRunner(
       });
     });
     child?.on('close', (code) => {
+      if (input.signal?.aborted) {
+        finish(abortedValidation(input.command, startedAt));
+        return;
+      }
       finish({
         command: redactSensitiveText(input.command, 1200),
         status: code === 0 && !timedOut ? 'passed' : 'failed',
@@ -344,12 +379,16 @@ export function defaultDockerValidationRunner(
   input: ZavorthSpeculativeDockerValidationRunnerInput,
 ): Promise<ZavorthSpeculativeValidationResult> {
   const startedAt = Date.now();
+  if (input.signal?.aborted) {
+    return Promise.resolve(abortedValidation(input.originalCommand, startedAt));
+  }
   return new Promise((resolve) => {
     let stdout = '';
     let stderr = '';
     let settled = false;
     let timedOut = false;
     let child: ReturnType<typeof spawnCommand> | null = null;
+    let unlinkAbort: () => void = () => undefined;
 
     const finish = (result: ZavorthSpeculativeValidationResult): void => {
       if (settled) {
@@ -357,6 +396,7 @@ export function defaultDockerValidationRunner(
       }
       settled = true;
       clearTimeout(timer);
+      unlinkAbort();
       resolve(redactValidationResult(result));
     };
 
@@ -371,6 +411,7 @@ export function defaultDockerValidationRunner(
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
       });
+      unlinkAbort = linkAbortToKill(child, input.signal);
     } catch (error: unknown) {
       const err = asErrorLike(error);
       finish({
@@ -392,6 +433,10 @@ export function defaultDockerValidationRunner(
       stderr = clampText(`${stderr}${String(chunk)}`);
     });
     child.on('error', (error) => {
+      if (input.signal?.aborted) {
+        finish(abortedValidation(input.originalCommand, startedAt));
+        return;
+      }
       finish({
         command: input.originalCommand,
         status: 'failed',
@@ -403,6 +448,10 @@ export function defaultDockerValidationRunner(
       });
     });
     child.on('close', (code) => {
+      if (input.signal?.aborted) {
+        finish(abortedValidation(input.originalCommand, startedAt));
+        return;
+      }
       finish({
         command: input.originalCommand,
         status: code === 0 && !timedOut ? 'passed' : 'failed',

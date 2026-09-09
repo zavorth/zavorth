@@ -1,12 +1,26 @@
 import * as http from 'http';
+import type {
+  NodeMeshSnapshot as NodeMeshSnapshotContract,
+  NodeMeshPairingDraft as NodeMeshPairingDraftContract,
+} from '../contracts/core/NodeMeshContract.js';
 import { NodeMeshRecoveryService } from './NodeMeshRecoveryService.js';
 import { NodeMeshTransportRouteService } from './NodeMeshTransportRouteService.js';
 import { NodeOnboardingService } from './NodeOnboardingService.js';
 // Dynamic service bag: route handlers access operations services by key.
-type OperationsNodeDynamic = any;
+type OperationsNodeDynamic = {
+  [key: string]: unknown;
+  status?: unknown;
+  summary?: Record<string, unknown>;
+  narrative?: Record<string, unknown>;
+  cards?: Array<Record<string, unknown>>;
+  actions?: Array<Record<string, unknown>>;
+  entries?: Array<Record<string, unknown>>;
+  generatedAt?: unknown;
+  workspaceRoot?: unknown;
+};;
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
-type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, OperationsNodeDynamic>>;
+type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>;
 type EnsureAuthorized = (
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -15,33 +29,33 @@ type EnsureAuthorized = (
 ) => boolean;
 
 type NodeMeshLike = {
-  buildSnapshot: (input?: OperationsNodeDynamic) => OperationsNodeDynamic;
-  getNodeEntry?: (nodeId: string | null | undefined) => OperationsNodeDynamic;
-  buildActivitySnapshot?: (nodeId: string | null | undefined) => OperationsNodeDynamic;
-  buildCapabilitiesSnapshot?: (nodeId: string | null | undefined) => OperationsNodeDynamic;
+  buildSnapshot: (input?: { selectedNodeId?: string | null }) => OperationsNodeDynamic;
+  getNodeEntry?: (nodeId: string | null | undefined) => OperationsNodeDynamic | null;
+  buildActivitySnapshot?: (nodeId: string | null | undefined) => OperationsNodeDynamic | null;
+  buildCapabilitiesSnapshot?: (nodeId: string | null | undefined) => OperationsNodeDynamic | null;
 };
 
 type NodeInvokeLike = {
-  invoke: (input: OperationsNodeDynamic) => OperationsNodeDynamic;
+  invoke(input?: OperationsNodeDynamic): OperationsNodeDynamic;
   requeueStaleClaimed?: (nodeId: string | null | undefined, limit?: number) => OperationsNodeDynamic[];
 };
 
 type NodePairingLike = {
-  createPairingDraft: (input: OperationsNodeDynamic) => OperationsNodeDynamic;
-  buildBootstrapForNode?: (nodeId: string | null | undefined) => OperationsNodeDynamic;
-  regeneratePairingDraft?: (nodeId: string | null | undefined, input?: OperationsNodeDynamic) => OperationsNodeDynamic;
-  approvePairing: (nodeId: string, input: OperationsNodeDynamic) => OperationsNodeDynamic;
+  createPairingDraft(input?: OperationsNodeDynamic): OperationsNodeDynamic;
+  buildBootstrapForNode?: (nodeId: string | null | undefined) => OperationsNodeDynamic | null;
+  regeneratePairingDraft?: (nodeId: string | null | undefined, input?: OperationsNodeDynamic) => OperationsNodeDynamic | null;
+  approvePairing: (nodeId: string, input?: OperationsNodeDynamic) => OperationsNodeDynamic;
   setApprovedCapabilities?: (
     nodeId: string,
-    approvedCapabilityIds: OperationsNodeDynamic,
+    approvedCapabilityIds: import('../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[] | null | undefined,
     input?: OperationsNodeDynamic,
   ) => OperationsNodeDynamic;
   revokePairing: (nodeId: string, reason: string | null) => OperationsNodeDynamic;
 };
 
 type NodeHeartbeatLike = {
-  claimPairing: (input: OperationsNodeDynamic) => OperationsNodeDynamic;
-  receiveHeartbeat: (input: OperationsNodeDynamic) => OperationsNodeDynamic;
+  claimPairing(input?: OperationsNodeDynamic): OperationsNodeDynamic;
+  receiveHeartbeat(input?: OperationsNodeDynamic): OperationsNodeDynamic;
 };
 
 export type ZavorthControlOperationsNodeRouteDeps = {
@@ -49,7 +63,7 @@ export type ZavorthControlOperationsNodeRouteDeps = {
   nodeMesh: NodeMeshLike;
   nodeInvoke: NodeInvokeLike;
   nodePairing: NodePairingLike;
-  nodeHeartbeat: NodeHeartbeatLike;
+  nodeHeartbeat: Pick<import("./NodeHeartbeatService.js").NodeHeartbeatService, "claimPairing" | "receiveHeartbeat">;
   writeJson: WriteJson;
   readJsonBody: ReadJsonBody;
   ensureAuthorized: EnsureAuthorized;
@@ -61,9 +75,9 @@ export class ZavorthControlOperationsNodeRouteService {
 
   private buildRecoveryService(deps: ZavorthControlOperationsNodeRouteDeps): NodeMeshRecoveryService {
     return new NodeMeshRecoveryService({
-      nodeMeshService: deps.nodeMesh as OperationsNodeDynamic,
-      nodePairingService: deps.nodePairing as OperationsNodeDynamic,
-      nodeInvokeService: deps.nodeInvoke as OperationsNodeDynamic,
+      nodeMeshService: deps.nodeMesh as unknown as import("./ZavorthNodeMeshService.js").ZavorthNodeMeshService,
+      nodePairingService: deps.nodePairing as unknown as import("./NodePairingService.js").NodePairingService,
+      nodeInvokeService: deps.nodeInvoke as unknown as import("./NodeInvokeService.js").NodeInvokeService,
     });
   }
 
@@ -112,9 +126,9 @@ export class ZavorthControlOperationsNodeRouteService {
         {
           ok: true,
           onboarding: this.onboarding.buildOnboardingSnapshot({
-            nodeMeshSnapshot: nodeMesh,
+            nodeMeshSnapshot: nodeMesh as unknown as Partial<NodeMeshSnapshotContract>,
             selectedNodeId,
-            bootstrapDraft,
+            bootstrapDraft: bootstrapDraft as unknown as Partial<NodeMeshPairingDraftContract> | null,
           }),
           nodeMesh,
         },
@@ -182,11 +196,15 @@ export class ZavorthControlOperationsNodeRouteService {
         return true;
       }
 
-      const updated = deps.nodePairing.setApprovedCapabilities(approvedCapabilitiesNodeId, body.approvedCapabilityIds, {
-        approvedBy: deps.continuityUserId || 'operations',
-        reason: String(body.reason || '').trim() || null,
-        mode: String(body.mode || '').trim() || (body.approvedCapabilityIds.length > 0 ? 'custom' : 'clear'),
-      });
+      const updated = deps.nodePairing.setApprovedCapabilities(
+        approvedCapabilitiesNodeId,
+        body.approvedCapabilityIds as import('../contracts/core/NodeMeshContract.js').NodeMeshCapabilityId[],
+        {
+          approvedBy: deps.continuityUserId || 'operations',
+          reason: String(body.reason || '').trim() || null,
+          mode: String(body.mode || '').trim() || (body.approvedCapabilityIds.length > 0 ? 'custom' : 'clear'),
+        },
+      );
       if (!updated) {
         deps.writeJson(res, { ok: false, error: 'Node not found in the current mesh.' }, 404);
         return true;
@@ -197,7 +215,7 @@ export class ZavorthControlOperationsNodeRouteService {
         {
           ok: true,
           node: updated,
-          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: updated.id }),
+          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: (updated as { id?: string | null }).id }),
         },
         200,
       );
@@ -242,24 +260,24 @@ export class ZavorthControlOperationsNodeRouteService {
         nodeId: String(body.nodeId || '').trim() || null,
         profileId: String(body.profileId || '').trim() || null,
         label: String(body.label || '').trim() || null,
-        kind: String(body.kind || '').trim() as OperationsNodeDynamic,
-        transport: String(body.transport || '').trim() as OperationsNodeDynamic,
+        kind: (String(body.kind || '').trim() || null) as import("../contracts/core/NodeMeshContract.js").NodeMeshNodeKind | null,
+        transport: (String(body.transport || '').trim() || null) as import("../contracts/core/NodeMeshContract.js").NodeMeshTransport | null,
         capabilityIds: Array.isArray(body.capabilityIds) ? body.capabilityIds : null,
         approvedCapabilityIds: Array.isArray(body.approvedCapabilityIds) ? body.approvedCapabilityIds : null,
         requestedBy: String(body.requestedBy || deps.continuityUserId || '').trim() || null,
         hostHints: body.hostHints && typeof body.hostHints === 'object' ? body.hostHints : null,
         notes: Array.isArray(body.notes) ? body.notes : null,
       });
-      const nodeMesh = deps.nodeMesh.buildSnapshot({ selectedNodeId: draft.entry.id });
+      const nodeMesh = deps.nodeMesh.buildSnapshot({ selectedNodeId: (draft.entry as { id?: string | null }).id });
       deps.writeJson(
         res,
         {
           ok: true,
           draft,
           onboarding: this.onboarding.buildOnboardingSnapshot({
-            nodeMeshSnapshot: nodeMesh,
-            selectedNodeId: draft.entry.id,
-            bootstrapDraft: draft,
+            nodeMeshSnapshot: nodeMesh as unknown as Partial<NodeMeshSnapshotContract>,
+            selectedNodeId: (draft.entry as { id?: string | null }).id,
+            bootstrapDraft: draft as unknown as Partial<NodeMeshPairingDraftContract>,
           }),
           nodeMesh,
         },
@@ -278,7 +296,7 @@ export class ZavorthControlOperationsNodeRouteService {
         actionId: String(body.actionId || '').trim() || null,
         kind: String(body.kind || '').trim() || null,
         nodeId: String(body.nodeId || '').trim() || null,
-        limit: body.limit,
+        limit: Number(body.limit) || undefined,
         profileId: String(body.profileId || '').trim() || null,
         label: String(body.label || '').trim() || null,
         notes: Array.isArray(body.notes) ? body.notes : null,
@@ -318,7 +336,7 @@ export class ZavorthControlOperationsNodeRouteService {
         {
           ok: true,
           node: approved,
-          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: approved.id }),
+          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: (approved as { id?: string | null }).id }),
         },
         200,
       );
@@ -345,7 +363,7 @@ export class ZavorthControlOperationsNodeRouteService {
         {
           ok: true,
           node: revoked,
-          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: revoked.id }),
+          nodeMesh: deps.nodeMesh.buildSnapshot({ selectedNodeId: (revoked as { id?: string | null }).id }),
         },
         200,
       );

@@ -8157,8 +8157,12 @@ zavorth-diff-preview {
 
 --- Sessions tree hub (OpenClaw session-tree pattern) --- */
 -sessions-tree {
-isplay: grid;
+  display: grid;
 ap: 2px;
+}
+
+[data-theme='light'] .zv-skeleton-card {
+  background: color-mix(in srgb, var(--b-glass) 78%, white);
 }
 
 -sessions-tree__list {
@@ -8514,11 +8518,46 @@ olor: var(--b-signal-muted);
 }
 
 -mem-list {
-argin: 0;
+  margin: 0;
 adding: 0;
 ist-style: none;
 isplay: grid;
 ap: 8px;
+}
+
+.zv-mem-viewport {
+  max-height: 560px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.zv-mem-virtual-spacer {
+  pointer-events: none;
+}
+
+.shortcut-list {
+  display: grid;
+  gap: 8px;
+}
+
+.shortcut-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--b-glass-border) 72%, transparent);
+}
+
+.shortcut-list__row kbd {
+  min-width: 88px;
+  padding: 3px 7px;
+  border: 1px solid var(--b-glass-border);
+  border-radius: 6px;
+  color: var(--b-signal-strong);
+  font: 650 0.72rem var(--b-font-mono, ui-monospace, monospace);
+  text-align: center;
 }
 
 -mem-item {

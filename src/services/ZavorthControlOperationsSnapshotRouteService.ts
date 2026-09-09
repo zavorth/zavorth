@@ -1,6 +1,16 @@
 import * as http from 'http';
 // Dynamic service bag: route handlers access operations services by key.
-type OperationsSnapshotDynamic = any;
+type OperationsSnapshotDynamic = {
+  [key: string]: unknown;
+  status?: unknown;
+  summary?: Record<string, unknown>;
+  narrative?: Record<string, unknown>;
+  cards?: Array<Record<string, unknown>>;
+  actions?: Array<Record<string, unknown>>;
+  entries?: Array<Record<string, unknown>>;
+  generatedAt?: unknown;
+  workspaceRoot?: unknown;
+};;
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 
@@ -20,9 +30,9 @@ type OperationsReportBuilder = {
   buildSnapshot: (
     referenceDate?: Date,
     overviewReaders?: {
-      readOperationalOverviewSnapshot?: () => Promise<Record<string, OperationsSnapshotDynamic>>;
-      readTrustOverviewSnapshot?: () => Promise<Record<string, OperationsSnapshotDynamic>>;
-      readProductOverviewSnapshot?: () => Promise<Record<string, OperationsSnapshotDynamic>>;
+      readOperationalOverviewSnapshot?: () => Promise<OperationsSnapshotDynamic>;
+      readTrustOverviewSnapshot?: () => Promise<OperationsSnapshotDynamic>;
+      readProductOverviewSnapshot?: () => Promise<OperationsSnapshotDynamic>;
     },
   ) => Promise<OperationsSnapshotDynamic>;
 };
@@ -43,15 +53,15 @@ export type ZavorthControlOperationsSnapshotRouteDeps = {
   securityMesh: SnapshotBuilder;
   teamCatalog: SnapshotBuilder;
   operationsReport: OperationsReportBuilder;
-  readOperationsOverviewSnapshot: () => Promise<Record<string, OperationsSnapshotDynamic>>;
-  readOperationsTrustOverviewSnapshot: () => Promise<Record<string, OperationsSnapshotDynamic>>;
-  readOperationsProductOverviewSnapshot: () => Promise<Record<string, OperationsSnapshotDynamic>>;
-  readOperationsControlPlaneCatalogSnapshot: () => Promise<Record<string, OperationsSnapshotDynamic>>;
-  readOperationsContinuitySnapshot: () => Record<string, OperationsSnapshotDynamic>;
-  readOperationsMemoryPlaneSnapshot: () => Promise<Record<string, OperationsSnapshotDynamic>>;
-  readOperationsReplaySnapshot: () => Record<string, OperationsSnapshotDynamic>;
-  readOperationsLifecycleSnapshot: () => Record<string, OperationsSnapshotDynamic>;
-  readOperationsHandoffSnapshot: () => Record<string, OperationsSnapshotDynamic>;
+  readOperationsOverviewSnapshot: () => Promise<OperationsSnapshotDynamic>;
+  readOperationsTrustOverviewSnapshot: () => Promise<OperationsSnapshotDynamic>;
+  readOperationsProductOverviewSnapshot: () => Promise<OperationsSnapshotDynamic>;
+  readOperationsControlPlaneCatalogSnapshot: () => Promise<OperationsSnapshotDynamic>;
+  readOperationsContinuitySnapshot: () => OperationsSnapshotDynamic;
+  readOperationsMemoryPlaneSnapshot: () => Promise<OperationsSnapshotDynamic>;
+  readOperationsReplaySnapshot: () => OperationsSnapshotDynamic;
+  readOperationsLifecycleSnapshot: () => OperationsSnapshotDynamic;
+  readOperationsHandoffSnapshot: () => OperationsSnapshotDynamic;
   writeJson: WriteJson;
 };
 

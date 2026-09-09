@@ -2,7 +2,17 @@ import * as http from 'http';
 import type { WebAppSurfaceRouteDeps } from './WebAppSurfaceRouteService.js';
 import { errorMessage } from '../utils/errorLike.js';
 
-type SurfaceToolingDynamic = any;
+type SurfaceToolingDynamic = {
+  [key: string]: unknown;
+  status?: unknown;
+  summary?: Record<string, unknown>;
+  narrative?: Record<string, unknown>;
+  cards?: Array<Record<string, unknown>>;
+  actions?: Array<Record<string, unknown>>;
+  entries?: Array<Record<string, unknown>>;
+  generatedAt?: unknown;
+  workspaceRoot?: unknown;
+};;
 
 export class WebAppSurfaceToolingRouteService {
   public async handleRequest(
@@ -531,7 +541,8 @@ export class WebAppSurfaceToolingRouteService {
 
       try {
         const report = await deps.AIGatewayCompatibilityDoctor.run();
-        deps.writeJson(res, { ok: report.ok, report }, report.ok ? 200 : 409);
+        const reportOk = (report && typeof report === 'object' ? (report as Record<string, unknown>).ok : false) === true;
+        deps.writeJson(res, { ok: reportOk, report }, reportOk ? 200 : 409);
       } catch (error: unknown) {deps.writeJson(res, { ok: false, error: errorMessage(error, 'Failure while running o doctor do AIGateway.') }, 400);
       }
       return true;
@@ -546,14 +557,16 @@ export class WebAppSurfaceToolingRouteService {
       try {
         const body = await deps.readJsonBody(req);
         const actionId = String(body?.actionId || '').trim().toLowerCase();
-        let report: SurfaceToolingDynamic;
+        let report: unknown;
         if (actionId === 'route-start') {
           if (!deps.AIGatewayGatewayLauncher) {
             deps.writeJson(res, { ok: false, error: 'Launcher do gateway AIGateway unavailable.' }, 503);
             return true;
           }
           report = await deps.AIGatewayGatewayLauncher.ensureStarted();
-          deps.writeJson(res, { ok: report.ready || report.running, AIGateway: report, report }, report.ready || report.running ? 200 : 409);
+          const reportBag = (report && typeof report === 'object' ? report : {}) as Record<string, unknown>;
+          const isReady = reportBag.ready === true || reportBag.running === true;
+          deps.writeJson(res, { ok: isReady, AIGateway: report, report }, isReady ? 200 : 409);
           return true;
         } else if (actionId === 'sync') {
           if (!deps.AIGatewayUpstreamSync) {
@@ -578,7 +591,8 @@ export class WebAppSurfaceToolingRouteService {
           return true;
         }
 
-        deps.writeJson(res, { ok: report.ok, report }, report.ok ? 200 : 409);
+        const reportOk = (report && typeof report === 'object' ? (report as Record<string, unknown>).ok : false) === true;
+        deps.writeJson(res, { ok: reportOk, report }, reportOk ? 200 : 409);
       } catch (error: unknown) {deps.writeJson(res, { ok: false, error: errorMessage(error, 'Failed to operar o AIGateway.') }, 400);
       }
       return true;
