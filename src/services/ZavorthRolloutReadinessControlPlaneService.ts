@@ -8,7 +8,17 @@ import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStab
 import type { ZavorthReadinessGate } from '../contracts/ZavorthMutationPlaneContract.js';
 import { logger } from '../logger.js';
 // Dynamic service bag: accepts heterogeneous rollout snapshot projections.
-type RolloutDynamic = any;
+type RolloutDynamic = {
+  [key: string]: unknown;
+  posture?: unknown;
+  status?: unknown;
+  summary?: Record<string, unknown>;
+  cards?: Array<Record<string, unknown>>;
+  actions?: Array<Record<string, unknown>>;
+  narrative?: Record<string, unknown>;
+  comparisonToPrevious?: unknown;
+  severity?: unknown;
+};
 
 type RolloutPosture = 'healthy' | 'attention' | 'critical';
 type RolloutSeverity = 'info' | 'warn' | 'critical';

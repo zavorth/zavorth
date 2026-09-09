@@ -1,7 +1,7 @@
 import { ZavorthOperationalOverviewService } from '../../../../services/ZavorthOperationalOverviewService.js';
 // Dynamic service bag: route handlers access several independently versioned
 // control-plane services through this composition boundary.
-type LooseRecord = any;
+type LooseRecord = unknown;
 
 import { ZavorthTrustOverviewService } from '../../../../services/ZavorthTrustOverviewService.js';
 import { ZavorthProductOverviewService } from '../../../../services/ZavorthProductOverviewService.js';
@@ -50,7 +50,7 @@ export type ZavorthControlOperationsOverviewSnapshotDeps = {
 export class ZavorthControlOperationsOverviewSnapshotService {
   public readOperationalOverviewSnapshot(
     deps: ZavorthControlOperationsOverviewSnapshotDeps,
-  ): Promise<any> {
+  ): Promise<Record<string, unknown>> {
     const overview = new ZavorthOperationalOverviewService({
       workspaceRoot: deps.workspaceRoot,
       distributedRuntimeControlPlaneService: {
@@ -102,7 +102,7 @@ export class ZavorthControlOperationsOverviewSnapshotService {
 
   public readProductOverviewSnapshot(
     deps: ZavorthControlOperationsOverviewSnapshotDeps,
-  ): Promise<any> {
+  ): Promise<Record<string, unknown>> {
     const distributedRuntime = this.buildDistributedRuntimeService(deps);
     const evalControlPlane = new ZavorthEvalControlPlaneService({
       productObservabilityService: deps.productObservability,
@@ -148,7 +148,7 @@ export class ZavorthControlOperationsOverviewSnapshotService {
 
   public readControlPlaneCatalogSnapshot(
     deps: ZavorthControlOperationsOverviewSnapshotDeps,
-  ): Promise<any> {
+  ): Promise<Record<string, unknown>> {
     const catalog = new InternalControlPlaneCatalogApiService({
       workspaceRoot: deps.workspaceRoot,
       operationalOverviewService: {
