@@ -39,8 +39,8 @@ const CORR = 'corr-beta-operator';
 describe('ExtensionLeaseBetaOperatorChecklist', () => {
   let leaseService: ApprovalLeaseService;
   let mockDecisionSink: unknown;
-  let decisionEvents: any[];
-  let leaseEvents: any[];
+  let decisionEvents: Array<Record<string, unknown>>;
+  let leaseEvents: Array<Record<string, unknown>>;
 
   beforeEach(() => {
     ServiceRegistry.resetForTests();

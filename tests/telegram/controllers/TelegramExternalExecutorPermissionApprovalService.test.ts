@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('TelegramExternalExecutorPermissionApprovalService', () => {
-  function createService(overrides: Record<string, any> = {}) {
+  function createService(overrides: Record<string, unknown> = {}) {
     const permissionPolicy = {
       getExternalExecutorAgentRole: jest.fn().mockReturnValue('reviewer'),
       mergePathPolicies: jest

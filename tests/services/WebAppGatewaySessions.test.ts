@@ -23,7 +23,7 @@ type TestTask = {
   status: string;
   raw_message: string;
   result_summary: string;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
 };
 
 function createGatewayWebRuntime() {

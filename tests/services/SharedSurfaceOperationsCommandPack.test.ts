@@ -7,7 +7,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceOperationsCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceOperationsCommandPack {
   return new SharedSurfaceOperationsCommandPack({
     hubControlPlaneService: asPartial({ renderReport: jest.fn(() => 'Hub + MCP product plane') }),
     hubActionService: asPartial({ execute: jest.fn() }),

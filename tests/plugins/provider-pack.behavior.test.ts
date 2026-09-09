@@ -7,7 +7,7 @@ const PLUGINS = path.resolve(__dirname, '../../plugins');
 
 function createMockCtx(permission = true) {
   const capabilities = new Map<string, (args: unknown) => Promise<any>>();
-  const providers: any[] = [];
+  const providers: Array<Record<string, unknown>> = [];
   return {
     capabilities,
     providers,

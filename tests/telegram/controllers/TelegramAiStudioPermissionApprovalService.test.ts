@@ -9,12 +9,12 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('TelegramAiStudioPermissionApprovalService', () => {
-  function createService(overrides: Record<string, any> = {}) {
+  function createService(overrides: Record<string, unknown> = {}) {
     const permissionPolicy = {
       extractAiStudioPermissionValues: jest.fn().mockReturnValue(['google_search', 'code_execution']),
       mergeNormalizedValues: jest
         .fn()
-        .mockImplementation((existing: any[], incoming: any[]) =>
+        .mockImplementation((existing: Array<Record<string, unknown>>, incoming: Array<Record<string, unknown>>) =>
           Array.from(new Set([...(existing || []), ...(incoming || [])])),
         ),
     };

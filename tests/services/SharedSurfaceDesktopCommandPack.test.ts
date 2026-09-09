@@ -42,7 +42,7 @@ function buildModeSnapshot(overrides: Record<string, any> = {}) {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceDesktopCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceDesktopCommandPack {
   return new SharedSurfaceDesktopCommandPack({
     desktopResourcePlaneService: asPartial({
       inspectLive: jest.fn(async () => ({ status: 'healthy' })),

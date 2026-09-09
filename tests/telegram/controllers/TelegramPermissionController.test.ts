@@ -1812,7 +1812,7 @@ describe('TelegramPermissionController', () => {
 
     await controller.handleTaskCallback(ctx, 'task:approve:task-readonly-inline-1');
 
-    const replyText = String(ctx.reply.mock.calls.map((c: any[]) => c?.[0]).join('\n'));
+    const replyText = String(ctx.reply.mock.calls.map((c: unknown[]) => c?.[0]).join('\n'));
     expect(replyText).toMatch(/Host novo detectado|read-only|somente leitura|\/hostauth trust/i);
     expect(task.approval_status).toBe('pending');
     expect(resumeTaskExecution).not.toHaveBeenCalled();
@@ -1844,7 +1844,7 @@ describe('TelegramPermissionController', () => {
 
     await controller.handleTaskCallback(ctx, 'task:approve:task-non-admin-inline-1');
 
-    const replyText = String(ctx.reply.mock.calls.map((c: any[]) => c?.[0]).join('\n'));
+    const replyText = String(ctx.reply.mock.calls.map((c: unknown[]) => c?.[0]).join('\n'));
     expect(replyText).toMatch(/Apenas administradores|Only administrators|admin/i);
     expect(task.approval_status).toBe('pending');
     expect(resumeTaskExecution).not.toHaveBeenCalled();

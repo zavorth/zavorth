@@ -171,7 +171,7 @@ function buildSources() {
   };
 }
 
-function buildService(root: string, overrides: Record<string, any> = {}) {
+function buildService(root: string, overrides: Record<string, unknown> = {}) {
   const mutationPlane = overrides.mutationPlane || mutationPlaneMock(overrides.seedPlans || []);
   const service = new CanvasWorkspaceService({
     now: () => new Date('2026-04-22T10:00:00.000Z'),

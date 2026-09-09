@@ -24,7 +24,7 @@ describe('RecoveryManager', () => {
       error_summary: null,
     });
     const db = asPartial({
-      all: jest.fn((sql: string, params: any[]) => {
+      all: jest.fn((sql: string, params: unknown[]) => {
         if (sql === 'SELECT * FROM system_tasks WHERE status = ?' && params[0] === 'running') {
           return [{ task_id: 'task-1' }];
         }
@@ -92,7 +92,7 @@ describe('RecoveryManager', () => {
     });
 
     const db = asPartial({
-      all: jest.fn((sql: string, params: any[]) => {
+      all: jest.fn((sql: string, params: unknown[]) => {
         if (sql === 'SELECT * FROM system_tasks WHERE status = ?' && params[0] === 'running') {
           return [{ task_id: 'task-ag-1' }];
         }
@@ -160,7 +160,7 @@ describe('RecoveryManager', () => {
     });
 
     const db = asPartial({
-      all: jest.fn((sql: string, params: any[]) => {
+      all: jest.fn((sql: string, params: unknown[]) => {
         if (sql === 'SELECT * FROM system_tasks WHERE status = ?' && params[0] === 'running') {
           return [{ task_id: 'task-ag-stale-running' }];
         }
@@ -239,7 +239,7 @@ describe('RecoveryManager', () => {
     });
 
     const db = asPartial({
-      all: jest.fn((sql: string, params: any[]) => {
+      all: jest.fn((sql: string, params: unknown[]) => {
         if (sql === 'SELECT * FROM system_tasks WHERE status = ?' && params[0] === 'running') {
           return [];
         }

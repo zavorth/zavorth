@@ -5,7 +5,7 @@ export class TerminalPanel {
   static print(content: string): void {
     process.stdout.write(content + '\n');
   }
-  static error(error: any): void {
+  static error(error: unknown): void {
     process.stderr.write(String(error) + '\n');
   }
   static warning(message: string): void {

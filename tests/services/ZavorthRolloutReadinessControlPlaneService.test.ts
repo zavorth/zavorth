@@ -85,7 +85,7 @@ function keepalive(overrides: Record<string, any> = {}) {
   };
 }
 
-function createService(overrides: Record<string, any> = {}) {
+function createService(overrides: Record<string, unknown> = {}) {
   const publishEntries = overrides.publishEntries ?? [
     {
       releaseId: 'rel-2',

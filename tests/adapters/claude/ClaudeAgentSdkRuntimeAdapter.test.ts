@@ -63,7 +63,7 @@ describe('ClaudeAgentSdkRuntimeAdapter', () => {
   });
 
   it('emits provider-native stream events from Claude Agent SDK query messages', async () => {
-    const events: any[] = [];
+    const events: Array<Record<string, unknown>> = [];
     const adapter = new ClaudeAgentSdkRuntimeAdapter({
       enabled: true,
       apiKey: 'test-key',

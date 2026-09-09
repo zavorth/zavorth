@@ -17,7 +17,7 @@ describe('LoopEngineeringService', () => {
   });
 
   it('correctly transitions state machine for automatic loop', async () => {
-    llmSpy.mockImplementation(async (messages: any[]) => {
+    llmSpy.mockImplementation(async (messages: Array<Record<string, unknown>>) => {
       const prompt = messages[messages.length - 1].content || '';
       if (prompt.includes('Você é um Engenheiro de QA especialista')) {
         return {
@@ -67,7 +67,7 @@ describe('LoopEngineeringService', () => {
   });
 
   it('correctly transitions state machine for guided loop', async () => {
-    llmSpy.mockImplementation(async (messages: any[]) => {
+    llmSpy.mockImplementation(async (messages: Array<Record<string, unknown>>) => {
       const prompt = messages[messages.length - 1].content || '';
       if (prompt.includes('Você é um Engenheiro de Requisitos especialista')) {
         return {
@@ -149,7 +149,7 @@ describe('LoopEngineeringService', () => {
 
   it('respects the maximum 5 iterations stopping condition', async () => {
     let judgeCallCount = 0;
-    llmSpy.mockImplementation(async (messages: any[]) => {
+    llmSpy.mockImplementation(async (messages: Array<Record<string, unknown>>) => {
       const prompt = messages[messages.length - 1].content || '';
       if (prompt.includes('You are a QA Engineer specialist')) {
         return {

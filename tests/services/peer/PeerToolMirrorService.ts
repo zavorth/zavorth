@@ -1,13 +1,13 @@
 export class PeerToolMirrorService {
-  private mirrors: Map<string, any> = new Map();
+  private mirrors: Map<string, Record<string, unknown>> = new Map();
   private projectRoot: string;
 
   constructor({ projectRoot }: { projectRoot: string }) {
     this.projectRoot = projectRoot;
   }
 
-  writeMirror(record: any) {
-    const tools = (record.surface?.tools || []).map((tool: any) => ({
+  writeMirror(record: Record<string, unknown>) {
+    const tools = ((record.surface as Record<string, unknown> | undefined)?.tools as Array<Record<string, unknown>> || []).map((tool: Record<string, unknown>) => ({
       ...tool,
       executionBackend: `peer:${record.linkId}`,
     }));
@@ -17,7 +17,7 @@ export class PeerToolMirrorService {
   }
 
   loadAllToolDefinitions() {
-    const defs: any[] = [];
+    const defs: Array<Record<string, unknown>> = [];
     for (const record of this.mirrors.values()) {
       for (const tool of record.tools || []) {
         defs.push(tool);
@@ -26,8 +26,8 @@ export class PeerToolMirrorService {
     return defs;
   }
 
-  mergeIntoRegistry(reg: Map<string, any>) {
-    const added: any[] = [];
+  mergeIntoRegistry(reg: Map<string, Record<string, unknown>>) {
+    const added: Array<Record<string, unknown>> = [];
     for (const record of this.mirrors.values()) {
       for (const tool of record.tools || []) {
         if (!reg.has(tool.name)) {

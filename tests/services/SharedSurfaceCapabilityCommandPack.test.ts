@@ -35,7 +35,7 @@ function buildManifest(overrides: Record<string, any> = {}) {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceCapabilityCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceCapabilityCommandPack {
   return new SharedSurfaceCapabilityCommandPack({
     capabilityLifecycleService: asPartial({
       getManifest: jest.fn(() => buildManifest()),

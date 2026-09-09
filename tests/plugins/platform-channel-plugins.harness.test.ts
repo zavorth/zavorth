@@ -146,7 +146,7 @@ const CHANNEL_PLUGINS = [
 
 function createMockCtx(permission = true) {
   const capabilities = new Map<string, (args: unknown) => Promise<any>>();
-  const channels: any[] = [];
+  const channels: Array<Record<string, unknown>> = [];
   const permissionCalls: string[] = [];
   return {
     capabilities,

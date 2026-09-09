@@ -68,7 +68,7 @@ function buildLearningSnapshot(overrides: Record<string, any> = {}) {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceLearningCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceLearningCommandPack {
   return new SharedSurfaceLearningCommandPack({
     learningPlaneService: asPartial({
       buildSnapshot: jest.fn(() => buildLearningSnapshot()),

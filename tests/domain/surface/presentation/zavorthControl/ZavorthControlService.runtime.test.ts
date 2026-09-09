@@ -556,7 +556,7 @@ describe('ZavorthControlService', () => {
       },
     ];
 
-    const tasks: any[] = [];
+    const tasks: Array<Record<string, unknown>> = [];
     const service = new ZavorthControlService(logRepo, {
       capabilityCatalogService: asPartial({
         buildSnapshot: jest.fn(() => ({

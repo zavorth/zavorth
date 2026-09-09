@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('TelegramFileDeliveryPermissionApprovalService', () => {
-  function createService(overrides: Record<string, any> = {}) {
+  function createService(overrides: Record<string, unknown> = {}) {
     return new TelegramFileDeliveryPermissionApprovalService({
       replyWithPermissionDecision: jest.fn(async (ctx) => {
         await ctx.reply('Permission approved');

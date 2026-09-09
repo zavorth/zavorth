@@ -325,7 +325,7 @@ describe('ZavorthControlService', () => {
     fs.writeFileSync(outsidePreviewPath, 'fora do workspace', 'utf8');
     tempDirs.push(outsidePreviewPath);
 
-    const tasks: any[] = [
+    const tasks: Array<Record<string, unknown>> = [
       {
         task_id: 'web-preview-task-1',
         chat_id: '',
@@ -800,7 +800,7 @@ describe('ZavorthControlService', () => {
     }, 'Deploy consolidado.');
     workflowRuns.markStageInterrupted(persistedRun, 'reviewer', 'approval_pending', 'Aguardando sua confirmacao.');
 
-    const tasks: any[] = [
+    const tasks: Array<Record<string, unknown>> = [
       {
         task_id: 'telegram-task-continuity-1',
         chat_id: 'telegram:chat-1',

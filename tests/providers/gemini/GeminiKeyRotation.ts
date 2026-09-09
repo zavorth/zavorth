@@ -38,13 +38,13 @@ export function isGeminiMultiKeyTestEnabled(env: Record<string, string | undefin
 
 export function isGeminiQuotaLikeError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const message = String((error as any).message ?? '');
+  const message = String((error as { message?: string }).message ?? '');
   return /429|quota|rate.?limit|too many requests/i.test(message);
 }
 
 export function isGeminiKeyFailoverError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const message = String((error as any).message ?? '');
+  const message = String((error as { message?: string }).message ?? '');
   if (/503|upstream unavailable|unavailable/i.test(message)) return true;
   if (/api key not valid|invalid.*key/i.test(message)) return true;
   if (/400|bad request|invalid request/i.test(message)) return false;
@@ -53,7 +53,7 @@ export function isGeminiKeyFailoverError(error: unknown): boolean {
 
 export function isGeminiModelUnavailableError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const message = String((error as any).message ?? '');
+  const message = String((error as { message?: string }).message ?? '');
   return /404|model.*no longer available|not found/i.test(message);
 }
 

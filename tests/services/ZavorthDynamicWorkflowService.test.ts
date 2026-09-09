@@ -74,7 +74,7 @@ describe('ZavorthDynamicWorkflowService', () => {
   });
 
   it('materializes an approved preview into a Zavorth Ensemble launch envelope without direct worker execution', () => {
-    const launched: any[] = [];
+    const launched: Array<Record<string, unknown>> = [];
     const service = new ZavorthDynamicWorkflowService({
       now,
       swarmLauncher: {
@@ -163,7 +163,7 @@ describe('ZavorthDynamicWorkflowService', () => {
 
   it('persists preview snapshots and launches them only with the matching approval id', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-dynamic-workflows-'));
-    const launched: any[] = [];
+    const launched: Array<Record<string, unknown>> = [];
     const service = new ZavorthDynamicWorkflowService({
       now,
       storageDir: root,

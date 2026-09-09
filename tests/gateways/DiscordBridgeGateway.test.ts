@@ -135,7 +135,7 @@ describe('DiscordBridgeGateway', () => {
     expect(outboxFiles).toHaveLength(1);
     const outbox = JSON.parse(
       fs.readFileSync(path.join(temp.outboxDir, outboxFiles[0]), 'utf8'),
-    ) as Record<string, any>;
+    ) as Record<string, unknown>;
     expect(outbox.kind).toBe('reply');
     expect(outbox.payload.text).toBe('Resposta do Zavorth');
     expect(outbox.payload.components?.[0]?.components?.[0]?.label).toBe('Status');
@@ -275,7 +275,7 @@ describe('DiscordBridgeGateway', () => {
     expect(outboxFiles).toHaveLength(1);
     const outbox = JSON.parse(
       fs.readFileSync(path.join(temp.outboxDir, outboxFiles[0]), 'utf8'),
-    ) as Record<string, any>;
+    ) as Record<string, unknown>;
     expect(outbox.kind).toBe('broadcast');
     expect(outbox.target.roles).toEqual(['operator']);
     await gateway.stop();

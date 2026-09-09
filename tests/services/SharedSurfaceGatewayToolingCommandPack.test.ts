@@ -18,7 +18,7 @@ function buildCtx(rawText = '/gateway') {
     editMessage: jest.fn(async () => undefined)};
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceGatewayToolingCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceGatewayToolingCommandPack {
   return new SharedSurfaceGatewayToolingCommandPack({
     AIGatewayGatewayService: asPartial({
       readStatus: jest.fn(() => ({

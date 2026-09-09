@@ -1,13 +1,13 @@
 export class PeerLinkSurfaceService {
-  private gateway: any;
+  private gateway: { buildSnapshot: (input?: unknown) => { profiles?: Array<Record<string, unknown>> } };
 
-  constructor({ gateway }: { gateway: any }) {
+  constructor({ gateway }: { gateway: { buildSnapshot: (input?: unknown) => { profiles?: Array<Record<string, unknown>> } } }) {
     this.gateway = gateway;
   }
 
   open(linkId: string) {
     const snapshot = this.gateway.buildRegistrySnapshot();
-    const profile = snapshot.profiles.find((p: any) => p.id === linkId);
+    const profile = (snapshot.profiles || []).find((p: Record<string, unknown>) => p.id === linkId);
 
     if (!profile) {
       return {
@@ -29,7 +29,7 @@ export class PeerLinkSurfaceService {
     };
   }
 
-  async use({ linkId, toolName, approvalGranted }: any) {
+  async use({ linkId, toolName, approvalGranted }: { linkId: string; toolName: string; approvalGranted: boolean }) {
     if (!approvalGranted) {
       return { status: 'approval-required', live: false };
     }
@@ -37,7 +37,7 @@ export class PeerLinkSurfaceService {
     return { status: result.status, live: true, output: result.outputText };
   }
 
-  renderOpenText(snap: any) {
+  renderOpenText(snap: Record<string, unknown>) {
     const id = snap.profile?.id || 'unknown';
     return [
       `zavorth link use ${id}`,

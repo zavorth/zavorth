@@ -19,7 +19,7 @@ function buildCtx(rawText = '/platform') {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceEcosystemCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceEcosystemCommandPack {
   return new SharedSurfaceEcosystemCommandPack({
     platformActionService: asPartial({ execute: jest.fn() }),
     platformRegistryService: asPartial({

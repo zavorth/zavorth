@@ -13,10 +13,10 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 async function waitForZavorthControlSocketMessage(
-  messages: Array<Record<string, any>>,
+  messages: Array<Record<string, unknown>>,
   matcher: (payload: Record<string, any>) => boolean,
   timeoutMs: number = 45_000,
-): Promise<Record<string, any>> {
+): Promise<Record<string, unknown>> {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
     const match = messages.find(matcher);
@@ -41,7 +41,7 @@ describe('ZavorthControlService gateway websocket', () => {
   it('upgrades the zavorthControl to the canonical gateway websocket control plane', async () => {
     config.zavorthWebAuthToken = 'zavorthControl-gateway-secret';
     const service = new ZavorthControlService(createTestLogRepo());
-    const messages: Array<Record<string, any>> = [];
+    const messages: Array<Record<string, unknown>> = [];
     let client: WebSocket | null = null;
 
     try {

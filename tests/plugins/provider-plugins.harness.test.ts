@@ -80,7 +80,7 @@ const PROVIDER_PLUGINS: Array<{
 
 function createMockCtx(permission = true) {
   const capabilities = new Map<string, (args: unknown) => Promise<any>>();
-  const providers: any[] = [];
+  const providers: Array<Record<string, unknown>> = [];
   const permissionCalls: Array<{ kind: string; reason?: string }> = [];
   return {
     capabilities,

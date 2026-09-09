@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import { RuntimeAccessReadinessService } from '../../src/runtime/access/RuntimeAccessReadinessService.js';
 
-function createProviderSnapshot(overrides: Partial<any> = {}) {
+function createProviderSnapshot(overrides: Record<string, unknown> = {}) {
   return {
     activeProviderName: 'gemini',
     activeModelName: 'gemini-2.5-flash',
@@ -21,7 +21,7 @@ function createProviderSnapshot(overrides: Partial<any> = {}) {
   };
 }
 
-function createMcpSnapshot(overrides: Partial<any> = {}) {
+function createMcpSnapshot(overrides: Record<string, unknown> = {}) {
   return {
     manifestPath: 'config/mcp-servers.json',
     summary: {
@@ -40,7 +40,7 @@ function createMcpSnapshot(overrides: Partial<any> = {}) {
   };
 }
 
-function createDiscordBridgeSnapshot(overrides: Partial<any> = {}) {
+function createDiscordBridgeSnapshot(overrides: Record<string, unknown> = {}) {
   return {
     mode: 'native',
     enabled: false,
@@ -55,7 +55,7 @@ function createDiscordBridgeSnapshot(overrides: Partial<any> = {}) {
   };
 }
 
-function writeNodeMeshSmokeReport(root: string, overrides: Partial<any> = {}) {
+function writeNodeMeshSmokeReport(root: string, overrides: Record<string, unknown> = {}) {
   const nodeMeshSmokeReportFile = path.join(root, 'node-mesh-smoke-last.json');
   fs.writeFileSync(
     nodeMeshSmokeReportFile,
@@ -86,7 +86,7 @@ function writeNodeMeshSmokeReport(root: string, overrides: Partial<any> = {}) {
   return nodeMeshSmokeReportFile;
 }
 
-function writeChannelProviderDoctorReport(root: string, overrides: Partial<any> = {}) {
+function writeChannelProviderDoctorReport(root: string, overrides: Record<string, unknown> = {}) {
   const channelProviderDoctorReportFile = path.join(root, 'channel-provider-doctor-last.json');
   fs.writeFileSync(
     channelProviderDoctorReportFile,
@@ -124,7 +124,7 @@ function writeChannelProviderDoctorReport(root: string, overrides: Partial<any> 
   return channelProviderDoctorReportFile;
 }
 
-function writeRemoteTransportDoctorReport(root: string, overrides: Partial<any> = {}) {
+function writeRemoteTransportDoctorReport(root: string, overrides: Record<string, unknown> = {}) {
   const remoteTransportDoctorReportFile = path.join(root, 'remote-transport-doctor-last.json');
   fs.writeFileSync(
     remoteTransportDoctorReportFile,
@@ -162,7 +162,7 @@ function writeRemoteTransportDoctorReport(root: string, overrides: Partial<any> 
   return remoteTransportDoctorReportFile;
 }
 
-function writeSystemOverlordSmokeReport(root: string, overrides: Partial<any> = {}) {
+function writeSystemOverlordSmokeReport(root: string, overrides: Record<string, unknown> = {}) {
   const systemOverlordSmokeReportFile = path.join(root, 'system-overlord-smoke-last.json');
   fs.writeFileSync(
     systemOverlordSmokeReportFile,

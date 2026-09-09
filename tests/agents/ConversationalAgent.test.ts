@@ -72,7 +72,7 @@ describe('ConversationalAgent', () => {
     const agent = new ConversationalAgent(asPartial({ llmRuntime, toolRuntime }));
     await agent.chat('hello there', undefined, { mode: 'direct' });
 
-    const tools = llmRuntime.chatDetailed.mock.calls[0][1] as any[];
+    const tools = llmRuntime.chatDetailed.mock.calls[0][1] as Array<Record<string, unknown>>;
     const web = tools.find((t) => t.name === 'web_search');
     const shell = tools.find((t) => t.name === 'remote_shell');
     expect(web?.parameters?.properties?.query).toBeDefined();

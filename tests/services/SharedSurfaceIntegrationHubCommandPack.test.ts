@@ -19,7 +19,7 @@ function buildCtx(rawText = '/integrations') {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceIntegrationHubCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceIntegrationHubCommandPack {
   return new SharedSurfaceIntegrationHubCommandPack({
     integrationHubService: asPartial({
       renderCatalogReport: jest.fn(() => 'Zavorth integration catalog'),

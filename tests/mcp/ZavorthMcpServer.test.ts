@@ -1,5 +1,5 @@
 import { ZavorthMcpServer } from '../../src/mcp/ZavorthMcpServer.js';
-const registeredHandlers = new Map<any, any>();
+const registeredHandlers = new Map<string, (args: unknown) => unknown>();
 const connectMock = jest.fn(async () => undefined);
 const closeMock = jest.fn();
 const getToolDefinitionsMock = jest.fn(() => [

@@ -9,7 +9,7 @@ describe('openaiMessageConversion', () => {
         content: 'Analise este audio.',
         inlineData: [{ mimeType: 'audio/ogg', data: 'AAA=' }],
       },
-    ]) as any[];
+    ]) as Array<Record<string, unknown>>;
 
     expect(message.role).toBe('user');
     expect(message.content).toEqual(expect.arrayContaining([
@@ -42,7 +42,7 @@ describe('openaiMessageConversion', () => {
         content: 'Inspect ok',
         toolCallId: 'call-2',
       },
-    ]) as any[];
+    ]) as Array<Record<string, unknown>>;
 
     expect(converted.map((message) => message.role)).toEqual(['assistant', 'tool', 'tool', 'user']);
     expect(converted[3].content).toEqual(expect.arrayContaining([

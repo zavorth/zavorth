@@ -19,7 +19,7 @@ function buildCtx(rawText = '/codexremote') {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceCodexRemoteCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceCodexRemoteCommandPack {
   return new SharedSurfaceCodexRemoteCommandPack({
     controlPlaneService: asPartial({
       buildSnapshot: jest.fn(async () => ({

@@ -18,7 +18,7 @@ jest.mock('../../src/services/SessionContinuumService.js', () => ({
     }
     return `session:${input.sessionId}#msg:i:${index ?? 0}`;
   },
-  formatHitsWithCites(hits: any[]) {
+  formatHitsWithCites(hits: Array<Record<string, unknown>>) {
     return hits.map((hit: unknown, index: number) => {
       const cite = hit.messageId
         ? `session:${hit.sessionId}#msg:${hit.messageId}`

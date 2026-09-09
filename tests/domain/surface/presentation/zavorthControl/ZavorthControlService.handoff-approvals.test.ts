@@ -308,7 +308,7 @@ describe('ZavorthControlService', () => {
       },
     );
 
-    const tasks: any[] = [
+    const tasks: Array<Record<string, unknown>> = [
       {
         task_id: 'task-sdd-123456789',
         raw_message: '/workflow sdd multisurface/shared-command-contract',
@@ -421,7 +421,7 @@ describe('ZavorthControlService', () => {
     config.zavorthWebAuthToken = 'test-web-token';
 
     const createdAt = new Date().toISOString();
-    const tasks: any[] = [
+    const tasks: Array<Record<string, unknown>> = [
       {
         task_id: 'web-approval-task-1',
         chat_id: '',
@@ -755,7 +755,7 @@ describe('ZavorthControlService', () => {
       target_files: [],
       artifacts: [],
     };
-    const tasks: any[] = [telegramTask, webTask];
+    const tasks: Array<Record<string, unknown>> = [telegramTask, webTask];
 
     const permissionController = {
       resolvePermissionReference: jest.fn(),

@@ -11,7 +11,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 function mutationPlaneMock() {
-  const plans: any[] = [];
+  const plans: Array<Record<string, unknown>> = [];
   return {
     plans,
     createPlan: jest.fn((input: unknown) => {
@@ -156,7 +156,7 @@ function sourceSnapshots(overrides: Record<string, any> = {}) {
   };
 }
 
-function buildService(root: string, overrides: Record<string, any> = {}) {
+function buildService(root: string, overrides: Record<string, unknown> = {}) {
   const mutationPlane = overrides.mutationPlane || mutationPlaneMock();
   const trustDecision = overrides.trustDecision || {
     evaluate: jest.fn(async () => ({

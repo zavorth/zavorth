@@ -139,7 +139,7 @@ function mutationPlaneMock() {
   };
 }
 
-function buildService(root: string, overrides: Record<string, any> = {}) {
+function buildService(root: string, overrides: Record<string, unknown> = {}) {
   const mutationPlane = overrides.mutationPlane || mutationPlaneMock();
   const policy = {
     version: 1,

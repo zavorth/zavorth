@@ -69,7 +69,7 @@ describe('Web app multisurface flow', () => {
     config.zavorthWebAuthToken = 'web-secret';
     config.surfaceIdentityStateFile = path.join(root, 'surface-identities.json');
 
-    const tasks: any[] = [
+    const tasks: Array<Record<string, unknown>> = [
       {
         task_id: 'task-telegram-seed',
         created_at: '2026-04-01T09:40:00.000Z',

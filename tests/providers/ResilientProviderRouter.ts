@@ -10,9 +10,9 @@ const RETRYABLE_STATUS_CODES = new Set([429, 503, 502, 500]);
 
 function isRetryableError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const status = (error as any).status ?? (error as any).statusCode;
+  const status = (error as { status?: unknown }).status ?? (error as { status?: unknown }).statusCode;
   if (typeof status === 'number' && RETRYABLE_STATUS_CODES.has(status)) return true;
-  const message = String((error as any).message ?? '');
+  const message = String((error as { message?: string }).message ?? '');
   if (/rate.?limit|too many requests|503|502|500|unavailable/i.test(message)) return true;
   return false;
 }

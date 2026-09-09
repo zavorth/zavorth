@@ -39,8 +39,8 @@ const CORR = 'corr-tester-safety';
 describe('ExtensionLeaseInternalTesterSafety', () => {
   let leaseService: ApprovalLeaseService;
   let mockDecisionSink: unknown;
-  let decisionEvents: any[];
-  let leaseEvents: any[];
+  let decisionEvents: Array<Record<string, unknown>>;
+  let leaseEvents: Array<Record<string, unknown>>;
 
   beforeEach(() => {
     ServiceRegistry.resetForTests();

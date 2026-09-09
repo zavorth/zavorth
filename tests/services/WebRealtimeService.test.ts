@@ -47,7 +47,7 @@ describe('WebRealtimeService', () => {
     );
 
     const sessionId = service.createSession();
-    const events: any[] = [];
+    const events: Array<Record<string, unknown>> = [];
     service.subscribe(sessionId, (event) => {
       events.push(event);
     });
@@ -215,7 +215,7 @@ describe('WebRealtimeService', () => {
     );
 
     const sessionId = service.createSession();
-    const events: any[] = [];
+    const events: Array<Record<string, unknown>> = [];
     service.subscribe(sessionId, (event) => {
       events.push(event);
     });

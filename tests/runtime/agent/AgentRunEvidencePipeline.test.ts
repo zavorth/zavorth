@@ -156,7 +156,7 @@ describe('AgentRunEvidencePipeline', () => {
 
   it('schedules heavy collectors without blocking inline safety/runtime evidence', () => {
     const calls: string[] = [];
-    const jobs: any[] = [];
+    const jobs: Array<Record<string, unknown>> = [];
     const run = asPartial({ id: 'run-1', metadata: {} });
     createAsyncPipeline(calls, jobs).applyFrontloaded({
       run,
@@ -195,7 +195,7 @@ describe('AgentRunEvidencePipeline', () => {
 
   it('keeps async worker enqueue pending until confirmation', async () => {
     const calls: string[] = [];
-    const jobs: any[] = [];
+    const jobs: Array<Record<string, unknown>> = [];
     const confirmations: Array<() => void> = [];
     const stepIds = [
       'capabilityNegotiation',
@@ -256,7 +256,7 @@ describe('AgentRunEvidencePipeline', () => {
 
   it('uses worker-first mode automatically when a worker is provided', () => {
     const calls: string[] = [];
-    const jobs: any[] = [];
+    const jobs: Array<Record<string, unknown>> = [];
     const stepIds = [
       'capabilityNegotiation',
       'toolRehearsal',

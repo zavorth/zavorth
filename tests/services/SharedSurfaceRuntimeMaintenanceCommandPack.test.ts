@@ -19,7 +19,7 @@ function buildCtx(rawText = '/changes') {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceRuntimeMaintenanceCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceRuntimeMaintenanceCommandPack {
   return new SharedSurfaceRuntimeMaintenanceCommandPack({
     supervisedRuntimeService: asPartial({
       summarizeRecentChanges: jest.fn(() => 'Recent Zavorth changes'),

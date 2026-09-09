@@ -7,7 +7,7 @@ interface TaskRecord {
   result_summary: string | null;
   diff_summary: string | null;
   error_summary: string | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
 }
 
 interface TaskManager {
@@ -17,7 +17,7 @@ interface TaskManager {
 }
 
 interface BotApi {
-  sendMessage(chatId: string, text: string, options?: any): Promise<any>;
+  sendMessage(chatId: string, text: string, options?: Record<string, unknown>): Promise<unknown>;
 }
 
 interface RepositoryClient {
@@ -31,14 +31,14 @@ interface RepositoryClient {
 interface RepositoryQueueWorkerDeps {
   taskManager: TaskManager;
   botApi: BotApi;
-  log: (...args: any[]) => void;
+  log: (...args: unknown[]) => void;
   repositoryClient: RepositoryClient;
 }
 
 export class RepositoryQueueWorker {
   private taskManager: TaskManager;
   private botApi: BotApi;
-  private log: (...args: any[]) => void;
+  private log: (...args: unknown[]) => void;
   private repositoryClient: RepositoryClient;
 
   constructor(deps: RepositoryQueueWorkerDeps) {

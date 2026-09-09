@@ -95,7 +95,7 @@ function mutationPlaneMock() {
   };
 }
 
-function buildService(root: string, overrides: Record<string, any> = {}) {
+function buildService(root: string, overrides: Record<string, unknown> = {}) {
   const mutationPlane = overrides.mutationPlane || mutationPlaneMock();
   const registry = new ZavorthReplayLearningRegistryService({
     registryFile: path.join(root, 'replay-learning-registry.json'),

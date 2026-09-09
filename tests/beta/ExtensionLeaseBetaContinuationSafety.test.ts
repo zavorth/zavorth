@@ -20,7 +20,7 @@ describe('ExtensionLeaseBetaContinuationSafety', () => {
   let mockAuditLogger: unknown;
   let mockLeaseAuditSink: unknown;
   let leaseService: ApprovalLeaseService;
-  let decisionEvents: any[];
+  let decisionEvents: Array<Record<string, unknown>>;
   let mockDecisionSink: unknown;
 
   beforeEach(() => {

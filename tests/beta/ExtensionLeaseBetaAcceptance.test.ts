@@ -30,7 +30,7 @@ describe('ExtensionLeaseBetaAcceptance', () => {
   let mockLeaseAuditSink: unknown;
   let leaseService: ApprovalLeaseService;
   let mockDecisionSink: unknown;
-  let decisionEvents: any[];
+  let decisionEvents: Array<Record<string, unknown>>;
 
   beforeEach(() => {
     ServiceRegistry.resetForTests();

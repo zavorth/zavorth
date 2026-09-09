@@ -81,7 +81,7 @@ function buildTenantSnapshot() {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceTenantGovernanceCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceTenantGovernanceCommandPack {
   return new SharedSurfaceTenantGovernanceCommandPack({
     teamCatalogService: asPartial({
       buildSnapshot: jest.fn(() => buildTeamSnapshot()),

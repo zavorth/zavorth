@@ -301,7 +301,7 @@ describe('ZavorthControlService', () => {
   it('handles composer actions directly without routing them through the task orchestrator', async () => {
     config.zavorthWebAuthToken = 'test-web-token';
 
-    const tasks: any[] = [
+    const tasks: Array<Record<string, unknown>> = [
       {
         task_id: 'task-123456789',
         raw_message: '/plan revisar o repo',
@@ -412,7 +412,7 @@ describe('ZavorthControlService', () => {
   it('handles workflow stage resume actions directly from the web composer', async () => {
     config.zavorthWebAuthToken = 'test-web-token';
 
-    const tasks: any[] = [
+    const tasks: Array<Record<string, unknown>> = [
       {
         task_id: 'task-123456789',
         raw_message: '/workflow ship fechar release',
@@ -530,7 +530,7 @@ describe('ZavorthControlService', () => {
   it('handles workflow stage restart actions directly from the web composer', async () => {
     config.zavorthWebAuthToken = 'test-web-token';
 
-    const tasks: any[] = [
+    const tasks: Array<Record<string, unknown>> = [
       {
         task_id: 'task-draft-123456789',
         raw_message: '/workflow ship fechar release',
@@ -648,7 +648,7 @@ describe('ZavorthControlService', () => {
   it('enriches the routed message when a follow-up file action is sent with text', async () => {
     config.zavorthWebAuthToken = 'test-web-token';
 
-    const tasks: any[] = [
+    const tasks: Array<Record<string, unknown>> = [
       {
         task_id: 'task-123456789',
         raw_message: '/plan revisar o repo',

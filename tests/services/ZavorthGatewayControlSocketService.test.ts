@@ -11,10 +11,10 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 async function waitForSocketMessage(
-  messages: Array<Record<string, any>>,
+  messages: Array<Record<string, unknown>>,
   matcher: (payload: Record<string, any>) => boolean,
   timeoutMs: number = 4_000,
-): Promise<Record<string, any>> {
+): Promise<Record<string, unknown>> {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
     const match = messages.find(matcher);
@@ -396,7 +396,7 @@ describe('ZavorthGatewayControlSocketService', () => {
     const client = new WebSocket(
       `ws://127.0.0.1:${address.port}/api/web/gateway/ws?${query.toString()}`,
     );
-    const messages: Array<Record<string, any>> = [];
+    const messages: Array<Record<string, unknown>> = [];
     client.on('message', (payload) => {
       messages.push(JSON.parse(payload.toString()));
     });

@@ -97,7 +97,7 @@ function createAdapter(): { adapter: WhatsAppChannelAdapter; events: any[] } {
     },
   }, null, 2)}\n`);
   const policyManager = new ChannelPolicyManager({ policyFile, cacheWindowMs: 0 });
-  const events: any[] = [];
+  const events: Array<Record<string, unknown>> = [];
   const adapter = new WhatsAppChannelAdapter(
     asPartial({ emit: async (event: unknown) => { events.push(event); } }),
     policyManager,

@@ -44,7 +44,7 @@ function buildAccessResult(overrides: Record<string, any> = {}) {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceZavorthBridgeMobileCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceZavorthBridgeMobileCommandPack {
   return new SharedSurfaceZavorthBridgeMobileCommandPack({
     accessService: asPartial({
       start: jest.fn(async () => buildAccessResult({ action: 'start' })),

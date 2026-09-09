@@ -15,7 +15,7 @@ describe('SafeMcpInstaller fingerprint drift', () => {
         },
       },
     };
-    const manifest: any[] = [];
+    const manifest: Array<Record<string, unknown>> = [];
     const installer = new SafeMcpInstaller({
       now: () => new Date('2026-06-17T12:00:00.000Z'),
       manifestStore: { list: () => manifest, save: (next) => manifest.splice(0, manifest.length, ...next) },

@@ -27,7 +27,7 @@ const CORR = 'corr-beta-rollback';
 describe('ExtensionLeaseBetaRollback', () => {
   let leaseService: ApprovalLeaseService;
   let mockDecisionSink: unknown;
-  let decisionEvents: any[];
+  let decisionEvents: Array<Record<string, unknown>>;
 
   beforeEach(() => {
     ServiceRegistry.resetForTests();

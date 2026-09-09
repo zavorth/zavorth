@@ -374,8 +374,8 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
         }),
       }),
     );
-    expect(ctx.reply.mock.calls.some((call: any[]) => String(call[0]).includes('Capability Negotiation'))).toBe(false);
-    expect(ctx.reply.mock.calls.some((call: any[]) => String(call[0]).includes('Recibo Zavorth'))).toBe(false);
+    expect(ctx.reply.mock.calls.some((call: unknown[]) => String(call[0]).includes('Capability Negotiation'))).toBe(false);
+    expect(ctx.reply.mock.calls.some((call: unknown[]) => String(call[0]).includes('Recibo Zavorth'))).toBe(false);
   });
 
   it('holds risky Telegram requests at the universal approval gate', async () => {
@@ -479,8 +479,8 @@ describe('BotGatewayMessageProcessing universal agent routing', () => {
     );
     expect(String(approvalCtx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Zavorth');
     // After approval the footer should not tell the user to free-text Approve.
-    expect(approvalCtx.reply.mock.calls.some((call: any[]) => String(call[0]).includes('reply "Approve"'))).toBe(false);
-    expect(approvalCtx.reply.mock.calls.some((call: any[]) => String(call[0]).includes('responda "Aprovo"'))).toBe(
+    expect(approvalCtx.reply.mock.calls.some((call: unknown[]) => String(call[0]).includes('reply "Approve"'))).toBe(false);
+    expect(approvalCtx.reply.mock.calls.some((call: unknown[]) => String(call[0]).includes('responda "Aprovo"'))).toBe(
       false,
     );
   });

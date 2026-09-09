@@ -8,7 +8,7 @@ describe('PluginSpecializedRegistrars (Wave 0)', () => {
     const findings: string[] = [];
     const specializedBindings: any[] = [];
     const hooks: any[] = [];
-    const channels: any[] = [];
+    const channels: Array<Record<string, unknown>> = [];
     return {
       capabilities,
       findings,

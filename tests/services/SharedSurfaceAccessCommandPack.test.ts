@@ -67,7 +67,7 @@ function buildManifest() {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceAccessCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceAccessCommandPack {
   return new SharedSurfaceAccessCommandPack({
     runtimeAccessManifestService: asPartial({
       buildManifest: jest.fn(async () => buildManifest()),

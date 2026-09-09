@@ -83,7 +83,7 @@ describe('AgentProvenanceMemoryBridge', () => {
       projectRoot: root,
     });
     const queue = path.join(root, 'data', 'runtime', 'memory', 'provenance-repair.jsonl');
-    const entry = JSON.parse(fs.readFileSync(queue, 'utf8')) as Record<string, any>;
+    const entry = JSON.parse(fs.readFileSync(queue, 'utf8')) as Record<string, unknown>;
     entry.record.workspaceId = 'workspace-tampered';
     fs.writeFileSync(queue, `${JSON.stringify(entry)}\n`, 'utf8');
     const writeSpy = jest.spyOn(AgentProvenanceMemoryService.prototype, 'write').mockClear();

@@ -43,7 +43,7 @@ jest.mock('../../src/services/ProductDayPathCatalogService.js', () => ({
     }
     getByIds(ids: string[]) {
       const seen = new Set<string>();
-      const result: any[] = [];
+      const result: Array<Record<string, unknown>> = [];
       for (const id of ids) {
         if (seen.has(id)) continue;
         const entry = MOCK_DAYPATH_ENTRIES.find((e) => e.id === id);
@@ -52,7 +52,7 @@ jest.mock('../../src/services/ProductDayPathCatalogService.js', () => ({
       return result;
     }
     listGroups() {
-      const groups: Record<string, any[]> = {};
+      const groups: Record<string, Array<Record<string, unknown>>> = {};
       for (const e of MOCK_DAYPATH_ENTRIES) {
         (groups[e.group] = groups[e.group] || []).push(e);
       }

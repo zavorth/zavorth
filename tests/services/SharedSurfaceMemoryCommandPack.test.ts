@@ -83,7 +83,7 @@ function buildMemoryPlaneSnapshot(overrides: Record<string, any> = {}) {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceMemoryCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceMemoryCommandPack {
   return new SharedSurfaceMemoryCommandPack({
     memoryPlaneService: asPartial({
       buildSnapshot: jest.fn(async () => buildMemoryPlaneSnapshot()),

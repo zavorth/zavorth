@@ -120,7 +120,7 @@ describe('LlmRuntimeService', () => {
   });
 
   it('streams native provider deltas through chatDetailed when the selected provider supports it', async () => {
-    const events: any[] = [];
+    const events: Array<Record<string, unknown>> = [];
     const streamedResponse: LlmResponse = {
       content: 'hello streaming',
       toolCalls: [],

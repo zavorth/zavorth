@@ -19,7 +19,7 @@ function buildCtx(rawText = '/watchmode') {
   };
 }
 
-function buildPack(overrides: Record<string, any> = {}): SharedSurfaceWatchModeCommandPack {
+function buildPack(overrides: Record<string, unknown> = {}): SharedSurfaceWatchModeCommandPack {
   return new SharedSurfaceWatchModeCommandPack({
     watchModeControlPlaneService: asPartial({
       renderReport: jest.fn(() => 'Watch mode: Watch Mode supervisionado\nPostura: healthy.'),
