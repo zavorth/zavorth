@@ -17,7 +17,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 type RouteResult = {
   status: number;
-  body: Record<string, any>;
+  body: Record<string, unknown>;
 };
 
 describe('provider credential route governance', () => {
@@ -62,13 +62,13 @@ describe('provider credential route governance', () => {
     headers: Record<string, string> = {},
   ): Promise<RouteResult> {
     let status = 200;
-    let responseBody: Record<string, any> = {};
+    let responseBody: Record<string, unknown> = {};
     const url = new URL(requestPath, 'http://localhost');
     const req = asPartial({ method, url: requestPath, headers });
     const res = asPartial({});
     const deps = asPartial({
       readJsonBody: async () => body,
-      writeJson: (_res: unknown, data: Record<string, any>, statusCode = 200) => {
+      writeJson: (_res: unknown, data: Record<string, unknown>, statusCode = 200) => {
         responseBody = data;
         status = statusCode;
       },

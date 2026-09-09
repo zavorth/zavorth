@@ -8,13 +8,13 @@ const requireFromTest = createRequire(__filename);
 const PLUGIN_INDEX = path.resolve(__dirname, '../../plugins/cost-tracker/index.js');
 
 function createMockCtx(workspace: string) {
-  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();
   const hooks = new Map<string, Array<(args: unknown) => Promise<void>>>();
   return {
     capabilities,
     hooks,
     ctx: {
-      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<{ output: Record<string, unknown> }>) {
         capabilities.set(id, handler);
       },
       registerHook(event: string, cb: (args: unknown) => Promise<void>) {

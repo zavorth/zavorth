@@ -2,5 +2,5 @@ export function createTestLogRepo() {
   return {
     log: jest.fn(),
     getRecentLogs: jest.fn(() => []),
-  } as any;
+  } as unknown as Record<string, unknown>;
 }

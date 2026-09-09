@@ -19,7 +19,7 @@ function buildCtx(rawText = '/enable sandbox once') {
   };
 }
 
-function buildManifest(overrides: Record<string, any> = {}) {
+function buildManifest(overrides: Record<string, unknown> = {}) {
   return {
     id: 'sandbox',
     label: 'Sandbox',

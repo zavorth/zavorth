@@ -46,7 +46,7 @@ export class ToolCallRepairService {
     }
     workingContent = workingContent.replace(xmlToolCallRegex, '').trim();
 
-    // 2. Scan for OpenCode / Harmony XML tags: <function=tool_name><parameter=key>value</parameter></function>
+    // 2. Scan for function/harmony-style XML tags: <function=tool_name><parameter=key>value</parameter></function>
     const functionTagRegex = /<function=([a-zA-Z0-9_-]+)>([\s\S]*?)<\/function>/gi;
     while ((match = functionTagRegex.exec(rawContent)) !== null) {
       const toolName = match[1];

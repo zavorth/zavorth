@@ -38,7 +38,9 @@ import {
 import { asErrorLike } from '../utils/errorLike.js';
 import { DockerSandboxRuntime, type DockerSandboxStatus } from '../services/sandbox/DockerSandboxRuntime.js';
 import { IsolationPlane, type IsolationBackendKind } from '../isolation/isolationPlane.js';
+import { SandboxServiceExecutionAdvisor } from '../isolation/executionAdvisor.js';
 import { ContextPlane } from '../context/contextPlane.js';
+import { RunSteeringBus } from '../loop/steeringBus.js';
 
 export {
   buildSpeculativeDockerValidationArgs,
@@ -382,13 +384,12 @@ export class ZavorthSpeculativeAutonomyService {
   private readonly cancellationRegistry: (Pick<ZavorthSpeculativeAutonomyCancellationRegistry, 'isCancelled'> & {
     requestCancel?: (runId: string | null | undefined, reason?: string) => void;
   }) | null;
-  private readonly workspaceIsolation: 'copy' | 'worktree' | 'auto';
+  private readonly workspaceIsolation: 'copy' | 'worktree' | 'auto' | null;
   private readonly isolationPlane: IsolationPlane;
   private readonly attemptIsolation = new Map<string, IsolationBackendKind>();
   private readonly contextPlane: ContextPlane;
   private readonly condenseCorrectionLogs: boolean;
-  private readonly liveControllers = new Map<string, AbortController>();
-  private readonly liveAbortReasons = new Map<string, string>();
+  private readonly liveBuses = new Map<string, RunSteeringBus>();
   private readonly liveIdsBySeed = new Map<string, Set<string>>();
 
   constructor(runtime: SpeculativeAutonomyRuntime = {}) {
@@ -416,10 +417,18 @@ export class ZavorthSpeculativeAutonomyService {
       : runtime.cancellationRegistry || defaultZavorthSpeculativeAutonomyCancellationRegistry;
     this.workspaceIsolation = this.normalizeWorkspaceIsolation(runtime.workspaceIsolation);
     this.isolationPlane = new IsolationPlane({
-      mode: this.workspaceIsolation,
+      mode: this.workspaceIsolation || undefined,
+      projectRoot: config.projectRoot,
       runRoot: this.runRoot,
       maxCopyFiles: this.maxCopyFiles,
       maxCopyBytes: this.maxCopyBytes,
+      executionAdvisor: new SandboxServiceExecutionAdvisor({
+        isDockerAvailable: () => {
+          const status = safeDockerStatus(this.dockerRuntime);
+          return status !== null && canUseDockerForSpeculativeValidation(status);
+        },
+        isFirecrackerAvailable: () => false,
+      }),
     });
     this.condenseCorrectionLogs = runtime.condenseCorrectionLogs !== false;
     this.contextPlane = new ContextPlane();
@@ -427,8 +436,8 @@ export class ZavorthSpeculativeAutonomyService {
 
   public async prepare(input: PrepareZavorthSpeculativeAutonomyInput): Promise<ZavorthSpeculativeAutonomyResult> {
     const id = this.buildRunId(input.runId);
-    const controller = new AbortController();
-    this.liveControllers.set(id, controller);
+    const steering = new RunSteeringBus(id);
+    this.liveBuses.set(id, steering);
     const seed = normalizeText(input.runId, 'run');
     const seeded = this.liveIdsBySeed.get(seed) || new Set<string>();
     seeded.add(id);
@@ -518,7 +527,7 @@ export class ZavorthSpeculativeAutonomyService {
         validationMode: input.validationMode || 'auto',
         sandboxIsolation: this.normalizeSandboxIsolation(input.sandboxIsolation || this.sandboxIsolation),
         workspaceIsolation: this.normalizeWorkspaceIsolation(input.workspaceIsolation || this.workspaceIsolation),
-        signal: controller.signal,
+        signal: steering.signal,
       });
       attempts.push(attempt);
       if (attempt.status === 'approved' || attempt.status === 'blocked') {
@@ -579,14 +588,13 @@ export class ZavorthSpeculativeAutonomyService {
    */
   public cancelRun(runId: string, reason = 'operator-requested'): boolean {
     const targets = new Set<string>();
-    const direct = this.liveControllers.get(runId);
-    if (direct) {
+    if (this.liveBuses.has(runId)) {
       targets.add(runId);
     }
     const seeded = this.liveIdsBySeed.get(normalizeText(runId, 'run'));
     if (seeded) {
       for (const id of seeded) {
-        if (this.liveControllers.has(id)) {
+        if (this.liveBuses.has(id)) {
           targets.add(id);
         }
       }
@@ -595,8 +603,7 @@ export class ZavorthSpeculativeAutonomyService {
       return false;
     }
     for (const id of targets) {
-      this.liveAbortReasons.set(id, reason);
-      this.liveControllers.get(id)?.abort();
+      this.liveBuses.get(id)?.abort(reason);
     }
     try {
       this.cancellationRegistry?.requestCancel?.(runId, reason);
@@ -620,8 +627,7 @@ export class ZavorthSpeculativeAutonomyService {
       timedOut: boolean;
     };
   }): ZavorthSpeculativeAutonomyResult {
-    this.liveControllers.delete(input.id);
-    this.liveAbortReasons.delete(input.id);
+    this.liveBuses.delete(input.id);
     for (const [seed, ids] of this.liveIdsBySeed) {
       ids.delete(input.id);
       if (ids.size === 0) {
@@ -640,7 +646,7 @@ export class ZavorthSpeculativeAutonomyService {
     validationCommands: string[];
     validationMode: 'auto' | 'provided' | 'skip';
     sandboxIsolation: ZavorthSpeculativeSandboxIsolation;
-    workspaceIsolation: 'copy' | 'worktree' | 'auto';
+    workspaceIsolation: 'copy' | 'worktree' | 'auto' | null;
     signal?: AbortSignal | null;
   }): Promise<ZavorthSpeculativeAttempt> {
     const attemptId = `${input.id}-round-${input.round + 1}`;
@@ -668,7 +674,7 @@ export class ZavorthSpeculativeAutonomyService {
         workspaceRoot: input.workspaceRoot,
         runId: input.id,
         round: input.round,
-        mode: input.workspaceIsolation,
+        mode: input.workspaceIsolation ?? null,
         legacySandboxWorkspace,
       });
     } catch (error: unknown) {
@@ -1283,7 +1289,7 @@ export class ZavorthSpeculativeAutonomyService {
     return 'auto';
   }
 
-  private normalizeWorkspaceIsolation(value: unknown): 'copy' | 'worktree' | 'auto' {
+  private normalizeWorkspaceIsolation(value: unknown): 'copy' | 'worktree' | 'auto' | null {
     const normalized = normalizeText(value, '').toLowerCase().replaceAll('_', '-');
     if (normalized === 'worktree' || normalized === 'git-worktree' || normalized === 'git') {
       return 'worktree';
@@ -1291,7 +1297,10 @@ export class ZavorthSpeculativeAutonomyService {
     if (normalized === 'auto') {
       return 'auto';
     }
-    return 'copy';
+    if (normalized === 'copy' || normalized === 'local-copy' || normalized === 'local') {
+      return 'copy';
+    }
+    return null;
   }
 
   private normalizeWrites(writes: ZavorthSpeculativeWorkspaceWrite[]): ZavorthSpeculativeWorkspaceWrite[] {
@@ -1356,12 +1365,13 @@ export class ZavorthSpeculativeAutonomyService {
     return copyWorkspace(sourceRoot, targetRoot, this.maxCopyFiles, this.maxCopyBytes);
   }
 
-  private planeForMode(mode: 'copy' | 'worktree' | 'auto'): IsolationPlane {
-    if (this.isolationPlane.resolveMode() === mode) {
+  private planeForMode(mode: 'copy' | 'worktree' | 'auto' | null): IsolationPlane {
+    if (mode === null || this.isolationPlane.resolveMode() === mode) {
       return this.isolationPlane;
     }
     return new IsolationPlane({
       mode,
+      projectRoot: config.projectRoot,
       runRoot: this.runRoot,
       maxCopyFiles: this.maxCopyFiles,
       maxCopyBytes: this.maxCopyBytes,
@@ -1373,7 +1383,7 @@ export class ZavorthSpeculativeAutonomyService {
     workspaceRoot: string;
     runId: string;
     round: number;
-    mode: 'copy' | 'worktree' | 'auto';
+    mode: 'copy' | 'worktree' | 'auto' | null;
     legacySandboxWorkspace: string;
   }): Promise<{ sandboxWorkspace: string; copyStats: WorkspaceCopyStats; backend: IsolationBackendKind }> {
     if (input.mode === 'copy') {
@@ -1452,7 +1462,7 @@ export class ZavorthSpeculativeAutonomyService {
 
   private abortReason(input: { id: string; signal?: AbortSignal | null }): string | null {
     if (input.signal?.aborted) {
-      const reason = this.liveAbortReasons.get(input.id) || 'operator-requested';
+      const reason = this.liveBuses.get(input.id)?.getAbortReason() || 'operator-requested';
       return `Speculative rehearsal aborted: ${reason}.`;
     }
     if (this.cancellationRegistry?.isCancelled(input.id) === true) {

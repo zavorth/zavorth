@@ -12,7 +12,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-function createReadinessReport(overrides: Record<string, any> = {}) {
+function createReadinessReport(overrides: Record<string, unknown> = {}) {
   const report = {
     checkedAt: '2026-05-02T10:00:00.000Z',
     runtime: {

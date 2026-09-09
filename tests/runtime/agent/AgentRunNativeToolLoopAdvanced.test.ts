@@ -174,7 +174,7 @@ describe('AgentRunNativeToolLoopService advanced harness', () => {
       },
     ];
     const llmRuntime = {
-      chatDetailed: jest.fn(async (nextMessages: any[]) => {
+      chatDetailed: jest.fn(async (nextMessages: Array<Record<string, unknown>>) => {
         expect(Array.isArray(nextMessages)).toBe(true);
         expect(nextMessages.length).toBeGreaterThan(0);
         return runtimeResult('Compact path answer.', [], 'stop');
@@ -245,7 +245,7 @@ function tool(name: string, description = name): ToolDefinition {
   };
 }
 
-function runtimeResult(content: string, toolCalls: any[], finishReason: string): unknown {
+function runtimeResult(content: string, toolCalls: Array<Record<string, unknown>>, finishReason: string): unknown {
   return {
     providerName: 'test-provider',
     modelName: 'test-model',

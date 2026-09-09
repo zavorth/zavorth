@@ -6,13 +6,13 @@ const requireFromTest = createRequire(__filename);
 const PLUGINS = path.resolve(__dirname, '../../plugins');
 
 function createMockCtx(permission = true) {
-  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();
   const channels: Array<Record<string, unknown>> = [];
   return {
     capabilities,
     channels,
     ctx: {
-      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<{ output: Record<string, unknown> }>) {
         capabilities.set(id, handler);
       },
       bindChannel(adapter: unknown) {

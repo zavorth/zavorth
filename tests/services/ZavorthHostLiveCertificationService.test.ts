@@ -107,8 +107,8 @@ describe('ZavorthHostLiveCertificationService', () => {
 });
 
 function buildService(input: {
-  meshEntries: any[];
-  contractEntries: any[];
+  meshEntries: Array<Record<string, unknown>>;
+  contractEntries: Array<Record<string, unknown>>;
 }): ZavorthHostLiveCertificationService {
   return new ZavorthHostLiveCertificationService({
     now: () => NOW,

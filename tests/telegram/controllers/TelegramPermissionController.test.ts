@@ -1609,7 +1609,7 @@ describe('TelegramPermissionController', () => {
       updated_at: '2026-05-12T11:00:00.000Z',
       metadata: {}};
     const resumeTaskExecution = jest.fn().mockResolvedValue(undefined);
-    const tasksById: Record<string, any> = {
+    const tasksById: Record<string, Record<string, unknown>> = {
       [older.task_id]: older,
       [newer.task_id]: newer};
     const controller = createController({
@@ -1727,7 +1727,7 @@ describe('TelegramPermissionController', () => {
     await controller.handleTaskCallback(ctx, 'task:undo:task-undo-missing-1');
 
     expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({ text: 'Undo unavailable.' });
-    expect(String(ctx.reply.mock.calls.map((c: any[]) => c?.[0]).join('\n'))).toMatch(/\/undo/);
+    expect(String(ctx.reply.mock.calls.map((c: unknown[]) => c?.[0]).join('\n'))).toMatch(/\/undo/);
   });
 
   it('approves high-risk tasks from once/session callbacks (agent permission choices)', async () => {

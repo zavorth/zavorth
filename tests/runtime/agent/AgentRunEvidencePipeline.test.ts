@@ -47,7 +47,7 @@ describe('AgentRunEvidencePipeline', () => {
     return new AgentRunEvidencePipeline({ steps });
   }
 
-  function createAsyncPipeline(calls: string[], jobs: any[]) {
+  function createAsyncPipeline(calls: string[], jobs: Array<Record<string, unknown>>) {
     const stepIds = [
       'memoryWithReceipts',
       'skillMcpQuarantine',

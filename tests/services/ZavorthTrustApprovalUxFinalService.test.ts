@@ -34,7 +34,7 @@ function makeTrustOverview(overrides: unknown = {}) {
   };
 }
 
-function makePersistentApprovals(policies: any[] = []) {
+function makePersistentApprovals(policies: Array<Record<string, unknown>> = []) {
   const service = {
     revoked: [] as string[],
     buildSnapshot: jest.fn(() => ({

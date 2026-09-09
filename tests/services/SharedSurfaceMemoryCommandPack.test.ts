@@ -19,7 +19,7 @@ function buildCtx(rawText = '/memory') {
   };
 }
 
-function buildMemoryPlaneSnapshot(overrides: Record<string, any> = {}) {
+function buildMemoryPlaneSnapshot(overrides: Record<string, unknown> = {}) {
   return {
     generatedAt: '2026-04-15T12:00:00.000Z',
     summary: {

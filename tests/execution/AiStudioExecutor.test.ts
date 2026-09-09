@@ -23,7 +23,7 @@ describe('AiStudioExecutor', () => {
   const originalModel = config.aiStudioModel;
   const originalRounds = config.aiStudioMaxToolRounds;
 
-  function buildRequest(overrides: Record<string, any> = {}) {
+  function buildRequest(overrides: Record<string, unknown> = {}) {
     return {
       execution_id: 'exec-aistudio-1',
       task_id: 'task-aistudio-1',

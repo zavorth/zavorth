@@ -92,7 +92,7 @@ function permissionFixture(status: 'pending' | 'approved' | 'rejected' = 'pendin
   };
 }
 
-function buildRuntime(overrides: Record<string, any> = {}) {
+function buildRuntime(overrides: Record<string, unknown> = {}) {
   const operationsHealth = {
     readSnapshotFast: () => ({
       healthy: true,

@@ -7,7 +7,7 @@ import { PublishHistoryService } from './PublishHistoryService.js';
 import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
 import type { ZavorthReadinessGate } from '../contracts/ZavorthMutationPlaneContract.js';
 import { logger } from '../logger.js';
-// Dynamic service bag: accepts arbitrary rollout service snapshot shapes.
+// Dynamic service bag: accepts heterogeneous rollout snapshot projections.
 type RolloutDynamic = any;
 
 type RolloutPosture = 'healthy' | 'attention' | 'critical';

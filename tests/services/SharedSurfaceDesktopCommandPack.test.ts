@@ -21,7 +21,7 @@ function buildCtx(rawText = '/doctor desktop') {
   };
 }
 
-function buildModeSnapshot(overrides: Record<string, any> = {}) {
+function buildModeSnapshot(overrides: Record<string, unknown> = {}) {
   return {
     id: 'operator',
     label: 'Operator Mode',

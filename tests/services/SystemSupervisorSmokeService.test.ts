@@ -11,7 +11,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 
-function buildAction(overrides: Partial<any> = {}) {
+function buildAction(overrides: Record<string, unknown> = {}) {
   return {
     actionId: overrides.actionId || 'action-1',
     runId: null,
@@ -51,7 +51,7 @@ function buildAction(overrides: Partial<any> = {}) {
   };
 }
 
-function buildTunnelStatus(overrides: Partial<any> = {}) {
+function buildTunnelStatus(overrides: Record<string, unknown> = {}) {
   return {
     enabled: false,
     running: false,

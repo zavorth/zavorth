@@ -10,7 +10,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-function mutationPlaneMock(seedPlans: any[] = []) {
+function mutationPlaneMock(seedPlans: Array<Record<string, unknown>> = []) {
   const plans = [...seedPlans];
   return {
     plans,

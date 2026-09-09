@@ -69,10 +69,10 @@ describe('RuntimeCompositionService integration', () => {
     const graphRuntime = composition.getGraphRuntime();
     const result = await graphRuntime.runAutonomousTask('analisar o README');
     const graphStartedEvent = telemetryRuntime.record.mock.calls.find(
-      ([event]: any[]) => event.eventType === 'graph.started',
+      ([event]: [string, Record<string, unknown>]) => event[1].eventType === 'graph.started',
     )?.[0];
     const toolStartedEvent = telemetryRuntime.record.mock.calls.find(
-      ([event]: any[]) => event.eventType === 'tool.started',
+      ([event]: [string, Record<string, unknown>]) => event[1].eventType === 'tool.started',
     )?.[0];
 
     expect(result.ok).toBe(true);

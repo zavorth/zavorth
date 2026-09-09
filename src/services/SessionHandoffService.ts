@@ -1,6 +1,7 @@
 import type { SessionContinuitySnapshot, SessionContinuityTask } from './SessionContinuityService.js';
 import type { SessionReplaySnapshot } from './SessionReplayService.js';
 import type { WorkflowRunSnapshot } from '../runtime/workflows/WorkflowRunService.js';
+import { reviewHandoffText } from '../policy/handoffReview.js';
 
 export type SessionHandoffSurfaceSnapshot = {
   source: string;
@@ -12,6 +13,12 @@ export type SessionHandoffSurfaceSnapshot = {
 export type SessionHandoffCarryForward = {
   label: string;
   detail: string;
+};
+
+export type SessionHandoffSecurityReview = {
+  injectionRules: string[];
+  scannedChars: number;
+  flagged: boolean;
 };
 
 export type SessionHandoffSnapshot = {
@@ -27,6 +34,7 @@ export type SessionHandoffSnapshot = {
   };
   handoffPrompt: string;
   handoffCommand: string;
+  securityReview: SessionHandoffSecurityReview;
   checkpoints: {
     tasks: number;
     workflowRuns: number;
@@ -67,6 +75,9 @@ export class SessionHandoffService {
       linkedSurfaces: Number(replay?.stats?.linkedSurfaces || continuity?.linkedSurfaces?.length || 0),
     };
     const status = this.resolveStatus(canonicalTarget.kind, checkpoints);
+    const handoffPrompt = this.buildHandoffPrompt(canonicalTarget, continuity, replay, resumableWorkflow);
+    const carryForward = this.buildCarryForward(continuity, replay, resumableWorkflow);
+    const textReview = reviewHandoffText(handoffPrompt, ...carryForward.map((entry) => entry.detail));
 
     return {
       generatedAt: this.now().toISOString(),
@@ -74,10 +85,15 @@ export class SessionHandoffService {
       headline: this.buildHeadline(canonicalTarget, status),
       operatorSummary: this.buildOperatorSummary(status, checkpoints, continuity),
       canonicalTarget,
-      handoffPrompt: this.buildHandoffPrompt(canonicalTarget, continuity, replay, resumableWorkflow),
+      handoffPrompt,
       handoffCommand: this.buildHandoffCommand(canonicalTarget),
+      securityReview: {
+        injectionRules: textReview.injectionRules,
+        scannedChars: textReview.scannedChars,
+        flagged: textReview.injectionRules.length > 0,
+      },
       checkpoints,
-      carryForward: this.buildCarryForward(continuity, replay, resumableWorkflow),
+      carryForward,
       surfaces: this.buildSurfaceSnapshots(continuity),
     };
   }

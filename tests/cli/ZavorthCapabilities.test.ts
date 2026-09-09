@@ -4,6 +4,10 @@
 import path from 'path';
 import * as caps from '../../bin/lib/zavorth-capabilities.cjs';
 
+// Health snapshots spawn real process checks (gateway probe, code-tui discovery);
+// under parallel CI workers the default 5s window starves them.
+jest.setTimeout(30000);
+
 describe('ZavorthCapabilities', () => {
   describe('resolveCapability', () => {
     it('hits native doctor and strips the command', () => {
@@ -102,7 +106,7 @@ describe('ZavorthCapabilities', () => {
       expect(snap.routing?.openaiCompatibleRouted).toBe(true);
       expect(snap.routing?.anthropicRouted).toBe(true);
       expect(typeof snap.nextAction).toBe('string');
-    }, 15000);
+    }, 60000);
 
     it('wantsNativeForCommand covers inspect and providers list', () => {
       const inspect = caps.resolveCapability(['inspect']);

@@ -3,12 +3,11 @@ import { spawn, type ChildProcess } from 'node:child_process';
 /**
  * TerminalPtyHost — managed subprocess sessions for the CLI.
  *
- * Concept ported from ptyctl (grok build): a real pseudoterminal needs a
- * native binding (node-pty), which this runtime does not bundle. This host
- * therefore defines the PtyBackend port and ships a dependency-free
- * spawn-based backend (pipes, no raw PTY) as the production default, with a
- * bounded transcript ring buffer. Swapping in a node-pty backend later
- * requires no caller changes.
+ * A real pseudoterminal needs a native binding (node-pty), which this runtime
+ * does not bundle. This host therefore defines the PtyBackend port and ships a
+ * dependency-free spawn-based backend (pipes, no raw PTY) as the production
+ * default, with a bounded transcript ring buffer. Swapping in a node-pty
+ * backend later requires no caller changes.
  */
 
 export interface PtyWriteResult {

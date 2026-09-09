@@ -9,7 +9,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('PermissionService telemetry', () => {
   function createRepo() {
-    const store = new Map<string, any>();
+    const store = new Map<string, Record<string, unknown>>();
 
     return {
       init: jest.fn().mockResolvedValue(undefined),

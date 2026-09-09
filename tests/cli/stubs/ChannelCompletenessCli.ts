@@ -23,7 +23,7 @@ export function formatChannelCompletenessHelp(): string {
   ].join('\n');
 }
 
-export function resolveChannelCompletenessIntent(args: string[]): any {
+export function resolveChannelCompletenessIntent(args: string[]): Record<string, unknown> {
   if (args.length === 0) {
     return { kind: 'completeness', json: false, channelId: null };
   }

@@ -1,7 +1,6 @@
 import { logger } from '../../logger.js';
 /**
  * System Power Wake-Lock Service.
- * Inspired by xAI Grok-Build (xai-system-power).
  * Prevents operating system sleep, standby, or idle hibernation during long-running agent tasks,
  * background subagent swarms, or heavy builds across Windows, macOS, and Linux.
  */

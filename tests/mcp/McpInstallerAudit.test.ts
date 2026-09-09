@@ -2,7 +2,7 @@ import { SafeMcpInstaller } from '../../src/mcp/SafeMcpInstaller';
 
 describe('SafeMcpInstaller audit sanitization', () => {
   it('sanitizes forbidden secret markers from audit records and summaries', async () => {
-    const records: any[] = [];
+    const records: Array<Record<string, unknown>> = [];
     const installer = new SafeMcpInstaller({
       manifestStore: { list: () => [], save: jest.fn() },
       policyStore: { read: () => ({ version: 1, updatedAt: null, profile: 'safe', allowlist: [], tools: {} }), save: jest.fn() },

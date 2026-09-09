@@ -29,7 +29,7 @@ describe('AutoRepairService', () => {
     }
   });
 
-  function createInspection(root: string, overrides: Record<string, any> = {}) {
+  function createInspection(root: string, overrides: Record<string, unknown> = {}) {
     return {
       projectRoot: root,
       gitAvailable: true,
@@ -67,7 +67,7 @@ describe('AutoRepairService', () => {
     };
   }
 
-  function createBootstrapRepair(root: string, overrides: Record<string, any> = {}) {
+  function createBootstrapRepair(root: string, overrides: Record<string, unknown> = {}) {
     const finalInspection = createInspection(root, overrides.finalInspection || {});
     return {
       startedAt: '2026-04-01T12:00:00.000Z',
@@ -91,7 +91,7 @@ describe('AutoRepairService', () => {
     };
   }
 
-  function createProvider(plan: Record<string, any>) {
+  function createProvider(plan: Record<string, unknown>) {
     return asPartial({
       name: 'test-provider',
       chat: jest.fn().mockResolvedValue({
@@ -110,7 +110,7 @@ describe('AutoRepairService', () => {
     };
   }
 
-  function createExternalSmokeMock(steps: any[] = []) {
+  function createExternalSmokeMock(steps: Array<Record<string, unknown>> = []) {
     return {
       run: jest.fn().mockResolvedValue(steps),
     };

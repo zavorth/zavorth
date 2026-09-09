@@ -40,7 +40,7 @@ describe('V9 secondary-model runtime path', () => {
       );
 
       expect(runtime.chatProvider).toHaveBeenCalledTimes(2);
-      expect(runtime.chatProvider.mock.calls.map((call: any[]) => call[0].modelName)).toEqual([
+      expect(runtime.chatProvider.mock.calls.map((call: unknown[]) => (call[0] as { modelName: string }).modelName)).toEqual([
         'primary-model',
         'secondary-model',
       ]);

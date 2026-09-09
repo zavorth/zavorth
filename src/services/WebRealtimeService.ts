@@ -63,6 +63,14 @@ type SessionState = {
   terminalTaskMessages: Map<string, string>;
   permissionMessages: Set<string>;
   lastSnapshot: WebSessionSnapshot | null;
+  journal: Array<{ sequence: number; event: WebRealtimeEvent }>;
+};
+
+export type WebRealtimeReplay = {
+  events: WebRealtimeEvent[];
+  gap: boolean;
+  oldestSequence: number | null;
+  latestSequence: number | null;
 };
 
 export type WebSessionSnapshot = {
@@ -96,6 +104,7 @@ type WebRealtimeRuntime = {
 export class WebRealtimeService {
   private readonly sessions = new Map<string, SessionState>();
   private timer: ReturnType<typeof setInterval> | null = null;
+  private sequence = 0;
   private readonly pollIntervalMs = 2_000;
   private readonly sessionReadModel: GatewaySessionReadModelService;
   private readonly sessionLedger: GatewaySessionLedgerService;
@@ -181,6 +190,7 @@ export class WebRealtimeService {
       terminalTaskMessages: new Map(),
       permissionMessages: new Set(),
       lastSnapshot: null,
+      journal: [],
     });
   }
 
@@ -353,6 +363,25 @@ export class WebRealtimeService {
 
     return () => {
       session.listeners.delete(listener);
+    };
+  }
+
+  public replaySince(sessionId: string, lastEventId: string | null): WebRealtimeReplay {
+    const session = this.getSession(sessionId);
+    const oldestSequence = session.journal[0]?.sequence || null;
+    const latestSequence = session.journal.at(-1)?.sequence || null;
+    if (!lastEventId) {
+      return { events: [], gap: false, oldestSequence, latestSequence };
+    }
+    const index = session.journal.findIndex((entry) => entry.event.id === lastEventId);
+    if (index < 0) {
+      return { events: [], gap: true, oldestSequence, latestSequence };
+    }
+    return {
+      events: session.journal.slice(index + 1).map((entry) => entry.event),
+      gap: false,
+      oldestSequence,
+      latestSequence,
     };
   }
 
@@ -661,6 +690,8 @@ export class WebRealtimeService {
     }
 
     const session = this.getSession(sessionId);
+    session.journal.push({ sequence: ++this.sequence, event });
+    if (session.journal.length > 500) session.journal.splice(0, session.journal.length - 500);
     for (const listener of session.listeners) {
       listener(event);
     }

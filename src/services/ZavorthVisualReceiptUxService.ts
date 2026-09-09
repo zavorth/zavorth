@@ -8,6 +8,7 @@ import {
 } from '../contracts/ZavorthVisualReceiptUxContract.js';
 import type { ZavorthVisualReceiptContract } from '../contracts/ZavorthVisualReceiptContract.js';
 import { ZavorthProductizationProtectedRuntimeService } from './ZavorthProductizationProtectedRuntimeService.js';
+import { attachReceiptIntegrity, verifyReceiptIntegrity } from './ReceiptIntegrityService.js';
 
 export type ZavorthVisualReceiptUxInput = {
   receipts?: ZavorthVisualReceiptContract[];
@@ -86,30 +87,34 @@ export class ZavorthVisualReceiptUxService {
   }
 
   private buildCard(receipt: ZavorthVisualReceiptContract, includeAdvanced: boolean): ZavorthVisualReceiptUxCard {
-    const tone = resolveTone(receipt);
+    const normalizedReceipt = receipt.integrity ? receipt : attachReceiptIntegrity(receipt);
+    const tone = resolveTone(normalizedReceipt);
     return {
-      id: receipt.id,
-      title: receipt.summary.title || 'Zavorth receipt',
-      subtitle: buildSubtitle(receipt),
-      risk: receipt.summary.risk,
+      id: normalizedReceipt.id,
+      title: normalizedReceipt.summary.title || 'Zavorth receipt',
+      subtitle: buildSubtitle(normalizedReceipt),
+      risk: normalizedReceipt.summary.risk,
       tone,
-      outcome: String(receipt.summary.outcome || 'unknown'),
-      simpleText: sanitizeReceiptText(receipt.simpleText || 'Receipt recorded.'),
-      evidence: buildEvidenceRows(receipt),
-      actions: buildActions(receipt),
+      outcome: String(normalizedReceipt.summary.outcome || 'unknown'),
+      simpleText: sanitizeReceiptText(normalizedReceipt.simpleText || 'Receipt recorded.'),
+      evidence: buildEvidenceRows(normalizedReceipt),
+      actions: buildActions(normalizedReceipt),
       advanced: {
         visible: includeAdvanced,
-        policyBroker: receipt.advanced.policyBroker,
-        trustPlane: receipt.advanced.trustPlane,
-        sandboxMutationMode: receipt.advanced.sandboxMutationMode,
-        approvalOptions: receipt.advanced.approvalOptions,
-        artifacts: receipt.advanced.artifacts,
+        policyBroker: normalizedReceipt.advanced.policyBroker,
+        trustPlane: normalizedReceipt.advanced.trustPlane,
+        sandboxMutationMode: normalizedReceipt.advanced.sandboxMutationMode,
+        approvalOptions: normalizedReceipt.advanced.approvalOptions,
+        artifacts: normalizedReceipt.advanced.artifacts,
       },
       safety: {
         rawSecretsSerialized: false,
-        secretPolicy: receipt.redaction.policy,
+        secretPolicy: normalizedReceipt.redaction.policy,
         zavorthControlCanExecute: false,
         projectionOnly: true,
+      },
+      integrity: {
+        ...verifyReceiptIntegrity(normalizedReceipt),
       },
     };
   }

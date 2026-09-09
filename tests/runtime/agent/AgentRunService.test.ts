@@ -30,7 +30,7 @@ function createIdFactory() {
   };
 }
 
-function createModelPickerContract(overrides: Record<string, any> = {}) {
+function createModelPickerContract(overrides: Record<string, unknown> = {}) {
   const generatedAt = '2026-05-02T12:00:00.000Z';
   return {
     schemaVersion: 1,

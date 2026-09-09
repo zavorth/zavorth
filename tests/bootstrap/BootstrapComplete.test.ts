@@ -46,7 +46,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 
-const ALL_TOOL_FACTORIES: Array<{ name: string; Factory: new (...args: any[]) => BaseTool }> = [
+const ALL_TOOL_FACTORIES: Array<{ name: string; Factory: new (...args: unknown[]) => BaseTool }> = [
   { name: 'ZavorthCronSchedulerTool', Factory: asPartial(ZavorthCronSchedulerTool) },
   { name: 'ZavorthDelegateTool', Factory: asPartial(ZavorthDelegateTool) },
   { name: 'ZavorthComputerUseTool', Factory: asPartial(ZavorthComputerUseTool) },

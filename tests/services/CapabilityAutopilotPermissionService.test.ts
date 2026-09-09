@@ -110,7 +110,7 @@ function createPermissionFromInput(input: {
   resolved_value?: string | null;
   reason: string;
   requested_by?: string | null;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }, index: number): PermissionRequest {
   return {
     permission_id: `permission-${index}`,

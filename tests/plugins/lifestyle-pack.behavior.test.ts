@@ -6,7 +6,7 @@ const requireFromTest = createRequire(__filename);
 const PLUGINS = path.resolve(__dirname, '../../plugins');
 
 function createMockCtx(permission = true) {
-  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();
   const surface: string[] = [];
   const registrars = {
     registerSkill: true,
@@ -25,7 +25,7 @@ function createMockCtx(permission = true) {
     registerMiddleware: true,
   };
   const ctx: unknown = {
-    bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
+    bindCapability(id: string, handler: (args: unknown) => Promise<{ output: Record<string, unknown> }>) {
       capabilities.set(id, handler);
     },
     getLogger() {
@@ -41,7 +41,7 @@ function createMockCtx(permission = true) {
     registerHook() {},
   };
   for (const name of Object.keys(registrars)) {
-    ctx[name] = (..._args: any[]) => {
+    ctx[name] = (..._args: unknown[]) => {
       surface.push(name);
     };
   }

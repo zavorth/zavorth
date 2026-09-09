@@ -382,7 +382,7 @@ describe('ZavorthExternalAgentGatewayService', () => {
   });
 });
 
-function createService(options: Record<string, any> = {}): ZavorthExternalAgentGatewayService {
+function createService(options: Record<string, unknown> = {}): ZavorthExternalAgentGatewayService {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-external-agent-gateway-'));
   return new ZavorthExternalAgentGatewayService({
     now: () => new Date('2026-05-17T02:00:00.000Z'),

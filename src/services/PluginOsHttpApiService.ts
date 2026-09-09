@@ -111,6 +111,10 @@ export type PluginOsHttpApiRuntime = {
   onboarding?: PluginOsOnboardingService;
   promptInjection?: PluginOsPromptInjectionService;
   permissionPreview?: PluginOsPermissionPreviewService;
+  wizard?: PluginOsOnboardingWizardService;
+  curatedMarketplace?: PluginCuratedMarketplaceService;
+  suggestService?: PluginOsSuggestService;
+  receiptTimeline?: PluginOsReceiptTimelineService;
 };
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
@@ -198,12 +202,12 @@ export class PluginOsHttpApiService {
       onboarding: this.onboarding,
       telemetry: this.telemetry,
     });
-    this.wizard = new PluginOsOnboardingWizardService({
+    this.wizard = runtime.wizard || new PluginOsOnboardingWizardService({
       now: this.now,
       projectRoot: this.projectRoot,
       onboarding: this.onboarding,
     });
-    this.curatedMarketplace = new PluginCuratedMarketplaceService({
+    this.curatedMarketplace = runtime.curatedMarketplace || new PluginCuratedMarketplaceService({
       projectRoot: this.projectRoot,
       now: this.now,
     });
@@ -212,7 +216,7 @@ export class PluginOsHttpApiService {
       stateBridge: this.bridge,
       curated: this.curatedMarketplace,
     });
-    this.suggestService = new PluginOsSuggestService({
+    this.suggestService = runtime.suggestService || new PluginOsSuggestService({
       now: this.now,
       projectRoot: this.projectRoot,
       stateBridge: this.bridge,
@@ -220,7 +224,7 @@ export class PluginOsHttpApiService {
       permissionPreview: this.permissionPreview,
       telemetry: this.telemetry,
     });
-    this.receiptTimeline = new PluginOsReceiptTimelineService({
+    this.receiptTimeline = runtime.receiptTimeline || new PluginOsReceiptTimelineService({
       now: this.now,
       projectRoot: this.projectRoot,
     });

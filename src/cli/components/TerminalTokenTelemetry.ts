@@ -1,10 +1,10 @@
 /**
  * TerminalTokenTelemetry — session token and cost estimates for the CLI footer.
  *
- * Concept ported from xai-token-estimation (grok build): provider token counts
- * are estimates unless recorded through recordUsage(). The CLI records what it
- * can measure locally (prompt/response characters, run latency) and labels
- * everything it did not measure as an estimate. No invented provider data.
+ * Provider token counts are estimates unless recorded through recordUsage().
+ * The CLI records what it can measure locally (prompt/response characters, run
+ * latency) and labels everything it did not measure as an estimate. No
+ * invented provider data.
  */
 
 export interface TokenUsageSample {

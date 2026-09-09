@@ -359,7 +359,7 @@ describe('ExperimentalZavorthEnsembleService', () => {
     const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'zavorth-swarm-autoselect-'));
     try {
       const llmRuntime = {
-        chat: jest.fn(async (messages: any[]) => {
+        chat: jest.fn(async (messages: Array<Record<string, unknown>>) => {
           const content = String(messages?.[0]?.content || '');
           if (content.includes('role selector')) {
             return {
@@ -438,7 +438,7 @@ describe('ExperimentalZavorthEnsembleService', () => {
   });
 
   it('wraps command roles with a Docker runner when strong Docker isolation is selected', async () => {
-    let capturedRoles: any[] = [];
+    let capturedRoles: string[] = [];
     const service = new ExperimentalZavorthEnsembleService({
       orchestratorFactory: (objective, roles) => {
         capturedRoles = roles;

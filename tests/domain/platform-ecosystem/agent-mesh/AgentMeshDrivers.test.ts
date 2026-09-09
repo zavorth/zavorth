@@ -32,7 +32,7 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
 }
 
 async function createWebhookAgent() {
-  const received: any[] = [];
+  const received: Array<Record<string, unknown>> = [];
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const body = await readJson(req);
     received.push(body);

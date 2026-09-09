@@ -12,7 +12,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 async function waitForSocketMessage(
   messages: Array<Record<string, unknown>>,
-  matcher: (payload: Record<string, any>) => boolean,
+  matcher: (payload: Record<string, unknown>) => boolean,
   timeoutMs: number = 4_000,
 ): Promise<Record<string, unknown>> {
   const startedAt = Date.now();
@@ -31,7 +31,7 @@ describe('ZavorthGatewayControlSocketService', () => {
     const socketService = new ZavorthGatewayControlSocketService('/api/web/gateway/ws');
     const server = http.createServer();
     const unsubscribe = jest.fn();
-    const subscribeRealtime = jest.fn((sessionId: string, listener: (event: Record<string, any>) => void) => {
+    const subscribeRealtime = jest.fn((sessionId: string, listener: (event: Record<string, unknown>) => void) => {
       setTimeout(() => {
         listener(asPartial({
           id: 'evt-1',

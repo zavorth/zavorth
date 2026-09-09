@@ -310,7 +310,7 @@ async function smokeSession(baseUrl: string, token: string): Promise<{ result: S
   }
 }
 
-async function smokeState(baseUrl: string, token: string, sessionId: string): Promise<{ result: SmokeResult; tasks: Record<string, unknown>[]]; }> {
+async function smokeState(baseUrl: string, token: string, sessionId: string): Promise<{ result: SmokeResult; tasks: Array<Record<string, unknown>>; }> {
   try {
     const response = await fetchWithTimeout(`${baseUrl}/api/web/state?sessionId=${encodeURIComponent(sessionId)}`, {
       headers: authHeaders(token),

@@ -308,7 +308,7 @@ describe('WebAppRuntimeCanonicalStateService', () => {
 
   it('passes direct Run Observatory queries to the agent gateway without forcing the active session', async () => {
     const service = new WebAppRuntimeCanonicalStateService();
-    const buildSnapshot = jest.fn((input: Record<string, any>) => ({
+    const buildSnapshot = jest.fn((input: Record<string, unknown>) => ({
       generatedAt: '2026-04-26T16:30:00.000Z',
       source: {
         kind: 'universal-agent-runtime',

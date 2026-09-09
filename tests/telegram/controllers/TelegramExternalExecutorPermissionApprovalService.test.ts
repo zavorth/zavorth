@@ -13,7 +13,7 @@ describe('TelegramExternalExecutorPermissionApprovalService', () => {
       getExternalExecutorAgentRole: jest.fn().mockReturnValue('reviewer'),
       mergePathPolicies: jest
         .fn()
-        .mockImplementation((...policies: any[]) => policies.filter(Boolean)),
+        .mockImplementation((...policies: unknown[]) => policies.filter(Boolean)),
       normalizePathPolicy: jest.fn().mockImplementation((policy: unknown) => policy),
       getPermissionAccessLevel: jest.fn().mockReturnValue('read_only'),
     };

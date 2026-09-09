@@ -10,7 +10,7 @@ class MockLlmProvider implements ILlmProvider {
     this.behavior = behavior;
   }
 
-  public async chat(): Promise<any> {
+  public async chat(): Promise<Record<string, unknown>> {
     return this.behavior();
   }
 }

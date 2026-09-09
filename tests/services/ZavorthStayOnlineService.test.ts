@@ -207,7 +207,7 @@ describe('ZavorthStayOnlineService', () => {
   });
 });
 
-function readyToGoSnapshot(overrides: Record<string, any> = {}) {
+function readyToGoSnapshot(overrides: Record<string, unknown> = {}) {
   const summary = {
     providerDefaultRoutes: 1,
     providerLiveReady: 1,

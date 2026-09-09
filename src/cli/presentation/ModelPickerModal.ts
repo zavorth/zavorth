@@ -1,6 +1,6 @@
 /**
  * Zavorth Interactive Model Picker Modal.
- * Renders a categorized model selector matching the OpenCode / Zavorth TUI layout.
+ * Renders a categorized model selector in the Zavorth terminal layout.
  */
 
 import { TerminalTheme } from './TerminalTheme.js';

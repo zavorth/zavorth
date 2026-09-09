@@ -96,7 +96,7 @@ function snapshotService(snapshot: unknown) {
   };
 }
 
-function sourceSnapshots(overrides: Record<string, any> = {}) {
+function sourceSnapshots(overrides: Record<string, unknown> = {}) {
   return {
     rolloutReadinessService: snapshotService(
       overrides.rollout || {

@@ -251,7 +251,7 @@ export interface HunkPagerSummary {
 }
 
 /**
- * DiffHunkPager — interactive hunk review state (concept: xai-grok-pager-diff).
+ * DiffHunkPager — interactive hunk review state.
  *
  * Pure navigation over parsed hunks with per-hunk accept/reject decisions.
  * Rendering stays with TerminalDiffViewerComponent; governed apply/reject

@@ -79,7 +79,7 @@ const PROVIDER_PLUGINS: Array<{
 ];
 
 function createMockCtx(permission = true) {
-  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();
   const providers: Array<Record<string, unknown>> = [];
   const permissionCalls: Array<{ kind: string; reason?: string }> = [];
   return {
@@ -87,7 +87,7 @@ function createMockCtx(permission = true) {
     providers,
     permissionCalls,
     ctx: {
-      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<{ output: Record<string, unknown> }>) {
         capabilities.set(id, handler);
       },
       bindProvider(provider: unknown) {

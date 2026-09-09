@@ -23,6 +23,8 @@ describe('InterjectionQueue (Mid-Turn Live Steering)', () => {
   });
 
   it('should format dequeued interjections into a structured user steering message', () => {
+    InterjectionQueue.enqueue('Prioritize TypeScript strict mode');
+    InterjectionQueue.enqueue('Avoid external cloud dependencies');
 
     const dequeued = InterjectionQueue.dequeueAll();
     const message = InterjectionQueue.formatAsMessage(dequeued);

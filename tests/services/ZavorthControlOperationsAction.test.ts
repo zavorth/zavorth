@@ -216,7 +216,7 @@ describe('ZavorthControlService operations actions', () => {
       socket: {
         remoteAddress: '10.0.0.55',
       },
-      on(event: string, callback: (...args: any[]) => void) {
+      on(event: string, callback: (...args: unknown[]) => void) {
         if (event === 'data') {
           callback(Buffer.from(JSON.stringify({ actionId: 'maintenance' })));
         }

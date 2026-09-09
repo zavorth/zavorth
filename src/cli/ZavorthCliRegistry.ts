@@ -322,6 +322,44 @@ async function executeZavorthCliCommandInner(params: {
     return { ok: true, handled: true, output: [body], error: null };
   }
 
+  if (commandName === '/palette' || commandName === 'palette') {
+    const { renderPaletteSearch, renderPaletteAllCategories } = await import('./palette/ZavorthCliCommandPaletteRenderer.js');
+    const query = String(args || '').trim();
+    const body = query
+      ? renderPaletteSearch(query)
+      : renderPaletteAllCategories();
+    writer.line(body);
+    return { ok: true, handled: true, output: [body], error: null };
+  }
+
+  if (commandName === '/theme' || commandName === 'theme') {
+    const { renderThemeList, renderThemeApplied } = await import('./theme/ZavorthThemeRenderer.js');
+    const query = String(args || '').trim();
+    const body = query ? renderThemeApplied(query) : renderThemeList();
+    writer.line(body);
+    return { ok: true, handled: true, output: [body], error: null };
+  }
+
+  if (commandName === '/animations' || commandName === 'animations') {
+    const { toggleZavorthAnimations, setZavorthAnimationsEnabled } = await import('./ZavorthSettingsService.js');
+    const sub = String(args || '').trim().toLowerCase();
+    const enabled = sub === 'on' || sub === 'off'
+      ? (setZavorthAnimationsEnabled(sub === 'on'), sub === 'on')
+      : toggleZavorthAnimations();
+    const body = `Animations ${enabled ? 'enabled' : 'disabled'}. Ctrl+A toggles in the terminal shell.`;
+    writer.line(body);
+    return { ok: true, handled: true, output: [body], error: null };
+  }
+
+  if (commandName === '/pager' || commandName === 'pager') {
+    const { renderPagerStatic } = await import('./pager/ZavorthPagerRenderer.js');
+    const input = String(args || '').trim();
+    const lines = input ? input.split(/\\n|\n/) : ['No buffered output available yet.'];
+    const body = renderPagerStatic(lines, 'Zavorth Pager');
+    writer.line(body);
+    return { ok: true, handled: true, output: [body], error: null };
+  }
+
   if (commandName === 'setup' || commandName === 'init') {
     // Static import path: dynamic import() fails under Jest without --experimental-vm-modules.
     // eslint-disable-next-line @typescript-eslint/no-var-requires

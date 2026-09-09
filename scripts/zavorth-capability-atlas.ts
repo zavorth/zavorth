@@ -1,5 +1,4 @@
 import { ZavorthCapabilityAtlasService } from '../src/services/ZavorthCapabilityAtlasService.js';
-import type { ZavorthCapabilityAtlasCategory } from '../src/contracts/ZavorthCapabilityAtlasContract.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

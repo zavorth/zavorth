@@ -19,7 +19,7 @@ function buildCtx(rawText = '/agmobile status') {
   };
 }
 
-function buildAccessResult(overrides: Record<string, any> = {}) {
+function buildAccessResult(overrides: Record<string, unknown> = {}) {
   return {
     action: 'status',
     ok: true,

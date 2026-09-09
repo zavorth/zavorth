@@ -14,7 +14,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 async function waitForZavorthControlSocketMessage(
   messages: Array<Record<string, unknown>>,
-  matcher: (payload: Record<string, any>) => boolean,
+  matcher: (payload: Record<string, unknown>) => boolean,
   timeoutMs: number = 45_000,
 ): Promise<Record<string, unknown>> {
   const startedAt = Date.now();

@@ -1,10 +1,10 @@
 /**
  * TerminalMultilineEditor — pure cursor and line utilities for the Ink composer.
  *
- * Concept ported from xai-ratatui-textarea (grok build): free cursor movement
- * inside multiline prompts with real line breaks. Framework-free: operates on
- * { value, cursor } and returns new offsets. The Ink wiring lives in
- * ZavorthCliTerminalShellInkApp; the reducer owns state transitions.
+ * Free cursor movement inside multiline prompts with real line breaks.
+ * Framework-free: operates on { value, cursor } and returns new offsets. The
+ * Ink wiring lives in ZavorthCliTerminalShellInkApp; the reducer owns state
+ * transitions.
  */
 
 export interface EditorCursor {

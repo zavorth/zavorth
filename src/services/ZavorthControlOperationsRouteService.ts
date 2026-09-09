@@ -43,8 +43,7 @@ type RouteCompatPayload = {
   entries?: Array<Record<string, unknown>>;
   generatedAt?: unknown;
   workspaceRoot?: unknown;
-};;
-type RouteCompatRecord = Record<string, RouteCompatPayload>;
+};
 
 type SnapshotReader = {
   readSnapshot: () => RouteCompatPayload;
@@ -146,6 +145,8 @@ type ZavorthControlAuthorizationDeps = {
 };
 
 export type ZavorthControlOperationsRouteDeps = {
+  pluginOsApi?: PluginOsHttpApiService;
+  skillRegistryApi?: SkillRegistryOpsHttpApiService;
   auth: ZavorthControlAuthorizationDeps;
   continuityUserId: string | null;
   operationsHealth: SnapshotReader;
@@ -202,8 +203,8 @@ export class ZavorthControlOperationsRouteService {
   private readonly planeRoutes = new ZavorthControlOperationsPlaneRouteService();
   private readonly runtimeRoutes = new ZavorthControlOperationsRuntimeRouteService();
   private readonly snapshotRoutes = new ZavorthControlOperationsSnapshotRouteService();
-  private readonly pluginOsApi = new PluginOsHttpApiService();
-  private readonly skillRegistryApi = new SkillRegistryOpsHttpApiService();
+  private readonly fallbackPluginOsApi = new PluginOsHttpApiService();
+  private readonly fallbackSkillRegistryApi = new SkillRegistryOpsHttpApiService();
 
   public async handleRequest(
     req: http.IncomingMessage,
@@ -214,7 +215,7 @@ export class ZavorthControlOperationsRouteService {
   ): Promise<boolean> {
     // Live Plugin OS plane (sibling to /api/operations/plugins skill plane).
     if (pathname.startsWith('/api/plugin-os')) {
-      return this.pluginOsApi.handleRequest(req, res, url, pathname, {
+      return (deps.pluginOsApi || this.fallbackPluginOsApi).handleRequest(req, res, url, pathname, {
         writeJson: deps.writeJson,
         readJsonBody: deps.readJsonBody,
         workspaceRoot: process.cwd(),
@@ -223,7 +224,7 @@ export class ZavorthControlOperationsRouteService {
 
     // Skill registry ops (sign / verify / export / publish-plan) for Control + Desktop UI.
     if (pathname.startsWith('/api/skill-registry')) {
-      return this.skillRegistryApi.handleRequest(req, res, url, pathname, {
+      return (deps.skillRegistryApi || this.fallbackSkillRegistryApi).handleRequest(req, res, url, pathname, {
         writeJson: deps.writeJson,
         readJsonBody: deps.readJsonBody,
         workspaceRoot: process.cwd(),

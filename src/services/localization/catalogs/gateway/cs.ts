@@ -2200,7 +2200,7 @@ export const gateway_cs: GatewayCatalogSection = {
     "lastSyncCount": "Last Sync Count",
     "lastSyncFull": "Last full sync",
     "modelsDevInfo": "How It Works",
-    "modelsDevInfoDesc": "models.dev is an open-source database of AI model specifications maintained by the SST/OpenCode team. It provides pricing, capabilities, context limits, and modalities for 4,000+ models across 100+ providers.",
+    "modelsDevInfoDesc": "models.dev is an open-source database of AI model specifications consumed as an external data source. It provides pricing, capabilities, context limits, and modalities for 4,000+ models across 100+ providers.",
     "modelsDevInfoResolution": "Pricing resolution order (highest priority first):",
     "modelsDevInfoOrder": "User Override → models.dev → LiteLLM → Hardcoded Default",
     "memoryTitle": "Memory",

@@ -621,7 +621,7 @@ describe('SharedSurfaceEcosystemCommandPack', () => {
   });
 });
 
-function naturalPlan(requestText: string, overrides: Record<string, any> = {}) {
+function naturalPlan(requestText: string, overrides: Record<string, unknown> = {}) {
   const primaryAction = overrides.primaryAction || 'spawn_team';
   return {
     generatedAt: '2026-05-10T14:10:00.000Z',

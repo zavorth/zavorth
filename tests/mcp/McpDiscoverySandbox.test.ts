@@ -3,7 +3,7 @@ import path from 'path';
 
 describe('McpDiscoverySandbox', () => {
   it('runs discovery with restricted env and sandbox cwd', async () => {
-    const calls: any[] = [];
+    const calls: Array<Record<string, unknown>> = [];
     const sandbox = new McpDiscoverySandbox({
       sandboxCwd: 'C:/tmp/zavorth-mcp-sandbox',
       runner: async (request) => {

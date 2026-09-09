@@ -50,7 +50,7 @@ function makeTempDir(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-security-'));
 }
 
-const ALL_SECURITY_TOOLS: Array<{ name: string; Factory: new (...args: any[]) => BaseTool }> = [
+const ALL_SECURITY_TOOLS: Array<{ name: string; Factory: new (...args: unknown[]) => BaseTool }> = [
   { name: 'ZavorthCronSchedulerTool', Factory: asPartial(ZavorthCronSchedulerTool) },
   { name: 'ZavorthDelegateTool', Factory: asPartial(ZavorthDelegateTool) },
   { name: 'ZavorthComputerUseTool', Factory: asPartial(ZavorthComputerUseTool) },

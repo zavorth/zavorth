@@ -17,7 +17,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 /** Builds a minimal mock McpToolPolicyFileService for use in tests. */
 function buildMockPolicyService(
   opts: {
-    tools?: Record<string, any>;
+    tools?: Record<string, unknown>;
     allowlist?: string[];
     profile?: string;
   } = {},

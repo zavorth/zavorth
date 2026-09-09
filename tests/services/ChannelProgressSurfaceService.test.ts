@@ -3,7 +3,7 @@ import { ChannelProgressSurfaceService, type ChannelProgressSender } from '../..
 describe('ChannelProgressSurfaceService', () => {
   it('edits one Telegram progress message across lifecycle updates', async () => {
     const sends: Array<Record<string, unknown>> = [];
-    const edits: any[] = [];
+    const edits: Array<Record<string, unknown>> = [];
     let now = new Date('2026-06-01T10:00:00.000Z');
     const sender: ChannelProgressSender = {
       async sendMessage(input) {

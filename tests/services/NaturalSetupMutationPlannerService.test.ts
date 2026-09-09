@@ -11,7 +11,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-function naturalSetupSnapshot(overrides: Record<string, any> = {}) {
+function naturalSetupSnapshot(overrides: Record<string, unknown> = {}) {
   return {
     selectedChannelId: 'slack',
     summary: {

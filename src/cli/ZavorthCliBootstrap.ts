@@ -1,7 +1,7 @@
 /**
  * Zavorth CLI Bootstrap & Composition Root.
  * Inverts dependencies by loading 7-layer TOML configuration and injecting
- * decoupled runtime services into ZavorthCli (Grok-Build pattern).
+ * decoupled runtime services into ZavorthCli.
  */
 
 import { ZavorthCli } from './ZavorthCli.js';

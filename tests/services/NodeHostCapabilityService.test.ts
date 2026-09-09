@@ -615,7 +615,7 @@ describe('NodeHostCapabilityService', () => {
       }),
     );
     expect(Array.isArray(result.data?.changes)).toBe(true);
-    expect((result.data?.changes as any[]).length).toBeGreaterThan(0);
+    expect((result.data?.changes as unknown[]).length).toBeGreaterThan(0);
   });
 
   it('keeps unsupported capabilities blocked', async () => {

@@ -114,7 +114,7 @@ describe('MemoryService', () => {
     await service.remember('u4', 'backup_script', 'script de backup incremental com zip', 'workspace');
 
     const db = await Database.getInstance();
-    const row = db.get<any>('SELECT value FROM user_memory WHERE user_id = ? AND key = ?', ['u4', 'backup_script']);
+    const row = db.get<{ value: string }>('SELECT value FROM user_memory WHERE user_id = ? AND key = ?', ['u4', 'backup_script']);
     const relevant = await service.listRelevant('u4', 'como fiz aquele backup incremental zip');
 
     expect(String(row?.value || '')).not.toContain('script de backup incremental com zip');

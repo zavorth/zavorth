@@ -1,6 +1,6 @@
 /**
  * Zavorth Model Variant / Reasoning Effort Picker Modal.
- * Renders an interactive variant selector matching the OpenCode / Zavorth TUI layout.
+ * Renders an interactive variant selector in the Zavorth terminal layout.
  */
 
 import { TerminalTheme } from './TerminalTheme.js';

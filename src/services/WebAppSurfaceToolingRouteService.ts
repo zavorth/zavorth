@@ -12,7 +12,7 @@ type SurfaceToolingDynamic = {
   entries?: Array<Record<string, unknown>>;
   generatedAt?: unknown;
   workspaceRoot?: unknown;
-};;
+};
 
 export class WebAppSurfaceToolingRouteService {
   public async handleRequest(

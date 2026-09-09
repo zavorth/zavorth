@@ -17,14 +17,6 @@ import {
 } from './RemoteTransportDoctorService.js';
 import { logger } from '../logger.js';
 
-// Union of every concrete snapshot shape this plane aggregates.
-type RuntimeStabilityDynamic =
-  | NodeMeshSnapshot
-  | ZavorthRemoteTransportSnapshot
-  | NodeMeshDoctorReport
-  | RemoteTransportDoctorReport
-  | Record<string, unknown>;
-
 type RuntimeStabilityPosture = 'healthy' | 'attention' | 'critical';
 type RuntimeStabilitySeverity = 'info' | 'warn' | 'critical';
 type RuntimeStabilityGateStatus = 'passed' | 'warning' | 'failed';

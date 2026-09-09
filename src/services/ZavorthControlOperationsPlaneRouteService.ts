@@ -11,7 +11,7 @@ type OperationsPlaneDynamic = {
   entries?: Array<Record<string, unknown>>;
   generatedAt?: unknown;
   workspaceRoot?: unknown;
-};;
+};
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>;

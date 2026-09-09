@@ -47,7 +47,7 @@ describe('WebhookGateway live delivery', () => {
   });
 
   it('records the actual gateway id when inbound policy blocks a message', async () => {
-    const logged: any[] = [];
+    const logged: Array<Record<string, unknown>> = [];
     const gateway = new MatrixGateway({
       eventBus: asPartial({ emit: jest.fn() }),
       policyManager: asPartial({ verifyAccess: jest.fn(async () => false) }),

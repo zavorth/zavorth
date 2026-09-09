@@ -20,7 +20,7 @@ type NodeRouteDynamic = {
   entries?: Array<Record<string, unknown>>;
   generatedAt?: unknown;
   workspaceRoot?: unknown;
-};;
+};
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>;
@@ -48,11 +48,6 @@ type NodePairingLike = {
     input?: NodeRouteDynamic,
   ): NodeRouteDynamic | null;
   revokePairing(nodeId: string, reason: string | null): NodeRouteDynamic | null;
-};
-
-type NodeHeartbeatLike = {
-  claimPairing(input?: NodeRouteDynamic): NodeRouteDynamic;
-  receiveHeartbeat(input?: NodeRouteDynamic): NodeRouteDynamic;
 };
 
 export type WebAppNodeRouteDeps = {

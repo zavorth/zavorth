@@ -16,7 +16,7 @@ jest.mock('../../../src/telegram/controllers/TelegramTaskPreparationService.js',
   return {
     TelegramTaskPreparationService: class {
       buildSurfaceMetadata = jest.fn().mockReturnValue({});
-      prepareTaskState: any;
+      prepareTaskState: unknown;
       constructor(deps: unknown) {
         this.prepareTaskState = jest.fn().mockImplementation(async (params: unknown) => {
           const { task, classification } = params;
@@ -135,7 +135,7 @@ function createTask(overrides: Partial<Task> = {}): Task {
 }
 
 describe('TelegramTaskOrchestrationController', () => {
-  function createController(task: Task, overrides: Record<string, any> = {}) {
+  function createController(task: Task, overrides: Record<string, unknown> = {}) {
     const {
       taskManager: taskManagerOverride,
       workspaceProfileService: workspaceProfileServiceOverride,

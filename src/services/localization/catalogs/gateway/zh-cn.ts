@@ -1818,7 +1818,7 @@ export const gateway_zh_cn: GatewayCatalogSection = {
     "lastSyncCount": "上次同步数量",
     "lastSyncFull": "上次完整同步",
     "modelsDevInfo": "工作原理",
-    "modelsDevInfoDesc": "models.dev 是由 SST/OpenCode 团队维护的开源 AI 模型规格数据库，提供 100+ 提供商、4,000+ 模型的定价、能力、上下文限制和模态信息。",
+    "modelsDevInfoDesc": "models.dev 是作为外部数据源接入的开源 AI 模型规格数据库，提供 100+ 提供商、4,000+ 模型的定价、能力、上下文限制和模态信息。",
     "modelsDevInfoResolution": "定价解析顺序（优先级从高到低）：",
     "modelsDevInfoOrder": "用户覆盖 → models.dev → LiteLLM → 硬编码默认值",
     "systemTheme": "系统主题",

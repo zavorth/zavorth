@@ -226,13 +226,13 @@ export class ZavorthControlOperationalSnapshotService {
     ): Array<Record<string, unknown>> {
     const continuityTasks = Array.isArray(continuity?.recentTasks) ? continuity.recentTasks : [];
     const rawTasks = this.safeReadRecentTasks(deps);
-    const deduped = new Map<string, any>();
+    const deduped = new Map<string, Record<string, unknown>>();
     for (const task of rawTasks) {
       const taskId = this.readTaskId(task);
       if (!taskId) {
         continue;
       }
-      deduped.set(taskId, task);
+       deduped.set(taskId, task as unknown as Record<string, unknown>);
     }
     for (const task of continuityTasks) {
       const taskId = this.readTaskId(task);

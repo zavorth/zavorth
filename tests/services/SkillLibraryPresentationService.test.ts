@@ -9,7 +9,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('SkillLibraryPresentationService', () => {
-  function createVendorEntry(overrides: Record<string, any> = {}) {
+  function createVendorEntry(overrides: Record<string, unknown> = {}) {
     return {
       vendorId: 'AIGateway',
       displayName: 'AIGateway',

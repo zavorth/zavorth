@@ -42,7 +42,7 @@ describe('ZavorthConnectorExperienceService', () => {
   });
 
   it('passes guided allowlist entries to Telegram and Discord apply flows', async () => {
-    const applyInputs: any[] = [];
+    const applyInputs: Array<Record<string, unknown>> = [];
     const fakeAssistant = {
       buildSession: jest.fn((input) => ({
         generatedAt: '2026-05-16T00:00:00.000Z',

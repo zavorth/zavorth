@@ -27,7 +27,7 @@ export function formatLinkHelp(): string {
   ].join('\n');
 }
 
-export function resolveImportIntent(args: string[]): any {
+export function resolveImportIntent(args: string[]): Record<string, unknown> {
   if (args.length === 0 || args[0] === '--help' || args[0] === '-h') {
     return { kind: 'help' };
   }
@@ -49,7 +49,7 @@ export function resolveImportIntent(args: string[]): any {
   return { kind: 'help' };
 }
 
-export function resolveLinkIntent(args: string[]): any {
+export function resolveLinkIntent(args: string[]): Record<string, unknown> {
   if (args.length === 0 || args[0] === '--help' || args[0] === '-h') {
     return { kind: 'help' };
   }

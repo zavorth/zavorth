@@ -15,7 +15,7 @@ export function authHeaders(token: string, extra: HeadersInit = {}) {
 export async function fetchJson(
   input: string | URL,
   init: RequestInit = {},
-): Promise<{ response: Response; status: number; payload: any }> {
+): Promise<{ response: Response; status: number; payload: Record<string, unknown> }> {
   const response = await fetchNoKeepAlive(input, init);
   return {
     response,
@@ -31,7 +31,7 @@ export async function fetchZavorthControlJson(
     token?: string;
     init?: RequestInit;
   } = {},
-): Promise<{ response: Response; status: number; payload: any }> {
+): Promise<{ response: Response; status: number; payload: Record<string, unknown> }> {
   const headers = new Headers(options.init?.headers || {});
   if (options.token) {
     headers.set('Authorization', `Bearer ${options.token}`);

@@ -15,7 +15,7 @@ jest.setTimeout(60_000);
 
 describe('SupervisedExecutionGatewayService', () => {
   function createLedger() {
-    const entries: any[] = [];
+    const entries: Array<Record<string, unknown>> = [];
     return {
       entries,
       ledger: {

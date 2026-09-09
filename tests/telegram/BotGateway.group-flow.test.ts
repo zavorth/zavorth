@@ -9,7 +9,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-type HandlerMap = Map<string, (...args: any[]) => Promise<void> | void>;
+type HandlerMap = Map<string, (...args: unknown[]) => Promise<void> | void>;
 
 function createGatewayHarness() {
   const handlers: HandlerMap = new Map();

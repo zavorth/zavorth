@@ -76,7 +76,7 @@ describe('WhatsApp group mention filter', () => {
   });
 });
 
-function createAdapter(): { adapter: WhatsAppChannelAdapter; events: any[] } {
+function createAdapter(): { adapter: WhatsAppChannelAdapter; events: Array<Record<string, unknown>> } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-whatsapp-groups-mention-'));
   const policyFile = path.join(root, 'channel-policies.json');
   fs.writeFileSync(policyFile, `${JSON.stringify({

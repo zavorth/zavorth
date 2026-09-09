@@ -161,7 +161,7 @@ function packageJsonFixture(overrides: Record<string, string> = {}) {
   };
 }
 
-function controlPlaneFixture(overrides: Record<string, any> = {}) {
+function controlPlaneFixture(overrides: Record<string, unknown> = {}) {
   return asPartial({
     generatedAt: '2026-04-24T00:00:00.000Z',
     workspaceRoot: 'C:/repo',
@@ -295,7 +295,7 @@ function controlPlaneFixture(overrides: Record<string, any> = {}) {
   });
 }
 
-function replayLearningFixture(overrides: Record<string, any> = {}) {
+function replayLearningFixture(overrides: Record<string, unknown> = {}) {
   return asPartial({
     generatedAt: '2026-04-24T00:00:00.000Z',
     summary: {

@@ -39,7 +39,7 @@ describe('OperationsDashboardService', () => {
     expect(operationsHealthService.readSnapshotLive).toHaveBeenCalledTimes(1);
   });
 
-  function createOperationsSnapshot(overrides: Record<string, any> = {}) {
+  function createOperationsSnapshot(overrides: Record<string, unknown> = {}) {
     return {
       generatedAt: '2026-03-29T12:00:00.000Z',
       sidecars: {

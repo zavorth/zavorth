@@ -1,6 +1,6 @@
 import { UniversalSkillBridgeActivationService } from '../../src/services/UniversalSkillBridgeActivationService.js';
 
-function buildRegistrySnapshot(overrides: Record<string, any> = {}) {
+function buildRegistrySnapshot(overrides: Record<string, unknown> = {}) {
   const selected = overrides.selected === undefined
     ? {
         id: 'skill:research-pack',

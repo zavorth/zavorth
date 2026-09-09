@@ -40,7 +40,6 @@ import type { WebAppOperationsState, WebAppRuntimeServiceState } from './WebAppS
 // Surface deps are narrowed at the destination: the factory passes each
 // bag straight through and route services consume their own contracts.
 type SurfaceDependency = unknown;
-type SurfaceDependencyMap = Partial<WebAppSurfaceRouteDeps> & Record<string, unknown>;
 type SurfaceRuntime = unknown;
 type SurfaceFactory<T = SurfaceDependency> = () => T;
 type RequestBody = Record<string, unknown>;

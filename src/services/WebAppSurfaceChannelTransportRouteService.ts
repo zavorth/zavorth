@@ -705,11 +705,14 @@ export class WebAppSurfaceChannelTransportRouteService {
   }
 
   private buildNaturalSetupMutationPlanner(deps: WebAppSurfaceRouteDeps): NaturalSetupMutationPlannerLike {
-    return (deps.naturalSetupMutationPlanner || new NaturalSetupMutationPlannerService({
-      controlPlaneService: deps.naturalSetupControlPlane as any || undefined,
-      channelSetupAssistant: deps.channelSetupAssistant || null,
-      channelActions: deps.channelActions || null,
-    })) as any;
+    return (
+      deps.naturalSetupMutationPlanner
+      || new NaturalSetupMutationPlannerService({
+        controlPlaneService: deps.naturalSetupControlPlane,
+        channelSetupAssistant: deps.channelSetupAssistant || null,
+        channelActions: deps.channelActions || null,
+      })
+    ) as NaturalSetupMutationPlannerLike;
   }
 
   private extractChannelId(pathname: string): string | null {

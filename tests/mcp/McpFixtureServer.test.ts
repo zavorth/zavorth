@@ -118,7 +118,7 @@ describe('MCP Fixture Server E2E Lifecycle & Sandboxing', () => {
     }).toString();
   }
 
-  const trackingFactory = (entry: any) => {
+  const trackingFactory = (entry: Record<string, unknown>) => {
     const manager = new McpClientManager(entry.id, entry.command, entry.args, entry.env, entry.allowedEnv);
     activeManagers.push(manager);
     return manager;

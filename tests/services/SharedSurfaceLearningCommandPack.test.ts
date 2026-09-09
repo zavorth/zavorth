@@ -19,7 +19,7 @@ function buildCtx(rawText = '/learning') {
   };
 }
 
-function buildLearningSnapshot(overrides: Record<string, any> = {}) {
+function buildLearningSnapshot(overrides: Record<string, unknown> = {}) {
   return {
     generatedAt: '2026-04-15T12:00:00.000Z',
     summary: {

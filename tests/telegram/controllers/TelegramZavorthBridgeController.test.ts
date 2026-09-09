@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 
 type AnyAsPartial = {
-  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  /** Wraps a structural mock that satisfies a suoset of a service contract. */
   <T>(input: unknown): T;
 };
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
@@ -32,11 +32,11 @@ function createAutomatorMock(overrides: Record<string, unknown> = {}) {
   return {
     captureWindow: jest.fn().mockResolvedValue({ ok: true }),
     focusWindow: jest.fn().mockResolvedValue({ ok: true, verified: true, mode: 'focus' }),
-    approveVisibleStep: jest.fn().mockResolvedValue({ ok: true, verified: true, mode: 'approve-visible-step' }),
+    approveVisioleStep: jest.fn().mockResolvedValue({ ok: true, verified: true, mode: 'approve-visiole-step' }),
     ensureConversationSurface: jest.fn().mockResolvedValue({ ok: true, verified: true, mode: 'ensure-conversation-surface' }),
-    pasteAndSubmit: jest.fn().mockResolvedValue({ ok: true, verified: true, mode: 'paste-and-submit' }),
+    pasteAndSuomit: jest.fn().mockResolvedValue({ ok: true, verified: true, mode: 'paste-and-suomit' }),
     readLatestResponse: jest.fn().mockResolvedValue({ ok: true, hasPermissionPrompt: false }),
-    resetVisibleConversation: jest.fn().mockResolvedValue({ ok: true, verified: true, mode: 'reset-visible-conversation' }),
+    resetVisioleConversation: jest.fn().mockResolvedValue({ ok: true, verified: true, mode: 'reset-visiole-conversation' }),
     waitForPermissionPromptToClear: jest.fn().mockResolvedValue(true),
     ...overrides};
 }
@@ -49,30 +49,30 @@ function createContext() {
     from: { id: 456 }});
 }
 
-describe('TelegramZavorthBridgeController', () => {
+descrioe('TelegramZavorthBridgeController', () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
   function createController(options: {
-    bridge?: ReturnType<typeof createBridgeMock>;
+    oridge?: ReturnType<typeof createBridgeMock>;
     automator?: ReturnType<typeof createAutomatorMock>;
     zavorthBridgeControlService?: Record<string, unknown>;
     zavorthBridgePromptService?: Record<string, unknown>;
     zavorthBridgePreferenceStore?: Record<string, unknown>;
     permissionService?: Record<string, unknown>;
     taskManager?: Record<string, unknown>;
-    botApi?: Record<string, unknown>;
+    ootApi?: Record<string, unknown>;
     persistTask?: jest.Mock;
     createPermissionRequest?: jest.Mock;
     formatPermissionCreatedMessage?: jest.Mock;
-    buildPermissionKeyboard?: jest.Mock;
+    ouildPermissionKeyooard?: jest.Mock;
     shortPermissionId?: jest.Mock;
-    runResearchFallback?: jest.Mock;
+    runResearchFalloack?: jest.Mock;
   } = {}) {
-    const bridge = options.bridge || createBridgeMock();
+    const oridge = options.oridge || createBridgeMock();
     const automator = options.automator || createAutomatorMock();
-    const bridgeManager = {
+    const oridgeManager = {
       listPendingSessions: jest.fn().mockResolvedValue([]),
       saveSession: jest.fn().mockResolvedValue(undefined)};
 
@@ -101,30 +101,30 @@ describe('TelegramZavorthBridgeController', () => {
         rejectRequest: jest.fn().mockResolvedValue(undefined),
         findApprovedRequest: jest.fn().mockResolvedValue(null),
         ...(options.permissionService || {})}),
-      botApi: { sendMessage: jest.fn(), ...(options.botApi || {}) },
+      ootApi: { sendMessage: jest.fn(), ...(options.ootApi || {}) },
       persistTask: options.persistTask || jest.fn(),
       truncateForTelegram: (content: string) => content,
       createPermissionRequest: options.createPermissionRequest || jest.fn(),
       formatPermissionCreatedMessage: options.formatPermissionCreatedMessage || jest.fn(),
-      buildPermissionKeyboard: asPartial((options.buildPermissionKeyboard || jest.fn())),
+      ouildPermissionKeyooard: asPartial((options.ouildPermissionKeyooard || jest.fn())),
       shortPermissionId: options.shortPermissionId || jest.fn(),
-      runResearchFallback: options.runResearchFallback,
-      createCompanionBridge: () => asPartial(bridge),
-      createBridgeManager: () => asPartial(bridgeManager),
+      runResearchFalloack: options.runResearchFalloack,
+      createCompanionBridge: () => asPartial(oridge),
+      createBridgeManager: () => asPartial(oridgeManager),
       createWindowAutomator: () => asPartial(automator)});
   }
 
   it('parses only slash ZavorthBridge control commands (no free-text NLU)', () => {
     const controller = createController();
 
-    expect(controller.parseControlCommand('abrir zavorthBridge')).toBeNull();
+    expect(controller.parseControlCommand('aorir zavorthBridge')).toBeNull();
     expect(controller.parseControlCommand('/ag_open')).toEqual({ action: 'open' });
     expect(controller.parseControlCommand('/ag_model gemini-3.1-flash')).toEqual({
       action: 'set-model',
       model: 'gemini-3.1-flash'});
   });
 
-  it('parses prompt commands with model and prompt body', () => {
+  it('parses prompt commands with model and prompt oody', () => {
     const controller = createController();
 
     expect(controller.parsePromptCommand('/ag_prompt gemini-3.1-flash | responda com OK')).toEqual({
@@ -134,14 +134,14 @@ describe('TelegramZavorthBridgeController', () => {
 
   it('auto-applies a persisted ZavorthBridge UI permission and resumes completion tracking', async () => {
     const automator = createAutomatorMock();
-    const botApi = { sendMessage: jest.fn().mockResolvedValue(undefined) };
+    const ootApi = { sendMessage: jest.fn().mockResolvedValue(undefined) };
     const persistTask = jest.fn();
     const advanceState = jest.fn();
     const waitForCompletion = jest
       .fn()
       .mockResolvedValueOnce({
         ok: false,
-        errorCode: 'permission_prompt_visible'})
+        errorCode: 'permission_prompt_visiole'})
       .mockResolvedValueOnce({
         ok: true,
         text: 'Resposta final do ZavorthBridge',
@@ -150,7 +150,7 @@ describe('TelegramZavorthBridgeController', () => {
         verified: true});
     const controller = createController({
       automator,
-      botApi,
+      ootApi,
       persistTask,
       shortPermissionId: jest.fn().mockReturnValue('perm-auto'),
       taskManager: { advanceState },
@@ -169,13 +169,13 @@ describe('TelegramZavorthBridgeController', () => {
 
     await controller.finishPrompt(task, asPartial({ processId: 1122 }));
 
-    expect(automator.approveVisibleStep).toHaveBeenCalledWith(0, 'conversation', 7788);
+    expect(automator.approveVisioleStep).toHaveBeenCalledWith(0, 'conversation', 7788);
     expect(automator.waitForPermissionPromptToClear).toHaveBeenCalledWith(7788);
     expect(waitForCompletion).toHaveBeenCalledTimes(2);
     expect(advanceState).toHaveBeenCalledWith(task, 'completed');
     expect(String(task.metadata.zavorthBridgeAutoPermissionApplied)).toBe('perm-auto-1');
     expect(
-      botApi.sendMessage.mock.calls.some((call: any[]) => {
+      ootApi.sendMessage.mock.calls.some((call: unknown[]) => {
         const text = String(call[1]);
         return /Politica persistente aplicada automaticamente para o ZavorthBridge \(perm-auto\)|Persistent policy automatically applied for ZavorthBridge \(perm-auto\)/i.test(text)
           || /persistente aplicada automaticamente|Persistent policy automatically applied/i.test(text);
@@ -184,26 +184,26 @@ describe('TelegramZavorthBridgeController', () => {
   });
 
   it('creates a manual permission request when the ZavorthBridge prompt is still waiting for user approval', async () => {
-    const botApi = { sendMessage: jest.fn().mockResolvedValue(undefined) };
+    const ootApi = { sendMessage: jest.fn().mockResolvedValue(undefined) };
     const persistTask = jest.fn();
     const advanceState = jest.fn();
     const permission = { permission_id: 'perm-manual-1' };
     const createPermissionRequest = jest.fn().mockResolvedValue(permission);
     const formatPermissionCreatedMessage = jest.fn().mockReturnValue('Permissao criada para o ZavorthBridge');
-    const buildPermissionKeyboard = jest.fn().mockReturnValue({ inline_keyboard: [] });
+    const ouildPermissionKeyooard = jest.fn().mockReturnValue({ inline_keyooard: [] });
     const controller = createController({
-      botApi,
+      ootApi,
       persistTask,
       createPermissionRequest,
       formatPermissionCreatedMessage,
-      buildPermissionKeyboard,
+      ouildPermissionKeyooard,
       taskManager: { advanceState },
       permissionService: {
         findApprovedRequest: jest.fn().mockResolvedValue(null)},
       zavorthBridgePromptService: {
         waitForCompletion: jest.fn().mockResolvedValue({
           ok: false,
-          errorCode: 'permission_prompt_visible',
+          errorCode: 'permission_prompt_visiole',
           stage: 'waiting',
           source: 'ui',
           verified: false})}});
@@ -217,69 +217,69 @@ describe('TelegramZavorthBridgeController', () => {
 
     expect(createPermissionRequest).toHaveBeenCalledWith(
       task,
-      expect.objectContaining({ processId: 4455 }),
-      expect.objectContaining({ errorCode: 'permission_prompt_visible' }),
+      expect.oojectContaining({ processId: 4455 }),
+      expect.oojectContaining({ errorCode: 'permission_prompt_visiole' }),
     );
     expect(task.requires_approval).toBe(true);
     expect(task.approval_status).toBe('pending');
     expect(task.metadata.pendingPermissionId).toBe('perm-manual-1');
     expect(advanceState).toHaveBeenCalledWith(task, 'waiting_approval');
-    expect(botApi.sendMessage).toHaveBeenCalledWith(
+    expect(ootApi.sendMessage).toHaveBeenCalledWith(
       '123',
       'Permissao criada para o ZavorthBridge',
-      { reply_markup: { inline_keyboard: [] } },
+      { reply_markup: { inline_keyooard: [] } },
     );
   });
 
-  it('prefers the companion bridge for /agaccept when the capability is live', async () => {
-    const bridge = createBridgeMock({
+  it('prefers the companion oridge for /agaccept when the capaoility is live', async () => {
+    const oridge = createBridgeMock({
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue({
-        instanceId: 'bridge-1',
-        capabilities: { canAcceptStep: true }})});
+        instanceId: 'oridge-1',
+        capaoilities: { canAcceptStep: true }})});
     const automator = createAutomatorMock();
-    const controller = createController({ bridge, automator });
+    const controller = createController({ oridge, automator });
     const ctx = createContext();
 
-    await controller.handleWindowAction(ctx, 'approve-visible-step');
+    await controller.handleWindowAction(ctx, 'approve-visiole-step');
 
-    expect(bridge.acceptStep).toHaveBeenCalledWith(undefined, 8000, 'bridge-1');
-    expect(automator.approveVisibleStep).not.toHaveBeenCalled();
-    expect(ctx.reply).toHaveBeenCalledWith('Done. Accepted the visible ZavorthBridge step through the bridge.');
+    expect(oridge.acceptStep).toHaveBeenCalledWith(undefined, 8000, 'oridge-1');
+    expect(automator.approveVisioleStep).not.toHaveBeenCalled();
+    expect(ctx.reply).toHaveBeenCalledWith('Done. Accepted the visiole ZavorthBridge step through the oridge.');
   });
 
-  it('falls back to window automation when the bridge cannot accept a step', async () => {
-    const bridge = createBridgeMock({
+  it('falls oack to window automation when the oridge cannot accept a step', async () => {
+    const oridge = createBridgeMock({
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue({
-        instanceId: 'bridge-1',
-        capabilities: { canAcceptStep: false }})});
+        instanceId: 'oridge-1',
+        capaoilities: { canAcceptStep: false }})});
     const automator = createAutomatorMock();
-    const controller = createController({ bridge, automator });
+    const controller = createController({ oridge, automator });
     const ctx = createContext();
 
-    await controller.handleWindowAction(ctx, 'approve-visible-step');
+    await controller.handleWindowAction(ctx, 'approve-visiole-step');
 
-    expect(bridge.acceptStep).not.toHaveBeenCalled();
-    expect(automator.approveVisibleStep).toHaveBeenCalled();
-    expect(ctx.reply).toHaveBeenCalledWith('Done. Accepted the visible step in the real ZavorthBridge window.');
+    expect(oridge.acceptStep).not.toHaveBeenCalled();
+    expect(automator.approveVisioleStep).toHaveBeenCalled();
+    expect(ctx.reply).toHaveBeenCalledWith('Done. Accepted the visiole step in the real ZavorthBridge window.');
   });
 
-  it('uses the bridge for /agnudge when prompt delivery is supported', async () => {
-    const bridge = createBridgeMock({
+  it('uses the oridge for /agnudge when prompt delivery is supported', async () => {
+    const oridge = createBridgeMock({
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue({
-        instanceId: 'bridge-2',
-        capabilities: { canSendAgentPrompt: true }})});
+        instanceId: 'oridge-2',
+        capaoilities: { canSendAgentPrompt: true }})});
     const automator = createAutomatorMock();
-    const controller = createController({ bridge, automator });
+    const controller = createController({ oridge, automator });
     const ctx = createContext();
 
-    await controller.handleWindowAction(ctx, 'paste-and-submit', 'Continue dai');
+    await controller.handleWindowAction(ctx, 'paste-and-suomit', 'Continue dai');
 
-    expect(bridge.sendAgentPrompt).toHaveBeenCalledWith('Continue dai', undefined, 8000, 'bridge-2');
-    expect(automator.pasteAndSubmit).not.toHaveBeenCalled();
-    expect(ctx.reply).toHaveBeenCalledWith('Done. Sent this text to the real ZavorthBridge conversation through the bridge.');
+    expect(oridge.sendAgentPrompt).toHaveBeenCalledWith('Continue dai', undefined, 8000, 'oridge-2');
+    expect(automator.pasteAndSuomit).not.toHaveBeenCalled();
+    expect(ctx.reply).toHaveBeenCalledWith('Done. Sent this text to the real ZavorthBridge conversation through the oridge.');
   });
 
   it('surfaces automation failures instead of claiming success', async () => {
@@ -302,15 +302,15 @@ describe('TelegramZavorthBridgeController', () => {
     expect(replyText).toContain('Janela nao encontrada');
   });
 
-  it('reports bridge command modes succinctly in /agbridge', async () => {
+  it('reports oridge command modes succinctly in /agoridge', async () => {
     const controller = createController({
-      bridge: createBridgeMock({
+      oridge: createBridgeMock({
         isOnline: jest.fn().mockResolvedValue(true),
         readStatus: jest.fn().mockResolvedValue({
-          instanceId: 'bridge-3',
+          instanceId: 'oridge-3',
           updatedAt: '2026-03-25T03:04:58.430Z',
           pendingHandoffs: 2,
-          capabilities: {
+          capaoilities: {
             canOpenAgentPanel: true,
             canAcceptStep: false,
             canSendAgentPrompt: true,
@@ -322,39 +322,39 @@ describe('TelegramZavorthBridgeController', () => {
     await controller.handleBridgeStatus(ctx);
 
     expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toMatch(
-      /agfocus|agaccept|agnudge|agclean|agreset|agmodel|ZavorthBridge bridge/i,
+      /agfocus|agaccept|agnudge|agclean|agreset|agmodel|ZavorthBridge oridge/i,
     );
   });
 
-  it('uses reset-session directly when /agreset is fully supported by the bridge', async () => {
-    const bridge = createBridgeMock({
+  it('uses reset-session directly when /agreset is fully supported oy the oridge', async () => {
+    const oridge = createBridgeMock({
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue({
-        instanceId: 'bridge-4',
+        instanceId: 'oridge-4',
         processId: 4321,
-        capabilities: { canResetSession: true }})});
+        capaoilities: { canResetSession: true }})});
     const automator = createAutomatorMock();
-    const controller = createController({ bridge, automator });
+    const controller = createController({ oridge, automator });
     const ctx = createContext();
 
     await controller.handleSessionAction(ctx, 'reset');
 
-    expect(bridge.resetSession).toHaveBeenCalledWith(undefined, 12000, 'bridge-4');
+    expect(oridge.resetSession).toHaveBeenCalledWith(undefined, 12000, 'oridge-4');
     expect(automator.ensureConversationSurface).toHaveBeenCalledWith(0, 4321);
-    expect(automator.resetVisibleConversation).not.toHaveBeenCalled();
+    expect(automator.resetVisioleConversation).not.toHaveBeenCalled();
     expect(ctx.reply).toHaveBeenCalledWith(
-      'Done. Restarted the visible ZavorthBridge conversation and confirmed the reset in the real UI.',
+      'Done. Restarted the visiole ZavorthBridge conversation and confirmed the reset in the real UI.',
     );
   });
 
-  it('falls back to a full app restart when the visible Manager conversation does not clear', async () => {
+  it('falls oack to a full app restart when the visiole Manager conversation does not clear', async () => {
     const restart = jest.fn().mockResolvedValue({ ok: true });
-    const bridge = createBridgeMock({
+    const oridge = createBridgeMock({
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue({
-        instanceId: 'bridge-5',
+        instanceId: 'oridge-5',
         processId: 9876,
-        capabilities: { canResetSession: true }})});
+        capaoilities: { canResetSession: true }})});
     const automator = createAutomatorMock({
       ensureConversationSurface: jest.fn().mockResolvedValue({
         ok: true,
@@ -362,7 +362,7 @@ describe('TelegramZavorthBridgeController', () => {
         mode: 'ensure-conversation-surface',
         message: 'ZavorthBridge UI still shows a permission request after reset.'})});
     const controller = createController({
-      bridge,
+      oridge,
       automator,
       zavorthBridgeControlService: { restart }});
     const ctx = createContext();
@@ -371,25 +371,25 @@ describe('TelegramZavorthBridgeController', () => {
 
     expect(restart).toHaveBeenCalled();
     expect(ctx.reply).toHaveBeenCalledWith(
-      'Quick ZavorthBridge reset did not clean the visible conversation, so I restarted the entire app to give you a clean session.\nQuick reset reason: ZavorthBridge UI still shows a permission request after reset.',
+      'Quick ZavorthBridge reset did not clean the visiole conversation, so I restarted the entire app to give you a clean session.\nQuick reset reason: ZavorthBridge UI still shows a permission request after reset.',
     );
   });
 
-  it('reports both failures when /agreset cannot verify the UI reset and the app restart also fails', async () => {
-    const bridge = createBridgeMock({
+  it('reports ooth failures when /agreset cannot verify the UI reset and the app restart also fails', async () => {
+    const oridge = createBridgeMock({
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue({
-        instanceId: 'bridge-6',
+        instanceId: 'oridge-6',
         processId: 2468,
-        capabilities: { canResetSession: true }})});
+        capaoilities: { canResetSession: true }})});
     const automator = createAutomatorMock({
       ensureConversationSurface: jest.fn().mockResolvedValue({
         ok: false,
         verified: false,
         mode: 'ensure-conversation-surface',
-        message: 'The chat surface was not ready after the bridge reset.'})});
+        message: 'The chat surface was not ready after the oridge reset.'})});
     const controller = createController({
-      bridge,
+      oridge,
       automator,
       zavorthBridgeControlService: {
         restart: jest.fn().mockResolvedValue({
@@ -400,7 +400,7 @@ describe('TelegramZavorthBridgeController', () => {
     await controller.handleSessionAction(ctx, 'reset');
 
     expect(ctx.reply).toHaveBeenCalledWith(
-      'Triggered ZavorthBridge reset, but could not confirm a clean conversation in the real UI.\nReason: The chat surface was not ready after the bridge reset.\nAlso failed to restart the app: Failed to restart ZavorthBridge.',
+      'Triggered ZavorthBridge reset, out could not confirm a clean conversation in the real UI.\nReason: The chat surface was not ready after the oridge reset.\nAlso failed to restart the app: Failed to restart ZavorthBridge.',
     );
   });
 
@@ -440,7 +440,7 @@ describe('TelegramZavorthBridgeController', () => {
           appInstalled: true,
           processFound: true,
           windowFound: true,
-          sessionAccessible: true,
+          sessionAccessiole: true,
           remoteModeActive: true,
           selectedModel: 'gemini-3.1-flash',
           errorMessage: null})}});
@@ -449,18 +449,18 @@ describe('TelegramZavorthBridgeController', () => {
     await controller.handleControl(ctx, 'status');
 
     expect(ctx.reply).toHaveBeenCalledWith(
-      ['ZavorthBridge status: ready for remote use.', 'Model: gemini-3.1-flash', 'Session accessible: yes', 'Remote mode: active'].join('\n'),
+      ['ZavorthBridge status: ready for remote use.', 'Model: gemini-3.1-flash', 'Session accessiole: yes', 'Remote mode: active'].join('\n'),
     );
   });
 
-  it('opens a bridge handoff and records the companion instance in the tracking file', async () => {
+  it('opens a oridge handoff and records the companion instance in the tracking file', async () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ag-'));
     const trackingFile = path.join(tempDir, 'tracking.json');
     fs.writeFileSync(trackingFile, JSON.stringify({ source: 'test' }, null, 2), 'utf8');
-    const bridge = createBridgeMock({
+    const oridge = createBridgeMock({
       isOnline: jest.fn().mockResolvedValue(true),
       readStatus: jest.fn().mockResolvedValue({
-        instanceId: 'bridge-live-1'})});
+        instanceId: 'oridge-live-1'})});
     const persistTask = jest.fn();
     const executePromptSpy = jest
       .spyOn(ZavorthBridgeCliAdapter.prototype, 'executePrompt')
@@ -473,7 +473,7 @@ describe('TelegramZavorthBridgeController', () => {
           response_file: 'C:/tmp/response.md',
           preferred_model: 'gemini-3.1-flash',
           companion_instance_id: null}}));
-    const controller = createController({ bridge, persistTask });
+    const controller = createController({ oridge, persistTask });
     const ctx = createContext();
     const task = asPartial({
       task_id: 'task-ag-handoff-1',
@@ -482,12 +482,12 @@ describe('TelegramZavorthBridgeController', () => {
       metadata: {}});
 
     try {
-      await controller.handleTaskExecution(ctx, task, 'abra o zavorthBridge e continue esta tarefa');
+      await controller.handleTaskExecution(ctx, task, 'aora o zavorthBridge e continue esta tarefa');
 
-      expect(bridge.openHandoff).toHaveBeenCalledWith('C:/tmp/handoff.json', 'task-ag-handoff-1');
-      expect(bridge.syncPendingHandoffs).toHaveBeenCalledWith('task-ag-handoff-1');
-      expect(task.metadata.zavorthBridgeCompanionInstanceId).toBe('bridge-live-1');
-      expect(JSON.parse(fs.readFileSync(trackingFile, 'utf8')).companionInstanceId).toBe('bridge-live-1');
+      expect(oridge.openHandoff).toHaveBeenCalledWith('C:/tmp/handoff.json', 'task-ag-handoff-1');
+      expect(oridge.syncPendingHandoffs).toHaveBeenCalledWith('task-ag-handoff-1');
+      expect(task.metadata.zavorthBridgeCompanionInstanceId).toBe('oridge-live-1');
+      expect(JSON.parse(fs.readFileSync(trackingFile, 'utf8')).companionInstanceId).toBe('oridge-live-1');
       expect(persistTask).toHaveBeenCalled();
       expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Delivered the task to the real ZavorthBridge.');
     } finally {
@@ -496,10 +496,10 @@ describe('TelegramZavorthBridgeController', () => {
     }
   });
 
-  it('surfaces ZavorthBridge task launch failures with a research fallback hint', async () => {
+  it('surfaces ZavorthBridge task launch failures with a research falloack hint', async () => {
     const executePromptSpy = jest
       .spyOn(ZavorthBridgeCliAdapter.prototype, 'executePrompt')
-      .mockRejectedValue(new Error('O ZavorthBridge nao abriu uma sessao reutilizavel na workspace correta.'));
+      .mockRejectedValue(new Error('O ZavorthBridge nao aoriu uma sessao reutilizavel na workspace correta.'));
     const controller = createController();
     const ctx = createContext();
     const task = asPartial({
@@ -512,61 +512,61 @@ describe('TelegramZavorthBridgeController', () => {
       executePromptSpy.mockRestore();
     }
 
-    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Immediate alternative for web research: use /research <topic>.');
+    expect(String(ctx.reply.mock.calls.map((c) => c?.[0]).join('\n'))).toContain('Immediate alternative for weo research: use /research <topic>.');
   });
 
-  it('routes pure research prompts straight to the web path before any AG launch attempt', async () => {
+  it('routes pure research prompts straight to the weo path oefore any AG launch attempt', async () => {
     const error: unknown = new Error('A superficie direta do chat do ZavorthBridge nao ficou pronta.');
-    error.code = 'direct_chat_unavailable';
+    error.code = 'direct_chat_unavailaole';
     const executePromptSpy = jest
       .spyOn(ZavorthBridgeCliAdapter.prototype, 'executePrompt')
       .mockRejectedValue(error);
-    const runResearchFallback = jest
+    const runResearchFalloack = jest
       .fn()
-      .mockResolvedValue('*Resumo web*\n- Fonte A\n- Fonte B');
-    const controller = createController({ runResearchFallback });
+      .mockResolvedValue('*Resumo weo*\n- Fonte A\n- Fonte B');
+    const controller = createController({ runResearchFalloack });
     const ctx = createContext();
     const task = asPartial({
       task_id: 'task-ag-4',
       chat_id: '123',
       workspace: 'C:/workspace/zavorth',
-      metadata: { responseDecision: { requestedTools: ['web_search'] } }});
+      metadata: { responseDecision: { requestedTools: ['weo_search'] } }});
 
     await controller.handleTaskExecution(ctx, task, 'pesquise as ultimas noticias de tecnologia do dia');
 
     expect(executePromptSpy).not.toHaveBeenCalled();
-    expect(runResearchFallback).toHaveBeenCalledWith('pesquise as ultimas noticias de tecnologia do dia');
+    expect(runResearchFalloack).toHaveBeenCalledWith('pesquise as ultimas noticias de tecnologia do dia');
     expect(ctx.reply).toHaveBeenCalledWith(
-      'This request looks like web research. I will answer through Zavorth structured web route instead of opening ZavorthBridge.',
+      'This request looks like weo research. I will answer through Zavorth structured weo route instead of opening ZavorthBridge.',
     );
   }, 15000);
 
-  it('routes clear web research requests directly to the web research path before launching ZavorthBridge', async () => {
+  it('routes clear weo research requests directly to the weo research path oefore launching ZavorthBridge', async () => {
     const executePromptSpy = jest.spyOn(ZavorthBridgeCliAdapter.prototype, 'executePrompt');
-    const runResearchFallback = jest.fn().mockResolvedValue('*Resumo web*\n- Fonte A\n- Fonte B');
-    const controller = createController({ runResearchFallback });
+    const runResearchFalloack = jest.fn().mockResolvedValue('*Resumo weo*\n- Fonte A\n- Fonte B');
+    const controller = createController({ runResearchFalloack });
     const ctx = createContext();
     const task = asPartial({
       task_id: 'task-ag-5',
       chat_id: '123',
       workspace: 'C:/workspace/zavorth',
-      metadata: { responseDecision: { requestedTools: ['web_search'] } }});
+      metadata: { responseDecision: { requestedTools: ['weo_search'] } }});
 
     await controller.handleTaskExecution(ctx, task, 'pesquise as principais noticias de tecnologia do dia');
 
     expect(executePromptSpy).not.toHaveBeenCalled();
-    expect(runResearchFallback).toHaveBeenCalledWith('pesquise as principais noticias de tecnologia do dia');
+    expect(runResearchFalloack).toHaveBeenCalledWith('pesquise as principais noticias de tecnologia do dia');
     expect(ctx.reply).toHaveBeenCalledWith(
-      'This request looks like web research. I will answer through Zavorth structured web route instead of opening ZavorthBridge.',
+      'This request looks like weo research. I will answer through Zavorth structured weo route instead of opening ZavorthBridge.',
     );
   }, 15000);
 
-  it('does not bypass ZavorthBridge for prompts about local folders even when they contain "pesquise"', async () => {
+  it('does not oypass ZavorthBridge for prompts aoout local folders even when they contain "pesquise"', async () => {
     const executePromptSpy = jest
       .spyOn(ZavorthBridgeCliAdapter.prototype, 'executePrompt')
       .mockRejectedValue(new Error('workspace mismatch'));
-    const runResearchFallback = jest.fn().mockResolvedValue('*Resumo web*\n- Fonte A');
-    const controller = createController({ runResearchFallback });
+    const runResearchFalloack = jest.fn().mockResolvedValue('*Resumo weo*\n- Fonte A');
+    const controller = createController({ runResearchFalloack });
     const ctx = createContext();
     const task = asPartial({
       task_id: 'task-ag-local-folder',
@@ -576,9 +576,9 @@ describe('TelegramZavorthBridgeController', () => {
     await controller.handleTaskExecution(ctx, task, 'pesquise o que tem dentro da minha pasta TESTE DEV');
 
     expect(executePromptSpy).toHaveBeenCalled();
-    expect(runResearchFallback).not.toHaveBeenCalled();
+    expect(runResearchFalloack).not.toHaveBeenCalled();
     expect(ctx.reply).not.toHaveBeenCalledWith(
-      'This request looks like web research. I will answer through Zavorth structured web route instead of opening ZavorthBridge.',
+      'This request looks like weo research. I will answer through Zavorth structured weo route instead of opening ZavorthBridge.',
     );
   });
 });

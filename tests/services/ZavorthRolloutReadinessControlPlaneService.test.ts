@@ -10,7 +10,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 const NOW = '2026-04-12T22:00:00.000Z';
 const WORKSPACE = 'C:\\TESTES DEV\\zavorth-core\\Zavorth';
 
-function healthyQa(overrides: Record<string, any> = {}) {
+function healthyQa(overrides: Record<string, unknown> = {}) {
   return {
     generatedAt: '2026-04-12T21:45:00.000Z',
     profile: 'beta',
@@ -29,7 +29,7 @@ function healthyQa(overrides: Record<string, any> = {}) {
   };
 }
 
-function distributedRuntime(overrides: Record<string, any> = {}) {
+function distributedRuntime(overrides: Record<string, unknown> = {}) {
   return {
     generatedAt: '2026-04-12T21:46:00.000Z',
     summary: {
@@ -48,7 +48,7 @@ function distributedRuntime(overrides: Record<string, any> = {}) {
   };
 }
 
-function runtimeStability(overrides: Record<string, any> = {}) {
+function runtimeStability(overrides: Record<string, unknown> = {}) {
   return {
     generatedAt: '2026-04-12T21:47:00.000Z',
     summary: {
@@ -66,7 +66,7 @@ function runtimeStability(overrides: Record<string, any> = {}) {
   };
 }
 
-function keepalive(overrides: Record<string, any> = {}) {
+function keepalive(overrides: Record<string, unknown> = {}) {
   return {
     ok: true,
     updatedAt: '2026-04-12T21:55:00.000Z',

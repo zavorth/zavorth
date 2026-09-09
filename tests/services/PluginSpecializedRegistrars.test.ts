@@ -6,8 +6,8 @@ describe('PluginSpecializedRegistrars (Wave 0)', () => {
   function host() {
     const capabilities = new Map<string, PluginCapabilityHandler>();
     const findings: string[] = [];
-    const specializedBindings: any[] = [];
-    const hooks: any[] = [];
+    const specializedBindings: Array<Record<string, unknown>> = [];
+    const hooks: Array<Record<string, unknown>> = [];
     const channels: Array<Record<string, unknown>> = [];
     return {
       capabilities,

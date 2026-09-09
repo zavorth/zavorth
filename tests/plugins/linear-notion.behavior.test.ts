@@ -7,11 +7,11 @@ import { createRequire } from 'node:module';
 const requireFromTest = createRequire(__filename);
 
 function createMockCtx(workspace: string) {
-  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();
   return {
     capabilities,
     ctx: {
-      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<{ output: Record<string, unknown> }>) {
         capabilities.set(id, handler);
       },
       getLogger() {

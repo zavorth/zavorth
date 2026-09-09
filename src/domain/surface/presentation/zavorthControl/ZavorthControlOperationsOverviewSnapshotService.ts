@@ -1,5 +1,6 @@
 import { ZavorthOperationalOverviewService } from '../../../../services/ZavorthOperationalOverviewService.js';
-// Dynamic service bag: route handlers access dozens of services by key.
+// Dynamic service bag: route handlers access several independently versioned
+// control-plane services through this composition boundary.
 type LooseRecord = any;
 
 import { ZavorthTrustOverviewService } from '../../../../services/ZavorthTrustOverviewService.js';
@@ -10,6 +11,7 @@ import { ZavorthRuntimeStabilityControlPlaneService } from '../../../../services
 import { ZavorthReplayLearningControlPlaneService } from '../../../../services/ZavorthReplayLearningControlPlaneService.js';
 import { ZavorthGovernanceControlPlaneService } from '../../../../services/ZavorthGovernanceControlPlaneService.js';
 import { ZavorthTrustPlaneService } from '../../../../services/ZavorthTrustPlaneService.js';
+import type { ZavorthTenantGovernanceService } from '../../../../services/ZavorthTenantGovernanceService.js';
 import { ZavorthHubControlPlaneService } from '../../../../services/ZavorthHubControlPlaneService.js';
 import { ZavorthEcosystemControlPlaneService } from '../../../../services/ZavorthEcosystemControlPlaneService.js';
 import { ZavorthEvalControlPlaneService } from '../../../../services/ZavorthEvalControlPlaneService.js';
@@ -48,17 +50,17 @@ export type ZavorthControlOperationsOverviewSnapshotDeps = {
 export class ZavorthControlOperationsOverviewSnapshotService {
   public readOperationalOverviewSnapshot(
     deps: ZavorthControlOperationsOverviewSnapshotDeps,
-  ): Promise<LooseRecord> {
+  ): Promise<any> {
     const overview = new ZavorthOperationalOverviewService({
       workspaceRoot: deps.workspaceRoot,
       distributedRuntimeControlPlaneService: {
-        buildSnapshot: (input?: LooseRecord) => this.buildDistributedRuntimeService(deps).buildSnapshot(input),
+        buildSnapshot: (input: unknown) => this.buildDistributedRuntimeService(deps).buildSnapshot(input as { selectedId?: string | null; query?: string | null }),
       },
       runtimeStabilityControlPlaneService: {
-        buildSnapshot: (input?: LooseRecord) => this.buildRuntimeStabilityService(deps).buildSnapshot(input),
+        buildSnapshot: (input: unknown) => this.buildRuntimeStabilityService(deps).buildSnapshot(input as { deepDoctor?: boolean }),
       },
       replayLearningControlPlaneService: {
-        buildSnapshot: (input?: LooseRecord) => this.buildReplayLearningService(deps).buildSnapshot(input),
+        buildSnapshot: (input: unknown) => this.buildReplayLearningService(deps).buildSnapshot(input as { sessionId?: string | null; userId?: string | null; platform?: string | null; chatId?: string | null; workspace?: string | null; limit?: number | null }),
       },
     });
     return overview.buildSnapshot({
@@ -73,25 +75,25 @@ export class ZavorthControlOperationsOverviewSnapshotService {
 
   public readTrustOverviewSnapshot(
     deps: ZavorthControlOperationsOverviewSnapshotDeps,
-  ): Promise<LooseRecord> {
+  ): Promise<Record<string, unknown>> {
     const trustPlane = this.buildTrustPlaneService(deps);
     const overview = new ZavorthTrustOverviewService({
       workspaceRoot: deps.workspaceRoot,
       governanceControlPlaneService: {
-        buildSnapshot: (input?: LooseRecord) => new ZavorthGovernanceControlPlaneService({
+        buildSnapshot: (input?: unknown) => new ZavorthGovernanceControlPlaneService({
           workspaceRoot: deps.workspaceRoot,
-          tenantGovernanceService: deps.tenantGovernance,
-          trustPlaneService: trustPlane as LooseRecord,
+          tenantGovernanceService: deps.tenantGovernance as unknown as ZavorthTenantGovernanceService,
+          trustPlaneService: trustPlane,
           channelMeshService: deps.channelMesh,
           nodeMeshService: deps.nodeMesh,
           remoteTransportService: deps.remoteTransports,
           pluginRegistryService: deps.pluginRegistry,
           platformRegistryService: deps.platformRegistry,
           teamCatalogService: deps.teamCatalog,
-        }).buildSnapshot(input),
+        }).buildSnapshot(input as { limit?: number | null }),
       },
-      trustPlaneService: trustPlane as LooseRecord,
-      tenantGovernanceService: deps.tenantGovernance,
+      trustPlaneService: trustPlane,
+      tenantGovernanceService: deps.tenantGovernance as unknown as ZavorthTenantGovernanceService,
     });
     return Promise.resolve()
       .then(() => overview.buildSnapshot({ limit: 8 }))
@@ -100,7 +102,7 @@ export class ZavorthControlOperationsOverviewSnapshotService {
 
   public readProductOverviewSnapshot(
     deps: ZavorthControlOperationsOverviewSnapshotDeps,
-  ): Promise<LooseRecord> {
+  ): Promise<any> {
     const distributedRuntime = this.buildDistributedRuntimeService(deps);
     const evalControlPlane = new ZavorthEvalControlPlaneService({
       productObservabilityService: deps.productObservability,
@@ -126,12 +128,12 @@ export class ZavorthControlOperationsOverviewSnapshotService {
           platformRegistryService: deps.platformRegistry,
         }).buildSnapshot(input),
       },
-      evalControlPlaneService: evalControlPlane as LooseRecord,
+      evalControlPlaneService: evalControlPlane ,
       rolloutReadinessControlPlaneService: {
         buildSnapshot: (input?: LooseRecord) => new ZavorthRolloutReadinessControlPlaneService({
           workspaceRoot: deps.workspaceRoot,
-          distributedRuntimeControlPlaneService: distributedRuntime as LooseRecord,
-          evalControlPlaneService: evalControlPlane as LooseRecord,
+          distributedRuntimeControlPlaneService: distributedRuntime ,
+          evalControlPlaneService: evalControlPlane ,
         }).buildSnapshot(input),
       },
     });
@@ -146,18 +148,18 @@ export class ZavorthControlOperationsOverviewSnapshotService {
 
   public readControlPlaneCatalogSnapshot(
     deps: ZavorthControlOperationsOverviewSnapshotDeps,
-  ): Promise<LooseRecord> {
+  ): Promise<any> {
     const catalog = new InternalControlPlaneCatalogApiService({
       workspaceRoot: deps.workspaceRoot,
       operationalOverviewService: {
         buildSnapshot: () => this.readOperationalOverviewSnapshot(deps),
-      } as LooseRecord,
+      },
       trustOverviewService: {
         buildSnapshot: () => this.readTrustOverviewSnapshot(deps),
-      } as LooseRecord,
+      },
       productOverviewService: {
         buildSnapshot: () => this.readProductOverviewSnapshot(deps),
-      } as LooseRecord,
+      },
     });
     return catalog.readSnapshot({
       planeId: 'operations-control-plane-catalog',
@@ -302,7 +304,7 @@ export class ZavorthControlOperationsOverviewSnapshotService {
 
   private async buildProductOverviewFallback(
     deps: ZavorthControlOperationsOverviewSnapshotDeps,
-  ): Promise<LooseRecord> {
+  ): Promise<Record<string, unknown>> {
     const platform = this.safeSync(
       () => deps.platformRegistry?.buildSnapshot?.(),
       { summary: {} },

@@ -8,7 +8,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-function buildCanonicalState(overrides: Record<string, any> = {}) {
+function buildCanonicalState(overrides: Record<string, unknown> = {}) {
   return {
     snapshot: {
       sessionId: 'session-1',

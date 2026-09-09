@@ -646,8 +646,8 @@ function Header({ Box, Text, snapshot, page, pageIndex }: HeaderProps) {
   });
 
   return createElement(
-    Box as any,
-    { flexDirection: 'column', borderStyle: 'none', paddingX: 2, paddingY: 1, marginBottom: 1 },
+    Box,
+    { flexDirection: 'column', paddingX: 2, paddingY: 1, marginBottom: 1 },
     createElement(
       Box,
       { flexDirection: 'row', marginBottom: 1 },

@@ -7,7 +7,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-function baseRuntime(overrides: Record<string, any> = {}) {
+function baseRuntime(overrides: Record<string, unknown> = {}) {
   return asPartial({
     getRuntime: () => ({}),
     getGateway: () => null,

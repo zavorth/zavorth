@@ -105,7 +105,7 @@ describe('Web app multisurface flow', () => {
         metadata: {},
       },
     ];
-    const pendingPermissions: any[] = [];
+    const pendingPermissions: Array<Record<string, unknown>> = [];
 
     const taskManager = asPartial({
       getRecentTasksByChat: jest.fn((chatId: string) =>

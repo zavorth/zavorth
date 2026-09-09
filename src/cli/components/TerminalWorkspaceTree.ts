@@ -152,6 +152,27 @@ export function flattenWorkspaceTree(nodes: readonly WorkspaceTreeNode[]): Works
   return flat;
 }
 
+function isFuzzySubsequence(query: string, target: string): boolean {
+  let index = 0;
+  for (let i = 0; i < target.length && index < query.length; i += 1) {
+    if (target[i] === query[index]) index += 1;
+  }
+  return index === query.length;
+}
+
+export function filterWorkspaceTreeByQuery(
+  flat: readonly WorkspaceTreeNode[],
+  rawQuery: string,
+): WorkspaceTreeNode[] {
+  const query = rawQuery.trim().toLowerCase();
+  if (!query) return [...flat];
+  return flat.filter((node) => {
+    const name = node.name.toLowerCase();
+    const path = node.relativePath.toLowerCase();
+    return name.includes(query) || path.includes(query) || isFuzzySubsequence(query, path);
+  });
+}
+
 export function renderWorkspaceTree(snapshot: WorkspaceTreeSnapshot, selectedIndex: number): string {
   const flat = flattenWorkspaceTree(snapshot.nodes);
   const lines = flat.map((node, index) => {

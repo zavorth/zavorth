@@ -1,6 +1,6 @@
 /**
  * Zavorth Interactive Session Picker Modal.
- * Renders a session selector matching the OpenCode / Zavorth TUI layout.
+ * Renders a session selector in the Zavorth terminal layout.
  */
 
 import { TerminalTheme } from './TerminalTheme.js';

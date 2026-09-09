@@ -8,13 +8,13 @@ const requireFromTest = createRequire(__filename);
 const PLUGINS = path.resolve(__dirname, '../../plugins');
 
 function createMockCtx(workspace: string, permission = true) {
-  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
-  const backends: any[] = [];
+  const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();
+  const backends: Array<Record<string, unknown>> = [];
   return {
     capabilities,
     backends,
     ctx: {
-      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<{ output: Record<string, unknown> }>) {
         capabilities.set(id, handler);
       },
       bindMemoryBackend(backend: unknown) {

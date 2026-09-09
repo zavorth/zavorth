@@ -118,7 +118,7 @@ describe('CompanionBootstrapper', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-companion-policy-'));
     tempDirs.push(root);
     const stateFile = path.join(root, 'companion-state.json');
-    const heartbeatBodies: any[] = [];
+    const heartbeatBodies: Array<Record<string, unknown>> = [];
     const fetchImpl = jest.fn(async (_url: string, init: { body: string }) => {
       const body = JSON.parse(init.body);
       heartbeatBodies.push(body);

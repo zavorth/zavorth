@@ -7,7 +7,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-function buildPublicApi(overrides: Record<string, any> = {}) {
+function buildPublicApi(overrides: Record<string, unknown> = {}) {
   return asPartial({
     readRuntimeStatus: jest.fn(() => ({
       surface: 'runtime-api-v1',

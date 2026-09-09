@@ -120,7 +120,7 @@ describe('MemoryBackendCompatAdapter', () => {
 
 describe('LocalMemoryBackend v2 (mocked MemoryService)', () => {
   it('writes metadata, soft-deletes, and filters by category/tags', async () => {
-    const rows = new Map<string, any>();
+    const rows = new Map<string, Record<string, unknown>>();
     const memoryService = {
       remember: jest.fn(async (userId: string, key: string, value: string, category: string, options?: unknown) => {
         rows.set(`${userId}:${key}`, {

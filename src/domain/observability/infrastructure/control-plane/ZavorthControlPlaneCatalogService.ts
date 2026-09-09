@@ -29,7 +29,7 @@ import {
 
 
 
-type OverviewServiceLike<TSnapshot> = {
+export type OverviewServiceLike<TSnapshot> = {
   buildSnapshot: (input?: Record<string, unknown>) => TSnapshot | Promise<TSnapshot>;
 };
 

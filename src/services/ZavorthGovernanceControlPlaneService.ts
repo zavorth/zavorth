@@ -30,7 +30,7 @@ type GovernanceCompatPayload = {
   entries?: Array<Record<string, unknown>>;
   generatedAt?: unknown;
   workspaceRoot?: unknown;
-};;
+};
 
 type GovernanceRuntime = {
   now?: () => Date;

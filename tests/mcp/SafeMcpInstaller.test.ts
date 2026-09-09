@@ -3,7 +3,7 @@ import { SafeMcpInstaller } from '../../src/mcp/SafeMcpInstaller';
 function createHarness(overrides: Record<string, unknown> = {}) {
   const manifest: Array<Record<string, unknown>> = [];
   const policy: unknown = { version: 1, updatedAt: null, profile: 'safe', allowlist: [], tools: {} };
-  const auditRecords: any[] = [];
+  const auditRecords: Array<Record<string, unknown>> = [];
   const installer = new SafeMcpInstaller({
     now: () => new Date('2026-06-17T12:00:00.000Z'),
     manifestStore: {

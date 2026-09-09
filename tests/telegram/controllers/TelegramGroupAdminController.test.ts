@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('TelegramGroupAdminController', () => {
-  function createWelcomeServiceMock(overrides: Record<string, any> = {}) {
+  function createWelcomeServiceMock(overrides: Record<string, unknown> = {}) {
     return asPartial({
       setGroupRules: jest.fn().mockResolvedValue(undefined),
       getGroupRules: jest.fn().mockResolvedValue(null),

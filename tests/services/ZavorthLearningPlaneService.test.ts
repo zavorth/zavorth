@@ -8,7 +8,7 @@ type AnyAsPartial = {
 const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
-function createWorkflowRun(overrides: Record<string, any> = {}) {
+function createWorkflowRun(overrides: Record<string, unknown> = {}) {
   const phases = [
     {
       id: 'stage-1',

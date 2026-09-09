@@ -9,7 +9,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('ChannelProgressRuntimeBridgeService', () => {
   it('turns agent runtime events into editable channel progress updates', async () => {
-    const published: any[] = [];
+    const published: Array<Record<string, unknown>> = [];
     const bridge = new ChannelProgressRuntimeBridgeService({
       now: () => new Date('2026-06-01T12:00:00.000Z'),
       progressSurface: {

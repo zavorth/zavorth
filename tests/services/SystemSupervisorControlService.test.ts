@@ -9,7 +9,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('SystemSupervisorControlService', () => {
-  function buildAction(overrides: Record<string, any> = {}) {
+  function buildAction(overrides: Record<string, unknown> = {}) {
     return {
       actionId: overrides.actionId || 'host-action-1',
       runId: null,

@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('ZavorthReplayLearningControlPlaneService', () => {
-  const createWorkflowRun = (overrides: Record<string, any> = {}) => ({
+  const createWorkflowRun = (overrides: Record<string, unknown> = {}) => ({
     workflow_run_id: 'workflow-run-1',
     workflow_name: 'ship-docs',
     objective: 'Fechar docs operacionais.',
@@ -54,7 +54,7 @@ describe('ZavorthReplayLearningControlPlaneService', () => {
     ...overrides,
   });
 
-  const createService = (overrides: Record<string, any> = {}) =>
+  const createService = (overrides: Record<string, unknown> = {}) =>
     new ZavorthReplayLearningControlPlaneService(asPartial({
       now: () => new Date('2026-04-12T18:00:00.000Z'),
       workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',

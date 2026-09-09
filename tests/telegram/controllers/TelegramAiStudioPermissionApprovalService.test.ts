@@ -38,7 +38,7 @@ describe('TelegramAiStudioPermissionApprovalService', () => {
 
   it('fills the approval patch when AI Studio values are still unresolved', () => {
     const { service } = createService();
-    const patch: Record<string, any> = {};
+    const patch: Record<string, unknown> = {};
 
     service.prepareApprovalPatch(
       asPartial({

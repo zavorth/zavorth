@@ -29,6 +29,7 @@ import {
   type OperatorContinuityEnvelope,
 } from '../runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { sharedSubagentStepLedger, subagentStepFromArgs, type SubagentStepLedger } from '../policy/subagentStepLedger.js';
 
 type LlmRuntimeLike = Pick<LlmRuntimeService, 'chatDetailed' | 'getPreferredProviderName'>;
 type SubagentToolRuntimeLike = {
@@ -94,6 +95,7 @@ type Runtime = {
   llmRuntime?: LlmRuntimeLike | null;
   toolRuntime?: SubagentToolRuntimeLike | null;
   backend?: ZavorthLiveSubagentBackend | null;
+  stepLedger?: SubagentStepLedger | null;
 };
 
 export class ZavorthLiveSubagentExecutionService {
@@ -101,12 +103,14 @@ export class ZavorthLiveSubagentExecutionService {
   private readonly llmRuntime: LlmRuntimeLike;
   private readonly toolRuntime: SubagentToolRuntimeLike | null;
   private readonly backend: ZavorthLiveSubagentBackend | null;
+  private readonly stepLedger: SubagentStepLedger;
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
     this.llmRuntime = runtime.llmRuntime || new LlmRuntimeService();
     this.toolRuntime = runtime.toolRuntime || null;
     this.backend = runtime.backend || null;
+    this.stepLedger = runtime.stepLedger || sharedSubagentStepLedger();
   }
 
   public async executeTeam(input: ZavorthLiveSubagentExecutionInput): Promise<ZavorthLiveSubagentExecutionResult> {
@@ -179,6 +183,7 @@ export class ZavorthLiveSubagentExecutionService {
         now: this.now,
         llmRuntime: this.llmRuntime,
         toolRuntime: this.toolRuntime,
+        stepLedger: this.stepLedger,
       });
   }
 }
@@ -225,11 +230,18 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
   private readonly now: () => Date;
   private readonly llmRuntime: LlmRuntimeLike;
   private readonly toolRuntime: SubagentToolRuntimeLike | null;
+  private readonly stepLedger: SubagentStepLedger;
 
-  public constructor(runtime: { now: () => Date; llmRuntime: LlmRuntimeLike; toolRuntime?: SubagentToolRuntimeLike | null }) {
+  public constructor(runtime: {
+    now: () => Date;
+    llmRuntime: LlmRuntimeLike;
+    toolRuntime?: SubagentToolRuntimeLike | null;
+    stepLedger?: SubagentStepLedger | null;
+  }) {
     this.now = runtime.now;
     this.llmRuntime = runtime.llmRuntime;
     this.toolRuntime = runtime.toolRuntime || null;
+    this.stepLedger = runtime.stepLedger || sharedSubagentStepLedger();
   }
 
   public async runWorker(input: ZavorthLiveSubagentWorkerInput): Promise<ZavorthSubagentRuntimeWorkerResult> {
@@ -369,6 +381,12 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
         toolStats.policyReceiptId = toolDecision.receipt.receiptId;
         if (!toolDecision.allowed) {
           toolStats.denied += 1;
+          this.stepLedger.record(subagentStepFromArgs({
+            sessionId: input.sessionId,
+            toolName: toolCall.name,
+            args: toolCall.arguments,
+            outcome: 'denied',
+          }));
           toolMessages.push({
             role: 'tool',
             toolCallId: toolCall.id,
@@ -381,6 +399,11 @@ class LlmRuntimeSubagentBackend implements ZavorthLiveSubagentBackend {
           continue;
         }
         toolStats.approved += 1;
+        this.stepLedger.record(subagentStepFromArgs({
+          sessionId: input.sessionId,
+          toolName: toolCall.name,
+          args: toolCall.arguments,
+        }));
         let toolResult = '';
         try {
           toolResult = await this.toolRuntime.executeTool(toolCall.name, toolCall.arguments);

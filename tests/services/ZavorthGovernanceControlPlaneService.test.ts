@@ -1,7 +1,7 @@
 import { ZavorthGovernanceControlPlaneService } from '../../src/services/ZavorthGovernanceControlPlaneService';
 
 describe('ZavorthGovernanceControlPlaneService', () => {
-  const createService = (overrides: Record<string, any> = {}) =>
+  const createService = (overrides: Record<string, unknown> = {}) =>
     new ZavorthGovernanceControlPlaneService({
       now: () => new Date('2026-04-12T17:00:00.000Z'),
       workspaceRoot: 'C:\\TESTES DEV\\zavorth-core\\Zavorth',

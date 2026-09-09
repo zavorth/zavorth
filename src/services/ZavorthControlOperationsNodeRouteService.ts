@@ -17,7 +17,7 @@ type OperationsNodeDynamic = {
   entries?: Array<Record<string, unknown>>;
   generatedAt?: unknown;
   workspaceRoot?: unknown;
-};;
+};
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 type ReadJsonBody = (req: http.IncomingMessage) => Promise<Record<string, unknown>>;
@@ -53,10 +53,6 @@ type NodePairingLike = {
   revokePairing: (nodeId: string, reason: string | null) => OperationsNodeDynamic;
 };
 
-type NodeHeartbeatLike = {
-  claimPairing(input?: OperationsNodeDynamic): OperationsNodeDynamic;
-  receiveHeartbeat(input?: OperationsNodeDynamic): OperationsNodeDynamic;
-};
 
 export type ZavorthControlOperationsNodeRouteDeps = {
   continuityUserId: string | null;

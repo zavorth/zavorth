@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('GatewayCallbackRouter', () => {
-  function createRouter(overrides: Record<string, any> = {}) {
+  function createRouter(overrides: Record<string, unknown> = {}) {
     const deps = {
       handleHubCallback: jest.fn().mockResolvedValue(undefined),
       handlePermissionCallback: jest.fn().mockResolvedValue(undefined),
@@ -31,7 +31,7 @@ describe('GatewayCallbackRouter', () => {
     };
   }
 
-  function createCtx(overrides: Record<string, any> = {}) {
+  function createCtx(overrides: Record<string, unknown> = {}) {
     return asPartial({
       answerCallbackQuery: jest.fn().mockResolvedValue(undefined),
       deleteMessage: jest.fn().mockResolvedValue(undefined),

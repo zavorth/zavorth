@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 function buildTaskRepo() {
-  const saved: any[] = [];
+  const saved: Array<Record<string, unknown>> = [];
 
   return asPartial({
     saved,

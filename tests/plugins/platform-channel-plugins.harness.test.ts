@@ -145,7 +145,7 @@ const CHANNEL_PLUGINS = [
 ] as const;
 
 function createMockCtx(permission = true) {
-  const capabilities = new Map<string, (args: unknown) => Promise<any>>();
+  const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();
   const channels: Array<Record<string, unknown>> = [];
   const permissionCalls: string[] = [];
   return {
@@ -153,7 +153,7 @@ function createMockCtx(permission = true) {
     channels,
     permissionCalls,
     ctx: {
-      bindCapability(id: string, handler: (args: unknown) => Promise<any>) {
+      bindCapability(id: string, handler: (args: unknown) => Promise<{ output: Record<string, unknown> }>) {
         capabilities.set(id, handler);
       },
       bindChannel(adapter: unknown) {
