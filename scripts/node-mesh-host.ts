@@ -28,7 +28,7 @@ export type NodeMeshHostOptions = {
 };
 
 type NodeMeshHostRuntime = {
-  apiPostImpl?: (baseUrl: string, endpoint: string, token: string | null, body: unknown) => Promise<any>;
+  apiPostImpl?: (baseUrl: string, endpoint: string, token: string | null, body: unknown) => Promise<Record<string, unknown>>;
   capabilityService?: NodeHostCapabilityService | null;
   sleep?: (ms: number) => Promise<void>;
 };

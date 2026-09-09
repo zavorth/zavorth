@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { ZavorthTerminalBackendsService } from '../src/services/ZavorthTerminalBackendsService.js';
+import type { ZavorthTerminalBackendInput } from '../src/contracts/ZavorthTerminalBackendsContract.js';
 
 type Args = Record<string, string | boolean>;
 
@@ -8,8 +9,8 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const service = new ZavorthTerminalBackendsService();
   const snapshot = service.execute({
-    action: readString(args, 'action') as any,
-    backend: readString(args, 'backend') as any,
+    action: readString(args, 'action') as ZavorthTerminalBackendInput['action'],
+    backend: readString(args, 'backend') as ZavorthTerminalBackendInput['backend'],
     command: readString(args, 'command'),
     workspace: readString(args, 'workspace'),
     live: Boolean(args.live),

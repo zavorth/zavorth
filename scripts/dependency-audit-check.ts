@@ -83,7 +83,7 @@ function runNpmAudit(): { vulnerabilities: Vulnerability[]; totalDeps: number } 
         vulnerabilities.push({
           name,
           severity: vuln.severity || 'unknown',
-          via: Array.isArray(vuln.via) ? vuln.via.map((v: any) => (typeof v === 'string' ? v : v.title || v.name || 'unknown')) : [],
+          via: Array.isArray(vuln.via) ? vuln.via.map((v: string | { title?: string; name?: string }) => (typeof v === 'string' ? v : v.title || v.name || 'unknown')) : [],
           fixAvailable: !!vuln.fixAvailable,
         });
       }

@@ -291,13 +291,13 @@ async function installSpeechRecognitionHarness(page: Page, transcript: string): 
       interimResults = true;
       maxAlternatives = 1;
       onstart: null | (() => void) = null;
-      onresult: null | ((event: any) => void) = null;
+      onresult: null | ((event: { resultIndex: number; results: Array<Array<{ transcript: string }> & { isFinal?: boolean }> }) => void) = null;
       onend: null | (() => void) = null;
       onerror: null | (() => void) = null;
       start() {
         setTimeout(() => this.onstart?.(), 0);
         setTimeout(() => {
-          const result: any = [{ transcript: spokenText }];
+          const result = [{ transcript: spokenText }] as Array<Array<{ transcript: string }> & { isFinal?: boolean }>;
           result.isFinal = true;
           this.onresult?.({ resultIndex: 0, results: [result] });
         }, 30);
@@ -389,7 +389,7 @@ async function runQa(options: CliOptions): Promise<QaReport> {
     }, null, { timeout: 10_000 });
     const skillOptions = await page.evaluate(() => Array.from(document.querySelectorAll(".compose-skill-option")).map((node) => ({ id: (node as HTMLElement).dataset.skillId || "", text: node.textContent || "" })));
     report.metrics.skillOptions = skillOptions;
-    pushCheck(report, "skills-popover-uses-runtime-catalog", skillOptions.some((skill: any) => skill.id === "web.search"), "Popover de skills le catalog real do runtime bridge.");
+    pushCheck(report, "skills-popover-uses-runtime-catalog", skillOptions.some((skill) => skill.id === "web.search"), "Popover de skills le catalog real do runtime bridge.");
     await page.locator('.compose-skill-option[data-skill-id="web.search"]').click({ force: true });
     const afterSkillInput = await page.locator("#compose-input").inputValue();
     pushCheck(report, "skill-selection-prepares-prompt", /Search the web|Use Search the web/i.test(afterSkillInput), "Selecting a skill prepara o request no composer without run sozinho.");

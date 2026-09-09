@@ -1,4 +1,5 @@
 import { ZavorthCapabilityAtlasService } from '../src/services/ZavorthCapabilityAtlasService.js';
+import type { ZavorthCapabilityAtlasCategory } from '../src/contracts/ZavorthCapabilityAtlasContract.js';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
@@ -9,7 +10,7 @@ const limit = Number(readFlag('limit') || 200);
 const service = new ZavorthCapabilityAtlasService({ projectRoot: process.cwd() });
 const snapshot = service.buildSnapshot({
   query,
-  category: category as any || null,
+  category: category || null,
   limit,
 });
 

@@ -57,7 +57,7 @@ async function main() {
   const code = readFlag(argv, ['--code']);
   const command = readFlag(argv, ['--command', '--cmd']);
   const language = normalizeLanguage(readFlag(argv, ['--language', '--lang']));
-  const preferredProfile = readFlag(argv, ['--profile', '--sandbox-profile']) as any;
+  const preferredProfile = readFlag(argv, ['--profile', '--sandbox-profile']);
   const networkPolicy = normalizeNetworkPolicy(readFlag(argv, ['--network', '--network-policy']));
   const applyPlanId = readFlag(argv, ['--apply']);
 

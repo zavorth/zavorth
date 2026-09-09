@@ -8,8 +8,8 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const service = new ZavorthAppsSatelliteNodesService();
   const snapshot = service.execute({
-    action: readString(args, 'action') as any,
-    nodeKind: (readString(args, 'surface') || readString(args, 'node') || readString(args, 'node-kind')) as any,
+    action: readString(args, 'action'),
+    nodeKind: readString(args, 'surface') || readString(args, 'node') || readString(args, 'node-kind'),
     label: readString(args, 'label'),
     actorId: readString(args, 'actor') || 'operator',
     workspace: readString(args, 'workspace'),

@@ -686,10 +686,11 @@ async function run(): Promise<Report> {
 
     addCheck(report, "dashboard-shell-loaded", true, "Built ZavorthControl shell loaded with the real runtime bridge.");
     addCheck(report, "chat-send-hit-synthetic-api", state.chatSendCalls.length === 1, `POST /api/web/chat/send calls: ${state.chatSendCalls.length}.`);
-    addCheck(report, "provider-delta-rendered-before-done", Boolean((domMetrics as any).partialBeforeDone), "DOM observed alpha-one before the final done/completed state.");
+    const domBag = (domMetrics && typeof domMetrics === "object" ? domMetrics : {}) as Record<string, unknown>;
+    addCheck(report, "provider-delta-rendered-before-done", Boolean(domBag.partialBeforeDone), "DOM observed alpha-one before the final done/completed state.");
     addCheck(report, "steer-sent-during-stream", state.steerCalls.length === 1, `POST /api/web/chat/steer calls: ${state.steerCalls.length}.`);
-    addCheck(report, "steer-assimilated-before-final", Boolean((domMetrics as any).steerBeforeDone), "DOM observed guide-ack before the completed stream.");
-    addCheck(report, "final-stream-text-complete", /alpha-one.*guide-ack.*omega-final/.test(String((domMetrics as any).finalText)), `Final stream text: ${(domMetrics as any).finalText}`);
+    addCheck(report, "steer-assimilated-before-final", Boolean(domBag.steerBeforeDone), "DOM observed guide-ack before the completed stream.");
+    addCheck(report, "final-stream-text-complete", /alpha-one.*guide-ack.*omega-final/.test(String(domBag.finalText)), `Final stream text: ${String(domBag.finalText)}`);
     addCheck(report, "server-event-order", state.streamEvents.some((event) => event.streamStatus === "delta") && state.streamEvents.at(-1)?.streamStatus === "done", "Harness SSE provider emitted deltas and then done.");
     addCheck(report, "no-browser-runtime-errors", runtimeConsoleErrors.length === 0 && pageErrors.length === 0, [...runtimeConsoleErrors, ...pageErrors].join(" | ") || "No browser runtime errors observed.");
   } finally {

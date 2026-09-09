@@ -79,7 +79,7 @@ async function main() {
   if (argv.includes('--heartbeat')) {
     const result = service.recordHeartbeat({
       nodeId: nodeId || '',
-      status: readFlag(argv, ['--status']) as any,
+      status: readFlag(argv, ['--status']) as 'online' | 'idle' | 'offline' | null,
       capabilityIds: readList(argv, ['--capabilities', '--caps']) as NodeMeshCapabilityId[],
       latencyMs: Number(readFlag(argv, ['--latency', '--latency-ms']) || Number.NaN),
       costScore: Number(readFlag(argv, ['--cost', '--cost-score']) || Number.NaN),

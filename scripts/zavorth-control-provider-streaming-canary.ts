@@ -510,7 +510,7 @@ async function startDashboardProxy(apiBase: string): Promise<DashboardProxy> {
   if (!fs.existsSync(indexPath)) {
     throw new Error(`Dashboard build not found at ${indexPath}. Run npm run zavorth-control-vite:build first.`);
   }
-  const sockets = new Set<any>();
+  const sockets = new Set<import("ws").WebSocket>();
   const server = http.createServer((request, response) => {
     const requestUrl = request.url || "/";
     if (requestUrl.startsWith("/api/")) {
@@ -538,7 +538,7 @@ async function startDashboardProxy(apiBase: string): Promise<DashboardProxy> {
     url: `http://127.0.0.1:${address.port}/zavorthControl`,
     close: () =>
       new Promise<void>((resolve) => {
-        (server as any).closeAllConnections?.();
+        (server as unknown as { closeAllConnections?: () => void }).closeAllConnections?.();
         for (const socket of sockets) socket.destroy();
         server.close(() => resolve());
         setTimeout(resolve, 500).unref?.();
@@ -720,7 +720,7 @@ async function sendProviderCanary(page: Page, target: ProviderTarget, timeoutMs:
 }
 
 
-async function runProvider(browser: any, options: Options, target: ProviderTarget): Promise<ProviderResult> {
+async function runProvider(browser: unknown, options: Options, target: ProviderTarget): Promise<ProviderResult> {
   const sessionId = providerSessionId(target.providerName);
   const url = buildUrl(options.url, options.token, sessionId);
   const outName = target.providerName.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
@@ -762,13 +762,13 @@ async function runProvider(browser: any, options: Options, target: ProviderTarge
   const page = await browser.newPage({ viewport: { width: 1440, height: 980 }, deviceScaleFactor: 1 });
   const runtimeErrors: string[] = [];
   const apiResponses: Array<{ url: string; status: number; contentType: string }> = [];
-  page.on("console", (message: any) => {
+  page.on("console", (message: { type: () => string; text: () => string }) => {
     if (message.type() === "error" && !/^Failed to load resource:/i.test(message.text())) {
       runtimeErrors.push(message.text());
     }
   });
-  page.on("pageerror", (error: any) => runtimeErrors.push(String(error?.message || error)));
-  page.on("response", (response: any) => {
+  page.on("pageerror", (error: unknown) => runtimeErrors.push(String((error as Error | undefined)?.message || error)));
+  page.on("response", (response: { url: () => string; status: () => number; headers: () => Record<string, string> }) => {
     const responseUrl = String(response.url() || "");
     if (!responseUrl.includes("/api/")) return;
     apiResponses.push({
@@ -830,8 +830,9 @@ async function runProvider(browser: any, options: Options, target: ProviderTarge
       metrics = {};
       screenshot = null;
     }
-    const events = Array.isArray((metrics as any).events) ? (metrics as any).events : [];
-    const failureEvent = events.find((event: any) => event?.eventType === "agent.execution.failed" && event?.message);
+    const metricsBag = (metrics && typeof metrics === "object" ? metrics : {}) as { events?: Array<Record<string, unknown>> };
+    const events = Array.isArray(metricsBag.events) ? metricsBag.events : [];
+    const failureEvent = events.find((event: Record<string, unknown>) => event?.eventType === "agent.execution.failed" && event?.message) as { message?: string } | undefined;
     return {
       providerName: target.providerName,
       modelName: target.modelName,

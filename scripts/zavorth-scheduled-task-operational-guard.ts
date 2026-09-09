@@ -10,7 +10,7 @@ async function main() {
     ? new FixtureScheduler(args)
     : new SchedulerService(new SchedulerRepository(await Database.getInstance()));
   const service = new ZavorthScheduledTaskOperationalGuardService({
-    schedulerService: scheduler as any,
+    schedulerService: scheduler as unknown as ConstructorParameters<typeof Object>[0],
     now: () => new Date(args.now || new Date().toISOString()),
   });
   const snapshot = service.buildSnapshot({

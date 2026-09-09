@@ -156,7 +156,7 @@ async function runSmokeTest() {
     // ----------------------------------------------------
     console.log('🔍 Assert 1: Calling workspace.filesystem.write without operationId...');
     const mockMcpClient = {
-      callTool: async (req: any) => {
+      callTool: async (req: Record<string, unknown>) => {
         if (!req.arguments.operationId) {
           const resolvedPath = path.join(workspaceDir, req.arguments.file || req.arguments.directory || '');
           const opId = await approvalService.requestApproval(

@@ -6,6 +6,8 @@ import type {
   HardwareProviderId,
   HardwareDeviceVisibility,
 } from '@zavorth/hardware/ZavorthHardwareActionPlaneService.js';
+import type { ZavorthMutationRiskLevel } from '../src/contracts/runtime/ZavorthMutationPlaneContract.js';
+import type { ZavorthMutationRiskLevel } from '../src/contracts/runtime/ZavorthMutationPlaneContract.js';
 
 function readFlag(argv: string[], names: string[]): string | null {
   for (const name of names) {
@@ -56,7 +58,7 @@ async function main() {
       externalId: readFlag(argv, ['--external-id', '--entity', '--topic']),
       type: (readFlag(argv, ['--type']) || 'generic') as HardwareDeviceType,
       location: readFlag(argv, ['--location']),
-      riskLevel: readFlag(argv, ['--risk']) as any,
+      riskLevel: readFlag(argv, ['--risk']) as ZavorthMutationRiskLevel | null,
       allowlisted: argv.includes('--allowlisted') || argv.includes('--allowlist'),
       visibility: readFlag(argv, ['--visibility']) as HardwareDeviceVisibility | null,
       allowedActions: readList(argv, ['--actions']),
@@ -81,7 +83,7 @@ async function main() {
       requestedBy: 'cli-operator',
       sourceSurface: 'cli',
       approvalRequired: argv.includes('--no-approval') ? false : null,
-      approvalScope: readFlag(argv, ['--scope']) as any,
+      approvalScope: readFlag(argv, ['--scope']) as 'once' | 'session' | 'host' | null,
     });
     if (asJson) {
       await printJson(result);
@@ -104,7 +106,7 @@ async function main() {
     const result = await service.approvePlan({
       planId: approvePlan,
       approvedBy: 'cli-operator',
-      scope: readFlag(argv, ['--scope']) as any,
+      scope: readFlag(argv, ['--scope']) as 'once' | 'session' | 'host' | null,
     });
     if (asJson) {
       await printJson(result);

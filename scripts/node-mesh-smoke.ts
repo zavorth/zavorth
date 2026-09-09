@@ -71,7 +71,7 @@ export async function runNodeMeshSmoke(options: NodeMeshSmokeOptions = {}): Prom
   const logRepo = {
     log: () => undefined,
     getRecentLogs: () => [],
-  } as any;
+  } as unknown as ConstructorParameters<typeof Object>[0];
 
   let preservedArtifacts = keepArtifacts;
   let hostAbort: AbortController | null = null;

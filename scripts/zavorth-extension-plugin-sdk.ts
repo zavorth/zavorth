@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { ZavorthExtensionPluginSdkService } from '../src/services/ZavorthExtensionPluginSdkService.js';
+import type { ZavorthExtensionPluginSdkInput } from '../src/contracts/ZavorthExtensionPluginSdkContract.js';
 
 type Args = Record<string, string | boolean>;
 
@@ -8,11 +9,11 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const service = new ZavorthExtensionPluginSdkService();
   const snapshot = service.execute({
-    action: readString(args, 'action') as any,
+    action: readString(args, 'action') as ZavorthExtensionPluginSdkInput['action'],
     manifestPath: readString(args, 'manifest') || readString(args, 'manifest-path'),
     manifestJson: readString(args, 'manifest-json'),
     pluginId: readString(args, 'plugin') || readString(args, 'plugin-id'),
-    lifecycleAction: (readString(args, 'lifecycle') || readString(args, 'lifecycle-action')) as any,
+    lifecycleAction: (readString(args, 'lifecycle') || readString(args, 'lifecycle-action')) as ZavorthExtensionPluginSdkInput['lifecycleAction'],
     approvalId: readString(args, 'approval-id') || readString(args, 'approval'),
     dev: Boolean(args.dev),
     workspace: readString(args, 'workspace'),

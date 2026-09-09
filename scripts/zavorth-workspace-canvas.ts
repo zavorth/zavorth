@@ -123,7 +123,7 @@ async function main() {
 
 function output(
   label: string,
-  result: any,
+  result: unknown,
   asJson: boolean,
   originalConsole: { log: typeof console.log; info: typeof console.info },
   ok: boolean,

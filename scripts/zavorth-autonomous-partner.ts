@@ -110,7 +110,7 @@ async function main() {
     const result = await service.approveMission({
       missionId: approveMission,
       approvedBy: 'cli-operator',
-      scope: readFlag(argv, ['--scope']) as any,
+      scope: readFlag(argv, ['--scope']) as 'once' | 'session' | 'host' | null,
     });
     if (asJson) {
       await printJson(result);
@@ -142,7 +142,7 @@ async function main() {
       evidence: readFlag(argv, ['--evidence-summary'])
         ? {
           kind: readFlag(argv, ['--evidence-kind']) as AutonomousMissionEvidenceKind | null,
-          status: readFlag(argv, ['--evidence-status']) as any,
+          status: readFlag(argv, ['--evidence-status']) as 'pending' | 'passed' | 'warning' | 'failed' | 'skipped' | null,
           summary: readFlag(argv, ['--evidence-summary']),
           ref: readFlag(argv, ['--evidence-ref']),
         }

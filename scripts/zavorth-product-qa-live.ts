@@ -8,7 +8,7 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const service = new ZavorthProductQaLiveService();
   const snapshot = service.execute({
-    action: readString(args, 'action') as any,
+    action: readString(args, 'action'),
     workspace: readString(args, 'workspace'),
     requireLive: Boolean(args['require-live']),
     sourceSurface: readString(args, 'surface') || 'cli',

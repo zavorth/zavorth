@@ -40,7 +40,7 @@ async function main() {
       throw new Error('CLI Watch Mode does not start a direct visual agent; use apply from an approved plan in the web runtime.');
     },
   });
-  let actionResult: any = null;
+  let actionResult: unknown = null;
 
   if (applyPlanId) {
     actionResult = await watchService.applyMutationPlan({

@@ -4,7 +4,7 @@ import { PassThrough } from 'node:stream';
 import { ZavorthControlEchoRouteService } from '../src/services/ZavorthControlEchoRouteService.js';
 
 type WriteCall = {
-  body: any;
+  body: Record<string, unknown>;
   statusCode: number;
 };
 
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   const gatewayInputs: Array<Record<string, unknown>> = [];
   const echo = createEchoDouble(resolverContexts);
   const agentGateway = {
-    handle: async (input: any) => {
+    handle: async (input: Record<string, unknown>) => {
       gatewayInputs.push(input);
       return {
         ok: true,
@@ -49,8 +49,8 @@ async function main(): Promise<void> {
     },
   };
   const deps = {
-    echo: echo as any,
-    agentGateway: agentGateway as any,
+    echo: echo as unknown as ConstructorParameters<typeof Object>[0],
+    agentGateway: agentGateway as unknown as Record<string, never>,
     writeJson: (_res: http.ServerResponse, body: unknown, statusCode = 200) => {
       calls.push({ body, statusCode });
     },
@@ -213,7 +213,7 @@ function createReq(method: string, url: string, body?: unknown): http.IncomingMe
   req.method = method;
   req.url = url;
   req.headers = { host: 'localhost' };
-  (req as any).socket = { remoteAddress: '127.0.0.1' };
+  (req as unknown as { socket: unknown }).socket = { remoteAddress: '127.0.0.1' };
 
   process.nextTick(() => {
     if (body !== undefined) {
@@ -233,7 +233,7 @@ function createRes(): MockResponse {
     setHeader: (name: string, value: string) => {
       headers[String(name)] = String(value);
     },
-    end(chunk?: any) {
+    end(chunk?: unknown) {
       this.body = chunk ? Buffer.from(chunk) : Buffer.alloc(0);
       return this;
     },

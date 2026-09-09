@@ -8,7 +8,7 @@ const approvalId = valueAfter('--approval-id');
 const limit = valueAfter('--limit');
 
 const snapshot = new ZavorthTrajectoryExportService().buildSnapshot({
-  format: format as any,
+  format,
   exportPath,
   approvalId,
   limit: limit ? Number(limit) : undefined,

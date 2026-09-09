@@ -64,7 +64,7 @@ function output(value: unknown): void {
     return;
   }
   if (value && typeof value === 'object' && 'policies' in value) {
-    process.stdout.write(service.renderText(value as any));
+    process.stdout.write(service.renderText(value as Parameters<typeof service.renderText>[0]));
     return;
   }
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);

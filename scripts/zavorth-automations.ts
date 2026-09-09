@@ -59,7 +59,7 @@ async function main() {
         taskId: pause || resume || remove || null,
         requestedBy: 'cli-operator',
         sourceSurface: 'app',
-      } as any);
+      });
 
     if (asJson) {
       console.log = originalConsole.log;

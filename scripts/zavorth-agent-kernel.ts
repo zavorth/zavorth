@@ -5,7 +5,7 @@ const json = args.includes('--json');
 const strict = args.includes('--strict');
 const fast = args.includes('--fast');
 const text = readArg('--text') || 'status do Zavorth';
-const kind = (readArg('--kind') as any) || null;
+const kind = readArg('--kind') || null;
 const profileId = readArg('--profile') || process.env.ZAVORTH_PROFILE || null;
 
 main().catch((error) => {

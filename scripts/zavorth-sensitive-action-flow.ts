@@ -1,4 +1,5 @@
 import { ZavorthSensitiveActionFlowService } from '../src/services/ZavorthSensitiveActionFlowService.js';
+import type { ZavorthSensitiveActionFlowDecision } from '../src/contracts/ZavorthSensitiveActionFlowContract.js';
 
 function readFlag(argv: string[], name: string): string | null {
   const prefix = `--${name}=`;
@@ -15,7 +16,7 @@ const request = readFlag(argv, 'request')
   || 'Review this workspace in read-only mode.';
 const snapshot = service.buildSnapshot({
   request,
-  decision: readFlag(argv, 'decision') as any,
+  decision: readFlag(argv, 'decision') as ZavorthSensitiveActionFlowDecision | null,
   approvalId: readFlag(argv, 'approval-id'),
   sandboxReady: argv.includes('--sandbox-ready'),
   source: 'cli',

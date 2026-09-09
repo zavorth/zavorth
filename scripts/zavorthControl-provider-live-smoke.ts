@@ -165,7 +165,7 @@ function writeJson(res: http.ServerResponse, payload: unknown, status = 200): vo
   res.end(body);
 }
 
-async function readJson(url: string): Promise<{ status: number; payload: any; text: string }> {
+async function readJson(url: string): Promise<{ status: number; payload: Record<string, unknown>; text: string }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   const response = await fetch(url, {
@@ -176,7 +176,7 @@ async function readJson(url: string): Promise<{ status: number; payload: any; te
   });
   clearTimeout(timeout);
   const text = await response.text();
-  let payload: any = null;
+  let payload: Record<string, unknown> | null = null;
   try {
     payload = JSON.parse(text);
   } catch {

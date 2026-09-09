@@ -95,7 +95,7 @@ async function smokeGraphRuntime(): Promise<SmokeResult> {
       record: async (event: Record<string, unknown>) => {
         telemetryEvents.push(event);
       },
-    } as any;
+    } as unknown as Record<string, unknown>;
     const toolRegistry = {
       getToolDefinitions: () => [
         {
@@ -115,13 +115,13 @@ async function smokeGraphRuntime(): Promise<SmokeResult> {
       getTool: () => ({
         execute: async () => 'smoke content',
       }),
-    } as any;
-    const toolExecutor = new ToolExecutor(toolRegistry, { log: () => undefined } as any, telemetryRuntime);
+    } as unknown as ConstructorParameters<typeof ToolExecutor>[0];
+    const toolExecutor = new ToolExecutor(toolRegistry, { log: () => undefined } as unknown as ConstructorParameters<typeof ToolExecutor>[1], telemetryRuntime as unknown as ConstructorParameters<typeof ToolExecutor>[2]);
     let llmCall = 0;
     const composition = new RuntimeCompositionService({
       toolRegistry,
       toolExecutor,
-      telemetryRuntime,
+      telemetryRuntime: telemetryRuntime as unknown as ConstructorParameters<typeof RuntimeCompositionService>[0]["telemetryRuntime"],
       llmRuntime: {
         getPreferredProviderName: () => 'AIGateway',
         chat: async () => {
@@ -154,7 +154,7 @@ async function smokeGraphRuntime(): Promise<SmokeResult> {
             finishReason: 'stop',
           };
         },
-      } as any,
+      } as unknown as ConstructorParameters<typeof RuntimeCompositionService>[0]["llmRuntime"],
     });
 
     const result = await composition.getGraphRuntime().runAutonomousTask('analisar o README');
@@ -201,13 +201,13 @@ async function smokeMemoryFallback(): Promise<SmokeResult> {
       searchMemory: async (_userId: string, query: string, limit = 5) =>
         stored.filter((entry) => entry.toLowerCase().includes(query.toLowerCase())).slice(0, limit),
       getMemoryService: () => ({}),
-    } as any;
+    } as unknown as ConstructorParameters<typeof MemoryRuntimeService>[0];
     const mem0Backend = {
       name: 'mem0',
       isAvailable: async () => false,
       addMemory: async () => undefined,
       searchMemory: async () => [],
-    } as any;
+    } as unknown as ConstructorParameters<typeof MemoryRuntimeService>[1];
     const runtime = new MemoryRuntimeService(localBackend, mem0Backend);
 
     const writeMessage = await runtime.addMemory('smoke-user', 'Zavorth prioriza telemetria local.');
@@ -245,7 +245,7 @@ async function smokeSandboxPolicy(): Promise<SmokeResult> {
       executor: 'local',
       instructions: ['npm test'],
       metadata: {},
-    } as any);
+    } as unknown as Parameters<typeof SandboxExecutionService.prototype.shouldSandbox>[0]);
 
     if (!shouldSandbox) {
       throw new Error('policy did not mark the test command for sandbox.');
@@ -381,12 +381,12 @@ async function smokeChannelProviders(): Promise<SmokeResult> {
 
 async function smokePermissionTelemetry(): Promise<SmokeResult> {
   try {
-    const store = new Map<string, any>();
+    const store = new Map<string, Record<string, unknown>>();
     const telemetryEvents: Array<Record<string, unknown>> = [];
     const repo = {
       init: async () => undefined,
-      save: (permission: any) => {
-        store.set(permission.permission_id, permission);
+      save: (permission: Record<string, unknown>) => {
+        store.set(String(permission.permission_id), permission);
       },
       getById: (permissionId: string) => store.get(permissionId),
       list: () => [],
@@ -399,8 +399,8 @@ async function smokePermissionTelemetry(): Promise<SmokeResult> {
       record: async (event: Record<string, unknown>) => {
         telemetryEvents.push(event);
       },
-    } as any;
-    const permissions = new PermissionService(repo as any, telemetryRuntime);
+    } as unknown as ConstructorParameters<typeof PermissionService>[1];
+    const permissions = new PermissionService(repo as unknown as ConstructorParameters<typeof PermissionService>[0], telemetryRuntime);
 
     const created = await permissions.createRequest({
       task_id: 'smoke-task',

@@ -1,6 +1,7 @@
 import { ZavorthApprovalActionCardsUxService } from '../src/services/ZavorthApprovalActionCardsUxService.js';
 import { ZavorthSensitiveActionFlowUxService } from '../src/services/ZavorthSensitiveActionFlowUxService.js';
 import { ZavorthVisualReceiptUxService } from '../src/services/ZavorthVisualReceiptUxService.js';
+import type { ZavorthSensitiveActionFlowDecision } from '../src/contracts/ZavorthSensitiveActionFlowContract.js';
 
 const args = process.argv.slice(2);
 
@@ -18,7 +19,7 @@ const request = readFlag('request')
 
 const sensitiveActionFlowUx = new ZavorthSensitiveActionFlowUxService().buildSnapshot({
   request,
-  decision: readFlag('decision') as any,
+  decision: readFlag('decision') as ZavorthSensitiveActionFlowDecision | null,
   sandboxReady: args.includes('--sandbox-ready'),
   source: 'cli',
 });

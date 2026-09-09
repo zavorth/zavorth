@@ -282,7 +282,7 @@ async function smokeHostStatus(baseUrl: string, token: string): Promise<SmokeRes
   }
 }
 
-async function smokeSession(baseUrl: string, token: string): Promise<{ result: SmokeResult; sessionId: string; tasks: any[]; continuity: any; }> {
+async function smokeSession(baseUrl: string, token: string): Promise<{ result: SmokeResult; sessionId: string; tasks: Record<string, unknown>[]; continuity: Record<string, unknown> | null; }> {
   try {
     const response = await fetchWithTimeout(`${baseUrl}/api/web/session`, {
       headers: authHeaders(token),
@@ -310,7 +310,7 @@ async function smokeSession(baseUrl: string, token: string): Promise<{ result: S
   }
 }
 
-async function smokeState(baseUrl: string, token: string, sessionId: string): Promise<{ result: SmokeResult; tasks: any[]; }> {
+async function smokeState(baseUrl: string, token: string, sessionId: string): Promise<{ result: SmokeResult; tasks: Record<string, unknown>[]]; }> {
   try {
     const response = await fetchWithTimeout(`${baseUrl}/api/web/state?sessionId=${encodeURIComponent(sessionId)}`, {
       headers: authHeaders(token),
@@ -358,7 +358,7 @@ async function smokeCatalog(baseUrl: string, token: string, sessionId: string): 
   }
 }
 
-function collectPreviewCandidate(tasks: any[]): PreviewCandidate | null {
+function collectPreviewCandidate(tasks: Record<string, unknown>[]): PreviewCandidate | null {
   for (const task of tasks) {
     const artifacts = Array.isArray(task?.artifacts) ? task.artifacts : [];
     for (const artifact of artifacts) {
@@ -383,7 +383,7 @@ function collectPreviewCandidate(tasks: any[]): PreviewCandidate | null {
   return null;
 }
 
-async function smokePreview(baseUrl: string, token: string, tasks: any[]): Promise<SmokeResult> {
+async function smokePreview(baseUrl: string, token: string, tasks: Record<string, unknown>[]): Promise<SmokeResult> {
   const candidate = collectPreviewCandidate(tasks);
   if (!candidate) {
     return makeResult('File preview', 'SKIPPED', 'No file with available path for preview.', false);

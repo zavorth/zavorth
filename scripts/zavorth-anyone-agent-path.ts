@@ -119,7 +119,7 @@ async function main(): Promise<void> {
               : /cli|terminal/i.test(guideArg)
                 ? 'cli'
                 : 'desktop';
-      const lines = reach.formatPathGuide(id as any);
+      const lines = reach.formatPathGuide(id as Parameters<typeof reach.formatPathGuide>[0]);
       if (json) console.log(JSON.stringify({ pathId: id, lines }, null, 2));
       else lines.forEach((line) => console.log(line));
       return;

@@ -109,7 +109,7 @@ class MemoryScheduler {
   private readonly tasks = new Map<string, ScheduledTask>();
   private sequence = 0;
 
-  public scheduleTask(command: string, schedule: string, userId: string, options: any = {}): ScheduledTask {
+  public scheduleTask(command: string, schedule: string, userId: string, options: Record<string, unknown> = {}): ScheduledTask {
     this.sequence += 1;
     const id = `fixture-task-${this.sequence}`;
     const now = new Date('2026-05-12T12:00:00.000Z').toISOString();
@@ -169,7 +169,7 @@ class MemoryScheduler {
     return this.tasks.delete(id);
   }
 
-  public updateTaskRuntimeMetadata(id: string, input: any): ScheduledTask | null {
+  public updateTaskRuntimeMetadata(id: string, input: Record<string, unknown>): ScheduledTask | null {
     const task = this.tasks.get(id);
     if (!task) return null;
     task.budget_json = JSON.stringify(input.budget || {});
