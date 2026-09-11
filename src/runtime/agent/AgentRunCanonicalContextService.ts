@@ -9,10 +9,18 @@ import {
   type CanonicalWarmContextInput,
 } from './context/index.js';
 import type { UniversalAgentRequest } from './UniversalAgentRuntimeTypes.js';
+import {
+  LearnedKnowledgePlaneService,
+  isLearnedKnowledgeEnabled,
+  type LearnedKnowledgePack,
+} from '../../services/learned-knowledge/index.js';
+import { logger } from '../../logger.js';
+import { config } from '../../config/index.js';
 
 export type AgentRunCanonicalContextRuntime = {
   contextAssembler?: CanonicalSessionContextAssembler | null;
   runProfileClassifier?: LightweightRunProfileClassifier | null;
+  learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
 };
 
 export type AgentRunCanonicalContextCorrelation = {
@@ -39,10 +47,12 @@ function recordOrNull(value: unknown): Record<string, unknown> | null {
 export class AgentRunCanonicalContextService {
   private readonly contextAssembler: CanonicalSessionContextAssembler;
   private readonly runProfileClassifier: LightweightRunProfileClassifier;
+  private readonly learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
 
   constructor(runtime: AgentRunCanonicalContextRuntime = {}) {
     this.contextAssembler = runtime.contextAssembler || new CanonicalSessionContextAssembler();
     this.runProfileClassifier = runtime.runProfileClassifier || new LightweightRunProfileClassifier();
+    this.learnedKnowledgePlaneService = runtime.learnedKnowledgePlaneService ?? null;
   }
 
   public buildMetadata(
@@ -65,7 +75,7 @@ export class AgentRunCanonicalContextService {
     const contextInput = this.resolveProvidedContext(metadata);
     const hot = this.resolveHotContextInput(metadata, contextInput);
     const warm = this.resolveWarmContextInput(metadata, contextInput);
-    const cold = this.resolveColdContextInput(metadata, contextInput);
+    const cold = this.resolveColdContextInput(metadata, contextInput, input);
     const inheritedDepth = this.resolveProvidedContextDepth(metadata, contextInput);
     const classifierMetadata = inheritedDepth && !metadata.contextDepth
       ? { ...metadata, contextDepth: inheritedDepth }
@@ -193,13 +203,52 @@ export class AgentRunCanonicalContextService {
   private resolveColdContextInput(
     metadata: Record<string, unknown>,
     contextInput: Record<string, unknown> | null,
+    request?: UniversalAgentRequest,
   ): CanonicalColdContextInput {
     const cold = recordOrNull(contextInput?.cold);
+    const existingMemoryPrompt = normalizeText(metadata.memoryPrompt)
+      || normalizeText(contextInput?.memoryPrompt)
+      || normalizeText(cold?.memoryPrompt)
+      || null;
+
+    let learnedKnowledgeInject: string | null = null;
+    let learnedKnowledgePack: LearnedKnowledgePack | null = null;
+
+    const userMessage = normalizeText(request?.text);
+    if (isLearnedKnowledgeEnabled() && userMessage) {
+      try {
+        const service = this.learnedKnowledgePlaneService
+          || new LearnedKnowledgePlaneService({ projectRoot: request?.workspace || config.projectRoot || process.cwd() });
+        const runtimeDir = typeof metadata.runtimeDir === 'string'
+          ? metadata.runtimeDir
+          : config.runtimeDir || null;
+        const dbPath = typeof metadata.dbPath === 'string'
+          ? metadata.dbPath
+          : typeof metadata.runtimeDir === 'string'
+            ? null
+            : config.dbPath || null;
+
+        learnedKnowledgePack = service.buildPack({
+          userId: request?.userId || null,
+          userMessage,
+          surface: typeof request?.channel === 'string' ? request.channel : null,
+          projectRoot: request?.workspace || config.projectRoot || null,
+          runtimeDir,
+          dbPath,
+        });
+        if (learnedKnowledgePack?.injectBlock) {
+          learnedKnowledgeInject = learnedKnowledgePack.injectBlock;
+        }
+      } catch (error: unknown) {
+        logger.warn('[AgentRunCanonicalContextService] Failed to build learned knowledge pack', error);
+      }
+    }
+
+    const memoryParts = [existingMemoryPrompt, learnedKnowledgeInject].filter(Boolean);
+    const memoryPrompt = memoryParts.length > 0 ? memoryParts.join('\n\n') : null;
+
     return {
-      memoryPrompt: normalizeText(metadata.memoryPrompt)
-        || normalizeText(contextInput?.memoryPrompt)
-        || normalizeText(cold?.memoryPrompt)
-        || null,
+      memoryPrompt,
       skillPrompt: normalizeText(metadata.skillPrompt)
         || normalizeText(contextInput?.skillPrompt)
         || normalizeText(cold?.skillPrompt)
@@ -207,10 +256,23 @@ export class AgentRunCanonicalContextService {
       mcpSnapshot: recordOrNull(metadata.mcpSnapshot)
         || recordOrNull(contextInput?.mcpSnapshot)
         || recordOrNull(cold?.mcpSnapshot),
-      metadata: recordOrNull(metadata.coldContext)
-        || recordOrNull(cold?.metadata)
-        || recordOrNull(metadata.coldContextMetadata)
-        || {},
+      metadata: {
+        ...(recordOrNull(metadata.coldContext)
+          || recordOrNull(cold?.metadata)
+          || recordOrNull(metadata.coldContextMetadata)
+          || {}),
+        ...(learnedKnowledgePack
+          ? {
+              learnedKnowledgePackSummary: {
+                version: learnedKnowledgePack.version,
+                hitCount: learnedKnowledgePack.hits.length,
+                tokenEstimate: learnedKnowledgePack.budget.estimatedTokens,
+                truncated: learnedKnowledgePack.budget.truncated,
+                pillars: learnedKnowledgePack.pillarsQueried,
+              },
+            }
+          : {}),
+      },
     };
   }
 

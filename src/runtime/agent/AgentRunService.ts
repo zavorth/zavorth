@@ -34,6 +34,7 @@ import { MemoryWithReceiptsService } from './MemoryWithReceiptsService.js';
 import { RunArtifactReceiptReplayService } from './RunArtifactReceiptReplayService.js';
 import { AgentRunAuditHooks } from './security/AgentRunAuditHooks.js';
 import { runPluginOsHook } from '../../services/PluginOsHookPipelineAccess.js';
+import type { LearnedKnowledgePlaneService } from '../../services/learned-knowledge/index.js';
 
 import type {
   SelfModificationCommandService,
@@ -174,6 +175,7 @@ export type AgentRunServiceRuntime = {
   replyPipeline?: ReplyPipeline;
   contextAssembler?: CanonicalSessionContextAssembler | null;
   runProfileClassifier?: LightweightRunProfileClassifier | null;
+  learnedKnowledgePlaneService?: LearnedKnowledgePlaneService | null;
   riskHooks?: AgentRunRiskHooks | null;
   auditHooks?: AgentRunAuditHooks | null;
   trustSliderPolicy?: TrustSliderPolicyService | null;
@@ -470,6 +472,7 @@ export class AgentRunService {
     this.canonicalContextService = new AgentRunCanonicalContextService({
       contextAssembler: runtime.contextAssembler,
       runProfileClassifier: runtime.runProfileClassifier,
+      learnedKnowledgePlaneService: runtime.learnedKnowledgePlaneService,
     });
     this.riskHooks = runtime.riskHooks || new AgentRunRiskHooks();
     this.auditHooks = runtime.auditHooks || new AgentRunAuditHooks();

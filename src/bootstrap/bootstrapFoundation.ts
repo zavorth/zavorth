@@ -27,7 +27,7 @@ import { ChannelProgressRuntimeBridgeService } from '../services/ChannelProgress
 import {
   bindVoiceSteeringToAgentGateway,
 } from '../services/voice/VoiceSteeringBootstrap.js';
-import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import path from 'node:path';
 import {
   getProductSurfaceRuntime,
@@ -45,6 +45,7 @@ import {
 } from '../runtime/agent/index.js';
 import { createBootstrapToolRuntime } from './bootstrapToolRuntime.js';
 import { captureConversationTurn } from '../services/learned-knowledge/ConversationContinuumCapture.js';
+import { LearnedKnowledgePlaneService } from '../services/learned-knowledge/index.js';
 import { Monitor } from '../monitoring/Monitor.js';
 import { RecoveryManager } from '../orchestrator/RecoveryManager.js';
 
@@ -254,10 +255,11 @@ export async function initializeBootstrapFoundation(
     defaultModelLabel:
       config.geminiModel || config.openaiModel || config.AIGatewayModel || config.openRouterModel || 'current model',
     modelPickerContractService: new ModelPickerContractService(),
-    llmRuntime: new LlmRuntimeService(),
+    llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
     toolRuntime: toolRuntimeServices.toolRuntime,
     runStore: createDefaultAgentRunStore(),
     workflowQueueStore: createDefaultAgentWorkflowQueueStore(),
+    learnedKnowledgePlaneService: new LearnedKnowledgePlaneService({ projectRoot: config.projectRoot }),
   });
   agentGateway.addRuntimeEventBus(new ChannelProgressRuntimeBridgeService());
 
@@ -351,7 +353,7 @@ export async function initializeBootstrapFoundation(
       goalPlane,
       taskPlane,
       stateDbPath: config.dbPath,
-      llmRuntime: new LlmRuntimeService(),
+      llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
     });
     const goalLoopWorker = new GoalLoopWorkerService({
       goalPlane,
