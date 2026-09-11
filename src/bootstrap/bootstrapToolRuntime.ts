@@ -64,6 +64,7 @@ import { VideoGenerationTool } from '../tools/VideoGenerationTool.js';
 import { KanbanTool } from '../tools/KanbanTool.js';
 import { ZavorthToolAdapter } from '../tools/ZavorthToolAdapter.js';
 import { ConnectionManageTool } from '../tool-runtime/tools/connection/ConnectionManageTool.js';
+import { PlaywrightActionTool } from '../tool-runtime/tools/browser/PlaywrightActionTool.js';
 import { SkillFeedbackCollectorTool } from '../tools/SkillFeedbackCollectorTool.js';
 import { BatchTrajectoryTool } from '../tools/BatchTrajectoryTool.js';
 import { MultiBackendTerminalTool } from '../tools/MultiBackendTerminalTool.js';
@@ -178,7 +179,7 @@ import {
   AgentConsensusTool,
   ConsensusWithFallbackTool,
 } from '../tools/AgentConsensusTool.js';
-import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { LLMRouterService } from '../services/plugins/LLMRouterService.js';
 import { ContextCompressorService } from '../services/plugins/ContextCompressorService.js';
 import { ReasoningEffortService } from '../services/plugins/ReasoningEffortService.js';
@@ -490,7 +491,7 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   toolRegistry.register(new CapabilityDiscoveryTool());
 
   // Multi-model consensus — user-owned panel (no product-default models)
-  const consensusLlmRuntime = new LlmRuntimeService();
+  const consensusLlmRuntime = getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService();
   toolRegistry.register(
     new AgentConsensusTool({
       llmRuntime: consensusLlmRuntime,
@@ -515,6 +516,20 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
       requiresConfirmation: true,
       canExfiltrateData: true,
       description: 'Manages external service connections, credentials, and OAuth flows.',
+      source: 'explicit',
+    },
+  );
+
+  toolRegistry.register(
+    new ZavorthToolAdapter(new PlaywrightActionTool()),
+    {
+      toolName: 'playwright_browser',
+      surface: 'native-tool',
+      capabilities: ['network', 'browser', 'filesystem'],
+      defaultRisk: 'review',
+      requiresConfirmation: false,
+      canExfiltrateData: true,
+      description: 'Runs autonomous interactions in a headless web browser: navigate, click, type, extract, screenshot, tabs, new_tab, switch_tab, close_tab, and close.',
       source: 'explicit',
     },
   );

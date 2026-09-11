@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 import { logger } from '../../../logger.js';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
@@ -27,6 +29,7 @@ type BrowserSelfHealingSnapshot = {
 
 type BrowserSessionState = {
     browser: Browser | BrowserContext;
+    context: BrowserContext;
     page: Page;
     createdAt: string;
     lastActionAt: string;
@@ -35,6 +38,7 @@ type BrowserSessionState = {
     lastTargetPolicy: BrowserTargetPolicy | null;
     lastSelfHealing: BrowserSelfHealingSnapshot | null;
     snapshotDir?: string | null;
+    instanceProfile?: string | null;
 };
 
 type BrowserInteractiveOutcome =
@@ -64,6 +68,9 @@ interface BrowserToolArgs {
     text?: string;
     useRealProfile?: boolean;
     allowedDomains?: string[];
+    instanceProfile?: 'personal' | 'work' | string;
+    tabIndex?: number;
+    tabUrl?: string;
 }
 
 interface BrowserToolContext {
@@ -77,18 +84,32 @@ interface CSSEscapeUtil {
 
 export class PlaywrightActionTool implements IZavorthTool {
     public readonly name = 'playwright_browser';
-    public readonly description = 'Runs autonomous interactions in a headless web browser: navigate, click, type, extract, screenshot, and close. Returns an action summary and a base64 screenshot of the current page state.';
+    public readonly description = 'Runs autonomous interactions in a headless web browser: navigate, click, type, extract, screenshot, tabs, new_tab, switch_tab, close_tab, and close. Returns an action summary and a base64 screenshot of the current page state.';
     public readonly category: ToolCategory = 'WEB';
     public readonly dangerLevel: ToolDangerLevel = 'moderate';
     public readonly requiresPermission = false;
 
     public readonly schema = z.object({
-        action: z.enum(['navigate', 'click', 'type', 'extract', 'screenshot', 'close']),
-        url: z.string().optional().describe('URL to navigate to. Used only with the navigate action.'),
+        action: z.enum([
+            'navigate',
+            'click',
+            'type',
+            'extract',
+            'screenshot',
+            'close',
+            'tabs',
+            'new_tab',
+            'switch_tab',
+            'close_tab',
+        ]),
+        url: z.string().optional().describe('URL to navigate to. Used only with navigate and new_tab actions.'),
         selector: z.string().optional().describe('CSS selector to interact with. Used by click, type, and extract.'),
         text: z.string().optional().describe('Text to type. Used only with the type action.'),
         useRealProfile: z.boolean().optional().describe('When true, mounts an ephemeral domain-scoped snapshot of the user real browser profile.'),
         allowedDomains: z.array(z.string()).optional().describe('Whitelisted domains for cookie retention when useRealProfile is true.'),
+        instanceProfile: z.enum(['personal', 'work', 'isolated']).or(z.string()).optional().describe('Instance profile name for segregated persistent session state.'),
+        tabIndex: z.number().optional().describe('Zero-based tab index for switch_tab or close_tab actions.'),
+        tabUrl: z.string().optional().describe('URL substring to match for switch_tab action.'),
     });
 
     // Session map isolates instances for multi-tenant safety.
@@ -102,7 +123,7 @@ export class PlaywrightActionTool implements IZavorthTool {
     public async execute(params: Record<string, unknown>, rawContext?: Record<string, unknown>): Promise<ToolExecutionResult> {
     const args = params as unknown as BrowserToolArgs;
     const context = rawContext as unknown as BrowserToolContext | undefined;
-        const sessionId = String(context?.sessionId || 'default_tenant').trim() || 'default_tenant';
+        const sessionId = String(context?.sessionId || args.instanceProfile || 'default_tenant').trim() || 'default_tenant';
         const action = String(args.action || '').trim().toLowerCase();
 
         try {
@@ -154,12 +175,12 @@ export class PlaywrightActionTool implements IZavorthTool {
             }
 
             let resolvedTargetPolicy: BrowserTargetPolicy | null = null;
-            if (action === 'navigate') {
-                if (!args.url) {
-                    return { success: false, message: 'Falta o parametro url.' };
+            if (action === 'navigate' || (action === 'new_tab' && args.url)) {
+                if (action === 'navigate' && !args.url) {
+                    return { success: false, message: 'Missing url parameter.' };
                 }
                 try {
-                    resolvedTargetPolicy = resolveBrowserTargetPolicy(args.url);
+                    resolvedTargetPolicy = resolveBrowserTargetPolicy(args.url!);
                     if (resolvedTargetPolicy.filePath && isBlockedFilePath(resolvedTargetPolicy.filePath)) {
                         return {
                             success: false,
@@ -179,6 +200,7 @@ export class PlaywrightActionTool implements IZavorthTool {
             const session = await this.getSession(sessionId, {
                 useRealProfile: args.useRealProfile,
                 allowedDomains: args.allowedDomains,
+                instanceProfile: typeof args.instanceProfile === 'string' ? args.instanceProfile : undefined,
             });
             const page = session.page;
             let actionMessage = '';
@@ -189,6 +211,89 @@ export class PlaywrightActionTool implements IZavorthTool {
                     await page.goto(resolvedTargetPolicy!.normalizedUrl, { waitUntil: 'load', timeout: 30000 });
                     actionMessage = `Navigation completed to ${resolvedTargetPolicy!.normalizedUrl}`;
                     break;
+                case 'tabs': {
+                    const pages = session.context.pages();
+                    const tabs = await Promise.all(
+                        pages.map(async (p, idx) => ({
+                            index: idx,
+                            url: p.url(),
+                            title: await p.title().catch(() => 'Untitled'),
+                            active: p === session.page,
+                        })),
+                    );
+                    actionMessage = `Active browser tabs: ${tabs.length} open tab(s).`;
+                    extraData = { tabs, totalTabs: tabs.length };
+                    break;
+                }
+                case 'new_tab': {
+                    const newPage = await session.context.newPage();
+                    if (resolvedTargetPolicy) {
+                        await newPage.goto(resolvedTargetPolicy.normalizedUrl, { waitUntil: 'load', timeout: 30000 });
+                    }
+                    session.page = newPage;
+                    actionMessage = resolvedTargetPolicy
+                        ? `Opened new tab and navigated to ${resolvedTargetPolicy.normalizedUrl}.`
+                        : 'Opened new blank tab.';
+                    extraData = {
+                        tabIndex: session.context.pages().indexOf(newPage),
+                        url: newPage.url(),
+                    };
+                    break;
+                }
+                case 'switch_tab': {
+                    const pages = session.context.pages();
+                    let targetIndex = typeof args.tabIndex === 'number' ? args.tabIndex : -1;
+                    if (targetIndex < 0 && args.tabUrl) {
+                        const query = args.tabUrl.toLowerCase();
+                        targetIndex = pages.findIndex((p) => p.url().toLowerCase().includes(query));
+                    }
+                    if (targetIndex < 0 || targetIndex >= pages.length) {
+                        return {
+                            success: false,
+                            error: `Target tab not found (searched index: ${args.tabIndex}, url substring: "${args.tabUrl || ''}"). Available tabs: ${pages.length}.`,
+                        };
+                    }
+                    session.page = pages[targetIndex];
+                    await session.page.bringToFront().catch(() => undefined);
+                    actionMessage = `Switched to tab ${targetIndex} (${session.page.url()}).`;
+                    extraData = {
+                        tabIndex: targetIndex,
+                        url: session.page.url(),
+                        title: await session.page.title().catch(() => 'Untitled'),
+                    };
+                    break;
+                }
+                case 'close_tab': {
+                    const pages = session.context.pages();
+                    let targetIndex = typeof args.tabIndex === 'number' ? args.tabIndex : pages.indexOf(session.page);
+                    if (targetIndex < 0 || targetIndex >= pages.length) {
+                        return {
+                            success: false,
+                            error: `Target tab index ${targetIndex} out of range (0..${pages.length - 1}).`,
+                        };
+                    }
+                    if (pages.length <= 1) {
+                        const lifecycle = await this.closeBrowser(sessionId);
+                        return {
+                            success: true,
+                            message: `Closed last open tab and terminated browser for session '${sessionId}'.`,
+                            data: { lifecycle },
+                        };
+                    }
+                    const pageToClose = pages[targetIndex];
+                    await pageToClose.close().catch(() => undefined);
+                    const remainingPages = session.context.pages();
+                    const nextActiveIndex = Math.min(targetIndex, remainingPages.length - 1);
+                    session.page = remainingPages[nextActiveIndex];
+                    await session.page.bringToFront().catch(() => undefined);
+                    actionMessage = `Closed tab ${targetIndex}. Active tab is now index ${nextActiveIndex} (${session.page.url()}).`;
+                    extraData = {
+                        closedTabIndex: targetIndex,
+                        remainingTabs: remainingPages.length,
+                        activeTabIndex: nextActiveIndex,
+                    };
+                    break;
+                }
                 case 'click':
                 case 'type':
                 case 'extract': {
@@ -217,11 +322,12 @@ export class PlaywrightActionTool implements IZavorthTool {
                         text: typeof args.text === 'string' ? args.text : undefined,
                     });
                     if (!outcome.ok) {
+                        const failed = outcome as Extract<BrowserInteractiveOutcome, { ok: false }>;
                         return {
                             success: false,
-                            message: `Error interacting with the site: ${outcome.error}`,
-                            error: outcome.error,
-                            data: outcome.data,
+                            message: `Error interacting with the site: ${failed.error}`,
+                            error: failed.error,
+                            data: failed.data,
                         };
                     }
                     actionMessage = outcome.message;
@@ -235,14 +341,15 @@ export class PlaywrightActionTool implements IZavorthTool {
                     return { success: false, error: `Unknown Playwright action: ${action}` };
             }
 
-            await page.waitForTimeout(1500);
+            const activePage = session.page;
+            await activePage.waitForTimeout(action === 'tabs' ? 100 : 1500).catch(() => undefined);
             this.touchSession(
                 sessionId,
                 resolvedTargetPolicy,
-                page.url(),
+                activePage.url(),
                 this.readSelfHealing(extraData?.selfHealing),
             );
-            return await this.buildResponse(sessionId, page, actionMessage, extraData);
+            return await this.buildResponse(sessionId, activePage, actionMessage, extraData);
         } catch (error: unknown) {
           const err = asErrorLike(error);
           const errorMessage = error instanceof Error ? err.message : String(error);
@@ -261,8 +368,8 @@ export class PlaywrightActionTool implements IZavorthTool {
         extraData: Record<string, unknown> = {},
     ): Promise<ToolExecutionResult> {
         const session = PlaywrightActionTool.sessions.get(sessionId) || null;
-        const screenshotBuffer = await page.screenshot({ type: 'png' });
-        const base64 = screenshotBuffer.toString('base64');
+        const screenshotBuffer = await page.screenshot({ type: 'png' }).catch(() => Buffer.from(''));
+        const base64 = screenshotBuffer.length > 0 ? screenshotBuffer.toString('base64') : '';
         const currentUrl = this.readCurrentUrl(page);
         const pageTitle = await page.title().catch(() => null);
         const artifactId = `playwright:${sessionId}:${Date.now()}`;
@@ -306,13 +413,14 @@ export class PlaywrightActionTool implements IZavorthTool {
 
     private async getSession(
         sessionId: string,
-        options?: { useRealProfile?: boolean; allowedDomains?: string[] },
+        options?: { useRealProfile?: boolean; allowedDomains?: string[]; instanceProfile?: string },
     ): Promise<BrowserSessionState> {
         let session = PlaywrightActionTool.sessions.get(sessionId);
 
         if (!session) {
             const { chromium } = await import('playwright');
             let browser: Browser | BrowserContext;
+            let context: BrowserContext;
             let page: Page;
             let snapshotDir: string | null = null;
 
@@ -344,14 +452,27 @@ export class PlaywrightActionTool implements IZavorthTool {
                     }
                 })();
                 browser = persistentContext;
+                context = persistentContext;
+                page = persistentContext.pages()[0] || await persistentContext.newPage();
+            } else if (options?.instanceProfile) {
+                const profileDir = path.resolve(process.cwd(), '.zavorth', 'browser-profiles', options.instanceProfile);
+                fs.mkdirSync(profileDir, { recursive: true });
+                const persistentContext = await chromium.launchPersistentContext(profileDir, {
+                    headless: true,
+                    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+                });
+                browser = persistentContext;
+                context = persistentContext;
                 page = persistentContext.pages()[0] || await persistentContext.newPage();
             } else {
                 const standardBrowser = await chromium.launch({
                     headless: true,
                     args: ['--no-sandbox', '--disable-setuid-sandbox'],
                 });
+                const standardContext = await standardBrowser.newContext();
                 browser = standardBrowser;
-                page = await standardBrowser.newPage();
+                context = standardContext;
+                page = await standardContext.newPage();
             }
 
             await page.setExtraHTTPHeaders({
@@ -364,6 +485,7 @@ export class PlaywrightActionTool implements IZavorthTool {
             const now = new Date().toISOString();
             session = {
                 browser,
+                context,
                 page,
                 createdAt: now,
                 lastActionAt: now,
@@ -372,6 +494,7 @@ export class PlaywrightActionTool implements IZavorthTool {
                 lastTargetPolicy: null,
                 lastSelfHealing: null,
                 snapshotDir,
+                instanceProfile: options?.instanceProfile || null,
             };
             PlaywrightActionTool.sessions.set(sessionId, session);
         }
@@ -431,6 +554,9 @@ export class PlaywrightActionTool implements IZavorthTool {
                 const message = err instanceof Error ? err.message : String(err);
                 logger.warn(`Failed to close browser page cleanly: ${message}`);
             });
+            if (session.context && typeof session.context.close === 'function' && session.context !== session.browser) {
+                await session.context.close().catch(() => undefined);
+            }
             await session.browser.close().catch((err: unknown) => {
                 const message = err instanceof Error ? err.message : String(err);
                 logger.warn(`Failed to close browser instance cleanly: ${message}`);
