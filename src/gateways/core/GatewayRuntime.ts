@@ -13,6 +13,25 @@ export type GatewayRuntimeOptions = {
   domains?: DomainRegistry;
 };
 
+export type GatewayRuntimeSnapshot = {
+  lifecycle: {
+    state: string;
+    uptime: number;
+  };
+  channels: {
+    total: number;
+    ids: string[];
+  };
+  sessions: {
+    total: number;
+  };
+  domains: {
+    total: number;
+    initialized: number;
+    pending: number;
+  };
+};
+
 export class GatewayRuntime {
   public events: GatewayEventBus;
   public lifecycle: GatewayLifecycle;
@@ -112,24 +131,7 @@ export class GatewayRuntime {
     };
   }
 
-  public buildSnapshot(): {
-    lifecycle: {
-      state: string;
-      uptime: number;
-    };
-    channels: {
-      total: number;
-      ids: string[];
-    };
-    sessions: {
-      total: number;
-    };
-    domains: {
-      total: number;
-      initialized: number;
-      pending: number;
-    };
-  } {
+  public buildSnapshot(): GatewayRuntimeSnapshot {
     const core = this.buildCoreSnapshot();
     const domains = this.domains.buildSummarySnapshot();
 
