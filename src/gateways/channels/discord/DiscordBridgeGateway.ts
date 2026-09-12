@@ -8,7 +8,9 @@ import type { ZavorthAgentGateway } from '../../../runtime/agent/index.js';
 import { LogRepository } from '../../../storage/LogRepository.js';
 import { logger } from '../../../logger.js';
 import { canActorWriteLearning } from '../../../services/ZavorthLearningWriteAuth.js';
-import { errorMessage } from '../../../utils/errorLike.js';
+import { errorMessage, asErrorLike } from '../../../utils/errorLike.js';
+import type { CentralChannelRuntimeContract } from '../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+import { DiscordCanonicalAdapter } from './DiscordCanonicalAdapter.js';
 const DISCORD_BRIDGE_PROTOCOL = 'ZAVORTH_DISCORD_BRIDGE_V1' as const;
 
 const MAX_PROCESSED_MESSAGE_IDS = 300;
@@ -133,6 +135,7 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
   public readonly supportsRoleAwareBroadcast = true;
 
   private broker: IMessageBroker | null;
+  private centralChannelRuntime: CentralChannelRuntimeContract | null = null;
   private readonly agentGateway: Pick<ZavorthAgentGateway, 'handle'> | null;
   private readonly logRepo: LogRepository | null;
   private readonly enabled: boolean;
@@ -214,6 +217,14 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
 
   public attachBroker(broker: IMessageBroker): void {
     this.broker = broker;
+  }
+
+  public attachCentralChannelRuntime(runtime: CentralChannelRuntimeContract): void {
+    this.centralChannelRuntime = runtime;
+  }
+
+  public getCentralChannelRuntime(): CentralChannelRuntimeContract | null {
+    return this.centralChannelRuntime;
   }
 
   public getIdentityHints(): { linkedBy: string; verificationMethod: string } {
@@ -333,6 +344,49 @@ export class DiscordBridgeGateway implements LiveChannelBroadcastGatewayContract
       if (await this.tryHandleNaturalMessageThroughAgentGateway(envelope, chatId)) {
         this.markProcessedEnvelope(envelope);
         return { accepted: true, chatId };
+      }
+
+      if (this.centralChannelRuntime && process.env.ZAVORTH_CHANNEL_RUNTIME !== 'legacy') {
+        try {
+          const canonicalEvent = DiscordCanonicalAdapter.buildCanonicalEvent({
+            userId: envelope.author.id,
+            chatId,
+            channelId: envelope.channel.id,
+            rawText: String(envelope.message.content || '').trim(),
+            isGroup: Boolean(envelope.channel.guildId),
+            messageId: envelope.message.id,
+          });
+          const dispatchResult = await this.centralChannelRuntime.receiveCanonicalEvent(canonicalEvent);
+          if (dispatchResult.handled && dispatchResult.response) {
+            await DiscordCanonicalAdapter.sendCanonicalReply(
+              async (text: string) => {
+                await this.queueOutbound({
+                  protocol: DISCORD_BRIDGE_PROTOCOL,
+                  eventId: crypto.randomUUID(),
+                  createdAt: this.now().toISOString(),
+                  kind: 'reply',
+                  target: {
+                    chatId,
+                    channelId: envelope.channel.id,
+                    guildId: String(envelope.channel.guildId || '').trim() || null,
+                    messageId: envelope.message.id,
+                  },
+                  payload: { text },
+                  correlation: {
+                    inboundEventId: envelope.eventId,
+                    inboundMessageId: envelope.message.id,
+                  },
+                });
+              },
+              dispatchResult.response,
+            );
+            this.markProcessedEnvelope(envelope);
+            return { accepted: true, chatId };
+          }
+        } catch (error: unknown) {
+          const err = asErrorLike(error);
+          logger.warn(`[DiscordBridgeGateway] Central runtime dispatch failed, falling back to broker: ${err.message}`);
+        }
       }
 
       await this.broker.processMessage({

@@ -22,6 +22,9 @@ import {
 import { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
 import { ToolRuntimeDecisionPort } from '../services/approvals/ports/ToolRuntimeDecisionPort.js';
 import { AgentRunDecisionPort } from '../services/approvals/ports/AgentRunDecisionPort.js';
+import { CentralChannelRuntimeService } from '../runtime/channel-core/CentralChannelRuntimeService.js';
+import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
+import type { MessageChannel } from '../contracts/PlatformContract.js';
 
 import { GoalLoopStatusProjectionService } from '../services/GoalLoopStatusProjectionService.js';
 import type { BroadcastCapableGateway } from '../services/ZavorthChannelActionService.js';
@@ -172,7 +175,51 @@ export function composeSurfaceRuntime(
     registerSharedMemoryWriteWorker(memoryWriteWorker);
   }
 
+  const centralChannelRuntime: CentralChannelRuntimeContract = new CentralChannelRuntimeService({
+    orchestrator: {
+      processMessage: async (context) => {
+        let replyText = '';
+        await coreOrchestrator.processMessage({
+          platform: (context.channelId || 'telegram') as MessageChannel,
+          userId: context.userId,
+          chatId: context.sessionId,
+          isGroup: false,
+          rawText: context.text,
+          reply: async (text: string) => {
+            replyText = text;
+          },
+          editMessage: async () => {},
+        });
+        return { text: replyText || 'Message processed.' };
+      },
+    },
+    decisionSpine: {
+      resolveApproval: async (intent) => {
+        const approved = !intent.requiresApproval;
+        return {
+          approved,
+          reason: approved ? 'Approved by default channel policy.' : 'Approval required by channel policy.',
+        };
+      },
+    },
+  });
+
+  botGateway.attachCentralChannelRuntime(centralChannelRuntime);
+
   const gateways = buildSurfaceGateways(coreOrchestrator, foundation, botGateway);
+
+  if ('attachCentralChannelRuntime' in gateways.whatsapp && typeof (gateways.whatsapp as { attachCentralChannelRuntime?: (r: CentralChannelRuntimeContract) => void }).attachCentralChannelRuntime === 'function') {
+    (gateways.whatsapp as { attachCentralChannelRuntime: (r: CentralChannelRuntimeContract) => void }).attachCentralChannelRuntime(centralChannelRuntime);
+  }
+  if ('attachCentralChannelRuntime' in gateways.discord && typeof (gateways.discord as { attachCentralChannelRuntime?: (r: CentralChannelRuntimeContract) => void }).attachCentralChannelRuntime === 'function') {
+    (gateways.discord as { attachCentralChannelRuntime: (r: CentralChannelRuntimeContract) => void }).attachCentralChannelRuntime(centralChannelRuntime);
+  }
+
+  foundation.logRepo.log(
+    'info',
+    'Bootstrap',
+    'CentralChannelRuntime attached to Telegram, WhatsApp, and Discord gateways.',
+  );
 
   const sharedChannelBroadcastGateways: Partial<Record<string, BroadcastCapableGateway>> = { ...gateways } as Partial<Record<string, BroadcastCapableGateway>>;
 
@@ -203,6 +250,7 @@ export function composeSurfaceRuntime(
     sharedSurfaceCommandService,
     sharedGatewayChannelRegistry,
     gateways,
+    centralChannelRuntime,
   };
 }
 

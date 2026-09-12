@@ -9,6 +9,9 @@ import {
 import { logger } from '../../../logger.js';
 import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';
 import { redactSecretValue } from '../../../security/SecretRedactionService.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
+import type { CentralChannelRuntimeContract } from '../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+import { DiscordCanonicalAdapter } from './DiscordCanonicalAdapter.js';
 import {
   buildDiscordChatId,
 } from './DiscordGatewayMessageHelpers.js';
@@ -46,6 +49,7 @@ type DiscordGatewayLocalRuntime = {
   allowedGuildIds?: string[];
   allowedChannelIds?: string[];
   allowDirectMessages?: boolean;
+  centralChannelRuntime?: CentralChannelRuntimeContract | null;
   now?: () => Date;
 };
 
@@ -58,6 +62,7 @@ export class DiscordGateway implements LiveChannelBroadcastGatewayContract {
   public readonly supportsRoleAwareBroadcast = false;
 
   private broker: IMessageBroker | null;
+  private centralChannelRuntime: CentralChannelRuntimeContract | null = null;
   private started = false;
   private lastInboundAt: string | null = null;
   private lastOutboundAt: string | null = null;
@@ -72,6 +77,7 @@ export class DiscordGateway implements LiveChannelBroadcastGatewayContract {
 
   constructor(broker?: IMessageBroker, runtime: DiscordGatewayLocalRuntime = {}) {
     this.broker = broker ?? null;
+    this.centralChannelRuntime = runtime.centralChannelRuntime ?? null;
     this.outboxDir = path.resolve(
       runtime.outboxDir
       || config.discordOutboxDir
@@ -94,6 +100,14 @@ export class DiscordGateway implements LiveChannelBroadcastGatewayContract {
 
   public attachBroker(broker: IMessageBroker): void {
     this.broker = broker;
+  }
+
+  public attachCentralChannelRuntime(runtime: CentralChannelRuntimeContract): void {
+    this.centralChannelRuntime = runtime;
+  }
+
+  public getCentralChannelRuntime(): CentralChannelRuntimeContract | null {
+    return this.centralChannelRuntime;
   }
 
   public async start(): Promise<void> {
@@ -162,6 +176,37 @@ export class DiscordGateway implements LiveChannelBroadcastGatewayContract {
     this.lastInboundAt = this.now().toISOString();
     this.lastError = null;
     this.writeStatus();
+
+    if (this.centralChannelRuntime && process.env.ZAVORTH_CHANNEL_RUNTIME !== 'legacy') {
+      try {
+        const canonicalEvent = DiscordCanonicalAdapter.buildCanonicalEvent({
+          userId: userId || 'discord-user',
+          chatId,
+          channelId: channelId || chatId,
+          threadId,
+          rawText,
+          isGroup: Boolean(guildId) || Boolean(message.isGroup),
+          messageId: String(message.messageId || '').trim() || null,
+        });
+        const dispatchResult = await this.centralChannelRuntime.receiveCanonicalEvent(canonicalEvent);
+        if (dispatchResult.handled && dispatchResult.response) {
+          await DiscordCanonicalAdapter.sendCanonicalReply(
+            async (text: string) => {
+              this.writeEnvelope(text, channelId || chatId, {
+                kind: 'reply',
+                guildId,
+                threadId,
+              });
+            },
+            dispatchResult.response,
+          );
+          return;
+        }
+      } catch (error: unknown) {
+        const err = asErrorLike(error);
+        logger.warn(`[DiscordGateway] Central runtime dispatch failed, falling back to broker: ${err.message}`);
+      }
+    }
 
     await this.broker.processMessage({
       platform: 'discord',

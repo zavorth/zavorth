@@ -94,13 +94,19 @@ export class TelegramSchedulerBootstrap {
   }
 
   private resolveScheduledReplyTarget(userId: string): string {
+    if (userId && String(userId).trim()) {
+      return resolveCanonicalActorUserId({
+        channelUserId: userId,
+        surface: 'telegram',
+      }, userId);
+    }
     const configuredTarget = this.deps.allowedUserIds?.[0];
     if (configuredTarget) {
       return configuredTarget;
     }
     return resolveCanonicalActorUserId({
-      channelUserId: userId,
+      channelUserId: 'operator',
       surface: 'telegram',
-    }, userId);
+    }, 'operator');
   }
 }

@@ -8,6 +8,8 @@ import { logger } from '../../../logger.js';
 import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import type { ChannelConnectionInstance } from '../../../contracts/channel/ChannelConnectionContract.js';
+import type { CentralChannelRuntimeContract } from '../../../runtime/channel-core/CentralChannelRuntimeContract.js';
+import { WhatsAppCanonicalAdapter } from './WhatsAppCanonicalAdapter.js';
 
 interface CloudApiSendResult {
   messaging_product?: string;
@@ -50,6 +52,7 @@ export interface WhatsAppGatewayLocalMessage {
 
 type WhatsAppGatewayRuntime = {
   fetchImpl?: typeof fetch;
+  centralChannelRuntime?: CentralChannelRuntimeContract | null;
 };
 
 export type WhatsAppLoginQrState =
@@ -148,6 +151,7 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
   public readonly supportsRoleAwareBroadcast = false;
 
   private broker: IMessageBroker | null;
+  private centralChannelRuntime: CentralChannelRuntimeContract | null = null;
   private started = false;
   private lastStartAt: string | null = null;
   private lastConnectedAt: string | null = null;
@@ -158,11 +162,20 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
 
   constructor(broker?: IMessageBroker, runtime: WhatsAppGatewayRuntime = {}) {
     this.broker = broker ?? null;
+    this.centralChannelRuntime = runtime.centralChannelRuntime ?? null;
     this.fetchImpl = runtime.fetchImpl || globalThis.fetch || null;
   }
 
   public attachBroker(broker: IMessageBroker): void {
     this.broker = broker;
+  }
+
+  public attachCentralChannelRuntime(runtime: CentralChannelRuntimeContract): void {
+    this.centralChannelRuntime = runtime;
+  }
+
+  public getCentralChannelRuntime(): CentralChannelRuntimeContract | null {
+    return this.centralChannelRuntime;
   }
 
   public listAvailableConnections(): ChannelConnectionInstance[] {
@@ -497,13 +510,39 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
     isGroup: boolean;
     messageId: string | null;
   }): Promise<void> {
+    this.lastInboundAt = new Date().toISOString();
+    this.lastError = null;
+    this.writeStatus();
+
+    if (this.centralChannelRuntime && process.env.ZAVORTH_CHANNEL_RUNTIME !== 'legacy') {
+      try {
+        const canonicalEvent = WhatsAppCanonicalAdapter.buildCanonicalEvent({
+          userId: input.userId,
+          chatId: input.chatId,
+          rawText: input.rawText,
+          isGroup: input.isGroup,
+          messageId: input.messageId,
+        });
+        const dispatchResult = await this.centralChannelRuntime.receiveCanonicalEvent(canonicalEvent);
+        if (dispatchResult.handled && dispatchResult.response) {
+          await WhatsAppCanonicalAdapter.sendCanonicalReply(
+            async (text: string) => {
+              await this.replyToChat(input.chatId, text, input.messageId);
+            },
+            dispatchResult.response,
+          );
+          return;
+        }
+      } catch (error: unknown) {
+        const err = asErrorLike(error);
+        logger.warn(`[WhatsAppGateway] Central runtime dispatch failed, falling back to broker: ${err.message}`);
+      }
+    }
+
     if (!this.broker) {
       throw new Error('WhatsAppGateway has no broker attached.');
     }
 
-    this.lastInboundAt = new Date().toISOString();
-    this.lastError = null;
-    this.writeStatus();
     await this.broker.processMessage({
       platform: 'whatsapp',
       userId: input.userId,

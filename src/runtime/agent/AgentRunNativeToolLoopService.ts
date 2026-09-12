@@ -1077,27 +1077,17 @@ export class AgentRunNativeToolLoopService {
 
   private rankNativeTools(
     tools: ToolDefinition[],
-    run: UniversalAgentRun,
+    _run: UniversalAgentRun,
     request: UniversalAgentRequest,
     exposureProfile: ToolExposureProfileName = 'safe',
   ): ToolDefinition[] {
-    const requestText = normalizeText(
-      `${request.text} ${run.input} ${(request.requestedTools || []).join(' ')}`,
-    ).toLowerCase();
     const requested = new Set((request.requestedTools || []).flatMap((tool) => resolveToolAliases(tool)));
     return [...tools].sort((left, right) => scoreTool(right) - scoreTool(left));
 
     function scoreTool(tool: ToolDefinition): number {
       const name = tool.name.toLowerCase();
       let score = 0;
-      // Structured requestedTools only Ã¢â‚¬â€ never free-text token overlap against descriptions.
-      if (requested.has(name)) score += 80;
-      // Exact tool-name mention as a whole token in the request payload (id-like), not word soft-match.
-      if (new RegExp(`(?:^|\\s)${name.replace(/[.*+...^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`, 'i').test(requestText)) {
-        score += 50;
-      }
-      if (name === 'zavorth_action') score += 45;
-      if (name === 'read_file' || name === 'list_directory') score += 30;
+      if (requested.has(name)) score += 100;
       score += rankingBoostForProfile(exposureProfile, name);
       return score;
     }

@@ -2,6 +2,7 @@ import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
 import type { DiscordGateway } from '../gateways/channels/discord/DiscordGateway.js';
 import type { DiscordBridgeGateway } from '../gateways/channels/discord/DiscordBridgeGateway.js';
 import type { WhatsAppGateway } from '../gateways/channels/whatsapp/WhatsAppGateway.js';
+import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { InstagramGateway } from '../gateways/channels/instagram/InstagramGateway.js';
 import type { SlackGateway } from '../gateways/channels/slack/SlackGateway.js';
 import type { SignalGateway } from '../gateways/channels/signal/SignalGateway.js';
@@ -105,4 +106,5 @@ export interface BootstrapSurfaceRuntime {
   sharedSurfaceCommandService: SharedSurfaceCommandService;
   sharedGatewayChannelRegistry: GatewayChannelRegistryService;
   gateways: SurfaceGatewayMap;
+  centralChannelRuntime?: CentralChannelRuntimeContract;
 }
