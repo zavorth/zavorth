@@ -249,3 +249,4 @@ diff.txt
 failure.txt
 stash_diff.txt
 test_output.txt
+.tmp*
