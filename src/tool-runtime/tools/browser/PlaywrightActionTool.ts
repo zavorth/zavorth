@@ -27,7 +27,7 @@ type BrowserSelfHealingSnapshot = {
     providerName: string | null;
 };
 
-type BrowserSessionState = {
+export type BrowserSessionState = {
     browser: Browser | BrowserContext;
     context: BrowserContext;
     page: Page;
@@ -411,7 +411,7 @@ export class PlaywrightActionTool implements IZavorthTool {
         };
     }
 
-    private async getSession(
+    public async getSession(
         sessionId: string,
         options?: { useRealProfile?: boolean; allowedDomains?: string[]; instanceProfile?: string },
     ): Promise<BrowserSessionState> {

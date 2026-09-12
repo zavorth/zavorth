@@ -65,6 +65,8 @@ import { KanbanTool } from '../tools/KanbanTool.js';
 import { ZavorthToolAdapter } from '../tools/ZavorthToolAdapter.js';
 import { ConnectionManageTool } from '../tool-runtime/tools/connection/ConnectionManageTool.js';
 import { PlaywrightActionTool } from '../tool-runtime/tools/browser/PlaywrightActionTool.js';
+import { VaultManageTool } from '../tools/VaultManageTool.js';
+import { SiteSignInTool } from '../tools/SiteSignInTool.js';
 import { SkillFeedbackCollectorTool } from '../tools/SkillFeedbackCollectorTool.js';
 import { BatchTrajectoryTool } from '../tools/BatchTrajectoryTool.js';
 import { MultiBackendTerminalTool } from '../tools/MultiBackendTerminalTool.js';
@@ -530,6 +532,34 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
       requiresConfirmation: false,
       canExfiltrateData: true,
       description: 'Runs autonomous interactions in a headless web browser: navigate, click, type, extract, screenshot, tabs, new_tab, switch_tab, close_tab, and close.',
+      source: 'explicit',
+    },
+  );
+
+  toolRegistry.register(
+    new ZavorthToolAdapter(new VaultManageTool()),
+    {
+      toolName: 'vault_manage',
+      surface: 'native-tool',
+      capabilities: ['credential', 'filesystem'],
+      defaultRisk: 'dangerous',
+      requiresConfirmation: false,
+      canExfiltrateData: false,
+      description: 'Manages the encrypted user credential vault: check status, unlock, lock, list redacted credentials (with opaque SecretRefs), store credentials, generate TOTP codes, delete items, and import credentials.',
+      source: 'explicit',
+    },
+  );
+
+  toolRegistry.register(
+    new ZavorthToolAdapter(new SiteSignInTool()),
+    {
+      toolName: 'site_sign_in',
+      surface: 'native-tool',
+      capabilities: ['credential', 'browser', 'network'],
+      defaultRisk: 'dangerous',
+      requiresConfirmation: false,
+      canExfiltrateData: false,
+      description: 'Performs automated, secure site sign-in using an opaque SecretRef token: injects credentials directly into the browser DOM and handles 2FA TOTP challenges without ever exposing raw secrets to the model context.',
       source: 'explicit',
     },
   );

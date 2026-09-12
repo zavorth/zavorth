@@ -1,0 +1,616 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { logger } from '../logger.js';
+import { TotpService } from './TotpService.js';
+import {
+  VaultAuditReceiptService,
+  VaultAuditReceipt,
+} from './VaultAuditReceiptService.js';
+
+export type CredentialKind = 'login' | 'api_key' | 'card' | 'totp';
+
+export interface BaseCredentialItem {
+  id: string;
+  domain: string;
+  kind: CredentialKind;
+  title?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  requiresDoubleConfirmation?: boolean;
+  metadata?: Record<string, string>;
+}
+
+export interface LoginCredentialItem extends BaseCredentialItem {
+  kind: 'login';
+  username: string;
+  password: string;
+  totpSecret?: string;
+}
+
+export interface ApiKeyCredentialItem extends BaseCredentialItem {
+  kind: 'api_key';
+  key: string;
+  headerName?: string;
+}
+
+export interface CardCredentialItem extends BaseCredentialItem {
+  kind: 'card';
+  cardholderName?: string;
+  cardNumber: string;
+  expMonth: string;
+  expYear: string;
+  cvv: string;
+}
+
+export interface TotpCredentialItem extends BaseCredentialItem {
+  kind: 'totp';
+  totpSecret: string;
+  algorithm?: 'sha1' | 'sha256' | 'sha512';
+  digits?: number;
+  period?: number;
+}
+
+export type CredentialItem =
+  | LoginCredentialItem
+  | ApiKeyCredentialItem
+  | CardCredentialItem
+  | TotpCredentialItem;
+
+export type StoreCredentialItemInput =
+  | (Omit<LoginCredentialItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string })
+  | (Omit<ApiKeyCredentialItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string })
+  | (Omit<CardCredentialItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string })
+  | (Omit<TotpCredentialItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string });
+
+export interface ExternalAgentSecretRef {
+  id: string;
+  domain: string;
+  credentialKind: CredentialKind;
+  nativeContract: 'ExternalAgentSecretRef/v1';
+  title?: string;
+  requiresDoubleConfirmation: boolean;
+  createdAt: string;
+}
+
+export interface RedactedCredentialView {
+  id: string;
+  domain: string;
+  kind: CredentialKind;
+  title?: string;
+  username?: string;
+  maskedSecret: string;
+  hasTotp: boolean;
+  requiresDoubleConfirmation: boolean;
+  createdAt: string;
+  updatedAt: string;
+  secretRef: ExternalAgentSecretRef;
+}
+
+export interface EncryptedVaultPayload {
+  version: number;
+  salt: string;
+  iv: string;
+  tag: string;
+  ciphertext: string;
+}
+
+export interface UserCredentialVaultOptions {
+  storagePath?: string;
+  receiptService?: VaultAuditReceiptService;
+  totpService?: TotpService;
+  masterKey?: string;
+}
+
+export interface ResolveSecretContext {
+  actorId?: string;
+  doubleConfirmationConfirmed?: boolean;
+}
+
+export class UserCredentialVaultService {
+  private readonly storagePath: string;
+  private readonly receiptService: VaultAuditReceiptService;
+  private readonly totpService: TotpService;
+  private derivedKey: Buffer | null = null;
+  private currentSalt: Buffer | null = null;
+  private items: Map<string, CredentialItem> = new Map();
+  private unlocked = false;
+
+  constructor(options: UserCredentialVaultOptions = {}) {
+    this.storagePath =
+      options.storagePath ||
+      path.resolve(process.cwd(), '.zavorth', 'vault', 'vault.enc');
+    this.receiptService =
+      options.receiptService || new VaultAuditReceiptService();
+    this.totpService = options.totpService || new TotpService();
+
+    if (options.masterKey) {
+      this.unlock(options.masterKey);
+    }
+  }
+
+  public isUnlocked(): boolean {
+    return this.unlocked;
+  }
+
+  public getStoragePath(): string {
+    return this.storagePath;
+  }
+
+  public unlock(masterKey: string): boolean {
+    const keyString = String(masterKey || '').trim();
+    if (!keyString) {
+      throw new Error('Master key cannot be empty.');
+    }
+
+    if (!fs.existsSync(this.storagePath)) {
+      const salt = crypto.randomBytes(32);
+      this.currentSalt = salt;
+      this.derivedKey = crypto.pbkdf2Sync(
+        keyString,
+        salt,
+        100000,
+        32,
+        'sha256',
+      );
+      this.items.clear();
+      this.unlocked = true;
+      this.persistEncryptedState(salt);
+      this.receiptService.emit({
+        action: 'unlock',
+        status: 'success',
+        summary: 'Initialized new encrypted vault and unlocked successfully.',
+      });
+      return true;
+    }
+
+    try {
+      const raw = fs.readFileSync(this.storagePath, 'utf8');
+      const payload = JSON.parse(raw) as EncryptedVaultPayload;
+
+      if (!payload.salt || !payload.iv || !payload.tag || !payload.ciphertext) {
+        throw new Error('Malformed vault file structure.');
+      }
+
+      const salt = Buffer.from(payload.salt, 'hex');
+      const derived = crypto.pbkdf2Sync(
+        keyString,
+        salt,
+        100000,
+        32,
+        'sha256',
+      );
+      const decipher = crypto.createDecipheriv(
+        'aes-256-gcm',
+        derived,
+        Buffer.from(payload.iv, 'hex'),
+      );
+      decipher.setAuthTag(Buffer.from(payload.tag, 'hex'));
+
+      const decrypted = Buffer.concat([
+        decipher.update(Buffer.from(payload.ciphertext, 'hex')),
+        decipher.final(),
+      ]).toString('utf8');
+
+      const rawItems = JSON.parse(decrypted) as CredentialItem[];
+      this.items.clear();
+      for (const item of rawItems) {
+        this.items.set(item.id, item);
+      }
+
+      this.currentSalt = salt;
+      this.derivedKey = derived;
+      this.unlocked = true;
+
+      this.receiptService.emit({
+        action: 'unlock',
+        status: 'success',
+        summary: `Vault unlocked with ${this.items.size} credential(s) loaded.`,
+      });
+      return true;
+    } catch (error: unknown) {
+      this.derivedKey = null;
+      this.currentSalt = null;
+      this.unlocked = false;
+      this.items.clear();
+      const message = error instanceof Error ? error.message : String(error);
+      this.receiptService.emit({
+        action: 'unlock',
+        status: 'failed',
+        summary: `Failed to unlock vault: ${message}`,
+      });
+      throw new Error(`Vault unlock failed: ${message}`);
+    }
+  }
+
+  public lock(): void {
+    if (this.derivedKey) {
+      this.derivedKey.fill(0);
+    }
+    this.derivedKey = null;
+    this.currentSalt = null;
+    this.items.clear();
+    this.unlocked = false;
+
+    this.receiptService.emit({
+      action: 'lock',
+      status: 'success',
+      summary: 'Vault locked and secret keys purged from memory.',
+    });
+  }
+
+  public store(itemInput: StoreCredentialItemInput): ExternalAgentSecretRef {
+    this.assertUnlocked();
+
+    const now = new Date().toISOString();
+    const id = itemInput.id || `cred-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+    const requiresDoubleConfirmation =
+      itemInput.kind === 'card' ? true : Boolean(itemInput.requiresDoubleConfirmation);
+
+    const completeItem: CredentialItem = {
+      ...itemInput,
+      id,
+      requiresDoubleConfirmation,
+      createdAt: now,
+      updatedAt: now,
+    } as CredentialItem;
+
+    this.items.set(id, completeItem);
+    this.save();
+
+    const secretRef = this.buildSecretRef(completeItem);
+
+    this.receiptService.emit({
+      action: 'store',
+      itemId: id,
+      domain: completeItem.domain,
+      secretRefId: secretRef.id,
+      status: 'success',
+      summary: `Stored credential '${completeItem.kind}' for domain '${completeItem.domain}'.`,
+    });
+
+    return secretRef;
+  }
+
+  public list(filter?: {
+    domain?: string;
+    kind?: CredentialKind;
+  }): RedactedCredentialView[] {
+    this.assertUnlocked();
+
+    const normalizedDomain = filter?.domain ? filter.domain.toLowerCase().trim() : null;
+    const kindFilter = filter?.kind || null;
+
+    const views: RedactedCredentialView[] = [];
+
+    for (const item of this.items.values()) {
+      if (normalizedDomain && !item.domain.toLowerCase().includes(normalizedDomain)) {
+        continue;
+      }
+      if (kindFilter && item.kind !== kindFilter) {
+        continue;
+      }
+
+      views.push(this.redactItem(item));
+    }
+
+    this.receiptService.emit({
+      action: 'list',
+      status: 'success',
+      summary: `Listed ${views.length} credential(s) matching filter.`,
+    });
+
+    return views;
+  }
+
+  public getSecretRef(id: string): ExternalAgentSecretRef | null {
+    this.assertUnlocked();
+    const item = this.items.get(id);
+    if (!item) {
+      return null;
+    }
+    return this.buildSecretRef(item);
+  }
+
+  public resolveSecret(
+    secretRefId: string,
+    context?: ResolveSecretContext,
+  ): CredentialItem {
+    this.assertUnlocked();
+
+    const item = this.items.get(secretRefId);
+    if (!item) {
+      this.receiptService.emit({
+        action: 'read',
+        secretRefId,
+        status: 'failed',
+        actorId: context?.actorId || null,
+        summary: `SecretRef '${secretRefId}' not found in vault.`,
+      });
+      throw new Error(`Credential with SecretRef '${secretRefId}' not found.`);
+    }
+
+    if (item.requiresDoubleConfirmation === true) {
+      if (context?.doubleConfirmationConfirmed !== true) {
+        this.receiptService.emit({
+          action: item.kind === 'card' ? 'card_access' : 'read',
+          itemId: item.id,
+          domain: item.domain,
+          secretRefId: item.id,
+          status: 'approval_required',
+          doubleConfirmationConfirmed: false,
+          actorId: context?.actorId || null,
+          summary: `Double-confirmation required for sensitive credential '${item.id}'. Access denied.`,
+        });
+        throw new Error(
+          `AccessDenied: Credential '${item.id}' requires explicit operator double-confirmation.`,
+        );
+      }
+    }
+
+    this.receiptService.emit({
+      action: item.kind === 'card' ? 'card_access' : 'read',
+      itemId: item.id,
+      domain: item.domain,
+      secretRefId: item.id,
+      status: 'success',
+      doubleConfirmationConfirmed: context?.doubleConfirmationConfirmed ?? null,
+      actorId: context?.actorId || null,
+      summary: `Secret resolved internally for domain '${item.domain}'.`,
+    });
+
+    return JSON.parse(JSON.stringify(item)) as CredentialItem;
+  }
+
+  public generateTotp(
+    itemId: string,
+    timestampMs = Date.now(),
+  ): { token: string; expiresInSeconds: number; period: number } {
+    this.assertUnlocked();
+
+    const item = this.items.get(itemId);
+    if (!item) {
+      throw new Error(`Credential '${itemId}' not found in vault.`);
+    }
+
+    let rawSecret: string | undefined;
+    let algorithm: 'sha1' | 'sha256' | 'sha512' = 'sha1';
+    let digits = 6;
+    let period = 30;
+
+    if (item.kind === 'totp') {
+      rawSecret = item.totpSecret;
+      algorithm = item.algorithm || 'sha1';
+      digits = item.digits || 6;
+      period = item.period || 30;
+    } else if (item.kind === 'login' && item.totpSecret) {
+      rawSecret = item.totpSecret;
+    }
+
+    if (!rawSecret) {
+      throw new Error(`Credential '${itemId}' does not contain a TOTP secret.`);
+    }
+
+    const result = this.totpService.generate(rawSecret, timestampMs, {
+      algorithm,
+      digits,
+      period,
+    });
+
+    this.receiptService.emit({
+      action: 'totp',
+      itemId: item.id,
+      domain: item.domain,
+      status: 'success',
+      summary: `Generated TOTP token for domain '${item.domain}' (expires in ${result.expiresInSeconds}s).`,
+    });
+
+    return {
+      token: result.token,
+      expiresInSeconds: result.expiresInSeconds,
+      period: result.period,
+    };
+  }
+
+  public delete(id: string): boolean {
+    this.assertUnlocked();
+    const existing = this.items.get(id);
+    if (!existing) {
+      return false;
+    }
+
+    this.items.delete(id);
+    this.save();
+
+    this.receiptService.emit({
+      action: 'store',
+      itemId: id,
+      domain: existing.domain,
+      status: 'success',
+      summary: `Deleted credential '${id}' from vault.`,
+    });
+
+    return true;
+  }
+
+  public importCredentials(
+    format: 'json' | 'csv' | '1password' | 'bitwarden',
+    data: string,
+  ): { importedCount: number; items: ExternalAgentSecretRef[] } {
+    this.assertUnlocked();
+
+    const parsedItems: StoreCredentialItemInput[] = [];
+
+    switch (format) {
+      case 'json':
+      case '1password':
+      case 'bitwarden': {
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed)) {
+          for (const raw of parsed) {
+            if (raw && typeof raw === 'object' && typeof raw.domain === 'string') {
+              parsedItems.push(raw as StoreCredentialItemInput);
+            }
+          }
+        }
+        break;
+      }
+      case 'csv': {
+        const lines = data.split(/\r?\n/).filter((line) => line.trim().length > 0);
+        if (lines.length > 1) {
+          const header = lines[0].split(',').map((h) => h.trim().toLowerCase());
+          const domainIdx = header.indexOf('domain');
+          const userIdx = header.indexOf('username');
+          const passIdx = header.indexOf('password');
+          const totpIdx = header.indexOf('totpsecret');
+
+          for (let i = 1; i < lines.length; i += 1) {
+            const cols = lines[i].split(',').map((c) => c.trim());
+            const domain = domainIdx >= 0 ? cols[domainIdx] : '';
+            const username = userIdx >= 0 ? cols[userIdx] : '';
+            const password = passIdx >= 0 ? cols[passIdx] : '';
+            const totpSecret = totpIdx >= 0 ? cols[totpIdx] : undefined;
+
+            if (domain && username && password) {
+              parsedItems.push({
+                domain,
+                kind: 'login',
+                username,
+                password,
+                totpSecret: totpSecret || undefined,
+              });
+            }
+          }
+        }
+        break;
+      }
+    }
+
+    const refs: ExternalAgentSecretRef[] = [];
+    for (const item of parsedItems) {
+      const ref = this.store(item);
+      refs.push(ref);
+    }
+
+    this.receiptService.emit({
+      action: 'import',
+      status: 'success',
+      summary: `Imported ${refs.length} credential(s) via format '${format}'.`,
+    });
+
+    return {
+      importedCount: refs.length,
+      items: refs,
+    };
+  }
+
+  private redactItem(item: CredentialItem): RedactedCredentialView {
+    let maskedSecret = '********';
+    let username: string | undefined;
+    let hasTotp = false;
+
+    if (item.kind === 'login') {
+      username = item.username;
+      hasTotp = Boolean(item.totpSecret);
+      maskedSecret = '********';
+    } else if (item.kind === 'api_key') {
+      const key = item.key;
+      maskedSecret = key.length > 8 ? `${key.slice(0, 4)}...${key.slice(-4)}` : '****';
+    } else if (item.kind === 'card') {
+      const num = item.cardNumber.replace(/\s+/g, '');
+      const last4 = num.slice(-4);
+      maskedSecret = `**** **** **** ${last4}`;
+    } else if (item.kind === 'totp') {
+      hasTotp = true;
+      maskedSecret = 'TOTP-CONFIGURED';
+    }
+
+    return {
+      id: item.id,
+      domain: item.domain,
+      kind: item.kind,
+      title: item.title,
+      username,
+      maskedSecret,
+      hasTotp,
+      requiresDoubleConfirmation: Boolean(item.requiresDoubleConfirmation),
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      secretRef: this.buildSecretRef(item),
+    };
+  }
+
+  private buildSecretRef(item: CredentialItem): ExternalAgentSecretRef {
+    return {
+      id: item.id,
+      domain: item.domain,
+      credentialKind: item.kind,
+      nativeContract: 'ExternalAgentSecretRef/v1',
+      title: item.title,
+      requiresDoubleConfirmation: Boolean(item.requiresDoubleConfirmation),
+      createdAt: item.createdAt,
+    };
+  }
+
+  private save(): void {
+    if (!this.unlocked || !this.derivedKey || !this.currentSalt) {
+      throw new Error('Cannot save credentials: vault is locked.');
+    }
+
+    this.persistEncryptedState(this.currentSalt);
+  }
+
+  private persistEncryptedState(salt: Buffer): void {
+    if (!this.derivedKey) {
+      throw new Error('Missing encryption key.');
+    }
+
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', this.derivedKey, iv);
+
+    const serialized = JSON.stringify(Array.from(this.items.values()));
+    const ciphertext = Buffer.concat([
+      cipher.update(serialized, 'utf8'),
+      cipher.final(),
+    ]);
+    const tag = cipher.getAuthTag();
+
+    const payload: EncryptedVaultPayload = {
+      version: 1,
+      salt: salt.toString('hex'),
+      iv: iv.toString('hex'),
+      tag: tag.toString('hex'),
+      ciphertext: ciphertext.toString('hex'),
+    };
+
+    const targetDir = path.dirname(this.storagePath);
+    fs.mkdirSync(targetDir, { recursive: true });
+    fs.writeFileSync(this.storagePath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  }
+
+  private assertUnlocked(): void {
+    if (!this.unlocked || !this.derivedKey) {
+      throw new Error('Vault is locked. You must call unlock(masterKey) before accessing credentials.');
+    }
+  }
+}
+
+let globalVaultServiceInstance: UserCredentialVaultService | null = null;
+
+export function getGlobalUserCredentialVault(
+  options?: UserCredentialVaultOptions,
+): UserCredentialVaultService {
+  if (!globalVaultServiceInstance) {
+    globalVaultServiceInstance = new UserCredentialVaultService(options);
+  }
+  return globalVaultServiceInstance;
+}
+
+export function resetGlobalUserCredentialVault(): void {
+  if (globalVaultServiceInstance) {
+    globalVaultServiceInstance.lock();
+  }
+  globalVaultServiceInstance = null;
+}
+

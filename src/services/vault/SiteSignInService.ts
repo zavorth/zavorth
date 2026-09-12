@@ -1,0 +1,268 @@
+import type { Page } from 'playwright-core';
+import { logger } from '../../logger.js';
+import {
+  UserCredentialVaultService,
+  LoginCredentialItem,
+} from '../../vault/UserCredentialVaultService.js';
+import {
+  VaultAuditReceiptService,
+  VaultAuditReceipt,
+} from '../../vault/VaultAuditReceiptService.js';
+import { PlaywrightActionTool } from '../../tool-runtime/tools/browser/PlaywrightActionTool.js';
+
+export interface SiteSignInOptions {
+  domain: string;
+  url?: string;
+  secretRefId: string;
+  usernameSelector?: string;
+  passwordSelector?: string;
+  submitSelector?: string;
+  totpSelector?: string;
+  sessionId?: string;
+  instanceProfile?: string;
+  doubleConfirmationConfirmed?: boolean;
+  actorId?: string;
+  timeoutMs?: number;
+}
+
+export interface SiteSignInResult {
+  success: boolean;
+  domain: string;
+  secretRefId: string;
+  auditReceiptId: string;
+  currentUrl: string;
+  pageTitle: string;
+  screenshotBase64?: string;
+  has2FaTriggered: boolean;
+  error?: string;
+}
+
+const USERNAME_CANDIDATES = [
+  'input[autocomplete="username"]',
+  'input[type="email"]',
+  'input[name="username"]',
+  'input[name="email"]',
+  'input[name="login"]',
+  'input[name="user"]',
+  'input[id*="username" i]',
+  'input[id*="email" i]',
+  'input[id*="login" i]',
+  'input[autocomplete="email"]',
+  'input[type="text"]',
+];
+
+const PASSWORD_CANDIDATES = [
+  'input[autocomplete="current-password"]',
+  'input[type="password"]',
+  'input[name="password"]',
+  'input[name="pass"]',
+  'input[id*="password" i]',
+  'input[id*="pass" i]',
+];
+
+const SUBMIT_CANDIDATES = [
+  'button[type="submit"]',
+  'input[type="submit"]',
+  'button:has-text("Sign in")',
+  'button:has-text("Log in")',
+  'button:has-text("Login")',
+  'button:has-text("Entrar")',
+];
+
+const TOTP_CANDIDATES = [
+  'input[autocomplete="one-time-code"]',
+  'input[name*="otp" i]',
+  'input[name*="totp" i]',
+  'input[name*="code" i]',
+  'input[name*="token" i]',
+  'input[id*="otp" i]',
+  'input[id*="totp" i]',
+  'input[id*="code" i]',
+  'input[id*="2fa" i]',
+  'input[type="tel"][maxlength="6"]',
+  'input[type="text"][maxlength="6"]',
+];
+
+export class SiteSignInService {
+  constructor(
+    private readonly vaultService: UserCredentialVaultService,
+    private readonly receiptService: VaultAuditReceiptService = new VaultAuditReceiptService(),
+    private readonly playwrightTool: PlaywrightActionTool = new PlaywrightActionTool(),
+  ) {}
+
+  public async signIn(options: SiteSignInOptions): Promise<SiteSignInResult> {
+    const {
+      domain,
+      secretRefId,
+      url,
+      usernameSelector,
+      passwordSelector,
+      submitSelector,
+      totpSelector,
+      sessionId = 'default_tenant',
+      instanceProfile,
+      doubleConfirmationConfirmed,
+      actorId,
+      timeoutMs = 30000,
+    } = options;
+
+    let receipt: VaultAuditReceipt | null = null;
+
+    try {
+      if (!this.vaultService.isUnlocked()) {
+        throw new Error('Credential vault is locked. Unlock the vault before initiating site sign-in.');
+      }
+
+      const credential = this.vaultService.resolveSecret(secretRefId, {
+        actorId,
+        doubleConfirmationConfirmed,
+      });
+
+      if (credential.kind !== 'login') {
+        throw new Error(
+          `Credential '${secretRefId}' is of kind '${credential.kind}'. Automated site sign-in requires kind 'login'.`,
+        );
+      }
+
+      const loginCred = credential as LoginCredentialItem;
+      const targetUrl = url || (domain.startsWith('http://') || domain.startsWith('https://') ? domain : `https://${domain}`);
+
+      const session = await this.playwrightTool.getSession(sessionId, {
+        instanceProfile,
+      });
+      const page = session.page;
+
+      logger.info(`[SiteSignInService] Navigating to ${targetUrl} for domain ${domain}...`);
+      await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: timeoutMs }).catch(() => undefined);
+
+      // Find username field
+      const resolvedUserSelector = await this.findMatchingSelector(
+        page,
+        usernameSelector ? [usernameSelector, ...USERNAME_CANDIDATES] : USERNAME_CANDIDATES,
+      );
+
+      if (!resolvedUserSelector) {
+        throw new Error(`Could not find username or email input field on ${targetUrl}.`);
+      }
+
+      // Inject username
+      await page.fill(resolvedUserSelector, loginCred.username);
+
+      // Find password field
+      const resolvedPassSelector = await this.findMatchingSelector(
+        page,
+        passwordSelector ? [passwordSelector, ...PASSWORD_CANDIDATES] : PASSWORD_CANDIDATES,
+      );
+
+      if (!resolvedPassSelector) {
+        throw new Error(`Could not find password input field on ${targetUrl}.`);
+      }
+
+      // Inject password directly into DOM
+      await page.fill(resolvedPassSelector, loginCred.password);
+
+      // Submit form
+      const resolvedSubmitSelector = await this.findMatchingSelector(
+        page,
+        submitSelector ? [submitSelector, ...SUBMIT_CANDIDATES] : SUBMIT_CANDIDATES,
+      );
+
+      if (resolvedSubmitSelector) {
+        await page.click(resolvedSubmitSelector).catch(() => undefined);
+      } else {
+        await page.press(resolvedPassSelector, 'Enter').catch(() => undefined);
+      }
+
+      await page.waitForTimeout(2500);
+
+      // Check for 2FA / TOTP prompt
+      let has2FaTriggered = false;
+      const resolvedTotpSelector = await this.findMatchingSelector(
+        page,
+        totpSelector ? [totpSelector, ...TOTP_CANDIDATES] : TOTP_CANDIDATES,
+      );
+
+      if (resolvedTotpSelector && loginCred.totpSecret) {
+        has2FaTriggered = true;
+        const totp = this.vaultService.generateTotp(loginCred.id);
+        logger.info(`[SiteSignInService] 2FA field detected on ${domain}. Injecting generated TOTP code.`);
+        await page.fill(resolvedTotpSelector, totp.token);
+
+        const submit2Fa = await this.findMatchingSelector(page, SUBMIT_CANDIDATES);
+        if (submit2Fa) {
+          await page.click(submit2Fa).catch(() => undefined);
+        } else {
+          await page.press(resolvedTotpSelector, 'Enter').catch(() => undefined);
+        }
+
+        await page.waitForTimeout(2500);
+      }
+
+      const currentUrl = page.url();
+      const pageTitle = await page.title().catch(() => '');
+      const screenshotBuffer = await page.screenshot({ type: 'png' }).catch(() => Buffer.alloc(0));
+      const screenshotBase64 = screenshotBuffer.length > 0 ? screenshotBuffer.toString('base64') : undefined;
+
+      receipt = this.receiptService.emit({
+        action: 'sign_in',
+        itemId: loginCred.id,
+        domain,
+        secretRefId,
+        status: 'success',
+        actorId: actorId || null,
+        summary: `Automated sign-in completed successfully for domain '${domain}' (${has2FaTriggered ? 'with TOTP 2FA' : 'standard login'}).`,
+      });
+
+      return {
+        success: true,
+        domain,
+        secretRefId,
+        auditReceiptId: receipt.id,
+        currentUrl,
+        pageTitle,
+        screenshotBase64,
+        has2FaTriggered,
+      };
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.error(`[SiteSignInService] Sign-in failed: ${errorMessage}`);
+
+      receipt = this.receiptService.emit({
+        action: 'sign_in',
+        domain,
+        secretRefId,
+        status: 'failed',
+        actorId: actorId || null,
+        summary: `Automated sign-in failed for domain '${domain}': ${errorMessage}`,
+      });
+
+      return {
+        success: false,
+        domain,
+        secretRefId,
+        auditReceiptId: receipt.id,
+        currentUrl: '',
+        pageTitle: '',
+        has2FaTriggered: false,
+        error: errorMessage,
+      };
+    }
+  }
+
+  private async findMatchingSelector(page: Page, candidates: string[]): Promise<string | null> {
+    for (const selector of candidates) {
+      try {
+        const element = await page.$(selector);
+        if (element) {
+          const isVisible = await element.isVisible().catch(() => false);
+          if (isVisible) {
+            return selector;
+          }
+        }
+      } catch {
+        // Selector invalid or not found, try next
+      }
+    }
+    return null;
+  }
+}
