@@ -10,7 +10,8 @@
  *   if (limiter.isBlocked('gateway', clientIp)) {
  *     return res.status(429).json({ error: 'Too many attempts' });
  *   }
- *   // ? validate credentials ?  *   limiter.recordFailure('gateway', clientIp);
+ *   // validate credentials
+ *   limiter.recordFailure('gateway', clientIp);
  *   // or on success:
  *   limiter.recordSuccess('gateway', clientIp);
  */
@@ -49,6 +50,9 @@ export class AuthRateLimiter {
     this.exemptLoopback = options.exemptLoopback ?? true;
 
     this.pruneTimer = setInterval(() => this.prune(), 60_000);
+    if (this.pruneTimer && typeof this.pruneTimer === 'object' && 'unref' in this.pruneTimer) {
+      (this.pruneTimer as NodeJS.Timeout).unref();
+    }
   }
 
   private key(scope: string, identifier: string): string {
@@ -77,7 +81,7 @@ export class AuthRateLimiter {
   /**
    * Checks if the identifier is blocked.
    */
-  isBlocked(scope: string, identifier: string): boolean {
+  public isBlocked(scope: string, identifier: string): boolean {
     if (this.exemptLoopback && this.isLoopback(identifier)) {
       return false;
     }
@@ -105,7 +109,7 @@ export class AuthRateLimiter {
    * Records a failed attempt, increments the counter,
    * and applies lockout when the limit is reached.
    */
-  recordFailure(scope: string, identifier: string): void {
+  public recordFailure(scope: string, identifier: string): void {
     if (this.exemptLoopback && this.isLoopback(identifier)) {
       return;
     }
@@ -128,7 +132,7 @@ export class AuthRateLimiter {
   /**
    * Records a successful attempt and resets the counter.
    */
-  recordSuccess(scope: string, identifier: string): void {
+  public recordSuccess(scope: string, identifier: string): void {
     const k = this.key(scope, identifier);
     const record = this.attempts.get(k);
     if (record) {
@@ -140,7 +144,7 @@ export class AuthRateLimiter {
   /**
    * Returns how many attempts remain before lockout.
    */
-  remainingAttempts(scope: string, identifier: string): number {
+  public remainingAttempts(scope: string, identifier: string): number {
     if (this.exemptLoopback && this.isLoopback(identifier)) {
       return this.maxAttempts;
     }
@@ -158,7 +162,7 @@ export class AuthRateLimiter {
   /**
    * Returns time in ms until lockout ends, or 0 if not blocked.
    */
-  lockoutRemainingMs(scope: string, identifier: string): number {
+  public lockoutRemainingMs(scope: string, identifier: string): number {
     const record = this.getRecord(scope, identifier);
     if (!record.blockedUntil) return 0;
     return Math.max(0, record.blockedUntil - Date.now());
@@ -182,14 +186,14 @@ export class AuthRateLimiter {
   /**
    * Clears all records.
    */
-  reset(): void {
+  public reset(): void {
     this.attempts.clear();
   }
 
   /**
    * Destroys the limiter, stopping the pruning timer.
    */
-  destroy(): void {
+  public destroy(): void {
     if (this.pruneTimer) {
       clearInterval(this.pruneTimer);
       this.pruneTimer = null;

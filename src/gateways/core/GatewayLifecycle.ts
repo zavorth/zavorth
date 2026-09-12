@@ -1,23 +1,23 @@
-import { GatewayEventBus } from '../events/GatewayEventBus';
+import type { GatewayEventBus } from '../events/GatewayEventBus.js';
 import { logger } from '../../logger.js';
 
 export type GatewayState = 'uninitialized' | 'core_ready' | 'surface_ready' | 'channel_ready' | 'error' | 'shutdown';
 
 export class GatewayLifecycle {
   private state: GatewayState = 'uninitialized';
-  private bootTime: number = Date.now();
+  private readonly bootTime: number = Date.now();
 
-  constructor(private eventBus: GatewayEventBus) {}
+  constructor(private readonly eventBus: GatewayEventBus) {}
 
-  getState(): GatewayState {
+  public getState(): GatewayState {
     return this.state;
   }
 
-  getUptime(): number {
+  public getUptime(): number {
     return Math.floor((Date.now() - this.bootTime) / 1000);
   }
 
-  async transitionTo(newState: GatewayState): Promise<void> {
+  public async transitionTo(newState: GatewayState): Promise<void> {
     const oldState = this.state;
     this.state = newState;
 

@@ -9,3 +9,11 @@ export {
   resetScaleToZeroRuntimeForTests,
 } from './ScaleToZeroRuntime.js';
 export * from './channels/index.js';
+export { GatewayRuntime, type GatewayRuntimeOptions, type GatewayRuntimeSnapshot } from './core/GatewayRuntime.js';
+export { GatewayEventBus, type GatewayEvent, type InternalGatewayEvent } from './events/GatewayEventBus.js';
+export { GatewayLifecycle, type GatewayState } from './core/GatewayLifecycle.js';
+export type { GatewayChannelAdapter } from './GatewayChannelAdapter.js';
+export { GatewaySessionRouter, type GatewayClientSession } from './session-routing/GatewaySessionRouter.js';
+export { GatewayHostService, type GatewayHostOptions } from './core/GatewayHostService.js';
+export { bootstrapGateway, startGatewayHost, buildGatewayCore } from './GatewayHostBootstrap.js';
+export { AcpGenericChannelAdapter } from './channels/acp/AcpGenericChannelAdapter.js';

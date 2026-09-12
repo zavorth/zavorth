@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { buildInboundChannelEvent } from '../../../src/channels/contracts/ChannelMessageContract.js';
 import { ChannelMeshOnboardingGate } from '../../../src/channels/onboarding/ChannelMeshOnboardingGate.js';
-import { GatewayEventBus } from '../../../src/gateway/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../../src/gateways/events/GatewayEventBus.js';
 import {
   ZavorthAgentGateway,
   JsonAgentRunStore,

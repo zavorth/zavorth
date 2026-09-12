@@ -1,5 +1,5 @@
 export interface GatewayChannelAdapter {
-  id: string; // e.g., 'telegram', 'web', 'whatsapp', 'cli'
+  id: string; // e.g., 'telegram', 'web', 'whatsapp', 'cli', 'acp-generic'
   name: string;
   type: 'sync' | 'async' | 'duplex';
 

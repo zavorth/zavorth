@@ -1,4 +1,4 @@
-import { GatewayEventBus } from '../../src/gateway/events/GatewayEventBus';
+import { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../../src/channels/policies/ChannelPolicyManager';
 import { MatrixGateway } from '../../src/gateways/channels/simple/MatrixGateway';
 import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory';

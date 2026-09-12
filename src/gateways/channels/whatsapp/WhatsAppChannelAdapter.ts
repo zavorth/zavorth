@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../config/index.js';
-import { GatewayChannelAdapter } from '../../../gateway/channels/GatewayChannelAdapter';
-import { GatewayEventBus } from '../../../gateway/events/GatewayEventBus';
+import type { GatewayChannelAdapter } from '../../GatewayChannelAdapter.js';
+import type { GatewayEventBus } from '../../events/GatewayEventBus.js';
 import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,
@@ -275,6 +275,27 @@ function normalizeBotAliases(payload: WhatsAppWebhookPayload): string[] {
 }
 
 function messageMentionsAlias(text: string, alias: string): boolean {
-  const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(^|\\s)@${escaped}(\\b|\\s|[:,.!.])`, 'i').test(text);
+  const cleanAlias = alias.trim().toLowerCase();
+  if (!cleanAlias) return false;
+  const targetMention = `@${cleanAlias}`;
+  const lowerText = text.toLowerCase();
+
+  let searchIdx = 0;
+  const delimiters = [' ', '\t', '\n', ':', ',', '.', '!', '?'];
+  while ((searchIdx = lowerText.indexOf(targetMention, searchIdx)) !== -1) {
+    const isStart = searchIdx === 0;
+    const charBefore = isStart ? ' ' : lowerText[searchIdx - 1];
+    const isWhitespaceBefore = isStart || charBefore === ' ' || charBefore === '\t' || charBefore === '\n';
+
+    const afterIdx = searchIdx + targetMention.length;
+    const isEnd = afterIdx >= lowerText.length;
+    const charAfter = isEnd ? ' ' : lowerText[afterIdx];
+    const isBoundaryAfter = isEnd || delimiters.includes(charAfter);
+
+    if (isWhitespaceBefore && isBoundaryAfter) {
+      return true;
+    }
+    searchIdx += targetMention.length;
+  }
+  return false;
 }

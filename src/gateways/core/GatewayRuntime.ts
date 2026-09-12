@@ -1,7 +1,7 @@
 import { DomainRegistry } from '../../domain/DomainRegistry.js';
 import { GatewayFacade } from '../../domain/gateway/GatewayFacade.js';
 import { logger } from '../../logger.js';
-import { GatewayChannelAdapter } from '../channels/GatewayChannelAdapter.js';
+import type { GatewayChannelAdapter } from '../GatewayChannelAdapter.js';
 import { GatewayEventBus } from '../events/GatewayEventBus.js';
 import {
   getChannelMessageLimitDirectory,
@@ -9,7 +9,7 @@ import {
 import { GatewaySessionRouter } from '../session-routing/GatewaySessionRouter.js';
 import { GatewayLifecycle } from './GatewayLifecycle.js';
 
-type GatewayRuntimeOptions = {
+export type GatewayRuntimeOptions = {
   domains?: DomainRegistry;
 };
 
@@ -19,7 +19,7 @@ export class GatewayRuntime {
   public router: GatewaySessionRouter;
   public readonly domains: DomainRegistry;
 
-  private channels: Map<string, GatewayChannelAdapter> = new Map();
+  private readonly channels: Map<string, GatewayChannelAdapter> = new Map();
 
   constructor(options: GatewayRuntimeOptions = {}) {
     this.events = new GatewayEventBus();
@@ -32,7 +32,7 @@ export class GatewayRuntime {
     });
   }
 
-  async registerChannel(adapter: GatewayChannelAdapter): Promise<void> {
+  public async registerChannel(adapter: GatewayChannelAdapter): Promise<void> {
     if (this.channels.has(adapter.id)) {
       throw new Error(`Channel ${adapter.id} already registered`);
     }
@@ -40,9 +40,6 @@ export class GatewayRuntime {
     this.channels.set(adapter.id, adapter);
     await adapter.initialize();
 
-    // Dynamic message-limit levels: record the declared static limit, then
-    // negotiate the effective limit once through the adapter API when it
-    // implements negotiation. A null outcome keeps the declared limit.
     const limitDirectory = getChannelMessageLimitDirectory();
     limitDirectory.recordDeclaredLimit(adapter.id, adapter.messageCharLimit);
     if (typeof adapter.negotiateMessageCharLimit === 'function') {
@@ -64,30 +61,30 @@ export class GatewayRuntime {
     });
   }
 
-  async start(): Promise<void> {
+  public async start(): Promise<void> {
     await this.lifecycle.transitionTo('core_ready');
     await this.domains.initializeAll();
     await this.lifecycle.transitionTo('surface_ready');
     await this.lifecycle.transitionTo('channel_ready');
   }
 
-  async stop(): Promise<void> {
-    this.lifecycle.transitionTo('shutdown');
+  public async stop(): Promise<void> {
+    await this.lifecycle.transitionTo('shutdown');
 
     for (const channel of this.channels.values()) {
       await channel.shutdown();
     }
   }
 
-  getChannel(id: string): GatewayChannelAdapter | undefined {
+  public getChannel(id: string): GatewayChannelAdapter | undefined {
     return this.channels.get(id);
   }
 
-  listChannels(): GatewayChannelAdapter[] {
+  public listChannels(): GatewayChannelAdapter[] {
     return Array.from(this.channels.values());
   }
 
-  buildCoreSnapshot(): {
+  public buildCoreSnapshot(): {
     lifecycle: {
       state: string;
       uptime: number;
@@ -115,7 +112,7 @@ export class GatewayRuntime {
     };
   }
 
-  buildSnapshot(): {
+  public buildSnapshot(): {
     lifecycle: {
       state: string;
       uptime: number;

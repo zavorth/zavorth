@@ -1,39 +1,44 @@
 import { CanonicalPublicApiService } from '../api/public/CanonicalPublicApiService.js';
 import { PublicApiRouter } from '../api/public/PublicApiRouter.js';
 import { configureCanonicalPublicApi } from '../api/public/endpoints.js';
-import { CliChannelAdapter } from './channels/adapters/CliChannelAdapter.js';
-import { TelegramChannelAdapter } from './channels/adapters/TelegramChannelAdapter.js';
-import { WebChannelAdapter } from './channels/adapters/WebChannelAdapter.js';
+import { CliChannelAdapter } from './channels/cli/CliChannelAdapter.js';
+import { TelegramChannelHostAdapter } from './channels/telegram/TelegramChannelHostAdapter.js';
+import { WebChannelAdapter } from './channels/web/WebChannelAdapter.js';
 import { GatewayHostService, type GatewayHostOptions } from './core/GatewayHostService.js';
 import { GatewayRuntime } from './core/GatewayRuntime.js';
-import { asErrorLike } from '../utils/errorLike';
+import { asErrorLike } from '../utils/errorLike.js';
 import { logger } from '../logger.js';
 
-type GatewayCoreBundle = {
+export type GatewayCoreBundle = {
   runtime: GatewayRuntime;
   apiRouter: PublicApiRouter;
   webAdapter: WebChannelAdapter;
 };
 
-async function buildGatewayCore(env: NodeJS.ProcessEnv): Promise<GatewayCoreBundle> {
+export async function buildGatewayCore(env: NodeJS.ProcessEnv): Promise<GatewayCoreBundle> {
   const runtime = new GatewayRuntime();
   const apiRouter = new PublicApiRouter();
-  configureCanonicalPublicApi(apiRouter, new CanonicalPublicApiService({
-    getRuntime: () => ({ webUserId: 'gateway-core' } as never),
-    getGateway: () => null,
-    getSessionPlane: () => null,
-    getNodeMesh: () => null,
-    getPlatformRegistry: () => null,
-    getRemoteTransports: () => null,
-    getOperationsHealth: () => null,
-    getLearningPlane: () => null,
-    getLayeredMemory: () => null,
-  }));
+  configureCanonicalPublicApi(
+    apiRouter,
+    new CanonicalPublicApiService({
+      getRuntime: () => ({ webUserId: 'gateway-core' } as never),
+      getGateway: () => null,
+      getSessionPlane: () => null,
+      getNodeMesh: () => null,
+      getPlatformRegistry: () => null,
+      getRemoteTransports: () => null,
+      getOperationsHealth: () => null,
+      getLearningPlane: () => null,
+      getLayeredMemory: () => null,
+    }),
+  );
   const webAdapter = new WebChannelAdapter(runtime.events, apiRouter);
 
   await runtime.registerChannel(new CliChannelAdapter(runtime.events));
   await runtime.registerChannel(webAdapter);
-  await runtime.registerChannel(new TelegramChannelAdapter(runtime.events, env.TELEGRAM_BOT_TOKEN || ''));
+  await runtime.registerChannel(
+    new TelegramChannelHostAdapter(runtime.events, env.TELEGRAM_BOT_TOKEN || ''),
+  );
 
   return {
     runtime,
@@ -58,7 +63,6 @@ export async function bootstrapGateway(env: NodeJS.ProcessEnv): Promise<GatewayR
     logger.info(`==================================================\n`);
   } catch (error: unknown) {
     const err = asErrorLike(error);
-
     logger.error('[Bootstrap] Failed to generate pairing code:', err);
   }
 
@@ -91,44 +95,8 @@ export async function startGatewayHost(
     logger.info(`==================================================\n`);
   } catch (error: unknown) {
     const err = asErrorLike(error);
-
     logger.error('[Bootstrap] Failed to generate pairing code:', err);
   }
 
   return { runtime, host, url };
 }
-
-async function runAsMain(): Promise<void> {
-  const { host, runtime, url } = await startGatewayHost(process.env);
-  const shutdown = async () => {
-    await host.stop();
-    await runtime.stop();
-    process.exit(0);
-  };
-
-  process.on('SIGINT', () => {
-    void shutdown();
-  });
-  process.on('SIGTERM', () => {
-    void shutdown();
-  });
-
-  logger.info(`[Gateway] Running at ${url}`);
-}
-
-if (require.main === module) {
-  void runAsMain().catch((error) => {
-    logger.error('[Gateway] Failed to start host:', error);
-    process.exit(1);
-  });
-}
-
-export { GatewayRuntime } from './core/GatewayRuntime.js';
-export { GatewayEventBus } from './events/GatewayEventBus.js';
-export type { GatewayEvent } from './events/GatewayEventBus.js';
-export { GatewayLifecycle } from './core/GatewayLifecycle.js';
-export type { GatewayState } from './core/GatewayLifecycle.js';
-export type { GatewayChannelAdapter } from './channels/GatewayChannelAdapter.js';
-export { AcpGenericChannelAdapter } from './channels/adapters/AcpGenericChannelAdapter.js';
-export { GatewaySessionRouter } from './session-routing/GatewaySessionRouter.js';
-export type { GatewayClientSession } from './session-routing/GatewaySessionRouter.js';

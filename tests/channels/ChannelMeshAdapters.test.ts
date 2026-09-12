@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { GatewayEventBus } from '../../src/gateway/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
 import { SlackChannelAdapter } from '../../src/channels/adapters/SlackChannelAdapter.js';
 import { WhatsAppChannelAdapter } from '../../src/channels/adapters/WhatsAppChannelAdapter.js';
 import { SignalChannelAdapter } from '../../src/channels/adapters/SignalChannelAdapter.js';

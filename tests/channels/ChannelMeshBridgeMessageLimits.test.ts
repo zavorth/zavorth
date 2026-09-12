@@ -6,7 +6,7 @@ import {
   extractChannelMeshReplyEvent,
 } from '../../src/channels/contracts/ChannelMessageContract.js';
 import { ChannelPolicyManager } from '../../src/channels/policies/ChannelPolicyManager.js';
-import { GatewayEventBus } from '../../src/gateway/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
 import { EmailChannelAdapter } from '../../src/gateways/channels/email/EmailChannelAdapter.js';
 import { IMessageMacBridgeAdapter } from '../../src/gateways/channels/imessage/IMessageMacBridgeAdapter.js';
 import { SignalChannelAdapter } from '../../src/gateways/channels/signal/SignalChannelAdapter.js';

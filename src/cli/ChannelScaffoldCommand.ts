@@ -39,8 +39,8 @@ function generateAdapterTemplate(name: string, pascalName: string, type: string)
  * Type: ${type}
  */
 
-import { GatewayChannelAdapter } from '../../../gateway/channels/GatewayChannelAdapter.js';
-import { GatewayEventBus } from '../../../gateway/events/GatewayEventBus.js';
+import { GatewayChannelAdapter } from '../../GatewayChannelAdapter.js';
+import { GatewayEventBus } from '../../events/GatewayEventBus.js';
 import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,

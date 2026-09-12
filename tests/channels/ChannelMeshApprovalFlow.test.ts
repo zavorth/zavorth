@@ -11,7 +11,7 @@ import {
   registerSurfaceProfile,
   resetSurfaceProfileRegistryForTests,
 } from '../../src/domain/surface/application/surface-affordance/index.js';
-import { GatewayEventBus } from '../../src/gateway/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
 import { ZavorthAgentGateway } from '../../src/runtime/agent/index.js';
 import type { UniversalAgentExecutor } from '../../src/runtime/agent/index.js';
 

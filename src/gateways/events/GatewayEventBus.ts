@@ -1,5 +1,5 @@
-import { PublicSseEvent } from '../../contracts/public/events/sse';
-import { PublicWsMessage } from '../../contracts/public/ws/ws';
+import { PublicSseEvent } from '../../contracts/public/events/sse.js';
+import { PublicWsMessage } from '../../contracts/public/ws/ws.js';
 
 export type InternalGatewayEvent =
   | { type: 'gateway_starting' }
@@ -16,33 +16,36 @@ export type InternalGatewayEvent =
       reachesExecutor: boolean;
     };
 
-export type GatewayEvent = InternalGatewayEvent | { type: 'public_sse'; payload: PublicSseEvent } | { type: 'public_ws'; payload: PublicWsMessage };
+export type GatewayEvent =
+  | InternalGatewayEvent
+  | { type: 'public_sse'; payload: PublicSseEvent }
+  | { type: 'public_ws'; payload: PublicWsMessage };
 
 type EventHandler = (event: GatewayEvent) => void | Promise<void>;
 
 export class GatewayEventBus {
-  private handlers: Map<string, Set<EventHandler>> = new Map();
+  private readonly handlers: Map<string, Set<EventHandler>> = new Map();
 
-  subscribe(eventType: string, handler: EventHandler): void {
+  public subscribe(eventType: string, handler: EventHandler): void {
     if (!this.handlers.has(eventType)) {
       this.handlers.set(eventType, new Set());
     }
     this.handlers.get(eventType)!.add(handler);
   }
 
-  unsubscribe(eventType: string, handler: EventHandler): void {
+  public unsubscribe(eventType: string, handler: EventHandler): void {
     const handlers = this.handlers.get(eventType);
     if (handlers) {
       handlers.delete(handler);
     }
   }
 
-  async emit(event: GatewayEvent): Promise<void> {
+  public async emit(event: GatewayEvent): Promise<void> {
     const eventType = event.type;
     const handlers = this.handlers.get(eventType);
 
     if (handlers) {
-      const promises = Array.from(handlers).map(handler => handler(event));
+      const promises = Array.from(handlers).map((handler) => handler(event));
       await Promise.allSettled(promises);
     }
   }

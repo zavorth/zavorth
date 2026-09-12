@@ -12,7 +12,7 @@ import { SmartDecisionAdvisor } from '../../src/services/approvals/SmartDecision
 import { SlackChannelAdapter } from '../../src/gateways/channels/slack/SlackChannelAdapter.js';
 import type { IMessageContext } from '../../src/contracts/IMessageBroker.js';
 import type { AgentPermissionService } from '../../src/services/permission/AgentPermissionService.js';
-import type { GatewayEventBus } from '../../src/gateway/events/GatewayEventBus.js';
+import type { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
 import type { ChannelPolicyManager } from '../../src/channels/policies/ChannelPolicyManager.js';
 
 describe('Autonomous User Experience End-to-End Simulation', () => {

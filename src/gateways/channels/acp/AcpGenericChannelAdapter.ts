@@ -1,5 +1,5 @@
-import { GatewayChannelAdapter } from '../GatewayChannelAdapter';
-import { GatewayEventBus } from '../../events/GatewayEventBus';
+import type { GatewayChannelAdapter } from '../../GatewayChannelAdapter.js';
+import type { GatewayEventBus } from '../../events/GatewayEventBus.js';
 import {
   AcpGenericChannelAdapterService,
 } from '../../../services/AcpGenericChannelAdapterService.js';

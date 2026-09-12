@@ -1,4 +1,4 @@
-import { GatewayEventBus } from '../../src/gateway/events/GatewayEventBus';
+import { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../../src/channels/policies/ChannelPolicyManager';
 import { DiscordGateway } from '../../src/gateways/channels/discord/DiscordGateway';
 import { SlackGateway } from '../../src/gateways/channels/slack/SlackGateway';

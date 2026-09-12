@@ -1,4 +1,4 @@
-import { AuthRateLimiter } from '../../src/gateway/AuthRateLimiter';
+import { AuthRateLimiter } from '../../src/security/AuthRateLimiter.js';
 
 describe('AuthRateLimiter', () => {
   let limiter: AuthRateLimiter;

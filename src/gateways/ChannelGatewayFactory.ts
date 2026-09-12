@@ -1,6 +1,6 @@
 import { config } from '../config/index.js';
 import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
-import { GatewayEventBus } from '../gateway/events/GatewayEventBus.js';
+import { GatewayEventBus } from './events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../channels/policies/ChannelPolicyManager.js';
 import { normalizeChannelId } from '../channels/normalizeChannelId.js';
 import { SecurityAuditLogger } from '../services/SecurityAuditLogger.js';

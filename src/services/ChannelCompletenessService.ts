@@ -6,7 +6,7 @@ import type {
 } from '../gateways/WebhookGateway.js';
 import { ChannelLiveTransportRegistry } from '../gateways/ChannelLiveTransportRegistry.js';
 import { ChannelInstallScaffoldService } from './ChannelInstallScaffoldService.js';
-import { GatewayEventBus } from '../gateway/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../channels/policies/ChannelPolicyManager.js';
 import { normalizeChannelId } from '../channels/normalizeChannelId.js';
 

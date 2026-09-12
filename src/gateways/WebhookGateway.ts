@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
-import { GatewayChannelAdapter } from '../gateway/channels/GatewayChannelAdapter.js';
-import { GatewayEventBus } from '../gateway/events/GatewayEventBus.js';
+import { GatewayChannelAdapter } from './GatewayChannelAdapter.js';
+import { GatewayEventBus } from './events/GatewayEventBus.js';
 import {
   buildInboundChannelEvent,
   buildOutboundChannelEnvelope,

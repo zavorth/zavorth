@@ -1,5 +1,5 @@
-import { GatewayRuntime } from '../../src/gateway/core/GatewayRuntime.js';
-import type { GatewayChannelAdapter } from '../../src/gateway/channels/GatewayChannelAdapter.js';
+import { GatewayRuntime } from '../../src/gateways/core/GatewayRuntime.js';
+import type { GatewayChannelAdapter } from '../../src/gateways/GatewayChannelAdapter.js';
 import {
   buildInboundChannelEvent,
   extractChannelMeshReplyEvent,
@@ -9,7 +9,7 @@ import {
   resolveOutboundCharLimitOverride,
 } from '../../src/channels/formatting/ChannelMessageLimitDirectory.js';
 import { parseChannelMessageCharLimitOverrides } from '../../src/config/sections/channelConfig.js';
-import { GatewayEventBus } from '../../src/gateway/events/GatewayEventBus.js';
+import { GatewayEventBus } from '../../src/gateways/events/GatewayEventBus.js';
 import { ZavorthAgentGateway } from '../../src/runtime/agent/index.js';
 
 function createAdapter(
