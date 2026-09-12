@@ -190,7 +190,6 @@ function isExcludedFromUnusedCheck(file: string): boolean {
     'src/types/',
     'src/nodes/',
     'src/satellite/',
-    'src/agent/',
     'src/agents/',
     'src/capabilities/',
     'src/skills/',
