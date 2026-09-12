@@ -158,7 +158,7 @@ function runWslBridge(payload: Record<string, unknown>, wslProjectRoot: string, 
     return JSON.parse(output);
   } catch (error: unknown) {
     const err = asErrorLike(error);
-    throw new Error(`Resposta invalid da ponte WSL: ${err.message}`);
+    throw new Error(`Invalid response from WSL bridge: ${err.message}`);
   }
 }
 

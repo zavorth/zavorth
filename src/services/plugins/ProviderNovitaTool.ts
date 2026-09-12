@@ -184,7 +184,7 @@ export class ProviderNovitaTool extends BaseTool {
       const content = parsed.choices?.[0]?.message?.content || result;
       const usage = parsed.usage;
       const lines: string[] = [
-        `Resposta (${model}):`,
+        `Response (${model}):`,
         content,
       ];
       if (usage) {

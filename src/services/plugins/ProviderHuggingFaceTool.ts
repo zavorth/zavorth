@@ -139,7 +139,7 @@ export class ProviderHuggingFaceTool extends BaseTool {
       if (parsed.error) return `HF error: ${parsed.error}`;
 
       const text = Array.isArray(parsed) ? parsed[0]?.generated_text : parsed.generated_text || result;
-      return `Resposta (${model}):\n${text}`;
+      return `Response (${model}):\n${text}`;
     } catch (error: unknown) {logger.warn('[Hugging Face] JSON parse failed', error); return ''; }
   }
 

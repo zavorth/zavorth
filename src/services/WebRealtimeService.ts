@@ -717,23 +717,23 @@ export class WebRealtimeService {
 
   private formatTerminalTaskMessage(task: Task): string {
     if (task.status === 'completed') {
-      return task.result_summary || `Tarefa ${task.task_id.substring(0, 8)} completed.`;
+      return task.result_summary || `Task ${task.task_id.substring(0, 8)} completed.`;
     }
 
     const title =
       task.status === 'rejected'
-        ? 'Tarefa rejected.'
+        ? 'Task rejected.'
         : task.status === 'cancelled'
-          ? 'Tarefa cancelada.'
+          ? 'Task cancelled.'
           : task.status === 'reverted'
-            ? 'Tarefa revertida.'
-            : 'Tarefa failed.';
+            ? 'Task reverted.'
+            : 'Task failed.';
 
     return [
       title,
-      `Reference curta: ${task.task_id.substring(0, 8)}`,
+      `Short reference: ${task.task_id.substring(0, 8)}`,
       '',
-      `Motivo: ${task.error_summary || 'without detalhes adicionais.'}`,
+      `Reason: ${task.error_summary || 'No additional details.'}`,
     ].join('\n');
   }
 
