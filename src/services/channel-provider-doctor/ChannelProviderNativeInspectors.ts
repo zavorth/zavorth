@@ -56,10 +56,10 @@ export async function inspectTelegramChannel(
       enabled: true,
       configured: true,
       status: 'passed',
-      summary: 'Telegram native validated locally by configuration do operador.',
+      summary: 'Telegram native validated locally by operator configuration.',
       error: null,
       recommendedAction: null,
-      details: [`Operatores permitidos: ${config.allowedUserIds.length}.`],
+      details: [`Allowed operators: ${config.allowedUserIds.length}.`],
     };
   }
 
@@ -87,7 +87,7 @@ if (!response.ok || payload?.ok !== true || !payloadResult?.id) {
       recommendedAction: null,
       details: [
         `Bot id: ${String(payloadResult?.id)}.`,
-        `Operatores permitidos: ${config.allowedUserIds.length}.`,
+        `Allowed operators: ${config.allowedUserIds.length}.`,
       ],
     };
   } catch (error: unknown) {
@@ -174,8 +174,8 @@ export async function inspectDiscordChannel(deps: NativeInspectorDeps): Promise<
       enabled,
       configured: true,
       status: 'failed',
-      summary: 'Discord nactive has not confirmed runtime readiness yet.',
-      error: 'O snapshot do Discord indica started=false.',
+      summary: 'Discord native has not confirmed runtime readiness yet.',
+      error: 'Discord snapshot indicates started=false.',
       recommendedAction: 'npm run test:channels:smoke',
       details: ['Start the Discord gateway and confirm bridge/runtime status.'],
     };
@@ -191,7 +191,7 @@ export async function inspectDiscordChannel(deps: NativeInspectorDeps): Promise<
       summary: 'Native Discord recorded a recent error.',
       error: status.lastError,
       recommendedAction: 'npm run test:channels:smoke',
-      details: ['Revise o latest error do snapshot before ampliar o rollout.'],
+      details: ['Review the latest error in the snapshot before expanding rollout.'],
     };
   }
 
@@ -207,7 +207,7 @@ export async function inspectDiscordChannel(deps: NativeInspectorDeps): Promise<
       recommendedAction: null,
       details: [
         `Allowed guilds: ${config.discordAllowedGuildIds.length}.`,
-        `Owners permitidos: ${config.discordOwnerUserIds.length}.`,
+        `Allowed owners: ${config.discordOwnerUserIds.length}.`,
       ],
     };
   }
@@ -277,7 +277,7 @@ export async function inspectSlackChannel(deps: NativeInspectorDeps): Promise<Ch
         configured: true,
         status: 'failed',
         summary: 'Slack local transport has not confirmed runtime readiness yet.',
-        error: 'O snapshot do Slack indica started=false.',
+        error: 'Slack snapshot indicates started=false.',
         recommendedAction: 'npm run test:channels:smoke',
         details: ['Start the host runtime to validate the local outbox and Slack local transport snapshot.'],
       };
@@ -293,7 +293,7 @@ export async function inspectSlackChannel(deps: NativeInspectorDeps): Promise<Ch
         summary: 'Slack local transport recorded a recent error.',
         error: status.lastError,
         recommendedAction: 'npm run test:channels:smoke',
-        details: ['Revise o latest error do snapshot before ampliar o usage do Slack local.'],
+        details: ['Review the latest error in the snapshot before expanding local Slack usage.'],
       };
     }
 
@@ -307,8 +307,8 @@ export async function inspectSlackChannel(deps: NativeInspectorDeps): Promise<Ch
       error: null,
       recommendedAction: null,
       details: [
-        `Canais permitidos: ${Number(status?.recipientsConfigured || config.slackAllowedChannelIds.length || 0)}.`,
-        status?.workspaceId ? `Workspace alvo: ${String(status.workspaceId)}.`
+        `Allowed channels: ${Number(status?.recipientsConfigured || config.slackAllowedChannelIds.length || 0)}.`,
+        status?.workspaceId ? `Target workspace: ${String(status.workspaceId)}.`
           : 'Workspace not configured; the local transport remains valid for smoke and Channel Mesh.',
       ],
     };
@@ -362,8 +362,8 @@ export async function inspectSlackChannel(deps: NativeInspectorDeps): Promise<Ch
       enabled,
       configured: true,
       status: 'failed',
-      summary: 'Slack nactive has not confirmed runtime readiness yet.',
-      error: 'O snapshot do Slack indica started=false.',
+      summary: 'Slack native has not confirmed runtime readiness yet.',
+      error: 'Slack snapshot indicates started=false.',
       recommendedAction: 'npm run test:channels:smoke',
       details: ['Start the host runtime and confirm webhook /api/webhooks/slack.'],
     };
@@ -379,7 +379,7 @@ export async function inspectSlackChannel(deps: NativeInspectorDeps): Promise<Ch
       summary: 'Native Slack recorded a recent error.',
       error: status.lastError,
       recommendedAction: 'npm run test:channels:smoke',
-      details: ['Revise o latest error do snapshot before ampliar o rollout.'],
+      details: ['Review the latest error in the snapshot before expanding rollout.'],
     };
   }
 
@@ -390,7 +390,7 @@ export async function inspectSlackChannel(deps: NativeInspectorDeps): Promise<Ch
       enabled,
       configured: true,
       status: 'passed',
-      summary: 'Slack nactive validated locally by snapshot and configuration.',
+      summary: 'Slack native validated locally by snapshot and configuration.',
       error: null,
       recommendedAction: null,
       details: ['Remote probe skipped; the doctor used only config and local snapshot.'],
@@ -426,8 +426,8 @@ export async function inspectSlackChannel(deps: NativeInspectorDeps): Promise<Ch
       error: null,
       recommendedAction: null,
       details: [
-        `Workspace alvo: ${String(status?.workspaceId || config.slackWorkspaceId || 'n/d')}.`,
-        `Canais permitidos: ${config.slackAllowedChannelIds.length}.`,
+        `Target workspace: ${String(status?.workspaceId || config.slackWorkspaceId || 'n/a')}.`,
+        `Allowed channels: ${config.slackAllowedChannelIds.length}.`,
       ],
     };
   } catch (error: unknown) {
@@ -480,7 +480,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
         configured: true,
         status: 'failed',
         summary: 'WhatsApp local transport has not confirmed runtime readiness yet.',
-        error: 'O snapshot do WhatsApp indica started=false.',
+        error: 'WhatsApp snapshot indicates started=false.',
         recommendedAction: 'npm run test:channels:smoke',
         details: ['Start the host runtime to validate the WhatsApp local outbox snapshot.'],
       };
@@ -496,7 +496,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
         summary: 'WhatsApp local transport recorded a recent error.',
         error: status.lastError,
         recommendedAction: 'npm run test:channels:smoke',
-        details: ['Revise o latest error do snapshot before ampliar o usage do WhatsApp local.'],
+        details: ['Review the latest error in the snapshot before expanding local WhatsApp usage.'],
       };
     }
 
@@ -510,7 +510,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
       error: null,
       recommendedAction: null,
       details: [
-        `Chats permitidos: ${Number(status?.recipientsConfigured || config.whatsappAllowedChatIds.length || 0)}.`,
+        `Allowed chats: ${Number(status?.recipientsConfigured || config.whatsappAllowedChatIds.length || 0)}.`,
         typeof status?.providerDecision === 'string' && status.providerDecision.trim()
           ? status.providerDecision
           : 'local transport is kept while the official WhatsApp provider is not connected.',
@@ -541,7 +541,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
         configured: true,
         status: 'failed',
         summary: 'WhatsApp Baileys has not confirmed runtime readiness yet.',
-        error: 'O snapshot do WhatsApp indica started=false.',
+        error: 'WhatsApp snapshot indicates started=false.',
         recommendedAction: 'npm run test:channels:smoke',
         details: ['Start the host runtime and confirm the persistent Baileys provider session.'],
       };
@@ -557,7 +557,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
         summary: 'WhatsApp Baileys recorded a recent error.',
         error: status.lastError,
         recommendedAction: 'npm run test:channels:smoke',
-        details: ['Revise o latest error do snapshot before ampliar o rollout do provider Baileys.'],
+        details: ['Review the latest error in the snapshot before expanding the Baileys provider rollout.'],
       };
     }
 
@@ -571,11 +571,11 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
       error: null,
       recommendedAction: null,
       details: [
-        String(config.whatsappSessionDir || '').trim() ? `Session persistent session: ${String(config.whatsappSessionDir).trim()}.`
-          : 'Session persistent session confirmed by the Baileys provider snapshot.',
+        String(config.whatsappSessionDir || '').trim() ? `Persistent session directory: ${String(config.whatsappSessionDir).trim()}.`
+          : 'Persistent session confirmed by the Baileys provider snapshot.',
         typeof status?.providerDecision === 'string' && status.providerDecision.trim()
           ? status.providerDecision
-          : 'Provider Baileys active para validation local do Channel Mesh.',
+          : 'Baileys provider active for Channel Mesh local validation.',
       ],
     };
   }
@@ -630,7 +630,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
       configured: true,
       status: 'failed',
       summary: 'WhatsApp Cloud API has not confirmed runtime readiness yet.',
-      error: 'O snapshot do WhatsApp indica started=false.',
+      error: 'WhatsApp snapshot indicates started=false.',
       recommendedAction: 'npm run test:channels:smoke',
       details: ['Start the host runtime and confirm callback /api/webhooks/whatsapp.'],
     };
@@ -644,7 +644,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
       configured: true,
       status: 'failed',
       summary: 'WhatsApp Cloud API has not confirmed webhook validation yet.',
-      error: 'webhookConfigured=false no snapshot do WhatsApp.',
+      error: 'webhookConfigured=false in WhatsApp snapshot.',
       recommendedAction: 'npm run test:channels:smoke',
       details: ['Review WHATSAPP_WEBHOOK_VERIFY_TOKEN and the Meta callback.'],
     };
@@ -660,7 +660,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
       summary: 'WhatsApp Cloud API recorded a recent error.',
       error: status.lastError,
       recommendedAction: 'npm run test:channels:smoke',
-      details: ['Revise o latest error do snapshot before ampliar o rollout.'],
+      details: ['Review the latest error in the snapshot before expanding rollout.'],
     };
   }
 
@@ -711,7 +711,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
       recommendedAction: null,
       details: [
         `Phone number id: ${phoneNumberId}.`,
-        `Chats permitidos: ${config.whatsappAllowedChatIds.length}.`,
+        `Allowed chats: ${config.whatsappAllowedChatIds.length}.`,
       ],
     };
   } catch (error: unknown) {
@@ -722,7 +722,7 @@ export async function inspectWhatsAppChannel(deps: NativeInspectorDeps): Promise
       enabled,
       configured: true,
       status: 'failed',
-      summary: 'WhatsApp Cloud API failed no probe remote do Graph API.',
+      summary: 'WhatsApp Cloud API failed the remote Graph API probe.',
       error: errorMessage(error),
       recommendedAction: 'npm run test:channels:smoke',
       details: ['Review token, phone number id, and Graph API reachability.'],

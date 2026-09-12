@@ -46,7 +46,6 @@ const STATIC_COMMAND_ALIASES: Record<string, string> = {
   '/agentgateway': '/externalagent',
   '/agent_onboarding': '/agentonboarding',
   '/sessions_spawn': '/agents',
-  '/invocar': '/invoke',
   '/aigateway': '/AIGateway',
   // Unified deny vocabulary: /deny resolves exactly like /reject.
   '/deny': '/reject',

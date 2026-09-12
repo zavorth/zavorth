@@ -144,19 +144,9 @@ export class TelegramPermissionMutationService {
   }
 
   public parsePermissionPatch(input: string): Record<string, unknown> {
-    const assignments: Record<string, unknown> = {};
-    if (!input) {
+    const assignments: Record<string, unknown> = parseKeyValueAssignments(input);
+    if (Object.keys(assignments).length === 0) {
       return assignments;
-    }
-
-    const regex = /([a-zA-Z_]+)=("[^"]+"|'[^']+'|\S+)/g;
-    const source = String(input || '');
-
-    let match: RegExpExecArray | null = null;
-    while ((match = regex.exec(source)) !== null) {
-      const key = match[1].toLowerCase();
-      const value = match[2].replace(/^['"]|['"]$/g, '');
-      assignments[key] = value;
     }
 
     const policyMetadata = this.deps.permissionPolicy.extractPermissionPolicyMetadata(
@@ -174,12 +164,63 @@ export class TelegramPermissionMutationService {
   }
 
   private extractPermissionAssignments(input: string): Record<string, string> {
-    const assignments: Record<string, string> = {};
-    const regex = /([a-zA-Z_]+)=("[^"]+"|'[^']+'|\S+)/g;
-    let match: RegExpExecArray | null;
-    while ((match = regex.exec(String(input || ''))) !== null) {
-      assignments[match[1].toLowerCase()] = match[2].replace(/^['"]|['"]$/g, '');
-    }
-    return assignments;
+    return parseKeyValueAssignments(input);
   }
+}
+
+function isWhitespaceChar(ch: string): boolean {
+  return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r';
+}
+
+function parseKeyValueAssignments(input: string): Record<string, string> {
+  const assignments: Record<string, string> = {};
+  const source = String(input || '');
+  let index = 0;
+  const length = source.length;
+
+  while (index < length) {
+    while (index < length && isWhitespaceChar(source[index])) {
+      index++;
+    }
+    if (index >= length) {
+      break;
+    }
+
+    const keyStart = index;
+    while (index < length && source[index] !== '=' && !isWhitespaceChar(source[index])) {
+      index++;
+    }
+    const key = source.slice(keyStart, index).trim().toLowerCase();
+
+    if (index >= length || source[index] !== '=') {
+      continue;
+    }
+    index++;
+
+    let value = '';
+    if (index < length && (source[index] === '"' || source[index] === "'")) {
+      const quote = source[index];
+      index++;
+      const valStart = index;
+      while (index < length && source[index] !== quote) {
+        index++;
+      }
+      value = source.slice(valStart, index);
+      if (index < length && source[index] === quote) {
+        index++;
+      }
+    } else {
+      const valStart = index;
+      while (index < length && !isWhitespaceChar(source[index])) {
+        index++;
+      }
+      value = source.slice(valStart, index);
+    }
+
+    if (key) {
+      assignments[key] = value;
+    }
+  }
+
+  return assignments;
 }
