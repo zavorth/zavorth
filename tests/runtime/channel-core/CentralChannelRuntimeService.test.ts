@@ -12,6 +12,8 @@ import {
   ActorRegistryService,
   ActorAccessService,
   TriggerPolicyService,
+  ActorCommandDispatcher,
+  CouponService,
 } from '../../../src/application/actors/index.js';
 
 describe('CentralChannelRuntimeService', () => {
@@ -378,6 +380,42 @@ describe('CentralChannelRuntimeService', () => {
           text: 'what is the time?',
         }),
       );
+    });
+
+    it('intercepts /menu command deterministically without calling orchestrator', async () => {
+      const mockOrchestrator: CentralAgentOrchestratorPort = {
+        processMessage: jest.fn(),
+      };
+
+      const couponService = new CouponService(store, registry);
+      const commandDispatcher = new ActorCommandDispatcher(registry, couponService, store);
+
+      triggers.setSurfaceDefaultPolicy('telegram', {
+        mode: 'custom',
+        triggers: ['!z'],
+        position: 'prefix',
+        caseSensitive: false,
+        stripTrigger: true,
+        applyEveryMessage: true,
+      });
+
+      const runtime = new CentralChannelRuntimeService({
+        orchestrator: mockOrchestrator,
+        actorRegistry: registry,
+        actorAccessService: access,
+        triggerPolicyService: triggers,
+        actorCommandDispatcher: commandDispatcher,
+      });
+
+      const menuEvent = buildCanonicalEvent('!z /menu', 'chat-menu-1');
+      const result = await runtime.receiveCanonicalEvent(menuEvent);
+
+      expect(result.handled).toBe(true);
+      expect(result.status).toBe('success');
+      expect(result.response?.surfaceResponse?.title).toContain('Casa Menu');
+      expect(result.response?.rendered?.target).toBe('telegram');
+      expect(result.response?.rendered?.native).toBeDefined();
+      expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
     });
   });
 });

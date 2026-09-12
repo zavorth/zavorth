@@ -40,6 +40,7 @@ export interface CentralAgentOrchestratorPort {
 import type { ActorRegistryService } from '../../application/actors/ActorRegistryService.js';
 import type { ActorAccessService } from '../../application/actors/ActorAccessService.js';
 import type { TriggerPolicyService } from '../../application/actors/TriggerPolicyService.js';
+import type { ActorCommandDispatcher } from '../../application/actors/ActorCommandDispatcher.js';
 
 export interface CentralDecisionSpinePort {
   resolveApproval(intent: CanonicalApprovalIntent): Promise<{ approved: boolean; reason: string }>;
@@ -52,6 +53,7 @@ export interface CentralChannelRuntimeOptions {
   readonly actorRegistry?: ActorRegistryService | null;
   readonly actorAccessService?: ActorAccessService | null;
   readonly triggerPolicyService?: TriggerPolicyService | null;
+  readonly actorCommandDispatcher?: ActorCommandDispatcher | null;
 }
 
 export class CentralChannelRuntimeService implements CentralChannelRuntimeContract {
@@ -62,6 +64,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly actorRegistry: ActorRegistryService | null;
   private readonly actorAccessService: ActorAccessService | null;
   private readonly triggerPolicyService: TriggerPolicyService | null;
+  private readonly actorCommandDispatcher: ActorCommandDispatcher | null;
 
   constructor(options: CentralChannelRuntimeOptions = {}) {
     this.queue = options.queueService || new ChannelSessionQueueService();
@@ -70,6 +73,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.actorRegistry = options.actorRegistry || null;
     this.actorAccessService = options.actorAccessService || null;
     this.triggerPolicyService = options.triggerPolicyService || null;
+    this.actorCommandDispatcher = options.actorCommandDispatcher || null;
   }
 
   public registerChannelAdapter(adapter: IChannelGatewayAdapter): void {
@@ -156,6 +160,38 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       chatId: event.chatId,
       threadId: event.threadId ?? null,
     };
+
+    // 3. Conversational Actor Commands Interception (/menu, /redeem, /actors, etc.)
+    if (this.actorCommandDispatcher && processedMessage.text) {
+      const surfaceResponse = await this.actorCommandDispatcher.dispatch({
+        text: processedMessage.text,
+        actor,
+        surface: event.surface,
+      });
+
+      if (surfaceResponse) {
+        const target = this.mapChannelToRenderTarget(event.surface);
+        const rendered = renderSurfaceResponseForTarget(target, surfaceResponse);
+
+        const commandAgentResponse: CanonicalAgentResponse = {
+          responseId: `cmd_resp_${Date.now()}`,
+          text: rendered.text || surfaceResponse.summary || surfaceResponse.title,
+          actions: surfaceResponse.actions?.map((a) => a.label),
+          requiresConfirmation: false,
+          surfaceResponse,
+          rendered,
+        };
+
+        const receipt = await this.sendReply(session, commandAgentResponse);
+
+        return {
+          handled: true,
+          status: 'success',
+          receipt,
+          response: commandAgentResponse,
+        };
+      }
+    }
 
     return this.queue.enqueue(sessionId, async () => {
       const trimmedText = String(processedMessage.text || '').trim();

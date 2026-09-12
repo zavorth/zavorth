@@ -88,6 +88,15 @@ interface BlocklistRow {
   expires_at: string | null;
 }
 
+export interface ActorAuditEvent {
+  readonly eventId: string;
+  readonly eventType: string;
+  readonly actorId: string;
+  readonly surface: string;
+  readonly details: Readonly<Record<string, unknown>>;
+  readonly timestamp: string;
+}
+
 export interface ActorSqliteStoreOptions {
   readonly dbPath?: string;
 }
@@ -174,6 +183,21 @@ export class ActorSqliteStore {
 
       CREATE INDEX IF NOT EXISTS idx_actor_blocklist_ref
         ON actor_blocklist (platform_actor_ref);
+
+      CREATE TABLE IF NOT EXISTS actor_audit_log (
+        event_id TEXT PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        actor_id TEXT NOT NULL,
+        surface TEXT NOT NULL,
+        details_json TEXT NOT NULL,
+        timestamp TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_actor_audit_actor
+        ON actor_audit_log (actor_id);
+
+      CREATE INDEX IF NOT EXISTS idx_actor_audit_type
+        ON actor_audit_log (event_type);
     `);
   }
 
@@ -623,6 +647,73 @@ export class ActorSqliteStore {
       blockedAt: r.blocked_at,
       expiresAt: r.expires_at ?? undefined,
     }));
+  }
+
+  // ==========================================
+  // Actor Audit Log Operations
+  // ==========================================
+
+  public recordAuditEvent(event: ActorAuditEvent): void {
+    const stmt = this.db.prepare(`
+      INSERT INTO actor_audit_log (
+        event_id, event_type, actor_id, surface, details_json, timestamp
+      ) VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    stmt.run(
+      event.eventId,
+      event.eventType,
+      event.actorId,
+      event.surface,
+      JSON.stringify(event.details),
+      event.timestamp,
+    );
+  }
+
+  public listAuditEvents(filter?: { actorId?: string; eventType?: string }): ActorAuditEvent[] {
+    let sql = 'SELECT * FROM actor_audit_log';
+    const params: unknown[] = [];
+    const conditions: string[] = [];
+
+    if (filter?.actorId) {
+      conditions.push('actor_id = ?');
+      params.push(filter.actorId);
+    }
+    if (filter?.eventType) {
+      conditions.push('event_type = ?');
+      params.push(filter.eventType);
+    }
+
+    if (conditions.length > 0) {
+      sql += ' WHERE ' + conditions.join(' AND ');
+    }
+    sql += ' ORDER BY timestamp DESC';
+
+    const stmt = this.db.prepare(sql);
+    const rows = stmt.all(...params) as Array<{
+      event_id: string;
+      event_type: string;
+      actor_id: string;
+      surface: string;
+      details_json: string;
+      timestamp: string;
+    }>;
+
+    return rows.map((r) => {
+      let details: Record<string, unknown> = {};
+      try {
+        details = JSON.parse(r.details_json) as Record<string, unknown>;
+      } catch {
+        details = {};
+      }
+      return {
+        eventId: r.event_id,
+        eventType: r.event_type,
+        actorId: r.actor_id,
+        surface: r.surface,
+        details,
+        timestamp: r.timestamp,
+      };
+    });
   }
 
   public close(): void {

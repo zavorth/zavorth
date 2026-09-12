@@ -31,6 +31,9 @@ import {
   ActorRegistryService,
   ActorAccessService,
   TriggerPolicyService,
+  CouponService,
+  ActorAuditService,
+  ActorCommandDispatcher,
 } from '../application/actors/index.js';
 
 import { GoalLoopStatusProjectionService } from '../services/GoalLoopStatusProjectionService.js';
@@ -186,6 +189,14 @@ export function composeSurfaceRuntime(
   const actorRegistry = new ActorRegistryService(actorStore);
   const actorAccessService = new ActorAccessService(actorRegistry, actorStore);
   const triggerPolicyService = new TriggerPolicyService();
+  const couponService = new CouponService(actorStore, actorRegistry);
+  const actorAuditService = new ActorAuditService(actorStore);
+  const actorCommandDispatcher = new ActorCommandDispatcher(
+    actorRegistry,
+    couponService,
+    actorStore,
+    actorAuditService,
+  );
 
   if (Array.isArray(config.allowedUserIds)) {
     for (const ownerRef of config.allowedUserIds) {
@@ -202,6 +213,7 @@ export function composeSurfaceRuntime(
     actorRegistry,
     actorAccessService,
     triggerPolicyService,
+    actorCommandDispatcher,
     orchestrator: {
       processMessage: async (context) => {
         let replyText = '';
