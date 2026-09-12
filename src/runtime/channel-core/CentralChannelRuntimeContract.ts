@@ -1,3 +1,5 @@
+import type { IChannelGatewayAdapter } from './ChannelGatewayAdapterContract.js';
+
 export interface CanonicalChannelMediaAttachment {
   readonly mimeType: string;
   readonly data: string;
@@ -97,4 +99,8 @@ export interface CentralChannelRuntimeContract {
   sendReply(session: ChannelSessionContext, response: CanonicalChannelResponse): Promise<ChannelDeliveryReceipt>;
   resolveActor(event: CanonicalChannelEvent): Promise<CanonicalActorIdentity>;
   resolveApproval(intent: CanonicalApprovalIntent): Promise<ApprovalResolutionResult>;
+
+  registerChannelAdapter?(adapter: IChannelGatewayAdapter): void;
+  getChannelAdapter?(platform: string): IChannelGatewayAdapter | null;
+  listChannelAdapters?(): IChannelGatewayAdapter[];
 }

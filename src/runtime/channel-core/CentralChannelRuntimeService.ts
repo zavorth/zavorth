@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { resolveCanonicalActorUserId } from '../../identity/CanonicalActorResolver.js';
 import { ChannelSessionQueueService } from './ChannelSessionQueueService.js';
+import type { IChannelGatewayAdapter } from './ChannelGatewayAdapterContract.js';
 import type {
   CentralChannelRuntimeContract,
   CanonicalChannelEvent,
@@ -37,6 +38,7 @@ export interface CentralChannelRuntimeOptions {
 
 export class CentralChannelRuntimeService implements CentralChannelRuntimeContract {
   private readonly queue: ChannelSessionQueueService;
+  private readonly channelAdapters = new Map<string, IChannelGatewayAdapter>();
   private orchestrator: CentralAgentOrchestratorPort | null;
   private decisionSpine: CentralDecisionSpinePort | null;
 
@@ -44,6 +46,23 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.queue = options.queueService || new ChannelSessionQueueService();
     this.orchestrator = options.orchestrator || null;
     this.decisionSpine = options.decisionSpine || null;
+  }
+
+  public registerChannelAdapter(adapter: IChannelGatewayAdapter): void {
+    const key = String(adapter.platform).trim().toLowerCase();
+    this.channelAdapters.set(key, adapter);
+    if (typeof adapter.attachCentralChannelRuntime === 'function') {
+      adapter.attachCentralChannelRuntime(this);
+    }
+  }
+
+  public getChannelAdapter(platform: string): IChannelGatewayAdapter | null {
+    const key = String(platform || '').trim().toLowerCase();
+    return this.channelAdapters.get(key) || null;
+  }
+
+  public listChannelAdapters(): IChannelGatewayAdapter[] {
+    return Array.from(this.channelAdapters.values());
   }
 
   public attachOrchestrator(orchestrator: CentralAgentOrchestratorPort): void {

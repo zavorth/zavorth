@@ -136,4 +136,40 @@ describe('CentralChannelRuntimeService', () => {
     expect(actor.actorId).toBe('usr-99');
     expect(actor.surface).toBe('telegram');
   });
+
+  it('registers and manages channel adapters symmetrically as equal I/O plugins', () => {
+    const runtime = new CentralChannelRuntimeService();
+
+    const mockTelegramAdapter = {
+      platform: 'telegram' as const,
+      isStarted: jest.fn().mockReturnValue(true),
+      attachCentralChannelRuntime: jest.fn(),
+    };
+
+    const mockDiscordAdapter = {
+      platform: 'discord' as const,
+      isStarted: jest.fn().mockReturnValue(true),
+      attachCentralChannelRuntime: jest.fn(),
+    };
+
+    const mockWhatsAppAdapter = {
+      platform: 'whatsapp' as const,
+      isStarted: jest.fn().mockReturnValue(false),
+      attachCentralChannelRuntime: jest.fn(),
+    };
+
+    runtime.registerChannelAdapter(mockTelegramAdapter);
+    runtime.registerChannelAdapter(mockDiscordAdapter);
+    runtime.registerChannelAdapter(mockWhatsAppAdapter);
+
+    expect(mockTelegramAdapter.attachCentralChannelRuntime).toHaveBeenCalledWith(runtime);
+    expect(mockDiscordAdapter.attachCentralChannelRuntime).toHaveBeenCalledWith(runtime);
+    expect(mockWhatsAppAdapter.attachCentralChannelRuntime).toHaveBeenCalledWith(runtime);
+
+    expect(runtime.listChannelAdapters()).toHaveLength(3);
+    expect(runtime.getChannelAdapter('telegram')).toBe(mockTelegramAdapter);
+    expect(runtime.getChannelAdapter('discord')).toBe(mockDiscordAdapter);
+    expect(runtime.getChannelAdapter('whatsapp')).toBe(mockWhatsAppAdapter);
+    expect(runtime.getChannelAdapter('unknown')).toBeNull();
+  });
 });
