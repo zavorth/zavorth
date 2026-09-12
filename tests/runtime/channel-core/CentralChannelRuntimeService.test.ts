@@ -7,6 +7,12 @@ import type {
   CanonicalChannelEvent,
   CanonicalApprovalIntent,
 } from '../../../src/runtime/channel-core/CentralChannelRuntimeContract.js';
+import { ActorSqliteStore } from '../../../src/infrastructure/actors/ActorSqliteStore.js';
+import {
+  ActorRegistryService,
+  ActorAccessService,
+  TriggerPolicyService,
+} from '../../../src/application/actors/index.js';
 
 describe('CentralChannelRuntimeService', () => {
   function buildCanonicalEvent(text: string, chatId: string = 'chat-101'): CanonicalChannelEvent {
@@ -262,5 +268,116 @@ describe('CentralChannelRuntimeService', () => {
     // Fallback text converts actions into structured text
     expect(result.response?.rendered?.text).toContain('Confirmar');
     expect(result.response?.rendered?.text).toContain('Cancelar');
+  });
+
+  describe('Zavorth Casa Actor & Policy Integration', () => {
+    let store: ActorSqliteStore;
+    let registry: ActorRegistryService;
+    let access: ActorAccessService;
+    let triggers: TriggerPolicyService;
+
+    beforeEach(() => {
+      store = new ActorSqliteStore({ dbPath: ':memory:' });
+      registry = new ActorRegistryService(store);
+      access = new ActorAccessService(registry, store);
+      triggers = new TriggerPolicyService();
+    });
+
+    afterEach(() => {
+      store.close();
+    });
+
+    it('resolves and registers canonical actor from channel event', async () => {
+      const runtime = new CentralChannelRuntimeService({
+        actorRegistry: registry,
+        actorAccessService: access,
+        triggerPolicyService: triggers,
+      });
+
+      const event = buildCanonicalEvent('Hello', 'chat-casa-1');
+      const resolved = await runtime.resolveActor(event);
+
+      expect(resolved.actorId).toMatch(/^act_/);
+      expect(resolved.surface).toBe('telegram');
+      expect(resolved.channelUserId).toBe('tg-99');
+      expect(resolved.roles).toEqual(['guest']);
+
+      const storedActor = registry.getActorById(resolved.actorId);
+      expect(storedActor).not.toBeNull();
+      expect(storedActor?.platformActorRef).toBe('tg-99');
+    });
+
+    it('rejects blocked actor before dispatching to orchestrator', async () => {
+      const mockOrchestrator: CentralAgentOrchestratorPort = {
+        processMessage: jest.fn(),
+      };
+
+      registry.resolveOrCreateActor({
+        surface: 'telegram',
+        platformActorRef: 'tg-99',
+      });
+      store.addToBlocklist({
+        platformActorRef: 'tg-99',
+        reason: 'Malicious intent detected',
+        blockedAt: new Date().toISOString(),
+      });
+
+      const runtime = new CentralChannelRuntimeService({
+        orchestrator: mockOrchestrator,
+        actorRegistry: registry,
+        actorAccessService: access,
+        triggerPolicyService: triggers,
+      });
+
+      const event = buildCanonicalEvent('@zavorth Malicious command');
+      const result = await runtime.receiveCanonicalEvent(event);
+
+      expect(result.handled).toBe(false);
+      expect(result.status).toBe('skipped');
+      expect(result.error).toContain('blocked');
+      expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
+    });
+
+    it('evaluates triggers and strips trigger prefix before agent dispatch', async () => {
+      const mockOrchestrator: CentralAgentOrchestratorPort = {
+        processMessage: jest.fn().mockResolvedValue({
+          text: 'Acknowledged',
+        }),
+      };
+
+      triggers.setSurfaceDefaultPolicy('telegram', {
+        mode: 'custom',
+        triggers: ['!z', '@zavorth'],
+        position: 'prefix',
+        caseSensitive: false,
+        stripTrigger: true,
+        applyEveryMessage: true,
+      });
+
+      const runtime = new CentralChannelRuntimeService({
+        orchestrator: mockOrchestrator,
+        actorRegistry: registry,
+        actorAccessService: access,
+        triggerPolicyService: triggers,
+      });
+
+      // 1. Message without trigger -> skipped
+      const ignoredEvent = buildCanonicalEvent('Just random chat');
+      const ignoredResult = await runtime.receiveCanonicalEvent(ignoredEvent);
+      expect(ignoredResult.handled).toBe(false);
+      expect(ignoredResult.status).toBe('skipped');
+      expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
+
+      // 2. Message with trigger -> processed with stripped trigger
+      const triggeredEvent = buildCanonicalEvent('!z what is the time?');
+      const triggeredResult = await runtime.receiveCanonicalEvent(triggeredEvent);
+      expect(triggeredResult.handled).toBe(true);
+      expect(triggeredResult.status).toBe('success');
+      expect(mockOrchestrator.processMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: 'what is the time?',
+        }),
+      );
+    });
   });
 });

@@ -26,6 +26,12 @@ import { CentralChannelRuntimeService } from '../runtime/channel-core/CentralCha
 import type { CentralChannelRuntimeContract } from '../runtime/channel-core/CentralChannelRuntimeContract.js';
 import type { IChannelGatewayAdapter } from '../runtime/channel-core/ChannelGatewayAdapterContract.js';
 import type { MessageChannel } from '../contracts/PlatformContract.js';
+import { ActorSqliteStore } from '../infrastructure/actors/ActorSqliteStore.js';
+import {
+  ActorRegistryService,
+  ActorAccessService,
+  TriggerPolicyService,
+} from '../application/actors/index.js';
 
 import { GoalLoopStatusProjectionService } from '../services/GoalLoopStatusProjectionService.js';
 import type { BroadcastCapableGateway } from '../services/ZavorthChannelActionService.js';
@@ -176,7 +182,26 @@ export function composeSurfaceRuntime(
     registerSharedMemoryWriteWorker(memoryWriteWorker);
   }
 
+  const actorStore = new ActorSqliteStore();
+  const actorRegistry = new ActorRegistryService(actorStore);
+  const actorAccessService = new ActorAccessService(actorRegistry, actorStore);
+  const triggerPolicyService = new TriggerPolicyService();
+
+  if (Array.isArray(config.allowedUserIds)) {
+    for (const ownerRef of config.allowedUserIds) {
+      if (ownerRef) {
+        actorRegistry.registerOwner({
+          surface: 'telegram',
+          platformActorRef: String(ownerRef),
+        });
+      }
+    }
+  }
+
   const centralChannelRuntime: CentralChannelRuntimeContract = new CentralChannelRuntimeService({
+    actorRegistry,
+    actorAccessService,
+    triggerPolicyService,
     orchestrator: {
       processMessage: async (context) => {
         let replyText = '';

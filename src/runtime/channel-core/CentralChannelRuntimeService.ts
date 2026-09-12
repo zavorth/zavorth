@@ -37,6 +37,10 @@ export interface CentralAgentOrchestratorPort {
   }>;
 }
 
+import type { ActorRegistryService } from '../../application/actors/ActorRegistryService.js';
+import type { ActorAccessService } from '../../application/actors/ActorAccessService.js';
+import type { TriggerPolicyService } from '../../application/actors/TriggerPolicyService.js';
+
 export interface CentralDecisionSpinePort {
   resolveApproval(intent: CanonicalApprovalIntent): Promise<{ approved: boolean; reason: string }>;
 }
@@ -45,6 +49,9 @@ export interface CentralChannelRuntimeOptions {
   readonly orchestrator?: CentralAgentOrchestratorPort | null;
   readonly decisionSpine?: CentralDecisionSpinePort | null;
   readonly queueService?: ChannelSessionQueueService;
+  readonly actorRegistry?: ActorRegistryService | null;
+  readonly actorAccessService?: ActorAccessService | null;
+  readonly triggerPolicyService?: TriggerPolicyService | null;
 }
 
 export class CentralChannelRuntimeService implements CentralChannelRuntimeContract {
@@ -52,11 +59,17 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly channelAdapters = new Map<string, IChannelGatewayAdapter>();
   private orchestrator: CentralAgentOrchestratorPort | null;
   private decisionSpine: CentralDecisionSpinePort | null;
+  private readonly actorRegistry: ActorRegistryService | null;
+  private readonly actorAccessService: ActorAccessService | null;
+  private readonly triggerPolicyService: TriggerPolicyService | null;
 
   constructor(options: CentralChannelRuntimeOptions = {}) {
     this.queue = options.queueService || new ChannelSessionQueueService();
     this.orchestrator = options.orchestrator || null;
     this.decisionSpine = options.decisionSpine || null;
+    this.actorRegistry = options.actorRegistry || null;
+    this.actorAccessService = options.actorAccessService || null;
+    this.triggerPolicyService = options.triggerPolicyService || null;
   }
 
   public registerChannelAdapter(adapter: IChannelGatewayAdapter): void {
@@ -85,7 +98,54 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   }
 
   public async receiveCanonicalEvent(event: CanonicalChannelEvent): Promise<CanonicalEventDispatchResult> {
+    // 1. Trigger Policy Evaluation (if service present and message is text)
+    let processedMessage = event.message;
+    if (this.triggerPolicyService && event.message.text) {
+      const isDm = event.metadata?.isGroup === false;
+      const isBot = Boolean(event.metadata?.isBot);
+      const evalResult = this.triggerPolicyService.evaluateMessage({
+        surface: event.surface,
+        chatId: event.chatId,
+        text: event.message.text,
+        isOtherBot: isBot,
+        isDirectMessage: isDm,
+      });
+
+      if (!evalResult.shouldTrigger) {
+        return {
+          handled: false,
+          status: 'skipped',
+          error: evalResult.reason,
+        };
+      }
+
+      if (evalResult.processedText !== event.message.text) {
+        processedMessage = {
+          ...event.message,
+          text: evalResult.processedText,
+        };
+      }
+    }
+
     const actor = await this.resolveActor(event);
+
+    // 2. Actor Access Evaluation (if service present)
+    if (this.actorAccessService) {
+      const accessDecision = this.actorAccessService.evaluateAccess({
+        surface: event.surface,
+        platformActorRef: actor.channelUserId,
+        action: 'message',
+      });
+
+      if (accessDecision.decision === 'deny') {
+        return {
+          handled: false,
+          status: 'skipped',
+          error: accessDecision.reason,
+        };
+      }
+    }
+
     const sessionId = this.buildSessionKey(event.channelId, event.chatId, event.threadId);
 
     const session: ChannelSessionContext = {
@@ -98,9 +158,9 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     };
 
     return this.queue.enqueue(sessionId, async () => {
-      const trimmedText = String(event.message.text || '').trim();
+      const trimmedText = String(processedMessage.text || '').trim();
 
-      if (trimmedText.length === 0 && (!event.message.attachments || event.message.attachments.length === 0)) {
+      if (trimmedText.length === 0 && (!processedMessage.attachments || processedMessage.attachments.length === 0)) {
         return {
           handled: false,
           status: 'skipped',
@@ -109,7 +169,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       }
 
       try {
-        const agentResponse = await this.dispatchToAgent(session, event.message);
+        const agentResponse = await this.dispatchToAgent(session, processedMessage);
         const receipt = await this.sendReply(session, {
           responseId: agentResponse.responseId,
           text: agentResponse.text,
@@ -187,6 +247,22 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   }
 
   public async resolveActor(event: CanonicalChannelEvent): Promise<CanonicalActorIdentity> {
+    if (this.actorRegistry) {
+      const actor = this.actorRegistry.resolveOrCreateActor({
+        surface: event.surface,
+        platformActorRef: event.actor.channelUserId || event.actor.actorId,
+        displayName: (event.metadata?.displayName as string | undefined) || event.actor.channelUserId,
+      });
+
+      return {
+        actorId: actor.actorId,
+        channelUserId: actor.platformActorRef,
+        surface: actor.surface,
+        roles: [actor.kind],
+        tenantId: event.actor.tenantId ?? null,
+      };
+    }
+
     const canonicalUserId = resolveCanonicalActorUserId({
       channelUserId: event.actor.channelUserId,
       explicitUserId: event.actor.actorId,
