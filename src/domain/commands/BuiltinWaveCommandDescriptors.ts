@@ -11,6 +11,8 @@ import { ToolRuntimeCodeModeEngine } from '../execution/infrastructure/ToolRunti
 import { CommandSecurityStaticScannerService } from '../../services/security/CommandSecurityStaticScannerService.js';
 import { PromptCachePrefixOptimizerService } from '../ai-routing/PromptCachePrefixOptimizerService.js';
 import { CrossSurfaceSatelliteBridgeService } from '../surface/infrastructure/CrossSurfaceSatelliteBridgeService.js';
+import { ZavorthCliPostureCommand, type ZavorthCliPostureOptions } from '../../cli/commands/ZavorthCliPostureCommand.js';
+import { ZavorthCliAgentOnboardingCommand, type ZavorthCliAgentOnboardingOptions } from '../../cli/commands/ZavorthCliAgentOnboardingCommand.js';
 
 let cachedDescriptors: readonly UniversalCommandDescriptor[] | null = null;
 
@@ -476,6 +478,128 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
           message: `Roster has ${personas.length} registered persona(s).`,
           data: personas,
           formattedOutput: `[Zavorth Personas Roster]\n${summary}`,
+        };
+      },
+    },
+    {
+      id: 'governance.posture',
+      name: 'Governance Posture Inspector',
+      description: 'Evaluates and displays Zavorth unified fail-closed approval posture for tools and actions.',
+      toolName: 'governance_posture',
+      slashAliases: ['/posture', '/governance', 'posture', 'governance'],
+      group: 'general',
+      riskLevel: 'read_only',
+      requiresApproval: false,
+      parameters: {
+        type: 'object',
+        properties: {
+          tool: {
+            type: 'string',
+            description: 'Optional tool name to evaluate specific posture (e.g. shell.exec, provider.secret). If omitted, evaluates default tools.',
+          },
+          profileId: {
+            type: 'string',
+            description: 'Optional profile policy ID (e.g. personal, developer).',
+          },
+          autonomyLevel: {
+            type: 'string',
+            description: 'Autonomy level to evaluate against.',
+            enum: ['conservative', 'balanced', 'advanced', 'business', 'owner'],
+          },
+          riskBudgetMode: {
+            type: 'string',
+            description: 'Risk budget mode to evaluate against.',
+            enum: ['observer', 'operator', 'autopilot'],
+          },
+          workspace: {
+            type: 'string',
+            description: 'Workspace root path for approval leases.',
+          },
+          json: {
+            type: 'boolean',
+            description: 'Output machine-readable JSON format.',
+          },
+        },
+      },
+      execute: async (args) => {
+        const postureCmd = new ZavorthCliPostureCommand();
+        const tool = args.tool ? String(args.tool) : (Array.isArray(args._) ? String(args._[0] || '') : '');
+        const argv: string[] = [];
+        if (tool && tool !== 'posture' && tool !== '/posture') {
+          argv.push(tool);
+        }
+        if (args.json) {
+          argv.push('--json');
+        }
+        const options: ZavorthCliPostureOptions = {
+          json: Boolean(args.json),
+          profileId: args.profileId ? String(args.profileId) : undefined,
+          autonomyLevel: args.autonomyLevel as ZavorthCliPostureOptions['autonomyLevel'],
+          riskBudgetMode: args.riskBudgetMode as ZavorthCliPostureOptions['riskBudgetMode'],
+          workspace: args.workspace ? String(args.workspace) : undefined,
+        };
+        const result = postureCmd.execute(argv, options);
+        return {
+          success: result.exitCode === 0,
+          message: result.exitCode === 0 ? 'Posture evaluation succeeded.' : 'Posture evaluation failed.',
+          formattedOutput: result.output,
+          data: result.output,
+        };
+      },
+    },
+    {
+      id: 'agent.harness',
+      name: 'External Agent Harness & Onboarding',
+      description: 'Discovers, probes, and onboards candidate external agents into the supervised Zavorth harness.',
+      toolName: 'external_agent_harness',
+      slashAliases: ['/agent', '/harness', 'agent', 'harness', '/agents', 'agents'],
+      group: 'local_control',
+      riskLevel: 'sensitive_approval_required',
+      requiresApproval: true,
+      parameters: {
+        type: 'object',
+        properties: {
+          action: {
+            type: 'string',
+            description: 'Action to perform: add (probe and onboard agent), discover (scan standard runtimes), list, or inspect.',
+            enum: ['add', 'discover', 'list', 'inspect'],
+          },
+          command: {
+            type: 'string',
+            description: 'Target command or executable to probe (required for add and inspect).',
+          },
+          cwd: {
+            type: 'string',
+            description: 'Working directory for discovery probe.',
+          },
+          json: {
+            type: 'boolean',
+            description: 'Output machine-readable JSON format.',
+          },
+        },
+        required: ['action'],
+      },
+      execute: async (args) => {
+        const agentCmd = new ZavorthCliAgentOnboardingCommand();
+        const action = args.action ? String(args.action).toLowerCase() : (Array.isArray(args._) ? String(args._[0] || 'discover').toLowerCase() : 'discover');
+        const targetCommand = args.command ? String(args.command) : (Array.isArray(args._) && args._.length > 1 ? args._.slice(1).join(' ') : '');
+        const argv: string[] = [action];
+        if (targetCommand) {
+          argv.push(targetCommand);
+        }
+        if (args.json) {
+          argv.push('--json');
+        }
+        const options: ZavorthCliAgentOnboardingOptions = {
+          json: Boolean(args.json),
+          cwd: args.cwd ? String(args.cwd) : undefined,
+        };
+        const result = await agentCmd.execute(argv, options);
+        return {
+          success: result.exitCode === 0,
+          message: result.exitCode === 0 ? 'External agent action succeeded.' : 'External agent action failed.',
+          formattedOutput: result.output,
+          data: result.output,
         };
       },
     },

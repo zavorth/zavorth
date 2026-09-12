@@ -1,0 +1,164 @@
+import { describe, it, expect, beforeEach } from '@jest/globals';
+import { executeZavorthCliCommand } from '../../../src/cli/ZavorthCliRegistry.js';
+import {
+  globalCommandRegistry,
+  initializeBuiltinCommands,
+  type UniversalCommandDescriptor,
+} from '../../../src/domain/commands/index.js';
+import { dispatchSharedSurfaceCommandPacks } from '../../../src/domain/surface/presentation/shared-surface/SharedSurfaceCommandDispatch.js';
+import type { CliWriter, ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/cli/ZavorthCliContract.js';
+import type { IMessageContext } from '../../../src/contracts/IMessageBroker.js';
+
+describe('Dynamic Universal Command Routing (Omnichannel 3-in-1)', () => {
+  const dummyFlags: ZavorthCliFlags = {
+    command: null,
+    repl: false,
+    json: false,
+    live: false,
+    userId: 'test-operator',
+    platform: 'terminal',
+    chatId: 'cli:test-operator',
+    sessionId: 'session-test-operator',
+    workspaceHint: process.cwd(),
+    commandText: null,
+    headless: false,
+    approvalMode: null,
+  };
+
+  const dummyRuntime = async (): Promise<ZavorthCliRuntime> => ({
+    runtimeContext: {} as any,
+    experienceCoreService: null as any,
+    agentGateway: null as any,
+    commandService: null as any,
+  });
+
+  beforeEach(() => {
+    initializeBuiltinCommands();
+  });
+
+  it('routes "posture --json" dynamically from CLI without hardcoded registry checks', async () => {
+    const lines: string[] = [];
+    const errors: string[] = [];
+    const writer: CliWriter = {
+      line: (text: string) => lines.push(text),
+      error: (text: string) => errors.push(text),
+    };
+
+    const result = await executeZavorthCliCommand({
+      rawInput: 'posture --json',
+      flags: { ...dummyFlags, json: true },
+      resolveRuntime: dummyRuntime,
+      writer,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.handled).toBe(true);
+    expect(lines.length).toBeGreaterThan(0);
+    const parsed = JSON.parse(lines[0]);
+    expect(parsed.activeProfile).toBe('personal');
+    expect(Array.isArray(parsed.postures)).toBe(true);
+  });
+
+  it('routes "agent discover --json" dynamically from CLI through UniversalCommandRegistry', async () => {
+    const lines: string[] = [];
+    const errors: string[] = [];
+    const writer: CliWriter = {
+      line: (text: string) => lines.push(text),
+      error: (text: string) => errors.push(text),
+    };
+
+    const result = await executeZavorthCliCommand({
+      rawInput: 'agent discover --json',
+      flags: { ...dummyFlags, json: true },
+      resolveRuntime: dummyRuntime,
+      writer,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.handled).toBe(true);
+    expect(lines.length).toBeGreaterThan(0);
+    const parsed = JSON.parse(lines[0]);
+    expect(parsed.ok).toBe(true);
+    expect(Array.isArray(parsed.candidates)).toBe(true);
+  });
+
+  it('allows dynamic registration of custom commands that instantly work in CLI with zero router code changes', async () => {
+    const dynamicDescriptor: UniversalCommandDescriptor<{ message?: string }> = {
+      id: 'custom.dynamic.echo',
+      name: 'Dynamic Echo Command',
+      description: 'Echoes back messages dynamically.',
+      toolName: 'custom_dynamic_echo',
+      slashAliases: ['/dynamicecho', 'dynamicecho'],
+      group: 'general',
+      riskLevel: 'read_only',
+      requiresApproval: false,
+      execute: async (args) => ({
+        success: true,
+        message: `Echo: ${args.message || 'empty'}`,
+        formattedOutput: `[DYNAMIC_ECHO] ${args.message || 'empty'}`,
+      }),
+    };
+
+    globalCommandRegistry.register(dynamicDescriptor);
+
+    const lines: string[] = [];
+    const writer: CliWriter = {
+      line: (text: string) => lines.push(text),
+      error: () => {},
+    };
+
+    const result = await executeZavorthCliCommand({
+      rawInput: 'dynamicecho message="hello world"',
+      flags: dummyFlags,
+      resolveRuntime: dummyRuntime,
+      writer,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.handled).toBe(true);
+    expect(lines).toContain('[DYNAMIC_ECHO] hello world');
+  });
+
+  it('dispatches registry slash commands on any shared surface channel (e.g. Telegram / Discord / Desktop)', async () => {
+    const replies: string[] = [];
+    const mockContext: IMessageContext = {
+      platform: 'telegram',
+      userId: 'tg-user-42',
+      chatId: 'tg-chat-99',
+      isGroup: false,
+      rawText: '/posture --json',
+      transport: 'slash_command',
+      locale: 'en',
+      reply: async (text: string) => {
+        replies.push(text);
+      },
+      editMessage: async () => undefined,
+    };
+
+    const mockPacksContext = {
+      ctx: mockContext,
+      command: {
+        command_type: '/posture',
+        command_args: '--json',
+        raw_text: '/posture --json',
+      },
+      controlPlaneCommandPack: { maybeHandle: async () => false },
+      accessCommandPack: { maybeHandle: async () => false },
+      ecosystemCommandPack: { maybeHandle: async () => false },
+      integrationHubCommandPack: { maybeHandle: async () => false },
+      integrationCommandPack: { maybeHandle: async () => false },
+      learningCommandPack: { maybeHandle: async () => false },
+      memoryCommandPack: { maybeHandle: async () => false },
+      operationsCommandPack: { maybeHandle: async () => false },
+      runtimeMaintenanceCommandPack: { maybeHandle: async () => false },
+      watchModeCommandPack: { maybeHandle: async () => false },
+      sessionNodeCommandPack: { maybeHandle: async () => false },
+      workflowGovernanceCommandPack: { maybeHandleCommand: async () => false },
+    };
+
+    const handled = await dispatchSharedSurfaceCommandPacks(mockPacksContext);
+    expect(handled).toBe(true);
+    expect(replies.length).toBeGreaterThan(0);
+    expect(replies[0]).toContain('activeProfile');
+  });
+});

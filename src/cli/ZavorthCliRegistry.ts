@@ -75,8 +75,7 @@ import { handleZavorthInspectCommand } from './inspect/ZavorthInspectCommand.js'
 import { handleZavorthManagedConfigCommand } from './managed-config/ZavorthManagedConfigCommand.js';
 import { handleZavorthLocalTaskCommand } from './local-task/ZavorthLocalTaskCommand.js';
 import { handleZavorthBotCliCommand } from './commands/ZavorthBotCliCommand.js';
-import { ZavorthCliPostureCommand } from './commands/ZavorthCliPostureCommand.js';
-import { ZavorthCliAgentOnboardingCommand } from './commands/ZavorthCliAgentOnboardingCommand.js';
+import { globalCommandRegistry, initializeBuiltinCommands } from '../domain/commands/index.js';
 import { errorMessage } from '../utils/errorLike.js';
 import { UnifiedSlashCommandHandler } from './commands/UnifiedSlashCommandHandler.js';
 export type {
@@ -750,36 +749,14 @@ async function executeZavorthCliCommandInner(params: {
     }
   }
 
-  if (commandName === 'posture') {
-    const postureCmd = new ZavorthCliPostureCommand();
-    const argv = args.trim() ? args.trim().split(/\s+/) : [];
-    const res = postureCmd.execute(argv, {
-      json: effectiveFlags.json,
-      workspace: effectiveFlags.workspaceHint || undefined,
+  initializeBuiltinCommands();
+  if (commandName && globalCommandRegistry.hasAlias(commandName)) {
+    return await executeCliRegistryUniversalCommand({
+      commandName,
+      args,
+      effectiveFlags,
+      writer,
     });
-    writer.line(res.output);
-    return {
-      ok: res.exitCode === 0,
-      handled: true,
-      output: [res.output],
-      error: res.exitCode === 0 ? null : 'Posture evaluation failed.',
-    };
-  }
-
-  if (commandName === 'agent') {
-    const agentCmd = new ZavorthCliAgentOnboardingCommand();
-    const argv = args.trim() ? args.trim().split(/\s+/) : [];
-    const res = await agentCmd.execute(argv, {
-      json: effectiveFlags.json,
-      cwd: effectiveFlags.workspaceHint || undefined,
-    });
-    writer.line(res.output);
-    return {
-      ok: res.exitCode === 0,
-      handled: true,
-      output: [res.output],
-      error: res.exitCode === 0 ? null : 'Agent command failed.',
-    };
   }
 
   const replies: string[] = [];
@@ -968,6 +945,9 @@ function formatDailyUseCliProjection(
   const normalizedArgs = String(args || '').trim();
   const firstArg = normalizedArgs.split(/\s+/)[0]?.toLowerCase() || '';
   if ((command === 'channels' || command === 'channel') && firstArg === 'consistency') {
+    return null;
+  }
+  if ((command === 'agent' || command === 'agents') && normalizedArgs) {
     return null;
   }
   const tables: Record<string, { title: string; summary: string; rows: Array<[string, string, string]>; notes: string[] }> = {
@@ -1222,4 +1202,129 @@ function formatDailyUseCliTable(
     for (const note of notes) lines.push(`- ${note}`);
   }
   return lines.join('\n');
+}
+
+function splitCliCommandTokens(rawInput: string): string[] {
+  const tokens: string[] = [];
+  let currentToken = '';
+  let inQuotes = false;
+  let quoteChar = '';
+
+  for (let i = 0; i < rawInput.length; i++) {
+    const char = rawInput[i];
+    if ((char === '"' || char === "'") && (i === 0 || rawInput[i - 1] !== '\\')) {
+      if (!inQuotes) {
+        inQuotes = true;
+        quoteChar = char;
+      } else if (char === quoteChar) {
+        inQuotes = false;
+        quoteChar = '';
+      } else {
+        currentToken += char;
+      }
+    } else if (/\s/.test(char) && !inQuotes) {
+      if (currentToken.length > 0) {
+        tokens.push(currentToken);
+        currentToken = '';
+      }
+    } else {
+      currentToken += char;
+    }
+  }
+  if (currentToken.length > 0) {
+    tokens.push(currentToken);
+  }
+  return tokens;
+}
+
+async function executeCliRegistryUniversalCommand(params: {
+  commandName: string;
+  args: string;
+  effectiveFlags: ZavorthCliFlags;
+  writer: CliWriter;
+}): Promise<CliExecutionResult> {
+  const { commandName, args, effectiveFlags, writer } = params;
+  const namedArgs: Record<string, unknown> = {
+    json: effectiveFlags.json,
+    workspace: effectiveFlags.workspaceHint || undefined,
+  };
+  const tokens = splitCliCommandTokens(args);
+  const positional: string[] = [];
+
+  for (const token of tokens) {
+    if (token === '--json') {
+      namedArgs.json = true;
+      continue;
+    }
+    if (token.startsWith('--workspace=')) {
+      namedArgs.workspace = token.slice('--workspace='.length);
+      continue;
+    }
+    if (token.startsWith('--')) {
+      const eqIdx = token.indexOf('=');
+      if (eqIdx > 0) {
+        let val = token.slice(eqIdx + 1);
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        namedArgs[token.slice(2, eqIdx)] = val;
+      } else {
+        namedArgs[token.slice(2)] = true;
+      }
+      continue;
+    }
+    const eqIdx = token.indexOf('=');
+    if (eqIdx > 0) {
+      const key = token.slice(0, eqIdx);
+      let val: string | number | boolean = token.slice(eqIdx + 1);
+      if (typeof val === 'string' && ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'")))) {
+        val = val.slice(1, -1);
+      }
+      if (val === 'true' || val === 'false') {
+        val = val === 'true';
+      } else if (typeof val === 'string' && val !== '' && !Number.isNaN(Number(val))) {
+        val = Number(val);
+      }
+      namedArgs[key] = val;
+    } else {
+      let unquoted = token;
+      if ((unquoted.startsWith('"') && unquoted.endsWith('"')) || (unquoted.startsWith("'") && unquoted.endsWith("'"))) {
+        unquoted = unquoted.slice(1, -1);
+      }
+      positional.push(unquoted);
+    }
+  }
+
+  if (positional.length > 0) {
+    namedArgs._ = positional;
+    if (!namedArgs.action) {
+      namedArgs.action = positional[0];
+    }
+    if (!namedArgs.tool) {
+      namedArgs.tool = positional[0];
+    }
+    if (positional.length > 1 && !namedArgs.command) {
+      namedArgs.command = positional.slice(1).join(' ');
+    }
+  }
+
+  try {
+    const result = await globalCommandRegistry.executeByAlias(commandName, namedArgs, {
+      sessionId: effectiveFlags.sessionId,
+      userId: effectiveFlags.userId,
+      isCliDirect: true,
+    });
+    const output = result.formattedOutput || result.message;
+    if (result.success) {
+      writer.line(output);
+      return { ok: true, handled: true, output: [output], error: null };
+    }
+    const err = result.error ? `${result.error}: ${result.message}` : result.message;
+    writer.error(err);
+    return { ok: false, handled: true, output: [err], error: err };
+  } catch (error: unknown) {
+    const err = errorMessage(error, 'Universal command execution failed.');
+    writer.error(err);
+    return { ok: false, handled: true, output: [err], error: err };
+  }
 }

@@ -68,6 +68,24 @@ export class UniversalCommandRegistry {
     return Array.from(this.commandsById.values()).filter(cmd => cmd.group === group);
   }
 
+  public toCatalogEntries(): Array<{
+    command: string;
+    description: string;
+    aliases: string[];
+    group: RuntimeAgentToolGroup;
+    riskLevel: string;
+    requiresApproval: boolean;
+  }> {
+    return Array.from(this.commandsById.values()).map((d) => ({
+      command: d.slashAliases[0]?.startsWith('/') ? d.slashAliases[0] : `/${d.slashAliases[0] || d.id}`,
+      description: d.description,
+      aliases: [...d.slashAliases],
+      group: d.group,
+      riskLevel: d.riskLevel,
+      requiresApproval: d.requiresApproval,
+    }));
+  }
+
   public async executeByAlias(
     alias: string,
     args: Record<string, unknown> = {},

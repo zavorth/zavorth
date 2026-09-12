@@ -9,9 +9,9 @@ describe('Builtin Wave Commands & Capabilities', () => {
     initializeBuiltinCommands();
   });
 
-  it('registers all 13 builtin wave commands across waves 1 to 6', () => {
+  it('registers all 15 builtin wave commands across waves 1 to 6 and governance/harness', () => {
     const commands = globalCommandRegistry.listAll();
-    expect(commands.length).toBe(13);
+    expect(commands.length).toBe(15);
 
     const commandIds = commands.map((c) => c.id);
     expect(commandIds).toContain('checkpoint.manage');
@@ -27,16 +27,18 @@ describe('Builtin Wave Commands & Capabilities', () => {
     expect(commandIds).toContain('mesh.cache.optimize');
     expect(commandIds).toContain('satellite.pair');
     expect(commandIds).toContain('bot.manage');
+    expect(commandIds).toContain('governance.posture');
+    expect(commandIds).toContain('agent.harness');
   });
 
   it('classifies state-mutating commands behind explicit approval gates', () => {
-    for (const id of ['checkpoint.manage', 'patch.apply.anchored', 'tool.batch.codemode', 'satellite.pair']) {
+    for (const id of ['checkpoint.manage', 'patch.apply.anchored', 'tool.batch.codemode', 'satellite.pair', 'agent.harness']) {
       const descriptor = globalCommandRegistry.getById(id);
       expect(descriptor?.requiresApproval).toBe(true);
       expect(descriptor?.riskLevel).toBe('sensitive_approval_required');
     }
 
-    for (const id of ['resilience.loopbreak', 'diagram.mermaid', 'diff.view', 'security.scan']) {
+    for (const id of ['resilience.loopbreak', 'diagram.mermaid', 'diff.view', 'security.scan', 'governance.posture']) {
       const descriptor = globalCommandRegistry.getById(id);
       expect(descriptor?.requiresApproval).toBe(false);
       expect(descriptor?.riskLevel).toBe('read_only');
@@ -128,5 +130,24 @@ describe('Builtin Wave Commands & Capabilities', () => {
     expect(patchEntry).not.toBeNull();
     expect(patchEntry?.requiresApproval).toBe(true);
     expect(patchEntry?.risk).toBe('danger');
+  });
+
+  it('executes governance posture command via alias and tool name', async () => {
+    const aliasRes = await globalCommandRegistry.executeByAlias('/posture', { json: true });
+    expect(aliasRes.success).toBe(true);
+    expect(aliasRes.formattedOutput).toContain('activeProfile');
+
+    const toolRes = await globalCommandRegistry.executeByToolName('governance_posture', { tool: 'workspace.write' });
+    expect(toolRes.success).toBe(true);
+    expect(toolRes.formattedOutput).toContain('workspace.write');
+  });
+
+  it('executes external agent harness command via alias and tool name', async () => {
+    const aliasRes = await globalCommandRegistry.executeByAlias('/agent', { action: 'discover', json: true });
+    expect(aliasRes.success).toBe(true);
+    expect(aliasRes.formattedOutput).toContain('candidates');
+
+    const toolRes = await globalCommandRegistry.executeByToolName('external_agent_harness', { action: 'discover' });
+    expect(toolRes.success).toBe(true);
   });
 });
