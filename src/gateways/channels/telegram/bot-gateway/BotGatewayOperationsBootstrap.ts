@@ -1,4 +1,5 @@
 import { config } from "../../../../config/index.js";
+import { resolveCanonicalActorUserId } from "../../../../identity/CanonicalActorResolver.js";
 import type { LiveChannelBroadcastGatewayContract } from "../../../../contracts/PlatformContract.js";
 import { TaskManager } from "../../../../orchestrator/TaskManager.js";
 import { LogRepository } from "../../../../storage/LogRepository.js";
@@ -80,7 +81,7 @@ export function initializeTelegramOperationsServices(
     gateway.permissionService,
     operatorBriefService,
     sessionContinuityService,
-    config.allowedUserIds[0] || "1",
+    resolveCanonicalActorUserId({ surface: 'telegram' }),
   );
 
   gateway.zavorthControlService = new ZavorthControlService(logRepo, {

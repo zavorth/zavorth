@@ -80,7 +80,7 @@ export class ExecutionGateway {
     runtime: ExecutionGatewayRuntime = {},
   ) {
     this.policyEngine = new PolicyEngine();
-    const persistenceFile = initialMode ? null : (modeStateFile || config.operationalModeStateFile);
+    const persistenceFile = modeStateFile || config.operationalModeStateFile || null;
     this.modeManager = new ModeManager(
       initialMode || OperationalMode.WORKSPACE,
       persistenceFile,
@@ -102,7 +102,7 @@ export class ExecutionGateway {
     this.hostIdentityService = service;
   }
 
-  public async submit(task: Task, plan: Plan, dryRun: boolean = false): Promise<GatewayDecision> {
+  public async submit(task: Task, plan: Plan, dryRun: boolean = false, options: { signal?: AbortSignal | null } = {}): Promise<GatewayDecision> {
     const correlation = this.buildCorrelation(task);
     const traceId = correlation.traceId;
     const decision = this.createInitialDecision(task, plan, correlation);
@@ -183,7 +183,7 @@ export class ExecutionGateway {
       });
     }
 
-    return this.runRegisteredExecutor(task, plan, decision);
+    return this.runRegisteredExecutor(task, plan, decision, options.signal);
   }
 
   public getModeManager(): ModeManager {
@@ -317,6 +317,7 @@ export class ExecutionGateway {
     task: Task,
     plan: Plan,
     decision: GatewayDecision,
+    signal?: AbortSignal | null,
   ): Promise<GatewayDecision> {
     const traceId = decision.correlation.traceId;
     const requestedExecutorName = plan.executor_recommendation || 'local';
@@ -352,6 +353,7 @@ export class ExecutionGateway {
         policyEngine: this.policyEngine,
         requestedExecutorName,
         task,
+        signal,
       });
       const hookWorkspace = resolveExecutionGatewayWorkspace(request.workspace, this.defaultWorkspace);
       const runtimeHookContext = buildExecutionGatewayRuntimeHookContext({

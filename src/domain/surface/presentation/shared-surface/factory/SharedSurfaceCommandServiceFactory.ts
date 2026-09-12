@@ -1,4 +1,5 @@
 import { config } from "../../../../../config/index.js";
+import { resolveCanonicalActorUserId } from "../../../../../identity/CanonicalActorResolver.js";
 import { SupervisedRuntimeService } from "../../../../../services/SupervisedRuntimeService.js";
 import { AutoRepairService } from "../../../../../services/AutoRepairService.js";
 import { ZavorthBridgePreferenceStore } from "../../../../../agents/ZavorthBridgePreferenceStore.js";
@@ -437,7 +438,7 @@ export function buildSharedSurfaceCommandServiceComposition(
       securityMeshService,
       sessionPlaneService: sessionPlaneService || undefined,
       workflowController: deps.workflowController || null,
-      runtimeUserId: config.allowedUserIds[0] || null,
+      runtimeUserId: resolveCanonicalActorUserId({ surface: 'shared-surface' }),
     });
   const governanceControlPlaneService =
     deps.governanceControlPlaneService ||

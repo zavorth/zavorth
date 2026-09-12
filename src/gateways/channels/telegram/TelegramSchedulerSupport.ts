@@ -4,6 +4,7 @@ import { SchedulerService } from '../../../services/SchedulerService.js';
 import { RuntimeProfileService } from '../../../services/RuntimeProfileService.js';
 import { Database } from '../../../storage/Database.js';
 import { SchedulerRepository } from '../../../storage/SchedulerRepository.js';
+import { resolveCanonicalActorUserId } from '../../../identity/CanonicalActorResolver.js';
 type BotApiLike = {
   sendMessage(chatId: string | number, text: string, options?: Record<string, unknown>): Promise<unknown>;
   sendDocument?(
@@ -93,7 +94,13 @@ export class TelegramSchedulerBootstrap {
   }
 
   private resolveScheduledReplyTarget(userId: string): string {
-    const allowedUserIds = this.deps.allowedUserIds || config.allowedUserIds;
-    return allowedUserIds[0] || userId;
+    const configuredTarget = this.deps.allowedUserIds?.[0];
+    if (configuredTarget) {
+      return configuredTarget;
+    }
+    return resolveCanonicalActorUserId({
+      channelUserId: userId,
+      surface: 'telegram',
+    }, userId);
   }
 }

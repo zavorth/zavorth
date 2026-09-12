@@ -108,6 +108,8 @@ function resolveSharedSupportDefaults(
       },
       coreOrchestrator: gateway.coreOrchestrator ?? null,
       getCoreOrchestrator: gateway.getCoreOrchestrator?.bind(gateway),
+      centralChannelRuntime: (gateway as Partial<BotGatewaySupportRuntime>).centralChannelRuntime ?? null,
+      getCentralChannelRuntime: (gateway as Partial<BotGatewaySupportRuntime>).getCentralChannelRuntime?.bind(gateway),
       processTextMessage: (ctx: Context, text: string) => gateway.processTextMessage(ctx, text),
       processGroupCommand: (ctx: Context, text: string) => gateway.processGroupCommand(ctx, text),
       canUseInteractiveGroupAi: (ctx: Context) => gateway.canUseInteractiveGroupAi(ctx),
@@ -170,6 +172,8 @@ export function getOrCreateBotGatewaySupport(gateway: BotGatewaySupportHost): Bo
     processTextMessage: (ctx: Context, text: string) => gateway.processTextMessage?.(ctx, text) ?? Promise.resolve(),
     processGroupCommand: (ctx: Context, text: string) => gateway.processGroupCommand?.(ctx, text) ?? Promise.resolve(),
     canUseInteractiveGroupAi: (ctx: Context) => gateway.canUseInteractiveGroupAi?.(ctx) ?? Promise.resolve(false),
+    centralChannelRuntime: (gateway as Partial<BotGatewaySupportRuntime>).centralChannelRuntime ?? null,
+    getCentralChannelRuntime: (gateway as Partial<BotGatewaySupportRuntime>).getCentralChannelRuntime?.bind(gateway),
     state: {
       supervisedRuntimeNotificationTimer: null,
       supervisedRuntimeNotificationFlushInFlight: false,

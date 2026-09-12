@@ -22,6 +22,7 @@ import type { EchoOutputStageService } from '../../../services/EchoOutputStageSe
 import { BotGatewayState } from '../../../gateways/channels/telegram/bot-gateway/BotGatewayState.js';
 import { initializeBotGateway, type BotGatewayRuntimeOptions } from '../../../gateways/channels/telegram/bot-gateway/BotGatewayBootstrap.js';
 import type { NaturalConversationIngressMetadata } from '../../../gateways/channels/telegram/bot-gateway/support/BotGatewayMessageProcessing.js';
+import type { CentralChannelRuntimeContract } from '../../../runtime/channel-core/CentralChannelRuntimeContract.js';
 import {
   getOrCreateBotGatewaySupport,
   type BotGatewaySupportHost,
@@ -57,6 +58,16 @@ export class BotGateway extends BotGatewayState implements LiveChannelBroadcastG
 
   public getCoreOrchestrator(): { processMessage(ctx: IMessageContext): Promise<void> } | null {
     return this.coreOrchestrator;
+  }
+
+  private centralChannelRuntime: CentralChannelRuntimeContract | null = null;
+
+  public attachCentralChannelRuntime(runtime: CentralChannelRuntimeContract): void {
+    this.centralChannelRuntime = runtime;
+  }
+
+  public getCentralChannelRuntime(): CentralChannelRuntimeContract | null {
+    return this.centralChannelRuntime;
   }
 
   public registerOutgoingTracker(): void {

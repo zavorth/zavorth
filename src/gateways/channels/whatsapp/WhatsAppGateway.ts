@@ -1,4 +1,4 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 import path from 'path';
 import { toDataURL } from 'qrcode';
 import { IMessageBroker } from '../../../contracts/IMessageBroker.js';
@@ -7,6 +7,7 @@ import { config } from '../../../config/index.js';
 import { logger } from '../../../logger.js';
 import { persistChannelOutboxEnvelope } from '../../../channels/contracts/ChannelMessageContract.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import type { ChannelConnectionInstance } from '../../../contracts/channel/ChannelConnectionContract.js';
 
 interface CloudApiSendResult {
   messaging_product?: string;
@@ -162,6 +163,46 @@ export class WhatsAppGateway implements LiveChannelBroadcastGatewayContract {
 
   public attachBroker(broker: IMessageBroker): void {
     this.broker = broker;
+  }
+
+  public listAvailableConnections(): ChannelConnectionInstance[] {
+    const currentMode = this.getProviderMode();
+    return [
+      {
+        connectionId: 'whatsapp-local',
+        channelId: 'whatsapp',
+        connectorProvider: 'local',
+        enabled: currentMode === 'local',
+        accountLabel: 'WhatsApp Local Bridge',
+      },
+      {
+        connectionId: 'whatsapp-cloud-api',
+        channelId: 'whatsapp',
+        connectorProvider: 'cloud-api',
+        credentialRef: config.whatsappAccessToken ? 'env:WHATSAPP_ACCESS_TOKEN' : undefined,
+        enabled: currentMode === 'cloud-api',
+        accountLabel: 'WhatsApp Cloud API',
+      },
+      {
+        connectionId: 'whatsapp-baileys',
+        channelId: 'whatsapp',
+        connectorProvider: 'baileys',
+        enabled: currentMode === 'baileys',
+        accountLabel: 'WhatsApp Baileys Socket',
+      },
+    ];
+  }
+
+  public getActiveConnection(): ChannelConnectionInstance {
+    const mode = this.getProviderMode();
+    const matches = this.listAvailableConnections().find((c) => c.connectorProvider === mode);
+    return matches || {
+      connectionId: `whatsapp-${mode}`,
+      channelId: 'whatsapp',
+      connectorProvider: mode,
+      enabled: true,
+      accountLabel: `WhatsApp ${mode}`,
+    };
   }
 
   public async start(): Promise<void> {

@@ -3,6 +3,7 @@ import * as http from 'http';
 import { config } from '../config/index.js';
 import { SnippetService } from './SnippetService.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { resolveCanonicalActorUserId } from '../identity/CanonicalActorResolver.js';
 
 type WriteHtml = (res: http.ServerResponse, body: string, statusCode?: number) => void;
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
@@ -248,7 +249,7 @@ export class ZavorthControlLegacyRouteService {
 
     if (pathname === '/api/snippets' && req.method === 'GET') {
       const svc = new SnippetService();
-      const snippets = await svc.list(deps.snippetUserId || config.allowedUserIds[0] || '1');
+      const snippets = await svc.list(resolveCanonicalActorUserId(deps.snippetUserId));
       deps.writeJson(res, { snippets }, 200);
       return true;
     }
@@ -258,7 +259,7 @@ export class ZavorthControlLegacyRouteService {
         const body = await deps.readJsonBody(req);
         const svc = new SnippetService();
         const snippet = await svc.save(
-          deps.snippetUserId || config.allowedUserIds[0] || '1',
+          resolveCanonicalActorUserId(deps.snippetUserId),
           body.name as string,
           body.content as string,
         );
@@ -276,7 +277,7 @@ export class ZavorthControlLegacyRouteService {
         const body = await deps.readJsonBody(req);
         const svc = new SnippetService();
         const ok = await svc.delete(
-          deps.snippetUserId || config.allowedUserIds[0] || '1',
+          resolveCanonicalActorUserId(deps.snippetUserId),
           body.name as string,
         );
         deps.writeJson(res, { ok }, 200);

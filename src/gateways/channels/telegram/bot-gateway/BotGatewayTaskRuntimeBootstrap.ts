@@ -1,5 +1,6 @@
 import { Context, InputFile, Bot } from 'grammy';
 import { config } from '../../../../config/index.js';
+import { resolveCanonicalActorUserId } from '../../../../identity/CanonicalActorResolver.js';
 import { TaskManager } from '../../../../orchestrator/TaskManager.js';
 import { LogRepository } from '../../../../storage/LogRepository.js';
 import type { Task } from '../../../../contracts/TaskContract.js';
@@ -10,7 +11,7 @@ import type { EchoOutputStageService } from '../../../../services/EchoOutputStag
 import { TelegramTaskOrchestrationController } from '../../../../gateways/channels/telegram/controllers/TelegramTaskOrchestrationController.js';
 import type { TelegramTaskPreparationInput } from '../../../../gateways/channels/telegram/controllers/TelegramTaskPreparationService.js';
 import { TelegramSwarmController } from '../../../../gateways/channels/telegram/controllers/TelegramSwarmController.js';
-import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { ContextManager } from '../../../../orchestrator/ContextManager.js';
 import { IntentRouter } from '../../../../orchestrator/IntentRouter.js';
 import { RiskClassifier } from '../../../../orchestrator/RiskClassifier.js';
@@ -230,7 +231,7 @@ export function initializeTelegramTaskRuntime(
 ): void {
   gateway.swarmController = new TelegramSwarmController({
     botApi: gateway.bot.api,
-    getLlmRuntime: () => new LlmRuntimeService(),
+    getLlmRuntime: () => getRuntimeCompositionRoot('telegram-bot-gateway').getLlmRuntimeService(),
   });
   gateway.taskOrchestrationController = new TelegramTaskOrchestrationController({
     taskManager,
@@ -295,7 +296,7 @@ export function initializeTelegramTaskRuntime(
     echoOutputStage: gateway.echoOutputStage || null,
     permissionController: gateway.permissionController,
     hostIdentityService: gateway.hostIdentityService,
-    webUserId: config.allowedUserIds[0] || '1',
+    webUserId: resolveCanonicalActorUserId({ surface: 'telegram' }),
   });
 }
 

@@ -13,6 +13,9 @@ export interface User {
   permissions: string[];
 }
 
+/**
+ * @deprecated Legacy prototype for multi-user capabilities. To be absorbed by ActorRegistry in PLANO-2.
+ */
 export class MultiUserService {
   private readonly storageDir: string;
   private users: Map<string, User> = new Map();

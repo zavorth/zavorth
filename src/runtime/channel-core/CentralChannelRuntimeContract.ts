@@ -1,0 +1,100 @@
+export interface CanonicalChannelMediaAttachment {
+  readonly mimeType: string;
+  readonly data: string;
+  readonly fileName?: string | null;
+}
+
+export interface CanonicalChannelMessage {
+  readonly text: string;
+  readonly commandType?: string | null;
+  readonly commandArgs?: string | null;
+  readonly attachments?: readonly CanonicalChannelMediaAttachment[];
+}
+
+export interface CanonicalActorIdentity {
+  readonly actorId: string;
+  readonly channelUserId: string;
+  readonly surface: string;
+  readonly roles: readonly string[];
+  readonly tenantId?: string | null;
+}
+
+export interface CanonicalChannelEvent {
+  readonly eventId: string;
+  readonly channelId: string;
+  readonly connectionId?: string | null;
+  readonly surface: string;
+  readonly chatId: string;
+  readonly threadId?: string | null;
+  readonly actor: CanonicalActorIdentity;
+  readonly message: CanonicalChannelMessage;
+  readonly timestamp: string;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+}
+
+export interface CanonicalApprovalIntent {
+  readonly intentId: string;
+  readonly actionName: string;
+  readonly summary: string;
+  readonly requestedBy: CanonicalActorIdentity;
+  readonly parameters?: Readonly<Record<string, unknown>>;
+  readonly riskLevel: number;
+  readonly requiresApproval: boolean;
+}
+
+export interface ApprovalResolutionResult {
+  readonly approved: boolean;
+  readonly reason: string;
+  readonly resolvedBy?: string | null;
+  readonly resolvedAt: string;
+}
+
+export interface ChannelSessionContext {
+  readonly sessionId: string;
+  readonly channelId: string;
+  readonly connectionId?: string | null;
+  readonly actor: CanonicalActorIdentity;
+  readonly chatId: string;
+  readonly threadId?: string | null;
+}
+
+export interface CanonicalAgentResponse {
+  readonly responseId: string;
+  readonly text: string;
+  readonly attachments?: readonly CanonicalChannelMediaAttachment[];
+  readonly actions?: readonly string[];
+  readonly requiresConfirmation: boolean;
+  readonly traceId?: string | null;
+}
+
+export type CanonicalChannelResponse = CanonicalAgentResponse;
+
+export interface ChannelDeliveryReceipt {
+  readonly ok: boolean;
+  readonly messageId?: string | null;
+  readonly channelId: string;
+  readonly status: 'delivered' | 'queued' | 'failed' | 'not_handled';
+  readonly error?: string | null;
+  readonly timestamp: string;
+}
+
+export interface CanonicalEventDispatchResult {
+  readonly handled: boolean;
+  readonly status: 'success' | 'queued' | 'skipped' | 'error';
+  readonly receipt?: ChannelDeliveryReceipt | null;
+  readonly response?: CanonicalAgentResponse | null;
+  readonly error?: string | null;
+}
+
+/**
+ * Unified central channel runtime contract.
+ * Serves as the single source of truth for session orchestration, canonical dispatch,
+ * actor resolution, and approval management across all supported communication channels.
+ */
+export interface CentralChannelRuntimeContract {
+  receiveCanonicalEvent(event: CanonicalChannelEvent): Promise<CanonicalEventDispatchResult>;
+  dispatchToAgent(session: ChannelSessionContext, message: CanonicalChannelMessage): Promise<CanonicalAgentResponse>;
+  sendReply(session: ChannelSessionContext, response: CanonicalChannelResponse): Promise<ChannelDeliveryReceipt>;
+  resolveActor(event: CanonicalChannelEvent): Promise<CanonicalActorIdentity>;
+  resolveApproval(intent: CanonicalApprovalIntent): Promise<ApprovalResolutionResult>;
+}

@@ -1,0 +1,204 @@
+import { v4 as uuidv4 } from 'uuid';
+import { resolveCanonicalActorUserId } from '../../identity/CanonicalActorResolver.js';
+import { ChannelSessionQueueService } from './ChannelSessionQueueService.js';
+import type {
+  CentralChannelRuntimeContract,
+  CanonicalChannelEvent,
+  CanonicalEventDispatchResult,
+  CanonicalChannelMessage,
+  CanonicalAgentResponse,
+  ChannelSessionContext,
+  ChannelDeliveryReceipt,
+  CanonicalActorIdentity,
+  CanonicalApprovalIntent,
+  ApprovalResolutionResult,
+} from './CentralChannelRuntimeContract.js';
+
+export interface CentralAgentOrchestratorPort {
+  processMessage(context: {
+    sessionId: string;
+    channelId: string;
+    userId: string;
+    text: string;
+    attachments?: readonly { mimeType: string; data: string; fileName?: string | null }[];
+    metadata?: Readonly<Record<string, unknown>>;
+  }): Promise<{ text: string; actions?: string[]; requiresConfirmation?: boolean }>;
+}
+
+export interface CentralDecisionSpinePort {
+  resolveApproval(intent: CanonicalApprovalIntent): Promise<{ approved: boolean; reason: string }>;
+}
+
+export interface CentralChannelRuntimeOptions {
+  readonly orchestrator?: CentralAgentOrchestratorPort | null;
+  readonly decisionSpine?: CentralDecisionSpinePort | null;
+  readonly queueService?: ChannelSessionQueueService;
+}
+
+export class CentralChannelRuntimeService implements CentralChannelRuntimeContract {
+  private readonly queue: ChannelSessionQueueService;
+  private orchestrator: CentralAgentOrchestratorPort | null;
+  private decisionSpine: CentralDecisionSpinePort | null;
+
+  constructor(options: CentralChannelRuntimeOptions = {}) {
+    this.queue = options.queueService || new ChannelSessionQueueService();
+    this.orchestrator = options.orchestrator || null;
+    this.decisionSpine = options.decisionSpine || null;
+  }
+
+  public attachOrchestrator(orchestrator: CentralAgentOrchestratorPort): void {
+    this.orchestrator = orchestrator;
+  }
+
+  public attachDecisionSpine(spine: CentralDecisionSpinePort): void {
+    this.decisionSpine = spine;
+  }
+
+  public async receiveCanonicalEvent(event: CanonicalChannelEvent): Promise<CanonicalEventDispatchResult> {
+    const actor = await this.resolveActor(event);
+    const sessionId = this.buildSessionKey(event.channelId, event.chatId, event.threadId);
+
+    const session: ChannelSessionContext = {
+      sessionId,
+      channelId: event.channelId,
+      connectionId: event.connectionId ?? null,
+      actor,
+      chatId: event.chatId,
+      threadId: event.threadId ?? null,
+    };
+
+    return this.queue.enqueue(sessionId, async () => {
+      const trimmedText = String(event.message.text || '').trim();
+
+      if (trimmedText.length === 0 && (!event.message.attachments || event.message.attachments.length === 0)) {
+        return {
+          handled: false,
+          status: 'skipped',
+          error: 'Empty canonical message content.',
+        };
+      }
+
+      try {
+        const agentResponse = await this.dispatchToAgent(session, event.message);
+        const receipt = await this.sendReply(session, {
+          responseId: agentResponse.responseId,
+          text: agentResponse.text,
+          attachments: agentResponse.attachments,
+          actions: agentResponse.actions,
+          requiresConfirmation: agentResponse.requiresConfirmation,
+          traceId: agentResponse.traceId,
+        });
+
+        return {
+          handled: true,
+          status: 'success',
+          receipt,
+          response: agentResponse,
+        };
+      } catch (error: unknown) {
+        const errMessage = error instanceof Error ? error.message : String(error);
+        return {
+          handled: false,
+          status: 'error',
+          error: errMessage,
+        };
+      }
+    });
+  }
+
+  public async dispatchToAgent(
+    session: ChannelSessionContext,
+    message: CanonicalChannelMessage,
+  ): Promise<CanonicalAgentResponse> {
+    if (!this.orchestrator) {
+      return {
+        responseId: uuidv4(),
+        text: 'Zavorth Central Runtime received your message, but no central orchestrator is currently attached.',
+        requiresConfirmation: false,
+      };
+    }
+
+    const outcome = await this.orchestrator.processMessage({
+      sessionId: session.sessionId,
+      channelId: session.channelId,
+      userId: session.actor.actorId,
+      text: message.text,
+      attachments: message.attachments,
+    });
+
+    return {
+      responseId: uuidv4(),
+      text: outcome.text,
+      actions: outcome.actions,
+      requiresConfirmation: Boolean(outcome.requiresConfirmation),
+    };
+  }
+
+  public async sendReply(
+    session: ChannelSessionContext,
+    response: CanonicalAgentResponse,
+  ): Promise<ChannelDeliveryReceipt> {
+    const timestamp = new Date().toISOString();
+    return {
+      ok: true,
+      messageId: response.responseId,
+      channelId: session.channelId,
+      status: 'delivered',
+      timestamp,
+    };
+  }
+
+  public async resolveActor(event: CanonicalChannelEvent): Promise<CanonicalActorIdentity> {
+    const canonicalUserId = resolveCanonicalActorUserId({
+      channelUserId: event.actor.channelUserId,
+      explicitUserId: event.actor.actorId,
+      surface: event.surface,
+      sessionId: event.chatId,
+    });
+
+    return {
+      actorId: canonicalUserId,
+      channelUserId: event.actor.channelUserId,
+      surface: event.surface,
+      roles: event.actor.roles && event.actor.roles.length > 0 ? event.actor.roles : ['user'],
+      tenantId: event.actor.tenantId ?? null,
+    };
+  }
+
+  public async resolveApproval(intent: CanonicalApprovalIntent): Promise<ApprovalResolutionResult> {
+    const timestamp = new Date().toISOString();
+
+    if (this.decisionSpine) {
+      const decision = await this.decisionSpine.resolveApproval(intent);
+      return {
+        approved: decision.approved,
+        reason: decision.reason,
+        resolvedAt: timestamp,
+      };
+    }
+
+    if (!intent.requiresApproval) {
+      return {
+        approved: true,
+        reason: 'Approval not required by policy.',
+        resolvedAt: timestamp,
+      };
+    }
+
+    return {
+      approved: false,
+      reason: 'Approval required: no decision spine attached.',
+      resolvedAt: timestamp,
+    };
+  }
+
+  private buildSessionKey(channelId: string, chatId: string, threadId?: string | null): string {
+    const normalizedChannel = String(channelId || '').trim().toLowerCase();
+    const normalizedChat = String(chatId || '').trim();
+    const normalizedThread = threadId ? String(threadId).trim() : null;
+
+    return normalizedThread
+      ? `${normalizedChannel}:${normalizedChat}:${normalizedThread}`
+      : `${normalizedChannel}:${normalizedChat}`;
+  }
+}

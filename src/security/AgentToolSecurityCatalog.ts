@@ -1177,14 +1177,6 @@ export const NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition
     description: 'Quality metrics with feedback tracking.',
   },
   {
-    toolName: 'multi_user',
-    surface: 'service',
-    capabilities: ['local-observation'],
-    defaultRisk: 'review',
-    requiresConfirmation: true,
-    description: 'Multi-user management with roles and permissions.',
-  },
-  {
     toolName: 'shared_workspace',
     surface: 'service',
     capabilities: ['filesystem'],

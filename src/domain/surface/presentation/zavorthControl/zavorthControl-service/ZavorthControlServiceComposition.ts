@@ -1,4 +1,5 @@
 import { config } from './ZavorthControlServiceDependencies.js';
+import { resolveCanonicalActorUserId } from '../../../../../identity/CanonicalActorResolver.js';
 import {
   RuntimeAccessManifestService,
   SessionContinuityService,
@@ -254,7 +255,7 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
       service as unknown as ZavorthControlOperationsDepsBridgeSource,
       {
         workspaceRoot: config.projectRoot || process.cwd(),
-        continuityUserId: service.continuityUserId || config.allowedUserIds[0] || '1',
+        continuityUserId: resolveCanonicalActorUserId(service.continuityUserId),
       },
     ),
     service.overviewSnapshots,
@@ -274,7 +275,7 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
 }
 
 function initializeRuntimeComposition(service: ZavorthControlFacadeCompat, deps: ZavorthControlServiceDeps): void {
-  const continuityUserId = deps.webUserId || config.allowedUserIds[0] || '1';
+  const continuityUserId = resolveCanonicalActorUserId(deps.webUserId);
 
   service.workflowRuns = deps.workflowRunService || new WorkflowRunService();
   service.executionGateway =

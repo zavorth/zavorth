@@ -15,6 +15,8 @@ import { telegramLegacySurfacePolicyService } from '../../../../../gateways/chan
 import { TelegramDailyAssistantService } from '../../../../../gateways/channels/telegram/TelegramDailyAssistantService.js';
 import { hookMiddleware } from '../../../../../services/ZavorthMiddlewareHook.js';
 import { logger } from '../../../../../logger.js';
+import { asErrorLike } from '../../../../../utils/errorLike.js';
+import { TelegramCanonicalAdapter } from '../../TelegramCanonicalAdapter.js';
 export type NaturalConversationIngressMetadata = {
   traceId?: string | null;
   voiceFlow?: Record<string, unknown> | null;
@@ -151,6 +153,26 @@ export async function processTextMessage(
       telegramLegacySurfacePolicyService.buildUnhandledOperatorCommandMessage(effectiveText, parsed.command_type),
     );
     return;
+  }
+
+  const centralRuntime = runtime.getCentralChannelRuntime?.() ?? runtime.centralChannelRuntime ?? null;
+  if (centralRuntime && !effectiveText.startsWith('/') && process.env.ZAVORTH_CHANNEL_RUNTIME !== 'legacy') {
+    try {
+      const canonicalEvent = TelegramCanonicalAdapter.buildCanonicalEvent(
+        ctx,
+        effectiveText,
+        inlineData,
+        telegramContract.threadId,
+      );
+      const dispatchResult = await centralRuntime.receiveCanonicalEvent(canonicalEvent);
+      if (dispatchResult.handled && dispatchResult.response) {
+        await TelegramCanonicalAdapter.sendCanonicalReply(ctx, dispatchResult.response);
+        return;
+      }
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      runtime.logRepo.log('warn', 'Telegram', `Central runtime dispatch failed, falling back to legacy: ${err.message}`);
+    }
   }
 
   // Canonical agent gateway owns natural Telegram conversation when available.

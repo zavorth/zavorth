@@ -13,6 +13,7 @@ import type { SurfaceOperationalIntentService } from '../../../../services/Surfa
 import type { HostIdentityService } from '../../../../services/HostIdentityService.js';
 import type { WorkspaceProfile as RuntimeWorkspaceProfile } from '../../../../services/WorkspaceProfileService.js';
 import type { NaturalConversationIngressMetadata } from '../../../../gateways/channels/telegram/bot-gateway/support/BotGatewayMessageProcessing.js';
+import type { CentralChannelRuntimeContract } from '../../../../runtime/channel-core/CentralChannelRuntimeContract.js';
 
 export type BotGatewaySupportState = {
   sharedSurfaceCommandService?: SurfaceCommandBoundary | null;
@@ -156,6 +157,8 @@ export type BotGatewaySupportRuntime = {
   coreOrchestrator?: { processMessage(ctx: IMessageContext): Promise<void> } | null;
   /** Get the currently attached orchestrator (set during composeSurfaceRuntime). */
   getCoreOrchestrator?: () => { processMessage(ctx: IMessageContext): Promise<void> } | null;
+  centralChannelRuntime?: CentralChannelRuntimeContract | null;
+  getCentralChannelRuntime?: () => CentralChannelRuntimeContract | null;
   surfaceIdentityService: SurfaceIdentity;
   workspaceProfileService: {
     getProfile: (workspace: string) => Promise<WorkspaceProfile | null>;

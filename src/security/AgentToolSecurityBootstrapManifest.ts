@@ -123,7 +123,6 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'UsageAnalyticsService', toolName: 'usage_analytics' },
   { className: 'CostAnalyticsService', toolName: 'cost_analytics' },
   { className: 'QualityMetricsService', toolName: 'quality_metrics' },
-  { className: 'MultiUserService', toolName: 'multi_user' },
   { className: 'SharedWorkspaceService', toolName: 'shared_workspace' },
   { className: 'RoleBasedAccessService', toolName: 'role_based_access' },
   { className: 'CircuitBreakerService', toolName: 'circuit_breaker' },

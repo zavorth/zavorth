@@ -2,6 +2,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { config } from './ZavorthControlServiceDependencies.js';
+import { resolveCanonicalActorUserId } from '../../../../../identity/CanonicalActorResolver.js';
 import {
   ProductObservabilityService,
   OperationsReportService,
@@ -268,7 +269,7 @@ export function refreshRuntimeBackedReporting(
   service.reportTaskManager = runtime.taskManager || null;
   service.reportPermissionService = runtime.permissionService || null;
   service.sessionContinuity = runtime.taskManager ? new SessionContinuityService(runtime.taskManager) : null;
-  service.continuityUserId = runtime.webUserId || service.continuityUserId || config.allowedUserIds[0] || '1';
+  service.continuityUserId = resolveCanonicalActorUserId(runtime.webUserId || service.continuityUserId);
   if (!service.productObservabilityInjected) {
     service.productObservability = new ProductObservabilityService(
       service.reportTaskManager || null,
@@ -331,7 +332,7 @@ export function syncWebAppOperationsServices(service: ZavorthControlFacadeCompat
 export function buildZavorthControlOperationsRouteDeps(service: ZavorthControlFacadeCompat): ZavorthControlOperationsRouteDeps {
   return service.operationsDepsBridge.buildRouteDeps(service as unknown as ZavorthControlOperationsDepsBridgeSource, {
     workspaceRoot: config.projectRoot || process.cwd(),
-    continuityUserId: service.continuityUserId || config.allowedUserIds[0] || '1',
+    continuityUserId: resolveCanonicalActorUserId(service.continuityUserId),
   });
 }
 
@@ -341,7 +342,7 @@ export function buildZavorthControlPresentationInput(
   return {
     host: service.host,
     port: service.port,
-    snippetUserId: service.continuityUserId || config.allowedUserIds[0] || '1',
+    snippetUserId: resolveCanonicalActorUserId(service.continuityUserId),
     localBaseUrl: service.getUrl(),
     publicBaseUrl: service.getPublicBaseUrl(),
   };
@@ -373,12 +374,12 @@ export function attachChatRuntime(service: ZavorthControlFacadeCompat, runtime: 
       securityMeshService: service.securityMesh,
       sessionPlaneService: service.sessionPlane,
       workflowController: canonicalRuntime.workflowController || null,
-      runtimeUserId: canonicalRuntime.webUserId || service.continuityUserId || config.allowedUserIds[0] || '1',
+      runtimeUserId: resolveCanonicalActorUserId(canonicalRuntime.webUserId || service.continuityUserId),
     });
   service.codexRemoteActions = new CodexRemoteActionService({
     controlPlaneService: service.codexRemote,
     permissionService: service.reportPermissionService as any, // eslint-disable-line @typescript-eslint/no-explicit-any
-    runtimeUserId: canonicalRuntime.webUserId || service.continuityUserId || config.allowedUserIds[0] || '1',
+    runtimeUserId: resolveCanonicalActorUserId(canonicalRuntime.webUserId || service.continuityUserId),
   });
   syncWebAppOperationsServices(service);
 }
