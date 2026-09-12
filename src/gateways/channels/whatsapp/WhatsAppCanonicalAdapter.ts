@@ -49,8 +49,9 @@ export class WhatsAppCanonicalAdapter {
     replyFn: (text: string) => Promise<void>,
     response: CanonicalAgentResponse,
   ): Promise<void> {
-    if (response.text && response.text.trim().length > 0) {
-      await replyFn(response.text);
+    const textToSend = response.rendered?.text || response.text;
+    if (textToSend && textToSend.trim().length > 0) {
+      await replyFn(textToSend);
     }
   }
 }

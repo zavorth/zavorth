@@ -172,4 +172,95 @@ describe('CentralChannelRuntimeService', () => {
     expect(runtime.getChannelAdapter('whatsapp')).toBe(mockWhatsAppAdapter);
     expect(runtime.getChannelAdapter('unknown')).toBeNull();
   });
+
+  it('renders native inline keyboard for Telegram when actions are provided', async () => {
+    const mockOrchestrator: CentralAgentOrchestratorPort = {
+      processMessage: jest.fn().mockResolvedValue({
+        text: 'Do you approve deployment?',
+        actions: ['Approve', 'Deny'],
+      }),
+    };
+
+    const runtime = new CentralChannelRuntimeService({
+      orchestrator: mockOrchestrator,
+    });
+
+    const event: CanonicalChannelEvent = {
+      ...buildCanonicalEvent('deploy status', 'chat-tg-1'),
+      channelId: 'telegram',
+      surface: 'telegram',
+    };
+
+    const result = await runtime.receiveCanonicalEvent(event);
+    expect(result.handled).toBe(true);
+    expect(result.response?.surfaceResponse).toBeDefined();
+    expect(result.response?.rendered?.target).toBe('telegram');
+    expect(result.response?.rendered?.format).toBe('telegram-text');
+    expect(result.response?.rendered?.native).toEqual(
+      expect.objectContaining({
+        replyMarkup: expect.objectContaining({
+          inline_keyboard: expect.any(Array),
+        }),
+      }),
+    );
+  });
+
+  it('renders native Discord components and escapes mentions for Discord', async () => {
+    const mockOrchestrator: CentralAgentOrchestratorPort = {
+      processMessage: jest.fn().mockResolvedValue({
+        text: 'Attention @everyone, please choose:',
+        actions: ['Option A', 'Option B'],
+      }),
+    };
+
+    const runtime = new CentralChannelRuntimeService({
+      orchestrator: mockOrchestrator,
+    });
+
+    const event: CanonicalChannelEvent = {
+      ...buildCanonicalEvent('hello', 'chat-dc-1'),
+      channelId: 'discord',
+      surface: 'discord',
+    };
+
+    const result = await runtime.receiveCanonicalEvent(event);
+    expect(result.handled).toBe(true);
+    expect(result.response?.rendered?.target).toBe('discord');
+    expect(result.response?.rendered?.format).toBe('discord-markdown');
+    // Mention must be escaped with zero-width space
+    expect(result.response?.rendered?.text).toContain('@\u200beveryone');
+    expect(result.response?.rendered?.native).toEqual(
+      expect.objectContaining({
+        components: expect.any(Array),
+      }),
+    );
+  });
+
+  it('renders clean conversational text fallback for WhatsApp without breaking', async () => {
+    const mockOrchestrator: CentralAgentOrchestratorPort = {
+      processMessage: jest.fn().mockResolvedValue({
+        text: 'Escolha uma opção:',
+        actions: ['Confirmar', 'Cancelar'],
+      }),
+    };
+
+    const runtime = new CentralChannelRuntimeService({
+      orchestrator: mockOrchestrator,
+    });
+
+    const event: CanonicalChannelEvent = {
+      ...buildCanonicalEvent('opções', 'chat-wa-1'),
+      channelId: 'whatsapp',
+      surface: 'whatsapp',
+    };
+
+    const result = await runtime.receiveCanonicalEvent(event);
+    expect(result.handled).toBe(true);
+    expect(result.response?.rendered?.target).toBe('whatsapp');
+    expect(result.response?.rendered?.format).toBe('plain');
+    expect(result.response?.rendered?.native).toBeNull();
+    // Fallback text converts actions into structured text
+    expect(result.response?.rendered?.text).toContain('Confirmar');
+    expect(result.response?.rendered?.text).toContain('Cancelar');
+  });
 });

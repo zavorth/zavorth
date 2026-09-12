@@ -1,4 +1,8 @@
 import type { IChannelGatewayAdapter } from './ChannelGatewayAdapterContract.js';
+import type {
+  SurfaceResponse,
+  SurfaceRenderedResponse,
+} from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
 
 export interface CanonicalChannelMediaAttachment {
   readonly mimeType: string;
@@ -67,6 +71,8 @@ export interface CanonicalAgentResponse {
   readonly actions?: readonly string[];
   readonly requiresConfirmation: boolean;
   readonly traceId?: string | null;
+  readonly surfaceResponse?: SurfaceResponse | null;
+  readonly rendered?: SurfaceRenderedResponse | null;
 }
 
 export type CanonicalChannelResponse = CanonicalAgentResponse;

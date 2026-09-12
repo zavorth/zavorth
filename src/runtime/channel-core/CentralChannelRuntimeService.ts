@@ -1,6 +1,12 @@
 import { v4 as uuidv4 } from 'uuid';
 import { resolveCanonicalActorUserId } from '../../identity/CanonicalActorResolver.js';
 import { ChannelSessionQueueService } from './ChannelSessionQueueService.js';
+import {
+  createSurfaceResponse,
+  type SurfaceResponse,
+  type SurfaceRenderTarget,
+} from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
+import { renderSurfaceResponseForTarget } from '../../domain/surface/application/surface-response/SurfaceResponseRenderers.js';
 import type { IChannelGatewayAdapter } from './ChannelGatewayAdapterContract.js';
 import type {
   CentralChannelRuntimeContract,
@@ -23,7 +29,12 @@ export interface CentralAgentOrchestratorPort {
     text: string;
     attachments?: readonly { mimeType: string; data: string; fileName?: string | null }[];
     metadata?: Readonly<Record<string, unknown>>;
-  }): Promise<{ text: string; actions?: string[]; requiresConfirmation?: boolean }>;
+  }): Promise<{
+    text: string;
+    actions?: string[];
+    requiresConfirmation?: boolean;
+    surfaceResponse?: SurfaceResponse | null;
+  }>;
 }
 
 export interface CentralDecisionSpinePort {
@@ -145,11 +156,19 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       attachments: message.attachments,
     });
 
+    const responseId = uuidv4();
+    const surfaceResponse = this.buildSurfaceResponseFromOutcome(responseId, outcome);
+    const renderTarget = this.mapChannelToRenderTarget(session.channelId);
+    const rendered = renderSurfaceResponseForTarget(renderTarget, surfaceResponse);
+
     return {
-      responseId: uuidv4(),
+      responseId,
       text: outcome.text,
+      attachments: message.attachments,
       actions: outcome.actions,
       requiresConfirmation: Boolean(outcome.requiresConfirmation),
+      surfaceResponse,
+      rendered,
     };
   }
 
@@ -219,5 +238,67 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     return normalizedThread
       ? `${normalizedChannel}:${normalizedChat}:${normalizedThread}`
       : `${normalizedChannel}:${normalizedChat}`;
+  }
+
+  private mapChannelToRenderTarget(channelId: string): SurfaceRenderTarget {
+    const key = String(channelId || '').trim().toLowerCase();
+    switch (key) {
+      case 'telegram':
+        return 'telegram';
+      case 'discord':
+        return 'discord';
+      case 'slack':
+        return 'slack';
+      case 'whatsapp':
+        return 'whatsapp';
+      case 'cli':
+        return 'cli';
+      case 'web':
+        return 'web';
+      case 'teams':
+        return 'teams';
+      case 'instagram':
+        return 'instagram';
+      case 'signal':
+        return 'signal';
+      case 'imessage':
+        return 'imessage';
+      case 'email':
+        return 'email';
+      default:
+        return 'plain';
+    }
+  }
+
+  private buildSurfaceResponseFromOutcome(
+    responseId: string,
+    outcome: {
+      text: string;
+      actions?: string[];
+      surfaceResponse?: SurfaceResponse | null;
+    },
+  ): SurfaceResponse {
+    if (outcome.surfaceResponse) {
+      return outcome.surfaceResponse;
+    }
+
+    const actionBlocks = (outcome.actions || []).map((actionLabel, index) => ({
+      id: `action_${index + 1}`,
+      label: actionLabel,
+      command: actionLabel,
+    }));
+
+    return createSurfaceResponse({
+      id: responseId,
+      intent: 'generic',
+      title: '',
+      blocks: [
+        {
+          kind: 'text',
+          text: outcome.text,
+        },
+      ],
+      actions: actionBlocks,
+    });
   }
 }
