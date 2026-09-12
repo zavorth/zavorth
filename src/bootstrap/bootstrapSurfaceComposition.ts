@@ -18,7 +18,7 @@ import {
   SlackGateway,
   TeamsGateway,
   WhatsAppGateway,
-} from '../adapters/channels/index.js';
+} from '../gateways/channels/index.js';
 import { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
 import { ToolRuntimeDecisionPort } from '../services/approvals/ports/ToolRuntimeDecisionPort.js';
 import { AgentRunDecisionPort } from '../services/approvals/ports/AgentRunDecisionPort.js';
