@@ -8,8 +8,10 @@ import type { SurfaceProfile } from '../../surface-affordance/index.js';
 import { isSurfaceAffordanceEnabled } from '../../surface-affordance/index.js';
 import { SEMANTIC_INTERACTION_CONTRACT_VERSION, type SemanticInteractionEvent } from './SemanticInteractionContract.js';
 import { parseSurfaceInteraction } from './parseSurfaceInteraction.js';
-import { getDefaultZavorthSpeechToTextAdapter } from './ZavorthSpeechToTextBridge.js';
-import { getVoicePreferenceService } from '../../../../../services/voice/VoicePreferenceService.js';
+import {
+  getDefaultZavorthSpeechToTextAdapter,
+  resolveVoiceSttPreference,
+} from '../../../infrastructure/ZavorthSpeechToTextBridge.js';
 
 export const VOICE_REPLY_CONTRACT_VERSION = 'surface-voice-reply/v1' as const;
 
@@ -116,8 +118,7 @@ export async function processVoiceReply(input: ProcessVoiceReplyInput): Promise<
   let sttResult: SpeechToTextResult | null = null;
 
   if (!transcript) {
-    // refuse silent product defaults — require user/env STT preference.
-    const sttResolved = getVoicePreferenceService().resolveStt();
+    const sttResolved = resolveVoiceSttPreference();
     if (sttResolved.ok === false && !input.stt) {
       return {
         ok: false,

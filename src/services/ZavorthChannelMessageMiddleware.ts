@@ -108,14 +108,8 @@ export class ZavorthChannelMessageMiddleware {
   }
 
   /** Simple greeting helper (not a routing brain). */
-  public getGreeting(_channelId: string, locale?: string): string {
-    const lang = String(locale || 'en').toLowerCase().split('-')[0].split('_')[0].trim();
-    const greetings: Record<string, string> = {
-      en: "Hi! I'm Zavorth. Ask me anything — I use tools when needed.",
-      pt: 'Oi! Sou o Zavorth. Pode me pedir qualquer coisa — uso ferramentas quando necessário.',
-      es: '¡Hola! Soy Zavorth. Pide lo que necesites — uso herramientas cuando hace falta.',
-    };
-    return greetings[lang] ?? greetings.en;
+  public getGreeting(_channelId: string, _locale?: string): string {
+    return "Hi! I'm Zavorth. Ask me anything -- I use tools when needed.";
   }
 
   private async resolveLocale(input: MiddlewareInput): Promise<string> {

@@ -91,6 +91,16 @@ const ALLOWED_NON_USER_FACING_LITERALS = [
     filePart: path.join('apps', 'zavorth-desktop', 'tests', 'pluginOsFeel.test.ts'),
     literalIncludes: 'Próximo',
   },
+  {
+    // Desktop i18n contract tests asserting localized catalog output for pt locale keys.
+    filePart: path.join('apps', 'zavorth-desktop', 'tests', 'desktopDeviceLocale.test.ts'),
+    literalIncludes: 'Cartões',
+  },
+  {
+    // Desktop i18n contract tests asserting localized catalog output for pt locale keys.
+    filePart: path.join('apps', 'zavorth-desktop', 'tests', 'desktopDeviceLocale.test.ts'),
+    literalIncludes: 'Permissões',
+  },
 ];
 
 function isAllowlistedNonUserFacingLiteral(filePath, line) {

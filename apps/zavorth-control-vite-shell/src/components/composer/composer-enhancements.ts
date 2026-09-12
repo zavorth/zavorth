@@ -102,7 +102,7 @@ export function renderProviderChip(
   chip.title = `${profile.providerLabel} / ${profile.modelLabel} (${profile.routeLabel}) — ${profile.effortLabel}`;
   chip.setAttribute(
     'aria-label',
-    `Provider ${profile.providerLabel}, model ${profile.modelLabel}, route ${profile.routeLabel}, effort ${profile.effortLabel} — abre seleção de modelo`,
+    `Provider ${profile.providerLabel}, model ${profile.modelLabel}, route ${profile.routeLabel}, effort ${profile.effortLabel} — opens model selection`,
   );
 
   const dot = document.createElement('span');

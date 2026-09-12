@@ -1,4 +1,4 @@
-﻿
+
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { PLATFORM_KEYS } from '../contracts/core/PlatformContract.js';
@@ -122,12 +122,12 @@ export class ZavorthChannelSendTool extends BaseTool {
     for (const target of targets) {
       try {
         const result = await this.sendToChannel(target, args);
-        results.push(`âœ… ${target.channel}:${target.recipient} â€” ${result}`);
+        results.push(`[OK] ${target.channel}:${target.recipient} - ${result}`);
         successCount++;
       } catch (error: unknown) {
         const err = asErrorLike(error);
         const errorMessage = error instanceof Error ? err.message : String(error);
-        results.push(`âŒ ${target.channel}:${target.recipient} â€” ${errorMessage}`);
+        results.push(`[FAIL] ${target.channel}:${target.recipient} - ${errorMessage}`);
         failCount++;
       }
     }

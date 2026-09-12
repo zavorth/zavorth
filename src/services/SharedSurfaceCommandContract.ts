@@ -1,4 +1,4 @@
-﻿import type { DiscordCommandExposure } from './DiscordSurfacePolicyService.js';
+import type { DiscordCommandExposure } from './DiscordSurfacePolicyService.js';
 import { tService } from '../i18n/services.js';
 import {
   TELEGRAM_FUN_COMMANDS,
@@ -266,7 +266,7 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = [
     fallbackVisible: false,
     discordSlashVisibility: 'none',
     description:
-      'Learning plane candidates: list, approve 1, reject 1, promote 1, forget 1. Not skill drafts â€” use /learn.',
+      'Learning plane candidates: list, approve 1, reject 1, promote 1, forget 1. Not skill drafts - use /learn.',
   },
   {
     commandType: '/memory',
@@ -330,7 +330,7 @@ const SHARED_SURFACE_COMMAND_CONTRACT: SharedSurfaceCommandContractEntry[] = [
     discordSlashName: 'learn',
     discordSlashVisibility: 'operator',
     description:
-      'Skill drafts (experience loop): list, show 1, run 1, promote 1, forget 1. Not candidates â€” use /learning.',
+      'Skill drafts (experience loop): list, show 1, run 1, promote 1, forget 1. Not candidates - use /learning.',
     options: [
       {
         type: 'string',

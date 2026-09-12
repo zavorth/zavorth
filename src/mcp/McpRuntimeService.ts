@@ -1,4 +1,4 @@
-﻿import crypto from 'crypto';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
@@ -555,7 +555,7 @@ ${getErrorMessage(error)}`,
       status: entry?.status || null,
       setup: [
         entry?.status === 'connected'
-          ? 'Tool is not approved/registered â€” check MCP tool policy'
+          ? 'Tool is not approved/registered - check MCP tool policy'
           : 'Connect the MCP server (runtime start/reload) before invoke',
         `Known tools: ${(entry?.toolNames || []).join(', ') || 'none'}`,
       ],
@@ -713,7 +713,7 @@ ${getErrorMessage(error)}`,
           } else {
             this.safeLog(
               'warn', 'MCP',
-              `Collision detected for legacy allowlist "${legacyItem}" â€” `
+              `Collision detected for legacy allowlist "${legacyItem}" - `
               + `${collisions.length} servers exposing it. "${namespacedName}" stays as pending_approval.`,
             );
             this.policyFileService.markToolPending(policyDoc, namespacedName, fingerprint, 'new_tool', description);

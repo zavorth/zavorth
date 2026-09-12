@@ -1,4 +1,4 @@
-﻿
+
 import fs from 'fs';
 import path from 'path';
 import { BaseTool } from './BaseTool.js';
@@ -182,11 +182,11 @@ export class ZavorthReceiptSearchTool extends BaseTool {
       return 'No receipt found with specified filters.';
     }
 
-    const lines: string[] = [`Encontrados ${filtered.length} receipt(s):`];
+    const lines: string[] = [`Found ${filtered.length} receipt(s):`];
     for (const receipt of filtered) {
-      const icon = receipt.success ? 'âœ…' : 'âŒ';
-      const risk = { low: 'ðŸŸ¢', medium: 'ðŸŸ¡', high: 'ðŸŸ ', critical: 'ðŸ”´' }[receipt.risk_level] || 'âšª';
-      const approval = { auto_approved: 'âš¡', pending: 'â³', approved: 'âœ…', denied: 'ðŸš«' }[receipt.approval_status] || 'â“';
+      const icon = receipt.success ? '[OK]' : '[FAIL]';
+      const risk = { low: '[low]', medium: '[medium]', high: '[high]', critical: '[CRITICAL]' }[receipt.risk_level] || '[?]';
+      const approval = { auto_approved: '[auto]', pending: '[pending]', approved: '[approved]', denied: '[denied]' }[receipt.approval_status] || '[?]';
 
       lines.push('');
       lines.push(`${icon} ${risk} ${approval} [${receipt.id}]`);
@@ -304,7 +304,7 @@ export class ZavorthReceiptSearchTool extends BaseTool {
       case 'markdown': {
         const lines: string[] = ['# Receipts Export', '', `Total: ${receipts.length}`, ''];
         for (const r of receipts) {
-          lines.push(`- **${r.id}** (${r.timestamp}) â€” ${r.tool}:${r.action} [${r.risk_level}] ${r.success ? 'âœ…' : 'âŒ'}`);
+          lines.push(`- **${r.id}** (${r.timestamp}) - ${r.tool}:${r.action} [${r.risk_level}] ${r.success ? '[OK]' : '[FAIL]'}`);
         }
         output = lines.join('\n');
         break;

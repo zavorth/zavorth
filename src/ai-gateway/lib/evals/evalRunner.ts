@@ -1,4 +1,4 @@
-﻿import { logger } from '@/shared/utils/logger';
+import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 /**
@@ -45,19 +45,29 @@ import { asErrorLike } from '../../../utils/errorLike.js';
 /** @type {Map<string, EvalSuite>} */
 const suites = new Map();
 
-export function registerSuite(suite: {
+export interface EvalExpected {
+  strategy: 'exact' | 'contains' | 'regex' | 'custom';
+  value?: string | RegExp;
+  fn?: (output: string, evalCase: { id: string; name: string }) => boolean;
+}
+
+export interface EvalCase {
   id: string;
   name: string;
-  cases: Array<{
-    id: string;
-    name: string;
-    model: string;
-    input: Record<string, unknown>;
-    expected: { strategy: 'exact' | 'contains' | 'regex' | 'custom'; value?: string | RegExp; fn?: (output: string, evalCase: { id: string; name: string }) => boolean };
-    tags?: string[];
-  }>;
+  model: string;
+  input: Record<string, unknown>;
+  expected: EvalExpected;
+  tags?: string[];
+}
+
+export interface EvalSuite {
+  id: string;
+  name: string;
+  cases: EvalCase[];
   description?: string;
-}) {
+}
+
+export function registerSuite(suite: EvalSuite) {
   suites.set(suite.id, suite);
 }
 
@@ -100,7 +110,7 @@ export function listSuites() {
  * @returns {EvalResult}
  */
 export function evaluateCase(
-  evalCase: { id: string; name: string; model: string; input: Record<string, unknown>; expected: { strategy: 'exact' | 'contains' | 'regex' | 'custom'; value?: string | RegExp; fn?: (output: string, evalCase: { id: string; name: string }) => boolean }; tags?: string[] },
+  evalCase: EvalCase,
   actualOutput: string
 ) {
   const start = Date.now();
@@ -237,7 +247,7 @@ export function resetSuites() {
 
 // â”€â”€â”€ Built-in Golden Set Suite (â‰¥10 cases, multi-model) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-const goldenSet = {
+const goldenSet: EvalSuite = {
   id: "golden-set",
   name: "ZavorthGateway Golden Set",
   description: "Baseline evaluation cases for LLM response quality across multiple models",
@@ -327,14 +337,14 @@ registerSuite(goldenSet);
 
 // â”€â”€â”€ Coding Proficiency Suite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-const codingSuite = {
+const codingSuite: EvalSuite = {
   id: "coding-proficiency",
   name: "Coding Proficiency",
   description: "Tests code generation, debugging, and explanation across languages",
   cases: [
     {
       id: "code-01",
-      name: "Python â€” FizzBuzz",
+      name: "Python - FizzBuzz",
       model: "claude-sonnet-4-20250514",
       input: {
         messages: [
@@ -345,7 +355,7 @@ const codingSuite = {
     },
     {
       id: "code-02",
-      name: "JavaScript â€” Array filter",
+      name: "JavaScript - Array filter",
       model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
@@ -359,7 +369,7 @@ const codingSuite = {
     },
     {
       id: "code-03",
-      name: "SQL â€” SELECT query",
+      name: "SQL - SELECT query",
       model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
@@ -387,7 +397,7 @@ const codingSuite = {
     },
     {
       id: "code-05",
-      name: "TypeScript â€” Interface",
+      name: "TypeScript - Interface",
       model: process.env.ZAVORTH_EVAL_MODEL || "",
       input: {
         messages: [
@@ -407,7 +417,7 @@ registerSuite(codingSuite);
 
 // â”€â”€â”€ Reasoning & Logic Suite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-const reasoningSuite = {
+const reasoningSuite: EvalSuite = {
   id: "reasoning-logic",
   name: "Reasoning & Logic",
   description: "Tests logical deduction, math reasoning, and step-by-step thinking",
@@ -485,7 +495,7 @@ registerSuite(reasoningSuite);
 
 // â”€â”€â”€ Multilingual Suite â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-const multilingualSuite = {
+const multilingualSuite: EvalSuite = {
   id: "multilingual",
   name: "Multilingual",
   description: "Tests translation, language detection, and multilingual understanding",
@@ -533,7 +543,7 @@ const multilingualSuite = {
           { role: "user", content: "How do you say 'thank you' in Japanese... Include romaji." },
         ],
       },
-      expected: { strategy: "regex", value: "arigatou|arigatÅ|ã‚ã‚ŠãŒã¨ã†" },
+      expected: { strategy: "regex", value: "arigatou|arigatō|ありがとう" },
     },
     {
       id: "ml-05",

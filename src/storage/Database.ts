@@ -1,4 +1,4 @@
-﻿import { logger } from '../logger.js';
+import { logger } from '../logger.js';
 import DatabaseLib, { Database as SQLiteDatabase } from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
@@ -184,7 +184,7 @@ export class Database {
     this.db.pragma('temp_store = MEMORY');
 
     this.createTables();
-    logger.warn(`ðŸ’¾ [V3] SQLite database initialized with \`${sqlite.driverPackage || 'better-sqlite3'}\` at: ${config.dbPath}. Encryption: ${openedWithKey ? 'active' : 'off'}`);
+    logger.warn(`[V3] SQLite database initialized with \`${sqlite.driverPackage || 'better-sqlite3'}\` at: ${config.dbPath}. Encryption: ${openedWithKey ? 'active' : 'off'}`);
   }
 
   public static async getInstance(): Promise<Database> {

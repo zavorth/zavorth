@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Data-driven Telegram command bindings.
  *
  * Every Telegram-scoped slash command is declared once here (kind + executor +
@@ -15,12 +15,12 @@
 import type { Context } from 'grammy';
 import type { TelegramCommandRoutingServiceDeps } from '../TelegramCommandRoutingService.js';
 import { replyWithTelegramSurfaceResponse } from '../TelegramSurfaceResponseSender.js';
+import { createSurfaceResponse } from '../../../../domain/surface/application/surface-response/index.js';
 import type { SurfaceResponse } from '../../../../domain/surface/application/surface-response/index.js';
 
 /** Renders a structured response through the channel affordance pipeline:
  * native buttons/voice when the profile allows, clean text fallback otherwise. */
 async function replyWithSurfaceResponse(ctx: Context, response: Omit<SurfaceResponse, 'version'>): Promise<void> {
-  const { createSurfaceResponse } = await import('../../../../domain/surface/application/surface-response/index.js');
   await replyWithTelegramSurfaceResponse(ctx, createSurfaceResponse(response));
 }
 
@@ -147,7 +147,7 @@ export async function executeEchoCommand(
       tone: 'success',
       summary: 'I will respond with audio in addition to text. Use /echo off to deactivate.',
       blocks: [
-        { kind: 'text', text: 'ðŸŽ™ï¸ Echo mode is now ON â€” replies include audio.' },
+        { kind: 'text', text: '\u{1F399}\uFE0F Echo mode is now ON - replies include audio.' },
         { kind: 'actions', title: 'Echo', actions: [{ id: 'echo-off', label: 'Turn off', kind: 'command', command: '/echo off', style: 'secondary' }] },
       ],
     });
@@ -161,7 +161,7 @@ export async function executeEchoCommand(
       intent: 'generic',
       title: 'Echo mode deactivated',
       tone: 'success',
-      blocks: [{ kind: 'text', text: 'ðŸ”‡ Echo mode is off. Back to default text mode.' }],
+      blocks: [{ kind: 'text', text: '\u{1F507} Echo mode is off. Back to default text mode.' }],
     });
     return true;
   }
@@ -173,7 +173,7 @@ export async function executeEchoCommand(
     title: `Echo Mode: ${isActive ? 'ACTIVE' : 'INACTIVE'}`,
     tone: isActive ? 'info' : 'neutral',
     blocks: [
-      { kind: 'text', text: isActive ? 'ðŸŽ™ï¸ Voice replies are enabled for this chat.' : 'ðŸ”‡ Voice replies are disabled.' },
+      { kind: 'text', text: isActive ? '\u{1F399}\uFE0F Voice replies are enabled for this chat.' : '\u{1F507} Voice replies are disabled.' },
       { kind: 'actions', title: 'Echo', actions: isActive
         ? [{ id: 'echo-off', label: 'Turn off', kind: 'command', command: '/echo off', style: 'secondary' }]
         : [{ id: 'echo-on', label: 'Turn on', kind: 'command', command: '/echo on', style: 'primary' }] },
@@ -182,7 +182,7 @@ export async function executeEchoCommand(
   return true;
 }
 
-/** Kanban board commands â€” rendered through the surface response pipeline so
+/** Kanban board commands - rendered through the surface response pipeline so
  * inline buttons follow the channel affordance profile (native buttons on
  * Telegram, clean text fallback elsewhere). */
 export async function executeKanbanCommand(
@@ -203,8 +203,8 @@ export async function executeKanbanCommand(
         tone: 'info',
         blocks: [{ kind: 'text', text: boardStr }],
         actions: [
-          { id: 'kanban-add', label: 'ðŸ“ Add Task', kind: 'callback', callbackData: 'kanban:add_prompt' },
-          { id: 'kanban-close', label: 'ðŸ—‘ï¸ Close', kind: 'callback', callbackData: 'action:delete', style: 'danger' },
+          { id: 'kanban-add', label: '\u{1F4DD} Add Task', kind: 'callback', callbackData: 'kanban:add_prompt' },
+          { id: 'kanban-close', label: '\u{1F5D1}\uFE0F Close', kind: 'callback', callbackData: 'action:delete', style: 'danger' },
         ],
       });
     } finally {

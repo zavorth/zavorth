@@ -12,7 +12,7 @@ export const iconNames = [
   "warp",
   "xcode",
   "android-studio",
-  "antigravity",
+  "custom-ide",
   "textmate",
   "powershell",
   "sublime-text",

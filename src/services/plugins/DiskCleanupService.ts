@@ -1,4 +1,4 @@
-﻿
+
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../../logger.js';
@@ -72,7 +72,7 @@ export class DiskCleanupService {
     const lines: string[] = ['Cleanup scan:', ''];
 
     for (const rule of rules) {
-      const icon = rule.dry_run ? 'ðŸ”' : 'ðŸ§¹';
+      const icon = rule.dry_run ? '[dry]' : '[run]';
       let ruleSize = 0;
       let ruleFiles = 0;
 
@@ -99,7 +99,7 @@ export class DiskCleanupService {
 
       const sizeMb = ruleSize / 1024 / 1024;
       const withinLimit = sizeMb <= rule.max_size_mb;
-      lines.push(`${icon} ${rule.name}: ${ruleFiles} files, ${sizeMb.toFixed(1)}MB${withinLimit ? '' : ' âš ï¸ above limit'}`);
+      lines.push(`${icon} ${rule.name}: ${ruleFiles} files, ${sizeMb.toFixed(1)}MB${withinLimit ? '' : ' [!] above limit'}`);
       totalSize += ruleSize;
       totalFiles += ruleFiles;
     }
@@ -253,7 +253,7 @@ export class DiskCleanupService {
     for (const rule of this.rules) {
       const status = rule.enabled ? '[on]' : '[off]';
       const dry = rule.dry_run ? ' [DRY RUN]' : '';
-      lines.push(`  ${status} ${rule.id}: ${rule.name}${dry} â€” ${rule.pattern} (>${rule.max_age_days}d) â€” APPROVAL REQUIRED before deletion`);
+      lines.push(`  ${status} ${rule.id}: ${rule.name}${dry} - ${rule.pattern} (>${rule.max_age_days}d) - APPROVAL REQUIRED before deletion`);
     }
     return lines.join('\n');
   }
