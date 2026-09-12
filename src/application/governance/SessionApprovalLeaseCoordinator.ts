@@ -1,0 +1,109 @@
+import type {
+  ApprovalPostureActiveLease,
+  ApprovalPostureRiskLevel,
+} from '../../domain/governance/posture/ApprovalPostureContract.js';
+import { InMemoryApprovalLeaseStore } from '../../approval-leases/InMemoryApprovalLeaseStore.js';
+import { ApprovalLeaseService } from '../../approval-leases/ApprovalLeaseService.js';
+import type { ApprovalLeaseAuditSink } from '../../approval-leases/ApprovalLeaseAudit.js';
+
+export type SessionLeaseGrantInput = {
+  subjectId: string;
+  workspaceId: string;
+  toolQualifiedName: string;
+  durationMinutes: number;
+  reason: string;
+  riskClass?: ApprovalPostureRiskLevel;
+  auditCorrelationId?: string;
+  currentTimeIso?: string;
+};
+
+const defaultAuditSink: ApprovalLeaseAuditSink = {
+  logApprovalLeaseEvent: () => {},
+};
+
+export class SessionApprovalLeaseCoordinator {
+  private readonly leaseService: ApprovalLeaseService;
+
+  constructor(auditSink: ApprovalLeaseAuditSink = defaultAuditSink) {
+    this.leaseService = new ApprovalLeaseService(auditSink, { highRiskAllowed: true });
+  }
+
+  public grantSessionLease(input: SessionLeaseGrantInput): ApprovalPostureActiveLease {
+    const durationMinutes = Math.max(1, Math.min(input.durationMinutes || 30, 1440));
+    const durationMs = durationMinutes * 60 * 1000;
+    const correlationId = input.auditCorrelationId || `corr-session-lease-${Date.now().toString(36)}`;
+    const riskClass = (input.riskClass === 'critical' ? 'high' : input.riskClass) || 'low';
+
+    const lease = this.leaseService.grantLease({
+      subjectId: input.subjectId,
+      workspaceId: input.workspaceId,
+      toolQualifiedName: input.toolQualifiedName,
+      toolFingerprint: `fp-${input.toolQualifiedName}`,
+      riskClass: riskClass as 'safe' | 'low' | 'medium' | 'high',
+      allowedOperations: ['execute'],
+      durationMs,
+      grantReason: input.reason || 'Granted by session approval lease coordinator.',
+      grantSource: 'user_confirmed',
+      auditCorrelationId: correlationId,
+      currentTime: input.currentTimeIso,
+    });
+
+    return {
+      leaseId: lease.leaseId,
+      subjectId: lease.subjectId,
+      workspaceId: lease.workspaceId,
+      toolQualifiedName: lease.toolQualifiedName,
+      durationMs,
+      expiresAt: lease.expiresAt,
+      revokedAt: lease.revokedAt,
+      riskClass: input.riskClass || 'low',
+    };
+  }
+
+  public findActiveLease(
+    subjectId: string,
+    workspaceId: string,
+    toolName: string,
+    currentTimeIso: string = new Date().toISOString(),
+  ): ApprovalPostureActiveLease | null {
+    const active = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+      subjectId,
+      toolName,
+      workspaceId,
+    );
+
+    const valid = active.find((entry) => {
+      if (entry.revokedAt) return false;
+      if (entry.expiresAt && entry.expiresAt <= currentTimeIso) return false;
+      return true;
+    });
+
+    if (!valid) {
+      return null;
+    }
+
+    const durationMs = valid.expiresAt && valid.createdAt
+      ? Math.max(0, new Date(valid.expiresAt).getTime() - new Date(valid.createdAt).getTime())
+      : 0;
+
+    return {
+      leaseId: valid.leaseId,
+      subjectId: valid.subjectId,
+      workspaceId: valid.workspaceId,
+      toolQualifiedName: valid.toolQualifiedName,
+      durationMs,
+      expiresAt: valid.expiresAt,
+      revokedAt: valid.revokedAt,
+      riskClass: (valid.riskClassAtGrant as ApprovalPostureRiskLevel) || 'low',
+    };
+  }
+
+  public revokeLease(leaseId: string, _reason: string): boolean {
+    const found = InMemoryApprovalLeaseStore.getLease(leaseId);
+    if (!found) {
+      return false;
+    }
+    InMemoryApprovalLeaseStore.revokeLease(leaseId, new Date().toISOString());
+    return true;
+  }
+}

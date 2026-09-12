@@ -295,11 +295,13 @@ export async function handleZavorthCliRegistryOpsCommand(params: RegistryCommand
     return { ok: true, handled: true, output: [body], error: null };
   }
 
-  if (commandName === 'gateway') {
-    const gatewayControlCommand = resolveGatewayControlCliCommand(args);
+  if (commandName === 'gateway' || commandName === 'providers') {
+    const gatewayControlCommand = commandName === 'providers'
+      ? resolveGatewayControlCliCommand(`providers ${args}`)
+      : resolveGatewayControlCliCommand(args);
     if (gatewayControlCommand) {
       if (!runtime.gatewayControlService) {
-        const error = 'Gateway Control API unavailable in this runtime da CLI.';
+        const error = 'Gateway Control API unavailable in this CLI runtime.';
         writer.error(error);
         return { ok: false, handled: true, output: [], error };
       }

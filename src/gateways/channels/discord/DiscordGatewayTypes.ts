@@ -51,6 +51,8 @@ export type DiscordGatewayMessageLike = {
   author?: {
     id?: string;
     bot?: boolean;
+    displayName?: string;
+    username?: string;
   };
   channelId?: string;
   guildId?: string | null;
@@ -85,6 +87,8 @@ export type DiscordGatewayInteractionLike = {
   user?: {
     id?: string;
     bot?: boolean;
+    displayName?: string;
+    username?: string;
   };
   guildId?: string | null;
   channelId?: string;

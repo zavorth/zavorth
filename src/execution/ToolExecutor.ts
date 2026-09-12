@@ -48,11 +48,14 @@ import {
   resultFromToolOutcome,
   type OperatorContinuityEnvelope,
 } from '../runtime/operator/OperatorContinuityEnvelope.js';
+import type { GovernanceMetricsLedger } from '../observability/governanceMetrics.js';
 
 
 
 
 import { logger } from '../logger.js';
+import { ApprovalPostureResolver } from '../domain/governance/posture/ApprovalPostureResolver.js';
+import { InMemoryApprovalLeaseStore } from '../approval-leases/InMemoryApprovalLeaseStore.js';
 import type { UserModelMnemosProceduralBridgeService } from '../services/user-model/UserModelMnemosProceduralBridgeService.js';
 
 type ToolExecutorRuntime = {
@@ -63,6 +66,7 @@ type ToolExecutorRuntime = {
   proceduralBridgeService?: Pick<UserModelMnemosProceduralBridgeService, 'getScopedGuidanceForTool'>;
   autoClassifier?: AutoClassifier | null;
   innerLoopGate?: InnerLoopGate | null;
+  metrics?: GovernanceMetricsLedger | null;
 };
 
 /**
@@ -145,9 +149,9 @@ export class ToolExecutor {
     this.unifiedAuditor = new HandoffAuditor();
     this.unifiedBreaker = new SecuritySessionBreaker();
     this.autoClassifier = runtime.autoClassifier || new AutoClassifier({
-      kernel: new UnifiedPolicyKernel({ auditor: this.unifiedAuditor, breaker: this.unifiedBreaker }),
+      kernel: new UnifiedPolicyKernel({ auditor: this.unifiedAuditor, breaker: this.unifiedBreaker, metrics: runtime.metrics }),
     });
-    this.innerLoopGate = runtime.innerLoopGate || new InnerLoopGate();
+    this.innerLoopGate = runtime.innerLoopGate || new InnerLoopGate({ metrics: runtime.metrics });
   }
 
   public getLastContinuityEnvelope(): OperatorContinuityEnvelope | null {
@@ -303,6 +307,36 @@ export class ToolExecutor {
       ].join(' '));
     }
 
+    const activeLeases = InMemoryApprovalLeaseStore.findLeaseForSubjectToolWorkspace(
+      String(metadata?.userId || 'current-user'),
+      toolName,
+      workspace || process.cwd(),
+    );
+    const validLease = activeLeases.find((l) => !l.revokedAt && (!l.expiresAt || l.expiresAt > new Date().toISOString()));
+
+    const postureEvaluation = ApprovalPostureResolver.resolve({
+      toolName,
+      activeLease: validLease ? {
+        leaseId: validLease.leaseId,
+        subjectId: validLease.subjectId,
+        workspaceId: validLease.workspaceId,
+        toolQualifiedName: validLease.toolQualifiedName,
+        durationMs: (validLease.expiresAt ? new Date(validLease.expiresAt).getTime() : Date.now() + 1800000) - new Date(validLease.createdAt).getTime(),
+        expiresAt: validLease.expiresAt,
+      } : null,
+      currentTimeIso: new Date().toISOString(),
+    });
+
+    if (postureEvaluation.decision === 'blocked') {
+      const blockMsg = `Tool "${toolName}" was blocked by ApprovalPostureResolver [${postureEvaluation.source}]: ${postureEvaluation.reason}`;
+      await this.recordTelemetry(traceId, 'tool.failed', 'blocked_by_approval_posture', {
+        toolName,
+        postureSource: postureEvaluation.source,
+        postureReason: postureEvaluation.reason,
+      });
+      throw new Error(blockMsg);
+    }
+
     const securityDecision = this.evaluateSecurityPolicy(toolName, input, metadata, workspace);
     const securityBrokerDecision = this.evaluateSecurityPolicyBroker(
       toolName,
@@ -416,7 +450,7 @@ export class ToolExecutor {
         rule: 'RAW_SECRET_EGRESS_BLOCKED',
         reasons: [
           'Raw sensitive values were passed to a tool capable of external egress.',
-          ...sensitiveDataFindings.slice(0, 5).map((finding) => `${finding.kind} em ${finding.path}.`),
+          ...sensitiveDataFindings.slice(0, 5).map((finding) => `${finding.kind} in ${finding.path}.`),
         ],
       });
       continuity = this.continuityKernel.attachDecision(
@@ -985,16 +1019,16 @@ Return only the corrected TypeScript file content.`;
         formatUserFacingSecurityApprovalMessage(decision),
         `Tool "${decision.toolName}" requires security confirmation before execution.`,
         `Risk: ${decision.risk}.`,
-        `Capacidades: ${decision.capabilities.join(', ')}.`,
-        `Regra: ${decision.rule}.`,
+        `Capabilities: ${decision.capabilities.join(', ')}.`,
+        `Rule: ${decision.rule}.`,
         formatSecurityPolicyReceipt(brokerDecision.receipt),
       ].join(' ');
     }
 
     return [
       `Tool "${decision.toolName}" was blocked by the central security policy.`,
-      `Regra: ${decision.rule}.`,
-      `Motivos: ${decision.reasons.join(' ')}`,
+      `Rule: ${decision.rule}.`,
+      `Reasons: ${decision.reasons.join(' ')}`,
       formatSecurityPolicyReceipt(brokerDecision.receipt),
     ].join(' ');
   }

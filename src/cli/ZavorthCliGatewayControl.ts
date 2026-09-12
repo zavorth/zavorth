@@ -13,32 +13,36 @@ type GatewayControlCliMode =
 type GatewayControlCliCommand = {
   mode: GatewayControlCliMode;
   comboName?: string | null;
+  showAll?: boolean;
 };
 
 export function resolveGatewayControlCliCommand(args: string): GatewayControlCliCommand | null {
-  const tokens = String(args || '').trim().split(/\s+/).filter(Boolean);
+  const showAll = /\b--all\b/i.test(args);
+  const cleanArgs = args.replaceAll(/\b--all\b/gi, '').trim();
+  const tokens = cleanArgs.split(/\s+/).filter(Boolean);
   const [first, second] = tokens;
   const normalized = String(first || '').trim().toLowerCase();
   if (normalized === 'status' || normalized === 'providers' || normalized === 'models') {
-    return { mode: normalized };
+    return { mode: normalized, showAll };
   }
   if (normalized === 'combos') {
-    return { mode: 'combos' };
+    return { mode: 'combos', showAll };
   }
   if (normalized === 'combo' && String(second || '').trim().toLowerCase() === 'test') {
     return {
       mode: 'combo-test',
       comboName: tokens.slice(2).join(' '),
+      showAll,
     };
   }
   if (normalized === 'cache' && String(second || '').trim().toLowerCase() === 'stats') {
-    return { mode: 'cache-stats' };
+    return { mode: 'cache-stats', showAll };
   }
   if (normalized === 'rate-limits' || normalized === 'rate-limit' || normalized === 'ratelimits') {
-    return { mode: 'rate-limits' };
+    return { mode: 'rate-limits', showAll };
   }
   if (normalized === 'doctor') {
-    return { mode: 'doctor' };
+    return { mode: 'doctor', showAll };
   }
   return null;
 }
@@ -58,9 +62,23 @@ export function buildGatewayControlCliPayload(
   };
 
   if (mode === 'providers') {
+    const rawProviders = snapshot.providers;
+    const entries = Array.isArray(rawProviders?.entries) ? rawProviders.entries : [];
+    const filteredEntries = command.showAll
+      ? entries
+      : entries.filter((entry: any) => {
+          const readiness = String(entry?.readiness || '').toLowerCase();
+          const isLiveReady = entry?.liveReady === true || readiness === 'ready' || readiness === 'live_ready';
+          const isConfigured = entry?.configured === true || entry?.isReady === true || entry?.isDefault === true;
+          return isLiveReady || isConfigured;
+        });
     return {
       ...base,
-      providers: snapshot.providers,
+      showAll: command.showAll === true,
+      providers: {
+        ...rawProviders,
+        entries: filteredEntries.length > 0 ? filteredEntries : entries,
+      },
     };
   }
 
@@ -239,7 +257,7 @@ export function formatGatewayControlProviders(payload: Record<string, unknown>):
   if (entries.length === 0) {
     return ['- no provider published by Gateway Control.'];
   }
-  return entries.map((entry) => {
+  const lines = entries.map((entry) => {
     const item = asCliRecord(entry);
     return [
       `- ${String(item.id || 'provider')}`,
@@ -247,6 +265,10 @@ export function formatGatewayControlProviders(payload: Record<string, unknown>):
       `model=${String(item.currentModel || 'not provided')}`,
     ].join(' | ');
   });
+  if (payload.showAll !== true) {
+    lines.push('\n💡 Showing live ready and configured routes. Use --all to list all available providers.');
+  }
+  return lines;
 }
 
 export function buildGatewayControlComboTestPayload(
@@ -270,7 +292,7 @@ export function buildGatewayControlComboTestPayload(
       status: 'invalid',
       comboName: null,
       operation,
-      errors: ['Uso: zavorth gateway combo test <id>.'],
+      errors: ['Usage: zavorth gateway combo test <id>.'],
       warnings,
     };
   }

@@ -75,6 +75,8 @@ import { handleZavorthInspectCommand } from './inspect/ZavorthInspectCommand.js'
 import { handleZavorthManagedConfigCommand } from './managed-config/ZavorthManagedConfigCommand.js';
 import { handleZavorthLocalTaskCommand } from './local-task/ZavorthLocalTaskCommand.js';
 import { handleZavorthBotCliCommand } from './commands/ZavorthBotCliCommand.js';
+import { ZavorthCliPostureCommand } from './commands/ZavorthCliPostureCommand.js';
+import { ZavorthCliAgentOnboardingCommand } from './commands/ZavorthCliAgentOnboardingCommand.js';
 import { errorMessage } from '../utils/errorLike.js';
 import { UnifiedSlashCommandHandler } from './commands/UnifiedSlashCommandHandler.js';
 export type {
@@ -746,6 +748,38 @@ async function executeZavorthCliCommandInner(params: {
     if (universalApprovalResult) {
       return universalApprovalResult;
     }
+  }
+
+  if (commandName === 'posture') {
+    const postureCmd = new ZavorthCliPostureCommand();
+    const argv = args.trim() ? args.trim().split(/\s+/) : [];
+    const res = postureCmd.execute(argv, {
+      json: effectiveFlags.json,
+      workspace: effectiveFlags.workspaceHint || undefined,
+    });
+    writer.line(res.output);
+    return {
+      ok: res.exitCode === 0,
+      handled: true,
+      output: [res.output],
+      error: res.exitCode === 0 ? null : 'Posture evaluation failed.',
+    };
+  }
+
+  if (commandName === 'agent') {
+    const agentCmd = new ZavorthCliAgentOnboardingCommand();
+    const argv = args.trim() ? args.trim().split(/\s+/) : [];
+    const res = await agentCmd.execute(argv, {
+      json: effectiveFlags.json,
+      cwd: effectiveFlags.workspaceHint || undefined,
+    });
+    writer.line(res.output);
+    return {
+      ok: res.exitCode === 0,
+      handled: true,
+      output: [res.output],
+      error: res.exitCode === 0 ? null : 'Agent command failed.',
+    };
   }
 
   const replies: string[] = [];

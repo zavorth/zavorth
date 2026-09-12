@@ -6,7 +6,7 @@ A capability becoming visible does not mean it can act silently. Anything that c
 
 ## Where To See Capabilities
 
-- Dashboard: open `Ferramentas` and look for verified capabilities.
+- Dashboard: open `Tools` and look for verified capabilities.
 - Terminal: run `zavorth tui` and open the Capability actions panel.
 - Setup: run `zavorth setup` to see what is available during First Light.
 - CLI: use `zavorth actions lookup capabilities` for a compact list.

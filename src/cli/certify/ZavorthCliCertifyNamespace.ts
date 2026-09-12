@@ -34,11 +34,47 @@ export async function runCertify(root: string, args: string[]): Promise<{ exitCo
       output,
     };
   }
+  if (['all', 'full'].includes(target)) {
+    const prodService = new ZavorthProductExcellenceService({
+      projectRoot: root,
+      ...(readFlag(args, 'evidence-root') ? { evidenceRoot: readFlag(args, 'evidence-root') } : {}),
+      env: process.env,
+    });
+    const nativeService = new ZavorthNativeCapabilityCertificationService({
+      projectRoot: root,
+      ...(readFlag(args, 'evidence-root') ? { evidenceRoot: readFlag(args, 'evidence-root') } : {}),
+      env: process.env,
+    });
+    const opsService = new ZavorthOperationalReadinessService();
+
+    const prodSnap = await prodService.buildSnapshot();
+    const nativeSnap = await nativeService.buildSnapshot();
+    const opsSnap = opsService.buildSnapshot(root);
+
+    const isPass = prodSnap.status === 'ready' && nativeSnap.status === 'ready' && opsSnap.status === 'pass';
+    if (args.includes('--json')) {
+      return {
+        exitCode: args.includes('--strict') && !isPass ? 1 : 0,
+        output: `${JSON.stringify({ ok: isPass, productExcellence: prodSnap, nativeCapability: nativeSnap, operationalReadiness: opsSnap }, null, 2)}\n`,
+      };
+    }
+    return {
+      exitCode: args.includes('--strict') && !isPass ? 1 : 0,
+      output: [
+        '=== Zavorth Full Certification ===',
+        prodService.renderText(prodSnap),
+        '',
+        nativeService.renderText(nativeSnap),
+        '',
+        opsService.renderText(opsSnap),
+      ].join('\n') + '\n',
+    };
+  }
   if (!operationalTargets.has(target)) {
     const payload = {
       ok: false,
       error: `Unknown certify target: ${target}`,
-      allowedTargets: ['operational', 'product-excellence', 'native-capability'],
+      allowedTargets: ['operational', 'product-excellence', 'native-capability', 'all'],
     };
     if (args.includes('--json')) {
       return {

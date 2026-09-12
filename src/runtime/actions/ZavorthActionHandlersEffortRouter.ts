@@ -1,5 +1,29 @@
+import { DEFAULT_POSTURES, type RiskPolicyCategoryId } from '../../security/RiskPolicyEngine.js';
+import {
+  EffortRouteExecutorService,
+  type EffortRouteExecutionContext,
+} from '../../services/execution/EffortRouteExecutorService.js';
 import { routeEffort, type EffortRouteCandidate, type EffortRouteKind } from '../../services/execution/EffortRouterService.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
+
+function riskCategory(value: unknown): RiskPolicyCategoryId | null {
+  if (typeof value !== 'string') return null;
+  return Object.prototype.hasOwnProperty.call(DEFAULT_POSTURES, value)
+    ? value as RiskPolicyCategoryId
+    : null;
+}
+
+function executionContext(input: ZavorthActionHandlerInput): EffortRouteExecutionContext {
+  const payload = input.args.payload;
+  return {
+    actorId: input.actorId || undefined,
+    approvalId: input.approvalId || null,
+    ...(payload && typeof payload === 'object' && !Array.isArray(payload)
+      ? { actionPayload: payload as Record<string, unknown> }
+      : {}),
+    ...(typeof input.args.instanceProfile === 'string' ? { instanceProfile: input.args.instanceProfile } : {}),
+  };
+}
 
 export async function effortRouteHandler(input: ZavorthActionHandlerInput): Promise<ZavorthActionResult> {
   const rawCandidates = Array.isArray(input.args.candidates) ? input.args.candidates : [];
@@ -11,9 +35,46 @@ export async function effortRouteHandler(input: ZavorthActionHandlerInput): Prom
   const decision = routeEffort({
     candidates,
     preferredKind: typeof input.args.preferredKind === 'string' ? input.args.preferredKind as EffortRouteKind : null,
-    riskCategory: typeof input.args.riskCategory === 'string' ? input.args.riskCategory as never : null,
+    riskCategory: riskCategory(input.args.riskCategory),
     mutationRequested: input.args.mutationRequested === true,
   });
+  if (input.operation === 'action.apply') {
+    const execution = await new EffortRouteExecutorService().execute(decision, executionContext(input));
+    return {
+      ok: execution.ok,
+      actionId: input.actionId,
+      operation: input.operation,
+      status: execution.status === 'completed'
+        ? 'applied'
+        : execution.status === 'approval_required'
+          ? 'approval_required'
+          : 'blocked',
+      summary: execution.summary,
+      lines: [
+        `Selected: ${decision.selected?.id || 'none'}`,
+        `Route: ${execution.routeKind}`,
+        `Execution: ${execution.status} in ${execution.receipt.durationMs}ms`,
+      ],
+      ...(execution.data ? { data: execution.data } : {}),
+      receipt: {
+        id: execution.receipt.id,
+        actionId: input.actionId,
+        operation: input.operation,
+        status: execution.status === 'completed'
+          ? 'applied'
+          : execution.status === 'approval_required'
+            ? 'approval_required'
+            : execution.status === 'blocked'
+              ? 'blocked'
+              : 'failed',
+        createdAt: execution.receipt.createdAt,
+        sourceSurface: input.sourceSurface || null,
+        actorId: input.actorId || null,
+        summary: execution.summary,
+        data: { routeId: execution.receipt.routeId, routeKind: execution.receipt.routeKind },
+      },
+    };
+  }
   return {
     ok: decision.selected !== null || candidates.length === 0,
     actionId: input.actionId,
