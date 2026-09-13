@@ -14,6 +14,16 @@ function quoteWindowsArg(value: string): string {
   return `"${escaped}"`;
 }
 
+/**
+ * Quote one token for a cmd.exe-assembled command line (shell:true on Windows).
+ * Doubles embedded quotes so cmd passes them through; wraps token only when needed.
+ */
+export function quoteWindowsShellToken(token: string): string {
+  const escaped = token.replace(/"/gu, '""');
+  return /\s|"/u.test(token) ? `"${escaped}"` : escaped;
+}
+
+
 export function spawnCommand(command: string, args: string[], options: SpawnOptions = {}): ChildProcess {
   if (process.platform !== 'win32') {
     return spawn(command, args, {

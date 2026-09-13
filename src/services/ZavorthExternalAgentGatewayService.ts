@@ -129,6 +129,7 @@ export class ZavorthExternalAgentGatewayService {
   private readonly receiptMapper: UnifiedReceiptMapper;
   private readonly transportPolicy: TransportNegotiationPolicy;
   private readonly projector: ExternalAgentProgressProjector;
+  private sessionStoreInstance: ExternalAgentSessionStore | null = null;
 
   public constructor(runtime: ZavorthExternalAgentGatewayRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -157,6 +158,23 @@ export class ZavorthExternalAgentGatewayService {
 
   public get registryFile(): string {
     return this.registryFileValue;
+  }
+
+  /**
+   * Session store is a single long-lived SQLite handle per service instance —
+   * constructing one per invoke leaked an open database connection each call.
+   */
+  private sessionStore(): ExternalAgentSessionStore {
+    if (!this.sessionStoreInstance) {
+      this.sessionStoreInstance = new ExternalAgentSessionStore({ projectRoot: this.projectRoot, now: this.now });
+    }
+    return this.sessionStoreInstance;
+  }
+
+  /** Release the session store database handle (tests, hot re-composition). */
+  public close(): void {
+    this.sessionStoreInstance?.close();
+    this.sessionStoreInstance = null;
   }
 
   /**
@@ -372,7 +390,7 @@ export class ZavorthExternalAgentGatewayService {
       );
     }
 
-    const sessionStore = new ExternalAgentSessionStore({ projectRoot: this.projectRoot, now: this.now });
+    const sessionStore = this.sessionStore();
     const resumeService = new SessionResumeService({ now: this.now });
     const sessionBinding = sessionStore.load(profile.id);
 
@@ -637,6 +655,7 @@ export class ZavorthExternalAgentGatewayService {
         env: safeEnv,
         workspaceRoot: profile.isolation?.workspaceMount || profile.root || plan.cwd,
         idleWindowSec,
+        timeoutMs,
       });
 
       const stdout = truncate(asyncResult.stdout);

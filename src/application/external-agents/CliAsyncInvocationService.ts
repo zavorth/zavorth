@@ -16,6 +16,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { logger } from '../../logger.js';
+import { quoteWindowsShellToken } from '../../core/CommandSpawn.js';
 import { ZavorthProcessKillswitch } from '../../execution/ZavorthProcessKillswitch.js';
 import type {
   ExternalAgentInvocationState,
@@ -39,6 +40,7 @@ export interface CliAsyncInvocationOptions {
   readonly env?: NodeJS.ProcessEnv;
   readonly workspaceRoot?: string;
   readonly idleWindowSec?: number;
+  readonly timeoutMs?: number;
   readonly pollIntervalMs?: number;
   readonly maxBufferBytes?: number;
   readonly onProgress?: (state: ExternalAgentInvocationState) => void;
@@ -149,7 +151,13 @@ export class CliAsyncInvocationService {
     }
 
     const useShell = process.platform === 'win32';
-    const child = this.spawnImpl(options.command, options.args, {
+    let spawnCommand = options.command;
+    let spawnArgs = options.args;
+    if (useShell) {
+      spawnCommand = [quoteWindowsShellToken(options.command), ...options.args.map(quoteWindowsShellToken)].join(' ');
+      spawnArgs = [];
+    }
+    const child = this.spawnImpl(spawnCommand, spawnArgs, {
       cwd: effectiveCwd,
       env: options.env ?? process.env,
       shell: useShell,
@@ -238,7 +246,12 @@ export class CliAsyncInvocationService {
       this.enforceBufferCap(invocationContext.stderrChunks, maxBufferBytes);
     });
 
-    // Run polling timer for 3-signal liveness check
+    // Run polling timer for 3-signal liveness check with hard timeout ceiling
+    const startedAtMs = Date.now();
+    const hardTimeoutMs = typeof options.timeoutMs === 'number' && options.timeoutMs > 0
+      ? options.timeoutMs
+      : (idleWindowSec * 10 * 1000);
+
     const livenessInterval = setInterval(async () => {
       const active = this.activeInvocations.get(options.invocationId);
       if (!active) {
@@ -252,8 +265,23 @@ export class CliAsyncInvocationService {
         return;
       }
 
-      const livenessResult = this.evaluateThreeSignals(active, effectiveWorkspace);
       const nowMs = Date.now();
+      if (nowMs - startedAtMs >= hardTimeoutMs) {
+        clearInterval(livenessInterval);
+        const reason = `Execution hard timeout reached: exceeded ${Math.round(hardTimeoutMs / 1000)}s maximum runtime.`;
+        active.state = {
+          ...active.state,
+          status: 'timeout-heartbeat',
+          terminationReason: reason,
+        };
+        if (options.onSessionEvent) {
+          options.onSessionEvent(this.projector.projectToSessionEvent(active.state, 'invocation:timeout-heartbeat'));
+        }
+        await this.terminateProcessTree(pid);
+        return;
+      }
+
+      const livenessResult = this.evaluateThreeSignals(active, effectiveWorkspace);
       const nowIso = this.now();
 
       if (livenessResult.signal) {
