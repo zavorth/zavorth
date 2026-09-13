@@ -26,6 +26,11 @@ import type { TransportDegradationNotice } from '../domain/external-agents/Trans
 import { resolveInvocationChain } from '../application/external-agents/TransportChainResolverService.js';
 import { CliAsyncInvocationService } from '../application/external-agents/CliAsyncInvocationService.js';
 import type { ExternalAgentInvocationState } from '../domain/external-agents/ExternalAgentInvocationState.js';
+import {
+  ExternalAgentProgressProjector,
+  type ProjectorSurfaceOptions,
+} from '../application/external-agents/ExternalAgentProgressProjector.js';
+import type { SurfaceResponse } from '../domain/surface/application/surface-response/SurfaceResponseContract.js';
 
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
@@ -120,6 +125,7 @@ export class ZavorthExternalAgentGatewayService {
   private readonly cliAsyncService: CliAsyncInvocationService;
   private readonly receiptMapper: UnifiedReceiptMapper;
   private readonly transportPolicy: TransportNegotiationPolicy;
+  private readonly projector: ExternalAgentProgressProjector;
 
   public constructor(runtime: ZavorthExternalAgentGatewayRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -140,6 +146,9 @@ export class ZavorthExternalAgentGatewayService {
     });
     this.receiptMapper = new UnifiedReceiptMapper();
     this.transportPolicy = new TransportNegotiationPolicy({ now: this.now });
+    this.projector = new ExternalAgentProgressProjector({
+      now: () => this.now().toISOString(),
+    });
   }
 
   public get registryFile(): string {
@@ -549,7 +558,7 @@ export class ZavorthExternalAgentGatewayService {
   }
 
   private isAsyncCliEnabled(): boolean {
-    return process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC === '1';
+    return process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC !== '0';
   }
 
   public async cancelInvocation(invocationId: string, reason?: string): Promise<boolean> {
@@ -558,6 +567,17 @@ export class ZavorthExternalAgentGatewayService {
 
   public getInvocationState(invocationId: string): ExternalAgentInvocationState | null {
     return this.cliAsyncService.getInvocationState(invocationId);
+  }
+
+  public getInvocationSurfaceResponse(
+    invocationId: string,
+    options?: ProjectorSurfaceOptions,
+  ): SurfaceResponse | null {
+    const state = this.cliAsyncService.getInvocationState(invocationId);
+    if (!state) {
+      return null;
+    }
+    return this.projector.projectToSurfaceResponse(state, options);
   }
 
   private async invokeCli(
@@ -620,7 +640,7 @@ export class ZavorthExternalAgentGatewayService {
         exitCode: asyncResult.exitCode,
       });
 
-      return this.buildReceipt({
+      const baseReceipt = this.buildReceipt({
         kind: 'agent-invocation',
         status: isSuccess ? 'completed' : 'failed',
         profile,
@@ -654,6 +674,8 @@ export class ZavorthExternalAgentGatewayService {
         nextLabel: isSuccess ? 'Inspect external output' : 'Inspect failure',
         nextCommand: null,
       });
+
+      return this.projector.projectToReceiptUpdate(baseReceipt, asyncResult.state);
     }
     const useShell = process.platform === 'win32';
     let shellCommand = plan.command;

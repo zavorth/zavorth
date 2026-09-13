@@ -24,6 +24,10 @@ import type {
   ExternalAgentLivenessSignal,
 } from '../../domain/external-agents/ExternalAgentInvocationState.js';
 import type { ExternalAgentInvocationQueueAdapter } from '../../infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
+import {
+  ExternalAgentProgressProjector,
+  type ExternalAgentSessionEvent,
+} from './ExternalAgentProgressProjector.js';
 
 export interface CliAsyncInvocationOptions {
   readonly invocationId: string;
@@ -38,6 +42,7 @@ export interface CliAsyncInvocationOptions {
   readonly pollIntervalMs?: number;
   readonly maxBufferBytes?: number;
   readonly onProgress?: (state: ExternalAgentInvocationState) => void;
+  readonly onSessionEvent?: (event: ExternalAgentSessionEvent) => void;
 }
 
 export interface CliAsyncInvocationResult {
@@ -52,11 +57,13 @@ export interface CliAsyncInvocationResult {
   readonly terminationReason?: string | null;
   readonly lastSignal: ExternalAgentLivenessSignal | null;
   readonly signalsCount: number;
+  readonly state: ExternalAgentInvocationState;
 }
 
 export interface CliAsyncInvocationServiceRuntime {
   readonly killswitch?: ZavorthProcessKillswitch;
   readonly queueAdapter?: ExternalAgentInvocationQueueAdapter;
+  readonly projector?: ExternalAgentProgressProjector;
   readonly spawnImpl?: typeof spawn;
   readonly now?: () => string;
 }
@@ -69,6 +76,7 @@ const MAX_ALLOWED_BUFFER_BYTES = 50 * 1024 * 1024;
 export class CliAsyncInvocationService {
   private readonly killswitch: ZavorthProcessKillswitch;
   private readonly queueAdapter?: ExternalAgentInvocationQueueAdapter;
+  private readonly projector: ExternalAgentProgressProjector;
   private readonly spawnImpl: typeof spawn;
   private readonly now: () => string;
 
@@ -99,6 +107,7 @@ export class CliAsyncInvocationService {
     this.queueAdapter = runtime.queueAdapter;
     this.spawnImpl = runtime.spawnImpl ?? spawn;
     this.now = runtime.now ?? (() => new Date().toISOString());
+    this.projector = runtime.projector ?? new ExternalAgentProgressProjector({ now: this.now });
   }
 
   public async invokeAsync(options: CliAsyncInvocationOptions): Promise<CliAsyncInvocationResult> {
@@ -135,6 +144,10 @@ export class CliAsyncInvocationService {
       }
     }
 
+    if (options.onSessionEvent) {
+      options.onSessionEvent(this.projector.projectToSessionEvent(initialState, 'invocation:running'));
+    }
+
     const useShell = process.platform === 'win32';
     const child = this.spawnImpl(options.command, options.args, {
       cwd: effectiveCwd,
@@ -156,6 +169,9 @@ export class CliAsyncInvocationService {
       if (this.queueAdapter) {
         this.queueAdapter.failInvocation(options.invocationId, 'failed', failureReason);
       }
+      if (options.onSessionEvent) {
+        options.onSessionEvent(this.projector.projectToSessionEvent(initialState, 'invocation:failed'));
+      }
       return {
         invocationId: options.invocationId,
         profileId: options.profileId,
@@ -168,6 +184,7 @@ export class CliAsyncInvocationService {
         terminationReason: failureReason,
         lastSignal: null,
         signalsCount: 0,
+        state: initialState,
       };
     }
 
@@ -275,6 +292,9 @@ export class CliAsyncInvocationService {
         if (options.onProgress) {
           options.onProgress(active.state);
         }
+        if (options.onSessionEvent) {
+          options.onSessionEvent(this.projector.projectToSessionEvent(active.state, 'invocation:pulse'));
+        }
       } else {
         const silenceDurationSec = (nowMs - active.lastHeartbeatAtMs) / 1000;
         const maxSilenceSec = idleWindowSec * 2;
@@ -294,6 +314,9 @@ export class CliAsyncInvocationService {
             status: 'timeout-heartbeat',
             terminationReason: reason,
           };
+          if (options.onSessionEvent) {
+            options.onSessionEvent(this.projector.projectToSessionEvent(active.state, 'invocation:timeout-heartbeat'));
+          }
           await this.terminateProcessTree(pid);
         }
       }
@@ -331,6 +354,15 @@ export class CliAsyncInvocationService {
           }
         }
 
+        const finalState: ExternalAgentInvocationState = {
+          ...invocationContext.state,
+          status: finalStatus,
+          exitCode: code,
+          stdoutTail: this.redactSensitiveText(rawStdout.slice(-2000)),
+          stderrTail: this.redactSensitiveText(rawStderr.slice(-2000)),
+          terminationReason,
+        };
+
         if (this.queueAdapter) {
           try {
             if (finalStatus === 'completed') {
@@ -349,6 +381,10 @@ export class CliAsyncInvocationService {
           }
         }
 
+        if (options.onSessionEvent) {
+          options.onSessionEvent(this.projector.projectToSessionEvent(finalState));
+        }
+
         resolve({
           invocationId: options.invocationId,
           profileId: options.profileId,
@@ -361,6 +397,7 @@ export class CliAsyncInvocationService {
           terminationReason,
           lastSignal: invocationContext.state.lastSignal,
           signalsCount: invocationContext.signals.length,
+          state: finalState,
         });
       };
 
