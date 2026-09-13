@@ -47,3 +47,14 @@ export type {
   ExternalAgentLivenessRecord,
   ExternalAgentLivenessSignal,
 } from './ExternalAgentInvocationState.js';
+export {
+  isGrantActive,
+  isSpendCeilingReached,
+} from './AgentCredentialGrant.js';
+export type {
+  AgentCredentialGrant,
+  CreateAgentCredentialGrantInput,
+  CredentialGrantScope,
+  CredentialGrantStatus,
+} from './AgentCredentialGrant.js';
+
