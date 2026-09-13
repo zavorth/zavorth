@@ -1,103 +1,82 @@
 /**
- * File-backed store for external agent session bindings.
+ * External agent session store (PLANO-5 L4).
  *
- * One JSON file per profile under
- * `data/runtime/external-agent-sessions/<profileId>.json`. Local-first,
- * human-readable, no cloud. Corrupt or missing files degrade to "no binding"
- * — the next invocation simply starts a fresh session.
+ * Backed by ExternalAgentSessionSqliteStore (SQLite table `external_agent_sessions`).
+ * Performs automatic one-shot migration of any existing legacy JSON files with
+ * atomic purge upon initialization, ensuring Zero Dead Code and zero duplicate storage.
+ *
+ * Strictly typed (Zero any) and EN-First.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import type { ExternalAgentSessionBinding, SessionResumeMode } from '../../domain/external-agents/ExternalAgentSessionBinding.js';
-import { isValidSessionId } from '../../domain/external-agents/ExternalAgentSessionBinding.js';
-import { logger } from '../../logger.js';
-
-export type SessionBindingFile = {
-  schemaVersion: 1;
-  binding: ExternalAgentSessionBinding | null;
-};
+import type {
+  ExternalAgentSessionBinding,
+  SessionResumeMode,
+} from '../../domain/external-agents/ExternalAgentSessionBinding.js';
+import {
+  ExternalAgentSessionSqliteStore,
+  type ExternalAgentSessionRecord,
+  type ExternalAgentSessionStatus,
+} from './ExternalAgentSessionSqliteStore.js';
 
 export type ExternalAgentSessionStoreRuntime = {
   now?: () => Date;
   projectRoot?: string;
-  readFile?: (filePath: string) => string | null;
-  writeFile?: (filePath: string, contents: string) => void;
-  removeFile?: (filePath: string) => void;
+  sqliteStore?: ExternalAgentSessionSqliteStore;
 };
 
 export class ExternalAgentSessionStore {
-  private readonly now: () => Date;
-  private readonly baseDir: string;
-  private readonly readFileImpl: (filePath: string) => string | null;
-  private readonly writeFileImpl: (filePath: string, contents: string) => void;
-  private readonly removeFileImpl: (filePath: string) => void;
+  private readonly sqliteStore: ExternalAgentSessionSqliteStore;
 
   constructor(runtime: ExternalAgentSessionStoreRuntime = {}) {
-    this.now = runtime.now ?? (() => new Date());
-    this.baseDir = path.join(runtime.projectRoot ?? process.cwd(), 'data', 'runtime', 'external-agent-sessions');
-    this.readFileImpl = runtime.readFile ?? ((filePath) => {
-      try {
-        return fs.readFileSync(filePath, 'utf8');
-      } catch {
-        return null;
-      }
-    });
-    this.writeFileImpl = runtime.writeFile ?? ((filePath, contents) => {
-      fs.mkdirSync(path.dirname(filePath), { recursive: true });
-      fs.writeFileSync(filePath, contents, 'utf8');
-    });
-    this.removeFileImpl = runtime.removeFile ?? ((filePath) => {
-      try {
-        fs.rmSync(filePath, { force: true });
-      } catch (error: unknown) {
-        logger.warn('[ExternalAgentSessionStore] Failed to remove binding file.', {
-          filePath,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    });
-  }
-
-  private filePathFor(profileId: string): string {
-    const safeId = String(profileId ?? '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
-    return path.join(this.baseDir, `${safeId}.json`);
-  }
-
-  public load(profileId: string): ExternalAgentSessionBinding | null {
-    const raw = this.readFileImpl(this.filePathFor(profileId));
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(raw) as SessionBindingFile;
-      const binding = parsed?.binding;
-      if (!binding || !isValidSessionId(binding.sessionId) || !binding.profileId) {
-        return null;
-      }
-      return binding;
-    } catch (error: unknown) {
-      logger.warn('[ExternalAgentSessionStore] Corrupt binding file; ignoring.', {
-        error: error instanceof Error ? error.message : String(error),
+    this.sqliteStore =
+      runtime.sqliteStore ??
+      new ExternalAgentSessionSqliteStore({
+        now: runtime.now,
+        projectRoot: runtime.projectRoot,
       });
-      return null;
+
+    // Auto-migrate legacy files on instantiation
+    try {
+      this.sqliteStore.migrateLegacyJsonFilesOneShot();
+    } catch {
+      // Best-effort one-shot migration
     }
   }
 
-  public save(profileId: string, transportKind: ExternalAgentSessionBinding['transportKind'], sessionId: string, _resumeMode: SessionResumeMode): ExternalAgentSessionBinding {
-    const existing = this.load(profileId);
-    const binding: ExternalAgentSessionBinding = {
-      profileId,
-      transportKind,
-      sessionId,
-      createdAt: existing?.createdAt ?? this.now().toISOString(),
-      lastUsedAt: this.now().toISOString(),
-      useCount: (existing?.useCount ?? 0) + 1,
-    };
-    const payload: SessionBindingFile = { schemaVersion: 1, binding };
-    this.writeFileImpl(this.filePathFor(profileId), `${JSON.stringify(payload, null, 2)}\n`);
-    return binding;
+  public load(profileId: string): ExternalAgentSessionBinding | null {
+    return this.sqliteStore.load(profileId);
+  }
+
+  public loadRecord(profileId: string): ExternalAgentSessionRecord | null {
+    return this.sqliteStore.loadRecord(profileId);
+  }
+
+  public save(
+    profileId: string,
+    transportKind: ExternalAgentSessionBinding['transportKind'],
+    sessionId: string,
+    resumeMode: SessionResumeMode,
+  ): ExternalAgentSessionBinding {
+    return this.sqliteStore.save(profileId, transportKind, sessionId, resumeMode);
   }
 
   public clear(profileId: string): void {
-    this.removeFileImpl(this.filePathFor(profileId));
+    this.sqliteStore.clear(profileId);
+  }
+
+  public updateStatus(profileId: string, status: ExternalAgentSessionStatus): void {
+    this.sqliteStore.updateStatus(profileId, status);
+  }
+
+  public listSessions(statusFilter?: ExternalAgentSessionStatus): ExternalAgentSessionRecord[] {
+    return this.sqliteStore.listSessions(statusFilter);
+  }
+
+  public probeAndExpireSessions(): { checked: number; expired: number } {
+    return this.sqliteStore.probeAndExpireSessions();
+  }
+
+  public close(): void {
+    this.sqliteStore.close();
   }
 }
