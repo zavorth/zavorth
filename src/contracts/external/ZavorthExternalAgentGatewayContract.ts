@@ -181,6 +181,13 @@ export type ZavorthExternalAgentGatewayReceipt = {
     sessionIdUsed: string | null;
     reason: string | null;
   } | null;
+  /** Transport and runtime capability declaration (PLANO-5 L1-B). */
+  capabilities?: {
+    toolCallInterception: boolean;
+    structuredProgress: boolean;
+    fileChangeTracking: boolean;
+    liveCredentialBroker: boolean;
+  };
   output: {
     text: string;
     stdout: string | null;

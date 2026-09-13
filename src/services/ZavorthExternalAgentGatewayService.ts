@@ -1328,6 +1328,12 @@ export class ZavorthExternalAgentGatewayService {
         label: input.nextLabel || 'Review receipt',
         command: input.nextCommand === undefined ? null : input.nextCommand,
       },
+      capabilities: {
+        toolCallInterception: (input.transportUsed ?? input.profile?.adapter) === 'acp',
+        structuredProgress: (input.transportUsed ?? input.profile?.adapter) === 'acp',
+        fileChangeTracking: true,
+        liveCredentialBroker: true,
+      },
       safety: {
         approvalRequired: true,
         approvalBypassAllowed: false,
