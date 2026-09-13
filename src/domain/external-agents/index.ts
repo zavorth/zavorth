@@ -57,4 +57,12 @@ export type {
   CredentialGrantScope,
   CredentialGrantStatus,
 } from './AgentCredentialGrant.js';
+export {
+  estimateCostUsd,
+} from './BrokerUsageObservation.js';
+export type {
+  BrokerUsageObservation,
+  ExtractedUsage,
+} from './BrokerUsageObservation.js';
+
 

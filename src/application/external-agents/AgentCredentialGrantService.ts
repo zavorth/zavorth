@@ -348,7 +348,6 @@ export class AgentCredentialGrantService {
     };
     this.inMemoryGrants.set(grantId, updated);
     this.inMemorySecrets.delete(grantId);
-    this.tokenToGrantId.delete(grant.ephemeralToken);
 
     this.persistProfileVault(grant.profileId);
     return true;
@@ -389,7 +388,6 @@ export class AgentCredentialGrantService {
     this.inMemoryGrants.set(grantId, updated);
     if (ceilingExceeded) {
       this.inMemorySecrets.delete(grantId);
-      this.tokenToGrantId.delete(grant.ephemeralToken);
     }
 
     this.persistProfileVault(grant.profileId);

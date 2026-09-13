@@ -60,9 +60,12 @@ export class UnifiedReceiptMapper {
     const transport: TransportKind = invocation.transportUsed;
     const tools = invocation.toolObservations.length;
     const session = invocation.sessionId ? `session ${invocation.sessionId.slice(0, 12)}` : 'no session';
+    const costSuffix = typeof invocation.costUsd === 'number'
+      ? `, cost $${invocation.costUsd.toFixed(4)} (${invocation.inputTokens ?? 0} in / ${invocation.outputTokens ?? 0} out)`
+      : '';
     if (transport === 'acp') {
-      return `Transport acp: ${tools} tool observation(s), ${session}, ${invocation.eventCount} event(s).`;
+      return `Transport acp: ${tools} tool observation(s), ${session}, ${invocation.eventCount} event(s)${costSuffix}.`;
     }
-    return `Transport cli: no tool visibility, no session, exit ${invocation.exitCode ?? 'n/a'}.`;
+    return `Transport ${transport}: no tool visibility, no session, exit ${invocation.exitCode ?? 'n/a'}${costSuffix}.`;
   }
 }

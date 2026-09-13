@@ -24,6 +24,9 @@ export type UnifiedExternalInvocation = {
   eventCount: number;
   exitCode: number | null;
   stderr: string | null;
+  costUsd?: number | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
 };
 
 export type AcpSessionReceiptLike = {
