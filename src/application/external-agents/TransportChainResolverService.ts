@@ -19,7 +19,7 @@ export type ResolvableAgentProfile = {
 };
 
 function entryHasResources(entry: TransportChainEntry): boolean {
-  if (entry.kind === 'cli' || entry.kind === 'acp') {
+  if (entry.kind === 'cli' || entry.kind === 'acp' || entry.kind === 'pty') {
     return Boolean(entry.command?.trim());
   }
   return Boolean(entry.endpoint?.trim());

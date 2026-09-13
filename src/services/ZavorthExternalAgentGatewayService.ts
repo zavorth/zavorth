@@ -31,6 +31,7 @@ import {
   type ProjectorSurfaceOptions,
 } from '../application/external-agents/ExternalAgentProgressProjector.js';
 import type { SurfaceResponse } from '../domain/surface/application/surface-response/SurfaceResponseContract.js';
+import { PtyTransportAdapter } from '../infrastructure/external-agents/PtyTransportAdapter.js';
 
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
@@ -94,6 +95,7 @@ export type ZavorthExternalAgentGatewayRuntime = {
   fetch?: typeof globalThis.fetch;
   acpSessionService?: Pick<AcpLiveSessionService, 'run' | 'renderText'>;
   cliAsyncService?: CliAsyncInvocationService;
+  ptyAdapter?: PtyTransportAdapter;
 };
 
 type CliExecutionPlan = {
@@ -123,6 +125,7 @@ export class ZavorthExternalAgentGatewayService {
   private readonly fetchImpl?: typeof globalThis.fetch;
   private readonly acpSessionService: Pick<AcpLiveSessionService, 'run' | 'renderText'>;
   private readonly cliAsyncService: CliAsyncInvocationService;
+  private readonly ptyAdapter: PtyTransportAdapter;
   private readonly receiptMapper: UnifiedReceiptMapper;
   private readonly transportPolicy: TransportNegotiationPolicy;
   private readonly projector: ExternalAgentProgressProjector;
@@ -144,6 +147,7 @@ export class ZavorthExternalAgentGatewayService {
     this.cliAsyncService = runtime.cliAsyncService || new CliAsyncInvocationService({
       now: () => this.now().toISOString(),
     });
+    this.ptyAdapter = runtime.ptyAdapter || new PtyTransportAdapter({ now: this.now });
     this.receiptMapper = new UnifiedReceiptMapper();
     this.transportPolicy = new TransportNegotiationPolicy({ now: this.now });
     this.projector = new ExternalAgentProgressProjector({
@@ -413,6 +417,8 @@ export class ZavorthExternalAgentGatewayService {
           attempt = await this.invokeCli(entryView, prompt, input, started);
         } else if (entry.kind === 'http' || entry.kind === 'mcp') {
           attempt = await this.invokeHttp(entryView, prompt, input, started);
+        } else if (entry.kind === 'pty') {
+          attempt = await this.invokePty(entryView, prompt, input, started);
         } else {
           attempt = await this.invokeAcp(entryView, prompt, input, started);
         }
@@ -445,11 +451,15 @@ export class ZavorthExternalAgentGatewayService {
           }
           sessionStore.save(profile.id, entry.kind, usedSessionId, 'flag');
         }
+        const combinedNotices = [
+          ...transportNotices,
+          ...(attempt.transportNotices ?? []),
+        ];
         receipt = {
           ...attempt,
           execution: { ...attempt.execution, transportUsed: entry.kind },
           degradation,
-          ...(transportNotices.length > 0 ? { transportNotices } : {}),
+          ...(combinedNotices.length > 0 ? { transportNotices: combinedNotices } : {}),
           sessionResume: sessionResumeAudit,
           unified: attempt.unified
             ? { ...attempt.unified, sessionId: usedSessionId ?? attempt.unified.sessionId }
@@ -938,6 +948,86 @@ export class ZavorthExternalAgentGatewayService {
     }
   }
 
+  private async invokePty(
+    profile: ZavorthExternalAgentProfile,
+    prompt: string,
+    input: ZavorthExternalAgentInvokeInput,
+    started: number,
+  ): Promise<ZavorthExternalAgentGatewayReceipt> {
+    if (!profile.command) {
+      return this.blockedInvocation(profile, input, prompt, 'PTY profile has no command configured.');
+    }
+    const plan = this.buildCliExecutionPlan(profile, prompt);
+    if (plan.blockedReason) {
+      return this.blockedInvocation(profile, input, prompt, plan.blockedReason);
+    }
+    const safeEnv = buildSafeEnv();
+    const invocationId = `pty-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+
+    try {
+      const result = await this.ptyAdapter.execute({
+        invocationId,
+        profileId: profile.id,
+        command: plan.command,
+        args: plan.args,
+        cwd: plan.cwd,
+        inputText: plan.inputText,
+        env: safeEnv as Record<string, string>,
+        previousTransport: 'cli',
+      });
+
+      const isSuccess = result.exitCode === 0 || result.exitCode === null;
+      const baseReceipt = this.buildReceipt({
+        kind: 'agent-invocation',
+        status: isSuccess ? 'completed' : 'failed',
+        profile,
+        requestedBy: input.requestedBy,
+        prompt,
+        approvalProvided: true,
+        dryRun: false,
+        outputText: result.stdout || 'PTY completed without text output.',
+        stdout: result.stdout,
+        stderr: result.stderr || null,
+        adapterInvoked: true,
+        transportUsed: 'pty',
+        transportFailed: !isSuccess,
+        command: plan.command,
+        args: plan.args,
+        cwd: plan.cwd,
+        exitCode: result.exitCode,
+        durationMs: Date.now() - started,
+        liveExecutionPerformed: true,
+        liveNetworkPerformed: plan.liveNetworkPerformed,
+        nextLabel: isSuccess ? 'Inspect PTY transcript' : 'Inspect PTY failure',
+        nextCommand: null,
+      });
+
+      return {
+        ...baseReceipt,
+        ...(result.degradationNotice ? { transportNotices: [result.degradationNotice] } : {}),
+      };
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      return this.buildReceipt({
+        kind: 'agent-invocation',
+        status: 'failed',
+        profile,
+        requestedBy: input.requestedBy,
+        prompt,
+        approvalProvided: true,
+        dryRun: false,
+        outputText: message,
+        stderr: message,
+        adapterInvoked: true,
+        transportUsed: 'pty',
+        transportFailed: true,
+        durationMs: Date.now() - started,
+        nextLabel: 'Inspect PTY setup',
+        nextCommand: null,
+      });
+    }
+  }
+
   private async invokeAcp(
     profile: ZavorthExternalAgentProfile,
     prompt: string,
@@ -1257,7 +1347,7 @@ export class ZavorthExternalAgentGatewayService {
 function sanitizeProfile(value: unknown): ZavorthExternalAgentProfile | null {
   if (!value || typeof value !== 'object') return null;
   const entry = value as ZavorthExternalAgentProfile;
-  const adapter = ['cli', 'http', 'acp', 'mcp'].includes(entry.adapter) ? entry.adapter : null;
+  const adapter = ['cli', 'http', 'acp', 'mcp', 'pty'].includes(entry.adapter) ? entry.adapter : null;
   const id = normalizeId(entry.id || '');
   if (!adapter || !id) return null;
   const isolation = sanitizeIsolation(entry.isolation, adapter, entry.root || null);

@@ -13,11 +13,13 @@
  *   starts a fresh conversation and the binding is informational only.
  */
 
+import type { TransportKind } from './TransportKind.js';
+
 export type SessionResumeMode = 'flag' | 'none';
 
 export type ExternalAgentSessionBinding = {
   profileId: string;
-  transportKind: 'acp' | 'mcp' | 'http' | 'cli';
+  transportKind: TransportKind;
   sessionId: string;
   createdAt: string;
   lastUsedAt: string;

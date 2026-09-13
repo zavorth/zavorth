@@ -3,9 +3,9 @@
  * can observe when invoking an external agent through them.
  */
 
-export type TransportKind = 'acp' | 'mcp' | 'http' | 'cli';
+export type TransportKind = 'acp' | 'mcp' | 'http' | 'cli' | 'pty';
 
-export const TRANSPORT_KINDS: readonly TransportKind[] = ['acp', 'mcp', 'http', 'cli'];
+export const TRANSPORT_KINDS: readonly TransportKind[] = ['acp', 'mcp', 'http', 'cli', 'pty'];
 
 /**
  * Higher richness means the runtime observes more of the external agent's
@@ -17,6 +17,7 @@ export const TRANSPORT_RICHNESS: Readonly<Record<TransportKind, number>> = {
   mcp: 3,
   http: 2,
   cli: 1,
+  pty: 0,
 };
 
 export function isTransportKind(value: unknown): value is TransportKind {

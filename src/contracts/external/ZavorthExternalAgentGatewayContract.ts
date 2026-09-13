@@ -4,8 +4,9 @@ export const ZAVORTH_EXTERNAL_AGENT_GATEWAY_CONTRACT_VERSION =
 import type { TransportChainEntry } from '../../domain/external-agents/TransportChain.js';
 import type { UnifiedToolObservation } from '../../domain/external-agents/UnifiedExternalReceipt.js';
 import type { SessionResumeProfileConfig } from '../../domain/external-agents/ExternalAgentSessionBinding.js';
+import type { TransportDegradationNotice } from '../../domain/external-agents/TransportDegradationNotice.js';
 
-export type ZavorthExternalAgentAdapterKind = 'cli' | 'http' | 'acp' | 'mcp';
+export type ZavorthExternalAgentAdapterKind = 'cli' | 'http' | 'acp' | 'mcp' | 'pty';
 export type ZavorthExternalAgentIsolationKind = 'local-supervised' | 'wsl' | 'docker';
 export type ZavorthExternalAgentNetworkMode = 'disabled' | 'local-only' | 'profile';
 export type ZavorthExternalAgentProfileStatus = 'enabled' | 'disabled';
@@ -159,6 +160,11 @@ export type ZavorthExternalAgentGatewayReceipt = {
     to: ZavorthExternalAgentAdapterKind | null;
     reason: string;
   } | null;
+  /**
+   * Visible degradation trail (plan Phase 7): probe-level and invocation-time
+   * transport losses with the canonical failure classification for each.
+   */
+  transportNotices?: TransportDegradationNotice[];
   /**
    * Transport-agnostic observation fields: the same shape exists for ACP
    * (sessionId + tool observations) and CLI (stdout only, no session).
