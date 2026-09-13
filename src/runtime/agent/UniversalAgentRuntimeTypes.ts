@@ -215,7 +215,9 @@ export type UniversalAgentRunResult = {
   replies: UniversalReplyPacket[];
 };
 
-export type UniversalAgentWorkflowJobKind = 'resume_after_approval';
+export type UniversalAgentWorkflowJobKind =
+  | 'resume_after_approval'
+  | 'external_agent_invocation';
 
 export type UniversalAgentWorkflowJobStatus =
   | 'waiting_approval'

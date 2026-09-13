@@ -21,7 +21,11 @@ import type { SessionResumeProfileConfig } from '../domain/external-agents/Exter
 import { UnifiedReceiptMapper } from '../infrastructure/external-agents/UnifiedReceiptMapper.js';
 import { ExternalAgentSessionStore } from '../infrastructure/external-agents/ExternalAgentSessionStore.js';
 import { SessionResumeService } from '../application/external-agents/SessionResumeService.js';
+import { TransportNegotiationPolicy } from '../application/external-agents/TransportNegotiationPolicy.js';
+import type { TransportDegradationNotice } from '../domain/external-agents/TransportDegradationNotice.js';
 import { resolveInvocationChain } from '../application/external-agents/TransportChainResolverService.js';
+import { CliAsyncInvocationService } from '../application/external-agents/CliAsyncInvocationService.js';
+import type { ExternalAgentInvocationState } from '../domain/external-agents/ExternalAgentInvocationState.js';
 
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
@@ -84,6 +88,7 @@ export type ZavorthExternalAgentGatewayRuntime = {
   spawnSync?: typeof spawnSync;
   fetch?: typeof globalThis.fetch;
   acpSessionService?: Pick<AcpLiveSessionService, 'run' | 'renderText'>;
+  cliAsyncService?: CliAsyncInvocationService;
 };
 
 type CliExecutionPlan = {
@@ -112,7 +117,9 @@ export class ZavorthExternalAgentGatewayService {
   private readonly spawnSyncImpl: typeof spawnSync;
   private readonly fetchImpl?: typeof globalThis.fetch;
   private readonly acpSessionService: Pick<AcpLiveSessionService, 'run' | 'renderText'>;
+  private readonly cliAsyncService: CliAsyncInvocationService;
   private readonly receiptMapper: UnifiedReceiptMapper;
+  private readonly transportPolicy: TransportNegotiationPolicy;
 
   public constructor(runtime: ZavorthExternalAgentGatewayRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -128,7 +135,11 @@ export class ZavorthExternalAgentGatewayService {
     this.spawnSyncImpl = runtime.spawnSync || spawnSync;
     this.fetchImpl = runtime.fetch || globalThis.fetch?.bind(globalThis);
     this.acpSessionService = runtime.acpSessionService || new AcpLiveSessionService({ now: this.now });
+    this.cliAsyncService = runtime.cliAsyncService || new CliAsyncInvocationService({
+      now: () => this.now().toISOString(),
+    });
     this.receiptMapper = new UnifiedReceiptMapper();
+    this.transportPolicy = new TransportNegotiationPolicy({ now: this.now });
   }
 
   public get registryFile(): string {
@@ -354,6 +365,8 @@ export class ZavorthExternalAgentGatewayService {
 
     let receipt: ZavorthExternalAgentGatewayReceipt | null = null;
     let degradation: { from: ZavorthExternalAgentAdapterKind; to: ZavorthExternalAgentAdapterKind | null; reason: string } | null = null;
+    const transportNotices: TransportDegradationNotice[] = [];
+    transportNotices.push(...this.transportPolicy.assessChain({ agentId: profile.id, chain }).notices);
     let resumeSessionId: string | null = null;
     let sessionResumeAudit: { attempted: boolean; applied: boolean; sessionIdUsed: string | null; reason: string | null } | null = null;
 
@@ -388,7 +401,7 @@ export class ZavorthExternalAgentGatewayService {
       let attempt: ZavorthExternalAgentGatewayReceipt;
       try {
         if (entry.kind === 'cli') {
-          attempt = this.invokeCli(entryView, prompt, input, started);
+          attempt = await this.invokeCli(entryView, prompt, input, started);
         } else if (entry.kind === 'http' || entry.kind === 'mcp') {
           attempt = await this.invokeHttp(entryView, prompt, input, started);
         } else {
@@ -427,6 +440,7 @@ export class ZavorthExternalAgentGatewayService {
           ...attempt,
           execution: { ...attempt.execution, transportUsed: entry.kind },
           degradation,
+          ...(transportNotices.length > 0 ? { transportNotices } : {}),
           sessionResume: sessionResumeAudit,
           unified: attempt.unified
             ? { ...attempt.unified, sessionId: usedSessionId ?? attempt.unified.sessionId }
@@ -439,11 +453,18 @@ export class ZavorthExternalAgentGatewayService {
       }
 
       const reason = attempt.output.stderr || attempt.output.text || 'transport failure';
+      const fallback = this.transportPolicy.nextFallback({
+        agentId: profile.id,
+        chain,
+        failedIndex: index,
+        failureError: new Error(reason),
+      });
       degradation = {
         from: entry.kind,
-        to: chain[index + 1]?.kind ?? null,
+        to: fallback.next?.kind ?? null,
         reason,
       };
+      transportNotices.push(fallback.notice);
       receipt = attempt;
     }
 
@@ -456,6 +477,7 @@ export class ZavorthExternalAgentGatewayService {
         ...receipt,
         execution: { ...receipt.execution, transportUsed: chain[chain.length - 1].kind },
         degradation,
+        ...(transportNotices.length > 0 ? { transportNotices } : {}),
         output: {
           ...receipt.output,
           text: truncate(`[transport chain exhausted: ${degradation?.from ?? 'unknown'} -> none (${degradation?.reason ?? 'unknown'})]\n${receipt.output.text}`),
@@ -526,12 +548,24 @@ export class ZavorthExternalAgentGatewayService {
     ].filter(Boolean).join('\n');
   }
 
-  private invokeCli(
+  private isAsyncCliEnabled(): boolean {
+    return process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC === '1';
+  }
+
+  public async cancelInvocation(invocationId: string, reason?: string): Promise<boolean> {
+    return this.cliAsyncService.cancelInvocation(invocationId, reason);
+  }
+
+  public getInvocationState(invocationId: string): ExternalAgentInvocationState | null {
+    return this.cliAsyncService.getInvocationState(invocationId);
+  }
+
+  private async invokeCli(
     profile: ZavorthExternalAgentProfile,
     prompt: string,
     input: ZavorthExternalAgentInvokeInput,
     started: number,
-  ): ZavorthExternalAgentGatewayReceipt {
+  ): Promise<ZavorthExternalAgentGatewayReceipt> {
     if (!profile.command) {
       return this.blockedInvocation(profile, input, prompt, 'CLI profile has no command configured.');
     }
@@ -556,6 +590,69 @@ export class ZavorthExternalAgentGatewayService {
         started,
         plan,
         reason: `Executable not found for profile command: ${plan.command}`,
+      });
+    }
+
+    if (this.isAsyncCliEnabled()) {
+      const invocationId = `inv-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+      const timeoutMs = positiveInt(input.timeoutMs) || DEFAULT_TIMEOUT_MS;
+      const idleWindowSec = Math.max(5, Math.floor(timeoutMs / 2000));
+      const asyncResult = await this.cliAsyncService.invokeAsync({
+        invocationId,
+        profileId: profile.id,
+        command: plan.command,
+        args: plan.args,
+        cwd: plan.cwd,
+        inputText: plan.inputText,
+        env: safeEnv,
+        workspaceRoot: profile.isolation?.workspaceMount || profile.root || plan.cwd,
+        idleWindowSec,
+      });
+
+      const stdout = truncate(asyncResult.stdout);
+      const stderr = truncate(asyncResult.stderr || asyncResult.terminationReason || '');
+      const isSuccess = asyncResult.status === 'completed' && (asyncResult.exitCode === 0 || asyncResult.exitCode === null);
+      const transportFailed = asyncResult.status === 'timeout-heartbeat' || asyncResult.status === 'cancelled';
+
+      const unified = this.receiptMapper.fromCli({
+        stdout,
+        stderr: stderr || null,
+        exitCode: asyncResult.exitCode,
+      });
+
+      return this.buildReceipt({
+        kind: 'agent-invocation',
+        status: isSuccess ? 'completed' : 'failed',
+        profile,
+        requestedBy: input.requestedBy,
+        prompt,
+        approvalProvided: true,
+        dryRun: false,
+        outputText: stdout || stderr || 'External CLI completed without text output.',
+        stdout,
+        stderr,
+        adapterInvoked: true,
+        transportUsed: 'cli',
+        transportFailed,
+        sessionInvalidated: transportFailed || (asyncResult.exitCode !== null && asyncResult.exitCode !== 0),
+        unified: {
+          sessionId: unified.sessionId,
+          toolObservations: unified.toolObservations,
+          eventCount: unified.eventCount,
+        },
+        command: plan.command,
+        args: plan.args,
+        cwd: plan.cwd,
+        exitCode: asyncResult.exitCode,
+        timedOut: asyncResult.status === 'timeout-heartbeat',
+        durationMs: Date.now() - started,
+        isolationKind: plan.isolationKind,
+        isolationStrongBoundary: plan.isolationStrongBoundary,
+        sandboxCommand: plan.sandboxCommand,
+        liveExecutionPerformed: true,
+        liveNetworkPerformed: plan.liveNetworkPerformed,
+        nextLabel: isSuccess ? 'Inspect external output' : 'Inspect failure',
+        nextCommand: null,
       });
     }
     const useShell = process.platform === 'win32';

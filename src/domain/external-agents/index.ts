@@ -41,3 +41,9 @@ export type {
   SessionResumeMode,
   SessionResumeProfileConfig,
 } from './ExternalAgentSessionBinding.js';
+export type {
+  ExternalAgentInvocationState,
+  ExternalAgentInvocationStatus,
+  ExternalAgentLivenessRecord,
+  ExternalAgentLivenessSignal,
+} from './ExternalAgentInvocationState.js';
