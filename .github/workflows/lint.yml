@@ -1,4 +1,4 @@
-﻿name: Lint
+name: Lint
 
 on:
   pull_request:
@@ -33,6 +33,15 @@ jobs:
 
       - name: Run TypeScript check
         run: node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit --pretty false
+
+      - name: DDD Boundary Check
+        run: node scripts/ddd-boundary-check.mjs
+
+      - name: Agnostic Ratchet Check
+        run: node scripts/agnostic-ratchet.mjs
+
+      - name: WebApp Type Check
+        run: npx tsc -p tsconfig.webapp.json --noEmit
 
   surface-syntax:
     name: Surface Syntax

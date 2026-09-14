@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   pull_request:
@@ -33,6 +33,11 @@ jobs:
 
       - name: TypeScript type-check
         run: node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit --pretty false
+
+      - name: Run Architecture & Agnostic Verification Gate
+        run: |
+          node scripts/ddd-boundary-check.mjs
+          node scripts/agnostic-ratchet.mjs
 
       - name: Build runtime
         run: npm run runtime:build --silent
