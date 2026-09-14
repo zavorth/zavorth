@@ -207,7 +207,7 @@ export class KanbanSQLiteDispatcherService {
     );
 
     this.logDispatch(boardId, cardId, 'move', null, column, 'Card created');
-    return `Card "${title}" added a "${column}" no board "${boardId}". ID: ${cardId}`;
+    return `Card "${title}" added to "${column}" on board "${boardId}". ID: ${cardId}`;
   }
 
   public getCard(cardId: string): KanbanCard | null {
@@ -220,12 +220,12 @@ export class KanbanSQLiteDispatcherService {
     if (!board) return `Error: board "${boardId}" not found.`;
 
     const card = this.db.prepare('SELECT * FROM cards WHERE id = ? AND board_id = ?').get(cardId, boardId) as KanbanCard | undefined;
-    if (!card) return `Error: card "${cardId}" not found. no board "${boardId}".`;
+    if (!card) return `Error: card "${cardId}" not found on board "${boardId}".`;
 
     if (card.blocked_by) {
       const blocker = this.db.prepare('SELECT id, column_name, title FROM cards WHERE id = ?').get(card.blocked_by) as { id: string; column_name: string; title: string } | undefined;
       if (blocker && blocker.column_name !== 'done') {
-        return `Error: card "${cardId}" blocked por "${card.blocked_by}" (${blocker.title}).`;
+        return `Error: card "${cardId}" blocked by "${card.blocked_by}" (${blocker.title}).`;
       }
       this.db.prepare('UPDATE cards SET blocked_by = NULL, blocked_reason = NULL, auto_blocked = 0 WHERE id = ?').run(cardId);
     }
@@ -248,7 +248,7 @@ export class KanbanSQLiteDispatcherService {
     }
 
     this.logDispatch(boardId, cardId, 'move', oldColumn, targetColumn, reason || 'Manually moved');
-    return `Card "${card.title}" moved de "${oldColumn}" para "${targetColumn}".`;
+    return `Card "${card.title}" moved from "${oldColumn}" to "${targetColumn}".`;
   }
 
   public blockCard(boardId: string, cardId: string, blockedBy: string, reason?: string): string {
@@ -257,10 +257,10 @@ export class KanbanSQLiteDispatcherService {
 
     const now = new Date().toISOString();
     this.db.prepare('UPDATE cards SET blocked_by = ?, blocked_reason = ?, auto_blocked = 1, updated_at = ? WHERE id = ?')
-      .run(blockedBy, reason || `Bloqueado por ${blockedBy}`, now, cardId);
+      .run(blockedBy, reason || `Blocked by ${blockedBy}`, now, cardId);
 
-    this.logDispatch(boardId, cardId, 'block', null, null, reason || `Bloqueado por ${blockedBy}`);
-    return `Card "${card.title}" blocked por "${blockedBy}".`;
+    this.logDispatch(boardId, cardId, 'block', null, null, reason || `Blocked by ${blockedBy}`);
+    return `Card "${card.title}" blocked by "${blockedBy}".`;
   }
 
   public unblockCard(boardId: string, cardId: string): string {
@@ -441,7 +441,7 @@ export class KanbanSQLiteDispatcherService {
       for (const row of colCounts) byCol[row.column_name] = row.c;
 
       const summary = columns.map((c) => `${c}:${byCol[c] || 0}`).join(' ');
-      lines.push(`  ${board.id}: ${board.name} (${cardCount} cartoes) — ${summary}`);
+      lines.push(`  ${board.id}: ${board.name} (${cardCount} cards) — ${summary}`);
     }
     return lines.join('\n');
   }
@@ -458,26 +458,26 @@ export class KanbanSQLiteDispatcherService {
       const dispatchCount = (this.db.prepare('SELECT COUNT(*) as c FROM dispatch_log WHERE board_id = ?').get(boardId) as { c: number }).c;
 
       return [
-        `Statistics do board "${board.name}" [SQLite]:`,
-        `  Total: ${total} cartoes`,
-        `  Bloqueados: ${blocked}`,
+        `Board statistics "${board.name}" [SQLite]:`,
+        `  Total: ${total} cards`,
+        `  Blocked: ${blocked}`,
         `  Dispatches: ${dispatchCount}`,
-        '  Por prioridade: ' + byPriority.map((r) => `${r.priority}:${r.c}`).join(' '),
-        '  Por coluna: ' + byColumn.map((r) => `${r.column_name}:${r.c}`).join(' '),
+        '  By priority: ' + byPriority.map((r) => `${r.priority}:${r.c}`).join(' '),
+        '  By column: ' + byColumn.map((r) => `${r.column_name}:${r.c}`).join(' '),
       ].join('\n');
     }
 
     const totalBoards = (this.db.prepare('SELECT COUNT(*) as c FROM boards').get() as { c: number }).c;
     const totalCards = (this.db.prepare('SELECT COUNT(*) as c FROM cards').get() as { c: number }).c;
     const totalDispatches = (this.db.prepare('SELECT COUNT(*) as c FROM dispatch_log').get() as { c: number }).c;
-    return `Total [SQLite]: ${totalBoards} boards, ${totalCards} cartoes, ${totalDispatches} dispatches.`;
+    return `Total [SQLite]: ${totalBoards} boards, ${totalCards} cards, ${totalDispatches} dispatches.`;
   }
 
   public getDispatchLog(boardId: string, limit: number = 20): string {
     const logs = this.db.prepare('SELECT * FROM dispatch_log WHERE board_id = ? ORDER BY timestamp DESC LIMIT ?').all(boardId, limit) as DispatchLog[];
     if (logs.length === 0) return 'No dispatch log.';
 
-    const lines: string[] = [`Dispatch Log (${logs.length} entradas):`];
+    const lines: string[] = [`Dispatch Log (${logs.length} entries):`];
     for (const log of logs) {
       const icon: Record<string, string> = { dispatch: '🚀', block: '🚫', unblock: '🔓', move: '➡️', complete: '✅' };
       const colInfo = log.from_column && log.to_column ? ` ${log.from_column}→${log.to_column}` : '';
@@ -501,14 +501,14 @@ export class KanbanSQLiteDispatcherService {
       for (const id of ids) {
         const result = moveStmt.run(targetColumn, now, id, boardId);
         if (result.changes > 0) {
-          this.logDispatch(boardId, id, 'move', null, targetColumn, 'Move em massa');
+          this.logDispatch(boardId, id, 'move', null, targetColumn, 'Bulk move');
           moved++;
         }
       }
     });
     moveMany(cardIds);
 
-    return `${moved} card(oes) moved(s) para "${targetColumn}".`;
+    return `${moved} card(s) moved to "${targetColumn}".`;
   }
 
   public searchCards(boardId: string, query: string): string {
@@ -516,9 +516,9 @@ export class KanbanSQLiteDispatcherService {
       "SELECT * FROM cards WHERE board_id = ? AND (title LIKE ? OR description LIKE ? OR assignee LIKE ?) ORDER BY CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 WHEN 'low' THEN 4 END"
     ).all(boardId, `%${query}%`, `%${query}%`, `%${query}%`) as KanbanCard[];
 
-    if (cards.length === 0) return `No card found for "${query}".`;
+    if (cards.length === 0) return `No cards found for "${query}".`;
 
-    const lines: string[] = [`Results para "${query}" (${cards.length}):`];
+    const lines: string[] = [`Results for "${query}" (${cards.length}):`];
     for (const card of cards) {
       const priorityIcon: Record<string, string> = { low: '🟢', medium: '🟡', high: '🟠', critical: '🔴' };
       lines.push(`  ${priorityIcon[card.priority]} [${card.column_name}] ${card.id}: ${card.title}`);
@@ -574,7 +574,7 @@ export class KanbanSQLiteDispatcherService {
     const blocked = this.db.prepare('SELECT id FROM cards WHERE board_id = ? AND blocked_by = ?').all(boardId, completedCardId) as Array<{ id: string }>;
     for (const card of blocked) {
       this.db.prepare('UPDATE cards SET blocked_by = NULL, blocked_reason = NULL, auto_blocked = 0, updated_at = ? WHERE id = ?').run(now, card.id);
-      this.logDispatch(boardId, card.id, 'unblock', null, null, `Automatically unblocked (card ${completedCardId} completado)`);
+      this.logDispatch(boardId, card.id, 'unblock', null, null, `Automatically unblocked (card ${completedCardId} completed)`);
     }
   }
 

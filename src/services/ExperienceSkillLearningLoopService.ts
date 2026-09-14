@@ -21,10 +21,97 @@ import {
   type ExperienceSkillLearningResult,
   type ExperienceSkillLearningTurnInput,
 } from './experience-skill-learning/ExperienceSkillLearningModel.js';
+import {
+  SkillMorphogenesisService,
+  type SkillMorphogenesisProposal,
+  type SkillMorphogenesisResult,
+  type SkillMorphogenesisEvaluationInput,
+} from './skills/SkillMorphogenesisService.js';
 
 export * from './experience-skill-learning/ExperienceSkillLearningModel.js';
+export {
+  SkillMorphogenesisService,
+  type SkillMorphogenesisProposal,
+  type SkillMorphogenesisResult,
+  type SkillMorphogenesisEvaluationInput,
+};
+
+export interface ExperienceSkillLearningLoopServiceOptions {
+  readonly projectRoot?: string | null;
+  readonly now?: () => Date;
+  readonly morphogenesisService?: SkillMorphogenesisService;
+}
 
 export class ExperienceSkillLearningLoopService extends ExperienceSkillLearningMutationOperations {
+  private readonly morphogenesisService: SkillMorphogenesisService;
+
+  public constructor(options?: ExperienceSkillLearningLoopServiceOptions) {
+    super(options);
+    this.morphogenesisService = options?.morphogenesisService || new SkillMorphogenesisService();
+  }
+
+  public getMorphogenesisService(): SkillMorphogenesisService {
+    return this.morphogenesisService;
+  }
+
+  /**
+   * Generates and evaluates a candidate skill proposal through test-first morphogenesis.
+   * Fail-closed: if the hermetic unit tests fail or if the smartness scoreboard regresses,
+   * the proposal is rejected, and never promoted to active runtime.
+   */
+  public async morphogenizeSkillProposal(input: {
+    readonly skillId: string;
+    readonly name: string;
+    readonly description: string;
+    readonly toolsRequired?: string[];
+    readonly permissions?: string[];
+    readonly instructions?: string;
+    readonly customTestRunner?: (testContent: string, implContent: string) => Promise<{ passed: boolean; error?: string }>;
+  }): Promise<SkillMorphogenesisResult> {
+    const proposal = this.morphogenesisService.generateProposal({
+      skillId: input.skillId,
+      name: input.name,
+      description: input.description,
+      toolsRequired: input.toolsRequired,
+      permissions: input.permissions,
+      instructions: input.instructions,
+    });
+
+    return this.morphogenesisService.evaluateProposal({
+      proposal,
+      projectRoot: this.projectRoot,
+      customTestRunner: input.customTestRunner,
+    });
+  }
+
+  /**
+   * Resolves a learned skill draft by id/ordinal and evaluates it through test-first morphogenesis.
+   */
+  public async evaluateDraftWithMorphogenesis(
+    userId: string | null | undefined,
+    draftRef: string,
+    options?: {
+      readonly customTestRunner?: (testContent: string, implContent: string) => Promise<{ passed: boolean; error?: string }>;
+    },
+  ): Promise<SkillMorphogenesisResult> {
+    const draft = this.resolveDraftRef(userId, draftRef);
+    if (!draft) {
+      throw new Error(`Draft not found for reference: ${draftRef}`);
+    }
+
+    const proposal = this.morphogenesisService.generateProposal({
+      skillId: draft.id,
+      name: draft.title,
+      description: draft.snippet || draft.title,
+      toolsRequired: draft.tools,
+    });
+
+    return this.morphogenesisService.evaluateProposal({
+      proposal,
+      projectRoot: this.projectRoot,
+      customTestRunner: options?.customTestRunner,
+    });
+  }
   public async processTurn(input: ExperienceSkillLearningTurnInput): Promise<ExperienceSkillLearningResult> {
     const tools = Array.from(new Set((input.toolsCalled || []).map((t) => String(t || '').trim()).filter(Boolean)));
     if (!isExperienceSkillLearningLoopEnabled()) {

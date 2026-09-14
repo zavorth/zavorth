@@ -14,19 +14,14 @@ import type { ZavorthSessionRecallSnapshot } from '../ZavorthSessionRecallServic
 import { isContinuumCaptureEnabled } from './LearnedKnowledgeFlags.js';
 import { stripMemoryScaffolding } from '../memory/MemoryIngestionHygiene.js';
 import { logger } from '../../logger.js';
-
-const SECRET_RE = /\b(?:api[_-]?key|token|password|secret|authorization|bearer|client_secret)\s*[:=]\s*\S+/gi;
-const TOKEN_PREFIX_RE = /\b(?:sk-|hf_|AIza|xox[baprs]-|ghp_|gho_|github_pat_|AKIA)[A-Za-z0-9_-]{8,}\b/g;
-const BEARER_RE = /\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi;
-const JWT_RE = /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g;
+import { KnowledgeGraphStore } from '../../memory/graph/KnowledgeGraphStore.js';
+import { GraphTraversalEngine } from '../../memory/graph/GraphTraversalEngine.js';
+import { redactSecretText } from '../../security/SecretRedactionService.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export function redactConversationText(text: string): string {
-  return String(text || '')
-    .replace(SECRET_RE, '[REDACTED]')
-    .replace(BEARER_RE, 'Bearer [REDACTED]')
-    .replace(TOKEN_PREFIX_RE, '[REDACTED]')
-    .replace(JWT_RE, '[REDACTED]')
-    .trim();
+  const redacted = redactSecretText(String(text || ''));
+  return redacted.replaceAll('[redacted-secret]', '[REDACTED]').trim();
 }
 
 export type CaptureConversationTurnInput = {
@@ -141,9 +136,25 @@ export function recallConversations(input: ConversationRecallInput = {}): Zavort
     window: input.window,
   });
   const maxSnippet = Math.min(500, Math.max(40, Number(input.maxSnippet || 200) || 200));
+  let hits = snap.hits || [];
+  try {
+    const projectRoot = input.projectRoot ? path.resolve(String(input.projectRoot)) : process.cwd();
+    const graphStore = new KnowledgeGraphStore(path.join(projectRoot, '.zavorth', 'memory'));
+    const traversal = new GraphTraversalEngine(graphStore);
+    hits = hits.filter((hit) => {
+      const isInvalidated =
+        (hit.sessionId ? traversal.isNodeInvalidated(hit.sessionId) : false) ||
+        (hit.messageId ? traversal.isNodeInvalidated(hit.messageId) : false);
+      return !isInvalidated;
+    });
+  } catch (err: unknown) {
+    logger.warn('[ConversationContinuumCapture] Invalidation filtering degraded', { error: asErrorLike(err).message });
+  }
+
   return {
     ...snap,
-    hits: (snap.hits || []).map((hit) => ({
+    returned: hits.length,
+    hits: hits.map((hit) => ({
       ...hit,
       snippet: redactConversationText(String(hit.snippet || '')).slice(0, maxSnippet),
       neighbors: (hit.neighbors || []).map((n) => ({

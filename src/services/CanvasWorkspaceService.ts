@@ -132,7 +132,17 @@ export class CanvasWorkspaceService {
   } = {}): Promise<CanvasWorkspaceSnapshot> {
     const limit = Math.max(4, Math.min(Number(input.limit || 8), 24));
     const document = this.pruneExpiredLocks(this.readDocument());
-    const sources = await this.readSources(limit);
+    const sources = input.includeSources === false
+      ? {
+        automation: null,
+        watch: null,
+        evals: null,
+        rollout: null,
+        federatedMesh: null,
+        skillEvolution: null,
+        mutationPlans: this.safeMutationPlans(limit),
+      }
+      : await this.readSources(limit);
     const baseEntities = this.projectEntities(sources, document, limit);
     const diagrams = this.buildDiagrams(sources);
     const diagramEntities = diagrams.map((entry, index) => this.entity({

@@ -5,6 +5,12 @@ import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 import { logger } from '../logger.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
 export interface WorkspaceProfile {
   workspace: string;
   workspace_name: string;
@@ -216,8 +222,8 @@ export class WorkspaceProfileService {
 
   private detectFrameworks(packageJson: Record<string, unknown> | null): string[] {
     const deps = {
-      ...(packageJson?.dependencies || {}),
-      ...(packageJson?.devDependencies || {}),
+      ...asRecord(packageJson?.dependencies),
+      ...asRecord(packageJson?.devDependencies),
     } as Record<string, string>;
 
     const frameworks: string[] = [];

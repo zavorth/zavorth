@@ -3,7 +3,8 @@ import { AcpLiveSessionService } from './AcpLiveSessionService.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { type SpawnSyncReturns } from 'node:child_process';
+import { spawnCommandSync, type CommandSyncImpl } from '../core/CommandSpawn.js';
 import { config } from '../config/index.js';
 import {
   ZAVORTH_EXTERNAL_AGENT_GATEWAY_CONTRACT_VERSION,
@@ -57,6 +58,8 @@ export type ZavorthExternalAgentRegisterInput = {
   allowedCapabilities?: string[];
   enableLive?: boolean;
   allowRemoteNetwork?: boolean;
+  /** Host env names forwarded to the agent process (values resolved at spawn, never stored). */
+  envAllowlist?: string[];
   isolation?: ZavorthExternalAgentIsolationKind | 'local' | null;
   sandboxImage?: string | null;
   dockerImage?: string | null;
@@ -91,7 +94,7 @@ export type ZavorthExternalAgentGatewayRuntime = {
   writeFileSync?: typeof fs.writeFileSync;
   mkdirSync?: typeof fs.mkdirSync;
   existsSync?: typeof fs.existsSync;
-  spawnSync?: typeof spawnSync;
+  spawnSync?: CommandSyncImpl;
   fetch?: typeof globalThis.fetch;
   acpSessionService?: Pick<AcpLiveSessionService, 'run' | 'renderText'>;
   cliAsyncService?: CliAsyncInvocationService;
@@ -121,7 +124,7 @@ export class ZavorthExternalAgentGatewayService {
   private readonly writeFileSyncImpl: typeof fs.writeFileSync;
   private readonly mkdirSyncImpl: typeof fs.mkdirSync;
   private readonly existsSyncImpl: typeof fs.existsSync;
-  private readonly spawnSyncImpl: typeof spawnSync;
+  private readonly spawnSyncImpl: CommandSyncImpl;
   private readonly fetchImpl?: typeof globalThis.fetch;
   private readonly acpSessionService: Pick<AcpLiveSessionService, 'run' | 'renderText'>;
   private readonly cliAsyncService: CliAsyncInvocationService;
@@ -142,7 +145,7 @@ export class ZavorthExternalAgentGatewayService {
     this.writeFileSyncImpl = runtime.writeFileSync || fs.writeFileSync.bind(fs);
     this.mkdirSyncImpl = runtime.mkdirSync || fs.mkdirSync.bind(fs);
     this.existsSyncImpl = runtime.existsSync || fs.existsSync.bind(fs);
-    this.spawnSyncImpl = runtime.spawnSync || spawnSync;
+    this.spawnSyncImpl = runtime.spawnSync || spawnCommandSync;
     this.fetchImpl = runtime.fetch || globalThis.fetch?.bind(globalThis);
     this.acpSessionService = runtime.acpSessionService || new AcpLiveSessionService({ now: this.now });
     this.cliAsyncService = runtime.cliAsyncService || new CliAsyncInvocationService({
@@ -629,7 +632,7 @@ export class ZavorthExternalAgentGatewayService {
     if (plan.blockedReason) {
       return this.blockedInvocation(profile, input, prompt, plan.blockedReason);
     }
-    const safeEnv = buildSafeEnv();
+    const safeEnv = buildSafeEnv(profile);
     if (!isCommandResolvable(plan.command, safeEnv, process.platform, this.existsSyncImpl)) {
       return this.transportFailureReceipt({
         profile,
@@ -706,22 +709,11 @@ export class ZavorthExternalAgentGatewayService {
 
       return this.projector.projectToReceiptUpdate(baseReceipt, asyncResult.state);
     }
-    const useShell = process.platform === 'win32';
-    let shellCommand = plan.command;
-    let shellArgs = plan.args;
-    if (useShell) {
-      // With shell:true on Windows cmd.exe assembles the full line by plain
-      // concatenation (Node DEP0190): both the command path and every arg
-      // (including the multi-word prompt) must be quoted explicitly or the
-      // agent's parser splits them into positional tokens.
-      shellCommand = [quoteWindowsShellToken(plan.command), ...plan.args.map(quoteWindowsShellToken)].join(' ');
-      shellArgs = [];
-    }
-    const result = this.spawnSyncImpl(shellCommand, shellArgs, {
+    const result = this.spawnSyncImpl(plan.command, plan.args, {
       cwd: plan.cwd,
       input: plan.inputText,
       encoding: 'utf8',
-      shell: useShell,
+      shell: false,
       windowsHide: true,
       timeout: positiveInt(input.timeoutMs) || DEFAULT_TIMEOUT_MS,
       env: safeEnv,
@@ -980,7 +972,7 @@ export class ZavorthExternalAgentGatewayService {
     if (plan.blockedReason) {
       return this.blockedInvocation(profile, input, prompt, plan.blockedReason);
     }
-    const safeEnv = buildSafeEnv();
+    const safeEnv = buildSafeEnv(profile);
     const invocationId = `pty-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
     try {
@@ -1177,6 +1169,7 @@ export class ZavorthExternalAgentGatewayService {
       { transports: input.transports },
       { kind: adapter, command, args, endpoint, promptMode },
     ).transports;
+    const envAllowlist = sanitizeEnvAllowlist(input.envAllowlist);
     return {
       id,
       label: String(input.label || id).trim(),
@@ -1196,6 +1189,7 @@ export class ZavorthExternalAgentGatewayService {
       allowedCapabilities: (input.allowedCapabilities || ['chat', 'analyze', 'review'])
         .map((entry) => String(entry).trim())
         .filter(Boolean),
+      envAllowlist,
       liveExecutionEnabled: input.enableLive === true && input.approvalGranted === true,
       allowRemoteNetwork: input.allowRemoteNetwork === true,
       isolation,
@@ -1208,7 +1202,7 @@ export class ZavorthExternalAgentGatewayService {
       safety: {
         requiresApprovalPerInvocation: true,
         noDefaultRuntimeBinding: true,
-        secretsPassedThroughEnv: false,
+        secretsPassedThroughEnv: envAllowlist.length > 0,
         toolExposureByDefault: false,
         strongIsolationAvailable: true,
         localCliIsNotOsSandbox: adapter === 'cli' && isolation.kind === 'local-supervised',
@@ -1369,6 +1363,31 @@ export class ZavorthExternalAgentGatewayService {
   }
 }
 
+function sanitizeEnvAllowlist(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const names: string[] = [];
+  for (const entry of value) {
+    const name = String(entry || '').trim();
+    if (name && isValidEnvName(name) && !names.includes(name)) {
+      names.push(name);
+    }
+  }
+  return names;
+}
+
+function isValidEnvName(name: string): boolean {
+  if (name.length === 0 || name.length > 128) return false;
+  for (let index = 0; index < name.length; index += 1) {
+    const code = name.charCodeAt(index);
+    const isLetter = (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+    const isDigit = code >= 48 && code <= 57;
+    const isUnderscore = code === 95;
+    if (index === 0 && !isLetter && !isUnderscore) return false;
+    if (!isLetter && !isDigit && !isUnderscore) return false;
+  }
+  return true;
+}
+
 function sanitizeProfile(value: unknown): ZavorthExternalAgentProfile | null {
   if (!value || typeof value !== 'object') return null;
   const entry = value as ZavorthExternalAgentProfile;
@@ -1385,6 +1404,7 @@ function sanitizeProfile(value: unknown): ZavorthExternalAgentProfile | null {
     { kind: adapter, command, args, endpoint, promptMode },
   ).transports;
   const sessionResume = sanitizeSessionResume(entry.sessionResume);
+  const envAllowlist = sanitizeEnvAllowlist((entry as { envAllowlist?: unknown }).envAllowlist);
   return {
     ...entry,
     id,
@@ -1396,13 +1416,14 @@ function sanitizeProfile(value: unknown): ZavorthExternalAgentProfile | null {
     allowedCapabilities: Array.isArray(entry.allowedCapabilities)
       ? entry.allowedCapabilities.map((cap) => String(cap))
       : [],
+    envAllowlist,
     liveExecutionEnabled: entry.liveExecutionEnabled === true,
     allowRemoteNetwork: entry.allowRemoteNetwork === true,
     isolation,
     safety: {
       requiresApprovalPerInvocation: true,
       noDefaultRuntimeBinding: true,
-      secretsPassedThroughEnv: false,
+      secretsPassedThroughEnv: envAllowlist.length > 0,
       toolExposureByDefault: false,
       strongIsolationAvailable: true,
       localCliIsNotOsSandbox: adapter === 'cli' && isolation.kind === 'local-supervised',
@@ -1679,16 +1700,6 @@ function sanitizeSessionResume(value: unknown): SessionResumeProfileConfig | nul
 }
 
 /**
- * Quote one token for a cmd.exe-assembled command line (shell:true on
- * Windows). Doubles embedded quotes so cmd passes them through; the token is
- * wrapped only when quoting is needed at all.
- */
-function quoteWindowsShellToken(token: string): string {
-  const escaped = token.replace(/"/gu, '""');
-  return /\s|"/u.test(token) ? `"${escaped}"` : escaped;
-}
-
-/**
  * Resolves a CLI command the way the host shell would, before any spawn:
  * a command naming a location is checked directly, a bare name is searched
  * along PATH (with PATHEXT candidates on Windows). Deterministic and
@@ -1715,7 +1726,7 @@ export function isCommandResolvable(
     .some((directory) => extensions.some((extension) => exists(path.join(directory, `${command}${extension}`))));
 }
 
-function buildSafeEnv(): NodeJS.ProcessEnv {
+function buildSafeEnv(profile?: { envAllowlist?: readonly string[] } | null): NodeJS.ProcessEnv {
   const allowed = [
     'PATH',
     'Path',
@@ -1740,6 +1751,11 @@ function buildSafeEnv(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const key of allowed) {
     if (process.env[key]) env[key] = process.env[key];
+  }
+  // Per-profile credential forwarding: only names the operator allowlisted on
+  // the profile are copied, values are resolved at spawn time and never stored.
+  for (const name of profile?.envAllowlist ?? []) {
+    if (process.env[name]) env[name] = process.env[name];
   }
   env.ZAVORTH_EXTERNAL_AGENT_GATEWAY = '1';
   return env;

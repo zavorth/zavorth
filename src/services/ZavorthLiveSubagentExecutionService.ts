@@ -2,6 +2,7 @@
 import crypto from 'crypto';
 import type { ChatMessage, ToolDefinition } from '../providers/ILlmProvider.js';
 import { LlmRuntimeService, type LlmRuntimeResult } from './llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import type {
   ZavorthSubagentRuntimeExecutionMode,
   ZavorthSubagentRuntimeMode,
@@ -107,7 +108,7 @@ export class ZavorthLiveSubagentExecutionService {
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.llmRuntime = runtime.llmRuntime || new LlmRuntimeService();
+    this.llmRuntime = runtime.llmRuntime || getRuntimeCompositionRoot('service').getLlmRuntimeService();
     this.toolRuntime = runtime.toolRuntime || null;
     this.backend = runtime.backend || null;
     this.stepLedger = runtime.stepLedger || sharedSubagentStepLedger();

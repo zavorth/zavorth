@@ -145,6 +145,30 @@ export class ModelToolCallingCapabilityTracker {
     return this.resolveTrackFromState(state);
   }
 
+  /**
+   * Observed evidence with expiry metadata, so capability evidence records can
+   * carry source, confidence basis and TTL instead of an unexplained boolean.
+   */
+  public getEvidence(
+    providerName: string,
+    modelName?: string | null,
+  ): { track: ToolCallingTrack; observedAtMs: number; expiresAtMs: number } | null {
+    if (this.forcedMode !== 'auto') {
+      const now = Date.now();
+      return { track: this.forcedMode, observedAtMs: now, expiresAtMs: now + this.ttlMs };
+    }
+    const key = this.keyFor(providerName, modelName || null);
+    const state = this.states.get(key);
+    if (!state) {
+      return null;
+    }
+    return {
+      track: this.resolveTrackFromState(state),
+      observedAtMs: state.lastObservedAt,
+      expiresAtMs: state.lastObservedAt + this.ttlMs,
+    };
+  }
+
   public shouldInjectEmulationPrompt(providerName: string, modelName?: string | null): boolean {
     return this.getTrack(providerName, modelName) === 'emulated';
   }

@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 import type { LearnedKnowledgePillar } from './LearnedKnowledgePlaneService.js';
 
 export type TenantPathMatrix = {
@@ -126,8 +127,8 @@ export function emitKnowledgeTelemetry(
  surface: payload.surface ? String(payload.surface).slice(0, 40) : null,
  // never: userMessage, snippets, fact values
  });
- } catch {
- // ignore
+ } catch (err) {
+ logger.debug(`Failed to emit learned-knowledge telemetry: ${asErrorLike(err).message}`);
  }
 }
 

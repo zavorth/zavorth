@@ -7,6 +7,10 @@ import { PublishHistoryService } from './PublishHistoryService.js';
 import { ZavorthRuntimeStabilityControlPlaneService } from './ZavorthRuntimeStabilityControlPlaneService.js';
 import type { ZavorthReadinessGate } from '../contracts/ZavorthMutationPlaneContract.js';
 import { logger } from '../logger.js';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 // Dynamic service bag: accepts heterogeneous rollout snapshot projections.
 type RolloutDynamic = {
   [key: string]: unknown;
@@ -18,7 +22,26 @@ type RolloutDynamic = {
   narrative?: Record<string, unknown>;
   comparisonToPrevious?: unknown;
   severity?: unknown;
+  generatedAt?: unknown;
+  profile?: unknown;
+  publishedAt?: unknown;
+  branch?: unknown;
+  commit?: unknown;
+  startedAt?: unknown;
+  finishedAt?: unknown;
+  ok?: unknown;
+  archive?: { id?: unknown } | null;
+  gate?: {
+    status?: unknown;
+    canProceedToRollout?: unknown;
+  };
+  architecture?: {
+    gate?: unknown;
+    canProceed?: unknown;
+    summary?: unknown;
+  };
 };
+type RolloutSnapshot = RolloutDynamic | null;
 
 type RolloutPosture = 'healthy' | 'attention' | 'critical';
 type RolloutSeverity = 'info' | 'warn' | 'critical';
@@ -132,14 +155,18 @@ export class ZavorthRolloutReadinessControlPlaneService {
     const scope = this.normalizeScope(input.scope);
     const refresh = input.refresh === true;
     const mode: 'snapshot' | 'refresh' = refresh ? 'refresh' : 'snapshot';
-    const [qa, distributedRuntime, runtimeStability, evals] = await Promise.all([
+    const [qaResult, distributedRuntimeResult, runtimeStabilityResult, evalsResult] = await Promise.all([
       Promise.resolve(this.qa.buildSnapshot({ profile })),
       Promise.resolve(this.distributedRuntime.buildSnapshot()),
       Promise.resolve(this.runtimeStability?.buildSnapshot({ deepDoctor: refresh }) || null),
       Promise.resolve(this.evalControlPlane?.buildSnapshot({ sourceSurface: 'rollout-readiness' }) || null),
     ]);
+    const qa = this.toRolloutDynamic(qaResult);
+    const distributedRuntime = this.toRolloutDynamic(distributedRuntimeResult);
+    const runtimeStability = this.toRolloutDynamic(runtimeStabilityResult);
+    const evals = this.toRolloutDynamic(evalsResult);
     const keepalive = this.keepaliveStatus.readSnapshot();
-    const maintenance = this.readMaintenanceReport();
+    const maintenance = this.readMaintenanceReport() || {};
     const publishEntries = this.publishHistory.readHistory(this.publishHistoryFilePath);
     const publishSummaries = this.publishHistory.summarize(publishEntries, 4);
     const cards = this.buildCards({ qa, distributedRuntime, runtimeStability, maintenance, keepalive, publishSummaries });
@@ -159,7 +186,7 @@ export class ZavorthRolloutReadinessControlPlaneService {
       releaseReady: gate.releaseReady,
       qaPosture: this.text(qa?.summary?.posture, 'unknown'),
       distributedPosture: this.text(distributedRuntime?.summary?.posture, 'unknown'),
-      maintenanceFresh: !this.isMaintenanceStale(maintenance?.finishedAt || maintenance?.startedAt || null),
+      maintenanceFresh: !this.isMaintenanceStale(this.nullableText(maintenance?.finishedAt || maintenance?.startedAt)),
       keepaliveActive: keepalive?.ok === true,
       publishEntries: publishEntries.length,
       publishComparisons: publishSummaries.filter((entry: RolloutDynamic) => entry?.comparisonToPrevious).length,
@@ -241,14 +268,14 @@ export class ZavorthRolloutReadinessControlPlaneService {
   }
 
   private buildCards(input: {
-    qa: RolloutDynamic;
-    distributedRuntime: RolloutDynamic;
-    runtimeStability?: RolloutDynamic;
+    qa: RolloutSnapshot;
+    distributedRuntime: RolloutSnapshot;
+    runtimeStability: RolloutDynamic;
     maintenance: RolloutDynamic;
     keepalive: KeepaliveStatusSnapshot | null;
     publishSummaries: RolloutDynamic[];
   }): ZavorthRolloutReadinessCard[] {
-    const maintenanceFresh = !this.isMaintenanceStale(input.maintenance?.finishedAt || input.maintenance?.startedAt || null);
+    const maintenanceFresh = !this.isMaintenanceStale(this.nullableText(input.maintenance?.finishedAt || input.maintenance?.startedAt));
     return [
       {
         id: 'qa',
@@ -263,7 +290,7 @@ export class ZavorthRolloutReadinessControlPlaneService {
         id: 'stability',
         label: 'Runtime Stability Gate',
         posture: this.resolveRuntimeStabilityPosture(input.runtimeStability),
-        summary: input.runtimeStability?.narrative?.operatorSummary
+        summary: this.text(input.runtimeStability?.narrative?.operatorSummary)
           || `Gate ${this.text(input.runtimeStability?.gate?.status, 'warning')}.`,
         nextAction: input.runtimeStability?.gate?.canProceedToRollout ? 'Stability gate allows rollout to proceed.'
           : this.text(input.runtimeStability?.narrative?.nextAction, 'run runtime stability with refresh before promoting.'),
@@ -307,7 +334,7 @@ export class ZavorthRolloutReadinessControlPlaneService {
   private buildActions(input: {
     qa: RolloutDynamic;
     distributedRuntime: RolloutDynamic;
-    runtimeStability?: RolloutDynamic;
+    runtimeStability: RolloutDynamic;
     maintenance: RolloutDynamic;
     keepalive: KeepaliveStatusSnapshot | null;
     publishEntries: RolloutDynamic[];
@@ -341,7 +368,7 @@ export class ZavorthRolloutReadinessControlPlaneService {
         command: 'npm run ops:runtime-stability -- --refresh',
       });
     }
-    if (this.isMaintenanceStale(input.maintenance?.finishedAt || input.maintenance?.startedAt || null) || input.keepalive?.ok !== true) {
+    if (this.isMaintenanceStale(this.nullableText(input.maintenance?.finishedAt || input.maintenance?.startedAt)) || input.keepalive?.ok !== true) {
       actions.push({
         id: 'maintenance-refresh',
         label: 'Renew maintenance and keepalive',
@@ -380,8 +407,8 @@ export class ZavorthRolloutReadinessControlPlaneService {
     qa: RolloutDynamic;
     distributedRuntime: RolloutDynamic;
     runtimeStability: RolloutDynamic;
-    evals: RolloutDynamic;
-    maintenance: RolloutDynamic;
+    evals: RolloutSnapshot;
+    maintenance: RolloutSnapshot;
     keepalive: KeepaliveStatusSnapshot | null;
     publishEntries: RolloutDynamic[];
   }): ZavorthReadinessGate & { releaseReady: boolean } {
@@ -394,7 +421,7 @@ export class ZavorthRolloutReadinessControlPlaneService {
     const stabilityStatus = this.text(input.runtimeStability?.gate?.status, input.runtimeStability ? 'warning' : 'warning');
     const regressionCritical = Array.isArray(input.evals?.regressions)
       && input.evals.regressions.some((entry: RolloutDynamic) => entry?.severity === 'critical');
-    const backupRestoreFresh = !this.isMaintenanceStale(input.maintenance?.finishedAt || input.maintenance?.startedAt || null);
+    const backupRestoreFresh = !this.isMaintenanceStale(this.nullableText(input.maintenance?.finishedAt || input.maintenance?.startedAt));
     const publishHistoryClean = input.publishEntries.length > 0;
 
     if (!qaReady) {
@@ -458,7 +485,7 @@ export class ZavorthRolloutReadinessControlPlaneService {
           label: 'QA release gate',
           status: qaReady ? 'passed' : 'warning',
           summary: this.text(input.qa?.narrative?.operatorSummary, 'QA snapshot unavailable.'),
-          command: `npm run release:${this.normalizeProfile(input.qa?.profile)}`,
+           command: `npm run release:${this.normalizeProfile(this.nullableText(input.qa?.profile))}`,
           updatedAt: this.nullableText(input.qa?.generatedAt),
         },
         {
@@ -515,73 +542,77 @@ export class ZavorthRolloutReadinessControlPlaneService {
 
   private compactQaSnapshot(snapshot: RolloutDynamic): RolloutDynamic {
     if (!snapshot) {
-      return null;
+      return {};
     }
     return {
       generatedAt: snapshot.generatedAt || null,
       profile: snapshot.profile || null,
-      summary: snapshot.summary || null,
+      summary: snapshot.summary || undefined,
       architecture: snapshot.architecture
         ? {
           gate: snapshot.architecture.gate,
           canProceed: snapshot.architecture.canProceed,
           summary: snapshot.architecture.summary,
         }
-        : null,
-      narrative: snapshot.narrative || null,
+        : undefined,
+      narrative: snapshot.narrative || undefined,
     };
   }
 
   private compactDistributedSnapshot(snapshot: RolloutDynamic): RolloutDynamic {
     if (!snapshot) {
-      return null;
+      return {};
     }
     return {
       generatedAt: snapshot.generatedAt || null,
-      summary: snapshot.summary || null,
+      summary: snapshot.summary || undefined,
       cards: Array.isArray(snapshot.cards) ? snapshot.cards : [],
       actions: Array.isArray(snapshot.actions) ? snapshot.actions.slice(0, 6) : [],
-      narrative: snapshot.narrative || null,
+      narrative: snapshot.narrative || undefined,
     };
   }
 
   private compactRuntimeStabilitySnapshot(snapshot: RolloutDynamic): RolloutDynamic {
     if (!snapshot) {
-      return null;
+      return {};
     }
     return {
       generatedAt: snapshot.generatedAt || null,
-      summary: snapshot.summary || null,
-      gate: snapshot.gate || null,
+       summary: snapshot.summary || undefined,
+       gate: snapshot.gate || undefined,
       actions: Array.isArray(snapshot.actions) ? snapshot.actions.slice(0, 6) : [],
-      narrative: snapshot.narrative || null,
+       narrative: snapshot.narrative || undefined,
     };
   }
 
   private compactEvalSnapshot(snapshot: RolloutDynamic): RolloutDynamic {
     if (!snapshot) {
-      return null;
+      return {};
     }
     return {
       generatedAt: snapshot.generatedAt || null,
-      summary: snapshot.summary || null,
-      regressionGate: snapshot.regressionGate || null,
+       summary: snapshot.summary || undefined,
+       regressionGate: snapshot.regressionGate || undefined,
       regressions: Array.isArray(snapshot.regressions) ? snapshot.regressions.slice(0, 6) : [],
-      narrative: snapshot.narrative || null,
+       narrative: snapshot.narrative || undefined,
     };
   }
 
   private compactMaintenanceSnapshot(snapshot: RolloutDynamic): RolloutDynamic {
     if (!snapshot) {
-      return null;
+      return {};
     }
     return {
       startedAt: snapshot.startedAt || null,
       finishedAt: snapshot.finishedAt || null,
       status: snapshot.status || null,
       ok: typeof snapshot.ok === 'boolean' ? snapshot.ok : null,
-      summary: snapshot.summary || null,
+       summary: snapshot.summary || undefined,
     };
+  }
+
+  private toRolloutDynamic(snapshot: unknown): RolloutDynamic {
+    return isRecord(snapshot) ? snapshot : {};
   }
 
   private readMaintenanceReport(): Record<string, RolloutDynamic> | null {

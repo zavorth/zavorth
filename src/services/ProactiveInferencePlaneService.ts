@@ -5,6 +5,7 @@ import type { ToolCategory } from '../tool-runtime/types/IZavorthTool.js';
 import { ZavorthProactivePermissionService } from './ZavorthProactivePermissionService.js';
 import { HybridMemoryService } from './HybridMemoryService.js';
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
 import { EchoPendingExecutionStoreService } from '../domain/execution/infrastructure/EchoPendingExecutionStoreService.js';
 
@@ -69,7 +70,7 @@ export class ProactiveInferencePlaneService {
     this.permissionService = permissionService;
     this.history = runtime.history || null;
     this.memory = runtime.memory || new HybridMemoryService();
-    this.llm = runtime.llm || new LlmRuntimeService();
+    this.llm = runtime.llm || getRuntimeCompositionRoot('service').getLlmRuntimeService();
     this.executionBoundary = runtime.executionBoundary || new EchoExecutionBoundaryService();
     this.pendingExecutions = runtime.pendingExecutionStore || new EchoPendingExecutionStoreService();
     this.now = runtime.now || (() => new Date());

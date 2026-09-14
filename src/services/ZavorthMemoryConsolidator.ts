@@ -3,6 +3,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { ToolHookPipelineService } from './ToolHookPipelineService.js';
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { logger } from '../logger.js';
 import type { ChatMessage } from '../providers/ILlmProvider.js';
 import { asErrorLike } from '../utils/errorLike';
@@ -47,7 +48,7 @@ export class ZavorthMemoryConsolidator {
     llmRuntime?: LlmRuntimeService
   ) {
     this.hookPipeline = hookPipeline;
-    this.llmRuntime = llmRuntime || new LlmRuntimeService();
+    this.llmRuntime = llmRuntime || getRuntimeCompositionRoot('service').getLlmRuntimeService();
   }
 
   public register(): void {

@@ -14,12 +14,28 @@ import { MnemosDreamCycleService } from '../MnemosDreamCycleService.js';
 import { ZavorthMnemosPromotionGateService } from '../ZavorthMnemosPromotionGateService.js';
 import { resolveLearnedKnowledgeFlags } from './LearnedKnowledgeFlags.js';
 import { writeDreamLastPreview } from './LearnedKnowledgeDreamReceipt.js';
+import { KnowledgeGraphStore, GraphTraversalEngine } from '../../memory/graph/index.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type KnowledgeFactsQueryInput = {
   query: string;
   topK?: number;
   contextTokenBudget?: number;
   projectRoot?: string | null;
+  /** When true (default), filters out facts that have been invalidated in the causal knowledge graph. */
+  filterInvalidated?: boolean;
+};
+
+export type KnowledgeInvalidationReceipt = {
+  version: '2026-05-12.knowledge-invalidation-receipt-v1';
+  id: string;
+  timestamp: string;
+  sourceId: string;
+  targetId: string;
+  relation: 'invalidates';
+  reason: string;
+  tombstoneCreated: boolean;
 };
 
 export type KnowledgeFactsQueryResult = ZavorthMnemosQuerySnapshot & {
@@ -73,11 +89,62 @@ export function queryKnowledgeFacts(input: KnowledgeFactsQueryInput): KnowledgeF
     topK,
     contextTokenBudget: budget,
   });
+  const filterInvalidated = input.filterInvalidated !== false;
+  let hits = snap.hits;
+  if (filterInvalidated) {
+    try {
+      const graphStore = new KnowledgeGraphStore(path.join(projectRoot, '.zavorth', 'memory'));
+      const traversal = new GraphTraversalEngine(graphStore);
+      hits = snap.hits.filter((hit) => {
+        const isInvalidated =
+          traversal.isNodeInvalidated(hit.pageId) ||
+          (hit.path ? traversal.isNodeInvalidated(hit.path) : false);
+        return !isInvalidated;
+      });
+    } catch (err: unknown) {
+      logger.warn('[KnowledgeFactsRecall] Knowledge graph invalidation check degraded, falling back to unfiltered hits', {
+        error: asErrorLike(err).message,
+      });
+    }
+  }
+
   return {
     ...snap,
+    hits,
+    summary: {
+      ...snap.summary,
+      hits: hits.length,
+    },
     pillar: 'knowledge',
     productLabel: 'Knowledge',
     engine: 'mnemos-wiki-os',
+  };
+}
+
+/**
+ * Records an invalidation tombstone in the knowledge graph memory and emits an audit receipt.
+ */
+export function recordKnowledgeInvalidation(options: {
+  sourceId: string;
+  targetId: string;
+  reason: string;
+  projectRoot?: string | null;
+}): KnowledgeInvalidationReceipt {
+  const projectRoot = resolveRoot(options.projectRoot);
+  const graphStore = new KnowledgeGraphStore(path.join(projectRoot, '.zavorth', 'memory'));
+  const traversal = new GraphTraversalEngine(graphStore);
+
+  const edge = traversal.recordInvalidation(options.sourceId, options.targetId, options.reason);
+
+  return {
+    version: '2026-05-12.knowledge-invalidation-receipt-v1',
+    id: edge.id,
+    timestamp: new Date().toISOString(),
+    sourceId: options.sourceId,
+    targetId: options.targetId,
+    relation: 'invalidates',
+    reason: options.reason,
+    tombstoneCreated: true,
   };
 }
 

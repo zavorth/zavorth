@@ -1,4 +1,6 @@
 import type { ILlmProvider } from '../../providers/ILlmProvider.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type FreeTextSemanticKind = 'work' | 'conversation' | 'risk' | 'unknown';
 
@@ -23,7 +25,10 @@ export function parseFreeTextSemanticDecision(raw: string): FreeTextSemanticDeci
   let parsed: unknown;
   try {
     parsed = JSON.parse(content);
-  } catch {
+  } catch (err: unknown) {
+    logger.debug('[FreeTextSemanticIntentHop] JSON parse failed in decision parsing', {
+      error: asErrorLike(err).message,
+    });
     return null;
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -70,15 +75,27 @@ export async function classifyFreeTextSemanticIntent(input: {
       return { source: 'fallback', kind: 'unknown', confidence: 0 };
     }
     return { source: 'llm', kind: decision.kind, confidence: decision.confidence };
-  } catch {
+  } catch (err: unknown) {
+    logger.debug('[FreeTextSemanticIntentHop] Semantic intent classification failed, falling back', {
+      error: asErrorLike(err).message,
+    });
     return { source: 'fallback', kind: 'unknown', confidence: 0 };
   }
 }
 
 function stripJsonFence(raw: string): string {
-  return String(raw ?? '')
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/```\s*$/i, '');
+  let text = String(raw ?? '').trim();
+  if (text.startsWith('```')) {
+    text = text.slice(3);
+    if (text.toLowerCase().startsWith('json')) {
+      text = text.slice(4);
+    }
+    text = text.trimStart();
+  }
+  if (text.endsWith('```')) {
+    text = text.slice(0, -3).trimEnd();
+  }
+  return text;
 }
 
 function normalizeKind(kind: string): FreeTextSemanticKind | null {

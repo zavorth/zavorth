@@ -4,8 +4,10 @@ import type {
   ZavorthSubagentRuntimeStatus,
 } from '../contracts/runtime/ZavorthSubagentRuntimeContract.js';
 
-export function isLatestSubagentReference(_value: string): boolean {
-  return false;
+/** Explicit operational alias for "the most recently active session". */
+export function isLatestSubagentReference(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return normalized === 'latest' || normalized === 'last';
 }
 
 export function compareSubagentSessionsByActivity(

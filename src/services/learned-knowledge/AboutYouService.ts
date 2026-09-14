@@ -15,6 +15,12 @@ import {
   resolveLearnedKnowledgeFlags,
 } from './LearnedKnowledgeFlags.js';
 import { redactConversationText } from './ConversationContinuumCapture.js';
+import { detectSecretKinds } from '../../security/SecretRedactionService.js';
+import { KnowledgeGraphStore } from '../../memory/graph/KnowledgeGraphStore.js';
+import { GraphTraversalEngine } from '../../memory/graph/GraphTraversalEngine.js';
+import { recordKnowledgeInvalidation } from './KnowledgeFactsRecall.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type AboutYouFactSource =
   | 'user-md'
@@ -86,7 +92,10 @@ const SECRET_KEYWORDS = ['password', 'secret', 'token', 'api_key', 'apikey', 'ap
 
 function isSecretLike(text: string): boolean {
   const lower = String(text || '').toLowerCase();
-  return SECRET_KEYWORDS.some((kw) => lower.includes(kw));
+  // Semantic-name guard (fact key/value mentions a secret) plus the canonical
+  // provider token-shape detector — one shared notion of "secret-like".
+  if (SECRET_KEYWORDS.some((kw) => lower.includes(kw))) return true;
+  return detectSecretKinds(text).length > 0;
 }
 
 function cleanUserId(userId?: string | null): string {
@@ -164,7 +173,11 @@ export class AboutYouService {
         facts: Array.isArray(raw.facts) ? raw.facts : [],
         drafts: Array.isArray(raw.drafts) ? raw.drafts : [],
       };
-    } catch {
+    } catch (err: unknown) {
+      logger.warn('[AboutYouService] Failed to read store file, initializing empty store', {
+        path: file,
+        error: asErrorLike(err).message,
+      });
       return { version: 1, facts: [], drafts: [] };
     }
   }
@@ -209,7 +222,11 @@ export class AboutYouService {
           updatedAt: at,
           evidence: path.relative(this.projectRoot, file),
         }));
-    } catch {
+    } catch (err: unknown) {
+      logger.warn('[AboutYouService] Failed to read USER.md facts', {
+        path: file,
+        error: asErrorLike(err).message,
+      });
       return [];
     }
   }
@@ -246,8 +263,10 @@ export class AboutYouService {
         preferredSkillTitles: (lp.preferredSkillTitles || []).slice(0, 5),
         summary: lp.summary || null,
       };
-    } catch {
-      // optional
+    } catch (err: unknown) {
+      logger.warn('[AboutYouService] ExperienceSkillLearningLoop unavailable', {
+        error: asErrorLike(err).message,
+      });
     }
 
     const userMdFacts = this.readUserMdFacts();
@@ -295,7 +314,16 @@ export class AboutYouService {
     for (const f of [...userMdFacts, ...dialecticFacts, ...learningFacts, ...approved]) {
       byKey.set(f.key.toLowerCase(), f);
     }
-    const facts = Array.from(byKey.values()).sort((a, b) => b.confidence - a.confidence || a.key.localeCompare(b.key));
+    let facts = Array.from(byKey.values()).sort((a, b) => b.confidence - a.confidence || a.key.localeCompare(b.key));
+    try {
+      const graphStore = new KnowledgeGraphStore(path.join(this.projectRoot, '.zavorth', 'memory'));
+      const traversal = new GraphTraversalEngine(graphStore);
+      facts = facts.filter((f) => !traversal.isNodeInvalidated(f.id) && !traversal.isNodeInvalidated(f.key));
+    } catch (err: unknown) {
+      logger.warn('[AboutYouService] Knowledge graph invalidation check degraded', {
+        error: asErrorLike(err).message,
+      });
+    }
     const drafts = store.drafts.filter((d) => d.status === 'draft');
 
     const nameFact = facts.find((f) => {
@@ -451,6 +479,18 @@ export class AboutYouService {
     store.facts = store.facts.filter((f) => f.status !== 'forgotten' || f.key !== needle);
     // keep thin audit trail
     this.writeStore(userId, store);
+    try {
+      recordKnowledgeInvalidation({
+        sourceId: `user:${cleanUserId(userId)}`,
+        targetId: needle,
+        reason: `Operator forgotten fact: ${needle}`,
+        projectRoot: this.projectRoot,
+      });
+    } catch (err: unknown) {
+      logger.warn('[AboutYouService] Non-blocking knowledge invalidation recording failed', {
+        error: asErrorLike(err).message,
+      });
+    }
     return { ok: true, text: `Forgot operator fact matching ${needle}. USER.md edits are manual.` };
   }
 
@@ -530,7 +570,10 @@ export function formatAboutYouInject(userId?: string | null, projectRoot?: strin
   if (!isUserModelEnabled()) return '';
   try {
     return new AboutYouService({ projectRoot }).buildSnapshot(userId).injectBlock;
-  } catch {
+  } catch (err: unknown) {
+    logger.warn('[AboutYouService] formatAboutYouInject degraded', {
+      error: asErrorLike(err).message,
+    });
     return '';
   }
 }

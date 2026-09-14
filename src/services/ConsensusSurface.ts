@@ -7,6 +7,7 @@
 
 import { AgentConsensusTool } from '../tools/AgentConsensusTool.js';
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 
 export type ConsensusSurfaceInvokeInput = {
   /** Raw argv tokens after `consensus` or raw slash args after `/consensus`. */
@@ -306,7 +307,7 @@ export async function invokeConsensusSurface(
   }
 
   const tool = new AgentConsensusTool({
-    llmRuntime: input.llmRuntime || new LlmRuntimeService(),
+    llmRuntime: input.llmRuntime || getRuntimeCompositionRoot('service').getLlmRuntimeService(),
     projectRoot: input.projectRoot || process.cwd(),
   });
 

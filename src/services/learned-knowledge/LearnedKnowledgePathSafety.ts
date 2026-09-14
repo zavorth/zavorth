@@ -5,6 +5,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export function isPathInside(child: string, parent: string): boolean {
   const c = path.resolve(child);
@@ -23,7 +25,7 @@ export function toPublicPath(absOrRel: string | null | undefined, projectRoot: s
   const root = path.resolve(projectRoot);
   const resolved = path.resolve(raw);
   if (isPathInside(resolved, root)) {
-    const rel = path.relative(root, resolved).replace(/\\/g, '/');
+    const rel = path.relative(root, resolved).replaceAll('\\', '/');
     return rel || '.';
   }
   return `(external)/${path.basename(resolved)}`;
@@ -35,10 +37,12 @@ export function toPublicPath(absOrRel: string | null | undefined, projectRoot: s
 export function safeRealpath(target: string): string | null {
   try {
     return fs.realpathSync(path.resolve(target));
-  } catch {
+  } catch (err) {
+    logger.debug(`Realpath resolution failed for ${target}: ${asErrorLike(err).message}`);
     try {
       return path.resolve(target);
-    } catch {
+    } catch (innerErr) {
+      logger.debug(`Path resolve failed for ${target}: ${asErrorLike(innerErr).message}`);
       return null;
     }
   }

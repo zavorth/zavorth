@@ -108,15 +108,30 @@ export class ExternalProviderConfigLoader {
         result.errors.push(`Provider "${rawId}" requires options.baseURL.`);
         continue;
       }
-      if (existingIds.has(id)) {
-        result.skipped.push(id);
-        continue;
-      }
 
       try {
         const modelEntries = Object.entries(entry.models ?? {});
         const models = modelEntries.map(([modelId]) => modelId);
         const defaultModel = models[0];
+
+        // The config file is the source of truth: a declaration refreshes a
+        // stale persisted entry instead of being skipped by it.
+        if (existingIds.has(id)) {
+          const updated = ProviderFactory.updateCustomProvider(id, {
+            name: rawId,
+            baseUrl: entry.options.baseURL,
+            apiKeyEnv: this.resolveApiKeyEnv(id, entry),
+            defaultModel: defaultModel ?? null,
+            models: models.length > 0 ? models : undefined,
+          });
+          if (!updated) {
+            result.skipped.push(id);
+            continue;
+          }
+          this.registerCatalogModels(id, rawId, entry);
+          result.registered.push(id);
+          continue;
+        }
 
         const registered = ProviderFactory.registerEphemeralCustomProvider({
           id,

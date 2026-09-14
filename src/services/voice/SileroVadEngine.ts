@@ -1,3 +1,4 @@
+/// <reference path="../../types/optional-capabilities.d.ts" />
 /**
  * Silero VAD engine — neural voice-activity detection over PCM frames.
  *
@@ -176,7 +177,7 @@ export class SileroVadEngine {
     }
     let ort: OrtLike;
     try {
-      const mod = await import('onnxruntime-node') as unknown as OrtLike;
+      const mod = await import(/* webpackIgnore: true */ 'onnxruntime-node') as unknown as OrtLike;
       ort = mod;
     } catch (error: unknown) {
       this.status = 'unavailable';

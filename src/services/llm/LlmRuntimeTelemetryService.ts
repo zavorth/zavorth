@@ -1,3 +1,5 @@
+import { redactSecretText } from '../../security/SecretRedactionService.js';
+
 export type LlmRuntimeTelemetryAttemptStatus = 'skipped_unavailable' | 'failed' | 'succeeded';
 
 export type LlmRuntimeTelemetryAttemptInput = {
@@ -204,11 +206,7 @@ export class LlmRuntimeTelemetryService {
   }
 
   private redactSensitive(value: string): string {
-    return value
-      .replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, '[redacted-secret]')
-      .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted-secret]')
-      .replace(/\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g, '[redacted-secret]')
-      .replace(/\b[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{20,}\b/g, '[redacted-token]');
+    return redactSecretText(value);
   }
 
   private normalizeDuration(value: number): number {

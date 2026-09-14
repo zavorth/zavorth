@@ -1,15 +1,19 @@
 import type { ProviderNativeToolRequest } from '../../providers/ILlmProvider.js';
-import { ProviderNativeCapabilityMatrixService } from './ProviderNativeCapabilityMatrixService.js';
+import type { ProviderNativeExecutionMode } from '../../contracts/provider/ProviderNativeCapabilityContract.js';
+import { createProviderCapabilityMatrix } from '../../composition/container.js';
 
 export type ProviderNativeToolPlanInput = {
   providerName?: string | null;
   modelName?: string | null;
   text: string;
   metadata?: Record<string, unknown>;
+  executionMode?: ProviderNativeExecutionMode;
 };
 
+const SHARED_MATRIX = createProviderCapabilityMatrix();
+
 export function planProviderNativeTools(input: ProviderNativeToolPlanInput): ProviderNativeToolRequest[] {
-  const matrix = new ProviderNativeCapabilityMatrixService();
+  const matrix = SHARED_MATRIX;
   const provider = normalize(input.providerName);
   // Free-text (input.text) is intentionally ignored for product tool activation.
   void input.text;
@@ -18,6 +22,10 @@ export function planProviderNativeTools(input: ProviderNativeToolPlanInput): Pro
   const explicit = nativePreference.mode;
   const wantsSearch = nativePreference.requested.some(isSearchNativeToolName);
   const wantsCodeExecution = nativePreference.requested.some(isCodeExecutionNativeToolName);
+  const executionMode: ProviderNativeExecutionMode | undefined =
+    input.executionMode ||
+    (metadata.executionMode === 'agent_pipeline' ? 'agent_pipeline' : metadata.executionMode === 'sandbox_snippet' ? 'sandbox_snippet' : undefined);
+
   // Structured flags/ids only — free-text never auto-activates provider-native product tools.
   const shouldUseExternalKnowledge =
     wantsSearch ||
@@ -41,6 +49,7 @@ export function planProviderNativeTools(input: ProviderNativeToolPlanInput): Pro
         modelName: input.modelName,
         capabilities: ['native_code_execution'],
         reason: 'The request may benefit from provider-native sandboxed calculation or code execution.',
+        executionMode,
       });
     }
     return [];
@@ -60,6 +69,7 @@ export function planProviderNativeTools(input: ProviderNativeToolPlanInput): Pro
       modelName: input.modelName,
       capabilities: uniqueCapabilities(capabilities),
       reason: 'The request benefits from provider-native capabilities before Zavorth fallback tools.',
+      executionMode,
     });
   }
 
@@ -69,6 +79,7 @@ export function planProviderNativeTools(input: ProviderNativeToolPlanInput): Pro
       modelName: input.modelName,
       capabilities: ['native_search'],
       reason: 'The request benefits from provider-native web/search when this adapter can prove it.',
+      executionMode,
     });
   }
 

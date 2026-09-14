@@ -359,3 +359,12 @@ export class ZavorthChannelCapabilitiesService {
     return this.channels.delete(channelId);
   }
 }
+
+let globalCapabilitiesService: ZavorthChannelCapabilitiesService | null = null;
+
+export function getChannelCapabilitiesService(): ZavorthChannelCapabilitiesService {
+  if (!globalCapabilitiesService) {
+    globalCapabilitiesService = new ZavorthChannelCapabilitiesService();
+  }
+  return globalCapabilitiesService;
+}

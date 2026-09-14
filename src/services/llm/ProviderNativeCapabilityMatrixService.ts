@@ -6,59 +6,59 @@ import {
   type ProviderNativeCapabilityDecision,
   type ProviderNativeCapabilityEntry,
   type ProviderNativeCapabilityPolicy,
+  type ProviderNativeExecutionMode,
   type ProviderNativeFallbackAssessment,
 } from '../../contracts/provider/ProviderNativeCapabilityContract.js';
+import {
+  ProviderNativeCapabilityAdapterRegistry,
+  GeminiNativeCapabilityAdapter,
+  GrokNativeCapabilityAdapter,
+  TokenStreamingNativeCapabilityAdapter,
+  ZavorthFallbackSearchAdapter,
+  GenericFallbackCapabilityAdapter,
+  type IProviderNativeCapabilityAdapter,
+} from './adapters/index.js';
 
-const PROVIDER_FAMILY_ALIASES: Record<string, string> = {
-  google: 'gemini',
-  'google-genai': 'gemini',
-  'gemini-interactions': 'gemini',
-  'claude-agent-sdk': 'anthropic',
-  'x.ai': 'grok',
-  moonshot: 'kimi',
-};
-
-const SAFE_PUBLIC_SEARCH_POLICY: ProviderNativeCapabilityPolicy = {
-  risk: 'safe_observation',
-  approvalRequired: false,
-  receiptRequired: true,
-  allowWithoutApproval: true,
-  outputTrust: 'verified_public_observation',
-};
-
-const GOVERNED_PROVIDER_OUTPUT_POLICY: ProviderNativeCapabilityPolicy = {
-  risk: 'governed_observation',
-  approvalRequired: false,
-  receiptRequired: true,
-  allowWithoutApproval: true,
-  outputTrust: 'untrusted_provider_output',
-};
-
-const APPROVAL_REQUIRED_POLICY: ProviderNativeCapabilityPolicy = {
-  risk: 'approval_required',
-  approvalRequired: true,
-  receiptRequired: true,
-  allowWithoutApproval: false,
-  outputTrust: 'local_governed_artifact',
-};
-
-const UNSUPPORTED_POLICY: ProviderNativeCapabilityPolicy = {
-  risk: 'unsupported',
-  approvalRequired: false,
-  receiptRequired: false,
-  allowWithoutApproval: false,
-  outputTrust: 'untrusted_provider_output',
+/** Startup aliases and adapters are supplied by composition; nothing is hardcoded here. */
+export type ProviderNativeCapabilityMatrixOptions = {
+  readonly familyAliases?: Readonly<Record<string, string>>;
+  readonly adapters?: readonly IProviderNativeCapabilityAdapter[];
+  readonly fallbackAdapter?: IProviderNativeCapabilityAdapter;
 };
 
 export class ProviderNativeCapabilityMatrixService {
+  private readonly adapterRegistry = new ProviderNativeCapabilityAdapterRegistry();
+
+  constructor(options: ProviderNativeCapabilityMatrixOptions = {}) {
+    const adapters = options.adapters ?? [
+      new TokenStreamingNativeCapabilityAdapter(),
+      new GeminiNativeCapabilityAdapter(),
+      new GrokNativeCapabilityAdapter(),
+      new ZavorthFallbackSearchAdapter(),
+    ];
+    for (const adapter of adapters) {
+      this.adapterRegistry.register(adapter);
+    }
+    this.adapterRegistry.registerFallback(options.fallbackAdapter ?? new GenericFallbackCapabilityAdapter());
+
+    for (const [alias, family] of Object.entries(options.familyAliases ?? {})) {
+      this.adapterRegistry.registerAlias(alias, family);
+    }
+  }
+
+  public registerAdapter(adapter: IProviderNativeCapabilityAdapter): void {
+    this.adapterRegistry.register(adapter);
+  }
+
   public resolve(input: {
     providerName?: string | null;
     modelName?: string | null;
     capability: ProviderNativeCapability;
+    executionMode?: ProviderNativeExecutionMode;
   }): ProviderNativeCapabilityDecision {
     const providerName = normalize(input.providerName);
     const providerFamily = this.resolveProviderFamily(providerName);
-    const entry = this.resolveEntry(providerFamily, input.capability);
+    const entry = this.resolveEntry(providerFamily, input.capability, input.executionMode);
     return {
       ...entry,
       providerName: providerName || 'unknown',
@@ -71,12 +71,14 @@ export class ProviderNativeCapabilityMatrixService {
     modelName?: string | null;
     capabilities: ProviderNativeCapability[];
     reason: string;
+    executionMode?: ProviderNativeExecutionMode;
   }): ProviderNativeToolRequest[] {
     return input.capabilities
       .map((capability) => this.resolve({
         providerName: input.providerName,
         modelName: input.modelName,
         capability,
+        executionMode: input.executionMode,
       }))
       .filter((decision) => decision.status === 'native_enabled' && decision.providerToolName)
       .map((decision) => ({
@@ -159,7 +161,8 @@ export class ProviderNativeCapabilityMatrixService {
       capability: 'native_search',
     });
     const citationCount = countProviderCitations(input.metadata);
-    const contentHasSourceUrl = /https?:\/\/\S+/iu.test(String(input.content || ''));
+    const content = String(input.content || '');
+    const contentHasSourceUrl = content.includes('http://') || content.includes('https://');
     const evidenceSatisfied = citationCount > 0 || contentHasSourceUrl;
     return {
       capability: 'native_search',
@@ -176,112 +179,47 @@ export class ProviderNativeCapabilityMatrixService {
     };
   }
 
-  private resolveEntry(providerFamily: string, capability: ProviderNativeCapability): ProviderNativeCapabilityEntry {
-    if (capability === 'native_token_streaming') {
-      if (['gemini', 'openai', 'openrouter', 'anthropic', 'aigateway'].includes(providerFamily)) {
-        return entry(providerFamily, capability, 'native_enabled', null, null, 'none', GOVERNED_PROVIDER_OUTPUT_POLICY, [
-          'This adapter can forward provider-native response deltas before the final model response is complete.',
-          'Streamed text remains untrusted provider output until Zavorth finalizes the governed run.',
-        ]);
-      }
-      return entry(providerFamily, capability, 'unsupported', null, null, 'none', UNSUPPORTED_POLICY, [
-        'No provider-native token streaming adapter is registered for this provider family yet.',
-      ]);
+  private resolveEntry(
+    providerFamily: string,
+    capability: ProviderNativeCapability,
+    executionMode?: ProviderNativeExecutionMode,
+  ): ProviderNativeCapabilityEntry {
+    const entry = this.adapterRegistry.resolveEntry(providerFamily, capability, executionMode);
+    if (entry) {
+      return entry;
     }
-
-    if (providerFamily === 'gemini') {
-      if (capability === 'native_search') {
-        return entry(providerFamily, capability, 'native_enabled', 'google_search', 'web_search', 'grounding_metadata', SAFE_PUBLIC_SEARCH_POLICY, [
-          'Gemini can use provider-native Google Search/Grounding when enabled in the request.',
-          'Zavorth requires grounding metadata, citations or source URLs before treating it as verified web evidence.',
-        ]);
-      }
-      if (capability === 'native_code_execution') {
-        return entry(providerFamily, capability, 'native_enabled', 'code_execution', 'run_sandbox_code', 'execution_result', GOVERNED_PROVIDER_OUTPUT_POLICY, [
-          'Gemini code execution is provider-native and stays separate from host shell execution.',
-          'Local or persistent code effects still require Zavorth sandbox/effect boundary.',
-        ]);
-      }
-      if (capability === 'native_vision' || capability === 'native_audio' || capability === 'native_media_generation') {
-        return entry(providerFamily, capability, 'native_enabled', capability === 'native_media_generation' ? 'provider_media_generation' : capability === 'native_audio' ? 'provider_audio' : 'provider_vision', null, 'none', GOVERNED_PROVIDER_OUTPUT_POLICY, [
-          'Gemini multimodal input/output can be used through provider payload support when configured by the caller.',
-        ]);
-      }
-    }
-
-    if (['grok', 'xai', 'kimi', 'moonshot', 'perplexity'].includes(providerFamily)) {
-      if (capability === 'native_search') {
-        return entry(providerFamily, capability, 'native_enabled', 'provider_web_search', 'web_search', 'citations', SAFE_PUBLIC_SEARCH_POLICY, [
-          'Provider supports a native web/search mode when enabled by the adapter.',
-          'Zavorth falls back to governed web_search if citations are not returned.',
-        ]);
-      }
-    }
-
-    if (['openrouter', 'minimax'].includes(providerFamily)) {
-      if (capability === 'native_search') {
-        return entry(providerFamily, capability, 'zavorth_fallback', null, 'web_search', 'citations', SAFE_PUBLIC_SEARCH_POLICY, [
-          'Provider routes may expose native search per model, but this adapter does not claim universal native search.',
-          'Zavorth uses governed web_search until route-specific proof exists.',
-        ]);
-      }
-    }
-
-    if (['openai', 'anthropic', 'deepseek', 'groq', 'mistral', 'cohere', 'sambanova', 'together', 'cerebras', 'huggingface'].includes(providerFamily)) {
-      if (capability === 'native_search') {
-        return entry(providerFamily, capability, 'zavorth_fallback', null, 'web_search', 'citations', SAFE_PUBLIC_SEARCH_POLICY, [
-          'This chat adapter does not enable provider-native search directly.',
-          'Zavorth can still provide governed public web search through its own tool runtime.',
-        ]);
-      }
-    }
-
-    if (capability === 'native_code_execution' || capability === 'native_browser' || capability === 'native_connector') {
-      return entry(providerFamily, capability, 'unsupported', null, capability === 'native_code_execution' ? 'run_sandbox_code' : null, capability === 'native_code_execution' ? 'execution_result' : 'none', capability === 'native_code_execution' ? APPROVAL_REQUIRED_POLICY : UNSUPPORTED_POLICY, [
-        'No provider-native adapter is registered for this capability yet.',
-      ]);
-    }
-
-    return entry(providerFamily, capability, 'unsupported', null, null, 'none', UNSUPPORTED_POLICY, [
-      'No provider-native adapter is registered for this capability yet.',
-    ]);
+    return {
+      version: PROVIDER_NATIVE_CAPABILITY_MATRIX_VERSION,
+      providerFamily,
+      capability,
+      status: 'unsupported',
+      providerToolName: null,
+      fallbackToolName: null,
+      requiredEvidence: 'none',
+      policy: {
+        risk: 'unsupported',
+        approvalRequired: false,
+        receiptRequired: false,
+        allowWithoutApproval: false,
+        outputTrust: 'untrusted_provider_output',
+      },
+      notes: ['No provider-native adapter is registered for this capability yet.'],
+    };
   }
 
   private resolveProviderFamily(providerName: string): string {
     const normalized = normalize(providerName);
     if (!normalized) return 'unknown';
-    if (PROVIDER_FAMILY_ALIASES[normalized]) {
-      return PROVIDER_FAMILY_ALIASES[normalized];
+    const family = this.adapterRegistry.resolveFamily(normalized);
+    if (family !== normalized) {
+      return family;
     }
     const catalogEntry = providerCatalogRegistry.get(normalized);
     if (catalogEntry) {
-      return PROVIDER_FAMILY_ALIASES[catalogEntry.id] || catalogEntry.id;
+      return this.adapterRegistry.resolveFamily(catalogEntry.id);
     }
     return normalized;
   }
-}
-
-function entry(
-  providerFamily: string,
-  capability: ProviderNativeCapability,
-  status: ProviderNativeCapabilityEntry['status'],
-  providerToolName: ProviderNativeCapabilityEntry['providerToolName'],
-  fallbackToolName: string | null,
-  requiredEvidence: ProviderNativeCapabilityEntry['requiredEvidence'],
-  policy: ProviderNativeCapabilityPolicy,
-  notes: string[],
-): ProviderNativeCapabilityEntry {
-  return {
-    version: PROVIDER_NATIVE_CAPABILITY_MATRIX_VERSION,
-    providerFamily,
-    capability,
-    status,
-    providerToolName,
-    fallbackToolName,
-    requiredEvidence,
-    policy,
-    notes,
-  };
 }
 
 function countProviderCitations(metadata: Record<string, unknown> | null | undefined): number {

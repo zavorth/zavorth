@@ -18,6 +18,7 @@
 
 import {
   ZavorthChannelCapabilitiesService,
+  getChannelCapabilitiesService,
   type ChannelCapabilities,
 } from './ZavorthChannelCapabilitiesService.js';
 
@@ -67,7 +68,7 @@ export class ZavorthPresentationAdapterService {
   private readonly caps: ZavorthChannelCapabilitiesService;
 
   constructor(capsService?: ZavorthChannelCapabilitiesService) {
-    this.caps = capsService ?? new ZavorthChannelCapabilitiesService();
+    this.caps = capsService ?? getChannelCapabilitiesService();
   }
 
   /**

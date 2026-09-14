@@ -1,4 +1,4 @@
-import { PlatformCapability, PlatformKey, PLATFORM_KEYS } from '../contracts/PlatformContract.js';
+import { MESSAGE_CHANNELS, PlatformCapability, PlatformKey, PLATFORM_KEYS } from '../contracts/PlatformContract.js';
 import { describePlatformCapability } from './platform-capability/PlatformCapabilityDescriptors.js';
 import {
   envBoolean,
@@ -10,9 +10,35 @@ import {
   readWhatsAppRuntimeStatus,
 } from './platform-capability/PlatformCapabilityRuntimeReaders.js';
 
+export type LocalSurfaceCapability = {
+  surface: string;
+  readiness: 'ready';
+  transport: 'in-process';
+  notes: string[];
+};
+
 export class PlatformCapabilityService {
   public getCapabilities(): PlatformCapability[] {
     return [...PLATFORM_KEYS].map((platform) => this.describe(platform));
+  }
+
+  /**
+   * In-process surfaces need no external credential or transport. They are
+   * always operational so local-first use (CLI, web control, API) never
+   * depends on a messaging-channel token. Computed from the contract's
+   * channel list minus the remote messaging platforms: future surfaces are
+   * covered without code changes.
+   */
+  public getLocalSurfaceCapabilities(): LocalSurfaceCapability[] {
+    const remote = new Set<string>([...PLATFORM_KEYS]);
+    return [...MESSAGE_CHANNELS]
+      .filter((channel) => !remote.has(channel))
+      .map((surface) => ({
+        surface,
+        readiness: 'ready' as const,
+        transport: 'in-process' as const,
+        notes: ['Local surface runs in-process; no external channel credential required.'],
+      }));
   }
 
   public describe(platform: PlatformKey): PlatformCapability {

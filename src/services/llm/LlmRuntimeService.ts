@@ -19,7 +19,7 @@ import {
   sanitizeLlmEgressPayload,
 } from '../../security/LlmEgressGuard.js';
 
-import { ProviderNativeCapabilityMatrixService } from './ProviderNativeCapabilityMatrixService.js';
+import { createProviderCapabilityMatrix } from '../../composition/container.js';
 import { logger } from '../../logger.js';
 import { resolveUserProviderSelection } from '../UserSelectionResolver.js';
 import {
@@ -33,6 +33,27 @@ import { runPluginOsHook } from '../PluginOsHookPipelineAccess.js';
 import { isProviderConfigured, resolveProviderDefaultModel } from '../providers/catalog/UniversalProviderCatalog.js';
 import { LLMRouterService, type RoutingDecision } from '../plugins/LLMRouterService.js';
 import { DynamicModelCatalogService } from '../providers/catalog/DynamicModelCatalogService.js';
+import {
+  CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,
+  NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION,
+  RuntimeModelFailureError,
+  type CanonicalModelRuntime,
+  type CapabilityEvidence,
+  type LlmRuntimeResult as CanonicalModelRuntimeResult,
+  type LlmRuntimeStreamEvent as CanonicalModelStreamEvent,
+  type ModelCapabilities,
+  type NormalizedModelRequest,
+  type ResolvedModelRoute,
+  type RuntimeRouteInput,
+} from '../../contracts/runtime/model/index.js';
+import { RuntimeRouteResolver } from './RuntimeRouteResolver.js';
+import { RuntimeFailurePolicy } from './RuntimeFailurePolicy.js';
+import { RuntimeReceiptMapper } from './RuntimeReceiptMapper.js';
+import { NormalizedToolCallMapper } from './NormalizedToolCallMapper.js';
+import { StructuredOutputBoundary } from './StructuredOutputBoundary.js';
+import { ContextPressureTelemetryService, type ContextPressureSnapshot } from '../diagnostics/ContextPressureTelemetryService.js';
+import { getProviderPlugin } from '../../providers/plugin/ProviderPluginSeam.js';
+import { randomUUID } from 'crypto';
 
 export type LlmRunOptions = {
   providerName?: string;
@@ -49,6 +70,8 @@ export type LlmRunOptions = {
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh';
   /** Optional hard completion budget in tokens (propagated to the provider). */
   maxTokens?: number;
+  /** Optional sampling temperature (propagated to providers whose protocol supports it). */
+  temperature?: number;
   /** Optional request timeout in milliseconds (propagated to the provider). */
   timeoutMs?: number;
   /** Cost route classification applied by AgentRunCostEffortRouting. */
@@ -138,17 +161,94 @@ const DEFAULT_FALLBACK_ORDER: string[] = [
   // User-configured only (config.echoLlmFallbackOrder / options.fallbackOrder). No product vendor chain.
 ];
 
-const PROVIDER_NATIVE_CAPABILITY_MATRIX = new ProviderNativeCapabilityMatrixService();
+const PROVIDER_NATIVE_CAPABILITY_MATRIX = createProviderCapabilityMatrix();
 
-export class LlmRuntimeService {
-  constructor(private readonly preferredProviderName?: string) {}
+function isNormalizedModelRequest(value: unknown): value is NormalizedModelRequest {
+  return typeof value === 'object'
+    && value !== null
+    && (value as { contractVersion?: unknown }).contractVersion === NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION;
+}
+
+function toLegacyRunOptions(request: NormalizedModelRequest): LlmRunOptions {
+  return {
+    ...(request.signal ? { signal: request.signal } : {}),
+    ...(request.maxTokens !== undefined ? { maxTokens: request.maxTokens } : {}),
+    ...(request.temperature !== undefined ? { temperature: request.temperature } : {}),
+    telemetry: {
+      traceId: request.metadata?.requestId || null,
+      surface: request.metadata?.surface || null,
+      runId: request.metadata?.runId || null,
+      sessionId: request.metadata?.sessionId || null,
+    },
+  };
+}
+
+export type LlmRuntimeServiceDeps = {
+  routeResolver?: RuntimeRouteResolver;
+  failurePolicy?: RuntimeFailurePolicy;
+  receiptMapper?: RuntimeReceiptMapper;
+  toolCallMapper?: NormalizedToolCallMapper;
+  structuredOutputBoundary?: StructuredOutputBoundary;
+  contextPressure?: ContextPressureTelemetryService;
+  /** When false, the runtime pins the primary hop (user-stack fallback off). */
+  defaultAllowFallback?: boolean;
+};
+
+export class LlmRuntimeService implements CanonicalModelRuntime {
+  /** Process-unique id for runtime diagnostics ("which runtime served this"). */
+  public readonly instanceId = randomUUID();
+  public readonly contractVersion = CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION;
+  private readonly routeResolver: RuntimeRouteResolver;
+  private readonly failurePolicy: RuntimeFailurePolicy;
+  private readonly receiptMapper: RuntimeReceiptMapper;
+  private readonly toolCallMapper: NormalizedToolCallMapper;
+  private readonly structuredOutputBoundary: StructuredOutputBoundary;
+  private readonly contextPressure: ContextPressureTelemetryService;
+  private readonly defaultAllowFallback: boolean;
+
+  constructor(
+    private readonly preferredProviderName?: string,
+    deps: LlmRuntimeServiceDeps = {},
+  ) {
+    this.routeResolver = deps.routeResolver ?? new RuntimeRouteResolver(
+      preferredProviderName ? { preferredProviderName: () => preferredProviderName } : {},
+    );
+    this.failurePolicy = deps.failurePolicy ?? new RuntimeFailurePolicy();
+    this.receiptMapper = deps.receiptMapper ?? new RuntimeReceiptMapper();
+    this.toolCallMapper = deps.toolCallMapper ?? new NormalizedToolCallMapper();
+    this.structuredOutputBoundary = deps.structuredOutputBoundary ?? new StructuredOutputBoundary();
+    this.contextPressure = deps.contextPressure ?? new ContextPressureTelemetryService();
+    this.defaultAllowFallback = deps.defaultAllowFallback !== false;
+  }
+
+  /** Canonical route for this runtime, resolved late on every call. */
+  public resolveRoute(input?: RuntimeRouteInput): ResolvedModelRoute {
+    return this.routeResolver.resolve(input);
+  }
+
+  public getCapabilities(route?: ResolvedModelRoute): ModelCapabilities {
+    return (route ?? this.routeResolver.resolve()).capabilities;
+  }
+
+  /** Capability evidence recorded for a route resolved by this runtime. */
+  public routeCapabilityEvidence(route: ResolvedModelRoute): CapabilityEvidence[] {
+    return this.routeResolver.capabilityEvidence(route);
+  }
 
   public getPreferredProviderName(): string {
     const preferred = String(this.preferredProviderName || config.llmProvider || '').trim();
-    if (!preferred) {
+    if (preferred) {
+      return this.normalizeProviderName(preferred);
+    }
+    // Late binding: the canonical selection source re-reads env and the
+    // preference file on every call, so a provider chosen after module
+    // import is still honored without rebuilding the runtime.
+    const selection = resolveUserProviderSelection({});
+    const fromSelection = String(selection.providerId || '').trim();
+    if (!fromSelection) {
       throw new Error('No provider selected. Choose a provider with setup or `zavorth providers switch`.');
     }
-    return this.normalizeProviderName(preferred);
+    return this.normalizeProviderName(fromSelection);
   }
 
   public async chat(
@@ -167,14 +267,35 @@ export class LlmRuntimeService {
     messages: ChatMessage[],
     tools?: ToolDefinition[],
     options?: LlmRunOptions,
+  ): Promise<LlmRuntimeResult>;
+  public async chatDetailed(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: NormalizedModelRequest,
+  ): Promise<CanonicalModelRuntimeResult>;
+  public async chatDetailed(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: LlmRunOptions | NormalizedModelRequest,
+  ): Promise<LlmRuntimeResult | CanonicalModelRuntimeResult> {
+    if (isNormalizedModelRequest(options)) {
+      return this.chatDetailedCanonical(messages, tools, options);
+    }
+    return this.executeDetailed(messages, tools, options);
+  }
+
+  private async executeDetailed(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: LlmRunOptions,
   ): Promise<LlmRuntimeResult> {
     this.throwIfAborted(options?.signal);
     const guardedPayload = sanitizeLlmEgressPayload(messages, tools);
     const safeMessages = guardedPayload.messages;
     const safeTools = guardedPayload.tools;
     const egressGuardMetadata = buildLlmEgressGuardMetadata(guardedPayload.report);
-    // Default fallback is on unless explicitly disabled for the user stack.
-    const fallbackAllowed = options?.allowFallback !== false;
+    // Default fallback is on unless the caller or the composition pins it off.
+    const fallbackAllowed = options?.allowFallback !== false && this.defaultAllowFallback;
     const stackHops = this.resolveUserStackHops(options, fallbackAllowed);
     const providerChain = uniqueProvidersFromHops(stackHops);
     const primaryProviderName = providerChain[0] || this.getPreferredProviderName();
@@ -420,19 +541,27 @@ export class LlmRuntimeService {
             fallbackAllowed,
           });
           const hasMoreModels = modelIndex < modelAttempts.length - 1;
-          // Secondary model only on model-scoped / transient failures — not auth, schema, or client 4xx.
-          if (hasMoreModels && this.isSecondaryModelRetryableError(error)) {
+          const failure = this.failurePolicy.classify(error, {
+            providerId: providerName,
+            modelId: modelName,
+            protocol: this.routeResolver.protocolFor(providerName),
+          });
+          const decision = this.failurePolicy.decideAttemptRetry(failure, fallbackAllowed);
+          // Secondary model only for model-scoped / transient failure classes.
+          if (hasMoreModels && decision.retryNextModel) {
+            await this.abortableDelay(
+              this.failurePolicy.retryDelayMs(failure, modelIndex + 1),
+              options?.signal,
+            );
             continue;
           }
-          if (hasMoreModels && !this.isSecondaryModelRetryableError(error)) {
-            // Non-retryable primary model error: still try next provider if fallback allowed.
-            if (!fallbackAllowed) {
-              throw error;
-            }
-            break;
-          }
-          if (!fallbackAllowed) {
+          if (!fallbackAllowed || decision.surface) {
+            // Fail closed: pinned hops and credential/aborted failures never hop providers.
             throw error;
+          }
+          if (hasMoreModels) {
+            // Non-retryable model error on this provider: advance to the next provider.
+            break;
           }
           // Continue to next provider in user stack
         }
@@ -464,16 +593,257 @@ export class LlmRuntimeService {
     throw new Error('No LLM provider is available for this execution.');
   }
 
-  /** Secondary-model retry: model missing/unsupported/overloaded — not auth or request-shape bugs. */
-  private isSecondaryModelRetryableError(error: unknown): boolean {
-    const message = this.errorMessage(error).toLowerCase();
-    if (/api[_ ]?key|invalid[_ ]?api|unauthorized|authentication|auth|forbidden|permission denied|401|403/.test(message)) {
-      return false;
+  /**
+   * Canonical execution path (Phase 2): routes late, reuses the preserved
+   * provider-chain loop, and returns a normalized response with the single
+   * canonical route receipt. Errors surface as classified failures.
+   */
+  private async chatDetailedCanonical(
+    messages: ChatMessage[],
+    positionalTools: ToolDefinition[] | undefined,
+    request: NormalizedModelRequest,
+  ): Promise<CanonicalModelRuntimeResult> {
+    const requestedRoute = this.routeResolver.resolve();
+    let execution: LlmRuntimeResult;
+    try {
+      execution = await this.executeDetailed(messages, request.tools ?? positionalTools, toLegacyRunOptions(request));
+    } catch (error) {
+      throw this.canonicalExecutionError(error, requestedRoute);
     }
-    if (/invalid[_ ]?request|tool?.schema|json?.schema|context?.length|too many tokens|payload/.test(message)) {
-      return false;
+    const route = this.executedRoute(execution, requestedRoute);
+    const declaredTools = request.tools ?? positionalTools;
+    const { response } = this.toolCallMapper.map({
+      response: execution.response,
+      route,
+      ...(declaredTools ? { declaredTools } : {}),
+    });
+    const finalResponse = this.applyStructuredOutputBoundary(response, route, request);
+    const receipt = this.receiptMapper.toCanonicalReceipt(execution.route, route);
+    const metadata = this.mergeMetadata(execution.metadata, {
+      routeReceipt: receipt,
+      capabilityEvidence: this.routeResolver.capabilityEvidence(route),
+      contextPressure: this.recordContextPressure(request, route, finalResponse),
+    });
+    return {
+      providerName: execution.providerName,
+      modelName: execution.modelName,
+      response: finalResponse,
+      route,
+      ...(metadata ? { metadata } : {}),
+    };
+  }
+
+  /** Latest context-pressure snapshot for a session (diagnostics/surfaces). */
+  public getContextPressureSnapshot(sessionId: string): ContextPressureSnapshot | null {
+    return this.contextPressure.getSnapshot(sessionId);
+  }
+
+  /** All live context-pressure snapshots (one per tracked session). */
+  public listContextPressureSnapshots(): ContextPressureSnapshot[] {
+    return this.contextPressure.listSnapshots();
+  }
+
+  /**
+   * Records the turn's token footprint against the route's context window so
+   * every surface sharing this runtime sees the same pressure signal.
+   * Returns null when no session or token usage is available (nothing to say).
+   */
+  private recordContextPressure(
+    request: NormalizedModelRequest,
+    route: ResolvedModelRoute,
+    response: CanonicalModelRuntimeResult['response'],
+  ): ContextPressureSnapshot | null {
+    const sessionId = String(request.metadata.sessionId || '').trim();
+    const inputTokens = response.tokens?.input || 0;
+    const outputTokens = response.tokens?.output || 0;
+    if (!sessionId || (inputTokens <= 0 && outputTokens <= 0)) {
+      return null;
     }
-    return /model?.not?.found|unsupported?.model|invalid?.model|unknown?.model|model_not_found|does not exist|model?.unavailable|overloaded|rate?.limit|resource?.exhausted|capacity|timeout|temporar|503|502|500|529|econnreset|etimedout|socket/.test(message);
+    return this.contextPressure.recordTurn(sessionId, inputTokens, outputTokens, {
+      modelId: route.modelId,
+      ...(route.contextWindow ? { maxTokens: route.contextWindow } : {}),
+    });
+  }
+
+  /**
+   * Structured output boundary (certification limitation #4): validate/repair
+   * canonical response content against the declared response format. No
+   * response format means no boundary work.
+   */
+  private applyStructuredOutputBoundary(
+    response: CanonicalModelRuntimeResult['response'],
+    route: ResolvedModelRoute,
+    request: NormalizedModelRequest,
+  ): CanonicalModelRuntimeResult['response'] {
+    if (!request.responseFormat) {
+      return response;
+    }
+    const validation = this.structuredOutputBoundary.validate({
+      content: response.content,
+      responseFormat: request.responseFormat,
+      providerId: route.providerId,
+      modelId: route.modelId,
+    });
+    return {
+      ...response,
+      metadata: {
+        ...response.metadata,
+        repaired: response.metadata.repaired || validation.repaired,
+        diagnostics: {
+          ...(response.metadata.diagnostics ?? {}),
+          structuredOutput: {
+            schemaName: request.responseFormat.name ?? null,
+            repaired: validation.repaired,
+          },
+        },
+      },
+    };
+  }
+
+  /** Canonical streaming (Phase 2): the same loop, projected through contract stream events. */
+  public async *streamChat(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: NormalizedModelRequest,
+  ): AsyncIterable<CanonicalModelStreamEvent> {
+    const request: NormalizedModelRequest = isNormalizedModelRequest(options)
+      ? options
+      : {
+          messages,
+          ...(tools ? { tools } : {}),
+          stream: true,
+          metadata: { requestId: randomUUID(), surface: 'runtime' },
+          contractVersion: NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION,
+        };
+    const requestedRoute = this.routeResolver.resolve();
+    const queued: CanonicalModelStreamEvent[] = [];
+    let wake: (() => void) | null = null;
+    const settled: { done: boolean; result: LlmRuntimeResult | null; error: unknown } = {
+      done: false,
+      result: null,
+      error: null,
+    };
+    const resume = (): void => {
+      const pending = wake;
+      wake = null;
+      pending?.();
+    };
+    void this.executeDetailed(messages, request.tools ?? tools, {
+      ...toLegacyRunOptions(request),
+      stream: {
+        mode: 'auto',
+        onEvent: (event) => {
+          // The canonical terminal event is synthesized from the final result.
+          if (event.type !== 'done') {
+            queued.push(this.toCanonicalStreamEvent(event));
+          }
+          return undefined;
+        },
+      },
+    }).then(
+      (result) => { settled.result = result; settled.done = true; resume(); },
+      (error: unknown) => { settled.error = error; settled.done = true; resume(); },
+    );
+    for (;;) {
+      while (queued.length > 0) {
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+        yield queued.shift()!;
+      }
+      if (settled.done) {
+        break;
+      }
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+        if (settled.done || queued.length > 0) {
+          wake = null;
+          resolve();
+        }
+      });
+    }
+    if (settled.error !== null) {
+      throw this.canonicalExecutionError(settled.error, requestedRoute);
+    }
+    const result = settled.result;
+    if (!result) {
+      throw new Error('Canonical stream finished without a model result.');
+    }
+    const route = this.executedRoute(result, requestedRoute);
+    const declaredTools = request.tools ?? tools;
+    const { response } = this.toolCallMapper.map({
+      response: result.response,
+      route,
+      ...(declaredTools ? { declaredTools } : {}),
+    });
+    const streamResponse = this.applyStructuredOutputBoundary(response, route, request);
+    const receipt = this.receiptMapper.toCanonicalReceipt(result.route, route);
+    yield {
+      type: 'done',
+      done: true,
+      response: streamResponse,
+      metadata: {
+        routeReceiptId: route.routeReceiptId,
+        routeReceipt: receipt,
+        providerName: result.providerName,
+        modelName: result.modelName,
+        contextPressure: this.recordContextPressure(request, route, streamResponse),
+      },
+    };
+  }
+
+  private toCanonicalStreamEvent(event: LlmRuntimeStreamEvent): CanonicalModelStreamEvent {
+    return {
+      type: event.type,
+      ...(typeof event.delta === 'string' ? { delta: event.delta } : {}),
+      ...(typeof event.accumulated === 'string' ? { accumulated: event.accumulated } : {}),
+      ...(typeof event.chunkIndex === 'number' ? { chunkIndex: event.chunkIndex } : {}),
+      metadata: {
+        ...((typeof event.metadata === 'object' && event.metadata !== null)
+          ? event.metadata as Record<string, unknown>
+          : {}),
+        ...(event.toolCallDelta ? { toolCallDelta: event.toolCallDelta } : {}),
+        providerName: event.providerName,
+        modelName: event.modelName,
+        fallback: event.fallback,
+        native: event.native,
+      },
+    };
+  }
+
+  /** The route for the provider/model that actually served the call. */
+  private executedRoute(execution: LlmRuntimeResult, requestedRoute: ResolvedModelRoute): ResolvedModelRoute {
+    const executedModelId = String(execution.modelName || '').trim();
+    if (
+      execution.providerName === requestedRoute.providerId
+      && (!executedModelId || executedModelId === requestedRoute.modelId)
+    ) {
+      return requestedRoute;
+    }
+    try {
+      return this.routeResolver.resolve({
+        providerName: execution.providerName,
+        ...(executedModelId ? { modelName: executedModelId } : {}),
+      });
+    } catch {
+      // Providers without canonical route metadata (bespoke SDK transports)
+      // keep the requested route; the receipt still records what executed.
+      return requestedRoute;
+    }
+  }
+
+  private canonicalExecutionError(error: unknown, route: ResolvedModelRoute): unknown {
+    if (error instanceof RuntimeModelFailureError) {
+      return error;
+    }
+    if (this.isAbortError(error)) {
+      // Caller cancellation is not a provider failure: preserve the AbortError shape.
+      return error;
+    }
+    return this.failurePolicy.toError(this.failurePolicy.classify(error, {
+      providerId: route.providerId,
+      modelId: route.modelId,
+      protocol: route.protocol,
+      route,
+    }));
   }
 
   private resolveSecondaryModelId(_options?: LlmRunOptions): string | null {
@@ -551,6 +921,12 @@ export class LlmRuntimeService {
 
   public isProviderAvailable(name: string): boolean {
     const normalized = this.normalizeProviderName(name);
+    const plugin = getProviderPlugin(normalized);
+    if (plugin) {
+      // Plugin seam (Phase 10): plugins own their client and self-declare
+      // availability; the runtime still owns policy and receipts.
+      return plugin.isAvailable ? plugin.isAvailable() : true;
+    }
     if (normalized === 'aigateway') {
       return this.isAIGatewayAvailable();
     }
@@ -780,6 +1156,7 @@ export class LlmRuntimeService {
       ...(options?.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
       ...(options?.reasoningEffort ? { reasoningEffort: options.reasoningEffort } : {}),
       ...(options?.maxTokens ? { maxTokens: options.maxTokens } : {}),
+      ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
     };
   }
 
@@ -895,18 +1272,42 @@ export class LlmRuntimeService {
     return models;
   }
 
-  /** @deprecated Prefer resolveUserStackHops — kept for internal callers. */
-  private resolveProviderChain(options?: LlmRunOptions): string[] {
-    const fallbackAllowed = options?.allowFallback !== false;
-    return uniqueProvidersFromHops(this.resolveUserStackHops(options, fallbackAllowed));
-  }
-
   private normalizeProviderName(name: string): string {
     return ProviderFactory.normalizeProviderName(name);
   }
 
   private errorMessage(error: unknown): string {
     return redactSensitiveText(error instanceof Error ? error.message : String(error || 'unknown error'));
+  }
+
+  /** Bounded, abort-aware retry sleep: abort wins immediately over the backoff wait. */
+  private async abortableDelay(ms: number, signal?: AbortSignal | null): Promise<void> {
+    if (ms <= 0) {
+      this.throwIfAborted(signal);
+      return;
+    }
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        cleanup();
+        resolve();
+      }, ms);
+      const onAbort = (): void => {
+        cleanup();
+        reject(this.toAbortError(signal?.reason));
+      };
+      const cleanup = (): void => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+      };
+      if (signal) {
+        if (signal.aborted) {
+          cleanup();
+          reject(this.toAbortError(signal.reason));
+          return;
+        }
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
+    });
   }
 
   private throwIfAborted(signal?: AbortSignal | null): void {
@@ -924,9 +1325,11 @@ export class LlmRuntimeService {
       return false;
     }
     const record = error as { name?: unknown; code?: unknown; message?: unknown };
+    const message = String(record.message || '').toLowerCase();
     return String(record.name || '') === 'AbortError'
       || String(record.code || '') === 'ABORT_ERR'
-      || /\baborted\b|\baborterror\b/i.test(String(record.message || ''));
+      || message.includes('aborted')
+      || message.includes('aborterror');
   }
 
   private toAbortError(error: unknown): Error {
@@ -942,7 +1345,12 @@ export class LlmRuntimeService {
   }
 
   private normalizeUrl(url: string): string {
-    return String(url || '').trim().replace(/\/+$/, '').toLowerCase();
+    const trimmed = String(url || '').trim().toLowerCase();
+    let end = trimmed.length;
+    while (end > 0 && trimmed[end - 1] === '/') {
+      end--;
+    }
+    return trimmed.substring(0, end);
   }
 
   private router: LLMRouterService | null = null;

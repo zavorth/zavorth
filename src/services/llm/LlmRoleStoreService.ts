@@ -39,11 +39,27 @@ export class LlmRoleStoreService {
   }
 
   private filePath(scopeId: string): string {
-    const safe =
-      String(scopeId || 'global')
-        .replace(/[^a-zA-Z0-9._:@-]+/g, '_')
-        .slice(0, 140) || 'global';
-    return path.join(this.baseDir, `${safe}.json`);
+    const raw = String(scopeId || 'global');
+    let safe = '';
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (
+        (ch >= 'a' && ch <= 'z') ||
+        (ch >= 'A' && ch <= 'Z') ||
+        (ch >= '0' && ch <= '9') ||
+        ch === '.' ||
+        ch === '_' ||
+        ch === ':' ||
+        ch === '@' ||
+        ch === '-'
+      ) {
+        safe += ch;
+      } else {
+        safe += '_';
+      }
+    }
+    const safeScoped = safe.slice(0, 140) || 'global';
+    return path.join(this.baseDir, `${safeScoped}.json`);
   }
 
   private normalize(raw: Partial<LlmRoleRoutingConfig> | null | undefined): LlmRoleRoutingConfig {

@@ -16,6 +16,8 @@ import {
 } from '../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityPathPolicy.js';
 
 import { detectSensitiveData, redactSensitiveText } from '../security/SensitiveDataGuard.js';
+import { handleFederatedDiscoveryRequest } from '../ai-gateway/shared/services/cli-runtime/cliDiscoveryFederation.js';
+import { handleRemoteExecRequest } from '../ai-gateway/shared/services/cli-runtime/cliDiscoveryRemoteExec.js';
 import { logger } from '../logger.js';
 import type {
   NodeHostAssignment,
@@ -229,6 +231,16 @@ export class NodeHostCapabilityService {
           assignment.id,
           await this.hostSurfaceService.sendNotification(assignment.payload || null),
         );
+      case 'cli.discover':
+        return buildExecutionResult(
+          assignment.id,
+          await this.runCliDiscover(assignment.payload || null),
+        );
+      case 'cli.execute':
+        return buildExecutionResult(
+          assignment.id,
+          await this.runCliExecute(assignment.payload || null),
+        );
       default:
         return {
           invocationId: assignment.id,
@@ -419,11 +431,80 @@ export class NodeHostCapabilityService {
     return new Set(values.map((entry) => entry.toLowerCase()));
   }
 
+  private async runCliDiscover(
+    payload: Record<string, unknown> | null,
+  ): Promise<Omit<NodeHostExecutionResult, 'invocationId'>> {
+    const utterance = String(payload?.utterance || '').slice(0, 300);
+    const variants = Array.isArray(payload?.variants)
+      ? (payload?.variants as unknown[]).filter((entry): entry is string => typeof entry === "string").slice(0, 12)
+      : [];
+    if (!utterance && variants.length === 0) {
+      return {
+        ok: false,
+        resultSummary: 'The cli.discover invocation needs payload.utterance or payload.variants.',
+        stdout: null,
+        stderr: 'missing search input',
+        exitCode: null,
+        data: null,
+      };
+    }
+    const timeoutMs = normalizeTimeout(payload?.timeoutMs, 20000);
+    const budgetMs = normalizeTimeout(payload?.budgetMs, 20000);
+    const startedAt = this.now().toISOString();
+    const outcome = await handleFederatedDiscoveryRequest(
+      { utterance, variants, budgetMs, timeoutMs },
+      { nodeLabel: `node-host:${this.platform}` },
+    );
+    return {
+      ok: outcome.error === null,
+      resultSummary: outcome.error === null
+        ? `Discovery finished on this host with ${outcome.candidates.length} candidate(s).`
+        : `Discovery failed on this host: ${outcome.error}.`,
+      stdout: null,
+      stderr: outcome.error,
+      exitCode: outcome.error === null ? 0 : 1,
+      data: {
+        startedAt,
+        platform: outcome.platform,
+        candidates: outcome.candidates,
+        sourcesQueried: outcome.sourcesQueried,
+      },
+    };
+  }
+
+  private async runCliExecute(
+    payload: Record<string, unknown> | null,
+  ): Promise<Omit<NodeHostExecutionResult, 'invocationId'>> {
+    const outcome = await handleRemoteExecRequest({
+      toolId: String(payload?.toolId || ""),
+      expectedSha256: typeof payload?.expectedSha256 === "string" ? String(payload?.expectedSha256) : null,
+      args: Array.isArray(payload?.args)
+        ? payload.args.filter((value): value is string => typeof value === 'string')
+        : [],
+      timeoutMs: normalizeTimeout(payload?.timeoutMs, 30000),
+      requestedBy: typeof payload?.requestedBy === "string" ? String(payload?.requestedBy) : null,
+    });
+    return {
+      ok: outcome.ok,
+      resultSummary: outcome.ok
+        ? 'Tool executed on this host.'
+        : `Tool execution refused or failed: ${outcome.reason || 'unknown'}.`,
+      stdout: outcome.stdout || null,
+      stderr: outcome.stderr || null,
+      exitCode: outcome.exitCode,
+      data: {
+        timedOut: outcome.timedOut,
+        truncated: outcome.truncated,
+        reason: outcome.reason,
+        executedAt: outcome.executedAt,
+      },
+    };
+  }
+
   private async runNodeMaintenance(
     action: string,
     payload: Record<string, unknown> | null,
-  ): Promise<Omit<NodeHostExecutionResult, 'invocationId'>> {
-    const normalizedAction = String(action || payload?.mode || payload?.operation || 'doctor')
+  ): Promise<Omit<NodeHostExecutionResult, 'invocationId'>> {    const normalizedAction = String(action || payload?.mode || payload?.operation || 'doctor')
       .trim()
       .toLowerCase();
     if (normalizedAction === 'doctor') {

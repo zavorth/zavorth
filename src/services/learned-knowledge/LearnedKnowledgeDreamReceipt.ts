@@ -6,6 +6,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 const DREAM_LAST_PREVIEW_REL = path.join('data', 'runtime', 'learned-knowledge', 'dream-last-preview.json');
 
@@ -54,7 +56,8 @@ export function readDreamLastPreview(projectRoot: string): DreamLastPreviewRecei
  dreamStatus: String(raw.dreamStatus || 'unknown').slice(0, 64),
  durableMutation: false,
  };
- } catch {
+ } catch (err) {
+ logger.debug(`Failed to read dream last preview receipt: ${asErrorLike(err).message}`);
  return null;
  }
 }
@@ -77,7 +80,7 @@ export function writeDreamLastPreview(
  dreamStatus: String(receipt.dreamStatus || 'unknown').slice(0, 64),
  };
  fs.writeFileSync(file, `${JSON.stringify(body, null, 2)}\n`, 'utf8');
- } catch {
- // best-effort only
+ } catch (err) {
+ logger.debug(`Failed to write dream last preview receipt: ${asErrorLike(err).message}`);
  }
 }

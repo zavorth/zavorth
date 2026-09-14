@@ -22,6 +22,8 @@ import {
   emitKnowledgeTelemetry,
   wrapUntrustedLearnedKnowledge,
 } from './LearnedKnowledgeSafety.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type LearnedKnowledgePillar =
   | 'workflows'
@@ -145,8 +147,8 @@ export class LearnedKnowledgePlaneService {
         } else if (pillar === 'knowledge') {
           hits.push(...this.collectKnowledge(userMessage, maxPer));
         }
-      } catch {
-        // pillar optional
+      } catch (err) {
+        logger.debug(`Failed to collect hits for pillar ${pillar}: ${asErrorLike(err).message}`);
       }
     }
 
@@ -324,7 +326,8 @@ export class LearnedKnowledgePlaneService {
         score: Number(h.score || 1),
         trust: 'wiki-derived' as const,
       }));
-    } catch {
+    } catch (err) {
+      logger.debug(`Failed to collect knowledge wiki hits: ${asErrorLike(err).message}`);
       return [];
     }
   }
@@ -424,7 +427,8 @@ export function buildLearnedKnowledgeInject(input: LearnedKnowledgePackInput = {
     return new LearnedKnowledgePlaneService({
       projectRoot: input.projectRoot || process.cwd(),
     }).formatInjectBlock(input);
-  } catch {
+  } catch (err) {
+    logger.debug(`Failed to build learned knowledge inject: ${asErrorLike(err).message}`);
     return '';
   }
 }

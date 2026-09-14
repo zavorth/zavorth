@@ -8,7 +8,7 @@ import {
   buildSupervisorGraph,
   type SupervisorGraphResult,
 } from '../../orchestrator/graph/SupervisorGraph.js';
-import type { ChatMessage } from '../../providers/ILlmProvider.js';
+import type { ChatMessage, ToolDefinition } from '../../providers/ILlmProvider.js';
 import { ExecutionIntentClassifierService } from '../ExecutionIntentClassifierService.js';
 import type { LlmRunOptions, LlmRuntimeService } from '../llm/LlmRuntimeService.js';
 import { ProviderStrategyService } from '../ProviderStrategyService.js';
@@ -208,20 +208,28 @@ export class GraphRuntimeService {
 
   private buildExecutionAwareLlmRuntime(executionProfile: GraphExecutionProfile): LlmRuntimeService {
     const baseRuntime = this.llmRuntime;
+    const pinnedOptions = (options?: LlmRunOptions): LlmRunOptions => ({
+      providerName: options?.providerName || executionProfile.providerName,
+      modelName: options?.modelName || executionProfile.modelName,
+      allowFallback:
+        typeof options?.allowFallback === 'boolean'
+          ? options.allowFallback
+          : executionProfile.allowFallback,
+      fallbackOrder: Array.isArray(options?.fallbackOrder)
+        ? options.fallbackOrder
+        : executionProfile.fallbackOrder,
+    });
     return {
       ...(baseRuntime as unknown as Record<string, unknown>),
       chat: async (messages: ChatMessage[], tools?: never, options?: LlmRunOptions) => {
-        return baseRuntime.chat(messages, undefined, {
-          providerName: options?.providerName || executionProfile.providerName,
-          modelName: options?.modelName || executionProfile.modelName,
-          allowFallback:
-            typeof options?.allowFallback === 'boolean'
-              ? options.allowFallback
-              : executionProfile.allowFallback,
-          fallbackOrder: Array.isArray(options?.fallbackOrder)
-            ? options.fallbackOrder
-            : executionProfile.fallbackOrder,
-        });
+        return baseRuntime.chat(messages, undefined, pinnedOptions(options));
+      },
+      chatDetailed: async (
+        messages: ChatMessage[],
+        tools?: ToolDefinition[] | never,
+        options?: LlmRunOptions,
+      ) => {
+        return baseRuntime.chatDetailed(messages, tools === undefined ? undefined : (tools as ToolDefinition[]), pinnedOptions(options));
       },
     } as LlmRuntimeService;
   }

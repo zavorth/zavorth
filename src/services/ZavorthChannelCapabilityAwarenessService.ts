@@ -16,13 +16,16 @@ import {
   type ChannelCapabilitySnapshot,
 } from '../contracts/ChannelCapabilityContract.js';
 import { getSharedSurfaceCommandContract } from './SharedSurfaceCommandContract.js';
-
+import {
+  ChannelCapabilityEvidenceStore,
+  type ChannelCapabilityDriftReport,
+  type ResolvedChannelAffordance,
+} from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 
 type Runtime = {
   now?: () => Date;
+  evidenceStore?: ChannelCapabilityEvidenceStore | null;
 };
-
-
 
 const FALLBACK_CHANNELS = new Set<ChannelCapabilityChannel>([
   'whatsapp',
@@ -36,9 +39,66 @@ const FALLBACK_CHANNELS = new Set<ChannelCapabilityChannel>([
 
 export class ZavorthChannelCapabilityAwarenessService {
   private readonly now: () => Date;
+  private readonly evidenceStore: ChannelCapabilityEvidenceStore | null;
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
+    this.evidenceStore = runtime.evidenceStore ?? null;
+  }
+
+  public getCapabilityEvidenceStore(): ChannelCapabilityEvidenceStore {
+    return this.evidenceStore ?? ChannelCapabilityEvidenceStore.getInstance();
+  }
+
+  public checkCapabilityDrift(): ChannelCapabilityDriftReport[] {
+    return this.getCapabilityEvidenceStore().listDrift();
+  }
+
+  /**
+   * C4: Non-destructive, side-effect-free capability probe.
+   * Delegates to the read-only probe registered for the channel (contributed
+   * by the layer owning a live client). Strictly forbidden to send test
+   * messages or reactions in user chats. Without a registered probe, every
+   * affordance resolves from the declared profile with an honest reason.
+   * Feeds verified readings into ChannelCapabilityEvidenceStore as 'probed'.
+   */
+  public async probeChannel(
+    channel: string,
+    options: {
+      chatId?: string | null;
+      readOnlyOnly?: boolean;
+    } = {},
+  ): Promise<{
+    channel: string;
+    chatId: string | null;
+    timestamp: string;
+    affordancesProbed: number;
+    results: ResolvedChannelAffordance[];
+    safetyGuarantees: {
+      zeroSideEffects: boolean;
+      userChatMutationsAvoided: boolean;
+    };
+  }> {
+    const channelId = channel.toLowerCase().trim();
+    const chat = options.chatId ? options.chatId.trim() : null;
+    const store = this.getCapabilityEvidenceStore();
+
+    // Delegate to the store: runs the channel's registered read-only probe
+    // (chat-scoped when a chat is given). Chat rows are written by the probe
+    // run itself; nothing is fabricated here.
+    const results = await store.probeChannelCapabilities(channelId, chat);
+
+    return {
+      channel: channelId,
+      chatId: chat,
+      timestamp: this.now().toISOString(),
+      affordancesProbed: results.length,
+      results,
+      safetyGuarantees: {
+        zeroSideEffects: true,
+        userChatMutationsAvoided: true,
+      },
+    };
   }
 
   public buildSnapshot(input: { channel?: ChannelCapabilityChannel | null } = {}): ChannelCapabilitySnapshot {
@@ -51,7 +111,7 @@ export class ZavorthChannelCapabilityAwarenessService {
     const examples = buildExamples();
     const adaptedExamples = visibleProfiles.flatMap((profile) =>
       examples.map((response) => this.adaptResponse(profile.channel, response)));
-    const checks = buildChecks(visibleProfiles, adaptedExamples, examples);
+    const checks = buildChecks(visibleProfiles, adaptedExamples, examples, this.getCapabilityEvidenceStore());
     const summary = summarize(visibleProfiles, adaptedExamples, checks);
     const status = resolveStatus(summary);
 
@@ -149,6 +209,8 @@ function buildProfiles(): ChannelCapabilityProfile[] {
       qrLogin: false,
       threadBinding: false,
       fallbackText: true,
+      reactions: true,
+      voiceReply: true,
     }, { maxTextLength: 4096, maxActionsPerRow: 2, maxButtons: 20 }, commands),
     profile('discord', 'Discord', 'discord', 'discord_components', true, {
       buttons: true,
@@ -161,6 +223,8 @@ function buildProfiles(): ChannelCapabilityProfile[] {
       qrLogin: false,
       threadBinding: true,
       fallbackText: true,
+      reactions: true,
+      voiceReply: false,
     }, { maxTextLength: 2000, maxActionsPerRow: 5, maxButtons: 25 }, commands),
     profile('whatsapp', 'WhatsApp', 'whatsapp', 'structured_text_fallback', true, {
       buttons: false,
@@ -330,10 +394,22 @@ function buildChecks(
   profiles: ChannelCapabilityProfile[],
   adapted: ChannelCapabilityAdaptedResponse[],
   examples: SurfaceResponse[],
+  store: ChannelCapabilityEvidenceStore = ChannelCapabilityEvidenceStore.getInstance(),
 ): ChannelCapabilityCheck[] {
   const requiredProfiles = profiles.filter((profile) => profile.required);
+  const drifts = store.listDrift();
   const checks: ChannelCapabilityCheck[] = [
     check('same-response-contract', 'all', examples.every((example) => example.version === 'surface-response/v1'), 'same-response-contract', 'All examples use the shared SurfaceResponse contract.', 'Use SurfaceResponse for every channel response.'),
+    {
+      id: 'capability-evidence-drift',
+      channel: 'all',
+      status: drifts.length === 0 ? 'pass' : 'warn',
+      kind: 'evidence-drift',
+      summary: drifts.length === 0
+        ? 'Zero capability drift between declared profiles and probed/observed runtime evidence.'
+        : `Capability drift detected across ${drifts.length} affordances.`,
+      recommendation: drifts.length === 0 ? null : 'Reconcile declared channel capability presets with observed runtime behavior.',
+    },
   ];
   for (const profile of requiredProfiles) {
     const channelAdapted = adapted.filter((entry) => entry.channel === profile.channel);

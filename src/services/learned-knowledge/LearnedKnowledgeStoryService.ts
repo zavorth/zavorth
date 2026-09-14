@@ -14,6 +14,8 @@ import {
 } from './ConversationContinuumCapture.js';
 import { knowledgeWikiPresent } from './KnowledgeFactsRecall.js';
 import { toPublicPath } from './LearnedKnowledgePathSafety.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type LearnedKnowledgeStoryEvent = {
  id: string;
@@ -96,8 +98,8 @@ function collectWorkflowEvents(
  trust: 0.85,
  });
  }
- } catch {
- // optional pillar
+ } catch (err) {
+ logger.debug(`Failed to collect workflow events: ${asErrorLike(err).message}`);
  }
  return out;
 }
@@ -131,8 +133,8 @@ function collectConversationEvents(
  trust: 0.6,
  });
  }
- } catch {
- // optional pillar
+ } catch (err) {
+ logger.debug(`Failed to collect conversation events: ${asErrorLike(err).message}`);
  }
  return out;
 }
@@ -160,8 +162,8 @@ function collectAboutYouEvents(
  trust: Math.min(1, Math.max(0.2, Number(fact.confidence || 0.5))),
  });
  }
- } catch {
- // optional pillar
+ } catch (err) {
+ logger.debug(`Failed to collect about-you events: ${asErrorLike(err).message}`);
  }
  return out;
 }
@@ -181,8 +183,8 @@ function collectKnowledgeEvents(
  try {
  const st = fs.statSync(wikiIndex);
  at = new Date(st.mtimeMs).toISOString();
- } catch {
- // keep nowIso
+ } catch (err) {
+ logger.debug(`Failed to stat wiki index: ${asErrorLike(err).message}`);
  }
  const root = path.resolve(projectRoot);
  if (withinWindow(at, cutoffMs)) {
@@ -217,11 +219,11 @@ function collectKnowledgeEvents(
  trust: 0.65,
  });
  }
- } catch {
- // index shape optional
+ } catch (err) {
+ logger.debug(`Failed to parse wiki index JSON: ${asErrorLike(err).message}`);
  }
- } catch {
- // optional
+ } catch (err) {
+ logger.debug(`Failed to collect knowledge events: ${asErrorLike(err).message}`);
  }
  return out;
 }

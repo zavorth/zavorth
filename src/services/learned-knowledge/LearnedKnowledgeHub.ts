@@ -27,6 +27,8 @@ import {
  type LearnedKnowledgeStoryEvent,
 } from './LearnedKnowledgeStoryService.js';
 import { toPublicPath } from './LearnedKnowledgePathSafety.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type LearnedKnowledgeHubCard = {
  id: 'workflows' | 'conversation' | 'about-you' | 'knowledge';
@@ -94,8 +96,8 @@ export function buildLearnedKnowledgeHub(options: {
  weekKey: snap.metrics?.weekKey || null,
  weekCreated: snap.metrics?.draftsCreated ?? 0,
  };
- } catch {
- // optional
+ } catch (err) {
+ logger.debug(`Workflow learning loop status check failed: ${asErrorLike(err).message}`);
  }
 
  let conversationSummary = 'Conversation continuum unavailable.';
@@ -113,8 +115,8 @@ export function buildLearnedKnowledgeHub(options: {
  // Public-safe relative path only (no absolute host leak).
  storePath: toPublicPath(continuum.getStorePath(), projectRoot),
  };
- } catch {
- // optional
+ } catch (err) {
+ logger.debug(`Conversation continuum status check failed: ${asErrorLike(err).message}`);
  }
 
  let aboutSummary = 'About you unavailable.';
@@ -131,8 +133,8 @@ export function buildLearnedKnowledgeHub(options: {
  // Display name is operator-scoped; keep only non-empty short form.
  displayName: about.displayName ? String(about.displayName).slice(0, 80) : null,
  };
- } catch {
- // optional
+ } catch (err) {
+ logger.debug(`About-you status check failed: ${asErrorLike(err).message}`);
  }
 
  const wiki = knowledgeWikiPresent(projectRoot);
@@ -185,7 +187,8 @@ export function buildLearnedKnowledgeHub(options: {
  let advanced: LearnedKnowledgeAdvancedStatus | undefined;
  try {
  advanced = buildLearnedKnowledgeAdvanced({ projectRoot });
- } catch {
+ } catch (err) {
+ logger.debug(`Advanced learned knowledge status check failed: ${asErrorLike(err).message}`);
  advanced = undefined;
  }
 
@@ -207,7 +210,8 @@ export function buildLearnedKnowledgeHub(options: {
  events: story.events,
  limit: storyLimit,
  };
- } catch {
+ } catch (err) {
+ logger.debug(`Learned knowledge story build failed: ${asErrorLike(err).message}`);
  storyPreview = undefined;
  }
 

@@ -16,6 +16,7 @@ export interface MediaUnfurlResult {
   faviconUrl?: string;
   canonicalUrl?: string;
   textContent?: string;
+  outline?: Array<{ title: string; items?: Array<{ title: string }> }>;
   markdownContent?: string;
   uiCardData?: {
     title: string;
@@ -33,6 +34,7 @@ export interface IMediaUnfurlPipeline {
     options?: { forceRefresh?: boolean; timeoutMs?: number; allowLocalFetch?: boolean }
   ): Promise<MediaUnfurlResult>;
   clearCache(): void;
+  close(): void;
 }
 
 export interface MediaUnfurlPipelineOptions {
@@ -341,6 +343,11 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
     }
   }
 
+  public close(): void {
+    this.sqliteDb?.close();
+    this.sqliteDb = null;
+  }
+
   public extractUrls(text: string): string[] {
     if (!text || typeof text !== 'string') return [];
     const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'{}|\\^`[\]]+/gi;
@@ -514,8 +521,10 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
   }
 
   private async fetchAndProcess(targetUrl: URL, timeoutMs: number, allowLocalFetch = false): Promise<MediaUnfurlResult> {
+    const normalizedTimeout = Number.isFinite(timeoutMs) ? Math.min(Math.max(timeoutMs, 1000), 30000) : this.defaultTimeoutMs;
+    const deadline = Date.now() + normalizedTimeout;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), normalizedTimeout);
 
     try {
       const response = await safeFetch(
@@ -545,16 +554,48 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
       }
 
       if (rawContentType === 'pdf') {
-        const arrayBuffer = await response.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
+        const buffer = await this.readResponseBytes(response, deadline);
         return await this.processPdf(targetUrl.href, buffer);
       }
 
-      const htmlText = await response.text();
-      return this.processHtml(targetUrl.href, htmlText);
+      const htmlText = new TextDecoder().decode(await this.readResponseBytes(response, deadline));
+      return this.processHtml(targetUrl.href, htmlText, allowLocalFetch);
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  private async readResponseBytes(response: Response, deadline: number): Promise<Buffer> {
+    const contentLength = Number(response.headers.get('content-length') || 0);
+    if (contentLength > this.maxDownloadBytes) {
+      throw new Error(`Media download exceeds the ${this.maxDownloadBytes}-byte limit.`);
+    }
+    if (!response.body) {
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.byteLength > this.maxDownloadBytes) throw new Error(`Media download exceeds the ${this.maxDownloadBytes}-byte limit.`);
+      return bytes;
+    }
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        if (Date.now() > deadline) throw new Error('Media download timed out.');
+        const next = await reader.read();
+        if (next.done) break;
+        if (next.value) {
+          total += next.value.byteLength;
+          if (total > this.maxDownloadBytes) {
+            await reader.cancel();
+            throw new Error(`Media download exceeds the ${this.maxDownloadBytes}-byte limit.`);
+          }
+          chunks.push(next.value);
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)), total);
   }
 
   private classifyMime(
@@ -634,6 +675,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
     let docAuthor: string | undefined;
     let pageCount = 1;
     let extractedText = '';
+    let outline: Array<{ title: string; items?: Array<{ title: string }> }> | undefined;
 
     try {
       // Try pdfjs-dist
@@ -648,6 +690,17 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
 
         const pdfDoc = await loadingTask.promise;
         pageCount = pdfDoc.numPages;
+        const rawOutline = await pdfDoc.getOutline?.();
+        if (Array.isArray(rawOutline)) {
+          outline = rawOutline
+            .filter((item: { title?: unknown }) => typeof item.title === 'string' && item.title.trim())
+            .map((item: { title: string; items?: Array<{ title?: unknown }> }) => ({
+              title: item.title.trim(),
+              items: Array.isArray(item.items)
+                ? item.items.filter((child) => typeof child.title === 'string' && child.title.trim()).map((child) => ({ title: String(child.title).trim() }))
+                : undefined,
+            }));
+        }
 
         let pagesTextAccumulator = '';
         for (let i = 1; i <= pageCount; i++) {
@@ -729,6 +782,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
       siteName: this.getHostname(url),
       author: docAuthor,
       textContent: extractedText || undefined,
+      outline,
       fetchedAt,
       cached: false,
     };
@@ -740,7 +794,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
     };
   }
 
-  private processHtml(url: string, html: string): MediaUnfurlResult {
+  private processHtml(url: string, html: string, allowLocalFetch = false): MediaUnfurlResult {
     const fetchedAt = Date.now();
     const parsers = loadHtmlParsers();
 
@@ -809,12 +863,12 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
             { name: 'name', value: 'pubdate' },
           ]) || doc.querySelector('time')?.getAttribute('datetime')?.trim() || undefined;
 
-        imageUrl = queryMeta([
+        imageUrl = this.safeMetadataUrl(url, queryMeta([
           { name: 'property', value: 'og:image' },
           { name: 'property', value: 'og:image:url' },
           { name: 'name', value: 'twitter:image' },
           { name: 'name', value: 'twitter:image:src' },
-        ]);
+        ]), allowLocalFetch);
 
         const faviconEl = doc.querySelector(
           'link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]'
@@ -823,7 +877,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
           const href = faviconEl.getAttribute('href');
           if (href) {
             try {
-              faviconUrl = new URL(href, url).href;
+              faviconUrl = this.safeMetadataUrl(url, href, allowLocalFetch);
             } catch {
               faviconUrl = undefined;
             }
@@ -831,8 +885,8 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
         }
 
         canonicalUrl =
-          doc.querySelector('link[rel="canonical"]')?.getAttribute('href') ||
-          queryMeta([{ name: 'property', value: 'og:url' }]);
+          this.safeMetadataUrl(url, doc.querySelector('link[rel="canonical"]')?.getAttribute('href') ||
+          queryMeta([{ name: 'property', value: 'og:url' }]), allowLocalFetch);
 
         ogType = queryMeta([{ name: 'property', value: 'og:type' }])?.toLowerCase() || '';
 
@@ -906,7 +960,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
 
     if (imageUrl) {
       try {
-        imageUrl = new URL(imageUrl, url).href;
+        imageUrl = this.safeMetadataUrl(url, imageUrl, allowLocalFetch);
       } catch {
         imageUrl = undefined;
       }
@@ -919,7 +973,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
         this.extractTagAttr(html, 'link', 'href', 'rel', 'apple-touch-icon');
       if (relIcon) {
         try {
-          faviconUrl = new URL(relIcon, url).href;
+            faviconUrl = this.safeMetadataUrl(url, relIcon, allowLocalFetch);
         } catch {
           faviconUrl = undefined;
         }
@@ -927,7 +981,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
     }
     if (!faviconUrl) {
       try {
-        faviconUrl = new URL('/favicon.ico', url).href;
+        faviconUrl = this.safeMetadataUrl(url, '/favicon.ico', allowLocalFetch);
       } catch {
         faviconUrl = undefined;
       }
@@ -939,7 +993,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
         this.extractMetaContent(html, 'property', 'og:url');
       if (canonical) {
         try {
-          canonicalUrl = new URL(canonical, url).href;
+            canonicalUrl = this.safeMetadataUrl(url, canonical, allowLocalFetch);
         } catch {
           canonicalUrl = undefined;
         }
@@ -994,6 +1048,22 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
     const regex2 = new RegExp(`<meta\\b[^>]*\\bcontent=["']([^"']*)["'][^>]*\\b${attrName}=["']${escapedVal}["']`, 'i');
     const match = html.match(regex1) || html.match(regex2);
     return match?.[1]?.trim() || undefined;
+  }
+
+  private safeMetadataUrl(baseUrl: string, candidate: string | null | undefined, allowLocalFetch = false): string | undefined {
+    if (!candidate) return undefined;
+    try {
+      const parsed = new URL(candidate, baseUrl);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
+      const base = new URL(baseUrl);
+      const explicitLocalFixture = allowLocalFetch
+        && (SsrfSecurityValidator.isHostnameBlocked(base.hostname) || SsrfSecurityValidator.isIpBlocked(base.hostname))
+        && parsed.hostname === base.hostname;
+      if (!explicitLocalFixture && (SsrfSecurityValidator.isHostnameBlocked(parsed.hostname) || SsrfSecurityValidator.isIpBlocked(parsed.hostname))) return undefined;
+      return parsed.href;
+    } catch {
+      return undefined;
+    }
   }
 
   private extractTagText(html: string, tagName: string): string | undefined {

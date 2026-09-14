@@ -3,6 +3,7 @@ import type { ToolExecutor } from '../execution/ToolExecutor.js';
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import { GraphRuntimeService } from './graph/GraphRuntimeService.js';
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { MemoryRuntimeService } from './memory/MemoryRuntimeService.js';
 import { SandboxExecutionService } from './SandboxExecutionService.js';
 import { TelemetryRuntimeService } from './telemetry/TelemetryRuntimeService.js';
@@ -28,7 +29,7 @@ export class RuntimeCompositionService {
 
   public getLlmRuntime(): LlmRuntimeService {
     if (!this.llmRuntime) {
-      this.llmRuntime = this.options.llmRuntime || new LlmRuntimeService();
+      this.llmRuntime = this.options.llmRuntime || getRuntimeCompositionRoot('service').getLlmRuntimeService();
     }
 
     return this.llmRuntime;

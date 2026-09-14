@@ -2,6 +2,7 @@ import type { FirstRunPersonalizationAnswers } from './FirstRunPersonalizationSe
 import { logger } from '../logger.js';
 import { FirstRunPersonalizationService } from './FirstRunPersonalizationService.js';
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import type { ChatMessage } from '../providers/ILlmProvider.js';
 import {
   ZAVORTH_CONVERSATIONAL_SETUP_CONTRACT_VERSION,
@@ -338,7 +339,7 @@ export class ZavorthConversationalSetupService {
     _workspaceHint?: { type: string; suggestedMission: string },
     options: ZavorthConversationalSetupIntakeOptions = {},
   ): Promise<ZavorthConversationalSetupIntakeResult> {
-    const llmService = new LlmRuntimeService();
+    const llmService = getRuntimeCompositionRoot('service').getLlmRuntimeService();
 
     if (clean(options.confirmPreviewToken)) {
       const confirmed = this.stateStore.consumeConfirmed(sessionId, clean(options.confirmPreviewToken) || '');

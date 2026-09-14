@@ -41,6 +41,22 @@ const NODE_MESH_CAPABILITY_CATALOG: Record<string, NodeMeshCapabilityDescriptor>
     risky: false,
     actionHint: 'Ideal to discover real companion context before invoking other capabilities.',
   },
+  'cli.discover': {
+    id: 'cli.discover',
+    label: 'CLI Discovery',
+    summary: 'Runs read-only CLI discovery on the paired node host and returns redacted candidates.',
+    category: 'device',
+    risky: false,
+    actionHint: 'Use to find CLIs installed inside containers, WSL or VMs without crossing the boundary.',
+  },
+  'cli.execute': {
+    id: 'cli.execute',
+    label: 'CLI Execute',
+    summary: 'Executes a previously confirmed CLI on the paired node host and returns bounded output.',
+    category: 'device',
+    risky: true,
+    actionHint: 'Reserve for running remote tools whose binary hash was verified at confirmation time.',
+  },
   'camera.capture': {
     id: 'camera.capture',
     label: 'Camera Capture',

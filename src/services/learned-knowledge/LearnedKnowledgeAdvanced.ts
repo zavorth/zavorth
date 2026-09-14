@@ -14,6 +14,8 @@ import {
   safeRealpath,
   toPublicPath,
 } from './LearnedKnowledgePathSafety.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type LearnedKnowledgeFileIndexStatus = {
   available: boolean;
@@ -71,8 +73,8 @@ function resolveVaultAbsPath(projectRoot: string): string | null {
       if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
         return resolved;
       }
-    } catch {
-      // try next
+    } catch (err) {
+      logger.debug(`Vault candidate stat check failed for ${candidate}: ${asErrorLike(err).message}`);
     }
   }
   return null;
@@ -106,7 +108,8 @@ export function scanVaultInventory(vaultPath: string): {
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
+    } catch (err) {
+      logger.debug(`Vault directory read failed for ${dir}: ${asErrorLike(err).message}`);
       return;
     }
     for (const entry of entries) {
@@ -137,8 +140,8 @@ export function scanVaultInventory(vaultPath: string): {
         } else if (entry.isFile() || st.isFile()) {
           fileCount += 1;
         }
-      } catch {
-        // skip unreadable
+      } catch (err) {
+        logger.debug(`Vault entry stat check failed for ${contained}: ${asErrorLike(err).message}`);
       }
     }
   };
@@ -173,8 +176,8 @@ export function buildLearnedKnowledgeAdvanced(options: {
       directoryCount = inv.directoryCount;
       lastModifiedAt = inv.lastModifiedAt;
       truncatedScan = inv.truncatedScan;
-    } catch {
-      // leave null metrics
+    } catch (err) {
+      logger.debug(`Vault inventory scan failed for ${vaultAbs}: ${asErrorLike(err).message}`);
     }
   }
 

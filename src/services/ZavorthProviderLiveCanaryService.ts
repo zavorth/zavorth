@@ -1,4 +1,5 @@
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 
 import { config } from '../config/index.js';
 import {
@@ -9,12 +10,13 @@ import {
 } from '../contracts/ZavorthProviderLiveCanaryContract.js';
 
 import { ProviderFactory } from '../providers/ProviderFactory.js';
+import { CapabilityProbeEvidenceStore } from './llm/CapabilityProbeEvidenceStore.js';
 import { ZavorthProviderReadinessMatrixService } from './ZavorthProviderReadinessMatrixService.js';
 import { ZavorthSubagentRuntimeService } from '../agents/ZavorthSubagentRuntimeService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
-type LlmRuntimeLike = Pick<LlmRuntimeService, 'isProviderAvailable' | 'getPreferredProviderName'>;
+type LlmRuntimeLike = Pick<LlmRuntimeService, 'isProviderAvailable' | 'getPreferredProviderName' | 'resolveRoute'>;
 type SubagentRuntimeLike = Pick<ZavorthSubagentRuntimeService, 'execute'>;
 
 type Runtime = {
@@ -22,6 +24,7 @@ type Runtime = {
   llmRuntime?: LlmRuntimeLike;
   readinessMatrix?: Pick<ZavorthProviderReadinessMatrixService, 'buildLiveSnapshot'>;
   subagentRuntime?: SubagentRuntimeLike;
+  probeStore?: CapabilityProbeEvidenceStore;
 };
 
 export type ZavorthProviderLiveCanaryInput = {
@@ -38,12 +41,14 @@ export class ZavorthProviderLiveCanaryService {
   private readonly llmRuntime: LlmRuntimeLike;
   private readonly readinessMatrix: Pick<ZavorthProviderReadinessMatrixService, 'buildLiveSnapshot'>;
   private readonly subagentRuntime: SubagentRuntimeLike;
+  private readonly probeStore: CapabilityProbeEvidenceStore;
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
-    this.llmRuntime = runtime.llmRuntime || new LlmRuntimeService();
+    this.llmRuntime = runtime.llmRuntime || getRuntimeCompositionRoot('service').getLlmRuntimeService();
     this.readinessMatrix = runtime.readinessMatrix || new ZavorthProviderReadinessMatrixService();
     this.subagentRuntime = runtime.subagentRuntime || new ZavorthSubagentRuntimeService();
+    this.probeStore = runtime.probeStore || CapabilityProbeEvidenceStore.getInstance();
   }
 
   public async buildSnapshot(
@@ -54,6 +59,7 @@ export class ZavorthProviderLiveCanaryService {
     const providerEntries = this.buildProviderEntries(input.providerName);
     const selected = providerEntries.find((entry) => entry.selected) || null;
     const modelName = normalizeNullable(input.modelName);
+    const canonicalRoute = selected ? this.resolveCanonicalRoute(selected.providerName, modelName) : null;
     const base = {
       generatedAt,
       contractVersion: ZAVORTH_PROVIDER_LIVE_CANARY_VERSION,
@@ -61,6 +67,7 @@ export class ZavorthProviderLiveCanaryService {
       mode: input.runLive ? 'live' as const : 'dry-run' as const,
       selectedProviderName: selected?.providerName || null,
       selectedModelName: modelName,
+      canonicalRoute,
       timeoutMs,
       canaryMarker: CANARY_MARKER,
       providerEntries,
@@ -200,6 +207,34 @@ export class ZavorthProviderLiveCanaryService {
     }
   }
 
+  /** Canonical route (plan Phase 7) for the certified provider/model; null when unresolvable. */
+  private resolveCanonicalRoute(providerName: string, modelName: string | null) {
+    try {
+      return this.llmRuntime.resolveRoute({
+        providerName,
+        ...(modelName ? { modelName } : {}),
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  /** A passing live chat probe is `probe`-source evidence for the canonical route. */
+  private recordChatProbeEvidence(providerName: string, modelName: string | null): void {
+    const route = this.resolveCanonicalRoute(providerName, modelName);
+    if (!route) {
+      return;
+    }
+    this.probeStore.record({
+      providerId: route.providerId,
+      modelId: route.modelId,
+      protocol: route.protocol,
+      capability: 'chat',
+      value: true,
+      confidence: 0.95,
+    });
+  }
+
   public renderReport(snapshot: ZavorthProviderLiveCanarySnapshot): string {
     const providers = snapshot.providerEntries
       .filter((entry) => entry.available || entry.selected)
@@ -239,6 +274,7 @@ export class ZavorthProviderLiveCanaryService {
       if (!content.includes(CANARY_MARKER)) {
         return { status: 'failed', error: 'Provider answered, but the exact canary marker was not observed.' };
       }
+      this.recordChatProbeEvidence(providerName, modelName);
       return { status: 'passed', error: null };
     } catch (error: unknown) {
       const err = asErrorLike(error);

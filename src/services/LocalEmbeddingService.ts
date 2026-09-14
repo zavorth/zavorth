@@ -88,6 +88,16 @@ export class LocalEmbeddingService {
     return Promise.all(texts.map((text) => this.generate(text)));
   }
 
+  /**
+   * Deterministic offline embedding for synchronous callers. Always uses the
+   * hashed bag-of-features backend (never network, never optional deps);
+   * vectors are L2-normalized like generate().
+   */
+  public embedSync(text: string): number[] {
+    this.backendUsed = 'hash';
+    return this.hashEmbed(text);
+  }
+
   private async tryTransformersEmbed(text: string): Promise<number[] | null> {
     try {
       const pipe = await LocalEmbeddingService.loadTransformersPipeline();

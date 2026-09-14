@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { MemoryService } from './MemoryService.js';
 import type { ChatMessage } from '../providers/ILlmProvider.js';
 import { logger } from '../logger.js';
@@ -44,7 +45,7 @@ export class LoopEngineeringService {
   private readonly sessionDir: string;
 
   constructor() {
-    this.llm = new LlmRuntimeService();
+    this.llm = getRuntimeCompositionRoot('service').getLlmRuntimeService();
     this.memory = new MemoryService();
     this.sessionDir = path.join(process.cwd(), 'data', 'runtime');
   }

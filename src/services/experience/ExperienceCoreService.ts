@@ -1,4 +1,26 @@
 import { ActionCardService } from './ActionCardService.js';
+import { readExplicitProviderSelection } from '../../config/sections/providerConfig.js';
+
+/**
+ * Explicit operator env (LLM_PROVIDER / ZAVORTH_MODEL_ID and aliases) outranks
+ * a persisted continuity default, but never an explicit per-command model
+ * selection carried in command metadata. Pure and unit-testable.
+ */
+export function applyExplicitProviderProfile(
+  base: Partial<UniversalAgentModelProfile> | undefined,
+  metadata?: Record<string, unknown> | null,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Partial<UniversalAgentModelProfile> | undefined {
+  const explicit = readExplicitProviderSelection(env);
+  if (!explicit.provider && !explicit.model) return base;
+  const meta = metadata && typeof metadata === 'object' ? metadata : {};
+  if (meta.modelName || meta.providerName || meta.sessionModelRoute) return base;
+  return {
+    ...base,
+    ...(explicit.provider ? { providerLabel: explicit.provider } : {}),
+    ...(explicit.model ? { modelLabel: explicit.model } : {}),
+  };
+}
 import { ZavorthRuntimeStateBusService } from '../ZavorthRuntimeStateBusService.js';
 import {
   ZavorthRuntimeCapabilitiesService,
@@ -539,7 +561,10 @@ export class ExperienceCoreService {
     if (!command.workspace && runtimeWorkspace) {
       command.workspace = runtimeWorkspace;
     }
-    const runtimeModelProfile = this.modelProfileFromRuntimeState(runtimeState);
+    const runtimeModelProfile = applyExplicitProviderProfile(
+      this.modelProfileFromRuntimeState(runtimeState),
+      command.metadata,
+    );
     const plan = this.router.route(command);
 
     try {

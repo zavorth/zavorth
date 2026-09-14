@@ -13,6 +13,7 @@ import { inferUniversalAgentRequestedTools } from '../runtime/agent/index.js';
 import { UniversalIntentService, type UniversalIntentDecision } from '../runtime/uni/index.js';
 
 import { LlmRuntimeService } from './llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import type { ChatMessage } from '../providers/ILlmProvider.js';
 import { logger } from '../logger.js';
 import { UserExperienceIntentRouter, type UserExperienceIntentDecision } from './UserExperienceIntentRouter.js';
@@ -72,7 +73,9 @@ export class SurfaceOperationalIntentService {
 
   constructor(options: SurfaceOperationalIntentServiceOptions = {}) {
     this.semanticClassifier =
-      options.semanticClassifier === undefined ? new LlmRuntimeService() : options.semanticClassifier;
+      options.semanticClassifier === undefined
+      ? getRuntimeCompositionRoot('service').getLlmRuntimeService()
+      : options.semanticClassifier;
     this.semanticTimeoutMs = Math.max(100, Number(options.semanticTimeoutMs || 900) || 900);
     this.universalIntentService =
       options.universalIntentService === undefined ? new UniversalIntentService() : options.universalIntentService;

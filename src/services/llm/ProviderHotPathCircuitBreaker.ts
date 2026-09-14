@@ -161,11 +161,31 @@ function normalizeKey(providerName: string): string {
   return String(providerName || '').trim().toLowerCase();
 }
 
+export const NON_TRANSIENT_ERROR_INDICATORS: readonly string[] = [
+  'invalid_request',
+  'invalid request',
+  'invalidrequest',
+  'tool_schema',
+  'tool schema',
+  'toolschema',
+  'tool.schema',
+  'json_schema',
+  'json schema',
+  'jsonschema',
+  'json.schema',
+  'context_length',
+  'context length',
+  'contextlength',
+  'too many tokens',
+];
+
 export function isTransientProviderFailure(error: unknown): boolean {
   const message = (error instanceof Error ? error.message : String(error || '')).toLowerCase();
   if (!message) return true;
-  if (/invalid[_ ]?request|tool?.schema|json?.schema|context?.length|too many tokens/.test(message)) {
-    return false;
+  for (const indicator of NON_TRANSIENT_ERROR_INDICATORS) {
+    if (message.includes(indicator)) {
+      return false;
+    }
   }
   return true;
 }
