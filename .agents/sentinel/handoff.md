@@ -1,83 +1,52 @@
-# Sentinel Handoff Report — Zavorth 8 Advanced Capabilities
+# Sentinel Status & Handoff Report — Zavorth Architectural Reorganization & Vendor-Agnostic Refactoring
 
 **Agent**: Sentinel  
 **Working Directory**: `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/sentinel`  
-**Date**: 2026-09-02  
-**Final Verdict**: **VICTORY CONFIRMED**
+**Date**: 2026-09-14T17:54:55Z  
+**Project Status**: **IN PROGRESS** (Orchestrator Active)
 
 ---
 
 ## 1. Observation
 
-All 8 advanced capabilities requested in `ORIGINAL_REQUEST.md` have been fully implemented, wired into the runtime, tested, reviewed, challenged, forensically audited, and verified by an independent Victory Auditor:
-
-1. **R1: Subagent Lifecycle Supervisor with Deadlines & Heartbeats**
-   - File: `src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts`
-   - Test: `tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts`
-   - Real-time watchdog, turn limits, deadline timeouts, heartbeat monitoring, and cancellation propagation.
-
-2. **R2: Semantic & Structural Anti-Looping Circuit Breaker**
-   - File: `src/runtime/governance/ZavorthToolLoopGuard.ts`
-   - Test: `tests/runtime/governance/ZavorthToolLoopGuard.test.ts`
-   - 3-state circuit breaker, recursive argument key canonicalization, character 3-gram Jaccard index similarity with drift accumulation, and period 2-5 cyclic loop detection.
-
-3. **R3: Multi-Provider Prompt Cache Boundary Optimizer**
-   - File: `src/runtime/llm/ZavorthPromptCacheOptimizer.ts`
-   - Test: `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts`
-   - 5-tier cache partitioning, parameter key sorting, token estimation, Anthropic ephemeral breakpoints, OpenAI system prefix stabilization, and Gemini function declaration formatting.
-
-4. **R4: Autonomous Experiential Skill Synthesizer**
-   - File: `src/skills/ZavorthSkillLearningEngine.ts`
-   - Test: `tests/skills/ZavorthSkillLearningEngine.test.ts`
-   - Multi-turn trajectory mining, 9 regex secret scrubbing rules, YAML frontmatter synthesis, and direct disk export.
-
-5. **R5: OS-Level E-Stop Process Tree Reaper**
-   - File: `src/execution/ZavorthProcessKillswitch.ts`
-   - Test: `tests/execution/ZavorthProcessKillswitch.test.ts`
-   - Cross-platform process tree termination (`taskkill /T /F` on Windows, recursive `pgrep`/SIGKILL on POSIX), protected system safety boundaries, and global emergency kill.
-
-6. **R6: Interactive Split-Screen Canvas Workspace**
-   - File: `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx`
-   - Test: `tests/ai-gateway/zavorthControl/ZavorthControlCanvasPanel.test.ts`
-   - 6-tab workspace (Editor, Markdown preview, Diff viewer, 2D Nodemap, Artifacts drawer, Logs viewer), resizable split pane (auto-centering 50/50), fullscreen expand, and Zavorth dark luxury styling.
-
-7. **R7: Universal Link & Media Unfurl Pipeline**
-   - File: `src/services/media/ZavorthMediaUnfurlPipeline.ts`
-   - Test: `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`
-   - SSRF security validation (IPv4/IPv6 private ranges, cloud metadata 169.254.169.254, DNS rebinding checks), SQLite + memory caching with TTL, PDF binary extraction, HTML OpenGraph / Readability parsing, and message augmentation.
-
-8. **R8: Agnostic "Z-Pack" Domain Marketplace & Generator**
-   - File: `src/skills/packs/ZavorthPackGenerator.ts`
-   - Test: `tests/skills/packs/ZavorthPackGenerator.test.ts`
-   - Portable `.zpack` bundle generator with JSZip (DEFLATE 6), Zod schema validation for manifests and dependencies, and Zip Slip path traversal security.
+- The user requested a complete architectural reorganization and vendor-agnostic refactoring of the Zavorth repository across Phases 0 through 7 (with Phase 8 conditional) according to `C:\Users\ermys\Downloads\plan-implementation.md` and repository guidelines in `AGENTS.md`.
+- Working directory: `c:\DEV WORKSPACE\Projetos\Zavorth`. Integrity mode: `development`.
+- The request has been recorded verbatim in `.agents/ORIGINAL_REQUEST.md` and root `ORIGINAL_REQUEST.md`.
+- Execution path routed per Routing Decision Table: **General** -> `teamwork_preview_orchestrator`.
+- Orchestrator spawned with conversation ID `b288be3e-01fc-466c-a276-3b07f609052b` in working directory `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/orchestrator_3`.
+- Dispatch brief written to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/orchestrator_3/DISPATCH.md`.
+- Both monitoring crons scheduled and active:
+  - Progress Reporting Cron (`*/8 * * * *`, task `4aca91b4-f58b-4115-ae38-74738a567a0f/task-42`)
+  - Liveness Check Cron (`*/10 * * * *`, task `4aca91b4-f58b-4115-ae38-74738a567a0f/task-44`)
 
 ---
 
 ## 2. Logic Chain
 
-- **Orchestration**: The request was decomposed across 7 milestones executed by 5 specialist workers and a dedicated test writer, managed by `teamwork_preview_orchestrator`.
-- **Quality Gates**: Multi-agent adversarial inspection (2 Code Reviewers, 2 Stress Challengers, 1 Forensic Auditor) identified and remediated subtle corner-case defects during Gate Iteration 1. Gate Iteration 2 passed with 100% approval.
-- **Independent Victory Audit**: Conducted by `teamwork_preview_victory_auditor` in strict isolation with zero shared context, confirming timeline authenticity, zero facades, zero `any` types, 100% English-first code, and 100% passing test execution.
+- Evaluated routing signals: not Document Review (no supplied paper/document to critique); not Math/Proof; not SWE Light (multi-phase complex architectural overhaul with ~786 uncommitted files, 8 major phases, CI ratchets, SDK extraction). Routed to `teamwork_preview_orchestrator`.
+- Dispatched orchestrator with strict constraints: no direct code edits by orchestrator; delegate to specialists; enforce atomic git commits, feature preservation, zero batch recursive deletions, zero `any` types, 100% English-first code.
+- Scheduled recurring background crons for automated user progress updates and liveness monitoring.
 
 ---
 
 ## 3. Caveats
 
-- Optional external dependencies (`pdfjs-dist`, `jsdom`) gracefully degrade to robust internal binary string / regex parsers when unavailable in headless runtimes.
+- The repository currently has ~786 uncommitted changes from prior work. Phase 0 requires cleanly organizing these into atomic domain commits before major refactoring begins.
+- Strict CI ratchet will be enforced: vendor occurrences (`gemini`, `telegram`, etc.) outside adapter folders must strictly decrease and never increase.
 
 ---
 
 ## 4. Conclusion
 
-All 8 requested capabilities have been implemented, wired, and verified with zero regressions, complete type safety, zero `any` types, and 100% test pass rate. The project is production ready.
-
-**Verdict**: **`VICTORY CONFIRMED`**
+- Project Orchestrator is active and has commenced Phase 0 operations.
+- Sentinel is actively monitoring progress and liveness.
+- Victory audit will be triggered upon completion claim by the orchestrator before declaring success.
 
 ---
 
 ## 5. Verification Method
 
-To re-run verification:
-1. `npm run runtime:check` (TypeScript typecheck — 0 errors)
-2. `npx jest tests/e2e/ZavorthAdvancedCapabilitiesE2E.test.ts --runInBand` (Full 4-tier integration suite)
-3. `npx jest tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts tests/execution/ZavorthProcessKillswitch.test.ts tests/runtime/governance/ZavorthToolLoopGuard.test.ts tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts tests/skills/ZavorthSkillLearningEngine.test.ts tests/skills/packs/ZavorthPackGenerator.test.ts tests/services/media/ZavorthMediaUnfurlPipeline.test.ts tests/ai-gateway/zavorthControl/ZavorthControlCanvasPanel.test.ts --runInBand`
+- Progress cron scans top 5 modified files every 8 minutes and reads orchestrator `progress.md`.
+- Liveness cron checks `progress.md` mtime every 10 minutes.
+- When orchestrator reports completion, Sentinel will spawn `teamwork_preview_victory_auditor` to conduct independent verification against `ORIGINAL_REQUEST.md` and acceptance criteria (`npx tsc --noEmit`, `node scripts/ddd-boundary-check.mjs`, Jest test suite, CI ratchet).
+

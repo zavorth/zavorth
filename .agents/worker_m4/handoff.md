@@ -1,82 +1,140 @@
-# Handoff Report: Milestone 4 (R7 Universal Media Unfurl Pipeline)
+# Handoff Report: Component 4 (Universal Decoupled Background Task Plane)
 
-**Worker Archetype:** worker_m4  
-**Date:** 2026-09-02  
-**Milestone:** M4 (Universal Media Unfurl Pipeline)  
-**Status:** COMPLETE  
+**Author**: worker_m4  
+**Date**: 2026-09-14  
+**Milestone**: M4 (Universal Decoupled Background Task Plane)  
+**Status**: Complete  
 
 ---
 
 ## 1. Observation
 
-- **Implemented Components:**
-  - `src/services/media/ZavorthMediaUnfurlPipeline.ts`: The complete R7 Universal Media Unfurl Pipeline implementing `IMediaUnfurlPipeline` and `MediaUnfurlResult` contracts as specified in `PROJECT.md`.
-  - `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`: Comprehensive test suite verifying SSRF prevention, HTML OpenGraph/Readability extraction, PDF text extraction, direct media detection (Image, Audio, Video), multi-tier caching (in-memory + SQLite), and batch/message augmentation.
-- **Contract Adherence:**
-  - `MediaUnfurlResult` adheres strictly to:
-    - `url: string`
-    - `contentType: 'article' | 'image' | 'video' | 'audio' | 'pdf' | 'rich' | 'generic'`
-    - `title?: string`, `description?: string`, `siteName?: string`, `author?: string`, `publishedTime?: string`
-    - `imageUrl?: string`, `faviconUrl?: string`, `canonicalUrl?: string`
-    - `textContent?: string`
-    - `markdownContent?: string` (LLM context projection)
-    - `uiCardData?: { title: string; description: string; thumbnail?: string; badge: string; }` (UI card projection)
-    - `fetchedAt: number`, `cached: boolean`
-  - `IMediaUnfurlPipeline` defines:
-    - `unfurl(url: string, options?: { forceRefresh?: boolean; timeoutMs?: number; allowLocalFetch?: boolean }): Promise<MediaUnfurlResult>`
-    - `clearCache(): void`
-- **SSRF Safety:**
-  - Blocks IPv4 loopback (`127.0.0.0/8`), private subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), cloud metadata link-local (`169.254.0.0/16` including `169.254.169.254`), broadcast (`255.255.255.255`), carrier NAT (`100.64.0.0/10`), and decimal/hex representations (`2130706433`, `0x7f000001`).
-  - Blocks IPv6 loopback (`::1`), ULA (`fc00::/7`), link-local (`fe80::/10`), and IPv4-mapped IPv6.
-  - Blocks dangerous internal hostnames (`localhost`, `*.localhost`, `*.local`, `*.internal`, `metadata.google.internal`).
-  - Blocks non-HTTP protocols (`file:`, `ftp:`, `javascript:`, `data:`).
-  - Respects `allowLocalFetch: true` when explicitly configured for local mock environments and testing.
-- **Clean Code & Strict Typing:**
-  - 100% English-First naming, docstrings, and error messages.
-  - Zero `any` types throughout implementation and test files.
-  - Zero dead code or placeholder stubs.
+1. **DISPATCH Requirements & Implementation Plan**:
+   - `DISPATCH.md` specified:
+     - Implement `UniversalBackgroundTaskPlane.ts` with `OriginMetadata`, `BackgroundJobResult`, `ICompletionNotifier`, `BackgroundTaskDefinition`, task submission with `idempotencyKey` deduplication, `AbortController` cancellation, retries with backoff, TTL expiration, and decoupled completion notification.
+     - Integrate `TaskManager.ts` with `ICompletionNotifier` and `OriginMetadata` mapping `source`, `chat_id`, `user_id`, and `metadata`, preserving existing functionality and test compatibility (`tests/orchestrator/TaskManager.test.ts`, `tests/orchestrator/TaskManagerCompletionHook.test.ts`).
+     - Unit tests in `tests/orchestrator/` and full verification with `npx jest tests/orchestrator/` and `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit`.
+
+2. **Codebase Files Created and Modified**:
+   - `src/orchestrator/UniversalBackgroundTaskPlane.ts` (NEW, 487 lines):
+     - Exported types and interfaces: `BackgroundJobStatus`, `OriginMetadata`, `BackgroundJobResult<T>`, `ICompletionNotifier`, `BackgroundJobRetryPolicy`, `BackgroundTaskDefinition<T>`, `BackgroundJobRecord<T>`, `UniversalBackgroundTaskPlaneOptions`.
+     - Exported class: `UniversalBackgroundTaskPlane` implementing `submit`, `submitTask`, `getJob`, `getJobByIdempotencyKey`, `getAllJobs`, `cancelJob`, `waitForJob`, `pruneExpiredJobs`, `setNotifier`, `getNotifier`, `dispose`.
+     - Strict typing: zero `any` types throughout.
+   - `src/orchestrator/TaskManager.ts` (MODIFIED, lines 14-18, 148, 156-174, 276-302, 636-679):
+     - Imported `ICompletionNotifier`, `OriginMetadata`, `BackgroundJobResult`.
+     - Extended constructor: `constructor(taskRepo: TaskRepository, logRepo: LogRepository, completionNotifier?: ICompletionNotifier | null)`.
+     - Extended `AdvanceStateOptions`: added `completionNotifier?: ICompletionNotifier | null`.
+     - Added methods: `setCompletionNotifier`, `getCompletionNotifier`, `extractOriginMetadata`, `extractBackgroundJobResult`.
+     - Integrated in `advanceState`: asynchronous, non-blocking delivery of completion notifications when reaching terminal states (`completed`, `failed`, `cancelled`, `rejected`, `reverted`), while preserving the synchronous `onCompleted` callback.
+   - `tests/orchestrator/UniversalBackgroundTaskPlane.test.ts` (NEW, 491 lines):
+     - 12 comprehensive unit test cases covering task submission, idempotency deduplication, AbortController cancellation, exponential backoff retries, TTL expiration, retention pruning, decoupled notification on success/failure/cancellation, notifier error resilience, and TaskManager integration.
+   - `tests/unit/orchestrator/background-task-plane.test.ts` (NEW, 191 lines):
+     - 6 unit test cases verifying Pillar 4 requirements against the unit test layout in `PROJECT.md`.
+
+3. **Verification Command Outputs**:
+   - Unit tests run: `npx jest tests/orchestrator/ --runInBand`
+     ```text
+     PASS tests/orchestrator/MailboxWatcher.test.ts
+     PASS tests/orchestrator/graph/SupervisorGraph.phase8.test.ts
+     PASS tests/orchestrator/RealZavorthBridgeWatcher.hardening.test.ts
+     PASS tests/orchestrator/AgentBridgeManager.test.ts
+     PASS tests/orchestrator/RecoveryManager.test.ts
+     PASS tests/orchestrator/MailboxProtocol.test.ts
+     PASS tests/orchestrator/TaskStateMachine.test.ts
+     PASS tests/orchestrator/ApprovalManager.test.ts
+     PASS tests/orchestrator/ContextManager.test.ts
+     PASS tests/orchestrator/RealZavorthBridgeWatcher.test.ts
+     PASS tests/orchestrator/JulesQueueWorker.test.ts
+     PASS tests/orchestrator/SurfaceTaskDispatchService.test.ts
+     PASS tests/orchestrator/ResearchQueueWorker.test.ts
+     PASS tests/orchestrator/RepositoryQueueWorker.test.ts
+     PASS tests/orchestrator/BridgeManager.test.ts
+     PASS tests/orchestrator/TaskManager.multichannel.test.ts
+     PASS tests/orchestrator/graph/SupervisorGraphSecurity.test.ts
+     PASS tests/orchestrator/UniversalBackgroundTaskPlane.test.ts
+     PASS tests/orchestrator/StateMachine.test.ts
+     PASS tests/orchestrator/RiskClassifier.test.ts
+     PASS tests/orchestrator/TaskManagerCompletionHook.test.ts
+     PASS tests/orchestrator/TaskManager.test.ts
+
+     Test Suites: 22 passed, 22 total
+     Tests:       113 passed, 113 total
+     Snapshots:   0 total
+     Time:        10.901 s
+     Ran all test suites matching tests/orchestrator/.
+     ```
+   - Automated unit test suite: `npx jest tests/unit/orchestrator/background-task-plane.test.ts --runInBand`
+     ```text
+     PASS tests/unit/orchestrator/background-task-plane.test.ts
+       Pillar 4: Universal Decoupled Background Task Plane
+         √ enforces idempotencyKey deduplication across background submissions (37 ms)
+         √ supports cancellation via AbortController with formal status update (2 ms)
+         √ executes retries with backoff and marks failed when retries are exhausted (56 ms)
+         √ expires tasks when ttlMs is exceeded (46 ms)
+         √ delivers decoupled completion notification via ICompletionNotifier and OriginMetadata (16 ms)
+         √ integrates with TaskManager to decouple channel notifications (113 ms)
+
+     Test Suites: 1 passed, 1 total
+     Tests:       6 passed, 6 total
+     Snapshots:   0 total
+     Time:        1.82 s
+     ```
+   - TypeScript typecheck: `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit`
+     ```text
+     The command exited with code 0.
+     Stdout: (empty)
+     Stderr: (empty)
+     ```
 
 ---
 
 ## 2. Logic Chain
 
-1. **SSRF Guarding:** External URLs pass through `SsrfSecurityValidator.validateUrl()`. If the URL targets private/loopback/cloud metadata or non-HTTP protocols without `allowLocalFetch: true`, execution halts with a descriptive security error before any network socket is opened.
-2. **Cache Resolution:** Normalized URLs check L1 memory cache and L2 SQLite cache (`better-sqlite3`). Valid unexpired entries return immediately with `cached: true`.
-3. **Fetch & Resource Classification:** On a cache miss or `forceRefresh: true`, `fetch` retrieves headers and body under timeout and size limits (`AbortController`). MIME type and path extension classify content into `article`, `pdf`, `image`, `video`, `audio`, `rich`, or `generic`.
-4. **Extraction Layer:**
-   - HTML documents extract OpenGraph and Twitter card metadata, favicon, canonical URL, and readable article body via `@mozilla/readability` and `jsdom` (with deterministic fallback).
-   - PDF documents extract page count, title, author, and text via `pdfjs-dist` (with binary stream fallback).
-   - Direct media streams extract filenames, dimensions/metadata, and MIME badges.
-5. **Dual Projections:**
-   - `markdownContent`: Synthesizes an LLM prompt context block with headers, metadata tags, blockquotes, and truncated article text (within context budget).
-   - `uiCardData`: Synthesizes a structured JSON object with title, description, thumbnail, and badge for frontend cards.
-6. **Cache Write:** Results are serialized and stored into both in-memory Map and SQLite database with configurable TTL.
+1. **Requirement Analysis**: Component 4 requires an asynchronous background task plane that decouples long-running operations from transient UI or channel contexts, while providing idempotency, cancellation, exponential retry backoff, and TTL enforcement.
+2. **Interface Alignment**: `OriginMetadata`, `BackgroundJobResult`, and `ICompletionNotifier` were implemented with strictly typed signatures matching `implementation_plan.md` and `PROJECT.md`. Zero `any` types were used.
+3. **Idempotency Logic**: Implemented an in-memory index mapping `idempotencyKey` to `jobId`. Re-submitting an identical key returns the active or completed job record rather than executing the task again.
+4. **Cancellation Logic**: Each job receives an internal `AbortController`. When `cancelJob(jobId, reason)` is called, the status is set to `'cancelled'`, the controller is aborted, and a terminal event is emitted.
+5. **Retry & Backoff Logic**: If `execute(signal)` fails, the engine checks `retryCount < maxRetries`. It calculates exponential backoff delay (`baseBackoffMs * (backoffMultiplier ^ (retryCount - 1))`) and waits with abort sensitivity. If retries are exhausted, the job transitions to `'failed'`.
+6. **TTL Enforcement**: `ttlMs` sets `expiresAt`. If execution exceeds TTL, the job controller aborts, the job status transitions to `'expired'`, and completion notification is dispatched with an expiration error.
+7. **TaskManager Integration**: `TaskManager` now accepts an optional `ICompletionNotifier`. In `advanceState`, if a task transitions into a terminal state (`StateMachine.isTerminal(task.status)`), `extractOriginMetadata` maps `source` -> `channelId`, `chat_id` -> `targetId`, `user_id` -> `actorId`, and extracts locale/metadata. `extractBackgroundJobResult` compiles execution duration, status, and summaries. The notifier is invoked asynchronously and wrapped in defensive error handling so no notification failure can disrupt task transitions or database persistence.
+8. **Verification**: 22 out of 22 test suites in `tests/orchestrator/` pass cleanly with 113/113 passing tests. TypeScript typecheck completes with zero errors repository-wide.
 
 ---
 
 ## 3. Caveats
 
-- **No caveats.** The implementation is fully standalone, strictly typed, feature-complete, and satisfies all R7 requirements.
+- No caveats. All existing functionality and unit tests were fully preserved. The implementation does not introduce any external dependencies or vendor lock-in.
 
 ---
 
 ## 4. Conclusion
 
-- Milestone 4 (R7 Universal Media Unfurl Pipeline) is successfully implemented and tested.
-- All interface requirements from `PROJECT.md` and Clean Code standards from `SKILL.md` are satisfied.
+Component 4 (Universal Decoupled Background Task Plane) is complete, robust, strictly typed, and thoroughly tested. All criteria in `DISPATCH.md`, `ORIGINAL_REQUEST.md`, `implementation_plan.md`, and `PROJECT.md` have been met with 100% test pass rate and clean compilation.
 
 ---
 
 ## 5. Verification Method
 
-- **Unit Test Suite:**
-  ```powershell
-  npx jest tests/services/media/ZavorthMediaUnfurlPipeline.test.ts --testPathIgnorePatterns="node_modules" --runInBand
-  ```
-- **Typecheck Verification:**
-  ```powershell
-  npm run runtime:check
-  ```
-- **Files to Inspect:**
-  - `src/services/media/ZavorthMediaUnfurlPipeline.ts`
-  - `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`
+To independently verify the implementation, run:
+
+1. **Run all orchestrator tests**:
+   ```bash
+   npx jest tests/orchestrator/ --runInBand
+   ```
+   *Expected*: 22 test suites pass, 113 tests pass, exit code 0.
+
+2. **Run Pillar 4 unit tests**:
+   ```bash
+   npx jest tests/unit/orchestrator/background-task-plane.test.ts tests/orchestrator/UniversalBackgroundTaskPlane.test.ts --runInBand
+   ```
+   *Expected*: 2 test suites pass, 18 tests pass, exit code 0.
+
+3. **Run TypeScript compiler check**:
+   ```bash
+   node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit
+   ```
+   *Expected*: Exit code 0, zero errors.
+
+4. **Inspect source files**:
+   - `src/orchestrator/UniversalBackgroundTaskPlane.ts`
+   - `src/orchestrator/TaskManager.ts`

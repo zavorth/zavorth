@@ -1,0 +1,92 @@
+[
+  {
+    "batch": 1,
+    "hash": "f75c4a17c",
+    "message": "chore(repo): update dependencies, root configurations, documentation and core plans",
+    "fileCount": 13
+  },
+  {
+    "batch": 2,
+    "hash": "a78196e2b",
+    "message": "feat(contracts): add and update model runtime, public REST and session lifecycle contracts",
+    "fileCount": 22
+  },
+  {
+    "batch": 3,
+    "hash": "1eee27613",
+    "message": "feat(governance): enhance policy kernel, security breakers, isolation planes and audit ledgers",
+    "fileCount": 20
+  },
+  {
+    "batch": 4,
+    "hash": "1bcf42c07",
+    "message": "refactor(config): implement settings registry, sensitivity gates and config audit ledgers",
+    "fileCount": 8
+  },
+  {
+    "batch": 5,
+    "hash": "53d09a201",
+    "message": "feat(domain): add speculative reflection, causal memory graph ports and domain infrastructure",
+    "fileCount": 40
+  },
+  {
+    "batch": 6,
+    "hash": "80db2d5af",
+    "message": "feat(providers): dynamic universal adapter streaming, plugin seams and Claude SDK runtime",
+    "fileCount": 6
+  },
+  {
+    "batch": 7,
+    "hash": "77816e0c9",
+    "message": "feat(surface): surface affordance reactions, task lifecycle services and channel capability stores",
+    "fileCount": 36
+  },
+  {
+    "batch": 8,
+    "hash": "245e5a0a3",
+    "message": "feat(runtime): runtime composition root, intent-driven native tools, action handlers and session navigation",
+    "fileCount": 36
+  },
+  {
+    "batch": 9,
+    "hash": "3aa1da326",
+    "message": "feat(services): canonical model runtime, tool call mapper, canvas workspace and media unfurl pipelines",
+    "fileCount": 68
+  },
+  {
+    "batch": 10,
+    "hash": "0389a0c9e",
+    "message": "feat(cli): CLI discovery federation, model runtime doctor, command center APIs and bootstrap wiring",
+    "fileCount": 38
+  },
+  {
+    "batch": 11,
+    "hash": "7412d8a0d",
+    "message": "feat(ai-gateway): interactive canvas workspace, session management and CLI discovery UI",
+    "fileCount": 294
+  },
+  {
+    "batch": 12,
+    "hash": "04814536d",
+    "message": "feat(apps): zavorth control shell, desktop packaging and updated static UI asset bundles",
+    "fileCount": 107
+  },
+  {
+    "batch": 13,
+    "hash": "73c987b45",
+    "message": "chore(scripts): canvas E2E runner fixtures, boundary validation checks and asset sync scripts",
+    "fileCount": 15
+  },
+  {
+    "batch": 14,
+    "hash": "dd2d9a579",
+    "message": "docs(architecture): update operational runbooks, capability guides and architecture notes",
+    "fileCount": 7
+  },
+  {
+    "batch": 15,
+    "hash": "67ff69b6f",
+    "message": "test: comprehensive test suites for 4 pillars, canonical model runtime and canvas workspaces",
+    "fileCount": 115
+  }
+]

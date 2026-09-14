@@ -1,30 +1,65 @@
-## 2026-09-02T05:39:29Z
-You are Worker M2 for the Zavorth project (Milestone 2: Governance & LLM Cache Optimization).
+# Task Assignment: Worker Milestone 2 (Component 2: Living Persona Engine & OmniMentionRouter)
 
-Working Directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2/
-Project Root: c:/DEV WORKSPACE/Projetos/Zavorth
-Original Request: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md
-Project Blueprint: c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md
-Survey Analysis: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/explorer_survey_1/analysis.md
-Clean Code Standards: C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md
+**Working Directory**: `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2`
+**Role**: teamwork_preview_worker
+**Project Root**: `c:/DEV WORKSPACE/Projetos/Zavorth`
+**Authoritative Request**: `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/ORIGINAL_REQUEST.md`
+**Implementation Plan**: `c:/DEV WORKSPACE/Projetos/Zavorth/implementation_plan.md`
+**Project Document**: `c:/DEV WORKSPACE/Projetos/Zavorth/PROJECT.md`
+**Survey Report**: `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/survey_explorer_pillar1_2/pillar1_2_survey.md`
+**Spec Report**: `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/survey_spec_miner_pillar/spec_report.md`
 
 MANDATORY INTEGRITY WARNING:
-DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
+DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_preview_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
 
-Exclusively Owned Files to Create/Modify:
-- `src/runtime/governance/ZavorthToolLoopGuard.ts`
-- `src/runtime/llm/ZavorthPromptCacheOptimizer.ts`
-- `tests/runtime/governance/ZavorthToolLoopGuard.test.ts`
-- `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts`
+Scope & File Ownership (Exclusively Owned by Worker M2):
+- `src/runtime/agent/roster/PersonaContract.ts`
+- `src/runtime/agent/roster/LivingPersonaEntity.ts` (NEW)
+- `src/runtime/agent/roster/DynamicPersonaCompilerService.ts`
+- `src/domain/surface/application/surface-projection/interaction/OmniMentionRouter.ts` (NEW)
+- `src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.ts`
+- `src/services/localization/localeContracts.ts` (Add `BotTranslations`)
+- `src/services/localization/catalogs/en.ts` (Add `bot` catalog section)
+- `src/services/localization/catalogs/pt.ts` (Add `bot` catalog section)
+- Tests for Living Persona Engine and OmniMentionRouter
 
-Requirements:
-1. Implement R2 `ZavorthToolLoopGuard.ts` adhering strictly to the contract in PROJECT.md:
-   - Structural and semantic loop breaker, 3-state circuit breaker (`CLOSED`, `HALF_OPEN`, `OPEN`), cyclic sequence detection for periods 2 through 5 (e.g., A->B->A->B, A->B->C->A->B->C), normalized argument JSON comparison, token Jaccard similarity, and self-reflection guidance prompts.
-2. Implement R3 `ZavorthPromptCacheOptimizer.ts` adhering strictly to the contract in PROJECT.md:
-   - Multi-tier prompt cache boundary partitioner (Tier A: System Instruction, Tier B: Canonical Alphabetical Tools, Tier C: Static Knowledge, Tier D: Conversation History, Tier E: Ephemeral Turn).
-   - Provider-specific formatting: Anthropic (`cache_control: { type: "ephemeral" }` breakpoints up to 4, honoring minimum token thresholds), OpenAI prefix stabilization, Google Gemini formatting.
-   - Token estimation with `js-tiktoken` (or fallback token counter).
-3. Write comprehensive unit test suites in `tests/runtime/governance/ZavorthToolLoopGuard.test.ts` and `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts`.
-4. Ensure 100% English-First codebase, zero `any` types, strict typing, clean comments, zero dead code.
-5. Run your test suites via `npx jest tests/runtime/governance/ZavorthToolLoopGuard.test.ts tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts --runInBand` and verify typechecking via `npm run runtime:check`.
-6. Write your handoff report to `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m2/handoff.md` and send a message to parent with the results.
+Key Implementation Details:
+1. `PersonaContract.ts`:
+   - `PersonaPostureSchema = z.record(z.string().min(1), z.number().min(0).max(1))`
+   - `PersonaPosture = z.infer<typeof PersonaPostureSchema>`
+   - `LivingPersonaContract` interface with `id`, `name`, `posture`, `compiledPosturePrompt?`, `memoryNamespace`, `isolationMode: PersonaIsolationMode`, `allowedTools: string[]`.
+   - Preserve existing types and exports (`PersonaIsolationMode`, `PersonaRoutine`, `Persona`, etc.).
+2. `LivingPersonaEntity.ts`:
+   - `IMemoryProvider` interface with `query(namespace, text, limit?)`, `store(namespace, entry, metadata?)`, `clear(namespace)`.
+   - `LivingPersonaEntity` class managing context hydration, posture prompt compilation, and memory querying/storage via `IMemoryProvider`.
+3. `DynamicPersonaCompilerService.ts`:
+   - Support `LivingPersonaContract` and compile posture into system prompt instructions with deterministic fallback (and optional LLM synthesis).
+4. `OmniMentionRouter.ts`:
+   - `PIPELINE_SEPARATOR_NORMALIZER_REGEX = /\s*(?:->|→|—|–)\s*/g`
+   - `normalizePipelineSeparators(input: string): string`
+   - `PipelineGrammarSchema = z.object({ chain: z.array(z.string().min(1)).min(2) })`
+   - `parsePipelineCommand(input: string, validPersonaIds?: Set<string>): string[] | null`:
+     - Normalizes separators (`->`, `→`, `—`, `–`).
+     - Strips leading `@` from segments (`@bot1` -> `bot1`).
+     - Parses with `PipelineGrammarSchema`.
+     - CRUCIAL CAVEAT: If `validPersonaIds` is supplied, every segment must exist in `validPersonaIds`. If any segment is missing, return `null` so normal conversation using em-dashes is not falsely triggered as a pipeline.
+5. `SharedSurfaceBotCommandPack.ts`:
+   - Add subcommands `/bot posture`, `/bot memory`, `/bot pipeline` with responses localized via `t('bot.*', params, locale)`.
+6. `localeContracts.ts` & `catalogs/en.ts` & `catalogs/pt.ts`:
+   - Add `BotTranslations` in `localeContracts.ts`.
+   - Add `bot` keys in `en.ts` and `pt.ts`: `toneUpdated`, `memoryInspected`, `memoryCleared`, `pipelineStarted`, `invalidSyntax`, `personaNotFound`.
+
+Verification Requirements:
+- Run affected and new unit tests.
+- Verify typecheck: `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit`.
+
+## 2026-09-14T03:17:01Z
+You are worker_m2.
+Implement Component 2 (Living Persona Engine & OmniMentionRouter) strictly according to specifications:
+1. PersonaContract.ts: PersonaPostureSchema with z.record(z.string().min(1), z.number().min(0).max(1)), LivingPersonaContract, reuse PersonaIsolationMode.
+2. LivingPersonaEntity.ts: IMemoryProvider interface (query, store, clear), LivingPersonaEntity class for posture and memory management.
+3. DynamicPersonaCompilerService.ts: compile posture into instructions with deterministic fallback.
+4. OmniMentionRouter.ts: PIPELINE_SEPARATOR_NORMALIZER_REGEX, normalizePipelineSeparators, parsePipelineCommand with em-dash and en-dash support, strip leading @, and validate all segments against validPersonaIds to prevent false pipelines.
+5. SharedSurfaceBotCommandPack.ts: add subcommands (/bot posture, /bot memory, /bot pipeline) with localized strings via t('bot.*', params, locale).
+6. localeContracts.ts, catalogs/en.ts, catalogs/pt.ts: add BotTranslations and bot entries.
+7. Unit tests for Living Persona Engine and OmniMentionRouter.

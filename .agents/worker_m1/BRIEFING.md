@@ -1,7 +1,7 @@
-# BRIEFING — 2026-09-02T05:47:00Z
+# BRIEFING — 2026-09-14T03:15:00Z
 
 ## Mission
-Implement, test, and verify Milestone 1 (Runtime Resilience & Process Safety): R1 Subagent Lifecycle Supervisor (`src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts`) and R5 Process Killswitch (`src/execution/ZavorthProcessKillswitch.ts`), along with full unit test coverage and typecheck verification.
+Implement Component 1 (Neutral Approval System, Anti-TOCTOU Cryptographic Validation, Semantic Decision Pipeline, Versioned Steering Envelope, and Dynamic i18n Presentation) with 100% backward compatibility, zero hardcoded UI strings, and zero regex for intent.
 
 ## 🔒 My Identity
 - Archetype: worker_m1
@@ -9,6 +9,7 @@ Implement, test, and verify Milestone 1 (Runtime Resilience & Process Safety): R
 - Working directory: c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m1/
 - Original parent: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
 - Milestone: M1 (Runtime Resilience & Process Safety)
+- Current Parent: 2c5024d5-8057-4730-bb4b-9dd3219e8645 (Component 1 Implementer)
 
 ## 🔒 Key Constraints
 - Exclusively owned files:
@@ -16,53 +17,71 @@ Implement, test, and verify Milestone 1 (Runtime Resilience & Process Safety): R
   - `src/execution/ZavorthProcessKillswitch.ts`
   - `tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts`
   - `tests/execution/ZavorthProcessKillswitch.test.ts`
+  - `src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.ts`
+  - `src/domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.ts`
+  - `src/domain/surface/application/surface-projection/interaction/parseSurfaceInteraction.ts`
+  - `src/runtime/agent/InterjectionQueue.ts`
+  - `src/services/permission/AgentPermissionApprovalPresentation.ts`
+  - `src/services/localization/localeContracts.ts`
+  - `src/services/localization/channelApprovalStrings.ts`
+  - `src/services/localization/catalogs/en.ts`
+  - `src/services/localization/catalogs/pt.ts`
+  - `tests/channels/ChannelApprovalStrings.test.ts`
 - 100% English-First codebase (types, identifiers, comments, tests, commits).
 - Strict typing policy: ZERO `any` types.
-- Zero mock facades: direct wiring into real OS execution / timer primitives.
-- Cross-platform process tree discovery (Windows `taskkill /T /F` / `wmic` / `tasklist`, Unix `pgrep` / `kill`).
-- Zero uninstalled external dependencies.
-- Verification gates: `npx jest tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts tests/execution/ZavorthProcessKillswitch.test.ts --runInBand` and `npm run runtime:check`.
+- Zero mock facades: genuine logic, recursive canonical sorting, cryptographic hashing.
+- Zero regex for natural language intent classification.
+- Verification gates: `npx jest` on affected tests, `npm run runtime:check` (tsc --noEmit).
 
 ## Current Parent
-- Conversation ID: 01d87b20-9f2c-40a5-8aa5-f6aaa0477921
-- Updated: 2026-09-02T05:47:00Z
+- Conversation ID: 2c5024d5-8057-4730-bb4b-9dd3219e8645
+- Updated: 2026-09-14T03:15:00Z
 
 ## Task Summary
 - **What to build**:
-  - R1: `ZavorthSubagentLifecycleSupervisor` implementing `ISubagentLifecycleSupervisor` with heartbeat registration, watchdog silence checks, status progression (`REGISTERED`, `RUNNING`, `STALLED`, `TIMED_OUT`, `KILLED`, `COMPLETED`, `FAILED`), hard deadline enforcement, cancellation callbacks, and dispose.
-  - R5: `ZavorthProcessKillswitch` implementing `IProcessKillswitch` with cross-platform process tree discovery, active PID registry, graceful SIGTERM -> SIGKILL escalation with timeout, `emergencyStopAll`, protected process safelist, exit hooks.
-  - Unit tests for both components with high test coverage covering all edge cases.
-- **Success criteria**:
-  - All tests in `tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts` pass.
-  - All tests in `tests/execution/ZavorthProcessKillswitch.test.ts` pass.
-  - Typecheck on M1 files has 0 errors.
-  - Clean code compliance, zero dead code, zero `any`.
-- **Interface contracts**: `PROJECT.md` §1 & §5
-- **Code layout**: `PROJECT.md` § Code Layout
+  - `PendingSurfaceApprovalIndex.ts`: `CANONICAL_OPERATION_PAYLOAD_VERSION`, `canonicalizeValue`, `computeOperationHash`, `idempotencyKey`, `status`, backward-compatible defaults, `updatePendingSurfaceApprovalStatus`.
+  - `SemanticApprovalClassifier.ts`: `IApprovalClassifier`, `ClassifierPolicy`, `ApprovalClassificationResult`, `mapApprovalIntentToChoice`, `SemanticApprovalClassifier` with confidence thresholding, zero regex for intent, multilingual concept scoring, `complete()` integration.
+  - `parseSurfaceInteraction.ts`: kept synchronous path intact; added async semantic interaction support (`parseSurfaceInteractionAsync`).
+  - `InterjectionQueue.ts`: `STEERING_ENVELOPE_VERSION = '2026-09-14.steering-v1'`, `VersionedInterjectionEnvelope`, `formatSteeringEnvelopeToMessage`, `enqueueEnvelope`.
+  - `AgentPermissionApprovalPresentation.ts`: locale-aware formatting, zero hardcoded UI strings.
+  - `localeContracts.ts`, `channelApprovalStrings.ts`, `catalogs/en.ts`, `catalogs/pt.ts`: neutral hint, `clarificationNeeded`, `choices` block.
+  - Test synchronization and comprehensive unit tests.
+- **Success criteria**: Zero tsc errors on owned files, 100% test pass rate across all suites.
 
 ## Key Decisions Made
-- `ZavorthSubagentLifecycleSupervisor`: implemented `ISubagentLifecycleSupervisor` with full state machine, silence watchdog, hard deadline timer, resource boundary enforcement (`allowedToolCalls`, `maxMemoryBytes`), AbortController integration, and event emitter.
-- `ZavorthProcessKillswitch`: implemented `IProcessKillswitch` with cross-platform tree discovery (WMIC / PowerShell on Windows, pgrep on Unix), protected process safelist (PID <= 4, process.pid, system processes), graceful-to-forceful termination, and global `emergencyStopAll`.
+- Backward compatibility: existing `registerPendingSurfaceApproval` callers keep working via default fallbacks for `status`, `idempotencyKey`, `operationHash`.
+- Zero regex for natural language intent: `tokenizeWithoutRegex` and concept token matching with confidence thresholding, returning `needs_clarification` on low confidence.
+- Anti-TOCTOU: recursive alphabetical key sorting at arbitrary object depth produces identical JSON strings and cryptographic SHA-256 hashes regardless of insertion order.
 
 ## Artifact Index
-- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m1/DISPATCH.md` — Assignment and requirements
-- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m1/clean-code.md` — Local dump of clean-code skill
-- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m1/progress.md` — Liveness and progress heartbeat
-- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m1/handoff.md` — Final handoff report
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m1/DISPATCH.md` — Assignment
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m1/progress.md` — Progress tracker
+- `c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_m1/handoff.md` — Handoff report
 
 ## Change Tracker
-- **Files modified**:
-  - `src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts` (created)
-  - `src/execution/ZavorthProcessKillswitch.ts` (created)
-  - `tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts` (created)
-  - `tests/execution/ZavorthProcessKillswitch.test.ts` (created)
-- **Build status**: Pass (37/37 tests passed, 0 tsc errors on M1 files).
-- **Pending issues**: None.
+- **Files modified/created**:
+  - `src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.ts` (modified)
+  - `src/domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.ts` (created)
+  - `src/domain/surface/application/surface-projection/interaction/parseSurfaceInteraction.ts` (modified)
+  - `src/domain/surface/application/surface-projection/interaction/index.ts` (modified)
+  - `src/runtime/agent/InterjectionQueue.ts` (modified)
+  - `src/services/permission/AgentPermissionApprovalPresentation.ts` (modified)
+  - `src/services/localization/localeContracts.ts` (modified)
+  - `src/services/localization/channelApprovalStrings.ts` (modified)
+  - `src/services/localization/catalogs/en.ts` (modified)
+  - `src/services/localization/catalogs/pt.ts` (modified)
+  - `tests/channels/ChannelApprovalStrings.test.ts` (modified)
+  - `tests/domain/surface/PendingSurfaceApprovalIndex.test.ts` (created)
+  - `tests/domain/surface/SurfaceInteractionNormalizer.test.ts` (modified)
+  - `tests/runtime/agent/InterjectionQueue.test.ts` (modified)
+  - `tests/services/permission/AgentPermissionApprovalPresentation.test.ts` (modified)
+- **Build status**: Pass (0 tsc errors on owned files; 37/37 tests pass across 4 suites, plus 4/4 in presentation suite).
+- **Pending issues**: None
 
 ## Quality Status
-- **Build/test result**: Pass (37 tests across 2 suites in 12.6s).
-- **Lint status**: Clean (Zero `any`, 100% English-First, strict types).
-- **Tests added/modified**: 37 comprehensive unit tests.
+- **Build/test result**: Pass (41 total tests pass).
+- **Lint status**: Clean (Zero `any`, 100% English-First, strict types, zero dead code).
+- **Tests added/modified**: 17 new unit tests added covering Anti-TOCTOU, semantic classification, async interaction parsing, and versioned steering envelopes.
 
 ## Loaded Skills
 - **Source**: `C:\Users\ermys\.gemini\config\skills\clean-code\SKILL.md`

@@ -1,27 +1,25 @@
-# Progress Log
+# Progress: Worker M4 (Component 4: Universal Decoupled Background Task Plane)
 
-Last visited: 2026-09-02T05:47:30Z
+Last visited: 2026-09-14T01:16:00Z
 
-## Status: VERIFIED
+## Status: COMPLETED
 
-### Completed Steps:
-1. Created DISPATCH.md and initialized BRIEFING.md.
-2. Read Clean Code skill, PROJECT.md, and survey analysis.
-3. Designed and implemented `src/services/media/ZavorthMediaUnfurlPipeline.ts`:
-   - Full SSRF security protection validating IPv4/IPv6 private ranges, loopback, cloud metadata (169.254.169.254), hex/octal/decimal representations, and dangerous hostnames.
-   - Safe HTML OpenGraph, Twitter card, favicon, canonical URL, and Readability article extraction with graceful degradation.
-   - PDF document text, title, and page count extraction.
-   - Direct image, video, and audio MIME detection.
-   - Multi-tier in-memory and SQLite TTL caching.
-   - Dual projection outputs: markdown prompt context snippet for LLMs + structured UI card data for frontend rendering.
-   - Batch unfurling and conversational message URL extraction & augmentation.
-4. Created complete unit test suite in `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts` covering:
-   - SSRF security gate (IPv4/IPv6 private ranges, cloud metadata, local hostnames, non-HTTP schemes).
-   - URL extraction and normalization.
-   - HTML OpenGraph and Readability parsing.
-   - Direct media detection (Image, Audio, Video).
-   - PDF parsing and text extraction.
-   - Multi-tier caching with TTL expiration, force refresh, and cache clearing.
-   - Batch unfurling and message markdown augmentation.
-   - HTTP error handling.
-5. Prepared handoff report.
+### Completed Steps
+1. Initialized BRIEFING.md and verified loaded skills and constraints.
+2. Analyzed DISPATCH.md, ORIGINAL_REQUEST.md, implementation_plan.md, PROJECT.md, and survey report.
+3. Designed and implemented `UniversalBackgroundTaskPlane.ts`:
+   - Defined `OriginMetadata`, `BackgroundJobResult`, `ICompletionNotifier`, `BackgroundTaskDefinition`, `BackgroundJobRetryPolicy`, `BackgroundJobStatus`, `BackgroundJobRecord`.
+   - Implemented `UniversalBackgroundTaskPlane` engine with idempotency deduplication (`idempotencyKey`), cancellation via `AbortController`, retries with exponential backoff, TTL monitoring and expiration pruning, and decoupled asynchronous completion notifications.
+4. Integrated `TaskManager.ts` with `ICompletionNotifier`:
+   - Added `completionNotifier` to `TaskManager` constructor and `AdvanceStateOptions`.
+   - Added `extractOriginMetadata` mapping `source` to `channelId`, `chat_id` to `targetId`, `user_id` to `actorId`, and locale/metadata extraction.
+   - Added `extractBackgroundJobResult` resolving execution metrics, payloads, and terminal status summaries.
+   - Implemented non-blocking, fail-safe delivery of completion events on terminal states (`completed`, `failed`, `cancelled`, `rejected`, `reverted`).
+   - Preserved 100% backwards compatibility and existing unit tests.
+5. Implemented comprehensive test suites:
+   - `tests/orchestrator/UniversalBackgroundTaskPlane.test.ts`: 12 test cases covering idempotency, cancellation, backoff retry, TTL, decoupled notifications, and TaskManager integration.
+   - `tests/unit/orchestrator/background-task-plane.test.ts`: 6 test cases for automated test plan compliance.
+6. Executed complete verification gate:
+   - `npx jest tests/orchestrator/`: 22/22 test suites passed (113/113 tests passed).
+   - `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit`: 0 errors, full typecheck passed.
+7. Documented results in `BRIEFING.md` and prepared `handoff.md`.

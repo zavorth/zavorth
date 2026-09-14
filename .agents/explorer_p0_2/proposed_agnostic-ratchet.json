@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "description": "Architectural CI Ratchet: tracks vendor-specific literals outside adapter boundaries to enforce complete provider and channel agnosticism.",
+  "intent": "Core is provider-agnostic and channel-agnostic — vendor-specific literals belong in src/providers/plugins/<id>, src/adapters/providers/<id>, or src/gateways/channels/<id>. Register capabilities via the SDK instead.",
+  "ignoredPaths": [
+    "node_modules",
+    ".git",
+    ".agents",
+    "dist",
+    "dist-ops",
+    "build",
+    "coverage",
+    ".next",
+    ".turbo",
+    "tests",
+    "__tests__"
+  ],
+  "adapterBoundaries": [
+    "src/providers/",
+    "src/adapters/",
+    "src/gateways/channels/"
+  ],
+  "catalogDataPatterns": [
+    "/catalog/",
+    "/catalogs/",
+    "/manifests/",
+    ".manifest.ts",
+    ".plugin.ts",
+    "/locales/",
+    "src/i18n/"
+  ],
+  "ceilings": {
+    "gemini": 112,
+    "telegram": 269,
+    "openai": 122,
+    "discord": 175,
+    "anthropic": 75,
+    "claude": 45
+  },
+  "metric": "files"
+}
