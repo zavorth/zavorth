@@ -20,6 +20,7 @@ import https from 'node:https';
 import crypto from 'node:crypto';
 import { URL } from 'node:url';
 import { logger } from '../../logger.js';
+import { providerCatalogRegistry } from '../../services/providers/catalog/ProviderCatalogRegistry.js';
 import { AgentCredentialGrantService } from '../../application/external-agents/AgentCredentialGrantService.js';
 import {
   type BrokerUsageObservation,
@@ -162,26 +163,21 @@ export class CredentialBrokerServer {
   }
 
   private resolveUpstreamBase(providerId: string): string {
-    if (this.upstreamBaseUrls[providerId]) {
-      return this.upstreamBaseUrls[providerId];
+    const id = providerId.toLowerCase();
+    if (this.upstreamBaseUrls[id] || this.upstreamBaseUrls[providerId]) {
+      return this.upstreamBaseUrls[id] || this.upstreamBaseUrls[providerId];
     }
-    switch (providerId.toLowerCase()) {
-      case 'openai':
-        return 'https://api.openai.com/v1';
-      case 'anthropic':
-        return 'https://api.anthropic.com/v1';
-      case 'gemini':
-      case 'google':
-        return 'https://generativelanguage.googleapis.com';
-      case 'groq':
-        return 'https://api.groq.com/openai/v1';
-      case 'together':
-        return 'https://api.together.xyz/v1';
-      case 'deepseek':
-        return 'https://api.deepseek.com/v1';
-      default:
-        return `https://api.${providerId}.com/v1`;
+    const catalogEntry = providerCatalogRegistry.get(id);
+    if (catalogEntry && catalogEntry.baseUrl) {
+      return catalogEntry.baseUrl;
     }
+    if (catalogEntry && catalogEntry.protocol === 'gemini_native') {
+      return 'https://generativelanguage.googleapis.com';
+    }
+    if (catalogEntry && (catalogEntry.protocol === 'claude_native' || catalogEntry.protocol === 'anthropic')) {
+      return 'https://api.anthropic.com/v1';
+    }
+    return `https://api.${id}.com/v1`;
   }
 
   private async handleRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
@@ -282,14 +278,14 @@ export class CredentialBrokerServer {
     delete outgoingHeaders.connection;
     delete outgoingHeaders['content-length'];
 
-    // Inject upstream provider authentication
-    if (grant.providerId.toLowerCase() === 'anthropic') {
+    // Inject upstream provider authentication based on protocol capability
+    const catalogEntry = providerCatalogRegistry.get(grant.providerId.toLowerCase());
+    const protocol = catalogEntry?.protocol;
+
+    if (protocol === 'claude_native' || protocol === 'anthropic') {
       outgoingHeaders['x-api-key'] = rawSecret;
       delete outgoingHeaders.authorization;
-    } else if (
-      grant.providerId.toLowerCase() === 'gemini' ||
-      grant.providerId.toLowerCase() === 'google'
-    ) {
+    } else if (protocol === 'gemini_native') {
       outgoingHeaders['x-goog-api-key'] = rawSecret;
       outgoingHeaders.authorization = `Bearer ${rawSecret}`;
     } else {

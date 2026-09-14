@@ -26,6 +26,8 @@ export const ZavorthYamlSchema = z
       .default({}),
     agent: z
       .object({
+        provider: z.string().optional(),
+        model: z.string().optional(),
         profile: z.string().default('power-user'),
         uiMode: z.string().default('operational'),
         capabilityPolicy: z.string().default('owner_trusted'),
@@ -37,6 +39,7 @@ export const ZavorthYamlSchema = z
     providers: z
       .object({
         default: z.string().default('auto'),
+        model: z.string().optional(),
         echoFallbackOrder: z.array(z.string()).default([]),
         settings: z.record(z.string(), ProviderSettingsSchema).default({}),
       })

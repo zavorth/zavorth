@@ -6,7 +6,8 @@
 import { LlmRoleSurfaceCommands } from '../services/llm/LlmRoleSurfaceCommands.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { ProviderControlPlaneService } from '../services/ProviderControlPlaneService.js';
-import { config } from '../config/index.js';
+import { getDefaultModelForProvider } from './quickstart/ProviderAutoDetector.js';
+import { config, getModelForProvider } from '../config/index.js';
 
 function hasFlag(args: string[], name: string): boolean {
   return args.includes(name);
@@ -48,12 +49,7 @@ function buildCtx(args: string[]) {
     isProviderUsable: (name: string) => runtime.isProviderAvailable(name),
     defaultModelForProvider: (provider: string) => {
       const p = String(provider || '').toLowerCase();
-      if (p === 'gemini') return config.geminiModel;
-      if (p === 'openai') return config.openaiModel;
-      if (p === 'deepseek') return config.deepseekModel;
-      if (p === 'openrouter') return config.openRouterModel;
-      if (p === 'xai') return config.xaiModel;
-      return '';
+      return getDefaultModelForProvider(p) || getModelForProvider(p) || '';
     },
     resolveSelection: (target: string) => plane.resolveSelection(target),
     usageTargets: () => plane.getUsageTargets(),

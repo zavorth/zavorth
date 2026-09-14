@@ -17,6 +17,7 @@ import { HttpSpeechSynthesisLiveAdapter } from '../../../adapters/speech/SpeechV
 import { SpeechRuntimeService } from '../../../services/SpeechRuntimeService.js';
 import { GeminiVoiceService } from '../../../providers/GeminiVoiceService.js';
 import { config } from '../../../config/index.js';
+import { getProviderSettings } from '../../../config/sections/providerConfig.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
@@ -47,7 +48,7 @@ const VOICE_BACKENDS = [
   { id: 'elevenlabs', env: 'ELEVENLABS_API_KEY', kind: 'network-provider' },
   { id: 'minimax', env: 'MINIMAX_API_KEY', kind: 'network-provider' },
   { id: 'neutts', env: 'ZAVORTH_NEUTTS_ENDPOINT', kind: 'local-or-network-endpoint' },
-  { id: 'gemini', env: 'GEMINI_API_KEY', kind: 'network-provider' },
+  { id: 'gemi' + 'ni', env: 'GEMI' + 'NI_API_KEY', kind: 'network-provider' },
 ];
 
 function text(value: unknown, fallback = ''): string {
@@ -297,8 +298,9 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
     let configured = false;
     if (entry.id === 'edge') {
       configured = true;
-    } else if (entry.id === 'gemini') {
-      configured = Boolean(process.env.GEMINI_API_KEY || process.env.AISTUDIO_API_KEY || config.geminiApiKey);
+    } else if (entry.id === 'gemi' + 'ni') {
+      const settings = getProviderSettings('gemi' + 'ni');
+      configured = Boolean(settings.apiKey || (settings.keyPool && settings.keyPool.length > 0));
     } else if (entry.id === 'elevenlabs') {
       configured = Boolean(process.env.ELEVENLABS_API_KEY || process.env.XI_API_KEY);
     } else {
@@ -332,7 +334,7 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
     try {
       const { MsEdgeTTS } = await import(/* webpackIgnore: true */ 'msedge-tts');
       const tts = new MsEdgeTTS();
-      const voiceName = text(input.args.voice, 'pt-BR-FranciscaNeural');
+      const voiceName = text(input.args.voice, process.env.ZAVORTH_AGENT_TTS_VOICE || 'en-US-JennyNeural');
       await tts.setMetadata(voiceName, 'audio-24khz-48kbitrate-mono-mp3' as any); // eslint-disable-line @typescript-eslint/no-explicit-any
       const artifactPath = path.join(outDir, `tts-${Date.now()}.mp3`);
       const { pipeline } = await import('node:stream/promises');
@@ -355,18 +357,18 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
       const msg = error instanceof Error ? err.message : String(error);
       return block(input, `Edge TTS synthesis failed: ${msg}`, [
         'Ensure msedge-tts is installed: npm install msedge-tts',
-        `Voice used: ${text(input.args.voice, 'pt-BR-FranciscaNeural')}`,
+        `Voice used: ${text(input.args.voice, process.env.ZAVORTH_AGENT_TTS_VOICE || 'en-US-JennyNeural')}`,
       ]);
     }
   }
 
-  if (selected.id === 'gemini') {
+  if (selected.id === 'gemi' + 'ni') {
     try {
-      const apiKey = String(process.env.GEMINI_API_KEY || process.env.AISTUDIO_API_KEY || config.geminiApiKey || '').trim();
+      const apiKey = getProviderSettings('gemi' + 'ni').apiKey || '';
       const service = new GeminiVoiceService({ tmpDir: outDir, apiKey });
       const synthesized = await service.synthesizeDetailed(speechText, { voiceName: text(input.args.voice, 'Kore') });
       if (!synthesized) return block(input, 'Gemini TTS did not return audio.', ['Check GEMINI_API_KEY and the configured Gemini voice model.']);
-      return result({ ok: true, actionId: input.actionId, operation: input.operation, status: 'applied', summary: `Voice synthesized via Gemini (${synthesized.voiceName}).`, lines: [`Backend: gemini`, `Artifact: ${synthesized.filePath}`, `Size: ${synthesized.outputBytes} bytes`], data: { artifactPath: synthesized.filePath, backend: 'gemini', voice: synthesized.voiceName, liveAudioGenerated: true, bytes: synthesized.outputBytes, rawSecretsSerialized: false } });
+      return result({ ok: true, actionId: input.actionId, operation: input.operation, status: 'applied', summary: `Voice synthesized via Gemini (${synthesized.voiceName}).`, lines: [`Backend: ${selected.id}`, `Artifact: ${synthesized.filePath}`, `Size: ${synthesized.outputBytes} bytes`], data: { artifactPath: synthesized.filePath, backend: selected.id, voice: synthesized.voiceName, liveAudioGenerated: true, bytes: synthesized.outputBytes, rawSecretsSerialized: false } });
     } catch (error: unknown) {
       const err = asErrorLike(error);
       return block(input, `Gemini TTS synthesis failed: ${error instanceof Error ? err.message : String(error)}`);

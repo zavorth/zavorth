@@ -5,7 +5,7 @@
  * All model defaults and provider classifications are configurable via environment variables.
  */
 
-export type LiveProviderFamily = 'gemini' | 'openai' | 'anthropic';
+export type LiveProviderFamily = string;
 
 export interface LiveProviderDefaults {
   model: string;
@@ -15,7 +15,7 @@ export interface LiveProviderDefaults {
 }
 
 export interface ProviderModelsConfig {
-  liveDefaults: Record<LiveProviderFamily, LiveProviderDefaults>;
+  liveDefaults: Record<string, LiveProviderDefaults>;
   defaultModels: Record<string, string>;
   transcriptionModels: Record<string, string>;
   visionModels: Record<string, string>;
@@ -206,8 +206,12 @@ export function getModelForProvider(providerId: string, modelType: 'default' | '
   }
 }
 
-export function getLiveProviderDefaults(family: 'gemini' | 'openai' | 'anthropic') {
-  return LIVE_PROVIDER_DEFAULTS[family];
+export function getLiveProviderDefaults(family: string): LiveProviderDefaults {
+  return (
+    LIVE_PROVIDER_DEFAULTS[family] || {
+      model: getEnv(`ZAVORTH_LIVE_${family.toUpperCase()}_MODEL`, 'auto'),
+    }
+  );
 }
 
 export function getFirstClassProvidersSet(): Set<string> {

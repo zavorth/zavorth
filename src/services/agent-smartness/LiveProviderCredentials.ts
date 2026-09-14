@@ -2,7 +2,7 @@ import { resolveUserProviderSelection, type UserProviderSelection } from '../Use
 import { providerCatalogRegistry } from '../providers/catalog/ProviderCatalogRegistry.js';
 import { getLiveProviderDefaults } from '../../config/index.js';
 
-export type LiveProviderFamily = 'gemini' | 'openai' | 'anthropic';
+export type LiveProviderFamily = string;
 
 export type ResolvedLiveCredentials = {
   family: LiveProviderFamily | null;
@@ -14,7 +14,7 @@ export type ResolvedLiveCredentials = {
   reason?: string;
 };
 
-export const DEFAULT_LIVE_PROVIDER_MODELS: Record<LiveProviderFamily, string> = {
+export const DEFAULT_LIVE_PROVIDER_MODELS: Record<string, string> = {
   gemini: getLiveProviderDefaults('gemini').model,
   openai: getLiveProviderDefaults('openai').model,
   anthropic: getLiveProviderDefaults('anthropic').model,
@@ -41,14 +41,17 @@ export function liveProviderFamilyFromId(
   return null;
 }
 
-function keyForFamily(family: 'gemini' | 'openai' | 'anthropic', env: NodeJS.ProcessEnv): string {
-  if (family === 'gemini') return String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || '').trim();
-  if (family === 'openai') return String(env.OPENAI_API_KEY || '').trim();
-  return String(env.ANTHROPIC_API_KEY || '').trim();
+function keyForFamily(family: string, env: NodeJS.ProcessEnv): string {
+  const norm = family.toLowerCase();
+  if (norm === 'gemini') return String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || '').trim();
+  if (norm === 'openai') return String(env.OPENAI_API_KEY || '').trim();
+  if (norm === 'anthropic') return String(env.ANTHROPIC_API_KEY || '').trim();
+  const prefix = norm.toUpperCase();
+  return String(env[`${prefix}_API_KEY`] || '').trim();
 }
 
-function availableKeyFamilies(env: NodeJS.ProcessEnv): ('gemini' | 'openai' | 'anthropic')[] {
-  return (['gemini', 'openai', 'anthropic'] as const)
+function availableKeyFamilies(env: NodeJS.ProcessEnv): string[] {
+  return (['gemini', 'openai', 'anthropic'])
     .filter((family) => keyForFamily(family, env).length >= 12);
 }
 

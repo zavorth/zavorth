@@ -5,7 +5,8 @@ import type { CliDomainsSnapshot, CliStatusSnapshot } from './ZavorthCliSurfaceH
 import { readCliBriefSnapshot, readCliCockpitSnapshot } from './ZavorthCliNativeRenderers.runtime.js';
 import { formatCount, sanitizeHumanCliText } from './ZavorthCliText.js';
 import { renderCliScreen } from './ZavorthCliVisualSystem.js';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
+import { getDefaultModelForProvider } from './quickstart/ProviderAutoDetector.js';
 import { getI18nService } from '../i18n/ZavorthI18nService.js';
 import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
 
@@ -325,18 +326,9 @@ async function buildCliStatusSnapshot(
 
   const llmProvider = String(config.llmProvider || '').trim() || 'not configured';
   let llmModel = 'not configured';
-  if (llmProvider === 'gemini') {
-    llmModel = config.geminiModel || config.geminiDefaultModel || 'provider-default';
-  } else if (llmProvider === 'openai') {
-    llmModel = config.openaiModel || 'provider-default';
-  } else if (llmProvider === 'deepseek') {
-    llmModel = config.deepseekModel || 'provider-default';
-  } else if (llmProvider === 'aigateway') {
-    llmModel = config.AIGatewayModel || 'provider-default';
-  } else if (llmProvider === 'openrouter') {
-    llmModel = config.openRouterModel || 'provider-default';
-  } else if (llmProvider !== 'not configured') {
-    llmModel = 'provider-default';
+  if (llmProvider !== 'not configured') {
+    const p = llmProvider.toLowerCase();
+    llmModel = getDefaultModelForProvider(p) || getModelForProvider(p) || 'provider-default';
   }
 
   const memoryMetricsRaw = runtime.layeredMemoryService

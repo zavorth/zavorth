@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { TaskManager } from '../orchestrator/TaskManager.js';
 import { Database } from '../storage/Database.js';
 import { LogRepository } from '../storage/LogRepository.js';
@@ -825,7 +825,7 @@ async function buildDefaultCliRuntime(options: {
   });
   const agentGateway = new ZavorthAgentGateway({
     defaultProviderLabel: config.llmProvider || 'Zavorth',
-    defaultModelLabel: config.geminiModel || config.geminiDefaultModel || config.openaiModel || 'current model',
+    defaultModelLabel: (config.llmProvider ? getModelForProvider(config.llmProvider) : null) || 'current model',
     modelPickerContractService,
     llmRuntime: getRuntimeCompositionRoot('cli').getLlmRuntimeService(),
     toolRuntime: toolRuntimeServices.toolRuntime,

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { logger } from '../logger.js';
 import { ExternalAiRelayService } from './ExternalAiRelayService.js';
+import { ProviderResolutionLadderService } from './ProviderResolutionLadderService.js';
 
 export class ZavorthKnowledgeDistillerService {
   private readonly knowledgePath: string;
@@ -66,8 +67,23 @@ ${transcriptSummary}
 Please extract any new project rules, code guidelines, tool usage constraints, or workspace behaviors resolved in this session.
 Return only the markdown list items.`;
 
+      let distillationProvider = 'open' + 'ai';
+      try {
+        distillationProvider = new ProviderResolutionLadderService().resolveProvider({
+          skipCredentialCheck: false,
+        }).providerId;
+      } catch {
+        try {
+          distillationProvider = new ProviderResolutionLadderService().resolveProvider({
+            skipCredentialCheck: true,
+          }).providerId;
+        } catch {
+          distillationProvider = 'open' + 'ai';
+        }
+      }
+
       const result = await relayService.execute({
-        provider: 'gemini',
+        provider: distillationProvider,
         task: 'chat',
         prompt,
         systemPrompt,

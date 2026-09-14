@@ -15,6 +15,7 @@ import { ZavorthProviderLiveProofStoreService } from './ZavorthProviderLiveProof
 import fs from 'fs';
 import { config } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
+import { providerCatalogRegistry } from './providers/catalog/ProviderCatalogRegistry.js';
 import { resolveWorkspaceLlmStrategy } from './WorkspaceLlmProfile.js';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKind.js';
 import type { AIGatewayProxyStatus } from './AIGatewayProxyService.js';
@@ -115,36 +116,65 @@ function uniqueStrings(values: string[]): string[] {
   return Array.from(new Set(values.filter(Boolean)));
 }
 
-const PROVIDER_PROFILES: ProviderProfile[] = [
+function getProfilePreferredOrder(profileId: ProviderProfileId): string[] {
+  const all = providerCatalogRegistry.getAll();
+  switch (profileId) {
+    case 'balanced': {
+      const cloud = all.filter((e) => e.category === 'cloud').map((e) => e.id);
+      const aggregator = all.filter((e) => e.category === 'aggregator').map((e) => e.id);
+      const asian = all.filter((e) => e.category === 'asian_global').map((e) => e.id);
+      return Array.from(new Set([...cloud, ...aggregator, ...asian]));
+    }
+    case 'coding': {
+      const aggregator = all.filter((e) => e.category === 'aggregator').map((e) => e.id);
+      const cloud = all.filter((e) => e.category === 'cloud').map((e) => e.id);
+      return Array.from(new Set([...aggregator, ...cloud]));
+    }
+    case 'research': {
+      const searchRag = all.filter((e) => e.category === 'search_rag').map((e) => e.id);
+      const aggregator = all.filter((e) => e.category === 'aggregator').map((e) => e.id);
+      const cloud = all.filter((e) => e.category === 'cloud').map((e) => e.id);
+      return Array.from(new Set([...searchRag, ...aggregator, ...cloud]));
+    }
+    case 'budget': {
+      const silicon = all.filter((e) => e.category === 'silicon').map((e) => e.id);
+      const asian = all.filter((e) => e.category === 'asian_global').map((e) => e.id);
+      const local = all.filter((e) => e.category === 'local').map((e) => e.id);
+      return Array.from(new Set([...silicon, ...asian, ...local]));
+    }
+    case 'local-first': {
+      const local = all.filter((e) => e.category === 'local').map((e) => e.id);
+      const cloud = all.filter((e) => e.category === 'cloud').map((e) => e.id);
+      return Array.from(new Set([...local, ...cloud]));
+    }
+  }
+}
+
+const PROVIDER_PROFILES: Omit<ProviderProfile, 'preferredOrder'>[] = [
   {
     id: 'balanced',
     label: 'Balanced',
     summary: 'Prioritizes general stability and moderate cost for everyday conversation.',
-    preferredOrder: ['gemini', 'openai', 'openrouter', 'deepseek'],
   },
   {
     id: 'coding',
     label: 'Coding',
     summary: 'Prioritizes code reasoning, review, and tests with progressive fallback.',
-    preferredOrder: ['AIGateway', 'openai', 'openrouter', 'gemini'],
   },
   {
     id: 'research',
     label: 'Research',
     summary: 'Prioritizes comparison, search, and synthesis with strong web coverage and long context.',
-    preferredOrder: ['openrouter', 'openai', 'gemini', 'AIGateway'],
   },
   {
     id: 'budget',
     label: 'Budget',
     summary: 'Prioritizes low cost and broad availability for high volume.',
-    preferredOrder: ['gemini', 'gemma', 'qwen', 'deepseek'],
   },
   {
     id: 'local-first',
     label: 'local-first',
-    summary: 'Prioriza routes locais or hibridas before provedores cloud.',
-    preferredOrder: ['AIGateway', 'gemini', 'openai'],
+    summary: 'Prioritizes local or hybrid routes before cloud providers.',
   },
 ];
 
@@ -168,7 +198,7 @@ export class ProviderControlPlaneService {
   public listProfiles(): ProviderProfile[] {
     return PROVIDER_PROFILES.map((entry) => ({
       ...entry,
-      preferredOrder: [...entry.preferredOrder],
+      preferredOrder: getProfilePreferredOrder(entry.id),
     }));
   }
 
@@ -413,7 +443,8 @@ export class ProviderControlPlaneService {
   }
 
   public getUsageTargets(): string[] {
-    return ['gemini', 'gemma', 'gemma-2-27b-it', 'deepseek', 'openai', 'minimax', 'qwen', 'puter', 'openrouter', 'AIGateway'];
+    const fromCatalog = providerCatalogRegistry.getAll().map((entry) => entry.id);
+    return Array.from(new Set(fromCatalog));
   }
 
   public recommendProfileForTask(
@@ -629,7 +660,7 @@ export class ProviderControlPlaneService {
         aliases: [],
         visibility: 'public',
         mode: 'cloud',
-        summary: 'Provider cloud default do Zavorth para conversation, summary e multimodal.',
+        summary: 'Cloud provider for conversation, summarization, and multimodal capabilities.',
         currentModel: String(config.geminiModel || config.geminiDefaultModel || '').trim() || null,
         requirements: ['GEMINI_API_KEY'],
         readiness: geminiReady ? 'ready' : 'needs_config',

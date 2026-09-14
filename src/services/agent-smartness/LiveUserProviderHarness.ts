@@ -23,7 +23,7 @@ import {
   extractOpenAiText,
   extractOpenAiToolCall,
   multiStepTextPasses,
-} from './LiveProviderResponseParsers.js';
+} from '../../providers/adapters/LiveProviderResponseParsers.js';
 
 export {
   resolveLiveCredentials,

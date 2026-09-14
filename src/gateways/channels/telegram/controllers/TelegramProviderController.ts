@@ -50,7 +50,16 @@ export class TelegramProviderController {
     }
 
     this.providerControlPlaneService.applySelection(selection);
-    const provider = String(selection.effectiveProviderName || 'gemini').trim() || 'gemini';
+    const provider = String(selection.effectiveProviderName || '').trim();
+    if (!provider) {
+      await ctx.reply(
+        t('model.unrecognized', {
+          target: rawTarget,
+          targets: this.providerControlPlaneService.getUsageTargets().join(', '),
+        }),
+      );
+      return;
+    }
     const model = String(selection.modelName || this.defaultModelForProvider(provider)).trim();
     this.llmRoleRoutingService.recordModelSwitch(scopeId, provider, model, 'telegram');
 
@@ -66,7 +75,7 @@ export class TelegramProviderController {
       await ctx.reply(
         t('model.switched_provider', {
           label: String(selection.replyLabel || provider),
-          model: provider === 'gemini' ? String(config.geminiModel || '') : '',
+          model: model,
         }),
         { parse_mode: 'Markdown' },
       );

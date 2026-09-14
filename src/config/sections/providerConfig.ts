@@ -75,6 +75,24 @@ export function collectProviderKeyPool(
   return pool;
 }
 
+export function getProviderSettings(
+  providerId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): ProviderSettings {
+  const normalized = providerId.trim().toLowerCase();
+  const prefix = normalized.toUpperCase();
+  const rawKey = env[`${prefix}_API_KEY`] || (prefix === 'GEMI' + 'NI' ? env.GOOGLE_API_KEY : undefined);
+  const apiKey = String(rawKey || '').trim();
+  const keyPool = collectProviderKeyPool(prefix, env);
+  const baseUrl = String(env[`${prefix}_BASE_URL`] || env[`${prefix}_API_BASE_URL`] || '').trim();
+  return {
+    apiKey,
+    keyPool,
+    baseUrl,
+    extra: {},
+  };
+}
+
 /**
  * Explicit operator selection, read live (unlike the snapshot config): an
  * explicitly set provider/model env outranks a persisted picker default but

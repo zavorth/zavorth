@@ -20,6 +20,7 @@ import { resolveCheapUserStackHop } from '../../services/llm/UserStackCostRoute.
 import { LlmRoleRoutingService } from '../../services/llm/LlmRoleRoutingService.js';
 import { resolveLlmRoleScopeId } from '../../contracts/runtime/LlmRoleRoutingContract.js';
 import { routeEffort, type EffortRouteCandidate, type EffortRouteDecision } from '../../services/execution/EffortRouterService.js';
+import { ProviderResolutionLadderService } from '../../services/ProviderResolutionLadderService.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
@@ -112,8 +113,18 @@ export function classifyAgentRunCostEffortRoute(
         meta.surface || (run.metadata as { surface?: string } | undefined)?.surface || 'agent-run',
       ).trim();
       const scopeId = resolveLlmRoleScopeId({ userId: userId || null, surface });
-      const fallbackProvider = String(meta.providerName || meta.llmProvider || '').trim() || 'gemini';
-      const fallbackModel = String(meta.modelName || meta.llmModel || '').trim() || undefined;
+      let resolvedLadderTarget: { providerId: string; modelId?: string } | null = null;
+      try {
+        resolvedLadderTarget = new ProviderResolutionLadderService().resolveProvider({
+          agentProfileProvider: String(meta.providerName || meta.llmProvider || '').trim() || null,
+          agentProfileModel: String(meta.modelName || meta.llmModel || '').trim() || null,
+          skipCredentialCheck: true,
+        });
+      } catch (err) {
+        logger.debug(`Provider resolution ladder in cost routing: ${asErrorLike(err).message}`);
+      }
+      const fallbackProvider = resolvedLadderTarget?.providerId || String(meta.providerName || meta.llmProvider || '').trim();
+      const fallbackModel = resolvedLadderTarget?.modelId || String(meta.modelName || meta.llmModel || '').trim() || undefined;
       const resolved = new LlmRoleRoutingService().resolveRole(
         scopeId,
         { effortHigh: true, taskKind: String((request as { taskKind?: string } | undefined)?.taskKind || '') || null },

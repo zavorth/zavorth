@@ -3,7 +3,7 @@ import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 const LIVE_MULTI_STEP_TOKEN = 'ZAVORTH_LIVE_MS_OK';
 
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+...^${}()|[\]\\]/g, '\\$&');
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**

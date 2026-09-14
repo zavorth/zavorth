@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { config } from '../config/index.js';
+import { getProviderSettings } from '../config/sections/providerConfig.js';
 import { Plan } from '../contracts/PlanContract.js';
 import { Task } from '../contracts/TaskContract.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
@@ -199,27 +200,12 @@ export class StructuredPlanner {
   }
 
   private isProviderAvailable(name: string): boolean {
-    switch (name) {
-      case 'AIGateway':
-        return !!config.AIGatewayBaseUrl;
-      case 'gemini':
-        return !!(config.geminiApiKey || config.geminiApiKeys.length > 0);
-      case 'deepseek':
-        return !!config.deepseekApiKey;
-      case 'openai':
-        return !!config.openaiApiKey;
-      case 'minimax':
-        return !!config.minimaxApiKey;
-      case 'openrouter':
-        return !!config.openRouterApiKey;
-      case 'qwen':
-      case 'puter':
-        return !!config.puterAuthToken;
-      case 'opencode':
-        return !!config.openCodeApiKey;
-      default:
-        return false;
-    }
+    const settings = getProviderSettings(name);
+    return Boolean(
+      (settings.apiKey && settings.apiKey.trim().length > 0) ||
+      (settings.keyPool && settings.keyPool.length > 0) ||
+      (settings.baseUrl && settings.baseUrl.trim().length > 0),
+    );
   }
 
   private uniqueStrings(values: string[]): string[] {

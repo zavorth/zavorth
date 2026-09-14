@@ -1,9 +1,10 @@
 import { logger } from '../logger.js';
 import { Plan } from '../contracts/PlanContract.js';
 import { Task } from '../contracts/TaskContract.js';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { StructuredPlanner } from './StructuredPlanner.js';
-import { asErrorLike } from '../utils/errorLike';
+import { ProviderResolutionLadderService } from '../services/ProviderResolutionLadderService.js';
+import { asErrorLike } from '../utils/errorLike.js';
 
 export class UniversalPlanner {
   private planner: StructuredPlanner;
@@ -13,12 +14,20 @@ export class UniversalPlanner {
   }
 
   public async generatePlan(task: Task): Promise<Plan> {
-    const providerName = String(config.llmProvider || '').trim() || 'not-configured';
+    let resolvedTarget: { providerId: string; modelId?: string } | null = null;
+    try {
+      resolvedTarget = new ProviderResolutionLadderService().resolveProvider({
+        agentProfileProvider: String(config.llmProvider || '').trim() || null,
+        skipCredentialCheck: true,
+      });
+    } catch {
+      // Retain fallback to configured provider if ladder resolution failed
+    }
+
+    const providerName = resolvedTarget?.providerId || String(config.llmProvider || '').trim() || 'not-configured';
     const modelName = providerName === 'not-configured'
       ? 'none'
-      : (providerName === 'gemini'
-        ? (config.geminiModel || config.geminiDefaultModel || 'provider-default')
-        : 'provider-default');
+      : (resolvedTarget?.modelId || getModelForProvider(providerName) || 'provider-default');
     const prompt = this.buildPrompt(task);
 
     try {

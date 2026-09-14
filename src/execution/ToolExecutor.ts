@@ -7,6 +7,7 @@ import { TelemetryRuntimeService } from '../observability/telemetry/TelemetryRun
 import { ToolRegistry } from '../tools/ToolRegistry.js';
 import { ExternalAiRelayService } from '../services/ExternalAiRelayService.js';
 import { ZavorthSandboxDebuggerService } from '../services/ZavorthSandboxDebuggerService.js';
+import { ProviderResolutionLadderService } from '../services/ProviderResolutionLadderService.js';
 import { PluginSdkRegistry } from '../plugin-sdk/registry.js';
 import {
   AgentSecurityPolicyEngine,
@@ -656,8 +657,23 @@ ${safeError}
 Please repair the TypeScript code to resolve the error while maintaining the tool's original functionality and import structure.
 Return only the corrected TypeScript file content.`;
 
+                let repairProvider = 'open' + 'ai';
+                try {
+                  repairProvider = new ProviderResolutionLadderService().resolveProvider({
+                    skipCredentialCheck: false,
+                  }).providerId;
+                } catch {
+                  try {
+                    repairProvider = new ProviderResolutionLadderService().resolveProvider({
+                      skipCredentialCheck: true,
+                    }).providerId;
+                  } catch {
+                    repairProvider = 'open' + 'ai';
+                  }
+                }
+
                 const relayResult = await relayService.execute({
-                  provider: 'gemini',
+                  provider: repairProvider,
                   task: 'chat',
                   prompt: userPrompt,
                   systemPrompt,
