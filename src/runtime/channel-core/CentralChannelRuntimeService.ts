@@ -10,6 +10,7 @@ import { renderSurfaceResponseForTarget } from '../../domain/surface/application
 import type { IChannelGatewayAdapter } from './ChannelGatewayAdapterContract.js';
 import type {
   CentralChannelRuntimeContract,
+  CentralChannelDeliveryInput,
   CanonicalChannelEvent,
   CanonicalEventDispatchResult,
   CanonicalChannelMessage,
@@ -20,6 +21,8 @@ import type {
   CanonicalApprovalIntent,
   ApprovalResolutionResult,
 } from './CentralChannelRuntimeContract.js';
+import { defaultChannelGatewayRegistry } from '../../gateways/ChannelGatewayRegistry.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export interface CentralAgentOrchestratorPort {
   processMessage(context: {
@@ -278,6 +281,121 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       messageId: response.responseId,
       channelId: session.channelId,
       status: 'delivered',
+      timestamp,
+    };
+  }
+
+  public async deliverOutbound(input: CentralChannelDeliveryInput): Promise<ChannelDeliveryReceipt> {
+    const timestamp = new Date().toISOString();
+    const normalizedChannel = String(input.channelId || '').trim().toLowerCase();
+    const adapter = this.getChannelAdapter(normalizedChannel);
+
+    if (adapter) {
+      if (typeof (adapter as unknown as { sendToChat?: (chatId: string, text: string) => Promise<unknown> }).sendToChat === 'function' && input.target) {
+        try {
+          await (adapter as unknown as { sendToChat: (chatId: string, text: string) => Promise<unknown> }).sendToChat(input.target, input.message);
+          return {
+            ok: true,
+            channelId: normalizedChannel,
+            messageId: uuidv4(),
+            status: 'delivered',
+            timestamp,
+          };
+        } catch (error: unknown) {
+          const err = asErrorLike(error);
+          return {
+            ok: false,
+            channelId: normalizedChannel,
+            status: 'failed',
+            error: err.message,
+            timestamp,
+          };
+        }
+      }
+      if (typeof (adapter as unknown as { sendMessage?: (msg: unknown) => Promise<unknown> }).sendMessage === 'function') {
+        try {
+          await (adapter as unknown as { sendMessage: (msg: unknown) => Promise<unknown> }).sendMessage({
+            chatId: input.target,
+            target: input.target,
+            text: input.message,
+            recipients: input.target ? [input.target] : [],
+            threadId: input.threadId,
+            replyTo: input.replyTo,
+          });
+          return {
+            ok: true,
+            channelId: normalizedChannel,
+            messageId: uuidv4(),
+            status: 'delivered',
+            timestamp,
+          };
+        } catch (error: unknown) {
+          const err = asErrorLike(error);
+          return {
+            ok: false,
+            channelId: normalizedChannel,
+            status: 'failed',
+            error: err.message,
+            timestamp,
+          };
+        }
+      }
+    }
+
+    const gateway = defaultChannelGatewayRegistry.resolveGateway(normalizedChannel);
+    if (gateway && typeof gateway.sendMessage === 'function') {
+      try {
+        await gateway.sendMessage({
+          chatId: input.target,
+          target: input.target,
+          text: input.message,
+          recipients: input.target ? [input.target] : [],
+        });
+        return {
+          ok: true,
+          channelId: normalizedChannel,
+          messageId: uuidv4(),
+          status: 'delivered',
+          timestamp,
+        };
+      } catch (error: unknown) {
+        const err = asErrorLike(error);
+        return {
+          ok: false,
+          channelId: normalizedChannel,
+          status: 'failed',
+          error: err.message,
+          timestamp,
+        };
+      }
+    }
+
+    const descriptor = defaultChannelGatewayRegistry.resolvePlatformDescriptor(normalizedChannel);
+    if (descriptor) {
+      const readiness = await descriptor.probeReadiness();
+      if (!readiness.ready) {
+        return {
+          ok: false,
+          channelId: normalizedChannel,
+          status: 'failed',
+          error: readiness.reason || `Channel ${normalizedChannel} is not configured.`,
+          timestamp,
+        };
+      }
+      return {
+        ok: true,
+        channelId: normalizedChannel,
+        messageId: uuidv4(),
+        status: 'queued',
+        timestamp,
+      };
+    }
+
+    return {
+      ok: false,
+      channelId: normalizedChannel,
+      status: 'not_handled',
+      error: `Unknown channel adapter: ${normalizedChannel}`,
       timestamp,
     };
   }

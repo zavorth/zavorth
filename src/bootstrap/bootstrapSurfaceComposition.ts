@@ -8,17 +8,14 @@ import { GatewaySessionService } from '../runtime/sessions/GatewaySessionService
 import { GatewaySessionStoreService } from '../runtime/sessions/GatewaySessionStoreService.js';
 import { GatewaySessionToolsService } from '../runtime/sessions/GatewaySessionToolsService.js';
 import type { BotGateway } from '../gateways/channels/telegram/BotGateway.js';
-import {
-  DiscordBridgeGateway,
-  DiscordGateway,
-  EmailGateway,
-  InstagramGateway,
-  IMessageGateway,
-  SignalGateway,
-  SlackGateway,
-  TeamsGateway,
-  WhatsAppGateway,
-} from '../gateways/channels/index.js';
+import { DiscordGateway, DiscordBridgeGateway } from '../gateways/channels/discord/index.js';
+import { WhatsAppGateway } from '../gateways/channels/whatsapp/index.js';
+import { InstagramGateway } from '../gateways/channels/instagram/index.js';
+import { SlackGateway } from '../gateways/channels/slack/index.js';
+import { SignalGateway } from '../gateways/channels/signal/index.js';
+import { IMessageGateway } from '../gateways/channels/imessage/index.js';
+import { TeamsGateway } from '../gateways/channels/teams/index.js';
+import { EmailGateway } from '../gateways/channels/email/index.js';
 import { ZavorthGatewayService } from '../services/ZavorthGatewayService.js';
 import { ToolRuntimeDecisionPort } from '../services/approvals/ports/ToolRuntimeDecisionPort.js';
 import { AgentRunDecisionPort } from '../services/approvals/ports/AgentRunDecisionPort.js';

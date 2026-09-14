@@ -16,6 +16,7 @@ fileExists,
 import { asErrorLike } from '../../utils/errorLike.js';
 import { WhatsAppBridgeSupervisorService } from '../../services/WhatsAppBridgeSupervisorService.js';
 import { ZavorthProductReadinessService } from '../../services/ZavorthProductReadinessService.js';
+import { defaultChannelGatewayRegistry, type SurfaceReadinessResult } from '../../gateways/ChannelGatewayRegistry.js';
 import BetterSqlite3 from 'better-sqlite3';
 
 export type BuildZavorthDoctorPremiumInput = {
@@ -34,7 +35,7 @@ export function buildZavorthDoctorPremiumSnapshot(
     checkProvider(projectRoot, env),
     checkGateway(projectRoot, env),
     checkZavorthControl(projectRoot),
-    checkTelegram(env),
+    ...checkChannelPlatforms(env),
     checkSandboxAndEffectBoundary(projectRoot),
     checkTrustAndSecrets(projectRoot, env),
     checkLocalStorage(projectRoot),
@@ -337,21 +338,26 @@ function checkZavorthControl(projectRoot: string): ZavorthDoctorPremiumCheck {
   };
 }
 
-function checkTelegram(env: Record<string, string>): ZavorthDoctorPremiumCheck {
-  const hasToken = Boolean(env.TELEGRAM_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN);
-  const hasAllowlist = Boolean(env.TELEGRAM_ALLOWED_USER_IDS || process.env.TELEGRAM_ALLOWED_USER_IDS);
-  return {
-    id: 'telegram',
-    title: 'Telegram channel',
-    status: hasToken && hasAllowlist ? 'pass' : hasToken ? 'warn' : 'warn',
-    summary: hasToken
-      ? hasAllowlist ? 'Telegram token and user allowlist detected.' : 'Telegram token detected without user allowlist.'
-      : 'Telegram is not configured.',
-    impact: hasToken && hasAllowlist ? 'Remote ChatOps can be used with an operator boundary.'
-      : 'Telegram should not be treated as ready for safe daily use yet.',
-    fixCommand: 'zavorth channels telegram',
-    canAutoFix: false,
-  };
+function checkChannelPlatforms(env: Record<string, string>): ZavorthDoctorPremiumCheck[] {
+  const descriptors = defaultChannelGatewayRegistry.listPlatformDescriptors();
+  const checks: ZavorthDoctorPremiumCheck[] = [];
+  for (const descriptor of descriptors) {
+    if (descriptor.id === 'cli' || descriptor.id === 'web') {
+      continue;
+    }
+    const readiness = descriptor.probeReadiness(env) as SurfaceReadinessResult & { impact?: string };
+    checks.push({
+      id: descriptor.id,
+      title: `${descriptor.label} channel`,
+      status: readiness.status,
+      summary: readiness.reason || `${descriptor.label} is ${readiness.status}.`,
+      impact: readiness.impact || (readiness.ready ? `${descriptor.label} is ready for messaging.` : `${descriptor.label} is not configured.`),
+      fixCommand: readiness.fixCommand ?? `zavorth channels ${descriptor.id}`,
+      canAutoFix: false,
+      evidence: readiness.evidence || [`status=${readiness.status}`],
+    });
+  }
+  return checks;
 }
 
 function checkSandboxAndEffectBoundary(projectRoot: string): ZavorthDoctorPremiumCheck {

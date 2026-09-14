@@ -26,7 +26,7 @@ module.exports = {
     '/tests/cli/(ZavorthCliRunObservatory|ZavorthCliRegistrySkills|ZavorthCliProductDemo|ZavorthCliReleaseCandidatePreCanaryGate|ZavorthCliIntegrationShowcasePartnerSurface|ZavorthCliFeedbackTelemetryProductLoop|ZavorthCliReleaseAdoptionReadiness|ZavorthCliPublicAdoptionPilotLoop|ZavorthCliReleaseInstallerRollback|ZavorthCliPublicSiteDocsDemoSync|ZavorthCliProductizationEvidence|ZavorthCliProductEntryRuntime|ZavorthCliBlueprintCompletion|ZavorthCliProviderMeshConsolidation|ZavorthCliRunArtifactReceiptReplay|ZavorthCliCrossChannelContinuity|ZavorthCliArtifactMemory|ZavorthCliPersonalOpsAutopilot|ZavorthCliAskBeforeAssumptionPolicy|ZavorthCliCapabilityNegotiation|ZavorthCliUniversalIntentTrust|ZavorthCliToolRehearsal|ZavorthCliCapabilityDiscovery|ZavorthCliUniversalPreview|ZavorthCliSafetyNarrative|ZavorthCliDatabaseRotation)\\.test\\.ts$',
     // Keep CLI plugins namespace suites (new/recommend and existing Plugin OS commands).
     // (plugins/ subfolder is not covered by the broad /tests/cli ignore list above)
-    '/tests/cli/doctor/ZavorthDoctorPremiumCommand\\.test\\.ts$',
+    // '/tests/cli/doctor/ZavorthDoctorPremiumCommand\\.test\\.ts$',
     '/tests/cli/setup-studio/ZavorthSetupStudioFlow\\.test\\.ts$',
     '/tests/execution/(ExternalExecutor|CodexExecutor|GeminiCliExecutor)\\.test\\.ts$',
     '/tests/providers/(TogetherProvider|CerebrasProvider|GroqProvider|validation)\\.test\\.ts$',

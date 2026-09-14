@@ -1,9 +1,65 @@
 import type { WebhookGateway } from './WebhookGateway.js';
 import type { ChannelConnectionInstance } from '../contracts/channel/ChannelConnectionContract.js';
+import { registerBuiltinChannelDescriptors } from './channels/registerBuiltinChannels.js';
+
+export interface SurfaceReadinessResult {
+  readonly ready: boolean;
+  readonly reason?: string;
+  readonly status: 'pass' | 'warn' | 'fail';
+  readonly mode?: 'live' | 'degraded' | 'unavailable' | 'outbox-ready';
+  readonly evidence?: string[];
+  readonly fixCommand?: string | null;
+}
+
+export interface SurfacePlatformDescriptor {
+  readonly id: string;
+  readonly label: string;
+  readonly isPublicSurface: boolean;
+  readonly maxMessageLength: number;
+  readonly supportsMedia: boolean;
+  readonly supportsInteractiveApprovals: boolean;
+  readonly adapterFactory?: () => unknown;
+  readonly probeReadiness: (
+    env?: Record<string, string | undefined>,
+  ) => Promise<SurfaceReadinessResult> | SurfaceReadinessResult;
+}
 
 export class ChannelGatewayRegistry {
   private readonly gateways = new Map<string, WebhookGateway>();
   private readonly connections = new Map<string, ChannelConnectionInstance>();
+  private readonly platformDescriptors = new Map<string, SurfacePlatformDescriptor>();
+
+  constructor() {
+    registerBuiltinChannelDescriptors(this);
+  }
+
+  registerPlatformDescriptor(descriptor: SurfacePlatformDescriptor): void {
+    this.platformDescriptors.set(this.normalizeId(descriptor.id), descriptor);
+  }
+
+  resolvePlatformDescriptor(channelId: string): SurfacePlatformDescriptor | null {
+    const normalized = this.normalizeId(channelId);
+    return this.platformDescriptors.get(normalized)
+      || this.platformDescriptors.get(this.resolveAlias(normalized))
+      || null;
+  }
+
+  listPlatformDescriptors(): SurfacePlatformDescriptor[] {
+    return Array.from(this.platformDescriptors.values());
+  }
+
+  hasPlatformDescriptor(channelId: string): boolean {
+    const normalized = this.normalizeId(channelId);
+    return this.platformDescriptors.has(normalized) || this.platformDescriptors.has(this.resolveAlias(normalized));
+  }
+
+  isPublicSurface(surfaceId: string): boolean {
+    const descriptor = this.resolvePlatformDescriptor(surfaceId);
+    if (descriptor) {
+      return descriptor.isPublicSurface;
+    }
+    return false;
+  }
 
   registerGateway(gateway: WebhookGateway): void {
     this.gateways.set(this.normalizeId(gateway.id), gateway);
@@ -82,3 +138,6 @@ export class ChannelGatewayRegistry {
     return aliases[value] || value;
   }
 }
+
+export const defaultChannelGatewayRegistry = new ChannelGatewayRegistry();
+

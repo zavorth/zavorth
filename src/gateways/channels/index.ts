@@ -1,10 +1,11 @@
-export * from './telegram/index.js';
-export * from './discord/index.js';
-export * from './slack/index.js';
-export * from './whatsapp/index.js';
-export * from './signal/index.js';
-export * from './teams/index.js';
-export * from './email/index.js';
-export * from './imessage/index.js';
-export * from './instagram/index.js';
-export * from './simple/index.js';
+/**
+ * Channel Gateway Architecture.
+ * Static vendor barrel eliminated in favor of ChannelGatewayRegistry and dynamic platform descriptors.
+ */
+export {
+  ChannelGatewayRegistry,
+  defaultChannelGatewayRegistry,
+  type SurfacePlatformDescriptor,
+  type SurfaceReadinessResult,
+} from '../ChannelGatewayRegistry.js';
+

@@ -48,6 +48,7 @@ import { ProceduralSkillSynthesizer } from '../skills/ProceduralSkillSynthesizer
 import { getProductSurfaceRuntime } from '../services/ZavorthProductSurfaceRuntimeService.js';
 import { isLearnedKnowledgeEnabled, buildLearnedKnowledgeInject } from '../services/learned-knowledge/index.js';
 import { ToolResultPruningService } from '../services/compression/ToolResultPruningService.js';
+import { defaultChannelGatewayRegistry } from '../gateways/ChannelGatewayRegistry.js';
 import { AutomaticTrajectoryCompactorService } from '../services/compression/AutomaticTrajectoryCompactorService.js';
 import { DynamicModelCatalogService } from '../services/providers/catalog/DynamicModelCatalogService.js';
 import { formatAboutYouInject } from '../services/learned-knowledge/AboutYouService.js';
@@ -624,9 +625,7 @@ export class ConversationalAgent {
     } catch {
       // Module load failure: fail closed on multi-tenant-looking surfaces; allow only explicit true.
       const surfaceHint = String(surface || '');
-      const looksPublic = /telegram|discord|whatsapp|slack|signal|matrix|teams|irc|line|feishu|mattermost/i.test(
-        surfaceHint,
-      );
+      const looksPublic = defaultChannelGatewayRegistry.isPublicSurface(surfaceHint);
       learningWriteAllowed =
         options?.allowLearningWrite === true ||
         (options?.allowLearningWrite !== false && !looksPublic && Boolean(String(options?.userId || '').trim()));
@@ -1295,7 +1294,7 @@ export class ConversationalAgent {
       message,
       userId,
       chatId,
-      options?.surface || 'telegram',
+      options?.surface || 'cli',
       allTools,
       systemInstruction,
       options?.workspaceContext || null,

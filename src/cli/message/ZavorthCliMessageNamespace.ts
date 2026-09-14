@@ -59,7 +59,7 @@ function formatMessageReceipt(value: unknown): string {
 
 function parseMessageCompose(args: string[]): MessageCompose {
   return {
-    channel: readFlag(args, 'channel') || 'telegram',
+    channel: readFlag(args, 'channel') || 'cli',
     targets: splitList(readFlag(args, 'target') || readFlag(args, 'to') || ''),
     message: readFlag(args, 'message') || readFlag(args, 'text') || args.slice(1).filter((arg) => !arg.startsWith('--')).join(' '),
     attachments: splitList(readFlag(args, 'attachment') || readFlag(args, 'file') || ''),

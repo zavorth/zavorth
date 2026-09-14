@@ -71,7 +71,7 @@ describe('Zavorth premium doctor', () => {
     expect(resultReal.output).toContain('Starting Doctor Auto-Repair...');
     expect(resultReal.output).not.toContain('(Dry Run)');
     expect(resultReal.output).toContain('Bootstrap repair:');
-    expect(resultReal.output).toContain('Repair local dashboard token | Status:');
+    expect(resultReal.output).toMatch(/Repair local (?:dashboard|zavorthControl) token \| Status:/);
   });
 
   function createWorkspace(): string {

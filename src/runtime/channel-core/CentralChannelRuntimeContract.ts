@@ -86,6 +86,17 @@ export interface ChannelDeliveryReceipt {
   readonly timestamp: string;
 }
 
+export interface CentralChannelDeliveryInput {
+  readonly channelId: string;
+  readonly target?: string | null;
+  readonly message: string;
+  readonly attachments?: readonly CanonicalChannelMediaAttachment[];
+  readonly threadId?: string | null;
+  readonly replyTo?: string | null;
+  readonly reaction?: string | null;
+  readonly mentions?: readonly string[];
+}
+
 export interface CanonicalEventDispatchResult {
   readonly handled: boolean;
   readonly status: 'success' | 'queued' | 'skipped' | 'error';
@@ -103,6 +114,7 @@ export interface CentralChannelRuntimeContract {
   receiveCanonicalEvent(event: CanonicalChannelEvent): Promise<CanonicalEventDispatchResult>;
   dispatchToAgent(session: ChannelSessionContext, message: CanonicalChannelMessage): Promise<CanonicalAgentResponse>;
   sendReply(session: ChannelSessionContext, response: CanonicalChannelResponse): Promise<ChannelDeliveryReceipt>;
+  deliverOutbound?(input: CentralChannelDeliveryInput): Promise<ChannelDeliveryReceipt>;
   resolveActor(event: CanonicalChannelEvent): Promise<CanonicalActorIdentity>;
   resolveApproval(intent: CanonicalApprovalIntent): Promise<ApprovalResolutionResult>;
 

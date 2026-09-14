@@ -32,12 +32,12 @@
   ],
   "ceilings": {
     "gemini": 103,
-    "telegram": 269,
+    "telegram": 267,
     "openai": 117,
     "discord": 175,
     "anthropic": 74,
     "claude": 45
   },
   "metric": "files",
-  "updatedAt": "2026-09-14T20:59:35.684Z"
+  "updatedAt": "2026-09-14T22:08:08.465Z"
 }

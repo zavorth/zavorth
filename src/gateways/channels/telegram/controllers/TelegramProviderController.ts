@@ -135,11 +135,14 @@ export class TelegramProviderController {
   }
 
   private defaultModelForProvider(provider: string): string {
-    const p = String(provider || '').toLowerCase();
-    if (p === 'gemini') return config.geminiModel;
-    if (p === 'openai') return config.openaiModel;
-    if (p === 'deepseek') return config.deepseekModel;
-    if (p === 'openrouter') return config.openRouterModel;
-    return '';
+    const p = String(provider || '').trim().toLowerCase();
+    const providers = this.providerControlPlaneService.listProviders({ includeAdvanced: true });
+    const match = providers.find(
+      (entry) =>
+        entry.id.toLowerCase() === p ||
+        entry.effectiveProviderName.toLowerCase() === p ||
+        (entry.aliases || []).some((a) => a.toLowerCase() === p),
+    );
+    return match?.currentModel || '';
   }
 }

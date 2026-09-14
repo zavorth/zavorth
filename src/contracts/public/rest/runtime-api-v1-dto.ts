@@ -100,6 +100,7 @@ export type CanonicalChannelMeshDTO = ChannelMeshSnapshot & {
   safety: {
     zavorthControlCanExecute: false;
     liveBridgeRequiresPolicyBroker: true;
+    isPrivilegedSurface: false;
     telegramPrivileged: false;
     catalogSupportIsNotLiveProof: true;
     defaultRoutingRequiresLiveProof: true;

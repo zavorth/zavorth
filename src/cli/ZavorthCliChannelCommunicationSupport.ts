@@ -26,6 +26,7 @@ import {
 } from './ZavorthCliCommunicationValues.js';
 import * as providerInference from './ZavorthCliProviderInferenceHelpers.js';
 import { getDefaultChannelTarget } from '../config/zavorthYaml.js';
+import { CentralChannelRuntimeService } from '../runtime/channel-core/CentralChannelRuntimeService.js';
 export type ChannelAdapterMode =
   | 'telegram-bot'
   | 'webhook'
@@ -194,23 +195,27 @@ export async function deliverMessage(
   const text = message.trim() || `[${(meta.attachments || []).length} attachment(s)]`;
   try {
     if (normalized === 'telegram') {
-      const token = process.env.TELEGRAM_BOT_TOKEN;
-      const chatId = target || readFlag(args, 'chat-id') || getDefaultChannelTarget('telegram') || process.env.TELEGRAM_DEFAULT_CHAT_ID;
-      if (!token || !chatId) return { ok: false, reason: 'missing-telegram-token-or-chat-id' };
-      if ((meta.attachments || []).length > 0) {
-        const attachmentReceipts: JsonObject[] = [];
-        for (const attachment of meta.attachments || []) {
-          const fileResult = await sendTelegramDocument(token, chatId, text, attachment);
-          attachmentReceipts.push(fileResult);
-        }
-        return { ok: attachmentReceipts.every((receipt) => Boolean(receipt.ok)), channel: 'telegram', attachments: attachmentReceipts };
-      }
-      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ chat_id: chatId, text, reply_to_message_id: meta.replyTo || undefined }),
+      const targetChatId = target || readFlag(args, 'chat-id') || getDefaultChannelTarget('telegram') || process.env.TELEGRAM_DEFAULT_CHAT_ID;
+      const centralRuntime = new CentralChannelRuntimeService();
+      const mediaAttachments = (meta.attachments || []).map((att) => ({
+        mimeType: 'application/octet-stream',
+        data: att.contentBase64 || '',
+        fileName: att.file,
+      }));
+      const receipt = await centralRuntime.deliverOutbound({
+        channelId: 'telegram',
+        target: targetChatId,
+        message: text,
+        attachments: mediaAttachments,
+        threadId: meta.threadId || null,
+        replyTo: meta.replyTo || null,
+        reaction: meta.reaction || null,
+        mentions: meta.mentions || [],
       });
-      return { ok: response.ok, status: response.status, channel: 'telegram' };
+      if (receipt.ok) {
+        return { ok: true, channel: 'telegram', status: receipt.status, messageId: receipt.messageId };
+      }
+      return { ok: false, channel: 'telegram', reason: receipt.error || 'telegram-delivery-failed' };
     }
     if (normalized === 'matrix') {
       const baseUrl = getEnv('MATRIX_BASE_URL')?.replace(/\/$/u, '');
@@ -557,20 +562,6 @@ export async function writeChannelOutbox(outboxDir: string, channel: string, tar
   };
   await writeJson(file, receipt);
   return { id, file, status: 'queued-for-bridge' };
-}
-
-export async function sendTelegramDocument(token: string, chatId: string, caption: string, attachment: { file: string; contentBase64?: string }): Promise<JsonObject> {
-  if (!attachment.contentBase64) return { ok: false, file: attachment.file, reason: 'attachment-too-large-for-cli-upload' };
-  const form = new FormData();
-  form.set('chat_id', chatId);
-  form.set('caption', caption);
-  const bytes = Buffer.from(attachment.contentBase64, 'base64');
-  form.set('document', new Blob([bytes]), path.basename(attachment.file));
-  const response = await fetch(`https://api.telegram.org/bot${token}/sendDocument`, {
-    method: 'POST',
-    body: form,
-  });
-  return { ok: response.ok, status: response.status, file: attachment.file };
 }
 
 export function safeAttachmentMetadata(attachments: Array<{ file: string; bytes: number; sha256: string }>): JsonObject[] {

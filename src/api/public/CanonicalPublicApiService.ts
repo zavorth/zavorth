@@ -254,6 +254,7 @@ export class CanonicalPublicApiService {
       safety: {
         zavorthControlCanExecute: false,
         liveBridgeRequiresPolicyBroker: true,
+        isPrivilegedSurface: false,
         telegramPrivileged: false,
         catalogSupportIsNotLiveProof: true,
         defaultRoutingRequiresLiveProof: true,
