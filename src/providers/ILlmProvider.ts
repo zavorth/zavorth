@@ -105,6 +105,8 @@ export interface ProviderChatOptions {
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high' | 'xhigh';
   /** Optional hard completion budget in tokens. When omitted the provider adapter derives one. */
   maxTokens?: number;
+  /** Optional sampling temperature (providers whose protocol supports it apply it). */
+  temperature?: number;
   /**
    * Opt out of provider prompt caching for this call. Defaults to enabled
    * wherever the transport supports cache breakpoints (Anthropic).

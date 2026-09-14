@@ -6,6 +6,7 @@ import { ZavorthUniversalDynamicAdapter, type DynamicAdapterConfig } from './Zav
 import type { ChatMessage, ILlmProvider, LlmResponse, ProviderChatOptions, ToolDefinition } from './ILlmProvider.js';
 import { wrapLlmProviderWithEgressGuard } from '../security/LlmEgressGuard.js';
 import { EmulatedToolCallingProviderDecorator } from './EmulatedToolCallingProviderDecorator.js';
+import { getProviderPlugin } from './plugin/ProviderPluginSeam.js';
 
 export interface DedicatedOpenAiCompatibleProviderConfig {
   modelEnv: string;
@@ -57,6 +58,14 @@ class DynamicAdapterProvider implements ILlmProvider {
 
   async chat(messages: ChatMessage[], tools?: ToolDefinition[], options?: ProviderChatOptions): Promise<LlmResponse> {
     return this.adapter.chat(messages, tools, options);
+  }
+
+  async *streamChat(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: ProviderChatOptions,
+  ): AsyncIterable<import('./ILlmProvider.js').LlmStreamEvent> {
+    yield* this.adapter.streamChat(messages, tools, options);
   }
 }
 
@@ -188,15 +197,28 @@ export class ProviderFactory {
     const target = this.resolveRuntimeTarget(this.resolveDefaultInput(input));
     const cached = this.cache.get(target.providerName);
     if (cached) return cached;
-    const adapter = this.buildSingleProvider(target);
-    const guarded = wrapLlmProviderWithEgressGuard(new DynamicAdapterProvider(target.providerName, adapter));
-    const provider = new EmulatedToolCallingProviderDecorator(guarded, {
+    const plugin = getProviderPlugin(target.providerName);
+    let provider: ILlmProvider;
+    if (plugin) {
+      // Plugin seam (Phase 10): the plugin owns its client/protocol entirely —
+      // the runtime only wraps it with the same guarantees as built-ins. The
+      // plugin resolves its own credential value from the env-var NAME.
+      provider = plugin.createProvider({
+        baseUrl: target.baseUrl || plugin.metadata.baseUrl || null,
+        credentialEnv: plugin.metadata.credentialEnv,
+      });
+    } else {
+      const adapter = this.buildSingleProvider(target);
+      provider = new DynamicAdapterProvider(target.providerName, adapter);
+    }
+    const guarded = wrapLlmProviderWithEgressGuard(provider);
+    const decorated = new EmulatedToolCallingProviderDecorator(guarded, {
       providerType: target.providerName,
       compressContext: process.env.ZAVORTH_COMPRESS_CONTEXT === '1',
       modelResolver: (modelName?: string) => DynamicModelCatalogService.getModel(modelName || '', target.providerName),
     });
-    this.cache.set(target.providerName, provider);
-    return provider;
+    this.cache.set(target.providerName, decorated);
+    return decorated;
   }
 
   private static resolveDefaultInput(input?: string | ProviderFactoryCreateInput): string | ProviderFactoryCreateInput {

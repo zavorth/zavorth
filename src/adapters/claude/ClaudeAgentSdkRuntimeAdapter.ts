@@ -96,7 +96,10 @@ type CanUseTool = (
 ) => Promise<PermissionResult>;
 
 const PROVIDER_NAME = 'claude-agent-sdk';
-const DEFAULT_MODEL = 'claude-sonnet-4-6';
+
+/** Default model for the bespoke Claude Agent SDK transport. */
+export const CLAUDE_AGENT_SDK_DEFAULT_MODEL = 'claude-sonnet-4-6';
+const DEFAULT_MODEL = CLAUDE_AGENT_SDK_DEFAULT_MODEL;
 const DEFAULT_READ_ONLY_TOOLS = ['Read', 'Glob', 'Grep'];
 const BEDROCK_ALLOWED_ENV = [
   'AWS_ACCESS_KEY_ID',
