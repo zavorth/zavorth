@@ -33,6 +33,22 @@ function getEnvInt(key: string, fallback: number): number {
   return parsePositiveInt(process.env[key], fallback);
 }
 
+/**
+ * Explicit operator selection, read live (unlike the snapshot config): an
+ * explicitly set provider/model env outranks a persisted picker default but
+ * never request-level or mid-session explicit choices (see the request
+ * builder's precedence chain).
+ */
+export function readExplicitProviderSelection(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): { provider: string; model: string } {
+  const provider = String(
+    env.LLM_PROVIDER || env.ZAVORTH_PROVIDER || env.ZAVORTH_LLM_PROVIDER || '',
+  ).trim().toLowerCase();
+  const model = String(env.ZAVORTH_MODEL_ID || env.ZAVORTH_MODEL || '').trim();
+  return { provider, model };
+}
+
 function getEnvUrl(key: string, fallback = ''): string {
   return normalizeUrl(process.env[key] || fallback);
 }
