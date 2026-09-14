@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { logger } from '../logger.js';
+import { loadZavorthYaml } from './zavorthYaml.js';
 
 /**
  * Zod schema for Zavorth environment variables.
@@ -208,7 +209,26 @@ export type ZavorthEnv = z.infer<typeof envSchema>;
  * env vars and process-level overrides keep working.
  */
 export function parseEnv(raw: Record<string, string | undefined> = process.env): ZavorthEnv {
-  const result = envSchema.safeParse(raw);
+  const yamlConfig = loadZavorthYaml();
+  const merged: Record<string, string | undefined> = {
+    ZAVORTH_PROFILE: yamlConfig.agent?.profile,
+    ZAVORTH_UI_MODE: yamlConfig.agent?.uiMode,
+    ZAVORTH_CAPABILITY_POLICY: yamlConfig.agent?.capabilityPolicy,
+    ZAVORTH_AGENT_LANGUAGE: yamlConfig.agent?.language,
+    ZAVORTH_AGENT_TTS_VOICE: yamlConfig.agent?.ttsVoice,
+    ...raw,
+  };
+
+  if (process.env.NODE_ENV !== 'test') {
+    const deprecatedModelVars = ['GEMINI_MODEL', 'DEEPSEEK_MODEL', 'OPENAI_MODEL', 'QWEN_MODEL', 'OPENROUTER_MODEL'];
+    for (const key of deprecatedModelVars) {
+      if (raw[key]) {
+        logger.warn(`[config] Deprecated env var: ${key}; use dynamic catalog / config store instead.`);
+      }
+    }
+  }
+
+  const result = envSchema.safeParse(merged);
 
   if (!result.success) {
     const issues = result.error.issues

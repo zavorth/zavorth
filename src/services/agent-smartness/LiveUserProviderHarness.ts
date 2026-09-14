@@ -14,6 +14,7 @@ import {
   type LiveProviderFamily,
   type ResolvedLiveCredentials,
 } from './LiveProviderCredentials.js';
+import { collectProviderKeyPool } from '../../config/sections/providerConfig';
 import {
   extractAnthropicText,
   extractAnthropicToolUse,
@@ -139,27 +140,9 @@ function defaultSleep(ms: number): Promise<void> {
   });
 }
 
-/** Gemini keys: primary + GEMINI_API_KEY_2.._7 (only non-empty ≥12 chars). */
+/** Key rotation: delegates to the generic provider key pool. */
 export function listGeminiApiKeys(env: NodeJS.ProcessEnv): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
-  const candidates = [
-    env.GEMINI_API_KEY,
-    env.GOOGLE_API_KEY,
-    env.GEMINI_API_KEY_2,
-    env.GEMINI_API_KEY_3,
-    env.GEMINI_API_KEY_4,
-    env.GEMINI_API_KEY_5,
-    env.GEMINI_API_KEY_6,
-    env.GEMINI_API_KEY_7,
-  ];
-  for (const raw of candidates) {
-    const key = String(raw || '').trim();
-    if (key.length < 12 || seen.has(key)) continue;
-    seen.add(key);
-    out.push(key);
-  }
-  return out;
+  return collectProviderKeyPool('GEMINI', env);
 }
 
 /** Same-family model fallbacks after rate-limit exhaustion (never invents other vendors). */

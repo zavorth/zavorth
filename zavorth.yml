@@ -56,3 +56,34 @@ policy:
     - process.kill
     - network.public
     - selfmod.apply
+
+agent:
+  profile: power-user
+  uiMode: operational
+  capabilityPolicy: owner_trusted
+  language: en
+  ttsVoice: en-US-BrianNeural
+
+providers:
+  default: auto
+  echoFallbackOrder:
+    - groq
+    - openai
+    - ollama
+
+channels:
+  defaultTargets:
+    telegram: ""
+    matrix: ""
+  whatsapp:
+    enabled: false
+  slack:
+    enabled: false
+  signal:
+    enabled: false
+  imessage:
+    enabled: false
+  teams:
+    enabled: false
+  email:
+    enabled: false

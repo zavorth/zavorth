@@ -12,5 +12,11 @@ export type {
   LiveProviderDefaults,
   ProviderModelsConfig,
 } from './sections/modelsConfig';
+export {
+  loadZavorthYaml,
+  getDefaultChannelTarget,
+  ProviderSettingsSchema,
+} from './zavorthYaml';
+export type { ProviderSettings, ZavorthYamlConfig } from './zavorthYaml';
 
 export const config = buildZavorthConfig();

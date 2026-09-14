@@ -25,6 +25,7 @@ import {
   redact,
 } from './ZavorthCliCommunicationValues.js';
 import * as providerInference from './ZavorthCliProviderInferenceHelpers.js';
+import { getDefaultChannelTarget } from '../config/zavorthYaml.js';
 export type ChannelAdapterMode =
   | 'telegram-bot'
   | 'webhook'
@@ -194,7 +195,7 @@ export async function deliverMessage(
   try {
     if (normalized === 'telegram') {
       const token = process.env.TELEGRAM_BOT_TOKEN;
-      const chatId = target || readFlag(args, 'chat-id') || process.env.TELEGRAM_DEFAULT_CHAT_ID;
+      const chatId = target || readFlag(args, 'chat-id') || getDefaultChannelTarget('telegram') || process.env.TELEGRAM_DEFAULT_CHAT_ID;
       if (!token || !chatId) return { ok: false, reason: 'missing-telegram-token-or-chat-id' };
       if ((meta.attachments || []).length > 0) {
         const attachmentReceipts: JsonObject[] = [];

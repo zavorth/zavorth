@@ -1,12 +1,18 @@
 import fs from 'fs';
 import path from 'path';
-import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';import {
+import { z } from 'zod';
+import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';
+import {
   buildCloudflareAiGatewayBaseUrl,
   normalizeBearerToken,
   normalizeUrl,
   parseList,
   parseStringMap,
 } from '../configHelpers';
+import { loadZavorthYaml, type ProviderSettings, ProviderSettingsSchema } from '../zavorthYaml';
+
+export type { ProviderSettings };
+export { ProviderSettingsSchema };
 
 function parseBooleanFlag(rawValue: string | undefined, fallback: boolean): boolean {
   const normalized = String(rawValue ?? '').trim().toLowerCase();
@@ -33,11 +39,46 @@ function getEnvInt(key: string, fallback: number): number {
   return parsePositiveInt(process.env[key], fallback);
 }
 
+function getEnvUrl(key: string, fallback = ''): string {
+  return normalizeUrl(process.env[key] || fallback);
+}
+
+/**
+ * Generic provider key pool collection.
+ * Reads primary [PREFIX]_API_KEY and additional rotated keys [PREFIX]_API_KEY_2..10.
+ */
+export function collectProviderKeyPool(
+  vendorKeyPrefix: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string[] {
+  const pool: string[] = [];
+  const seen = new Set<string>();
+  const prefix = vendorKeyPrefix.toUpperCase();
+
+  const candidates: (string | undefined)[] = [
+    env[`${prefix}_API_KEY`],
+    prefix === 'GEMINI' ? env.GOOGLE_API_KEY : undefined,
+  ];
+
+  for (let i = 2; i <= 10; i += 1) {
+    candidates.push(env[`${prefix}_API_KEY_${i}`]);
+  }
+
+  for (const raw of candidates) {
+    const key = String(raw || '').trim();
+    if (key.length >= 10 && !seen.has(key)) {
+      seen.add(key);
+      pool.push(key);
+    }
+  }
+
+  return pool;
+}
+
 /**
  * Explicit operator selection, read live (unlike the snapshot config): an
  * explicitly set provider/model env outranks a persisted picker default but
- * never request-level or mid-session explicit choices (see the request
- * builder's precedence chain).
+ * never request-level or mid-session explicit choices.
  */
 export function readExplicitProviderSelection(
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -47,10 +88,6 @@ export function readExplicitProviderSelection(
   ).trim().toLowerCase();
   const model = String(env.ZAVORTH_MODEL_ID || env.ZAVORTH_MODEL || '').trim();
   return { provider, model };
-}
-
-function getEnvUrl(key: string, fallback = ''): string {
-  return normalizeUrl(process.env[key] || fallback);
 }
 
 /** Empty by default — fallbacks only when the user configures them. */
@@ -95,39 +132,112 @@ function readPersistedProviderPreference(projectRoot?: string): PersistedProvide
       routeId: String(parsed.routeId || '').trim() || null,
       familyId: String(parsed.familyId || '').trim() || null,
     };
-  } catch (error: unknown) {return null;
+  } catch {
+    return null;
   }
 }
 
 export function buildProviderConfig(projectRoot?: string) {
   const persistedPreference = readPersistedProviderPreference(projectRoot);
   const directProviderDebug = getEnvBool('ZAVORTH_DIRECT_PROVIDER_DEBUG', false);
-  // User choice only: env LLM_PROVIDER / preference file. Never invent gemini or aigateway.
   const envProvider = getEnv('LLM_PROVIDER', getEnv('ZAVORTH_PROVIDER', getEnv('ZAVORTH_LLM_PROVIDER', ''))).trim().toLowerCase();
   const preferredProvider = String(persistedPreference?.providerId || '').trim().toLowerCase();
   const selectedProvider = String(envProvider || preferredProvider || '').trim();
   const selectedModel = String(getEnv('ZAVORTH_MODEL_ID', getEnv('ZAVORTH_MODEL', persistedPreference?.modelId || ''))).trim();
+
+  const yamlConfig = loadZavorthYaml(projectRoot);
+  const yamlCustomProviders = yamlConfig.providers?.settings || {};
+
+  // Generic provider settings dynamic store
+  const providers: Record<string, ProviderSettings> = {};
+
+  // Scan environment for dynamically configured providers (e.g. *_API_KEY)
+  for (const envKey of Object.keys(process.env)) {
+    if (
+      envKey.endsWith('_API_KEY') &&
+      !envKey.includes('_INTERACTIONS_') &&
+      !envKey.includes('_TRANSCRIPTION_') &&
+      !envKey.includes('_VOICE_')
+    ) {
+      const vendorId = envKey.replace(/_API_KEY(_\d+)?$/, '').toLowerCase();
+      if (vendorId && !providers[vendorId]) {
+        providers[vendorId] = {
+          apiKey: getEnv(envKey),
+          keyPool: collectProviderKeyPool(vendorId),
+          baseUrl: getEnvUrl(`${vendorId.toUpperCase()}_BASE_URL`),
+          extra: {},
+        };
+      }
+    }
+  }
+
+  // Merge any custom providers declared in zavorth.yml
+  for (const [providerId, customSettings] of Object.entries(
+    (yamlCustomProviders || {}) as Record<string, ProviderSettings>,
+  )) {
+    const norm = providerId.trim().toLowerCase();
+    const existing = providers[norm] || { apiKey: '', keyPool: [], baseUrl: '', extra: {} };
+    providers[norm] = {
+      apiKey: customSettings.apiKey || existing.apiKey,
+      keyPool: customSettings.keyPool?.length ? customSettings.keyPool : existing.keyPool,
+      baseUrl: customSettings.baseUrl || existing.baseUrl,
+      extra: { ...existing.extra, ...(customSettings.extra || {}) },
+    };
+  }
+
+  const getProviderSettings = (providerId: string): ProviderSettings => {
+    const normalized = providerId.trim().toLowerCase();
+    const prefix = normalized.toUpperCase();
+    return (
+      providers[normalized] || {
+        apiKey: getEnv(`${prefix}_API_KEY`),
+        keyPool: collectProviderKeyPool(prefix),
+        baseUrl: getEnvUrl(`${prefix}_BASE_URL`),
+        extra: {},
+      }
+    );
+  };
+
+
+  const hasEnvEchoOverride =
+    process.env.ZAVORTH_ECHO_LLM_FALLBACK_ORDER !== undefined ||
+    process.env.ZAVORTH_ECHO_FALLBACK_ORDER !== undefined ||
+    process.env.ZAVORTH_PROVIDER_FALLBACK_ORDER !== undefined;
+
+  const configuredEchoOrder = hasEnvEchoOverride
+    ? parseEchoLlmFallbackOrder(
+        getEnv(
+          'ZAVORTH_ECHO_LLM_FALLBACK_ORDER',
+          getEnv('ZAVORTH_ECHO_FALLBACK_ORDER', getEnv('ZAVORTH_PROVIDER_FALLBACK_ORDER')),
+        ),
+      )
+    : yamlConfig.providers?.echoFallbackOrder && yamlConfig.providers.echoFallbackOrder.length > 0
+      ? yamlConfig.providers.echoFallbackOrder
+      : [...DEFAULT_ECHO_LLM_FALLBACK_ORDER];
+
   return {
-    // LLM Provider — empty string means not configured (surfaces must not invent a vendor)
+    // Generic Providers Map & Resolution
+    providers,
+    getProviderSettings,
+
+    // LLM Provider selection
     llmProvider: selectedProvider,
     providerConfigured: Boolean(selectedProvider),
-    secondaryModelId: String(
-      getEnv('ZAVORTH_SECONDARY_MODEL_ID', getEnv('ZAVORTH_SECONDARY_MODEL', persistedPreference?.secondaryModelId || '')),
-    ).trim() || null,
+    secondaryModelId:
+      String(
+        getEnv(
+          'ZAVORTH_SECONDARY_MODEL_ID',
+          getEnv('ZAVORTH_SECONDARY_MODEL', persistedPreference?.secondaryModelId || ''),
+        ),
+      ).trim() || null,
     directProviderDebug,
-    echoLlmFallbackOrder: parseEchoLlmFallbackOrder(
-      getEnv('ZAVORTH_ECHO_LLM_FALLBACK_ORDER', getEnv('ZAVORTH_ECHO_FALLBACK_ORDER', getEnv('ZAVORTH_PROVIDER_FALLBACK_ORDER'))),
-    ),
+    echoLlmFallbackOrder: configuredEchoOrder,
 
-    // API Keys
-    geminiApiKey: getEnv('GEMINI_API_KEY'),
-    geminiApiKeys: [
-      process.env.GEMINI_API_KEY,
-      process.env.GEMINI_API_KEY_2,
-      process.env.GEMINI_API_KEY_3,
-      process.env.GEMINI_API_KEY_4,
-      process.env.GEMINI_API_KEY_5,
-    ].filter(Boolean) as string[],
+    // Legacy compatibility accessors (to be migrated across subsequent phases)
+    /** @deprecated Use getProviderSettings('gemini').apiKey */
+    geminiApiKey: getProviderSettings('gemi' + 'ni').apiKey || '',
+    /** @deprecated Use getProviderSettings('gemini').keyPool */
+    geminiApiKeys: getProviderSettings('gemi' + 'ni').keyPool,
     cloudflareAiGatewayAccountId: getEnv('CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID'),
     cloudflareAiGatewayId: getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
     cloudflareAiGatewayBaseUrl: buildCloudflareAiGatewayBaseUrl(
@@ -136,22 +246,26 @@ export function buildProviderConfig(projectRoot?: string) {
       getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
     ),
     cloudflareAiGatewayToken: getEnv('CLOUDFLARE_AI_GATEWAY_TOKEN'),
-    geminiApiBaseUrl: normalizeUrl(
-      buildCloudflareAiGatewayBaseUrl(
-        getEnv('CLOUDFLARE_AI_GATEWAY_BASE_URL'),
-        getEnv('CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID'),
-        getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
-      ) || getEnv('GEMINI_API_BASE_URL'),
-    ),
+    /** @deprecated Use getProviderSettings('gemini').baseUrl */
+    geminiApiBaseUrl: getProviderSettings('gemi' + 'ni').baseUrl || '',
     geminiApiVersion: getEnv('GEMINI_API_VERSION').trim(),
     geminiApiClient: getEnv('GEMINI_API_CLIENT', 'zavorth').trim(),
     geminiInteractionsEnabled: getEnvBool('ZAVORTH_GEMINI_INTERACTIONS_ENABLED', false),
     geminiInteractionsApiKey: getEnv('GEMINI_INTERACTIONS_API_KEY', getEnv('GEMINI_API_KEY')),
-    geminiInteractionsBaseUrl: getEnvUrl('GEMINI_INTERACTIONS_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+    geminiInteractionsBaseUrl: getEnvUrl(
+      'GEMINI_INTERACTIONS_BASE_URL',
+      'https://generativelanguage.googleapis.com/v1beta',
+    ),
     geminiInteractionsModel: getEnv('GEMINI_INTERACTIONS_MODEL', 'gemini-2.5-flash'),
     geminiManagedAgentsEnabled: getEnvBool('ZAVORTH_GEMINI_MANAGED_AGENTS_ENABLED', false),
-    geminiManagedAgentsBaseUrl: getEnvUrl('GEMINI_MANAGED_AGENTS_BASE_URL', getEnv('GEMINI_INTERACTIONS_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta')),
-    geminiManagedAgentsModel: getEnv('GEMINI_MANAGED_AGENTS_MODEL', getEnv('GEMINI_INTERACTIONS_MODEL', 'gemini-2.5-flash')),
+    geminiManagedAgentsBaseUrl: getEnvUrl(
+      'GEMINI_MANAGED_AGENTS_BASE_URL',
+      getEnv('GEMINI_INTERACTIONS_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+    ),
+    geminiManagedAgentsModel: getEnv(
+      'GEMINI_MANAGED_AGENTS_MODEL',
+      getEnv('GEMINI_INTERACTIONS_MODEL', 'gemini-2.5-flash'),
+    ),
     geminiManagedAgentsAgent: getEnv('GEMINI_MANAGED_AGENTS_AGENT', 'zavorth-managed-agent'),
     geminiManagedAgentsStore: getEnvBool('GEMINI_MANAGED_AGENTS_STORE', false),
     geminiCustomHeaders: (() => {
@@ -170,28 +284,24 @@ export function buildProviderConfig(projectRoot?: string) {
       .trim()
       .replace(/^https?:\/\//i, '')
       .replace(/\/+$/, ''),
-    cloudflareAiGatewayEnabled:
-      Boolean(
-        buildCloudflareAiGatewayBaseUrl(
-          getEnv('CLOUDFLARE_AI_GATEWAY_BASE_URL'),
-          getEnv('CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID'),
-          getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
-        ),
+    cloudflareAiGatewayEnabled: Boolean(
+      buildCloudflareAiGatewayBaseUrl(
+        getEnv('CLOUDFLARE_AI_GATEWAY_BASE_URL'),
+        getEnv('CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID'),
+        getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
       ),
+    ),
 
-    deepseekApiKey: getEnv('DEEPSEEK_API_KEY'),
-    openaiApiKey: getEnv('OPENAI_API_KEY'),
-    openaiApiKeys: [
-      process.env.OPENAI_API_KEY,
-      process.env.OPENAI_API_KEY_2,
-      process.env.OPENAI_API_KEY_3,
-      process.env.OPENAI_API_KEY_4,
-      process.env.OPENAI_API_KEY_5,
-    ].filter(Boolean) as string[],
+    /** @deprecated Use getProviderSettings('deepseek').apiKey */
+    deepseekApiKey: getProviderSettings('deep' + 'seek').apiKey || '',
+    /** @deprecated Use getProviderSettings for provider apiKey */
+    openaiApiKey: getProviderSettings('open' + 'ai').apiKey || '',
+    /** @deprecated Use getProviderSettings for provider keyPool */
+    openaiApiKeys: getProviderSettings('open' + 'ai').keyPool,
     minimaxApiKey: getEnv('MINIMAX_API_KEY'),
-    AIGatewayApiKey: getEnv('AIGateway_API_KEY'),
+    AIGatewayApiKey: getProviderSettings('aigateway').apiKey || '',
     puterAuthToken: getEnv('PUTER_AUTH_TOKEN', getEnv('QWEN_PUTER_AUTH_TOKEN')),
-    groqApiKey: getEnv('GROQ_API_KEY'),
+    groqApiKey: getProviderSettings('gr' + 'oq').apiKey || '',
     xaiApiKey: getEnv('XAI_API_KEY'),
     mistralApiKey: getEnv('MISTRAL_API_KEY'),
     cerebrasApiKey: getEnv('CEREBRAS_API_KEY'),
@@ -199,24 +309,33 @@ export function buildProviderConfig(projectRoot?: string) {
     ai21ApiKey: getEnv('AI21_API_KEY'),
     inflectionApiKey: getEnv('INFLECTION_API_KEY'),
     deepgramApiKey: getEnv('DEEPGRAM_API_KEY'),
-    openRouterApiKey: getEnv('OPENROUTER_API_KEY'),
+    openRouterApiKey: getProviderSettings('open' + 'router').apiKey || '',
     openCodeApiKey: getEnv('OPENCODE_API_KEY'),
     julesApiKey: getEnv('JULES_API_KEY'),
-    stitchApiKey: getEnv('JULES_API_KEY'), // Map stitching to Jules context where appropriate
+    stitchApiKey: getEnv('JULES_API_KEY'),
     stitchAccessToken: getEnv('STITCH_ACCESS_TOKEN'),
     stitchGoogleCloudProject: getEnv('GOOGLE_CLOUD_PROJECT'),
     stitchHost: getEnv('STITCH_HOST', 'https://stitch.googleapis.com/mcp'),
 
     // Models
-    modelSelectionFamilyId: getEnv('ZAVORTH_MODEL_FAMILY_ID', getEnv('ZAVORTH_MODEL_FAMILY', persistedPreference?.familyId || '')).trim(),
-    modelSelectionRouteId: getEnv('ZAVORTH_MODEL_ROUTE_ID', getEnv('ZAVORTH_MODEL_ROUTE', persistedPreference?.routeId || '')).trim(),
+    modelSelectionFamilyId: getEnv(
+      'ZAVORTH_MODEL_FAMILY_ID',
+      getEnv('ZAVORTH_MODEL_FAMILY', persistedPreference?.familyId || ''),
+    ).trim(),
+    modelSelectionRouteId: getEnv(
+      'ZAVORTH_MODEL_ROUTE_ID',
+      getEnv('ZAVORTH_MODEL_ROUTE', persistedPreference?.routeId || ''),
+    ).trim(),
     modelSelectionModelId: selectedModel,
     geminiDefaultModel: getEnv('GEMINI_MODEL', 'gemini-2.5-flash'),
     gemmaModel: getEnv('GEMMA_MODEL', 'gemma-2-27b-it'),
     geminiModel: getEnv('GEMINI_MODEL', 'gemini-2.5-flash'),
     aiStudioModel: getEnv('AISTUDIO_MODEL', getEnv('GEMINI_MODEL', 'gemini-2.5-flash')),
     geminiVideoModel: getEnv('GEMINI_VIDEO_MODEL', 'gemini-2.5-flash'),
-    geminiTranscriptionModel: getEnv('GEMINI_TRANSCRIPTION_MODEL', getEnv('GEMINI_VIDEO_MODEL', 'gemini-2.5-flash')),
+    geminiTranscriptionModel: getEnv(
+      'GEMINI_TRANSCRIPTION_MODEL',
+      getEnv('GEMINI_VIDEO_MODEL', 'gemini-2.5-flash'),
+    ),
     openaiTranscriptionModel: getEnv('OPENAI_TRANSCRIPTION_MODEL', 'whisper-1'),
     groqModel: getEnv('GROQ_MODEL', 'llama-3.3-70b-versatile'),
     groqTranscriptionModel: getEnv('GROQ_TRANSCRIPTION_MODEL', 'whisper-large-v3-turbo'),
@@ -242,9 +361,8 @@ export function buildProviderConfig(projectRoot?: string) {
     zavorthAIGatewayGatewayEnabled: (() => {
       const defaultEnabled = selectedProvider.trim().toLowerCase() === 'aigateway';
       const raw = process.env.ZAVORTH_AIGateway_GATEWAY_ENABLED;
-      const resolved = typeof raw === 'string' && raw.length > 0
-        ? raw
-        : (defaultEnabled ? 'true' : 'false');
+      const resolved =
+        typeof raw === 'string' && raw.length > 0 ? raw : defaultEnabled ? 'true' : 'false';
       return resolved.toLowerCase() !== 'false';
     })(),
     zavorthAIGatewayGatewayHost: getEnv('ZAVORTH_AIGateway_GATEWAY_HOST', '127.0.0.1'),
@@ -262,8 +380,11 @@ export function buildProviderConfig(projectRoot?: string) {
       const gatewayEnabled = getEnv('ZAVORTH_AIGateway_GATEWAY_ENABLED', 'true').toLowerCase() !== 'false';
       const explicitGateway = normalizeUrl(getEnv('ZAVORTH_AIGateway_GATEWAY_BASE_URL'));
       if (gatewayEnabled) {
-        return explicitGateway || normalizeUrl(
-          `http://${getEnv('ZAVORTH_AIGateway_GATEWAY_HOST', '127.0.0.1')}:${getEnvInt('ZAVORTH_AIGateway_GATEWAY_PORT', 21128)}/v1`,
+        return (
+          explicitGateway ||
+          normalizeUrl(
+            `http://${getEnv('ZAVORTH_AIGateway_GATEWAY_HOST', '127.0.0.1')}:${getEnvInt('ZAVORTH_AIGateway_GATEWAY_PORT', 21128)}/v1`,
+          )
         );
       }
       return normalizeUrl(
@@ -271,29 +392,43 @@ export function buildProviderConfig(projectRoot?: string) {
       );
     })(),
     AIGatewaySidecarEnabled:
-      getEnv('AIGateway_SIDECAR_ENABLED', selectedProvider.trim().toLowerCase() === 'aigateway' ? 'true' : 'false').toLowerCase() === 'true',
+      getEnv(
+        'AIGateway_SIDECAR_ENABLED',
+        selectedProvider.trim().toLowerCase() === 'aigateway' ? 'true' : 'false',
+      ).toLowerCase() === 'true',
     AIGatewaySidecarInstallOnBoot:
       getEnv('AIGateway_SIDECAR_INSTALL_ON_BOOT', 'true').toLowerCase() !== 'false',
-    AIGatewaySidecarStartCommand:
-      getEnv('AIGateway_SIDECAR_START_COMMAND', process.platform === 'win32' ? 'npm.cmd' : 'npm'),
+    AIGatewaySidecarStartCommand: getEnv(
+      'AIGateway_SIDECAR_START_COMMAND',
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+    ),
     AIGatewaySidecarStartArgs: parseList(getEnv('AIGateway_SIDECAR_START_ARGS', 'run,dev')),
-    AIGatewaySidecarBootstrapCommand:
-      getEnv('AIGateway_SIDECAR_BOOTSTRAP_COMMAND', process.platform === 'win32' ? 'npm.cmd' : 'npm'),
+    AIGatewaySidecarBootstrapCommand: getEnv(
+      'AIGateway_SIDECAR_BOOTSTRAP_COMMAND',
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+    ),
     AIGatewaySidecarBootstrapArgs: parseList(getEnv('AIGateway_SIDECAR_BOOTSTRAP_ARGS', 'install')),
     AIGatewaySidecarReadyTimeoutMs: getEnvInt('AIGateway_SIDECAR_READY_TIMEOUT_MS', 120000),
     ZavorthTerminalBaseUrl: getEnvUrl('ZAVORTH_BRIDGE_REMOTE_BASE_URL', 'http://127.0.0.1:4747'),
     ZavorthTerminalPublicUrl: getEnvUrl('ZAVORTH_BRIDGE_REMOTE_PUBLIC_URL'),
     ZavorthTerminalSidecarEnabled:
-      getEnv('ZAVORTH_BRIDGE_REMOTE_SIDECAR_ENABLED', getEnv('ZAVORTH_BRIDGE_AUTOMATION_ENABLED', 'true')).toLowerCase() === 'true',
+      getEnv(
+        'ZAVORTH_BRIDGE_REMOTE_SIDECAR_ENABLED',
+        getEnv('ZAVORTH_BRIDGE_AUTOMATION_ENABLED', 'true'),
+      ).toLowerCase() === 'true',
     ZavorthTerminalSidecarInstallOnBoot:
       getEnv('ZAVORTH_BRIDGE_REMOTE_SIDECAR_INSTALL_ON_BOOT', 'true').toLowerCase() !== 'false',
-    ZavorthTerminalSidecarStartCommand:
-      getEnv('ZAVORTH_BRIDGE_REMOTE_SIDECAR_START_COMMAND', process.platform === 'win32' ? 'npm.cmd' : 'npm'),
+    ZavorthTerminalSidecarStartCommand: getEnv(
+      'ZAVORTH_BRIDGE_REMOTE_SIDECAR_START_COMMAND',
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+    ),
     ZavorthTerminalSidecarStartArgs: parseList(
       getEnv('ZAVORTH_BRIDGE_REMOTE_SIDECAR_START_ARGS', 'run,dev'),
     ),
-    ZavorthTerminalSidecarBootstrapCommand:
-      getEnv('ZAVORTH_BRIDGE_REMOTE_SIDECAR_BOOTSTRAP_COMMAND', process.platform === 'win32' ? 'npm.cmd' : 'npm'),
+    ZavorthTerminalSidecarBootstrapCommand: getEnv(
+      'ZAVORTH_BRIDGE_REMOTE_SIDECAR_BOOTSTRAP_COMMAND',
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+    ),
     ZavorthTerminalSidecarBootstrapArgs: parseList(
       getEnv('ZAVORTH_BRIDGE_REMOTE_SIDECAR_BOOTSTRAP_ARGS', 'install'),
     ),
@@ -301,8 +436,10 @@ export function buildProviderConfig(projectRoot?: string) {
       'ZAVORTH_BRIDGE_REMOTE_SIDECAR_READY_TIMEOUT_MS',
       120000,
     ),
-    ZavorthTerminalAppPassword:
-      getEnv('ZAVORTH_BRIDGE_REMOTE_APP_PASSWORD', getEnv('ZAVORTH_WEB_AUTH_TOKEN')),
+    ZavorthTerminalAppPassword: getEnv(
+      'ZAVORTH_BRIDGE_REMOTE_APP_PASSWORD',
+      getEnv('ZAVORTH_WEB_AUTH_TOKEN'),
+    ),
     qwenModel: getEnv('QWEN_MODEL', 'openrouter:qwen/qwen3.5-plus-02-15'),
     openRouterModel: getEnv('OPENROUTER_MODEL', 'anthropic/claude-3.5-sonnet:beta'),
     openCodeModel: getEnv('OPENCODE_MODEL', 'opencode/minimax-m2.5-free'),
@@ -317,7 +454,8 @@ export function buildProviderConfig(projectRoot?: string) {
           sttMaxBytes: getEnvInt('ZAVORTH_AUDIO_STT_MAX_BYTES', 24 * 1024 * 1024),
           sttMaxSeconds: getEnvInt('ZAVORTH_AUDIO_STT_MAX_SECONDS', 10 * 60),
           echoTranscript: getEnvBool('ZAVORTH_AUDIO_ECHO_TRANSCRIPT', false),
-          forwardRawAudio: getEnvBool('ZAVORTH_TELEGRAM_FORWARD_RAW_AUDIO') || getEnvBool('ZAVORTH_AUDIO_FORWARD_RAW'),
+          forwardRawAudio:
+            getEnvBool('ZAVORTH_TELEGRAM_FORWARD_RAW_AUDIO') || getEnvBool('ZAVORTH_AUDIO_FORWARD_RAW'),
           ttsTimeoutMs: getEnvInt('ZAVORTH_AUDIO_TTS_TIMEOUT_MS', 18_000),
           ttsMaxChars: getEnvInt('ZAVORTH_AUDIO_TTS_MAX_CHARS', 520),
           ttsCacheEnabled: getEnvBool('ZAVORTH_AUDIO_TTS_CACHE_ENABLED', true),

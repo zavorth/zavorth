@@ -1,4 +1,8 @@
-import { buildProviderConfig, DEFAULT_ECHO_LLM_FALLBACK_ORDER } from '../../src/config/sections/providerConfig';
+import {
+  buildProviderConfig,
+  collectProviderKeyPool,
+  DEFAULT_ECHO_LLM_FALLBACK_ORDER,
+} from '../../src/config/sections/providerConfig';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -130,4 +134,46 @@ describe('buildProviderConfig', () => {
     expect(config.openaiApiKey).toBe('primary-openai-key');
     expect((asPartial(config)).openaiApiKeys).toEqual(['primary-openai-key', 'secondary-openai-key']);
   });
+
+  it('builds a generic providers map conforming to ProviderSettingsSchema', () => {
+    process.env.GEMINI_API_KEY = 'test-gemini-key-123';
+    process.env.OPENAI_API_KEY = 'test-openai-key-123';
+    process.env.ANTHROPIC_API_KEY = 'test-anthropic-key-123';
+
+    const config = buildProviderConfig();
+
+    expect(config.providers).toBeDefined();
+    expect(config.providers.gemini).toBeDefined();
+    expect(config.providers.gemini.apiKey).toBe('test-gemini-key-123');
+    expect(config.providers.openai.apiKey).toBe('test-openai-key-123');
+    expect(config.providers.anthropic.apiKey).toBe('test-anthropic-key-123');
+  });
+
+  it('collects key pool generically for any vendor prefix via collectProviderKeyPool', () => {
+    const customEnv: NodeJS.ProcessEnv = {
+      CUSTOM_API_KEY: 'custom-primary-key-123',
+      CUSTOM_API_KEY_2: 'custom-secondary-key-123',
+      CUSTOM_API_KEY_3: 'custom-tertiary-key-123',
+    };
+
+    const keys = collectProviderKeyPool('CUSTOM', customEnv);
+
+    expect(keys).toEqual([
+      'custom-primary-key-123',
+      'custom-secondary-key-123',
+      'custom-tertiary-key-123',
+    ]);
+  });
+
+  it('retrieves provider settings dynamically via getProviderSettings', () => {
+    process.env.DEEPSEEK_API_KEY = 'deepseek-key-123';
+    const config = buildProviderConfig();
+
+    const settings = config.getProviderSettings('deepseek');
+
+    expect(settings).toBeDefined();
+    expect(settings.apiKey).toBe('deepseek-key-123');
+    expect(Array.isArray(settings.keyPool)).toBe(true);
+  });
 });
+

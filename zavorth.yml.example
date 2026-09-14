@@ -1,0 +1,77 @@
+# ==============================================================================
+# Zavorth Core Configuration (zavorth.yml)
+# Governs all agent behavior, provider settings, and channel capabilities.
+# Secrets & API credentials belong strictly in .env (see .env.example).
+# ==============================================================================
+
+version: 1
+
+project:
+  name: zavorth-core
+  root: .
+  description: Local-first Zavorth runtime and Dashboard workspace.
+
+# Agent Persona, Modes & Internationalization
+agent:
+  profile: power-user          # 'core' | 'ops' | 'power-user'
+  uiMode: operational          # 'operational' | 'chat' | 'builder'
+  capabilityPolicy: owner_trusted
+  language: en                 # Core UI language (en-first)
+  ttsVoice: en-US-BrianNeural  # Speech synthesis default voice
+
+# LLM Providers & Routing
+providers:
+  default: auto                # Default provider ('auto' or specific provider id)
+  echoFallbackOrder:
+    - groq
+    - openai
+    - ollama
+  settings:
+    # Custom or local provider endpoints (keys in .env referenced by convention)
+    # custom-local:
+    #   baseUrl: "http://localhost:8000/v1"
+    #   keyPool: []
+
+# Omnichannel & Surfaces
+channels:
+  defaultTargets:
+    telegram: ""               # Default recipient chat ID (optional)
+    matrix: ""
+  whatsapp:
+    enabled: false
+  slack:
+    enabled: false
+  signal:
+    enabled: false
+  imessage:
+    enabled: false
+  teams:
+    enabled: false
+  email:
+    enabled: false
+
+# Supervised Processes & Tasks
+processes:
+  - id: dashboard
+    name: Dashboard Runtime
+    command: npm run dev:supervised
+    cwd: .
+    restart: on-failure
+    health:
+      type: http
+      url: http://127.0.0.1:3000/dashboard
+
+  - id: runtime-check
+    name: Runtime Typecheck
+    command: npm run runtime:check -- --pretty false
+    cwd: .
+    restart: never
+
+# Autonomous Governance & Approvals
+policy:
+  defaultMode: suggest
+  requireApprovalFor:
+    - filesystem.write
+    - process.kill
+    - network.public
+    - selfmod.apply
