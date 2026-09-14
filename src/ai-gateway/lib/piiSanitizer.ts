@@ -162,7 +162,10 @@ export function sanitizePIIResponse(response: unknown): unknown {
   if (!isEnabled() || !response) return response;
 
   try {
-    const choices = response.choices || [];
+    const choices =
+      (response as {
+        choices?: Array<{ message?: { content?: string }; delta?: { content?: string } }>;
+      }).choices || [];
     for (const choice of choices) {
       if (choice.message?.content) {
         const result = sanitizePII(choice.message.content);

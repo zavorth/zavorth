@@ -65,22 +65,33 @@ export function isModelSyncInternalRequest(request: Request): boolean {
 async function getAutoSyncConnections(): Promise<
   Array<{ id: string; provider: string; name?: string }>
 > {
+  interface AutoSyncConnection {
+    id: string;
+    provider: string;
+    name?: string | null;
+    isActive?: boolean | null;
+    providerSpecificData?: Record<string, unknown> | null;
+  }
+
+  function asRecord(value: unknown): Record<string, unknown> {
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  }
+
   try {
     const { getProviderConnections } = await import("@/lib/localDb");
-    const connections = await getProviderConnections();
+    const connections = (await getProviderConnections()) as unknown as AutoSyncConnection[];
     return connections
-      .filter((conn: unknown) => {
+      .filter((conn) => {
         if (!conn.isActive && conn.isActive !== undefined) return false;
-        const psd =
-          conn.providerSpecificData && typeof conn.providerSpecificData === "object"
-            ? conn.providerSpecificData
-            : {};
+        const psd = asRecord(conn.providerSpecificData);
         return psd.autoSync === true;
       })
-      .map((conn: unknown) => ({
+      .map((conn) => ({
         id: conn.id,
         provider: conn.provider,
-        name: conn.name,
+        name: conn.name ?? undefined,
       }));
   } catch (error: unknown) {
     const err = asErrorLike(error);

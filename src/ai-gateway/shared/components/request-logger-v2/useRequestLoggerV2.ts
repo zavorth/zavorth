@@ -1,7 +1,9 @@
+"use client";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { persistVisibleColumns, loadVisibleColumns, buildLogsQuery, filterLogs, sortLogs, getUniqueAccounts, getUniqueApiKeys, getUniqueModels, getUniqueProviders, getLoggerStats } from "./requestLoggerUtils";
 import { REQUEST_LOGGER_REFRESH_MS } from "./requestLoggerConfig";
-import { logger } from '@/shared/utils/logger';
+import { clientLogger } from '@/shared/utils/clientLogger';
 import type {
 ProviderNode,
   RequestLogEntry,
@@ -52,7 +54,7 @@ export function useRequestLoggerV2() {
           const data = (await response.json()) as RequestLogEntry[];
           setLogs(data);
         }
-      } catch (error: unknown) {logger.error("Failed to fetch call logs:", error);
+      } catch (error: unknown) {clientLogger.error("Failed to fetch call logs:", error);
       } finally {
         if (showLoading) {
           setLoading(false);
@@ -72,7 +74,7 @@ export function useRequestLoggerV2() {
     void fetch("/api/provider-nodes")
       .then((response) => (response.ok ? response.json() : { nodes: [] }))
       .then((data) => setProviderNodes(((data?.nodes as ProviderNode[]) || [])))
-      .catch((err) => { logger.warn("[auto-fix] Empty catch block", err); });
+      .catch((err) => { clientLogger.warn("[request-logger] Failed to persist columns", err); });
   }, []);
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export function useRequestLoggerV2() {
         if (!data) return;
         setDetailLoggingEnabled(data.enabled === true);
       })
-      .catch((err) => { logger.warn("[auto-fix] Empty catch block", err); });
+      .catch((err) => { clientLogger.warn("[request-logger] Failed to load columns", err); });
   }, []);
 
   useEffect(() => {
@@ -139,7 +141,7 @@ export function useRequestLoggerV2() {
       if (response.ok) {
         setDetailData((await response.json()) as Record<string, unknown>);
       }
-    } catch (error: unknown) {logger.error("Failed to fetch log detail:", error);
+    } catch (error: unknown) {clientLogger.error("Failed to fetch log detail:", error);
     } finally {
       setDetailLoading(false);
     }
@@ -166,7 +168,7 @@ export function useRequestLoggerV2() {
       }
 
       setDetailLoggingEnabled(nextEnabled);
-    } catch (error: unknown) {logger.error("Failed to toggle pipeline logging:", error);
+    } catch (error: unknown) {clientLogger.error("Failed to toggle pipeline logging:", error);
     } finally {
       setDetailLoggingLoading(false);
     }

@@ -8,6 +8,16 @@ import { normalizeBaseUrl } from "../validationHttpSupport.ts";
 export const OPENAI_LIKE_FORMATS = new Set(["openai", "openai-responses"]);
 export const GEMINI_LIKE_FORMATS = new Set(["gemini", "gemini-cli"]);
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function str(value: unknown): string {
+  return typeof value === "string" && value.trim().length > 0 ? value : "";
+}
+
 export function normalizeAnthropicBaseUrl(baseUrl: string) {
   return stripAnthropicMessagesSuffix(baseUrl || "");
 }
@@ -17,9 +27,10 @@ export function normalizeClaudeCodeCompatibleBaseUrl(baseUrl: string) {
 }
 
 export function resolveBaseUrl(entry: unknown, providerSpecificData: unknown = {}) {
-  if (providerSpecificData?.baseUrl) return normalizeBaseUrl(providerSpecificData.baseUrl);
-  if (entry?.baseUrl) return normalizeBaseUrl(entry.baseUrl);
-  return "";
+  const data = asRecord(providerSpecificData);
+  const entryRecord = asRecord(entry);
+  const baseUrl = str(data.baseUrl) || str(entryRecord.baseUrl);
+  return baseUrl ? normalizeBaseUrl(baseUrl) : "";
 }
 
 export function resolveChatUrl(
@@ -27,14 +38,16 @@ export function resolveChatUrl(
   baseUrl: string,
   providerSpecificData: unknown = {}
 ) {
+  const data = asRecord(providerSpecificData);
   const normalized = normalizeBaseUrl(baseUrl);
   if (!normalized) return "";
 
   if (isOpenAICompatibleProvider(provider)) {
-    if (providerSpecificData?.chatPath) {
-      return `${normalized}${providerSpecificData.chatPath}`;
+    const chatPath = str(data.chatPath);
+    if (chatPath) {
+      return `${normalized}${chatPath}`;
     }
-    if (providerSpecificData?.apiType === "responses") {
+    if (data.apiType === "responses") {
       return `${normalized}/responses`;
     }
     return `${normalized}/chat/completions`;

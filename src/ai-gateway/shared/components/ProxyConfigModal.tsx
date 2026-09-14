@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
-import { asErrorLike } from '../../../utils/errorLike.js';
 "use client";
 
+import { useState, useEffect } from "react";
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 import PropTypes from "prop-types";
 import Modal from "./Modal";
@@ -313,7 +313,7 @@ export default function ProxyConfigModal({
           setTesting(false);
           return;
         }
-        const found = (savedProxies as any[]).find((p: any) => p.id === selectedProxyId);
+        const found = savedProxies.find((p) => p.id === selectedProxyId);
         if (!found) {
           setFormError("Selected proxy not found.");
           setTesting(false);

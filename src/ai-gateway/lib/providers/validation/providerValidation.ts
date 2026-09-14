@@ -15,11 +15,25 @@ import { asErrorLike } from '../../../../utils/errorLike.js';
 
 export { validateClaudeCodeCompatibleProvider };
 
+interface ProviderValidationInput {
+  provider: string;
+  apiKey: string;
+  providerSpecificData?: Record<string, unknown>;
+}
+
+function str(value: unknown, fallback = ""): string {
+  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
+}
+
+function optionalStr(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
+}
+
 export async function validateProviderApiKey({
   provider,
   apiKey,
   providerSpecificData = {},
-}: unknown): Promise<ProviderValidationResult> {
+}: ProviderValidationInput): Promise<ProviderValidationResult> {
   if (!provider || !apiKey) {
     return { valid: false, error: "Provider and API key required", unsupported: false };
   }
@@ -33,9 +47,9 @@ export async function validateProviderApiKey({
       return await validateOpenAILikeProvider({
         provider,
         apiKey,
-        baseUrl: normalizeBaseUrl(providerSpecificData.baseUrl || ""),
+        baseUrl: normalizeBaseUrl(str(providerSpecificData.baseUrl)),
         providerSpecificData: genericOpenAIProviderData,
-        modelId: providerSpecificData?.validationModelId || process.env.ZAVORTH_VALIDATION_MODEL || "test",
+        modelId: str(providerSpecificData.validationModelId, process.env.ZAVORTH_VALIDATION_MODEL || "test"),
       });
     } catch (error: unknown) {
       const err = asErrorLike(error);
@@ -52,10 +66,10 @@ export async function validateProviderApiKey({
 
       return await validateAnthropicLikeProvider({
         apiKey,
-        baseUrl: normalizeBaseUrl(providerSpecificData.baseUrl || ""),
-        modelId: providerSpecificData?.validationModelId || "claude-3-5-sonnet-20241022",
-        modelsPath: providerSpecificData?.modelsPath,
-        chatPath: providerSpecificData?.chatPath,
+        baseUrl: normalizeBaseUrl(str(providerSpecificData.baseUrl)),
+        modelId: str(providerSpecificData.validationModelId, "claude-3-5-sonnet-20241022"),
+        modelsPath: optionalStr(providerSpecificData.modelsPath),
+        chatPath: optionalStr(providerSpecificData.chatPath),
         providerSpecificData,
       });
     } catch (error: unknown) {
@@ -82,22 +96,22 @@ export async function validateProviderApiKey({
   try {
     if (OPENAI_LIKE_FORMATS.has(entry.format)) {
       return await validateRegisteredOpenAILikeProvider({
-        provider,
+        _provider: provider,
         apiKey,
         baseUrl,
         providerSpecificData,
-        modelId,
-        modelsUrl: entry.modelsUrl,
+        _modelId: optionalStr(modelId),
+        modelsUrl: optionalStr(entry.modelsUrl),
       });
     }
 
     if (entry.format === "claude") {
-      const requestBaseUrl = `${baseUrl}${entry.urlSuffix || ""}`;
-      const requestHeaders = {
-        ...(entry.headers || {}),
+      const requestBaseUrl = `${baseUrl}${str(entry.urlSuffix)}`;
+      const requestHeaders: Record<string, string> = {
+        ...((entry.headers as Record<string, string> | undefined) ?? {}),
       };
 
-      if ((entry.authHeader || "").toLowerCase() === "x-api-key") {
+      if (str(entry.authHeader).toLowerCase() === "x-api-key") {
         requestHeaders["x-api-key"] = apiKey;
       } else {
         requestHeaders["Authorization"] = `Bearer ${apiKey}`;
@@ -106,10 +120,10 @@ export async function validateProviderApiKey({
       return await validateAnthropicLikeProvider({
         apiKey,
         baseUrl: requestBaseUrl,
-        modelId,
+        modelId: optionalStr(modelId),
         headers: requestHeaders,
-        modelsPath: providerSpecificData?.modelsPath,
-        chatPath: providerSpecificData?.chatPath,
+        modelsPath: optionalStr(providerSpecificData.modelsPath),
+        chatPath: optionalStr(providerSpecificData.chatPath),
         providerSpecificData,
       });
     }
@@ -119,7 +133,7 @@ export async function validateProviderApiKey({
         apiKey,
         baseUrl,
         providerSpecificData,
-        authType: entry.authType,
+        authType: optionalStr(entry.authType),
       });
     }
 

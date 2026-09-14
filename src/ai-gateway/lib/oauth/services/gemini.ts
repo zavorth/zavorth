@@ -7,16 +7,22 @@ import { spinner as createSpinner } from "../utils/ui";
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { logger } from "@/shared/utils/logger";
 
+type JsonRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): JsonRecord {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+}
+
+function toStringOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
 /**
  * Gemini CLI (Google Cloud Code Assist) OAuth Service
  * Uses standard OAuth2 Authorization Code flow (no PKCE)
  */
 export class GeminiCLIService {
-  config: unknown;
-
-  constructor() {
-    this.config = GEMINI_CONFIG;
-  }
+  config = GEMINI_CONFIG;
 
   /**
    * Build Gemini CLI authorization URL
@@ -38,7 +44,7 @@ export class GeminiCLIService {
   /**
    * Exchange authorization code for tokens
    */
-  async exchangeCode(code: string, redirectUri: string) {
+  async exchangeCode(code: string, redirectUri: string): Promise<JsonRecord> {
     const response = await fetch(this.config.tokenUrl, {
       method: "POST",
       headers: {
@@ -59,13 +65,13 @@ export class GeminiCLIService {
       throw new Error(`Token exchange failed: ${error}`);
     }
 
-    return await response.json();
+    return asRecord(await response.json());
   }
 
   /**
    * Fetch project ID from Google Cloud Code Assist
    */
-  async fetchProjectId(accessToken: string) {
+  async fetchProjectId(accessToken: string): Promise<string> {
     const response = await fetch("https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist", {
       method: "POST",
       headers: {
@@ -93,15 +99,10 @@ export class GeminiCLIService {
       throw new Error(`Failed to fetch project ID: ${error}`);
     }
 
-    const data = await response.json();
-
-    // Extract project ID
-    let projectId = "";
-    if (typeof data.cloudaicompanionProject === "string") {
-      projectId = data.cloudaicompanionProject.trim();
-    } else if (data.cloudaicompanionProject?.id) {
-      projectId = data.cloudaicompanionProject.id.trim();
-    }
+    const data = asRecord(await response.json());
+    const projectId =
+      toStringOrNull(data.cloudaicompanionProject) ??
+      toStringOrNull(asRecord(data.cloudaicompanionProject).id);
 
     if (!projectId) {
       throw new Error("No project ID found in response");
@@ -113,7 +114,7 @@ export class GeminiCLIService {
   /**
    * Get user info from Google
    */
-  async getUserInfo(accessToken: string) {
+  async getUserInfo(accessToken: string): Promise<JsonRecord> {
     const response = await fetch(`${this.config.userInfoUrl}...alt=json`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -126,13 +127,17 @@ export class GeminiCLIService {
       throw new Error(`Failed to get user info: ${error}`);
     }
 
-    return await response.json();
+    return asRecord(await response.json());
   }
 
   /**
    * Save Gemini CLI tokens to server
    */
-  async saveTokens(tokens: unknown, userInfo: unknown, projectId: string) {
+  async saveTokens(
+    tokens: JsonRecord,
+    userInfo: JsonRecord,
+    projectId: string
+  ): Promise<JsonRecord> {
     const { server, token, userId } = getServerCredentials();
 
     const response = await fetch(`${server}/api/cli/providers/gemini-cli`, {
@@ -153,24 +158,23 @@ export class GeminiCLIService {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Failed to save tokens");
+      const error = asRecord(await response.json());
+      throw new Error(toStringOrNull(error.error) ?? "Failed to save tokens");
     }
 
-    return await response.json();
+    return asRecord(await response.json());
   }
 
   /**
    * Complete Gemini OAuth flow
    */
-  async connect() {
+  async connect(): Promise<boolean> {
     const spinner = createSpinner("Starting Gemini OAuth...").start();
 
     try {
       spinner.text = "Starting local server...";
 
-      // Start local server for callback
-      let callbackParams: unknown = null;
+      let callbackParams: Record<string, string> | null = null;
       const { port, close } = await startLocalServer((params) => {
         callbackParams = params;
       });
@@ -178,22 +182,17 @@ export class GeminiCLIService {
       const redirectUri = `http://localhost:${port}/callback`;
       spinner.succeed(`local server started on port ${port}`);
 
-      // Generate state
       const state = crypto.randomBytes(32).toString("base64url");
-
-      // Build authorization URL
       const authUrl = this.buildAuthUrl(redirectUri, state);
 
       logger.info("\nOpening browser for Google authentication...");
       logger.info(`If browser doesn't open, visit:\n${authUrl}\n`);
 
-      // Open browser
       await open(authUrl);
 
-      // Wait for callback
       spinner.start("Waiting for Google authorization...");
 
-      await new Promise((resolve, reject) => {
+      await new Promise<void>((resolve, reject) => {
         const timeout = setTimeout(() => {
           reject(new Error("Authentication timeout (5 minutes)"));
         }, 300000);
@@ -202,43 +201,50 @@ export class GeminiCLIService {
           if (callbackParams) {
             clearInterval(checkInterval);
             clearTimeout(timeout);
-            resolve(undefined);
+            resolve();
           }
         }, 100);
       });
 
       close();
 
-      if (callbackParams.error) {
-        throw new Error(callbackParams.error_description || callbackParams.error);
+      const params = callbackParams;
+      if (!params) {
+        throw new Error("No OAuth callback received");
       }
 
-      if (!callbackParams.code) {
+      if (params.error) {
+        throw new Error(params.error_description || params.error);
+      }
+
+      const code = toStringOrNull(params.code);
+      if (!code) {
         throw new Error("No authorization code received");
       }
 
       spinner.start("Exchanging code for tokens...");
 
-      // Exchange code for tokens
-      const tokens = await this.exchangeCode(callbackParams.code, redirectUri);
+      const tokens = await this.exchangeCode(code, redirectUri);
+      const accessToken = toStringOrNull(tokens.access_token);
+      if (!accessToken) {
+        throw new Error("Gemini token response is missing access_token");
+      }
 
       spinner.text = "Fetching user info...";
 
-      // Get user info
-      const userInfo = await this.getUserInfo(tokens.access_token);
+      const userInfo = await this.getUserInfo(accessToken);
 
       spinner.text = "Fetching project ID...";
 
-      // Fetch project ID
-      const projectId = await this.fetchProjectId(tokens.access_token);
+      const projectId = await this.fetchProjectId(accessToken);
 
       spinner.text = "Saving tokens to server...";
 
-      // Save tokens to server
       await this.saveTokens(tokens, userInfo, projectId);
 
+      const email = toStringOrNull(userInfo.email) ?? "unknown";
       spinner.succeed(
-        `Gemini CLI connected successfully! (${userInfo.email}, Project: ${projectId})`
+        `Gemini CLI connected successfully! (${email}, Project: ${projectId})`
       );
       return true;
     } catch (error: unknown) {

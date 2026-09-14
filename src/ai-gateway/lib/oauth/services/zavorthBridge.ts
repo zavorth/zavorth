@@ -9,16 +9,31 @@ import { logger } from "@/shared/utils/logger";
 
 const CODE_ASSIST_FALLBACK_TIER_ID = "legacy-tier";
 
+type JsonRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): JsonRecord {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+}
+
+function toStringOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+function extractProjectId(data: JsonRecord): string | null {
+  const rawProject = data.cloudaicompanionProject;
+  if (typeof rawProject === "string") {
+    return toStringOrNull(rawProject);
+  }
+
+  return toStringOrNull(asRecord(rawProject).id);
+}
+
 /**
  * ZavorthBridge OAuth Service
  * Uses standard OAuth2 Authorization Code flow (similar to Gemini)
  */
 export class ZavorthBridgeService {
-  config: unknown;
-
-  constructor() {
-    this.config = ZAVORTH_BRIDGE_CONFIG;
-  }
+  config = ZAVORTH_BRIDGE_CONFIG;
 
   /**
    * Build ZavorthBridge authorization URL
@@ -40,7 +55,7 @@ export class ZavorthBridgeService {
   /**
    * Exchange authorization code for tokens
    */
-  async exchangeCode(code: string, redirectUri: string) {
+  async exchangeCode(code: string, redirectUri: string): Promise<JsonRecord> {
     const response = await fetch(this.config.tokenUrl, {
       method: "POST",
       headers: {
@@ -61,13 +76,13 @@ export class ZavorthBridgeService {
       throw new Error(`Token exchange failed: ${error}`);
     }
 
-    return await response.json();
+    return asRecord(await response.json());
   }
 
   /**
    * Get user info from Google
    */
-  async getUserInfo(accessToken: string) {
+  async getUserInfo(accessToken: string): Promise<JsonRecord> {
     const response = await fetch(`${this.config.userInfoUrl}...alt=json`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -80,13 +95,13 @@ export class ZavorthBridgeService {
       throw new Error(`Failed to get user info: ${error}`);
     }
 
-    return await response.json();
+    return asRecord(await response.json());
   }
 
   /**
    * Get common headers for ZavorthBridge API calls
    */
-  getApiHeaders(accessToken: string) {
+  getApiHeaders(accessToken: string): Record<string, string> {
     return {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
@@ -110,7 +125,11 @@ export class ZavorthBridgeService {
   /**
    * Fetch Project ID and Tier from loadCodeAssist API
    */
-  async loadCodeAssist(accessToken: string) {
+  async loadCodeAssist(accessToken: string): Promise<{
+    projectId: string | null;
+    tierId: string;
+    raw: JsonRecord;
+  }> {
     const response = await fetch(this.config.loadCodeAssistEndpoint, {
       method: "POST",
       headers: this.getApiHeaders(accessToken),
@@ -122,22 +141,17 @@ export class ZavorthBridgeService {
       throw new Error(`Failed to load code assist: ${errorText}`);
     }
 
-    const data = await response.json();
+    const data = asRecord(await response.json());
+    const projectId = extractProjectId(data);
 
-    // Extract project ID
-    let projectId = data.cloudaicompanionProject;
-    if (typeof projectId === "object" && projectId !== null && projectId.id) {
-      projectId = projectId.id;
-    }
-
-    // Extract tier ID, falling back to Google's Code Assist default tier marker.
     let tierId = CODE_ASSIST_FALLBACK_TIER_ID;
-    if (Array.isArray(data.allowedTiers)) {
-      for (const tier of data.allowedTiers) {
-        if (tier.isDefault && tier.id) {
-          tierId = tier.id.trim();
-          break;
-        }
+    const allowedTiers = Array.isArray(data.allowedTiers) ? data.allowedTiers : [];
+    for (const rawTier of allowedTiers) {
+      const tier = asRecord(rawTier);
+      const id = toStringOrNull(tier.id);
+      if (tier.isDefault && id) {
+        tierId = id;
+        break;
       }
     }
 
@@ -147,7 +161,7 @@ export class ZavorthBridgeService {
   /**
    * Onboard user to enable Gemini Code Assist for the project
    */
-  async onboardUser(accessToken: string, projectId: string, tierId: string) {
+  async onboardUser(accessToken: string, projectId: string, tierId: string): Promise<JsonRecord> {
     const response = await fetch(this.config.onboardUserEndpoint, {
       method: "POST",
       headers: this.getApiHeaders(accessToken),
@@ -163,7 +177,7 @@ export class ZavorthBridgeService {
       throw new Error(`Failed to onboard user: ${errorText}`);
     }
 
-    return await response.json();
+    return asRecord(await response.json());
   }
 
   /**
@@ -174,26 +188,16 @@ export class ZavorthBridgeService {
     projectId: string,
     tierId: string,
     maxRetries = 10
-  ) {
+  ): Promise<{ success: true; projectId: string }> {
     for (let i = 0; i < maxRetries; i++) {
       const result = await this.onboardUser(accessToken, projectId, tierId);
 
       if (result.done === true) {
-        // Extract final project ID from response
-        let finalProjectId = projectId;
-        if (result.response?.cloudaicompanionProject) {
-          const respProject = result.response.cloudaicompanionProject;
-          if (typeof respProject === "string") {
-            finalProjectId = respProject.trim();
-          } else if (respProject.id) {
-            finalProjectId = respProject.id.trim();
-          }
-        }
+        const finalProjectId = extractProjectId(asRecord(result.response)) ?? projectId;
         return { success: true, projectId: finalProjectId };
       }
 
-      // Wait 5 seconds before retry
-      await new Promise((resolve) => setTimeout(resolve, 5000));
+      await new Promise<void>((resolve) => setTimeout(resolve, 5000));
     }
 
     throw new Error("Onboarding timeout - please try again");
@@ -202,7 +206,7 @@ export class ZavorthBridgeService {
   /**
    * Fetch Project ID from loadCodeAssist API for older callers.
    */
-  async fetchProjectId(accessToken: string) {
+  async fetchProjectId(accessToken: string): Promise<string> {
     const { projectId } = await this.loadCodeAssist(accessToken);
     if (!projectId) {
       throw new Error("No cloudaicompanionProject found in response");
@@ -213,7 +217,11 @@ export class ZavorthBridgeService {
   /**
    * Save ZavorthBridge tokens to server
    */
-  async saveTokens(tokens: unknown, userInfo: unknown, projectId: string) {
+  async saveTokens(
+    tokens: JsonRecord,
+    userInfo: JsonRecord,
+    projectId: string
+  ): Promise<JsonRecord> {
     const { server, token, userId } = getServerCredentials();
 
     const response = await fetch(`${server}/api/cli/providers/zavorthBridge`, {
@@ -229,29 +237,28 @@ export class ZavorthBridgeService {
         expiresIn: tokens.expires_in,
         scope: tokens.scope,
         email: userInfo.email,
-        projectId: projectId, // Send projectId to server
+        projectId: projectId,
       }),
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Failed to save tokens");
+      const error = asRecord(await response.json());
+      throw new Error(toStringOrNull(error.error) ?? "Failed to save tokens");
     }
 
-    return await response.json();
+    return asRecord(await response.json());
   }
 
   /**
    * Complete ZavorthBridge OAuth flow
    */
-  async connect() {
+  async connect(): Promise<boolean> {
     const spinner = createSpinner("Starting ZavorthBridge OAuth...").start();
 
     try {
       spinner.text = "Starting local server...";
 
-      // Start local server for callback
-      let callbackParams: unknown = null;
+      let callbackParams: Record<string, string> | null = null;
       const { port, close } = await startLocalServer((params) => {
         callbackParams = params;
       });
@@ -259,22 +266,17 @@ export class ZavorthBridgeService {
       const redirectUri = `http://localhost:${port}/callback`;
       spinner.succeed(`local server started on port ${port}`);
 
-      // Generate state
       const state = crypto.randomBytes(32).toString("base64url");
-
-      // Build authorization URL
       const authUrl = this.buildAuthUrl(redirectUri, state);
 
       logger.info("\nOpening browser for ZavorthBridge authentication...");
       logger.info(`If browser doesn't open, visit:\n${authUrl}\n`);
 
-      // Open browser
       await open(authUrl);
 
-      // Wait for callback
       spinner.start("Waiting for ZavorthBridge authorization...");
 
-      await new Promise((resolve, reject) => {
+      await new Promise<void>((resolve, reject) => {
         const timeout = setTimeout(() => {
           reject(new Error("Authentication timeout (5 minutes)"));
         }, 300000);
@@ -283,35 +285,42 @@ export class ZavorthBridgeService {
           if (callbackParams) {
             clearInterval(checkInterval);
             clearTimeout(timeout);
-            resolve(undefined);
+            resolve();
           }
         }, 100);
       });
 
       close();
 
-      if (callbackParams.error) {
-        throw new Error(callbackParams.error_description || callbackParams.error);
+      const params = callbackParams;
+      if (!params) {
+        throw new Error("No OAuth callback received");
       }
 
-      if (!callbackParams.code) {
+      if (params.error) {
+        throw new Error(params.error_description || params.error);
+      }
+
+      const code = toStringOrNull(params.code);
+      if (!code) {
         throw new Error("No authorization code received");
       }
 
       spinner.start("Exchanging code for tokens...");
 
-      // Exchange code for tokens
-      const tokens = await this.exchangeCode(callbackParams.code, redirectUri);
+      const tokens = await this.exchangeCode(code, redirectUri);
+      const accessToken = toStringOrNull(tokens.access_token);
+      if (!accessToken) {
+        throw new Error("ZavorthBridge token response is missing access_token");
+      }
 
       spinner.text = "Fetching user info...";
 
-      // Get user info
-      const userInfo = await this.getUserInfo(tokens.access_token);
+      const userInfo = await this.getUserInfo(accessToken);
 
       spinner.text = "Loading Code Assist configuration...";
 
-      // Load Code Assist to get project ID and tier
-      const { projectId, tierId } = await this.loadCodeAssist(tokens.access_token);
+      const { projectId, tierId } = await this.loadCodeAssist(accessToken);
 
       if (!projectId) {
         throw new Error(
@@ -321,17 +330,16 @@ export class ZavorthBridgeService {
 
       spinner.text = "Onboarding to Gemini Code Assist...";
 
-      // Complete onboarding to enable Gemini Code Assist
-      const onboardResult = await this.completeOnboarding(tokens.access_token, projectId, tierId);
+      const onboardResult = await this.completeOnboarding(accessToken, projectId, tierId);
       const finalProjectId = onboardResult.projectId || projectId;
 
       spinner.text = "Saving tokens to server...";
 
-      // Save tokens to server
       await this.saveTokens(tokens, userInfo, finalProjectId);
 
+      const email = toStringOrNull(userInfo.email) ?? "unknown";
       spinner.succeed(
-        `ZavorthBridge connected successfully! (${userInfo.email}, Project: ${finalProjectId})`
+        `ZavorthBridge connected successfully! (${email}, Project: ${finalProjectId})`
       );
       return true;
     } catch (error: unknown) {

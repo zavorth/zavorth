@@ -42,9 +42,10 @@ export async function GET() {
     // Gemini: always replace hardcoded entries with synced models (no fallback)
     // Always remove hardcoded gemini entries — even if sync returns empty
     for (let i = models.length - 1; i >= 0; i--) {
+      const entryName = (models[i] as unknown as Record<string, unknown>).name;
       if (
-        typeof (models[i] as unknown as Record<string, unknown>).name === "string" &&
-        (models[i] as unknown as Record<string, unknown>).name.startsWith("models/gemini/")
+        typeof entryName === "string" &&
+        entryName.startsWith("models/gemini/")
       ) {
         models.splice(i, 1);
       }

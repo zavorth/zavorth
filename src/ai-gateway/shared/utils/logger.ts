@@ -16,8 +16,8 @@ import { asErrorLike } from '../../../utils/errorLike';
  */
 import pino from "pino";
 import { resolve } from "path";
-import { getLogConfig, initLogRotation } from "@/lib/logRotation";
-import { getAppLogLevel } from "@/lib/logEnv";
+import { getLogConfig, initLogRotation } from "../../lib/logRotation";
+import { getAppLogLevel } from "../../lib/logEnv";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -59,7 +59,7 @@ function buildLogger(): pino.Logger {
       const absLogPath = resolve(logConfig.logFilePath);
 
       if (isDev) {
-        // Dev: pino-pretty → stdout, JSON → file
+        // Dev: pino-pretty → stderr (stdout is reserved for command payloads), JSON → file
         return pino({
           ...transportConfig,
           transport: {
@@ -71,7 +71,7 @@ function buildLogger(): pino.Logger {
                   translateTime: "HH:MM:ss.l",
                   ignore: "pid,hostname,service",
                   messageFormat: "[{module}] {msg}",
-                  destination: 1,
+                  destination: 2,
                 },
                 level: logLevel,
               },
@@ -145,6 +145,7 @@ function buildLogger(): pino.Logger {
           translateTime: "HH:MM:ss.l",
           ignore: "pid,hostname,service",
           messageFormat: "[{module}] {msg}",
+          destination: 2,
         },
       },
     });

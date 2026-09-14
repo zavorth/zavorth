@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
-import { getAllCliToolLastConfigured } from "@/lib/db/cliToolState";
-
 "use server";
 
+import { NextResponse } from "next/server";
+import { getAllCliToolLastConfigured } from "@/lib/db/cliToolState";
 import fs from "fs/promises";
 import {
   getCliRuntimeStatus,

@@ -18,7 +18,7 @@ import { asErrorLike } from '../../../../../../utils/errorLike.js';
  * - accessToken: string - Access token from cursorAuth/accessToken
  * - machineId: string - Machine ID from storage.serviceMachineId
  */
-export async function POST(request: unknown) {
+export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
@@ -58,7 +58,7 @@ export async function POST(request: unknown) {
     const userInfo = cursorService.extractUserInfo(tokenData.accessToken);
 
     // Save to database
-    const connection: unknown = await createProviderConnection({
+    const connection = await createProviderConnection({
       provider: "cursor",
       authType: "oauth",
       accessToken: tokenData.accessToken,

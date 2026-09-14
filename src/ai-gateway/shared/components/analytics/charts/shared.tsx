@@ -1,7 +1,7 @@
-import { fmtCompact as fmt, fmtCost } from "@/shared/utils/formatting";
-import type { ReactNode } from "react";
 "use client";
 
+import { fmtCompact as fmt, fmtCost } from "@/shared/utils/formatting";
+import type { ReactNode } from "react";
 
 export function createDateFormatter(locale: string, options: Intl.DateTimeFormatOptions) {
   try {
@@ -94,8 +94,8 @@ export function CostTooltip({
             {formatter
               ? formatter(entry.value)
               : entry.name === "Cost"
-                ? fmtCost(entry.value)
-                : fmt(entry.value)}
+                ? fmtCost(entry.value as number)
+                : fmt(entry.value as number)}
           </span>
         </div>
       ))}

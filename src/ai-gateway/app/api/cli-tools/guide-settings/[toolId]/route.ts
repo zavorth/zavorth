@@ -84,6 +84,13 @@ async function saveGenericConfig(_config: { baseUrl: string; apiKey: string; mod
  * Save Continue config to ~/.continue/config.json
  * Merges with existing config if present.
  */
+interface ContinueModelEntry {
+  apiBase?: unknown;
+  apiKey?: unknown;
+  ZavorthGatewayManaged?: unknown;
+  [key: string]: unknown;
+}
+
 async function saveContinueConfig({ baseUrl, apiKey, model }) {
   const { apiPort } = getRuntimePorts();
   const configPath = path.join(os.homedir(), ".continue", "config.json");
@@ -93,7 +100,7 @@ async function saveContinueConfig({ baseUrl, apiKey, model }) {
   await fs.mkdir(configDir, { recursive: true });
 
   // Read existing config if any
-  let existingConfig: unknown = {};
+  let existingConfig: Record<string, unknown> = {};
   try {
     const raw = await fs.readFile(configPath, "utf-8");
     existingConfig = JSON.parse(raw);
@@ -116,7 +123,7 @@ async function saveContinueConfig({ baseUrl, apiKey, model }) {
   };
 
   // Merge into existing models array
-  const models = existingConfig.models || [];
+  const models = (existingConfig.models || []) as ContinueModelEntry[];
 
   function normalizeApiBase(value: unknown): string {
     return String(value || "")

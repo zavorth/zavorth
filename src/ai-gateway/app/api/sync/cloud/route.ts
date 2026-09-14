@@ -11,6 +11,12 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
+type JsonRecord = Record<string, unknown>;
+
+type CloudSyncResult = JsonRecord & {
+  error?: string;
+};
+
 /**
  * GET /api/sync/cloud
  * Returns current cloud sync status for sidebar indicator
@@ -67,7 +73,7 @@ export async function GET(request: Request) {
  * POST /api/sync/cloud
  * Sync data with Cloud
  */
-export async function POST(request: unknown) {
+export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
@@ -109,7 +115,7 @@ export async function POST(request: unknown) {
         return enableResult;
       }
       case "sync": {
-        const syncResult: unknown = await syncToCloud(machineId);
+        const syncResult = (await syncToCloud(machineId)) as CloudSyncResult;
         if (syncResult.error) {
           return NextResponse.json(syncResult, { status: 502 });
         }
@@ -131,9 +137,9 @@ export async function POST(request: unknown) {
 /**
  * Sync and verify connection with ping (retry on verify)
  */
-async function syncAndVerify(machineId: string, createdKey: unknown, existingKeys: unknown[]) {
+async function syncAndVerify(machineId: string, createdKey: unknown, existingKeys: JsonRecord[]) {
   // Step 1: Sync data to cloud
-  const syncResult: unknown = await syncToCloud(machineId, createdKey);
+  const syncResult = (await syncToCloud(machineId, createdKey)) as CloudSyncResult;
   if (syncResult.error) {
     return NextResponse.json(
       { error: `Cloud sync failed: ${syncResult.error}` },
@@ -206,7 +212,7 @@ async function syncAndVerify(machineId: string, createdKey: unknown, existingKey
 /**
  * Disable Cloud - delete cache and update Claude CLI settings
  */
-async function handleDisable(machineId: string, request: unknown) {
+async function handleDisable(machineId: string, request: Request) {
   if (!CLOUD_URL) {
     return NextResponse.json({ error: "NEXT_PUBLIC_CLOUD_URL is not configured" }, { status: 500 });
   }

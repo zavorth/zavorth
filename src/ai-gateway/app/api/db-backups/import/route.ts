@@ -14,6 +14,14 @@ const MAX_UPLOAD_SIZE = 100 * 1024 * 1024; // 100 MB
 // Required tables that must exist in a valid ZavorthGateway database
 const REQUIRED_TABLES = ["provider_connections", "provider_nodes", "combos", "api_keys"];
 
+interface IntegrityCheckResult {
+  integrity_check: string;
+}
+
+interface TableNameRow {
+  name: string;
+}
+
 /**
  * POST /api/db-backups/import — Upload a .sqlite file to replace the current database.
  *
@@ -87,7 +95,7 @@ export async function POST(request: Request) {
     let testDb: InstanceType<typeof Database> | null = null;
     try {
       testDb = new Database(tmpPath, { readonly: true });
-      const result = testDb.pragma("integrity_check") as unknown as unknown[];
+      const result = testDb.pragma("integrity_check") as IntegrityCheckResult[];
       if (result[0]?.integrity_check !== "ok") {
         return NextResponse.json(
           { error: "Database integrity check failed. The file may be corrupted." },
@@ -99,7 +107,7 @@ export async function POST(request: Request) {
       const tables = testDb
         .prepare("SELECT name FROM sqlite_master WHERE type='table'")
         .all()
-        .map((row: unknown) => row.name);
+        .map((row: TableNameRow) => row.name);
 
       const missingTables = REQUIRED_TABLES.filter((t) => !tables.includes(t));
       if (missingTables.length > 0) {

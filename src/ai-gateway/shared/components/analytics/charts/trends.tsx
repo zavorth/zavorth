@@ -1,7 +1,7 @@
-import { useMemo } from "react";
-import { buildDateKey, createDateFormatter, DarkTooltip, CostTooltip } from "./shared";
 "use client";
 
+import { useMemo } from "react";
+import { buildDateKey, createDateFormatter, DarkTooltip, CostTooltip } from "./shared";
 
 import { useLocale } from "next-intl";
 import Card from "../../Card";

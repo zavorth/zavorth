@@ -36,7 +36,7 @@ export interface EvalRunResult {
 // ── State ──
 
 const _schedules = new Map<string, ScheduledEval>();
-const _timers = new Map<string, NodeJS.Timer>();
+const _timers = new Map<string, ReturnType<typeof setInterval>>();
 const _history: EvalRunResult[] = [];
 let _outputProvider: ((suiteId: string, caseId: string) => Promise<string>) | null = null;
 

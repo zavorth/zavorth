@@ -17,6 +17,14 @@ function asModelArray(value: unknown): Array<{ id?: string; name?: string }> {
   }>;
 }
 
+type CatalogModel = Record<string, unknown>;
+
+type CatalogEntry = {
+  models: CatalogModel[];
+  modelCount?: number;
+  [key: string]: unknown;
+};
+
 /**
  * GET /api/pricing/models
  * Returns the full model catalog merged from three sources:
@@ -29,7 +37,7 @@ export async function GET(request: Request) {
   if (authError) return authError;
 
   try {
-    const catalog: Record<string, unknown> = {};
+    const catalog: Record<string, CatalogEntry> = {};
 
     // ── 1. Registry models (hardcoded) ──────────────────────────────
     for (const entry of Object.values(REGISTRY)) {

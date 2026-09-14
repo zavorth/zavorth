@@ -80,7 +80,7 @@ export async function executeQuotaManagement(task: A2ATask): Promise<QuotaManage
 
   if (query.includes("free") || query.includes("suggest")) {
     const freeCombos = combos.filter((c: unknown) => {
-      const name = (c.name || "").toLowerCase();
+      const name = (((c as Record<string, unknown>).name as string) || "").toLowerCase();
       return name.includes("free") || name.includes("gratis");
     });
     return {

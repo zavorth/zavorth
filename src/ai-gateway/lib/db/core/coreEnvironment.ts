@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { resolveDataDir } from "../../dataPaths";
-import { asErrorLike } from '../../../../utils/errorLike.js';
+import { asErrorLike } from '../../../../utils/errorLike';
 import { logger } from "@/shared/utils/logger";
 
 export const isCloud = typeof globalThis.caches === "object" && globalThis.caches !== null;

@@ -7,8 +7,11 @@ export function jsonError(error: string, status: number) {
 
 export function createModelsResponseBuilder(provider: string, excludeHidden: boolean) {
   return (payload: unknown, statusConfig?: ResponseInit) => {
-    if (excludeHidden && payload.models && Array.isArray(payload.models)) {
-      payload.models = payload.models.filter((model: unknown) => !getModelIsHidden(provider, model.id));
+    const body = payload as { models?: unknown[] };
+    if (excludeHidden && Array.isArray(body.models)) {
+      body.models = body.models.filter(
+        (model) => !getModelIsHidden(provider, (model as { id: string }).id)
+      );
     }
     return NextResponse.json(payload, statusConfig);
   };

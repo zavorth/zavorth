@@ -22,6 +22,12 @@ interface GeminiTool {
   parameters: Record<string, unknown>;
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
 function skillToOpenAI(skill: Skill): OpenAITool {
   return {
     type: "function",
@@ -93,7 +99,7 @@ export function injectSkillTools(
     return messages;
   }
 
-  const lastMessage = messages[messages.length - 1];
+  const lastMessage = asRecord(messages[messages.length - 1]);
 
   if (lastMessage.role === "user" && !lastMessage.tools) {
     return [...messages.slice(0, -1), { ...lastMessage, tools }];

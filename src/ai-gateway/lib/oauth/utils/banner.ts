@@ -6,8 +6,16 @@ import { logger } from "@/shared/utils/logger";
 /**
  * Display banner
  */
+function figletTextSync(text: string, options: Record<string, unknown>): string {
+  const textSync = (figlet as unknown as { textSync?: unknown }).textSync;
+  if (typeof textSync !== "function") {
+    throw new Error("figlet.textSync is unavailable");
+  }
+  return (textSync as (text: string, options: Record<string, unknown>) => string)(text, options);
+}
+
 export function showBanner() {
-  const banner = (figlet as unknown as Record<string, unknown>).textSync("LLM Proxy", {
+  const banner = figletTextSync("LLM Proxy", {
     font: "ANSI Shadow",
     horizontalLayout: "default",
     verticalLayout: "default",
@@ -21,7 +29,7 @@ export function showBanner() {
  * Display simple banner (no animation)
  */
 export function showSimpleBanner() {
-  const banner = (figlet as unknown as Record<string, unknown>).textSync("EP CLI", {
+  const banner = figletTextSync("EP CLI", {
     font: "Standard",
     horizontalLayout: "default",
   });

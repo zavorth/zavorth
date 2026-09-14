@@ -132,8 +132,9 @@ export function getContrastRatio(fgHex, bgHex) {
  */
 export function checkContrast(fgHex, bgHex, options: unknown = {}) {
   const ratio = getContrastRatio(fgHex, bgHex);
-  const minAA = options.largeText ? 3 : 4.5;
-  const minAAA = options.largeText ? 4.5 : 7;
+  const { largeText } = options as { largeText?: boolean };
+  const minAA = largeText ? 3 : 4.5;
+  const minAAA = largeText ? 4.5 : 7;
 
   return {
     ratio: Math.round(ratio * 100) / 100,

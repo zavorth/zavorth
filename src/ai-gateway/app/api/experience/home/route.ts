@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const snapshot = getExperienceCoreService().buildHome({
     surface,
     generatedAt: new Date(),
-  });
+  } as unknown as Parameters<ReturnType<typeof getExperienceCoreService>["buildHome"]>[0]);
 
   return Response.json({
     ...snapshot,

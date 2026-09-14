@@ -1,12 +1,13 @@
 import { ZavorthProviderLiveCanaryService } from "../../../../../../../services/ZavorthProviderLiveCanaryService.js";
 import { ZavorthProviderLiveProofStoreService } from "../../../../../../../services/ZavorthProviderLiveProofStoreService.js";
 
-export async function POST(request: Request, { params }: { params: { provider: string } }) {
+export async function POST(request: Request, { params }: { params: Promise<{ provider: string }> }) {
+  const { provider } = await params;
   const body = await request.json().catch(() => ({}));
   const runLive = body?.run_live === true || body?.runLive === true;
   const service = new ZavorthProviderLiveCanaryService();
   const snapshot = await service.buildSnapshot({
-    providerName: params.provider,
+    providerName: provider,
     modelName: typeof body?.model === "string" ? body.model : null,
     runLive,
     timeoutMs: typeof body?.timeout_ms === "number" ? body.timeout_ms : undefined,
@@ -14,8 +15,8 @@ export async function POST(request: Request, { params }: { params: { provider: s
   const proofStore = new ZavorthProviderLiveProofStoreService();
   if (runLive && (snapshot.status === "passed" || snapshot.status === "blocked")) {
     proofStore.writeManualProof({
-      providerId: snapshot.selectedProviderName || params.provider,
-      keys: [params.provider, snapshot.selectedProviderName || ""].filter(Boolean),
+       providerId: snapshot.selectedProviderName || provider,
+       keys: [provider, snapshot.selectedProviderName || ""].filter(Boolean),
       status: snapshot.status === "passed" ? "healthy" : "unhealthy",
       message: snapshot.narrative.operatorSummary,
       target: snapshot.selectedModelName,
@@ -29,13 +30,14 @@ export async function POST(request: Request, { params }: { params: { provider: s
     ...snapshot,
     proof: {
       persisted: runLive && (snapshot.status === "passed" || snapshot.status === "blocked"),
-      provider: snapshot.selectedProviderName || params.provider,
+      provider: snapshot.selectedProviderName || (params as unknown as { provider: string }).provider,
     },
   }, { status: snapshot.status === "blocked" ? 409 : 200 });
 }
 
-export async function GET(_request: Request, { params }: { params: { provider: string } }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ provider: string }> }) {
+  const { provider } = await params;
   const service = new ZavorthProviderLiveCanaryService();
-  const snapshot = await service.buildSnapshot({ providerName: params.provider, runLive: false });
+  const snapshot = await service.buildSnapshot({ providerName: provider, runLive: false });
   return Response.json(snapshot);
 }

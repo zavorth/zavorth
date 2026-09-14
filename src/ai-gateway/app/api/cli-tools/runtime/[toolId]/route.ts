@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 "use server";
 
+import { NextResponse } from "next/server";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
 import {
   CLI_TOOL_IDS,

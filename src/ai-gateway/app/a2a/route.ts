@@ -14,6 +14,8 @@ import { asErrorLike } from '../../../utils/errorLike';
 import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getTaskManager } from "@/lib/a2a/taskManager";
+import type { A2ATask } from "@/lib/a2a/taskManager";
+import type { TaskArtifact } from "@/lib/a2a/taskManager";
 import { executeSmartRouting } from "@/lib/a2a/skills/smartRouting";
 import { executeQuotaManagement } from "@/lib/a2a/skills/quotaManagement";
 import { logRoutingDecision } from "@/lib/a2a/routingLogger";
@@ -24,12 +26,17 @@ import { logger } from '@/shared/utils/logger';
 
 export const runtime = "nodejs";
 
-const SKILL_HANDLERS: Record<string, (task: unknown) => Promise<unknown>> = {
+const SKILL_HANDLERS: Record<string, (task: A2ATask) => Promise<SkillResult>> = {
   "smart-routing": executeSmartRouting,
   "quota-management": executeQuotaManagement,
 };
 
 type A2AMessage = { role: string; content: string };
+
+type SkillResult = {
+  artifacts: TaskArtifact[];
+  metadata: Record<string, unknown>;
+};
 
 function toMessageArray(raw: unknown): A2AMessage[] | null {
   if (Array.isArray(raw)) {
@@ -136,7 +143,21 @@ export async function POST(req: NextRequest) {
     return jsonRpcError(null, -32700, "Parse error: invalid JSON");
   }
 
-  const { jsonrpc, id, method, params } = body;
+  const payload: Record<string, unknown> =
+    body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+  const jsonrpc = payload.jsonrpc;
+  const id = typeof payload.id === "string" || typeof payload.id === "number" ? payload.id : null;
+  const method = typeof payload.method === "string" ? payload.method : "";
+  const params: Record<string, unknown> =
+    payload.params && typeof payload.params === "object" && !Array.isArray(payload.params)
+      ? (payload.params as Record<string, unknown>)
+      : {};
+  const paramsMeta: Record<string, unknown> =
+    params.metadata && typeof params.metadata === "object" && !Array.isArray(params.metadata)
+      ? (params.metadata as Record<string, unknown>)
+      : {};
+  const stringField = (value: unknown): string | undefined =>
+    typeof value === "string" && value ? value : undefined;
   if (jsonrpc !== "2.0" || !method) {
     return jsonRpcError(id || null, -32600, "Invalid request: missing jsonrpc or method");
   }
@@ -146,8 +167,8 @@ export async function POST(req: NextRequest) {
   switch (method) {
     // ── message/send ──────────────────────────────────────
     case "message/send": {
-      const skill = params?.skill || "smart-routing";
-      const messages = toMessageArray(params?.messages) || toMessageArray(params?.message);
+      const skill = stringField(params.skill) || "smart-routing";
+      const messages = toMessageArray(params.messages) || toMessageArray(params.message);
       if (!messages) {
         return jsonRpcError(
           id,
@@ -161,7 +182,7 @@ export async function POST(req: NextRequest) {
         return jsonRpcError(id, -32601, `Unknown skill: ${skill}`);
       }
 
-      const task = tm.createTask({ skill, messages, metadata: params?.metadata });
+      const task = tm.createTask({ skill, messages, metadata: paramsMeta });
       try {
         tm.updateTask(task.id, "working");
         const result = await handler(task);
@@ -169,18 +190,24 @@ export async function POST(req: NextRequest) {
 
         // Log routing decision
         if (skill === "smart-routing" && result.metadata) {
+          const routingExplanation = typeof result.metadata.routing_explanation === "string"
+            ? result.metadata.routing_explanation
+            : "";
+          const costEnvelope = result.metadata.cost_envelope && typeof result.metadata.cost_envelope === "object"
+            ? (result.metadata.cost_envelope as Record<string, unknown>)
+            : {};
           logRoutingDecision({
-            taskType: (params?.metadata?.role as string) || "general",
-            comboId: (params?.metadata?.combo as string) || "default",
+            taskType: stringField(paramsMeta.role) || "general",
+            comboId: stringField(paramsMeta.combo) || "default",
             providerSelected:
-              result.metadata?.routing_explanation?.match(/"([^"]+)"/)?.[1] || "unknown",
-            modelUsed: (params?.metadata?.model as string) || "auto",
+              routingExplanation.match(/"([^"]+)"/)?.[1] || "unknown",
+            modelUsed: stringField(paramsMeta.model) || "auto",
             score: 1,
             factors: [],
             fallbacksTriggered: [],
             success: true,
             latencyMs: 0,
-            cost: result.metadata?.cost_envelope?.actual || 0,
+            cost: typeof costEnvelope.actual === "number" ? costEnvelope.actual : 0,
           });
         }
 
@@ -199,8 +226,8 @@ export async function POST(req: NextRequest) {
 
     // ── message/stream ────────────────────────────────────
     case "message/stream": {
-      const skill = params?.skill || "smart-routing";
-      const messages = toMessageArray(params?.messages) || toMessageArray(params?.message);
+      const skill = stringField(params.skill) || "smart-routing";
+      const messages = toMessageArray(params.messages) || toMessageArray(params.message);
       if (!messages) {
         return jsonRpcError(
           id,
@@ -214,7 +241,7 @@ export async function POST(req: NextRequest) {
         return jsonRpcError(id, -32601, `Unknown skill: ${skill}`);
       }
 
-      const task = tm.createTask({ skill, messages, metadata: params?.metadata });
+      const task = tm.createTask({ skill, messages, metadata: paramsMeta });
       tm.updateTask(task.id, "working");
 
       const stream = createA2AStream(
@@ -232,7 +259,7 @@ export async function POST(req: NextRequest) {
 
     // ── tasks/get ─────────────────────────────────────────
     case "tasks/get": {
-      const taskId = params?.taskId || params?.id;
+      const taskId = stringField(params.taskId) || stringField(params.id);
       if (!taskId) return jsonRpcError(id, -32602, "Invalid params: taskId required");
 
       const task = tm.getTask(taskId);
@@ -243,7 +270,7 @@ export async function POST(req: NextRequest) {
 
     // ── tasks/cancel ──────────────────────────────────────
     case "tasks/cancel": {
-      const taskId = params?.taskId || params?.id;
+      const taskId = stringField(params.taskId) || stringField(params.id);
       if (!taskId) return jsonRpcError(id, -32602, "Invalid params: taskId required");
 
       try {

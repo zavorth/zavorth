@@ -16,17 +16,26 @@ import {
 
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+interface ClaudeCodeCompatibleValidationInput {
+  apiKey: string;
+  providerSpecificData?: Record<string, unknown>;
+}
+
+function str(value: unknown, fallback = ""): string {
+  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
+}
+
 export async function validateClaudeCodeCompatibleProvider({
   apiKey,
   providerSpecificData = {},
-}: unknown) {
-  const baseUrl = normalizeClaudeCodeCompatibleBaseUrl(providerSpecificData.baseUrl);
+}: ClaudeCodeCompatibleValidationInput) {
+  const baseUrl = normalizeClaudeCodeCompatibleBaseUrl(str(providerSpecificData.baseUrl));
   if (!baseUrl) {
     return connectionFailed("No base URL configured for CC Compatible provider");
   }
 
-  const modelsPath = providerSpecificData?.modelsPath || CLAUDE_CODE_COMPATIBLE_DEFAULT_MODELS_PATH;
-  const chatPath = providerSpecificData?.chatPath || CLAUDE_CODE_COMPATIBLE_DEFAULT_CHAT_PATH;
+  const modelsPath = str(providerSpecificData.modelsPath, CLAUDE_CODE_COMPATIBLE_DEFAULT_MODELS_PATH);
+  const chatPath = str(providerSpecificData.chatPath, CLAUDE_CODE_COMPATIBLE_DEFAULT_CHAT_PATH);
   const defaultHeaders = applyCustomUserAgent(
     buildClaudeCodeCompatibleHeaders(apiKey, false),
     providerSpecificData
@@ -52,7 +61,7 @@ export async function validateClaudeCodeCompatibleProvider({
     }
 
   const payload = buildClaudeCodeCompatibleValidationPayload(
-    providerSpecificData?.validationModelId || "claude-sonnet-4-6"
+    str(providerSpecificData.validationModelId, "claude-sonnet-4-6")
   );
   const sessionId = JSON.parse(payload.metadata.user_id).session_id;
 

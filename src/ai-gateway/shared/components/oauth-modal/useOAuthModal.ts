@@ -1,8 +1,8 @@
-import { asErrorLike } from '../../../../utils/errorLike';
-import { useCallback, useEffect, useRef, useState } from "react";
-import { logger } from '@/shared/utils/logger';
 "use client";
 
+import { asErrorLike } from '../../../../utils/errorLike';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import type {
@@ -32,7 +32,7 @@ export function useOAuthModal({
   isOpen,
   provider,
   onSuccess,
-  _idcConfig,
+  idcConfig: _idcConfig,
 }: UseOAuthModalArgs) {
   const [step, setStep] = useState<OAuthModalStep>("waiting");
   const [authData, setAuthData] = useState<OAuthAuthorizationSession | null>(null);
@@ -412,7 +412,7 @@ export function useOAuthModal({
         }
       }
     } catch (error: unknown) {// Ignore malformed or unavailable localStorage.
-      logger.warn('[use O Auth Modal] JSON parse failed', error);
+      clientLogger.warn('[oauth-modal] JSON parse failed', error);
     }
 
     return () => {
@@ -439,7 +439,7 @@ export function useOAuthModal({
           setStep("input");
         }
       } catch (error: unknown) {// Ignore cross-origin access errors.
-      logger.warn('[use O Auth Modal] resource cleanup failed', error);
+      clientLogger.warn('[oauth-modal] Resource cleanup failed', error);
     }
     }, 1000);
 

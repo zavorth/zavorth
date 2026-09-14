@@ -5,7 +5,9 @@
  * @module shared/utils/costEstimator
  */
 
-import { DynamicCostEstimator } from '../../../../services/pricing/DynamicCostEstimator.js';
+import { DynamicCostEstimator } from "../../../services/pricing/DynamicCostEstimator.js";
+
+type JsonRecord = Record<string, unknown>;
 
 export interface CostEstimateParams {
   model: string;
@@ -23,6 +25,27 @@ export interface CostEstimateResult {
   totalCost: number;
 }
 
+function asRecord(value: unknown): JsonRecord {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+}
+
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim().length > 0) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function firstNumber(values: unknown[], fallback: number): number {
+  for (const value of values) {
+    const parsed = toFiniteNumber(value);
+    if (parsed !== null) return parsed;
+  }
+  return fallback;
+}
+
 /**
  * Rough token estimation from text.
  * Uses ~4 chars per token canonical approximation.
@@ -36,17 +59,20 @@ export function estimateTokens(text?: string | null): number {
  */
 export function estimateInputTokens(body: unknown): number {
   if (!body) return 0;
+  const record = asRecord(body);
   let total = 0;
 
-  if (body.system) total += estimateTokens(body.system);
+  if (typeof record.system === "string") total += estimateTokens(record.system);
 
-  if (Array.isArray(body.messages)) {
-    for (const msg of body.messages) {
-      if (typeof msg.content === 'string') {
-        total += estimateTokens(msg.content);
-      } else if (Array.isArray(msg.content)) {
-        for (const part of msg.content) {
-          if (part.type === 'text' && typeof part.text === 'string') {
+  if (Array.isArray(record.messages)) {
+    for (const rawMessage of record.messages) {
+      const message = asRecord(rawMessage);
+      if (typeof message.content === "string") {
+        total += estimateTokens(message.content);
+      } else if (Array.isArray(message.content)) {
+        for (const rawPart of message.content) {
+          const part = asRecord(rawPart);
+          if (part.type === "text" && typeof part.text === "string") {
             total += estimateTokens(part.text);
           }
         }
@@ -88,7 +114,7 @@ export function estimateCost(params: CostEstimateParams): CostEstimateResult {
  * Format a cost value for display.
  */
 export function formatCost(usd: number): string {
-  if (usd <= 0) return '$0.00';
+  if (usd <= 0) return "$0.00";
   if (usd < 0.01) return `$${(usd * 100).toFixed(4)}¢`;
   return `$${usd.toFixed(4)}`;
 }
@@ -96,9 +122,14 @@ export function formatCost(usd: number): string {
 /**
  * Quick pre-flight estimate: given a request body and model, return estimated cost.
  */
-export function preflightEstimate(body: unknown, model: string, pricingOverrides?: unknown) {
+export function preflightEstimate(
+  body: unknown,
+  model: string,
+  pricingOverrides?: CostEstimateParams["pricingOverrides"]
+) {
   const inputTokens = estimateInputTokens(body);
-  const maxOutput = body.max_tokens || body.maxOutputTokens || 1000;
+  const record = asRecord(body);
+  const maxOutput = firstNumber([record.max_tokens, record.maxOutputTokens], 1000);
   const result = estimateCost({ model, inputTokens, maxOutputTokens: maxOutput, pricingOverrides });
 
   return {

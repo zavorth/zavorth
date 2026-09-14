@@ -8,6 +8,10 @@ import {
 
 export const ZAVORTH_CONTROL_FIXTURE_PREVIEW_QUERY_PARAM = 'fixture' as const;
 
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
 export function resolveZavorthControlZavorthControlFixturePreviewId(value: unknown): ZavorthControlZavorthControlFixtureId | null {
   const normalized = String(value ?? '').trim();
   return (ZAVORTH_CONTROL_FIXTURE_IDS as readonly string[]).includes(normalized)
@@ -38,14 +42,14 @@ export function buildZavorthControlZavorthControlFixturePreviewViewModel(id: Zav
   return {
     ...viewModel,
     adapterSource: {
-      ...viewModel.adapterSource,
+      ...record(viewModel.adapterSource),
       kind: 'contract-preview',
       label: 'ZavorthControl Contract Preview',
       notes: `Fixture oficial: ${fixture.description}`,
     },
     logs,
     counts: {
-      ...viewModel.counts,
+      ...record(viewModel.counts),
       logs: logs.length,
     },
   };

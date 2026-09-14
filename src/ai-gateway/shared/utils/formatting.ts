@@ -1,154 +1,75 @@
-import { logger } from '@/shared/utils/logger';/**
- * Shared formatting utilities - DRY extraction from duplicated functions
- * across RequestLoggerV2.js, UsageAnalytics.js, ProxyLogger.js
- *
- * Prevents copy-paste duplication and provides a single source of truth.
- */
+import { clientLogger } from './clientLogger';
 
-/**
- * Format an ISO date string to a localized time string (HH:MM:SS).
- * @param {string} isoString - ISO 8601 date string
- * @returns {string}
- */
-export function formatTime(isoString) {
+export function formatTime(isoString: string): string {
   try {
-    const d = new Date(isoString);
-    return d.toLocaleTimeString("en-US", {
-      hour12: false,
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-  } catch (error: unknown) {logger.warn('[formatting] string operation failed', error); return "-"; }
+    return new Date(isoString).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch (error: unknown) {
+    clientLogger.warn('[formatting] time formatting failed', error);
+    return '-';
+  }
 }
 
-/**
- * Format a duration in milliseconds to a human-readable string.
- * @param {number} ms - Duration in milliseconds
- * @returns {string} e.g., "42ms", "1.2s", "-"
- */
-export function formatDuration(ms) {
-  if (!ms) return "-";
-  if (ms < 1000) return `${ms}ms`;
-  return `${(ms / 1000).toFixed(1)}s`;
+export function formatDuration(ms: number): string {
+  if (!ms) return '-';
+  return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
 }
 
-/**
- * Format an ISO date to a full date+time string (en-US locale).
- * @param {string} iso - ISO 8601 date string
- * @returns {string}
- */
-export function formatDateTime(iso) {
+export function formatDateTime(iso: string): string {
   try {
-    const d = new Date(iso);
-    return d.toLocaleDateString("en-US") + ", " + d.toLocaleTimeString("en-US", { hour12: false });
-  } catch (error: unknown) {logger.warn('[formatting] string operation failed', error); return iso; }
+    const date = new Date(iso);
+    return `${date.toLocaleDateString('en-US')}, ${date.toLocaleTimeString('en-US', { hour12: false })}`;
+  } catch (error: unknown) {
+    clientLogger.warn('[formatting] date formatting failed', error);
+    return iso;
+  }
 }
 
-/**
- * Mask a string by showing only start and end characters.
- * @param {string} value - Value to mask
- * @param {number} start - Number of characters to show at start (default: 2)
- * @param {number} end - Number of characters to show at end (default: 2)
- * @returns {string}
- */
-export function maskSegment(value, start = 2, end = 2) {
-  if (!value) return "";
+export function maskSegment(value: string, start = 2, end = 2): string {
+  if (!value) return '';
   if (value.length <= start + end) return `${value.slice(0, 1)}***`;
   return `${value.slice(0, start)}***${value.slice(-end)}`;
 }
 
-/**
- * Mask an email or account string for display.
- * @param {string} account - Account identifier (email or username)
- * @returns {string}
- */
-export function maskAccount(account) {
-  if (!account || account === "-") return "-";
-  const atIdx = account.indexOf("@");
-  if (atIdx > 3) {
-    return account.slice(0, 3) + "***" + account.slice(atIdx);
-  }
-  if (account.length > 8) {
-    return account.slice(0, 5) + "***";
-  }
-  return account;
+export function maskAccount(account: string): string {
+  if (!account || account === '-') return '-';
+  const atIndex = account.indexOf('@');
+  if (atIndex > 3) return `${account.slice(0, 3)}***${account.slice(atIndex)}`;
+  return account.length > 8 ? `${account.slice(0, 5)}***` : account;
 }
 
-/**
- * Format an API key label, showing full name but masking the ID.
- * @param {string} apiKeyName - Human-readable name of the key
- * @param {string} apiKeyId - Unique ID of the key
- * @returns {string}
- */
-export function formatApiKeyLabel(apiKeyName, apiKeyId) {
-  if (!apiKeyName && !apiKeyId) return "-";
-  const displayName = apiKeyName || "key";
-  if (!apiKeyId) return displayName;
-  return `${displayName} (${maskSegment(apiKeyId, 4, 4)})`;
+export function formatApiKeyLabel(apiKeyName?: string, apiKeyId?: string): string {
+  if (!apiKeyName && !apiKeyId) return '-';
+  const displayName = apiKeyName || 'key';
+  return apiKeyId ? `${displayName} (${maskSegment(apiKeyId, 4, 4)})` : displayName;
 }
 
-/**
- * Mask a sensitive key for log output.
- * @param {string} key - API key or token to mask
- * @returns {string}
- */
-export function maskKey(key) {
-  if (!key || key.length < 8) return "***";
+export function maskKey(key: string): string {
+  if (!key || key.length < 8) return '***';
   return `${key.slice(0, 4)}...${key.slice(-4)}`;
 }
 
-/**
- * Format large numbers with K/M/B suffixes.
- * @param {number} n - Number to format
- * @returns {string}
- */
-export function fmtCompact(n) {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}B`;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return new Intl.NumberFormat().format(n || 0);
+export function fmtCompact(value: number): string {
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`;
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+  return new Intl.NumberFormat().format(value || 0);
 }
 
-/**
- * Format a number with full locale formatting.
- * @param {number} n - Number to format
- * @returns {string}
- */
-export function fmtFull(n) {
-  return new Intl.NumberFormat().format(n || 0);
-}
+export function fmtFull(value: number): string { return new Intl.NumberFormat().format(value || 0); }
+export function fmtCost(value: number): string { return `$${(value || 0).toFixed(2)}`; }
 
-/**
- * Format a cost value with dollar sign.
- * @param {number} n - Cost value
- * @returns {string}
- */
-export function fmtCost(n) {
-  return `$${(n || 0).toFixed(2)}`;
-}
-
-/**
- * Truncate a URL for compact display.
- * @param {string} url - Full URL
- * @param {number} max - Maximum characters (default: 50)
- * @returns {string}
- */
-export function truncateUrl(url, max = 50) {
-  if (!url) return "-";
+export function truncateUrl(url: string, max = 50): string {
+  if (!url) return '-';
   try {
     const parsed = new URL(url);
     const display = parsed.hostname + parsed.pathname;
-    return display.length > max ? display.slice(0, max) + "..." : display;
-  } catch (error: unknown) {logger.warn('[formatting] parsing failed', error);
-    return url.length > max ? url.slice(0, max) + "..." : url;
+    return display.length > max ? `${display.slice(0, max)}...` : display;
+  } catch (error: unknown) {
+    clientLogger.warn('[formatting] URL parsing failed', error);
+    return url.length > max ? `${url.slice(0, max)}...` : url;
   }
 }
 
-/**
- * Safely extract a finite number, returning undefined for invalid values.
- * Used by quota normalization in both backend (quotaCache) and frontend (ProviderLimits).
- */
 export function safePercentage(value: unknown): number | undefined {
-  return typeof value === "number" && isFinite(value) ? value : undefined;
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }

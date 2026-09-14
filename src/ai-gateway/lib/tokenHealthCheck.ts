@@ -34,11 +34,46 @@ const EXPIRED_RETRY_BACKOFF_MIN = 5; // backoff between expired retries (minutes
 const LOG_PREFIX = "[HealthCheck]";
 const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
 
-function getConnectionLogLabel(conn: { name?: string; email?: string; id?: string }): string {
+interface HealthConnection {
+  id: string;
+  provider: string;
+  name?: string | null;
+  email?: string | null;
+  isActive?: boolean | null;
+  refreshToken?: string | null;
+  accessToken?: string | null;
+  tokenExpiresAt?: string | null;
+  providerSpecificData?: Record<string, unknown> | null;
+  healthCheckInterval?: number | string | null;
+  lastHealthCheckAt?: string | null;
+  testStatus?: string | null;
+  expiredRetryCount?: number | null;
+  expiredRetryAt?: string | null;
+}
+
+type RefreshFailureUpdate = Record<string, unknown> & {
+  expiredRetryCount?: number;
+};
+
+type HealthCheckState = {
+  initialized: boolean;
+  interval: ReturnType<typeof setInterval> | null;
+};
+
+function healthCheckGlobal(): typeof globalThis & {
+  __ZavorthGatewayTokenHC?: HealthCheckState;
+} {
+  return globalThis as typeof globalThis & { __ZavorthGatewayTokenHC?: HealthCheckState };
+}
+
+function getConnectionLogLabel(conn: { name?: string | null; email?: string | null; id?: string }): string {
   return pickMaskedDisplayValue([conn.name, conn.email], conn.id || "-");
 }
 
-export function buildRefreshFailureUpdate(conn: unknown, now: string) {
+export function buildRefreshFailureUpdate(
+  conn: HealthConnection,
+  now: string
+): RefreshFailureUpdate {
   const wasExpired = conn.testStatus === "expired";
   const retryCount = (conn.expiredRetryCount ?? 0) + (wasExpired ? 1 : 0);
 
@@ -133,17 +168,12 @@ export function clearHealthCheckLogCache() {
 
 // ── Singleton guard (globalThis survives HMR re-evaluation) ─────────────────
 
-declare global {
-  let __ZavorthGatewayTokenHC:
-    | { initialized: boolean; interval: ReturnType<typeof setInterval> | null }
-    | undefined;
-}
-
-function getHCState() {
-  if (!globalThis.__ZavorthGatewayTokenHC) {
-    globalThis.__ZavorthGatewayTokenHC = { initialized: false, interval: null };
+function getHCState(): HealthCheckState {
+  const scope = healthCheckGlobal();
+  if (!scope.__ZavorthGatewayTokenHC) {
+    scope.__ZavorthGatewayTokenHC = { initialized: false, interval: null };
   }
-  return globalThis.__ZavorthGatewayTokenHC;
+  return scope.__ZavorthGatewayTokenHC;
 }
 
 /**
@@ -187,7 +217,8 @@ async function sweep() {
 
     if (!connections || connections.length === 0) return;
 
-    for (const conn of connections) {
+    for (const rawConn of connections) {
+      const conn = rawConn as unknown as HealthConnection;
       try {
         await checkConnection(conn);
       } catch (error: unknown) {
@@ -205,10 +236,9 @@ async function sweep() {
 /**
  * Check a single connection and refresh if due.
  */
-async function checkConnection(conn) {
-  // Determine interval (0 = disabled)
-  const intervalMin = conn.healthCheckInterval ?? DEFAULT_HEALTH_CHECK_INTERVAL_MIN;
-  if (intervalMin <= 0) return;
+async function checkConnection(conn: HealthConnection) {
+  const intervalMin = Number(conn.healthCheckInterval ?? DEFAULT_HEALTH_CHECK_INTERVAL_MIN);
+  if (!Number.isFinite(intervalMin) || intervalMin <= 0) return;
   if (!conn.isActive) return;
   if (!conn.refreshToken || typeof conn.refreshToken !== "string") return;
 
@@ -252,9 +282,9 @@ async function checkConnection(conn) {
 
   const credentials = {
     refreshToken: conn.refreshToken,
-    accessToken: conn.accessToken,
-    expiresAt: conn.tokenExpiresAt,
-    providerSpecificData: conn.providerSpecificData,
+    accessToken: typeof conn.accessToken === "string" ? conn.accessToken : undefined,
+    expiresAt: typeof conn.tokenExpiresAt === "string" ? conn.tokenExpiresAt : undefined,
+    providerSpecificData: conn.providerSpecificData ?? {},
   };
 
   const result = await getAccessToken(conn.provider, credentials);
@@ -286,7 +316,7 @@ async function checkConnection(conn) {
   }
 
   if (result && result.accessToken) {
-    const updateData: unknown = {
+    const updateData: Record<string, unknown> = {
       accessToken: result.accessToken,
       lastHealthCheckAt: now,
       testStatus: "active",

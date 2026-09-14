@@ -165,6 +165,58 @@ export interface CanvasPanelProps {
 
 export type ZavorthControlCanvasPanelProps = CanvasPanelProps;
 
+function downloadCanvasExport(format: 'file' | 'diff' | 'markdown' | 'json', code: string, markdown: string, diff: string, snapshot: CanvasWorkspaceSnapshot | null | undefined): void {
+  if (typeof document === 'undefined') return;
+  const content = format === 'markdown' ? markdown : format === 'diff' ? diff : format === 'json' ? JSON.stringify(snapshot || {}, null, 2) : code;
+  const extension = format === 'markdown' ? 'md' : format === 'diff' ? 'diff' : format === 'json' ? 'json' : 'txt';
+  const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `zavorth-canvas.${extension}`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function CanvasSafeCodePreview({ code, language }: { code: string; language: string }) {
+  const normalizedLanguage = language.toLowerCase();
+  if (normalizedLanguage === 'html' || normalizedLanguage === 'htm') {
+    return <iframe className="zv-canvas-code-preview" title="HTML preview" sandbox="" srcDoc={code} />;
+  }
+  if (normalizedLanguage === 'css') {
+    return <iframe className="zv-canvas-code-preview" title="CSS preview" sandbox="" srcDoc={`<!doctype html><html><head><style>${code}</style></head><body><main><h1>CSS preview</h1><p>Styles are rendered in an isolated document.</p><button>Example button</button></main></body></html>`} />;
+  }
+  if (normalizedLanguage === 'tsx' || normalizedLanguage === 'jsx' || normalizedLanguage === 'react') {
+    return <div className="zv-canvas-runner-placeholder" role="status"><strong>React preview unavailable</strong><p>A governed browser compiler is not connected to this workspace.</p></div>;
+  }
+  return null;
+}
+
+function CanvasMermaid({ source, id }: { source: string; id: string }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void import('mermaid').then(async ({ default: mermaid }) => {
+      if (cancelled || !hostRef.current) return;
+      try {
+        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'dark' });
+        const rendered = await mermaid.render(`zv-canvas-mermaid-${id.replace(/[^a-z0-9]/gi, '-')}`, source);
+        if (!cancelled && hostRef.current) hostRef.current.innerHTML = rendered.svg;
+      } catch (renderError) {
+        if (!cancelled) setError(renderError instanceof Error ? renderError.message : String(renderError));
+      }
+    }).catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : String(loadError)));
+    return () => { cancelled = true; };
+  }, [id, source]);
+  return error ? <div className="zv-canvas-diagram-error" role="alert">Diagram unavailable: {error}<pre>{source}</pre></div> : (
+    <div>
+      <div ref={hostRef} className="zv-canvas-mermaid" aria-label="Rendered Mermaid diagram" />
+      <details className="zv-canvas-diagram-source"><summary>Diagram source</summary><pre>{source}</pre></details>
+    </div>
+  );
+}
+
 /**
  * Normalizes tab names including aliases ('code' -> 'editor', 'preview' -> 'markdown', 'spatial' -> 'nodemap').
  */
@@ -418,7 +470,7 @@ export function ZavorthControlCanvasPanel({
   snapshot,
   artifacts = [],
   logs = [],
-  _currentUser = 'operator',
+  currentUser = 'operator',
   readOnly = false,
   isOpen = true,
   onCodeChange,
@@ -491,6 +543,31 @@ export function ZavorthControlCanvasPanel({
   // Terminal Tray Execution State
   const [executionStatus, setExecutionStatus] = useState<'idle' | 'running' | 'success' | 'failed'>('idle');
   const [executionOutput, setExecutionOutput] = useState<string | null>(null);
+  const [mutationState, setMutationState] = useState<Record<string, 'running' | 'success' | 'failed'>>({});
+  const [nodePositions, setNodePositions] = useState<Record<string, CanvasEntityPosition>>({});
+  const draggingNodeRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
+
+  useEffect(() => {
+    if (controlledTab) setInternalTab(normalizeTabKind(controlledTab));
+  }, [controlledTab]);
+
+  useEffect(() => {
+    if (controlledSplitRatio !== undefined) setSplitRatio(normalizeSplitRatio(controlledSplitRatio));
+  }, [controlledSplitRatio]);
+
+  useEffect(() => {
+    if (controlledActiveDocId) setSelectedDocId(controlledActiveDocId);
+  }, [controlledActiveDocId]);
+
+  useEffect(() => {
+    if (controlledViewMode) setInternalViewMode(controlledViewMode);
+  }, [controlledViewMode]);
+
+  useEffect(() => {
+    const next: Record<string, CanvasEntityPosition> = {};
+    for (const entity of snapshot?.entities || []) next[entity.id] = entity.position;
+    setNodePositions(next);
+  }, [snapshot]);
 
   // Keep local code synced with controlled/doc changes
   useEffect(() => {
@@ -604,18 +681,51 @@ export function ZavorthControlCanvasPanel({
           const out = [result.stdout, result.stderr].filter(Boolean).join('\n');
           setExecutionOutput(out || `Process completed with exit code ${result.exitCode ?? 0}`);
         } else {
-          setExecutionStatus('success');
-          setExecutionOutput('Execution completed successfully.');
+          setExecutionStatus('failed');
+          setExecutionOutput('Execution unavailable: no governed sandbox executor is connected.');
         }
       } else {
-        setExecutionStatus('success');
-        setExecutionOutput(`Simulated execution finished for language: ${activeDoc?.language || codeLanguage}`);
+        setExecutionStatus('failed');
+        setExecutionOutput('Execution unavailable: no governed sandbox executor is connected.');
       }
     } catch (err) {
       setExecutionStatus('failed');
       const msg = err instanceof Error ? err.message : String(err);
       setExecutionOutput(`Execution error: ${msg}`);
     }
+  };
+
+  const runMutation = async (key: string, operation: () => Promise<void> | void) => {
+    if (mutationState[key] === 'running') return;
+    setMutationState((current) => ({ ...current, [key]: 'running' }));
+    try {
+      await operation();
+      setMutationState((current) => ({ ...current, [key]: 'success' }));
+    } catch (error) {
+      setMutationState((current) => ({ ...current, [key]: 'failed' }));
+      setExecutionOutput(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const startNodeDrag = (event: React.PointerEvent<HTMLElement>, entity: CanvasEntity) => {
+    const position = nodePositions[entity.id] || entity.position;
+    draggingNodeRef.current = { id: entity.id, offsetX: event.clientX - position.x, offsetY: event.clientY - position.y };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveNodeDrag = (event: React.PointerEvent<HTMLElement>) => {
+    const drag = draggingNodeRef.current;
+    if (!drag) return;
+    const position = { ...(nodePositions[drag.id] || { x: 0, y: 0 }), x: Math.max(0, event.clientX - drag.offsetX), y: Math.max(0, event.clientY - drag.offsetY) };
+    setNodePositions((current) => ({ ...current, [drag.id]: position }));
+  };
+
+  const stopNodeDrag = () => {
+    const drag = draggingNodeRef.current;
+    draggingNodeRef.current = null;
+    if (!drag) return;
+    const position = nodePositions[drag.id];
+    if (position) void runMutation(`layout:${drag.id}`, () => onSaveLayout?.(drag.id, position));
   };
 
   // Filtered Logs
@@ -710,6 +820,7 @@ export function ZavorthControlCanvasPanel({
             type="button"
             role="tab"
             aria-selected={currentTab === 'editor'}
+            aria-controls="zv-canvas-editor-panel"
             data-tab="editor"
             className={`zv-canvas-tab-btn ${currentTab === 'editor' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('editor')}
@@ -722,6 +833,7 @@ export function ZavorthControlCanvasPanel({
             type="button"
             role="tab"
             aria-selected={currentTab === 'markdown'}
+            aria-controls="zv-canvas-markdown-panel"
             data-tab="markdown"
             className={`zv-canvas-tab-btn ${currentTab === 'markdown' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('markdown')}
@@ -734,6 +846,7 @@ export function ZavorthControlCanvasPanel({
             type="button"
             role="tab"
             aria-selected={currentTab === 'diff'}
+            aria-controls="zv-canvas-diff-panel"
             data-tab="diff"
             className={`zv-canvas-tab-btn ${currentTab === 'diff' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('diff')}
@@ -746,6 +859,7 @@ export function ZavorthControlCanvasPanel({
             type="button"
             role="tab"
             aria-selected={currentTab === 'nodemap'}
+            aria-controls="zv-canvas-nodemap-panel"
             data-tab="nodemap"
             className={`zv-canvas-tab-btn ${currentTab === 'nodemap' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('nodemap')}
@@ -758,6 +872,7 @@ export function ZavorthControlCanvasPanel({
             type="button"
             role="tab"
             aria-selected={currentTab === 'artifacts'}
+            aria-controls="zv-canvas-artifacts-panel"
             data-tab="artifacts"
             className={`zv-canvas-tab-btn ${currentTab === 'artifacts' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('artifacts')}
@@ -773,6 +888,7 @@ export function ZavorthControlCanvasPanel({
             type="button"
             role="tab"
             aria-selected={currentTab === 'logs'}
+            aria-controls="zv-canvas-logs-panel"
             data-tab="logs"
             className={`zv-canvas-tab-btn ${currentTab === 'logs' ? 'zv-canvas-tab-btn--active' : ''}`}
             onClick={() => handleTabSelect('logs')}
@@ -792,7 +908,10 @@ export function ZavorthControlCanvasPanel({
             <button
               type="button"
               className="zv-btn zv-btn--xs zv-btn--ghost"
-              onClick={() => onExport?.('file')}
+               onClick={() => {
+                 onExport?.('file');
+                 if (!onExport) downloadCanvasExport('file', localCode, localMarkdown, diffText || patchText || '', snapshot);
+               }}
               title="Export File"
             >
               Export
@@ -880,7 +999,7 @@ export function ZavorthControlCanvasPanel({
       <div className="zv-canvas-body" data-testid="zv-canvas-body">
         {/* TAB 1: CODE EDITOR & RUNNER */}
         {currentTab === 'editor' && (
-          <div className="zv-canvas-view-container zv-canvas-editor-view" data-testid="zv-canvas-editor-view">
+          <div id="zv-canvas-editor-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-editor-view" data-testid="zv-canvas-editor-view">
             {currentViewMode === 'split' ? (
               <div className="zv-canvas-split-container">
                 {/* Left Pane: Code Editor */}
@@ -922,7 +1041,8 @@ export function ZavorthControlCanvasPanel({
                               ? 'zv-btn--danger'
                               : 'zv-btn--primary'
                           }`}
-                          onClick={handleExecute}
+                           onClick={handleExecute}
+                           aria-busy={executionStatus === 'running'}
                           disabled={executionStatus === 'running'}
                         >
                           {executionStatus === 'running' ? '⏳ Running...' : '▶ Run in Terminal'}
@@ -957,9 +1077,16 @@ export function ZavorthControlCanvasPanel({
                 <div
                   className="zv-canvas-resizer"
                   data-testid="zv-canvas-resizer"
-                  onMouseDown={handleMouseDown}
-                  onDoubleClick={handleResizerDoubleClick}
-                  role="separator"
+                   onMouseDown={handleMouseDown}
+                   onDoubleClick={handleResizerDoubleClick}
+                   tabIndex={0}
+                   onKeyDown={(event) => {
+                     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
+                     const next = event.key === 'Home' ? 0.2 : event.key === 'End' ? 0.8 : normalizeSplitRatio(splitRatio + (event.key === 'ArrowLeft' ? -0.05 : 0.05));
+                     setSplitRatio(next);
+                     onSplitRatioChange?.(next);
+                   }}
+                   role="separator"
                   aria-orientation="vertical"
                   aria-label="Resize Split View"
                   title="Drag to resize, double-click to center (50/50)"
@@ -987,7 +1114,7 @@ export function ZavorthControlCanvasPanel({
                         ) : null}
                       </header>
 
-                      <div className="zv-canvas-runner-body">
+                         <div className="zv-canvas-runner-body" aria-live="polite">
                         {executionOutput ? (
                           <pre className={`zv-canvas-terminal-output zv-canvas-terminal-output--${executionStatus}`}>
                             <code>{executionOutput}</code>
@@ -1002,6 +1129,7 @@ export function ZavorthControlCanvasPanel({
                     </div>
 
                     <div className="zv-canvas-live-code-block">
+                      <CanvasSafeCodePreview code={localCode} language={activeDoc?.language || codeLanguage} />
                       <ZavorthControlCodeBlock
                         code={localCode}
                         language={activeDoc?.language || codeLanguage}
@@ -1062,7 +1190,7 @@ export function ZavorthControlCanvasPanel({
 
         {/* TAB 2: MARKDOWN LIVE PREVIEW */}
         {currentTab === 'markdown' && (
-          <div className="zv-canvas-view-container zv-canvas-markdown-view" data-testid="zv-canvas-markdown-view">
+          <div id="zv-canvas-markdown-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-markdown-view" data-testid="zv-canvas-markdown-view">
             <div className="zv-canvas-markdown-toolbar">
               <div className="zv-canvas-markdown-view-toggle">
                 <button
@@ -1149,7 +1277,7 @@ export function ZavorthControlCanvasPanel({
 
         {/* TAB 3: UNIFIED & SPLIT DIFF VIEWER */}
         {currentTab === 'diff' && (
-          <div className="zv-canvas-view-container zv-canvas-diff-view" data-testid="zv-canvas-diff-view">
+          <div id="zv-canvas-diff-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-diff-view" data-testid="zv-canvas-diff-view">
             <div className="zv-canvas-diff-toolbar">
               <div className="zv-canvas-diff-meta">
                 <span className="zv-diff-icon">📄</span>
@@ -1181,7 +1309,7 @@ export function ZavorthControlCanvasPanel({
 
         {/* TAB 4: 2D SPATIAL NODE MAP */}
         {currentTab === 'nodemap' && (
-          <div className="zv-canvas-view-container zv-canvas-nodemap-view" data-testid="zv-canvas-nodemap-view">
+          <div id="zv-canvas-nodemap-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-nodemap-view" data-testid="zv-canvas-nodemap-view">
             <header className="zv-canvas-nodemap-header">
               <div className="zv-canvas-nodemap-title-group">
                 <h3>2D Spatial Node Map</h3>
@@ -1195,9 +1323,12 @@ export function ZavorthControlCanvasPanel({
               </p>
             </header>
 
-            <div className="zv-canvas-nodemap-grid" data-testid="zv-canvas-nodemap-grid">
+            <div className="zv-canvas-nodemap-grid" data-testid="zv-canvas-nodemap-grid" style={{ position: 'relative', minHeight: 520, overflow: 'auto' }}>
               {spatialEntities.map((entity) => {
                 const entityLock = snapshot?.locks?.find((l) => l.entityId === entity.id);
+                const position = nodePositions[entity.id] || entity.position;
+                const planId = typeof entity.metadata?.planId === 'string' ? entity.metadata.planId : entity.id;
+                const mutationKey = `approval:${planId}`;
                 return (
                   <article
                     key={entity.id}
@@ -1205,6 +1336,10 @@ export function ZavorthControlCanvasPanel({
                     data-entity-id={entity.id}
                     data-entity-kind={entity.kind}
                     data-entity-status={entity.status}
+                    onPointerDown={(event) => startNodeDrag(event, entity)}
+                    onPointerMove={moveNodeDrag}
+                    onPointerUp={stopNodeDrag}
+                    style={{ position: 'absolute', left: position.x, top: position.y, width: position.width || 260, minHeight: position.height || 150, touchAction: 'none' }}
                   >
                     <header className="zv-canvas-node-card__header">
                       <div className="zv-canvas-node-card__badge-group">
@@ -1231,7 +1366,8 @@ export function ZavorthControlCanvasPanel({
                         <button
                           type="button"
                           className="zv-btn zv-btn--xs zv-btn--success"
-                          onClick={() => onApprovePlan?.(entity.id)}
+                           disabled={mutationState[mutationKey] === 'running'}
+                           onClick={() => void runMutation(mutationKey, () => onApprovePlan?.(planId))}
                         >
                           ✓ Approve Plan
                         </button>
@@ -1241,7 +1377,8 @@ export function ZavorthControlCanvasPanel({
                         <button
                           type="button"
                           className="zv-btn zv-btn--xs zv-btn--warning"
-                          onClick={() => onReleaseLock?.(entity.id)}
+                           disabled={mutationState[`release:${entity.id}`] === 'running'}
+                           onClick={() => void runMutation(`release:${entity.id}`, () => onReleaseLock?.(entity.id))}
                         >
                           Release Lock
                         </button>
@@ -1249,7 +1386,8 @@ export function ZavorthControlCanvasPanel({
                         <button
                           type="button"
                           className="zv-btn zv-btn--xs zv-btn--ghost"
-                          onClick={() => onAcquireLock?.(entity.id)}
+                           disabled={mutationState[`lock:${entity.id}`] === 'running'}
+                           onClick={() => void runMutation(`lock:${entity.id}`, () => onAcquireLock?.(entity.id, undefined))}
                         >
                           Acquire Lock
                         </button>
@@ -1258,12 +1396,8 @@ export function ZavorthControlCanvasPanel({
                       <button
                         type="button"
                         className="zv-btn zv-btn--xs zv-btn--ghost"
-                        onClick={() =>
-                          onSaveLayout?.(entity.id, {
-                            x: entity.position.x,
-                            y: entity.position.y,
-                          })
-                        }
+                         disabled={mutationState[`layout:${entity.id}`] === 'running'}
+                         onClick={() => void runMutation(`layout:${entity.id}`, () => onSaveLayout?.(entity.id, position))}
                         title="Persist Layout Position"
                       >
                         Save Pos
@@ -1282,9 +1416,7 @@ export function ZavorthControlCanvasPanel({
                   {snapshot.diagrams.map((diag) => (
                     <div key={diag.id} className="zv-canvas-diagram-card">
                       <strong>{diag.title}</strong>
-                      <pre className="zv-canvas-diagram-mermaid">
-                        <code>{diag.mermaid}</code>
-                      </pre>
+                      <CanvasMermaid id={diag.id} source={diag.mermaid} />
                     </div>
                   ))}
                 </div>
@@ -1295,7 +1427,7 @@ export function ZavorthControlCanvasPanel({
 
         {/* TAB 5: SESSION ARTIFACTS DRAWER / VIEW */}
         {currentTab === 'artifacts' && (
-          <div className="zv-canvas-view-container zv-canvas-artifacts-view" data-testid="zv-canvas-artifacts-view">
+          <div id="zv-canvas-artifacts-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-artifacts-view" data-testid="zv-canvas-artifacts-view">
             <ZavorthControlArtifactsDrawer
               isOpen={true}
               open={true}
@@ -1308,7 +1440,7 @@ export function ZavorthControlCanvasPanel({
 
         {/* TAB 6: EXECUTION LOGS */}
         {currentTab === 'logs' && (
-          <div className="zv-canvas-view-container zv-canvas-logs-view" data-testid="zv-canvas-logs-view">
+          <div id="zv-canvas-logs-panel" role="tabpanel" className="zv-canvas-view-container zv-canvas-logs-view" data-testid="zv-canvas-logs-view">
             <div className="zv-canvas-logs-toolbar">
               {/* Level Filter Pills */}
               <div className="zv-canvas-logs-level-filters" role="group" aria-label="Filter logs by level">

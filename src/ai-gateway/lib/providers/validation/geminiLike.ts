@@ -1,12 +1,25 @@
 import { assertProviderValidationTargetAllowed } from "../../security/egressGuard.ts";
 import { applyCustomUserAgent } from "../validationHttpSupport.ts";
 import { connectionFailed, invalidApiKey, validationFailed, validationSuccess } from "./validationResult.ts";
+interface GeminiLikeValidationInput {
+  apiKey: string;
+  baseUrl: string;
+  authType?: string;
+  providerSpecificData?: Record<string, unknown>;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
 export async function validateGeminiLikeProvider({
   apiKey,
   baseUrl,
   authType,
   providerSpecificData = {},
-}: unknown) {
+}: GeminiLikeValidationInput) {
   if (!baseUrl) {
     return connectionFailed("Missing base URL");
   }
@@ -32,9 +45,11 @@ export async function validateGeminiLikeProvider({
 
   if (response.status === 400 || response.status === 401 || response.status === 403) {
     const isAuthError = (body: unknown) => {
-      const message = (body?.error?.message || "").toLowerCase();
-      const reason = body?.error?.details?.[0]?.reason || "";
-      const status = body?.error?.status || "";
+      const error = asRecord(asRecord(body).error);
+      const message = typeof error.message === "string" ? error.message.toLowerCase() : "";
+      const details = Array.isArray(error.details) ? error.details : [];
+      const reason = details.length > 0 ? String(asRecord(details[0]).reason ?? "") : "";
+      const status = typeof error.status === "string" ? error.status : "";
       const authPatterns = [
         "api key not valid",
         "api key expired",

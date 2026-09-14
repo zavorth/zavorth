@@ -1,6 +1,14 @@
 import { PROVIDER_MODELS } from "@/shared/constants/models";
 import { getStaticQoderModels } from "@zavorth/ai-gateway/open-sse/services/qoderCli.ts";
-import type { ProviderModelsConfigEntry } from "./providerModelsRouteTypes";
+import type { JsonRecord, ProviderModelsConfigEntry } from "./providerModelsRouteTypes";
+
+function responseList(data: JsonRecord, ...keys: string[]): Array<Record<string, unknown>> {
+  for (const key of keys) {
+    const value = data[key];
+    if (Array.isArray(value)) return value as Array<Record<string, unknown>>;
+  }
+  return [];
+}
 
 export const GLM_MODELS_URLS = {
   international: "https://api.z.ai/api/coding/paas/v4/models",
@@ -12,7 +20,7 @@ const KIMI_CODING_MODELS_CONFIG: ProviderModelsConfigEntry = {
   method: "GET",
   headers: { "Content-Type": "application/json" },
   authHeader: "x-api-key",
-  parseResponse: (data) => data.data || data.models || [],
+  parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
 };
 
 const STATIC_MODEL_PROVIDERS: Record<string, () => Array<{ id: string; name: string }>> = {
@@ -88,14 +96,14 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
       "Content-Type": "application/json",
     },
     authHeader: "x-api-key",
-    parseResponse: (data) => data.data || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data"),
   },
   gemini: {
     url: "https://generativelanguage.googleapis.com/v1beta/models...pageSize=1000",
     method: "GET",
     headers: { "Content-Type": "application/json" },
     authQuery: "key",
-    parseResponse: (data) => {
+    parseResponse: (data: JsonRecord) => {
       const METHOD_TO_ENDPOINT: Record<string, string> = {
         generateContent: "chat",
         embedContent: "embeddings",
@@ -112,7 +120,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
         "asyncBatchEmbedContent",
       ]);
 
-      return (data.models || []).map((m: Record<string, unknown>) => {
+      return responseList(data, "models").map((m: Record<string, unknown>) => {
         const methods: string[] = Array.isArray(m.supportedGenerationMethods)
           ? m.supportedGenerationMethods
           : [];
@@ -146,7 +154,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data"),
   },
   zavorthBridge: {
     url: "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal:models",
@@ -155,7 +163,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     body: {},
-    parseResponse: (data) => data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "models"),
   },
   openai: {
     url: "https://api.openai.com/v1/models",
@@ -163,7 +171,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data"),
   },
   openrouter: {
     url: "https://openrouter.ai/api/v1/models",
@@ -171,7 +179,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data"),
   },
   kimi: {
     url: "https://api.moonshot.ai/v1/models",
@@ -179,7 +187,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data"),
   },
   "kimi-coding": {
     ...KIMI_CODING_MODELS_CONFIG,
@@ -195,7 +203,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
       "Content-Type": "application/json",
     },
     authHeader: "x-api-key",
-    parseResponse: (data) => data.data || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data"),
   },
   deepseek: {
     url: "https://api.deepseek.com/v1/models",
@@ -203,7 +211,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   groq: {
     url: "https://api.groq.com/openai/v1/models",
@@ -211,7 +219,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   blackbox: {
     url: "https://api.blackbox.ai/v1/models",
@@ -219,7 +227,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   xai: {
     url: "https://api.x.ai/v1/models",
@@ -227,7 +235,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   mistral: {
     url: "https://api.mistral.ai/v1/models",
@@ -235,7 +243,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   together: {
     url: "https://api.together.xyz/v1/models",
@@ -243,7 +251,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   fireworks: {
     url: "https://api.fireworks.ai/inference/v1/models",
@@ -251,7 +259,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   cerebras: {
     url: "https://api.cerebras.ai/v1/models",
@@ -259,7 +267,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   cohere: {
     url: "https://api.cohere.com/v2/models",
@@ -267,7 +275,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   nvidia: {
     url: "https://integrate.api.nvidia.com/v1/models",
@@ -275,7 +283,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   nebius: {
     url: "https://api.tokenfactory.nebius.com/v1/models",
@@ -283,7 +291,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   kilocode: {
     url: "https://api.kilo.ai/api/openrouter/models",
@@ -291,7 +299,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   "ollama-cloud": {
     url: "https://api.ollama.com/v1/models",
@@ -299,7 +307,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.models || data.data || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "models", "data"),
   },
   synthetic: {
     url: "https://api.synthetic.new/openai/v1/models",
@@ -307,7 +315,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   "kilo-gateway": {
     url: "https://api.kilo.ai/api/gateway/models",
@@ -315,7 +323,7 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
   "opencode-zen": {
     url: "https://opencode.ai/zen/v1/models",
@@ -323,6 +331,6 @@ export const PROVIDER_MODELS_CONFIG: Record<string, ProviderModelsConfigEntry> =
     headers: { "Content-Type": "application/json" },
     authHeader: "Authorization",
     authPrefix: "Bearer ",
-    parseResponse: (data) => data.data || data.models || [],
+    parseResponse: (data: JsonRecord) => responseList(data, "data", "models"),
   },
 };

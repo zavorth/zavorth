@@ -62,7 +62,11 @@ export const builtinSkills: Record<string, SkillHandler> = {
   },
 };
 
-export function registerBuiltinSkills(executor: unknown): void {
+interface SkillHandlerRegistry {
+  registerHandler(name: string, handler: SkillHandler): void;
+}
+
+export function registerBuiltinSkills(executor: SkillHandlerRegistry): void {
   for (const [name, handler] of Object.entries(builtinSkills)) {
     executor.registerHandler(name, handler);
   }

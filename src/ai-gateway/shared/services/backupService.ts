@@ -98,6 +98,14 @@ export async function createMultiBackup(toolId: string, filePaths: string[]) {
 /**
  * List all backups for a tool (sorted newest first).
  */
+export interface BackupEntry {
+  id: string;
+  toolId: string;
+  originalPath: string;
+  createdAt: string;
+  size: number;
+}
+
 export async function listBackups(toolId: string) {
   const dir = getToolBackupDir(toolId);
 
@@ -107,7 +115,7 @@ export async function listBackups(toolId: string) {
   } catch (error: unknown) { logger.warn('[backup] filesystem operation failed', error); return []; }
 
   const metaFiles = entries.filter((e) => e.endsWith(".meta.json"));
-  const backups: unknown[] = [];
+  const backups: BackupEntry[] = [];
 
   for (const metaFile of metaFiles) {
     try {
@@ -217,14 +225,14 @@ async function rotateBackups(toolId: string) {
   const all = await listBackups(toolId);
 
   // Group by original file basename
-  const groups: Record<string, unknown[]> = {};
+  const groups: Record<string, BackupEntry[]> = {};
   for (const b of all) {
     const key = path.basename(b.originalPath);
     if (!groups[key]) groups[key] = [];
     groups[key].push(b);
   }
 
-  for (const [, group] of Object.entries(groups) as [string, unknown[]][]) {
+  for (const [, group] of Object.entries(groups) as [string, BackupEntry[]][]) {
     // Already sorted newest first
     if (group.length > MAX_BACKUPS_PER_TOOL) {
       const toDelete = group.slice(MAX_BACKUPS_PER_TOOL);

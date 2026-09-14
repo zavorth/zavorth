@@ -70,7 +70,9 @@ export async function GET(request) {
       }
     } catch (error: unknown) {/* ignore */ logger.warn('[route] connection failed', error); }
 
-    const analytics: unknown = await computeAnalytics(history, range, connectionMap);
+    const analytics = (await computeAnalytics(history, range, connectionMap)) as {
+      summary: Record<string, unknown>;
+    };
 
     // T01: fallback transparency metrics from call_logs (requested_model vs routed model).
     try {

@@ -10,12 +10,12 @@ export function buildControlSessionState(sessionId = "main") {
     surface: "zavorthControl",
     sessionId,
     generatedAt: new Date(generatedAt),
-  });
+  } as unknown as Parameters<ReturnType<typeof getExperienceCoreService>["buildHome"]>[0]);
   return {
     ok: true,
     snapshot: {
       sessionId,
-      messages: home.messages ?? [],
+      messages: (home as unknown as { messages?: unknown[] }).messages ?? [],
       tasks: [
         {
           id: "task-first-run",

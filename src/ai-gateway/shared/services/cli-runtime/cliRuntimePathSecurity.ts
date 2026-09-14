@@ -1,5 +1,5 @@
 import path from "path";
-import { isWindows } from "./cliRuntimeProcess.ts";
+import { isWindows } from "./cliRuntimeProcess";
 
 export const DANGEROUS_PATH_CHARS = ["&", "|", ";", "<", ">", "(", ")", "`", "$", "^", "%", "!"];
 

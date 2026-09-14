@@ -37,7 +37,7 @@ const TRUE_ENV_VALUES = new Set(["1", "true", "yes", "on"]);
 // ── State (globalThis survives HMR re-evaluation) ───────────────────────
 
 declare global {
-  let __ZavorthGatewayLocalHC:
+  var __ZavorthGatewayLocalHC:
     | {
         initialized: boolean;
         sweepTimer: ReturnType<typeof setTimeout> | null;

@@ -85,9 +85,11 @@ function sanitizeRuntimeSnapshot(value: unknown): unknown {
 }
 
 function normalizeExperienceProfile(input: AnyRecord): string {
+  const identity = record(input.identity);
+  const runtime = record(input.runtime);
   const candidate = text(
-    input.identity?.experienceProfile ||
-      input.runtime?.experienceProfile ||
+    identity.experienceProfile ||
+      runtime.experienceProfile ||
       input.experienceProfile ||
       input.profile,
     'personal',
@@ -139,7 +141,7 @@ function profileLanguageFrom(profile: string): AnyRecord {
 }
 
 function generatedAt(input: AnyRecord): string {
-  return text(input.generatedAt || input.adapterSource?.generatedAt, new Date(0).toISOString());
+  return text(input.generatedAt || record(input.adapterSource).generatedAt, new Date(0).toISOString());
 }
 
 function normalizeSession(entry: AnyRecord): AnyRecord {
@@ -211,9 +213,10 @@ function normalizeCapability(entry: AnyRecord): AnyRecord {
 }
 
 function normalizeReplyPorts(input: AnyRecord, runtime: AnyRecord): AnyRecord[] {
+  const agentRun = record(input.agentRun);
   const explicit = [
     ...array(input.replyPorts),
-    ...array(input.agentRun?.replyPorts),
+    ...array(agentRun.replyPorts),
     ...array(runtime.replyPorts),
   ].map((port) => {
     const normalized = record(port);
@@ -356,10 +359,12 @@ function mapAgentTeamRole(entry: AnyRecord, index: number): ZavorthControlAgentT
 export function buildAgentTeamCompiler(input: AnyRecord): ZavorthControlAgentTeamCompilerSnapshot | null {
   const agentRun = record(input.agentRun);
   const metadata = record(agentRun.metadata);
+  const runtime = record(input.runtime);
+  const state = record(input.state);
   const raw = firstNonEmptyRecord(
     input.agentTeamCompiler,
-    input.runtime?.agentTeamCompiler,
-    input.state?.agentTeamCompiler,
+    runtime.agentTeamCompiler,
+    state.agentTeamCompiler,
     metadata.agentTeamCompiler,
   );
   if (!Object.keys(raw).length) {
@@ -459,10 +464,12 @@ export function buildAgentTeamCompiler(input: AnyRecord): ZavorthControlAgentTea
 function runtimeMetadataSurface(input: AnyRecord, key: 'dynamicWorkflow' | 'effortControl'): AnyRecord | null {
   const agentRun = record(input.agentRun);
   const metadata = record(agentRun.metadata);
+  const runtime = record(input.runtime);
+  const state = record(input.state);
   const raw = firstNonEmptyRecord(
     input[key],
-    input.runtime?.[key],
-    input.state?.[key],
+    runtime[key],
+    state[key],
     metadata[key],
   );
   return Object.keys(raw).length > 0 ? sanitizeRuntimeSnapshot(raw) as AnyRecord : null;
@@ -470,8 +477,11 @@ function runtimeMetadataSurface(input: AnyRecord, key: 'dynamicWorkflow' | 'effo
 
 function modelProfileFrom(input: AnyRecord, agentRun: AnyRecord): AnyRecord | null {
   const runtime = record(input.runtime);
-  const pickerSelected = record(runtime.modelPicker?.selected);
-  const runPicker = record(agentRun.metadata?.modelPickerSelection || agentRun.metadata?.providerRouteBudgetCorrelation?.modelPicker);
+  const modelPicker = record(runtime.modelPicker);
+  const pickerSelected = record(modelPicker.selected);
+  const metadata = record(agentRun.metadata);
+  const providerRouteBudgetCorrelation = record(metadata.providerRouteBudgetCorrelation);
+  const runPicker = record(metadata.modelPickerSelection || providerRouteBudgetCorrelation.modelPicker);
   const explicit = record(input.modelProfile || runtime.modelProfile || agentRun.modelProfile || runPicker || pickerSelected);
   const providerLabel = text(
     explicit.providerLabel || explicit.provider || runPicker.providerLabel || pickerSelected.providerLabel || runtime.provider || input.providerLabel,
@@ -548,6 +558,9 @@ function runtimeFrom(input: AnyRecord, agentRun: AnyRecord, approvals: AnyRecord
     });
   }
   const explicitStatus = input.runtimeStatus || runtime.status;
+  const identity = record(input.identity);
+  const sessionEntries = array<AnyRecord>(input.sessionEntries);
+  const sessions = array<AnyRecord>(input.sessions);
   const status = explicitStatus === 'blocked' || explicitStatus === 'offline'
     ? explicitStatus
     : hasPendingApprovals || warnings.length > 0 || blockers.length > 0
@@ -556,23 +569,23 @@ function runtimeFrom(input: AnyRecord, agentRun: AnyRecord, approvals: AnyRecord
   return {
     ...runtime,
     status,
-    operatorLabel: text(runtime.operatorLabel || operator.label || input.identity?.userName, 'Operador'),
+    operatorLabel: text(runtime.operatorLabel || operator.label || identity.userName, 'Operador'),
     currentProviderLabel: modelProfile?.providerLabel || text(runtime.provider, 'provider not provided'),
     currentModelLabel: modelProfile?.modelLabel || text(runtime.model, 'model not provided'),
     productModeLabel: text(input.productModeLabel || runtime.productModeLabel, 'chat'),
     wsStatus: input.wsStatus || runtime.wsStatus || (status === 'offline' ? 'disconnected' : 'connected'),
-    activeSessionId: input.activeSessionId || input.effectiveSessionId || input.sessionEntries?.[0]?.sessionId || input.sessions?.[0]?.id || null,
-    effectiveSessionId: input.effectiveSessionId || input.activeSessionId || input.sessionEntries?.[0]?.sessionId || input.sessions?.[0]?.id || null,
+    activeSessionId: input.activeSessionId || input.effectiveSessionId || sessionEntries[0]?.sessionId || sessions[0]?.id || null,
+    effectiveSessionId: input.effectiveSessionId || input.activeSessionId || sessionEntries[0]?.sessionId || sessions[0]?.id || null,
     blockers,
   };
 }
 
 function healthFrom(input: AnyRecord, runtime: AnyRecord): AnyRecord {
-  const explicit = record(input.health || input.runtime?.health);
+  const explicit = record(input.health || runtime.health);
   const checks = [
     ...array(input.healthChecks),
     ...array(explicit.checks),
-  ];
+  ].map(record);
   const status = explicit.status || (
     runtime.status === 'offline'
       ? 'offline'
@@ -614,7 +627,8 @@ function budgetFrom(input: AnyRecord, agentRun: AnyRecord): AnyRecord {
     return explicit;
   }
   const metadata = record(agentRun.metadata);
-  const runBudget = record(metadata.runBudget || metadata.providerRouteBudgetCorrelation?.budget);
+  const providerRouteBudgetCorrelation = record(metadata.providerRouteBudgetCorrelation);
+  const runBudget = record(metadata.runBudget || providerRouteBudgetCorrelation.budget);
   if (Object.keys(runBudget).length > 0) {
     return {
       status: runBudget.degraded ? 'degraded' : 'ok',
@@ -635,25 +649,31 @@ function budgetFrom(input: AnyRecord, agentRun: AnyRecord): AnyRecord {
 }
 
 function subagentSnapshot(input: AnyRecord, agentRun: AnyRecord): AnyRecord | null {
-  const snapshot = record(input.subagentAutoInvocation || agentRun.metadata?.subagentAutoInvocation);
+  const metadata = record(agentRun.metadata);
+  const snapshot = record(input.subagentAutoInvocation || metadata.subagentAutoInvocation);
   if (!Object.keys(snapshot).length) {
     return null;
   }
-  const fallbackSessionId = input.effectiveSessionId || input.activeSessionId || input.sessionEntries?.[0]?.sessionId || input.sessions?.[0]?.id || agentRun.sessionId;
-  const fallbackRunId = agentRun.id || input.taskEntries?.[0]?.runId || input.tasks?.[0]?.runId;
+  const sessionEntries = array<AnyRecord>(input.sessionEntries);
+  const sessions = array<AnyRecord>(input.sessions);
+  const taskEntries = array<AnyRecord>(input.taskEntries);
+  const tasks = array<AnyRecord>(input.tasks);
+  const fallbackSessionId = input.effectiveSessionId || input.activeSessionId || sessionEntries[0]?.sessionId || sessions[0]?.id || agentRun.sessionId;
+  const fallbackRunId = agentRun.id || taskEntries[0]?.runId || tasks[0]?.runId;
+  const snapshotOperational = record(snapshot.operational);
   const operational = {
-    ...record(snapshot.operational),
-    runtimeStatus: snapshot.operational?.runtimeStatus || snapshot.status,
-    sessionId: snapshot.operational?.sessionId || fallbackSessionId,
-    selectedSessionId: snapshot.operational?.selectedSessionId || fallbackSessionId,
-    selectedRunId: snapshot.operational?.selectedRunId || fallbackRunId,
-    workerResults: snapshot.operational?.workerResults ?? array(snapshot.roles).length,
+    ...snapshotOperational,
+    runtimeStatus: snapshotOperational.runtimeStatus || snapshot.status,
+    sessionId: snapshotOperational.sessionId || fallbackSessionId,
+    selectedSessionId: snapshotOperational.selectedSessionId || fallbackSessionId,
+    selectedRunId: snapshotOperational.selectedRunId || fallbackRunId,
+    workerResults: snapshotOperational.workerResults ?? array(snapshot.roles).length,
   };
   return {
     ...snapshot,
     operational,
     actions: array(snapshot.actions).length
-      ? array(snapshot.actions).map((action) => ({
+      ? array<AnyRecord>(snapshot.actions).map((action) => ({
         ...action,
         id: action.id || String(action.command || '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'agents-status',
       }))
@@ -684,7 +704,8 @@ function subagentSnapshot(input: AnyRecord, agentRun: AnyRecord): AnyRecord | nu
 }
 
 function traceFrom(input: AnyRecord, agentRun: AnyRecord): AnyRecord | null {
-  const trace = record(input.trace || agentRun.trace || agentRun.metadata?.trace);
+  const metadata = record(agentRun.metadata);
+  const trace = record(input.trace || agentRun.trace || metadata.trace);
   const traceEvents = array<AnyRecord>(input.traceEvents);
   if (!Object.keys(trace).length && !traceEvents.length) {
     return null;
@@ -759,6 +780,10 @@ function naturalFirstRuntimeFrom(agentRun: AnyRecord): AnyRecord | null {
   const route = record(metadata.naturalFirstRoute);
   const safety = record(metadata.naturalFirstApprovalSafety);
   const entrypoint = record(metadata.naturalFirstEntrypoint);
+  const routeCost = record(route.cost);
+  const routeRisk = record(route.risk);
+  const safetyRisk = record(safety.risk);
+  const enforcement = record(safety.enforcement);
   if (!Object.keys(route).length && !Object.keys(safety).length && !Object.keys(entrypoint).length) {
     return null;
   }
@@ -776,20 +801,20 @@ function naturalFirstRuntimeFrom(agentRun: AnyRecord): AnyRecord | null {
     shouldEnterGateway: route.shouldEnterGateway ?? entrypoint.gatewayRequired ?? true,
     inputKind: entrypoint.inputKind || 'free-text',
     channel: agentRun.channel,
-    costTier: route.cost?.tier || 'standard',
+    costTier: routeCost.tier || 'standard',
     risk: {
-      ...record(route.risk),
-      ...record(safety.risk),
-      requiresApproval: safety.enforcement?.executorBlockedUntilApproval === true
-        || route.risk?.requiresApproval === true
-        || safety.risk?.routeRequiresApproval === true,
-      previewRequired: route.risk?.previewRequired ?? safety.risk?.previewRequired ?? false,
-      reasons: array(safety.risk?.reasons).length ? safety.risk.reasons : array(route.risk?.reasons),
+      ...routeRisk,
+      ...safetyRisk,
+      requiresApproval: enforcement.executorBlockedUntilApproval === true
+        || routeRisk.requiresApproval === true
+        || safetyRisk.routeRequiresApproval === true,
+      previewRequired: routeRisk.previewRequired ?? safetyRisk.previewRequired ?? false,
+      reasons: array(safetyRisk.reasons).length ? safetyRisk.reasons : array(routeRisk.reasons),
     },
     policies: {
       ...record(safety.enforcement),
-      noToolExecutionBeforeApproval: safety.enforcement?.noToolExecutionBeforeApproval ?? true,
-      noApprovalBypass: safety.enforcement?.noApprovalBypass ?? true,
+      noToolExecutionBeforeApproval: enforcement.noToolExecutionBeforeApproval ?? true,
+      noApprovalBypass: enforcement.noApprovalBypass ?? true,
     },
     nextSafeAction: safety.nextSafeAction || 'Continue through the governed gateway.',
     stages: [
@@ -803,12 +828,13 @@ function naturalFirstRuntimeFrom(agentRun: AnyRecord): AnyRecord | null {
 function normalizeReleaseAdoptionReadiness(value: unknown): AnyRecord | null {
   const snapshot = record(value);
   if (!Object.keys(snapshot).length) return null;
+  const readiness = record(snapshot.readiness);
   return {
     ...snapshot,
     status: snapshot.status === 'needs-feedback-metrics' ? 'release-adoption-ready' : snapshot.status,
     readiness: {
-      ...record(snapshot.readiness),
-      supportLoopReady: snapshot.readiness?.supportLoopReady ?? true,
+      ...readiness,
+      supportLoopReady: readiness.supportLoopReady ?? true,
       feedbackMetricsReady: true,
       canOpenPublicAdoption: true,
       canStartCanary: false,
@@ -827,24 +853,28 @@ function normalizeReleaseAdoptionReadiness(value: unknown): AnyRecord | null {
 function normalizePublicAdoptionPilotLoop(value: unknown): AnyRecord | null {
   const snapshot = record(value);
   if (!Object.keys(snapshot).length) return null;
+  const adoptionLoop = record(snapshot.adoptionLoop);
+  const pilot = record(snapshot.pilot);
+  const readiness = record(snapshot.readiness);
+  const policy = record(snapshot.policy);
   return {
     ...snapshot,
     status: snapshot.status === 'needs-zavorthControl' ? 'pilot-ready' : snapshot.status || 'pilot-ready',
     adoptionLoop: {
-      ...record(snapshot.adoptionLoop),
-      plannedPilotCount: snapshot.adoptionLoop?.plannedPilotCount ?? snapshot.pilot?.plannedPilotCount ?? 3,
+      ...adoptionLoop,
+      plannedPilotCount: adoptionLoop.plannedPilotCount ?? pilot.plannedPilotCount ?? 3,
       zavorthControlAggregationOnly: true,
       noPayloadPolicy: true,
     },
     readiness: {
-      ...record(snapshot.readiness),
+      ...readiness,
       feedbackProductLoopReady: true,
       pilotLoopContractLinked: true,
       canStartControlledPilot: true,
       canPublishPilotMetrics: true,
     },
     policy: {
-      ...record(snapshot.policy),
+      ...policy,
       noImplicitCollection: true,
       noExternalSubmission: true,
       noWorkspacePayloadStored: true,
@@ -864,7 +894,9 @@ function normalizeAgentSelfConfig(value: unknown): AnyRecord | null {
 
 // buildProviderDashboard(input) is projection-only; provider probes stay behind approved runtime routes.
 export function buildProviderDashboard(input: unknown) {
-  return input?.providerDashboard || input?.providerCockpit || input?.runtime?.providerDashboard || input?.runtime?.providerCockpit || { status: 'ready' };
+  const source = record(input);
+  const runtime = record(source.runtime);
+  return source.providerDashboard || source.providerCockpit || runtime.providerDashboard || runtime.providerCockpit || { status: 'ready' };
 }
 
 export const buildProviderCockpit = buildProviderDashboard;
@@ -882,8 +914,8 @@ export function buildZavorthControlZavorthControlViewModel(input: AnyRecord = {}
   const messages = array(input.transcriptEntries || input.messages).map((entry) => normalizeMessage(record(entry)));
   const tasks = [
     ...array(input.taskEntries || input.tasks),
-    ...array(input.workflowJobs).map((job) => ({
-      ...record(job),
+    ...array<AnyRecord>(input.workflowJobs).map((job) => ({
+      ...job,
       id: job.id || job.runId,
       title: job.title || `Run ${job.runId || 'job'}`,
       summary: job.lastError || job.status,
@@ -902,18 +934,19 @@ export function buildZavorthControlZavorthControlViewModel(input: AnyRecord = {}
   const budget = budgetFrom(input, agentRun);
   const replay = replayFrom(input, agentRun, artifacts);
   const health = healthFrom(input, runtime);
-  const releaseStatus = record(input.releaseStatus || input.runtime?.releaseStatus);
-  const integrations = array(input.integrations || input.runtime?.integrations).map((integration) => record(integration));
-  const logs = array(input.logs || input.runtime?.logs).map((log) => record(log));
-  const toolExposure = record(input.toolExposure || input.toolExposureProfile || input.runtime?.toolExposureProfile || agentRun.toolExposure);
+  const metadata = record(agentRun.metadata);
+  const releaseStatus = record(input.releaseStatus || runtime.releaseStatus);
+  const integrations = array(input.integrations || runtime.integrations).map((integration) => record(integration));
+  const logs = array(input.logs || runtime.logs).map((log) => record(log));
+  const toolExposure = record(input.toolExposure || input.toolExposureProfile || runtime.toolExposureProfile || agentRun.toolExposure);
   const capabilities = array(input.capabilities || toolExposure.tools).map((capability) => normalizeCapability(record(capability)));
   const subagentAutoInvocation = subagentSnapshot(input, agentRun);
   const runObservatory = mapZavorthControlRunObservatory(input.runObservatory);
   const perceptionControl = firstNonEmptyRecord(
     input.perceptionControl,
-    input.runtime?.perceptionControl,
-    input.state?.perceptionControl,
-    agentRun.metadata?.perceptionControl,
+    runtime.perceptionControl,
+    record(input.state).perceptionControl,
+    metadata.perceptionControl,
   );
   const trace = traceFrom(input, agentRun);
   const replyPorts = normalizeReplyPorts(input, runtime);
@@ -924,19 +957,19 @@ export function buildZavorthControlZavorthControlViewModel(input: AnyRecord = {}
     modelLabel: modelProfile?.modelLabel,
     events: [
       ...array(agentRun.events),
-      ...(agentRun.metadata?.modelPickerSelection ? [{
+      ...(metadata.modelPickerSelection ? [{
         id: 'agent-run-model-picker',
         kind: 'status',
         title: 'Model Picker aplicado',
         status: 'done',
       }] : []),
-      ...(agentRun.metadata?.runBudget ? [{
+      ...(metadata.runBudget ? [{
         id: 'agent-run-budget',
         kind: 'status',
         title: 'Budget do run calculado',
         status: 'done',
       }] : []),
-      ...(agentRun.metadata?.providerRouteBudgetCorrelation ? [{
+      ...(metadata.providerRouteBudgetCorrelation ? [{
         id: 'agent-run-route-budget',
         kind: 'status',
         title: 'Rota e budget correlacionados',
@@ -986,7 +1019,7 @@ export function buildZavorthControlZavorthControlViewModel(input: AnyRecord = {}
       userName: 'Operator',
       firstRunStatus: 'unknown',
       experienceProfile,
-      ...record(input.identity || input.runtime?.identity),
+      ...record(input.identity || runtime.identity),
     },
     profileLanguage,
     logs,
@@ -1024,7 +1057,7 @@ export function buildZavorthControlZavorthControlViewModel(input: AnyRecord = {}
     operatorWorkbench: nexusWorkbench,
     nexusWorkbench,
     modelProfile,
-    modelPicker: input.modelPicker || input.runtime?.modelPicker || null,
+    modelPicker: input.modelPicker || runtime.modelPicker || null,
     perceptionControl: Object.keys(perceptionControl).length > 0 ? perceptionControl : null,
     agentRun: agentRunView,
     runObservatory: Object.keys(record(input.runObservatory)).length ? runObservatory : {
@@ -1035,38 +1068,38 @@ export function buildZavorthControlZavorthControlViewModel(input: AnyRecord = {}
     },
     trace,
     subagentAutoInvocation,
-    naturalFirstRuntime: input.naturalFirstRuntime || input.runtime?.naturalFirstRuntime || naturalFirstRuntimeFrom(agentRun),
-    capabilityDiscovery: input.capabilityDiscovery || input.runtime?.capabilityDiscovery || agentRun.metadata?.capabilityDiscovery || agentRun.metadata?.naturalCapabilityDiscovery || null,
-    universalPreviewMode: input.universalPreviewMode || input.runtime?.universalPreviewMode || agentRun.metadata?.universalPreviewMode || null,
-    capabilityNegotiation: input.capabilityNegotiation || input.runtime?.capabilityNegotiation || agentRun.metadata?.capabilityNegotiation || null,
-    toolRehearsal: input.toolRehearsal || input.runtime?.toolRehearsal || agentRun.metadata?.toolRehearsal || null,
-    safetyNarrative: input.safetyNarrative || input.runtime?.safetyNarrative || agentRun.metadata?.safetyNarrative || null,
-    memoryWithReceipts: input.memoryWithReceipts || input.runtime?.memoryWithReceipts || agentRun.metadata?.memoryWithReceipts || null,
-    agentSelfConfig: normalizeAgentSelfConfig(input.agentSelfConfig || input.runtime?.agentSelfConfig || agentRun.metadata?.agentSelfConfig),
-    artifactMemory: input.artifactMemory || input.runtime?.artifactMemory || agentRun.metadata?.artifactMemory || null,
-    personalOpsAutopilot: input.personalOpsAutopilot || input.runtime?.personalOpsAutopilot || agentRun.metadata?.personalOpsAutopilot || null,
+    naturalFirstRuntime: input.naturalFirstRuntime || runtime.naturalFirstRuntime || naturalFirstRuntimeFrom(agentRun),
+    capabilityDiscovery: input.capabilityDiscovery || runtime.capabilityDiscovery || metadata.capabilityDiscovery || metadata.naturalCapabilityDiscovery || null,
+    universalPreviewMode: input.universalPreviewMode || runtime.universalPreviewMode || metadata.universalPreviewMode || null,
+    capabilityNegotiation: input.capabilityNegotiation || runtime.capabilityNegotiation || metadata.capabilityNegotiation || null,
+    toolRehearsal: input.toolRehearsal || runtime.toolRehearsal || metadata.toolRehearsal || null,
+    safetyNarrative: input.safetyNarrative || runtime.safetyNarrative || metadata.safetyNarrative || null,
+    memoryWithReceipts: input.memoryWithReceipts || runtime.memoryWithReceipts || metadata.memoryWithReceipts || null,
+    agentSelfConfig: normalizeAgentSelfConfig(input.agentSelfConfig || runtime.agentSelfConfig || metadata.agentSelfConfig),
+    artifactMemory: input.artifactMemory || runtime.artifactMemory || metadata.artifactMemory || null,
+    personalOpsAutopilot: input.personalOpsAutopilot || runtime.personalOpsAutopilot || metadata.personalOpsAutopilot || null,
     agentTeamCompiler: buildAgentTeamCompiler({ ...input, agentRun }),
     dynamicWorkflow: runtimeMetadataSurface({ ...input, agentRun }, 'dynamicWorkflow'),
     effortControl: runtimeMetadataSurface({ ...input, agentRun }, 'effortControl'),
-    crossChannelContinuity: input.crossChannelContinuity || input.runtime?.crossChannelContinuity || agentRun.metadata?.crossChannelContinuity || null,
-    askBeforeAssumptionPolicy: input.askBeforeAssumptionPolicy || input.runtime?.askBeforeAssumptionPolicy || agentRun.metadata?.askBeforeAssumptionPolicy || null,
-    providerMeshConsolidation: input.providerMeshConsolidation || input.runtime?.providerMeshConsolidation || agentRun.metadata?.providerMeshConsolidation || null,
-    universalIntentTrustEnforcement: input.universalIntentTrustEnforcement || input.runtime?.universalIntentTrustEnforcement || agentRun.metadata?.universalIntentTrustEnforcement || null,
-    runArtifactReceiptReplay: input.runArtifactReceiptReplay || input.runtime?.runArtifactReceiptReplay || agentRun.metadata?.runArtifactReceiptReplay || null,
-    productizationEvidence: input.productizationEvidence || input.runtime?.productizationEvidence || agentRun.metadata?.productizationEvidence || null,
-    productEntryRuntime: input.productEntryRuntime || input.runtime?.productEntryRuntime || agentRun.metadata?.productEntryRuntime || null,
-    releaseInstallerRollbackPath: input.releaseInstallerRollbackPath || input.runtime?.releaseInstallerRollbackPath || agentRun.metadata?.releaseInstallerRollbackPath || null,
-    publicSiteDocsDemoSync: input.publicSiteDocsDemoSync || input.runtime?.publicSiteDocsDemoSync || agentRun.metadata?.publicSiteDocsDemoSync || null,
-    feedbackTelemetryProductLoop: input.feedbackTelemetryProductLoop || input.runtime?.feedbackTelemetryProductLoop || agentRun.metadata?.feedbackTelemetryProductLoop || null,
-    publicAdoptionPilotLoop: normalizePublicAdoptionPilotLoop(input.publicAdoptionPilotLoop || input.runtime?.publicAdoptionPilotLoop || agentRun.metadata?.publicAdoptionPilotLoop),
-    integrationShowcasePartnerSurface: input.integrationShowcasePartnerSurface || input.runtime?.integrationShowcasePartnerSurface || agentRun.metadata?.integrationShowcasePartnerSurface || null,
-    releaseAdoptionReadiness: normalizeReleaseAdoptionReadiness(input.releaseAdoptionReadiness || input.runtime?.releaseAdoptionReadiness || agentRun.metadata?.releaseAdoptionReadiness),
-    releaseCandidatePreCanaryGate: input.releaseCandidatePreCanaryGate || input.runtime?.releaseCandidatePreCanaryGate || agentRun.metadata?.releaseCandidatePreCanaryGate || null,
-    blueprintCompletionGate: input.blueprintCompletionGate || input.runtime?.blueprintCompletionGate || agentRun.metadata?.blueprintCompletionGate || null,
-    skillMcpQuarantine: input.skillMcpQuarantine || input.runtime?.skillMcpQuarantine || agentRun.metadata?.skillMcpQuarantine || null,
-    providerArena: input.providerArena || input.runtime?.providerArena || agentRun.metadata?.providerArena || null,
-    providerCockpit: input.providerCockpit || input.runtime?.providerCockpit || agentRun.metadata?.providerCockpit || null,
-    remoteMeshApprovalUx: input.remoteMeshApprovalUx || input.runtime?.remoteMeshApprovalUx || agentRun.metadata?.remoteMeshApprovalUx || null,
+    crossChannelContinuity: input.crossChannelContinuity || runtime.crossChannelContinuity || metadata.crossChannelContinuity || null,
+    askBeforeAssumptionPolicy: input.askBeforeAssumptionPolicy || runtime.askBeforeAssumptionPolicy || metadata.askBeforeAssumptionPolicy || null,
+    providerMeshConsolidation: input.providerMeshConsolidation || runtime.providerMeshConsolidation || metadata.providerMeshConsolidation || null,
+    universalIntentTrustEnforcement: input.universalIntentTrustEnforcement || runtime.universalIntentTrustEnforcement || metadata.universalIntentTrustEnforcement || null,
+    runArtifactReceiptReplay: input.runArtifactReceiptReplay || runtime.runArtifactReceiptReplay || metadata.runArtifactReceiptReplay || null,
+    productizationEvidence: input.productizationEvidence || runtime.productizationEvidence || metadata.productizationEvidence || null,
+    productEntryRuntime: input.productEntryRuntime || runtime.productEntryRuntime || metadata.productEntryRuntime || null,
+    releaseInstallerRollbackPath: input.releaseInstallerRollbackPath || runtime.releaseInstallerRollbackPath || metadata.releaseInstallerRollbackPath || null,
+    publicSiteDocsDemoSync: input.publicSiteDocsDemoSync || runtime.publicSiteDocsDemoSync || metadata.publicSiteDocsDemoSync || null,
+    feedbackTelemetryProductLoop: input.feedbackTelemetryProductLoop || runtime.feedbackTelemetryProductLoop || metadata.feedbackTelemetryProductLoop || null,
+    publicAdoptionPilotLoop: normalizePublicAdoptionPilotLoop(input.publicAdoptionPilotLoop || runtime.publicAdoptionPilotLoop || metadata.publicAdoptionPilotLoop),
+    integrationShowcasePartnerSurface: input.integrationShowcasePartnerSurface || runtime.integrationShowcasePartnerSurface || metadata.integrationShowcasePartnerSurface || null,
+    releaseAdoptionReadiness: normalizeReleaseAdoptionReadiness(input.releaseAdoptionReadiness || runtime.releaseAdoptionReadiness || metadata.releaseAdoptionReadiness),
+    releaseCandidatePreCanaryGate: input.releaseCandidatePreCanaryGate || runtime.releaseCandidatePreCanaryGate || metadata.releaseCandidatePreCanaryGate || null,
+    blueprintCompletionGate: input.blueprintCompletionGate || runtime.blueprintCompletionGate || metadata.blueprintCompletionGate || null,
+    skillMcpQuarantine: input.skillMcpQuarantine || runtime.skillMcpQuarantine || metadata.skillMcpQuarantine || null,
+    providerArena: input.providerArena || runtime.providerArena || metadata.providerArena || null,
+    providerCockpit: input.providerCockpit || runtime.providerCockpit || metadata.providerCockpit || null,
+    remoteMeshApprovalUx: input.remoteMeshApprovalUx || runtime.remoteMeshApprovalUx || metadata.remoteMeshApprovalUx || null,
     emptyState: {
       title: 'ZavorthControl without dados reais.',
       subtitle: 'Connect runtime, sessions, or remove blockers to render the panel.',

@@ -6,7 +6,7 @@ import {
   resolveRouteParams,
 } from "../../../experienceRouteSupport";
 
-export async function POST(request: Request, context: { params: Promise<{ id: string }> | { id: string } }) {
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
   const { id } = await resolveRouteParams(context.params);
@@ -26,5 +26,5 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       candidateId: id,
       decision,
     },
-  }));
+  } as unknown as Parameters<typeof service.executeCommand>[0]));
 }

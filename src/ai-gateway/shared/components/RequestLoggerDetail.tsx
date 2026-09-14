@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
-import { formatDuration, formatApiKeyLabel } from "@/shared/utils/formatting";
 "use client";
 
+import { useState, useEffect } from "react";
+import { formatDuration, formatApiKeyLabel } from "@/shared/utils/formatting";
 
 import {
   PROTOCOL_COLORS,

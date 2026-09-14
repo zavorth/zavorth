@@ -1,18 +1,18 @@
-import { useState, useEffect } from "react";
 "use client";
 
+import { useState, useEffect } from "react";
 
 import PropTypes from "prop-types";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/utils/cn";
-import { APP_CONFIG } from "@/shared/constants/config";
+import { APP_CONFIG } from "@/shared/constants/appPresentationConstants";
 import ZavorthGatewayLogo from "./ZavorthGatewayLogo";
 import Button from "./Button";
 import { ConfirmModal } from "./Modal";
 import CloudSyncStatus from "./CloudSyncStatus";
 import { useTranslations } from "next-intl";
-import { logger } from '@/shared/utils/logger';
+import { clientLogger } from '@/shared/utils/clientLogger';
 import {
 HIDDEN_SIDEBAR_ITEMS_SETTING_KEY,
   SIDEBAR_SETTINGS_UPDATED_EVENT,
@@ -57,7 +57,7 @@ export default function Sidebar({
     fetch("/api/settings")
       .then((res) => res.json())
       .then((data) => applySettings(data))
-      .catch((err) => { logger.warn("[auto-fix] Empty catch block", err); });
+      .catch((err) => { clientLogger.warn("[sidebar] Failed to refresh hidden items", err); });
 
     const handleSettingsUpdated = (event: Event) => {
       const detail = (event as CustomEvent<Record<string, unknown>>).detail || {};

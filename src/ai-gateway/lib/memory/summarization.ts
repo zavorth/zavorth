@@ -7,6 +7,34 @@ export interface SummarizationResult {
   tokensSaved: number;
 }
 
+interface MemoryRow {
+  id: string;
+  api_key_id: string;
+  session_id: string | null;
+  type: string;
+  key: string | null;
+  content: string;
+  metadata: string | null;
+  created_at: string;
+  updated_at: string;
+  expires_at: string | null;
+}
+
+function rowToMemory(row: MemoryRow): Memory {
+  return {
+    id: row.id,
+    apiKeyId: row.api_key_id,
+    sessionId: row.session_id ?? "",
+    type: row.type as MemoryType,
+    key: row.key ?? "",
+    content: row.content,
+    metadata: row.metadata ? (JSON.parse(row.metadata) as Record<string, unknown>) : {},
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+    expiresAt: row.expires_at ? new Date(row.expires_at) : null,
+  };
+}
+
 export async function summarizeMemories(
   apiKeyId: string,
   sessionId?: string,
@@ -18,11 +46,11 @@ export async function summarizeMemories(
     : "WHERE api_key_id = ?";
   const params = sessionId ? [apiKeyId, sessionId] : [apiKeyId];
 
-  const memories = db
+  const rows = db
     .prepare(`SELECT * FROM memories ${whereClause} ORDER BY created_at DESC`)
-    .all(...params) as unknown as unknown[];
+    .all(...params) as MemoryRow[];
 
-  if (memories.length === 0) {
+  if (rows.length === 0) {
     return { originalCount: 0, summarizedCount: 0, tokensSaved: 0 };
   }
 
@@ -30,35 +58,14 @@ export async function summarizeMemories(
   const toSummarize: Memory[] = [];
   const toKeep: Memory[] = [];
 
-  for (const mem of memories) {
+  for (const row of rows) {
+    const mem = rowToMemory(row);
     const tokens = estimateTokens(mem.content);
     if (totalTokens + tokens <= maxTokens) {
-      toKeep.push({
-        id: mem.id,
-        apiKeyId: mem.api_key_id,
-        sessionId: mem.session_id,
-        type: mem.type as MemoryType,
-        key: mem.key,
-        content: mem.content,
-        metadata: mem.metadata ? JSON.parse(mem.metadata) : {},
-        createdAt: new Date(mem.created_at),
-        updatedAt: new Date(mem.updated_at),
-        expiresAt: mem.expires_at ? new Date(mem.expires_at) : null,
-      });
+      toKeep.push(mem);
       totalTokens += tokens;
     } else {
-      toSummarize.push({
-        id: mem.id,
-        apiKeyId: mem.api_key_id,
-        sessionId: mem.session_id,
-        type: mem.type as MemoryType,
-        key: mem.key,
-        content: mem.content,
-        metadata: mem.metadata ? JSON.parse(mem.metadata) : {},
-        createdAt: new Date(mem.created_at),
-        updatedAt: new Date(mem.updated_at),
-        expiresAt: mem.expires_at ? new Date(mem.expires_at) : null,
-      });
+      toSummarize.push(mem);
     }
   }
 
@@ -79,7 +86,7 @@ export async function summarizeMemories(
   }
 
   return {
-    originalCount: memories.length,
+    originalCount: rows.length,
     summarizedCount,
     tokensSaved,
   };

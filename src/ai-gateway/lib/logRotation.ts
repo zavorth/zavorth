@@ -17,7 +17,6 @@
 
 import { existsSync, mkdirSync, statSync, renameSync, readdirSync, unlinkSync } from "fs";
 import { dirname, join, basename, extname } from "path";
-import { logger } from '@/shared/utils/logger';
 import {
 getAppLogFilePath,
   getAppLogMaxFiles,
@@ -70,7 +69,7 @@ export function rotateIfNeeded(logFilePath: string, maxFileSize: number): void {
     renameSync(logFilePath, rotatedPath);
   } catch (error: unknown) {
       // If rotation fails, continue writing to the same file
-      logger.warn('[log Rotation] lifecycle operation failed', error);
+      console.warn('[log Rotation] lifecycle operation failed', error);
     }
 }
 
@@ -98,13 +97,13 @@ export function cleanupOldLogs(logFilePath: string, retentionDays: number): void
           }
         } catch (error: unknown) {
       // Skip files we can't stat
-      logger.warn('[log Rotation] file cleanup failed', error);
+      console.warn('[log Rotation] file cleanup failed', error);
     }
       }
     }
   } catch (error: unknown) {
       // Cleanup is best-effort
-      logger.warn('[log Rotation] file cleanup failed', error);
+      console.warn('[log Rotation] file cleanup failed', error);
     }
 }
 
@@ -127,7 +126,7 @@ export function cleanupOverflowLogs(logFilePath: string, maxFiles: number): void
         const filePath = join(dir, file);
         try {
           return { filePath, mtimeMs: statSync(filePath).mtimeMs };
-        } catch (error: unknown) { logger.warn('[log Rotation] filesystem operation failed', error); return null; }
+        } catch (error: unknown) { console.warn('[log Rotation] filesystem operation failed', error); return null; }
       })
       .filter((entry): entry is { filePath: string; mtimeMs: number } => !!entry)
       .sort((a, b) => b.mtimeMs - a.mtimeMs);
@@ -137,12 +136,12 @@ export function cleanupOverflowLogs(logFilePath: string, maxFiles: number): void
         unlinkSync(entry.filePath);
       } catch (error: unknown) {
       // Best effort only.
-      logger.warn('[log Rotation] file cleanup failed', error);
+      console.warn('[log Rotation] file cleanup failed', error);
     }
     }
   } catch (error: unknown) {
       // Cleanup is best-effort
-      logger.warn('[log Rotation] file cleanup failed', error);
+      console.warn('[log Rotation] file cleanup failed', error);
     }
 }
 

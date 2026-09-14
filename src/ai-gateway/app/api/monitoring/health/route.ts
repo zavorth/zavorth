@@ -46,9 +46,9 @@ export async function GET() {
       };
     }
 
-    const configuredProviders = new Set(connections.map((c: unknown) => c.provider));
+    const configuredProviders = new Set(connections.map((c) => c.provider));
     const activeProviders = new Set(
-      connections.filter((c: unknown) => c.isActive !== false).map((c: unknown) => c.provider)
+      connections.filter((c) => c.isActive !== false).map((c) => c.provider)
     );
 
     return NextResponse.json({

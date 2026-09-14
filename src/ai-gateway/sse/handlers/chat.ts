@@ -89,6 +89,34 @@ interface ResponsePayload {
   [key: string]: unknown;
 }
 
+/** Normalized combo data used by the chat handler. */
+interface ResolvedCombo {
+  name: string;
+  models: unknown[];
+  strategy: string;
+  config: Record<string, unknown>;
+}
+
+type JsonRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): JsonRecord {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+}
+
+function str(value: unknown, fallback = ""): string {
+  return typeof value === "string" && value.trim().length > 0 ? value : fallback;
+}
+
+function toResolvedCombo(combo: unknown): ResolvedCombo {
+  const record = asRecord(combo);
+  return {
+    name: str(record.name),
+    models: Array.isArray(record.models) ? record.models : [],
+    strategy: str(record.strategy, "priority"),
+    config: asRecord(record.config),
+  };
+}
+
 // Pipeline integration — wired modules
 import { getCircuitBreaker } from "../../shared/utils/circuitBreaker";
 import {
@@ -315,9 +343,10 @@ export async function handleChat(request: Request, clientRawRequest: ClientRawRe
   telemetry.startPhase("resolve");
   const combo = await getComboForModel(resolvedModelStr);
   if (combo) {
+    const comboData = toResolvedCombo(combo);
     log.info(
       "CHAT",
-      `Combo "${modelStr}" [${combo.strategy || "priority"}] with ${combo.models.length} models`
+      `Combo "${modelStr}" [${comboData.strategy || "priority"}] with ${comboData.models.length} models`
     );
 
     // Pre-check function used by combo routing. For explicit combo live tests,
@@ -381,7 +410,7 @@ export async function handleChat(request: Request, clientRawRequest: ClientRawRe
       getCombos().catch(() => []),
     ]);
     const relayConfig =
-      combo.strategy === "context-relay"
+      comboData.strategy === "context-relay"
         ? resolveComboConfig(resolvedModelStr, allCombos as ComboConfigDef[])
         : null;
     telemetry.endPhase();
@@ -397,14 +426,14 @@ export async function handleChat(request: Request, clientRawRequest: ClientRawRe
           m,
           clientRawRequest,
           request,
-          combo.name,
+          comboData.name,
           apiKeyInfo,
           telemetry,
           {
             sessionId,
             forceLiveComboTest: isComboLiveTest,
           },
-          combo.strategy,
+          comboData.strategy,
           true
         ),
       isModelAvailable: checkModelAvailable,
@@ -412,7 +441,7 @@ export async function handleChat(request: Request, clientRawRequest: ClientRawRe
       settings,
       allCombos,
       relayOptions:
-        combo.strategy === "context-relay"
+        comboData.strategy === "context-relay"
           ? {
               sessionId,
               config: relayConfig,
@@ -431,7 +460,7 @@ export async function handleChat(request: Request, clientRawRequest: ClientRawRe
       const fallbackModel = (settings as AppSettings).globalFallbackModel.trim();
       log.info(
         "GLOBAL_FALLBACK",
-        `Combo "${combo.name}" exhausted — attempting global fallback: ${fallbackModel}`
+        `Combo "${comboData.name}" exhausted — attempting global fallback: ${fallbackModel}`
       );
       try {
         const fallbackResponse = await handleSingleModelChat(
@@ -439,11 +468,11 @@ export async function handleChat(request: Request, clientRawRequest: ClientRawRe
           fallbackModel,
           clientRawRequest,
           request,
-          combo.name,
+          comboData.name,
           apiKeyInfo,
           telemetry,
           { sessionId, emergencyFallbackTried: true, forceLiveComboTest: isComboLiveTest },
-          combo.strategy,
+          comboData.strategy,
           true
         );
         if (fallbackResponse.ok) {

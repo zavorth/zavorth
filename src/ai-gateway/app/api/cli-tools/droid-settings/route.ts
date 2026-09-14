@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
-import { createBackup } from "@/shared/services/backupService";
-
 "use server";
 
+import { NextResponse } from "next/server";
+import { createBackup } from "@/shared/services/backupService";
 import fs from "fs/promises";
 import path from "path";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -22,6 +21,16 @@ import { asErrorLike } from '../../../../../utils/errorLike.js';
 const getDroidSettingsPath = () => getCliPrimaryConfigPath("droid");
 const getDroidDir = () => path.dirname(getDroidSettingsPath());
 
+type CustomModelEntry = Record<string, unknown>;
+
+interface DroidSettingsFile {
+  customModels?: CustomModelEntry[];
+  [key: string]: unknown;
+}
+
+const isDroidSettingsFile = (value: unknown): value is DroidSettingsFile =>
+  typeof value === "object" && value !== null;
+
 // Read current settings.json
 const readSettings = async () => {
   try {
@@ -37,17 +46,21 @@ const readSettings = async () => {
 
 // Check if settings has ZavorthGateway customModels
 const hasZavorthGatewayConfig = (settings: unknown) => {
-  if (!settings || !settings.customModels) return false;
+  if (!isDroidSettingsFile(settings) || !settings.customModels) return false;
   return settings.customModels.some((m) => m.id === "custom:ZavorthGateway-0");
 };
 
 const redactDroidSettings = (settings: unknown) => {
-  if (!settings?.customModels || !Array.isArray(settings.customModels)) {
+  if (
+    !isDroidSettingsFile(settings) ||
+    !settings.customModels ||
+    !Array.isArray(settings.customModels)
+  ) {
     return settings;
   }
   return {
     ...settings,
-    customModels: settings.customModels.map((model: unknown) => ({
+    customModels: settings.customModels.map((model) => ({
       ...model,
       apiKey: model?.apiKey ? "[redacted]" : model?.apiKey,
     })),
@@ -151,7 +164,7 @@ export async function POST(request: Request) {
     await createBackup("droid", settingsPath);
 
     // Read existing settings or create new
-    let settings: Record<string, unknown> = {};
+    let settings: DroidSettingsFile = {};
     try {
       const existingSettings = await fs.readFile(settingsPath, "utf-8");
       settings = JSON.parse(existingSettings);
@@ -218,7 +231,7 @@ export async function DELETE(request: Request) {
     await createBackup("droid", settingsPath);
 
     // Read existing settings
-    let settings: Record<string, unknown> = {};
+    let settings: DroidSettingsFile = {};
     try {
       const existingSettings = await fs.readFile(settingsPath, "utf-8");
       settings = JSON.parse(existingSettings);

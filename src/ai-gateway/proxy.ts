@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { jwtVerify, SignJWT } from "jose";
 import { generateRequestId } from "./shared/utils/requestId";
 import { getSettings } from "./lib/localDb";
@@ -14,13 +15,17 @@ const SECRET = process.env.JWT_SECRET
   : null;
 const AUTH_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
-export async function proxy(request: unknown) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Pipeline: Add request ID header for end-to-end tracing
   const requestId = generateRequestId();
   const response = NextResponse.next();
   response.headers.set("X-Request-Id", requestId);
+
+  if (pathname.startsWith("/e2e/") && process.env.ZAVORTH_E2E === "1" && isLoopbackRequest(request)) {
+    return response;
+  }
 
   // ──────────────── Pre-flight: Reject during shutdown drain ────────────────
   if (isDraining() && pathname.startsWith("/api/")) {
@@ -178,5 +183,5 @@ export async function proxy(request: unknown) {
 }
 
 export const config = {
-  matcher: ["/", "/control/:path*", "/zavorthControl/:path*", "/api/:path*"],
+  matcher: ["/", "/control/:path*", "/zavorthControl/:path*", "/api/:path*", "/e2e/:path*"],
 };

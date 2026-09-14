@@ -24,6 +24,18 @@ interface ErrorDetails {
   retryAfter?: number;
 }
 
+export interface ErrorResponsePayload {
+  error: {
+    code: string;
+    message: string;
+    category: string;
+    detail?: string;
+    requestId?: string;
+  };
+  status: number;
+  retryAfter?: number;
+}
+
 export const ERROR_CODES: Record<string, ErrorCodeDef> = {
   // ── Auth ──
   AUTH_001: {
@@ -172,7 +184,7 @@ export function createErrorResponse(code: string, details: ErrorDetails = {}) {
     };
   }
 
-  const response: unknown = {
+  const response: ErrorResponsePayload = {
     error: {
       code: def.code,
       message: def.message,

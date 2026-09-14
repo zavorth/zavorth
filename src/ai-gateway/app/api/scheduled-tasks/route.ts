@@ -24,10 +24,17 @@ export async function GET(request: Request) {
   if (authError) return authError;
 
   try {
-    const { surface } = await createSurfaceService();
+    const { surface, scheduler } = await createSurfaceService();
     const tasks = await surface.list();
-
-    return NextResponse.json({ tasks });
+    const url = new URL(request.url);
+    const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 50)));
+    const jobId = url.searchParams.get('jobId') || undefined;
+    const schedulerStore = scheduler as unknown as {
+      getStore(): { listRuns(jobId?: string, limit?: number): unknown[] };
+      getMetrics(): unknown;
+    };
+    const runs = schedulerStore.getStore().listRuns(jobId, limit);
+    return NextResponse.json({ tasks, runs, metrics: schedulerStore.getMetrics() });
   } catch (error: unknown) {
     const err = asErrorLike(error);
     logger.warn('[route] creation failed', error);

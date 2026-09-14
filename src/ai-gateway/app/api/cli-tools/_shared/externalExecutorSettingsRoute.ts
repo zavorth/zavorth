@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
-import { createBackup } from "@/shared/services/backupService";
-
 "use server";
 
+import { NextResponse } from "next/server";
+import { createBackup } from "@/shared/services/backupService";
 import fs from "fs/promises";
 import path from "path";
 import {
@@ -48,9 +47,23 @@ const readSettings = async () => {
 };
 
 const hasZavorthGatewayConfig = (settings: unknown) => {
-  if (!settings || !settings.models || !settings.models.providers) return false;
-  return !!settings.models.providers["ZavorthGateway"];
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) return false;
+  const models = (settings as Record<string, unknown>).models;
+  if (!models || typeof models !== "object" || Array.isArray(models)) return false;
+  const providers = (models as Record<string, unknown>).providers;
+  if (!providers || typeof providers !== "object" || Array.isArray(providers)) return false;
+  return !!(providers as Record<string, unknown>)["ZavorthGateway"];
 };
+
+function nestedRecord(parent: Record<string, unknown>, key: string): Record<string, unknown> {
+  const value = parent[key];
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  const created: Record<string, unknown> = {};
+  parent[key] = created;
+  return created;
+}
 
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -115,7 +128,8 @@ export async function POST(request: Request) {
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    const { baseUrl, apiKey, model } = validation.data;
+    const { baseUrl, model } = validation.data;
+    let { apiKey } = validation.data;
 
     const keyId = typeof rawBody?.keyId === "string" ? rawBody.keyId.trim() : null;
     if (keyId) {
@@ -137,16 +151,16 @@ export async function POST(request: Request) {
       settings = JSON.parse(existingSettings);
     } catch (error: unknown) {/* No existing settings */ logger.warn('[external Executor Settings] JSON parse failed', error); }
 
-    if (!settings.agents) settings.agents = {};
-    if (!settings.agents.defaults) settings.agents.defaults = {};
-    if (!settings.agents.defaults.model) settings.agents.defaults.model = {};
-    if (!settings.models) settings.models = {};
-    if (!settings.models.providers) settings.models.providers = {};
+    const agents = nestedRecord(settings, "agents");
+    const agentDefaults = nestedRecord(agents, "defaults");
+    const defaultModel = nestedRecord(agentDefaults, "model");
+    const models = nestedRecord(settings, "models");
+    const providers = nestedRecord(models, "providers");
 
     const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
 
-    settings.agents.defaults.model.primary = `ZavorthGateway/${model}`;
-    settings.models.providers["ZavorthGateway"] = {
+    defaultModel.primary = `ZavorthGateway/${model}`;
+    providers["ZavorthGateway"] = {
       baseUrl: normalizedBaseUrl,
       apiKey: apiKey || "your_api_key",
       api: "openai-completions",
@@ -206,16 +220,31 @@ export async function DELETE(request: Request) {
       throw error;
     }
 
-    if (settings.models && settings.models.providers) {
-      delete settings.models.providers["ZavorthGateway"];
+    const models = settings.models && typeof settings.models === "object" && !Array.isArray(settings.models)
+      ? (settings.models as Record<string, unknown>)
+      : null;
+    const providers = models && models.providers && typeof models.providers === "object" && !Array.isArray(models.providers)
+      ? (models.providers as Record<string, unknown>)
+      : null;
+    if (providers) {
+      delete providers["ZavorthGateway"];
 
-      if (Object.keys(settings.models.providers).length === 0) {
-        delete settings.models.providers;
+      if (Object.keys(providers).length === 0) {
+        delete models?.["providers"];
       }
     }
 
-    if (settings.agents?.defaults?.model?.primary?.startsWith("ZavorthGateway/")) {
-      delete settings.agents.defaults.model.primary;
+    const agents = settings.agents && typeof settings.agents === "object" && !Array.isArray(settings.agents)
+      ? (settings.agents as Record<string, unknown>)
+      : null;
+    const agentDefaults = agents && agents.defaults && typeof agents.defaults === "object" && !Array.isArray(agents.defaults)
+      ? (agents.defaults as Record<string, unknown>)
+      : null;
+    const defaultModel = agentDefaults && agentDefaults.model && typeof agentDefaults.model === "object" && !Array.isArray(agentDefaults.model)
+      ? (agentDefaults.model as Record<string, unknown>)
+      : null;
+    if (typeof defaultModel?.primary === "string" && defaultModel.primary.startsWith("ZavorthGateway/")) {
+      delete defaultModel.primary;
     }
 
     await fs.writeFile(settingsPath, JSON.stringify(settings, null, 2));

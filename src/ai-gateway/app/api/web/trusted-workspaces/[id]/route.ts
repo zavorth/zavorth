@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 export async function DELETE(
   request: Request,
-  context: { params: Promise<{ id: string }> } | { params: { id: string } },
+  context: { params: Promise<{ id: string }> },
 ) {
   if (isUnsafeCrossSiteMutation(request)) {
     return NextResponse.json({

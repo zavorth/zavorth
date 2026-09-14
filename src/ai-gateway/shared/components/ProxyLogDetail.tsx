@@ -1,7 +1,7 @@
-import { useEffect } from "react";
-import { formatDuration as formatLatency } from "@/shared/utils/formatting";
 "use client";
 
+import { useEffect } from "react";
+import { formatDuration as formatLatency } from "@/shared/utils/formatting";
 
 import {
   TYPE_COLORS,

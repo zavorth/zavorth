@@ -127,7 +127,7 @@ export async function POST(request) {
 
   const errorPayload = toJsonErrorPayload((result as unknown as Record<string, unknown>).error, "Video generation provider error");
   return new Response(JSON.stringify(errorPayload), {
-    status: (result as unknown as Record<string, unknown>).status,
+    status: (result as unknown as { status: number }).status,
     headers: { "Content-Type": "application/json" },
   });
 }

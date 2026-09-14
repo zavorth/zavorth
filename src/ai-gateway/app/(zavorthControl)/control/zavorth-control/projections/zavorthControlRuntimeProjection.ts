@@ -10,13 +10,21 @@ export const ZAVORTH_CONTROL_NATIVE_FIRST_RUNTIME_PROJECTION_VERSION = 'zavorth-
 export const ZAVORTH_CONTROL_NATIVE_FIRST_RUNTIME_NOW = '2026-05-19T00:00:00.000Z' as const;
 
 type AnyRecord = Record<string, unknown>;
+type SessionHistoryRegistry = {
+  listMessages: () => AnyRecord[];
+  listSessions: () => AnyRecord[];
+};
+type ListRegistry = {
+  list: (filter?: Record<string, unknown>) => AnyRecord[];
+};
 
 
 function array<T = unknown>(value: unknown): T[] {
   return Array.isArray(value) ? value as T[] : [];
 }
 
-function statusFromNative(status: string): string {
+function statusFromNative(value: unknown): string {
+  const status = String(value || 'unknown');
   if (status === 'ready') {
     return 'ready';
   }
@@ -29,7 +37,8 @@ function statusFromNative(status: string): string {
   return 'degraded';
 }
 
-function integrationStatus(status: string): string {
+function integrationStatus(value: unknown): string {
+  const status = String(value || 'unknown');
   if (status === 'ready') {
     return 'connected';
   }
@@ -68,7 +77,7 @@ function toolExposureFromCapability(entry: AnyRecord): AnyRecord {
   };
 }
 
-function messagesFromNativeRegistry(sessionHistoryRegistry: AnyRecord): AnyRecord[] {
+function messagesFromNativeRegistry(sessionHistoryRegistry: SessionHistoryRegistry): AnyRecord[] {
   return sessionHistoryRegistry.listMessages().map((message: AnyRecord) => ({
     id: message.publicMessageAlias,
     role: message.roleFamily === 'unknown' ? 'system' : message.roleFamily,
@@ -77,18 +86,23 @@ function messagesFromNativeRegistry(sessionHistoryRegistry: AnyRecord): AnyRecor
   }));
 }
 
-function sessionsFromNativeRegistry(sessionHistoryRegistry: AnyRecord): AnyRecord[] {
-  return sessionHistoryRegistry.listSessions().map((session: AnyRecord) => ({
+function sessionsFromNativeRegistry(sessionHistoryRegistry: SessionHistoryRegistry): AnyRecord[] {
+  return sessionHistoryRegistry.listSessions().map((session: AnyRecord) => {
+    const timestamps = session.timestamps && typeof session.timestamps === 'object'
+      ? session.timestamps as AnyRecord
+      : {};
+    return {
     id: session.publicSessionAlias,
     title: session.title,
-    updatedAt: session.timestamps?.updatedAt || session.timestamps?.createdAt || 'metadata-only',
+    updatedAt: timestamps.updatedAt || timestamps.createdAt || 'metadata-only',
     status: session.status === 'ready' ? 'idle' : session.status === 'unavailable' ? 'closed' : 'blocked',
     channelLabel: session.channel,
     messageCount: session.messageCount,
-  }));
+    };
+  });
 }
 
-function healthFromNative(policy: AnyRecord, zavorthControlRegistry: AnyRecord): AnyRecord {
+function healthFromNative(policy: AnyRecord, zavorthControlRegistry: ListRegistry): AnyRecord {
   return {
     status: array(policy.blockedSurfaces).length > 0 ? 'degraded' : 'ready',
     summary: 'ZavorthControl using Zavorth-native registries at the default path.',
@@ -115,13 +129,13 @@ function healthFromNative(policy: AnyRecord, zavorthControlRegistry: AnyRecord):
   };
 }
 
-function integrationsFromNativeRegistries(integrationRegistry: AnyRecord, configStateRegistry: AnyRecord): AnyRecord[] {
+function integrationsFromNativeRegistries(integrationRegistry: ListRegistry, configStateRegistry: ListRegistry): AnyRecord[] {
   const integrationRows = integrationRegistry.list().map((record: AnyRecord) => ({
     id: `native-integration:${record.id}`,
     label: `${record.integrationKind} metadata`,
     category: record.integrationKind === 'provider' ? 'provider' : record.integrationKind === 'channel' ? 'channel' : 'runtime',
     status: integrationStatus(record.status),
-    detail: `${record.classification}; SecretRefs: ${record.requiredSecretRefs?.length || 0}.`,
+    detail: `${record.classification}; SecretRefs: ${Array.isArray(record.requiredSecretRefs) ? record.requiredSecretRefs.length : 0}.`,
   }));
   const configRows = configStateRegistry.list().map((record: AnyRecord) => ({
     id: `native-config-state:${record.id}`,
@@ -137,7 +151,7 @@ function integrationsFromNativeRegistries(integrationRegistry: AnyRecord, config
   return [...integrationRows, ...configRows];
 }
 
-function eventsFromNativeZavorthControlViews(zavorthControlRegistry: AnyRecord, policy: AnyRecord): AnyRecord[] {
+function eventsFromNativeZavorthControlViews(zavorthControlRegistry: ListRegistry, policy: AnyRecord): AnyRecord[] {
   const viewEvents = zavorthControlRegistry.list({ degradedOrUnavailable: true }).slice(0, 12).map((view: AnyRecord) => ({
     id: `native-view:${view.id}`,
     kind: view.status === 'unavailable' ? 'error' : 'status',
@@ -158,10 +172,13 @@ function eventsFromNativeZavorthControlViews(zavorthControlRegistry: AnyRecord, 
 }
 
 function perceptionControlFromSource(source: AnyRecord): AnyRecord | null {
+  const zavorthControlProjection = source.zavorthControlProjection && typeof source.zavorthControlProjection === 'object'
+    ? source.zavorthControlProjection as AnyRecord
+    : {};
   const projection = source.perceptionControl
-    || source.zavorthControlProjection
-    || source.zavorthControlProjection?.perceptionControl
-    || source.zavorthControlProjection
+    || zavorthControlProjection
+    || zavorthControlProjection.perceptionControl
+    || zavorthControlProjection
     || null;
   return projection && typeof projection === 'object' && !Array.isArray(projection)
     ? projection as AnyRecord
@@ -188,14 +205,16 @@ function createPolicy(): AnyRecord {
 }
 
 export function buildZavorthControlAdapterInputFromZavorthControlRuntimeProjection(projection: AnyRecord): AnyRecord {
+  const runtime = projection.runtime && typeof projection.runtime === 'object' ? projection.runtime as AnyRecord : {};
+  const modelProfile = projection.modelProfile && typeof projection.modelProfile === 'object' ? projection.modelProfile as AnyRecord : {};
   return {
     adapterSource: projection.adapterSource,
     state: projection.state || null,
     runtime: {
-      ...(projection.runtime || {}),
+      ...runtime,
       status: projection.runtimeStatus,
-      provider: projection.modelProfile?.providerLabel,
-      model: projection.modelProfile?.modelLabel,
+      provider: modelProfile.providerLabel,
+      model: modelProfile.modelLabel,
       modelProfile: projection.modelProfile,
       modelPicker: projection.modelPicker,
       toolExposureProfile: projection.toolExposure,
@@ -291,9 +310,15 @@ export function createZavorthControlNativeFirstConsumerIntegrationFixtureSource(
 export function buildZavorthControlNativeFirstRuntimeProjection(
   source: AnyRecord = createZavorthControlNativeFirstConsumerIntegrationFixtureSource(),
 ): AnyRecord {
-  const generatedAt = source.nativeFirstPolicy.generatedAt;
-  const capabilities = source.capabilityRegistry.list().map(toolExposureFromCapability);
-  const health = healthFromNative(source.nativeFirstPolicy, source.zavorthControlRegistry);
+  const nativeFirstPolicy = source.nativeFirstPolicy as AnyRecord;
+  const capabilityRegistry = source.capabilityRegistry as ListRegistry;
+  const zavorthControlRegistry = source.zavorthControlRegistry as ListRegistry;
+  const integrationRegistry = source.integrationRegistry as ListRegistry;
+  const configStateRegistry = source.configStateRegistry as ListRegistry;
+  const sessionHistoryRegistry = source.sessionHistoryRegistry as SessionHistoryRegistry;
+  const generatedAt = nativeFirstPolicy.generatedAt;
+  const capabilities = capabilityRegistry.list().map(toolExposureFromCapability);
+  const health = healthFromNative(nativeFirstPolicy, zavorthControlRegistry);
   const projection = {
     projectionVersion: 'zavorth-control-runtime-projection/v1',
     generatedAt,
@@ -317,10 +342,10 @@ export function buildZavorthControlNativeFirstRuntimeProjection(
     productModeId: 'native-first',
     productModeLabel: 'native-first',
     agentRun: null,
-    sessions: sessionsFromNativeRegistry(source.sessionHistoryRegistry),
-    messages: messagesFromNativeRegistry(source.sessionHistoryRegistry),
+    sessions: sessionsFromNativeRegistry(sessionHistoryRegistry),
+    messages: messagesFromNativeRegistry(sessionHistoryRegistry),
     tasks: [],
-    events: eventsFromNativeZavorthControlViews(source.zavorthControlRegistry, source.nativeFirstPolicy),
+    events: eventsFromNativeZavorthControlViews(zavorthControlRegistry, nativeFirstPolicy),
     approvals: [],
     artifacts: [],
     memorySignals: [],
@@ -364,7 +389,7 @@ export function buildZavorthControlNativeFirstRuntimeProjection(
     },
     health,
     releaseStatus: null,
-    integrations: integrationsFromNativeRegistries(source.integrationRegistry, source.configStateRegistry),
+    integrations: integrationsFromNativeRegistries(integrationRegistry, configStateRegistry),
     identity: {
       agentName: 'Zavorth',
       userName: 'Operator',
@@ -373,12 +398,12 @@ export function buildZavorthControlNativeFirstRuntimeProjection(
       initiative: 'balanced',
       firstRunStatus: 'complete',
     },
-    logs: source.nativeFirstPolicy.logs,
+    logs: nativeFirstPolicy.logs,
     perceptionControl: perceptionControlFromSource(source),
     workflowJobs: [],
     runtimeWarnings: [
-      ...array(source.nativeFirstPolicy.runtimeWarnings),
-      ...array(source.nativeFirstPolicy.blockedSurfaces).map((surfaceId) => `Blocked surface: ${surfaceId}`),
+      ...array(nativeFirstPolicy.runtimeWarnings),
+      ...array(nativeFirstPolicy.blockedSurfaces).map((surfaceId) => `Blocked surface: ${surfaceId}`),
     ],
   };
 

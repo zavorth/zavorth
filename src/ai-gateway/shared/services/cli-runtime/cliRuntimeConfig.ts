@@ -3,9 +3,9 @@ import path from "path";
 import {
   DANGEROUS_PATH_CHARS,
   isPathWithin,
-} from "./cliRuntimePathSecurity.ts";
-import { parseBoolean } from "./cliRuntimeTools.ts";
-import { getCliToolDefinition } from "./cliToolsRegistry.ts";
+} from "./cliRuntimePathSecurity";
+import { parseBoolean } from "./cliRuntimeTools";
+import { getCliToolDefinition } from "./cliToolsRegistry";
 
 export const isCliConfigWriteAllowed = () =>
   parseBoolean(process.env.CLI_ALLOW_CONFIG_WRITES, true);

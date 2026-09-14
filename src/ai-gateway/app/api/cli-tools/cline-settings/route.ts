@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
-
 "use server";
 
+import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
@@ -19,8 +18,17 @@ const CLINE_DATA_DIR = path.join(os.homedir(), ".cline", "data");
 const GLOBAL_STATE_PATH = path.join(CLINE_DATA_DIR, "globalState.json");
 const SECRETS_PATH = path.join(CLINE_DATA_DIR, "secrets.json");
 
+interface ClineGlobalState {
+  actModeApiProvider?: unknown;
+  planModeApiProvider?: unknown;
+  openAiBaseUrl?: unknown;
+  openAiModelId?: unknown;
+  planModeOpenAiModelId?: unknown;
+  [key: string]: unknown;
+}
+
 // Read globalState.json
-const readGlobalState = async () => {
+const readGlobalState = async (): Promise<ClineGlobalState | null> => {
   try {
     const content = await fs.readFile(GLOBAL_STATE_PATH, "utf-8");
     return JSON.parse(content);
@@ -32,11 +40,11 @@ const readGlobalState = async () => {
 };
 
 // Check if ZavorthGateway is configured as OpenAI-compatible provider
-const hasZavorthGatewayConfig = (globalState: unknown) => {
+const hasZavorthGatewayConfig = (globalState: ClineGlobalState | null) => {
   if (!globalState) return false;
   const isOpenAi =
     globalState.actModeApiProvider === "openai" || globalState.planModeApiProvider === "openai";
-  const baseUrl = globalState.openAiBaseUrl || "";
+  const baseUrl = typeof globalState.openAiBaseUrl === "string" ? globalState.openAiBaseUrl : "";
   return (
     isOpenAi &&
     (baseUrl.includes("localhost") ||
@@ -123,7 +131,8 @@ export async function POST(request: Request) {
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    const { baseUrl, apiKey, model } = validation.data;
+    const { baseUrl, model } = validation.data;
+    let { apiKey } = validation.data;
 
     // (#526) Resolve real key from DB if keyId was provided
     const keyId = typeof rawBody?.keyId === "string" ? rawBody.keyId.trim() : null;

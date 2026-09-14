@@ -383,7 +383,7 @@ export function buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnaps
   const approvals = pendingApprovals(activeRun);
   const runtimeWarnings = approvals.length > 0 ? ['An approval is pending before continuing.'] : [];
   const runtimeStatus = runtimeStatusFor(activeRun, approvals, runtimeWarnings);
-  const workflowJobs = array(snapshot.workflowJobs);
+  const workflowJobs = array<AnyRecord>(snapshot.workflowJobs);
   const healthChecks = [
     {
       id: 'runtime',

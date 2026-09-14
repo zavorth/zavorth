@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
-
 "use server";
 
+import { NextResponse } from "next/server";
 import { installTool } from "@/lib/versionManager";
 import { versionManagerInstallSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";

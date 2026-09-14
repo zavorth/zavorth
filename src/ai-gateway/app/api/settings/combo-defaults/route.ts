@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   if (authError) return authError;
 
   try {
-    const settings: unknown = await getSettings();
+    const settings = await getSettings();
     return NextResponse.json({
       comboDefaults: settings.comboDefaults || {
         strategy: "priority",
@@ -75,7 +75,7 @@ export async function PATCH(request) {
       updates.providerOverrides = body.providerOverrides;
     }
 
-    const settings: unknown = await updateSettings(updates);
+    const settings = await updateSettings(updates);
     return NextResponse.json({
       comboDefaults: settings.comboDefaults || {},
       providerOverrides: settings.providerOverrides || {},

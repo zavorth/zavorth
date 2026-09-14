@@ -5,7 +5,7 @@ import {
   LOGGER_VISIBLE_COLUMNS_STORAGE_KEY,
   REQUEST_LOGGER_LIMIT,
 } from "./requestLoggerConfig";
-import { logger } from '@/shared/utils/logger';
+import { clientLogger } from '@/shared/utils/clientLogger';
 import { asErrorLike } from '../../../../utils/errorLike';
 
 import type {
@@ -53,7 +53,7 @@ export function loadVisibleColumns(): RequestLoggerVisibleColumns {
   try {
     const saved = localStorage.getItem(LOGGER_VISIBLE_COLUMNS_STORAGE_KEY);
     return saved ? { ...DEFAULT_VISIBLE, ...JSON.parse(saved) } : DEFAULT_VISIBLE;
-  } catch (error: unknown) {logger.warn('[request Logger Utils] JSON parse failed', error); return DEFAULT_VISIBLE; }
+  } catch (error: unknown) {clientLogger.warn('[request-logger] JSON parse failed', error); return DEFAULT_VISIBLE; }
 }
 
 export function persistVisibleColumns(next: RequestLoggerVisibleColumns): void {
@@ -61,7 +61,7 @@ export function persistVisibleColumns(next: RequestLoggerVisibleColumns): void {
     localStorage.setItem(LOGGER_VISIBLE_COLUMNS_STORAGE_KEY, JSON.stringify(next));
   } catch (error: unknown) {
     const err = asErrorLike(error);
-    logger.warn("[auto-fix] Empty catch block", err); }
+    clientLogger.warn("[request-logger] Failed to persist columns", err); }
 }
 
 export function buildLogsQuery(params: {

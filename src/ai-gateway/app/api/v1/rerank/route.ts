@@ -35,16 +35,16 @@ export async function OPTIONS() {
  * local OpenAI-compatible backends (oMLX, vLLM, etc.) expose /v1/rerank
  * under the same base URL as chat.
  */
-function buildDynamicRerankProvider(node: unknown) {
+function buildDynamicRerankProvider(node: Record<string, unknown>) {
   // Strip trailing /v1 if present — we'll add /rerank
-  let base = node.baseUrl || "";
+  let base = (node.baseUrl as string) || "";
   if (base.endsWith("/v1")) base = base.slice(0, -3);
   return {
-    id: node.prefix,
+    id: node.prefix as string,
     baseUrl: `${base}/v1/rerank`,
     authType: "apikey",
     authHeader: "bearer",
-    providerId: node.id, // full provider connection ID for credential lookup
+    providerId: node.id as string, // full provider connection ID for credential lookup
   };
 }
 
@@ -85,9 +85,9 @@ export async function POST(request) {
   try {
     const nodes = await getProviderNodes();
     localProviders = (Array.isArray(nodes) ? nodes : [])
-      .filter((n: unknown) => {
+      .filter((n: Record<string, unknown> | null) => {
         try {
-          const hostname = new URL(n.baseUrl).hostname;
+          const hostname = new URL((n?.baseUrl as string) ?? "").hostname;
           // Strictly matching 172.16.0.0/12 (Docker/local) and explicitly blocking ::1 per SSRF hardening
           return (
             hostname === "localhost" ||

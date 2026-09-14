@@ -53,6 +53,7 @@ interface ZavorthControlAgentTeamRole {
 }
 
 interface ZavorthControlFocusedSectorViewModel {
+  [key: string]: unknown;
   agentTeamCompiler?: {
     status: string;
     summary: { roleCount: number };
@@ -86,6 +87,10 @@ interface ZavorthControlFabricHealth {
 }
 
 export const ZAVORTH_CONTROL_BLOCKED_FIXTURE_QUERY_PARAM = 'blockedFixture';
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
 
 export function readZavorthControlRunObservatoryUrlQuery() {
   return {};
@@ -254,6 +259,7 @@ export function ZavorthControlControlShell({ model = {} }: { model?: ZavorthCont
     () => buildZavorthControlZavorthControlViewModel(model.state || model || {}),
     [model],
   );
+  const viewModelAgentRun = asRecord(viewModel.agentRun);
   const onApplyDiffPreview = (preview: ZavorthControlDiffPreview) => {
     const planId = String(preview?.planId || '').trim();
     if (!planId) return null;
@@ -265,8 +271,8 @@ export function ZavorthControlControlShell({ model = {} }: { model?: ZavorthCont
   };
   const onDemoteIntelligenceFabric = (fabricHealth: ZavorthControlFabricHealth) => {
     return zavorthControlDemotePipeline({
-      runId: viewModel?.agentRun?.id || null,
-      sessionId: viewModel?.agentRun?.sessionId || null,
+      runId: typeof viewModelAgentRun.id === 'string' ? viewModelAgentRun.id : null,
+      sessionId: typeof viewModelAgentRun.sessionId === 'string' ? viewModelAgentRun.sessionId : null,
       status: fabricHealth?.status || null,
       recommendation: fabricHealth?.recommendation || null,
       rollbackInstruction: fabricHealth?.rollbackInstruction || null,
@@ -301,7 +307,7 @@ export function ZavorthControlControlShell({ model = {} }: { model?: ZavorthCont
         activeSectorId,
         model,
         viewModel: viewModel as unknown as ZavorthControlFocusedSectorViewModel,
-        nexusWorkbench,
+        nexusWorkbench: asRecord(nexusWorkbench),
         onApplyDiffPreview,
         onDemoteIntelligenceFabric,
         salesPackBusinessMode,

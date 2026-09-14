@@ -10,6 +10,7 @@ import { asErrorLike } from '../../../utils/errorLike';
 
 import { jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import type { NextRequest } from "next/server";
 import { getSettings } from "@/lib/localDb";
 import { logger } from '@/shared/utils/logger';
 import { isTrustedLoopbackRequest } from './loopbackRequest';
@@ -47,6 +48,9 @@ const PUBLIC_API_PREFIX_ROUTES = [
 
   // Cloud routes — use Bearer API key auth internally
   "/api/cloud/",
+
+  // Share link routes — capability URLs gated by their own token, expiry and revocation.
+  "/api/share/",
 ];
 
 // ──────────────── Auth Verification ────────────────
@@ -56,7 +60,7 @@ const PUBLIC_API_PREFIX_ROUTES = [
  *
  * @returns null if authenticated, error message string if not
  */
-export async function verifyAuth(request: unknown): Promise<string | null> {
+export async function verifyAuth(request: NextRequest): Promise<string | null> {
   // 1. Check JWT cookie (zavorthControl session)
   const token = request.cookies.get("auth_token")?.value;
   if (token && process.env.JWT_SECRET) {

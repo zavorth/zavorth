@@ -4,11 +4,11 @@ import {
   getRuntimeMode,
   resolveToolEnvCommand,
   resolveToolCommands,
-} from "./cli-runtime/cliRuntimeTools.ts";
+} from "./cli-runtime/cliRuntimeTools";
 import {
   checkRunnable,
   locateCommandCandidate,
-} from "./cli-runtime/cliRuntimeDiscovery.ts";
+} from "./cli-runtime/cliRuntimeDiscovery";
 
 export {
   ensureCliConfigWriteAllowed,
@@ -19,9 +19,9 @@ export {
   isCliConfigWriteAllowed,
   resolveOpencodeConfigDir,
   resolveOpencodeConfigPath,
-} from "./cli-runtime/cliRuntimeConfig.ts";
+} from "./cli-runtime/cliRuntimeConfig";
 
-export { CLI_TOOL_IDS } from "./cli-runtime/cliRuntimeTools.ts";
+export { CLI_TOOL_IDS } from "./cli-runtime/cliRuntimeTools";
 
 export const getCliRuntimeStatus = async (toolId: string) => {
   const tool = CLI_TOOLS[toolId];

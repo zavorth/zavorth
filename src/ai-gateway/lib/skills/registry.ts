@@ -3,6 +3,34 @@ import { SkillCreateInputSchema } from "./schemas";
 import { getDbInstance } from "../db/core";
 import { randomUUID } from "crypto";
 
+interface SkillRow {
+  id: string;
+  api_key_id: string;
+  name: string;
+  version: string;
+  description: string | null;
+  schema: string;
+  handler: string;
+  enabled: number;
+  created_at: string;
+  updated_at: string;
+}
+
+function rowToSkill(row: SkillRow): Skill {
+  return {
+    id: row.id,
+    apiKeyId: row.api_key_id,
+    name: row.name,
+    version: row.version,
+    description: row.description || "",
+    schema: JSON.parse(row.schema) as SkillSchema,
+    handler: row.handler,
+    enabled: row.enabled === 1,
+    createdAt: new Date(row.created_at),
+    updatedAt: new Date(row.updated_at),
+  };
+}
+
 class SkillRegistry {
   private static instance: SkillRegistry;
   private registeredSkills: Map<string, Skill> = new Map();
@@ -213,23 +241,12 @@ class SkillRegistry {
 
   async loadFromDatabase(apiKeyId?: string): Promise<void> {
     const db = getDbInstance();
-    const rows = apiKeyId
+    const rows = (apiKeyId
       ? db.prepare("SELECT * FROM skills WHERE api_key_id = ...").all(apiKeyId)
-      : db.prepare("SELECT * FROM skills").all();
+      : db.prepare("SELECT * FROM skills").all()) as SkillRow[];
 
-    for (const row of rows as unknown as unknown[]) {
-      const skill: Skill = {
-        id: row.id,
-        apiKeyId: row.api_key_id,
-        name: row.name,
-        version: row.version,
-        description: row.description || "",
-        schema: JSON.parse(row.schema),
-        handler: row.handler,
-        enabled: row.enabled === 1,
-        createdAt: new Date(row.created_at),
-        updatedAt: new Date(row.updated_at),
-      };
+    for (const row of rows) {
+      const skill = rowToSkill(row);
       this.registeredSkills.set(`${skill.name}@${skill.version}`, skill);
       this.updateVersionCache(skill);
     }

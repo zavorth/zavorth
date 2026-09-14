@@ -1,6 +1,6 @@
-import { useMemo } from "react";
 "use client";
 
+import { useMemo } from "react";
 
 import Card from "../../Card";
 import { fmtCompact as fmt, fmtFull } from "@/shared/utils/formatting";
@@ -73,7 +73,7 @@ export function ActivityHeatmap({ activityMap }) {
         <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wider">Activity</h3>
         <span className="text-xs text-text-muted">
           {Object.keys(activityMap || {}).length} active days ·{" "}
-          {fmt(Object.values(activityMap || {}).reduce((a: number, b: number) => a + b, 0))} tokens
+          {fmt((Object.values(activityMap || {}) as number[]).reduce((a: number, b: number) => a + b, 0))} tokens
           · 365 days
         </span>
       </div>

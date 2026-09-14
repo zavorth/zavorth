@@ -18,14 +18,14 @@ export async function GET(request: Request) {
     if (!showAll) {
       try {
         const connections = await getProviderConnections();
-        const active = connections.filter((c: unknown) => c.isActive !== false);
+        const active = connections.filter((c) => c.isActive !== false);
         // Include both provider IDs and their aliases in the active set.
         // PROVIDER_MODELS keys are aliases (e.g. 'cc' for 'claude', 'gh' for 'github').
         // DB connections are stored under provider IDs ('claude', 'github').
         // Without this, models for aliased providers always appear unconfigured.
         activeProviders = new Set<string>();
         for (const c of active) {
-          const pId = String((c as unknown as Record<string, unknown>).provider);
+          const pId = String(c.provider);
           activeProviders.add(pId);
           const alias = PROVIDER_ID_TO_ALIAS[pId];
           if (alias) activeProviders.add(alias);
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     }
     }
 
-    const models = AI_MODELS.map((m: unknown) => {
+    const models = AI_MODELS.map((m) => {
       const fullModel = `${m.provider}/${m.model}`;
       const available = !activeProviders || activeProviders.has(m.provider);
       return {
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
         alias: modelAliases[fullModel] || m.model,
         available,
       };
-    }).filter((m: unknown) => showAll || m.available);
+    }).filter((m) => showAll || m.available);
 
     return NextResponse.json({ models });
   } catch (error: unknown) {logger.info("Error fetching models:", error);

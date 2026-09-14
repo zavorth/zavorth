@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
-
 "use server";
 
+import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";

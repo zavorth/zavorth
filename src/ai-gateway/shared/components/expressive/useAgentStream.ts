@@ -1,9 +1,9 @@
-import { asErrorLike } from '../../../../utils/errorLike';
-import { useState, useCallback, useRef, useEffect } from "react";
 "use client";
 
+import { asErrorLike } from '../../../../utils/errorLike';
+import { useState, useCallback, useRef, useEffect } from "react";
 
-import { logger } from '@/shared/utils/logger';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export type AgentState = "idle" | "thinking" | "streaming";
 
@@ -174,7 +174,7 @@ export function useAgentStream() {
                 }
               }
             } catch (error: unknown) {// Ignore malformed SSE chunks
-      logger.warn('[use Agent Stream] operation failed', error);
+      clientLogger.warn('[agent-stream] Operation failed', error);
     }
           }
         }

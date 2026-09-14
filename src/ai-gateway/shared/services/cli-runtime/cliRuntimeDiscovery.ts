@@ -3,15 +3,16 @@ import path from "path";
 import {
   isPathWithin,
   isSafePath,
-} from "./cliRuntimePathSecurity.ts";
-import { isWindows, runProcess } from "./cliRuntimeProcess.ts";
+} from "./cliRuntimePathSecurity";
+import { isWindows, runProcess } from "./cliRuntimeProcess";
 import { asErrorLike } from '../../../../utils/errorLike';
 
-import { logger } from '@/shared/utils/logger';
+import { logger } from "../../utils/logger";
+import { readProbeCacheForCommand, writeProbeCacheForCommand } from "./cliProbeCache";
 import {
 EXPECTED_PARENT_PATHS,
   getKnownToolPaths,
-} from "./cliRuntimeTools.ts";
+} from "./cliRuntimeTools";
 
 export const checkExplicitPath = async (commandPath: string) => {
   if (!isSafePath(commandPath)) {
@@ -162,10 +163,43 @@ export const locateCommandCandidate = async (
   return { command: commands[0], installed: false, commandPath: null, reason: "not_found" };
 };
 
+/**
+ * Ordered version probes, cheapest and safest first. The list is data, not a
+ * tool rule: extend or override it via options to cover new CLI families
+ * without touching this function. Bare invocation is the last resort and can
+ * be disabled for fully non-interactive contexts.
+ */
+export const DEFAULT_PROBE_LADDER: string[][] = [
+  ["--version"],
+  ["version"],
+  ["-v"],
+  ["--help"],
+  ["help"],
+  [],
+];
+
+const SEMVER_PATTERN = /v?(\d+\.\d+(?:\.\d+)?(?:[-+][\w.+-]*)?)/;
+
+export function extractSemver(output: string): string | null {
+  const firstLine = String(output || "").split(/\r?\n/, 1)[0] || "";
+  const match = SEMVER_PATTERN.exec(firstLine);
+  return match ? match[1] : null;
+}
+
+export type ProbeLadderOptions = {
+  /** Extra probe arg-lists appended after the defaults (e.g. [["/help"]]). */
+  probes?: string[][];
+  /** Allow the bare-invocation fallback probe. Defaults to true. */
+  allowBareProbe?: boolean;
+  /** Skip the on-disk cache and always execute. Defaults to false. */
+  bypassCache?: boolean;
+};
+
 export const checkRunnable = async (
   commandPath: string,
   env: Record<string, string | undefined>,
-  timeoutMs = 4000
+  timeoutMs = 4000,
+  options: ProbeLadderOptions = {},
 ) => {
   const minimalEnv: Record<string, string | undefined> = {
     PATH: env.PATH,
@@ -180,10 +214,38 @@ export const checkRunnable = async (
     PATHEXT: env.PATHEXT,
   };
 
-  for (const args of [["--version"], ["-v"]]) {
-    const result = await runProcess(commandPath, args, { env: minimalEnv, timeoutMs });
+  const ladder = [...DEFAULT_PROBE_LADDER, ...(options.probes || [])]
+    .filter((args) => options.allowBareProbe !== false || args.length > 0);
+
+  // Stage-2 cache: an unchanged binary is never re-executed within 24h.
+  if (options.bypassCache !== true) {
+    try {
+      const cached = readProbeCacheForCommand(commandPath);
+      if (cached) {
+        return {
+          runnable: cached.runnable,
+          reason: cached.runnable ? null : "healthcheck_failed",
+          version: cached.versionText,
+        };
+      }
+    } catch (error: unknown) {
+      logger.warn("[cli Runtime Discovery] probe cache lookup failed", error);
+    }
+  }
+
+  // The total budget is shared: each probe gets a bounded slice so a ladder
+  // of N probes can never cost N x timeoutMs.
+  const sliceMs = Math.max(1500, Math.floor(timeoutMs / Math.max(1, ladder.length)));
+  for (const args of ladder) {
+    const result = await runProcess(commandPath, args, { env: minimalEnv, timeoutMs: sliceMs });
     if (result.ok && result.stdout.length > 0 && result.stdout.length < 4096) {
-      return { runnable: true, reason: null, version: result.stdout.trim() };
+      const version = extractSemver(result.stdout) || result.stdout.trim().slice(0, 120);
+      try {
+        writeProbeCacheForCommand(commandPath, { runnable: true, versionText: version, winningArgs: args });
+      } catch (error: unknown) {
+        logger.warn("[cli Runtime Discovery] probe cache write failed", error);
+      }
+      return { runnable: true, reason: null, version };
     }
   }
   return { runnable: false, reason: "healthcheck_failed" };

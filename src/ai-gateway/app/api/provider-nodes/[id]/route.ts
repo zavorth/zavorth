@@ -60,7 +60,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
     const { name, prefix, apiType, baseUrl, chatPath, modelsPath } = validation.data;
-    const node: unknown = await getProviderNodeById(id);
+    const node: JsonRecord | null = await getProviderNodeById(id);
 
     if (!node) {
       return NextResponse.json({ error: "Provider node not found" }, { status: 404 });

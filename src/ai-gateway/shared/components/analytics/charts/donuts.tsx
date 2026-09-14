@@ -1,6 +1,6 @@
-import { useMemo } from "react";
 "use client";
 
+import { useMemo } from "react";
 
 import Card from "../../Card";
 import { getModelColor } from "@/shared/constants/colors";

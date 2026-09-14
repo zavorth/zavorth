@@ -5,18 +5,18 @@ import { execFileSync } from "child_process";
 import {
   DANGEROUS_PATH_CHARS,
   validateEnvPath,
-} from "./cliRuntimePathSecurity.ts";
-import { isWindows } from "./cliRuntimeProcess.ts";
+} from "./cliRuntimePathSecurity";
+import { isWindows } from "./cliRuntimeProcess";
 
-import { logger } from '@/shared/utils/logger';
+import { logger } from "../../utils/logger";
 import { asErrorLike } from '../../../../utils/errorLike';
 
 export const VALID_RUNTIME_MODES = new Set(["auto", "host", "container"]);
 export const FALSE_VALUES = new Set(["0", "false", "no", "off"]);
 
-import { getCliToolsRegistry } from "./cliToolsRegistry.ts";
+import { getCliToolsRegistry, type CliToolDefinition } from "./cliToolsRegistry";
 
-export const CLI_TOOLS: Record<string, unknown> = getCliToolsRegistry();
+export const CLI_TOOLS: Record<string, CliToolDefinition> = getCliToolsRegistry();
 
 let npmGlobalPrefix: string | undefined;
 
@@ -242,7 +242,9 @@ export const resolveToolEnvCommand = (toolId: string): string => {
   const tool = CLI_TOOLS[toolId];
   if (!tool) return "";
 
-  const envKeys = Array.from(new Set([tool.envBinKey, ...(tool.envBinKeys || [])].filter(Boolean)));
+  const envKeys = Array.from(
+    new Set([tool.envBinKey, ...(tool.envBinKeys || [])].filter((key): key is string => Boolean(key))),
+  );
   for (const key of envKeys) {
     const value = String(process.env[key] || "").trim();
     if (value) return value;

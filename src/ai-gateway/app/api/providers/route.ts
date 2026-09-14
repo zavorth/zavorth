@@ -37,24 +37,27 @@ type AccessRouteConnectionInput = {
 };
 
 function toAccessRouteConnectionInput(connection: unknown): AccessRouteConnectionInput {
+  const source: Record<string, unknown> =
+    connection && typeof connection === "object" ? (connection as Record<string, unknown>) : {};
   const providerSpecificData =
-    connection?.providerSpecificData && typeof connection.providerSpecificData === "object"
-      ? connection.providerSpecificData
+    source.providerSpecificData && typeof source.providerSpecificData === "object"
+      ? (source.providerSpecificData as Record<string, unknown>)
       : null;
+  const strOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
   return {
-    id: connection?.id || null,
-    provider: connection?.provider || null,
-    providerName: connection?.provider || null,
-    authType: connection?.authType || null,
-    isActive: connection?.isActive !== false,
-    apiKey: connection?.apiKey || null,
-    accessToken: connection?.accessToken || null,
-    refreshToken: connection?.refreshToken || null,
+    id: strOrNull(source.id),
+    provider: strOrNull(source.provider),
+    providerName: strOrNull(source.provider),
+    authType: strOrNull(source.authType),
+    isActive: source.isActive !== false,
+    apiKey: strOrNull(source.apiKey),
+    accessToken: strOrNull(source.accessToken),
+    refreshToken: strOrNull(source.refreshToken),
     providerSpecificData,
-    defaultModel: connection?.defaultModel || null,
-    testStatus: connection?.testStatus || null,
-    lastError: connection?.lastError || null,
-    lastTested: connection?.lastTested || null,
+    defaultModel: strOrNull(source.defaultModel),
+    testStatus: strOrNull(source.testStatus),
+    lastError: strOrNull(source.lastError),
+    lastTested: strOrNull(source.lastTested),
   };
 }
 
@@ -145,6 +148,7 @@ export async function POST(request: Request) {
       if (!node) {
         return NextResponse.json({ error: "OpenAI Compatible node not found" }, { status: 404 });
       }
+      const nodeRecord = node as Record<string, unknown>;
 
       const existingConnections = await getProviderConnections({ provider });
       if (!allowMultipleCompatibleConnections && existingConnections.length > 0) {
@@ -156,12 +160,12 @@ export async function POST(request: Request) {
 
       providerSpecificData = {
         ...(providerSpecificData || {}),
-        prefix: node.prefix,
-        apiType: node.apiType,
-        baseUrl: node.baseUrl,
-        nodeName: node.name,
-        ...(node.chatPath ? { chatPath: node.chatPath } : {}),
-        ...(node.modelsPath ? { modelsPath: node.modelsPath } : {}),
+        prefix: nodeRecord.prefix,
+        apiType: nodeRecord.apiType,
+        baseUrl: nodeRecord.baseUrl,
+        nodeName: nodeRecord.name,
+        ...(nodeRecord.chatPath ? { chatPath: nodeRecord.chatPath } : {}),
+        ...(nodeRecord.modelsPath ? { modelsPath: nodeRecord.modelsPath } : {}),
       };
     } else if (isAnthropicCompatibleProvider(provider)) {
       const node: unknown = await getProviderNodeById(provider);
@@ -174,6 +178,7 @@ export async function POST(request: Request) {
           { status: 404 }
         );
       }
+      const nodeRecord = node as Record<string, unknown>;
 
       const existingConnections = await getProviderConnections({ provider });
       if (!allowMultipleCompatibleConnections && existingConnections.length > 0) {
@@ -185,11 +190,11 @@ export async function POST(request: Request) {
 
       providerSpecificData = {
         ...(providerSpecificData || {}),
-        prefix: node.prefix,
-        baseUrl: node.baseUrl,
-        nodeName: node.name,
-        ...(node.chatPath ? { chatPath: node.chatPath } : {}),
-        ...(node.modelsPath ? { modelsPath: node.modelsPath } : {}),
+        prefix: nodeRecord.prefix,
+        baseUrl: nodeRecord.baseUrl,
+        nodeName: nodeRecord.name,
+        ...(nodeRecord.chatPath ? { chatPath: nodeRecord.chatPath } : {}),
+        ...(nodeRecord.modelsPath ? { modelsPath: nodeRecord.modelsPath } : {}),
       };
     }
 

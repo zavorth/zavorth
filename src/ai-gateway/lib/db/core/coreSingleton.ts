@@ -6,7 +6,7 @@ import {
 } from "./legacyDbSingletonCompat";
 
 declare global {
-  let __ZavorthDb: SqliteDatabase | undefined;
+  var __ZavorthDb: SqliteDatabase | undefined;
 }
 
 export function getStoredDb(): SqliteDatabase | null {

@@ -9,6 +9,15 @@ connectionFailed,
 } from "./validationResult.ts";
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
+interface RegisteredOpenAILikeValidationInput {
+  _provider?: string;
+  apiKey: string;
+  baseUrl: string;
+  providerSpecificData?: Record<string, unknown>;
+  _modelId?: string;
+  modelsUrl?: string;
+}
+
 export async function validateRegisteredOpenAILikeProvider({
   _provider,
   apiKey,
@@ -16,7 +25,7 @@ export async function validateRegisteredOpenAILikeProvider({
   providerSpecificData = {},
   _modelId = process.env.ZAVORTH_VALIDATION_MODEL || "test",
   modelsUrl: customModelsUrl,
-}: unknown) {
+}: RegisteredOpenAILikeValidationInput) {
   if (!baseUrl) {
     return { valid: false, error: "No base URL configured for OpenAI compatible provider" };
   }
@@ -64,7 +73,8 @@ export async function validateRegisteredOpenAILikeProvider({
     };
   }
 
-  const apiType = providerSpecificData.apiType || "chat";
+  const apiType =
+    typeof providerSpecificData.apiType === "string" ? providerSpecificData.apiType : "chat";
   const chatSuffix = apiType === "responses" ? "/responses" : "/chat/completions";
   const chatUrl = `${baseUrl}${chatSuffix}`;
 

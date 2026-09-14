@@ -78,7 +78,7 @@ export function startLocalServer(
       });
     });
 
-    server.on("error", (err: unknown) => {
+    server.on("error", (err: NodeJS.ErrnoException) => {
       if (err.code === "EADDRINUSE" && fixedPort) {
         reject(
           new Error(

@@ -1,7 +1,7 @@
-import { asErrorLike } from '../../../utils/errorLike';
-import { useState, useEffect, useCallback, useMemo } from "react";
 "use client";
 
+import { asErrorLike } from '../../../utils/errorLike';
+import { useState, useEffect, useCallback, useMemo } from "react";
 
 import Card from "./Card";
 import { CardSkeleton } from "./Loading";
@@ -300,7 +300,7 @@ export default function UsageAnalytics() {
       <ApiKeyTable byApiKey={analytics?.byApiKey} />
 
       {/* Model Breakdown Table */}
-      <ModelTable byModel={analytics?.byModel} summary={s} />
+      <ModelTable byModel={analytics?.byModel} />
     </div>
   );
 }

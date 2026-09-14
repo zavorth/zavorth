@@ -4,6 +4,24 @@ import { spinner as createSpinner } from "../utils/ui";
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { logger } from "@/shared/utils/logger";
 
+type JsonRecord = Record<string, unknown>;
+
+interface GitHubUserInfo {
+  id: number;
+  login: string;
+  name: string;
+  email: string;
+}
+
+interface GitHubAuthResult {
+  accessToken: string;
+  copilotToken: string;
+  refreshToken: string | null;
+  expiresIn: number;
+  userInfo: GitHubUserInfo;
+  copilotTokenInfo: JsonRecord;
+}
+
 /**
  * GitHub Copilot OAuth Service
  * Uses Device Code Flow for authentication
@@ -145,7 +163,8 @@ export class GitHubService extends OAuthService {
   /**
    * Complete GitHub Copilot authentication flow
    */
-  async authenticate(): Promise<unknown> {
+  // @ts-expect-error device code flow returns a token result that intentionally differs from the base authorization-code contract
+  async authenticate(): Promise<GitHubAuthResult> {
     try {
       // Get device code
       const deviceResponse = await this.getDeviceCode();

@@ -1,0 +1,112 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  ZavorthControlCanvasPanel,
+  type CanvasPanelProps,
+  type CanvasWorkspaceSnapshot,
+} from './ZavorthControlCanvasPanel.js';
+
+type CanvasWorkspaceClientProps = {
+  panelProps?: CanvasPanelProps;
+};
+
+function isSnapshot(value: unknown): value is CanvasWorkspaceSnapshot {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Record<string, unknown>;
+  return Array.isArray(record.entities) && typeof record.generatedAt === 'string' && typeof record.workspaceRoot === 'string';
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+export function CanvasWorkspaceClient({ panelProps = {} }: CanvasWorkspaceClientProps) {
+  const [snapshot, setSnapshot] = useState<CanvasWorkspaceSnapshot | null>(panelProps.snapshot || null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [sandboxStatus, setSandboxStatus] = useState('not previewed');
+  const currentUser = panelProps.currentUser || 'operator';
+
+  const refresh = async () => {
+    setStatus('loading');
+    try {
+      const response = await fetch('/api/web/canvas/workspace?limit=24', { headers: { Accept: 'application/json' } });
+      const payload = await response.json() as { snapshot?: unknown; error?: string };
+      if (!response.ok || !isSnapshot(payload.snapshot)) throw new Error(payload.error || 'Canvas workspace snapshot unavailable.');
+      setSnapshot(payload.snapshot);
+      setStatus('ready');
+    } catch {
+      setStatus('error');
+    }
+  };
+
+  useEffect(() => { void refresh(); }, []);
+
+  const mutate = async (action: string, body: Record<string, unknown>) => {
+    const response = await fetch('/api/web/canvas/workspace', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, requestedBy: currentUser, ...body }),
+    });
+    const payload = await response.json() as { ok?: boolean; result?: { snapshot?: unknown }; error?: string };
+    if (!response.ok || payload.ok !== true) throw new Error(payload.error || 'Canvas mutation failed.');
+    if (isSnapshot(payload.result?.snapshot)) setSnapshot(payload.result.snapshot);
+    else await refresh();
+  };
+
+  const artifacts = (Array.isArray(snapshot?.attachments) ? snapshot.attachments : []).map((value) => {
+    const attachment = asRecord(value);
+    return {
+    id: String(attachment.id || ''),
+    title: String(attachment.title || ''),
+    kind: String(attachment.kind || ''),
+    status: String(attachment.status || ''),
+    ref: String(attachment.ref || ''),
+    };
+  });
+  const logs = (Array.isArray(snapshot?.history) ? snapshot.history : []).map((value) => {
+    const event = asRecord(value);
+    const eventName = typeof event.event === 'string' ? event.event : '';
+    return {
+    id: String(event.id || ''),
+    timestamp: typeof event.at === 'number' || typeof event.at === 'string' ? event.at : '',
+    level: eventName.includes('blocked') ? 'error' as const : 'info' as const,
+    message: String(event.summary || ''),
+    source: 'canvas-workspace',
+    };
+  });
+
+  return (
+    <div data-canvas-workspace-status={status} aria-busy={status === 'loading'}>
+      <ZavorthControlCanvasPanel
+        {...panelProps}
+        snapshot={snapshot}
+        artifacts={panelProps.artifacts || artifacts}
+        logs={panelProps.logs || logs}
+        currentUser={currentUser}
+        onSaveLayout={(entityId, position) => mutate('save-layout', { entityId, position })}
+        onAcquireLock={(entityId, ttlMs) => mutate('acquire-lock', { entityId, ttlMs })}
+        onReleaseLock={(entityId) => mutate('release-lock', { entityId })}
+        onApprovePlan={(planId) => mutate('approve-plan', { planId })}
+        onExecuteCode={async (code, language) => {
+          const response = await fetch('/api/web/canvas/workspace', {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'preview-code', code, language: language || 'javascript', requestedBy: currentUser }),
+          });
+          const payload = await response.json() as { ok?: boolean; result?: { status?: string; summary?: string; details?: string[]; mutationPlan?: { id?: string } | null }; error?: string };
+          if (!response.ok || payload.ok !== true) {
+            setSandboxStatus(payload.error || payload.result?.summary || 'blocked');
+            throw new Error(payload.error || payload.result?.summary || 'Sandbox preview blocked.');
+          }
+          setSandboxStatus(payload.result?.status || 'ready');
+          const plan = payload.result?.mutationPlan;
+          setSandboxStatus(`${payload.result?.status || 'ready'}${plan?.id ? ` · plan ${plan.id}` : ''}`);
+          return { stdout: [payload.result?.summary, ...(payload.result?.details || [])].filter(Boolean).join('\n'), exitCode: payload.result?.status === 'ready' ? 0 : 2 };
+        }}
+      />
+      <p className="daily-muted" data-canvas-sandbox-status aria-live="polite">Sandbox: {sandboxStatus}</p>
+      {status === 'error' ? <p role="alert">Canvas workspace is unavailable. Retry by reopening the Canvas surface.</p> : null}
+    </div>
+  );
+}

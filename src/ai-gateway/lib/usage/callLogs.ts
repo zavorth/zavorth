@@ -381,7 +381,44 @@ export function cleanupOverflowCallLogFiles(baseDir = CALL_LOGS_DIR, maxEntries?
   }
 }
 
-export async function saveCallLog(entry: unknown) {
+export type CallLogEntryInput = {
+  id?: string;
+  timestamp?: string;
+  method?: string;
+  path?: string;
+  status?: number;
+  model?: string;
+  requestedModel?: string | null;
+  provider?: string;
+  connectionId?: string | null;
+  duration?: number;
+  tokens?: unknown;
+  requestType?: string | null;
+  sourceFormat?: string | null;
+  targetFormat?: string | null;
+  apiKeyId?: string;
+  apiKeyName?: string | null;
+  comboName?: string | null;
+  requestBody?: unknown;
+  responseBody?: unknown;
+  error?: unknown;
+  pipelinePayloads?: unknown;
+  pipeline?: unknown;
+  noLog?: unknown;
+};
+
+export type CallLogFilter = {
+  status?: string;
+  model?: string;
+  provider?: string;
+  account?: string;
+  apiKey?: string;
+  combo?: unknown;
+  search?: string;
+  limit?: number;
+};
+
+export async function saveCallLog(entry: CallLogEntryInput) {
   if (!shouldPersistToDisk) return;
 
   try {
@@ -499,7 +536,7 @@ if (shouldPersistToDisk) {
     }
 }
 
-export async function getCallLogs(filter: unknown = {}) {
+export async function getCallLogs(filter: CallLogFilter = {}) {
   const db = getDbInstance();
   let sql = "SELECT * FROM call_logs";
   const conditions: string[] = [];

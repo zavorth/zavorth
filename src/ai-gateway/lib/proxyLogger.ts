@@ -48,6 +48,48 @@ interface ProxyLogFilters {
   limit?: number;
 }
 
+interface ProxyLogRow {
+  id: string;
+  timestamp: string;
+  status?: string | null;
+  proxy_type?: string | null;
+  proxy_host?: string | null;
+  proxy_port?: string | number | null;
+  level?: string | null;
+  level_id?: string | null;
+  provider?: string | null;
+  target_url?: string | null;
+  public_ip?: string | null;
+  latency_ms?: number | null;
+  error?: string | null;
+  connection_id?: string | null;
+  combo_id?: string | null;
+  account?: string | null;
+  tls_fingerprint?: number | null;
+}
+
+function rowToProxyLogEntry(row: ProxyLogRow): ProxyLogEntry {
+  return {
+    id: row.id,
+    timestamp: row.timestamp,
+    status: row.status || "success",
+    proxy: row.proxy_host
+      ? { type: row.proxy_type ?? "", host: row.proxy_host, port: row.proxy_port ?? "" }
+      : null,
+    level: row.level || "direct",
+    levelId: row.level_id || null,
+    provider: row.provider || null,
+    targetUrl: row.target_url || null,
+    publicIp: row.public_ip || null,
+    latencyMs: row.latency_ms || 0,
+    error: row.error || null,
+    connectionId: row.connection_id || null,
+    comboId: row.combo_id || null,
+    account: row.account || null,
+    tlsFingerprint: row.tls_fingerprint === 1,
+  };
+}
+
 function proxyParts(
   proxy: ProxyInfo | string | null | undefined
 ): { type: string | null; host: string | null; port: string | null } {
@@ -81,28 +123,10 @@ function loadFromDb() {
     const db = getDbInstance();
     const rows = db
       .prepare("SELECT * FROM proxy_logs ORDER BY timestamp DESC LIMIT ?")
-      .all(MAX_IN_MEMORY_ENTRIES) as unknown as unknown[];
+      .all(MAX_IN_MEMORY_ENTRIES) as ProxyLogRow[];
 
     for (const row of rows) {
-      proxyLogs.push({
-        id: row.id,
-        timestamp: row.timestamp,
-        status: row.status || "success",
-        proxy: row.proxy_host
-          ? { type: row.proxy_type, host: row.proxy_host, port: row.proxy_port }
-          : null,
-        level: row.level || "direct",
-        levelId: row.level_id || null,
-        provider: row.provider || null,
-        targetUrl: row.target_url || null,
-        publicIp: row.public_ip || null,
-        latencyMs: row.latency_ms || 0,
-        error: row.error || null,
-        connectionId: row.connection_id || null,
-        comboId: row.combo_id || null,
-        account: row.account || null,
-        tlsFingerprint: row.tls_fingerprint === 1,
-      });
+      proxyLogs.push(rowToProxyLogEntry(row));
     }
 
     if (proxyLogs.length > 0) {

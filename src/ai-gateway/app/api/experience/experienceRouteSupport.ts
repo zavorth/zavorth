@@ -5,6 +5,9 @@
  * Experience surface command routing lives in the experience route handler layer.
  */
 
+import "server-only";
+import { ExperienceCoreService } from "../../../../services/experience/ExperienceCoreService.js";
+
 export type ExperienceRouteContext = {
   route: 'home' | 'chat-v1' | 'actions' | string;
   source: string;
@@ -22,6 +25,8 @@ export type ExperienceCommandInput = {
   requestedBy?: string;
   responseProfile?: string;
   metadata?: Record<string, unknown> | null;
+  intent?: string;
+  learning?: Record<string, unknown>;
 };
 
 export type ExperienceCommand = {
@@ -71,14 +76,37 @@ export function buildExperienceCommand(input: ExperienceCommandInput): Experienc
   };
 }
 
-export function resolveExperienceRouteContext(input: Partial<ExperienceRouteContext>): ExperienceRouteContext {
-  return {
-    route: typeof input.route === 'string' ? input.route : 'home',
-    source: typeof input.source === 'string' ? input.source : 'unknown',
-  };
+let experienceCoreService: ExperienceCoreService | null = null;
+
+export function getExperienceCoreService(): ExperienceCoreService {
+  if (!experienceCoreService) experienceCoreService = new ExperienceCoreService();
+  return experienceCoreService;
 }
 
-export type ExperienceRouteContext = {
-  route: 'home' | 'chat-v1' | 'actions' | string;
-  source: string;
-};
+export async function ensureExperienceAgentReady(): Promise<void> {
+  if (!getExperienceCoreService().agentGateway) {
+    throw new Error("The experience agent gateway is not configured.");
+  }
+}
+
+export async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
+  try {
+    const value: unknown = await request.json();
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? value as Record<string, unknown>
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+export function readExperienceQuery(request: Request): Record<string, string> {
+  return Object.fromEntries(new URL(request.url).searchParams.entries());
+}
+
+export async function resolveRouteParams(
+  params: Promise<Record<string, string>> | Record<string, string>,
+): Promise<Record<string, string>> {
+  return params instanceof Promise ? params : params;
+}
+

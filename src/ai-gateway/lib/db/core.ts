@@ -17,7 +17,7 @@ import {
 import { checkpointDb, createDbInstance } from "./core/coreRuntime";
 import { getStoredDb, setStoredDb } from "./core/coreSingleton";
 import type { CheckpointMode, SqliteDatabase } from "./core/coreTypes";
-import { asErrorLike } from '../../../utils/errorLike.js';
+import { asErrorLike } from '../../../utils/errorLike';
 import { logger } from "@/shared/utils/logger";
 
 export { DATA_DIR, DB_BACKUPS_DIR, SQLITE_FILE, isBuildPhase, isCloud };

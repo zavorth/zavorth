@@ -1,6 +1,7 @@
 export interface QoderCliValidationResult {
   valid: boolean;
   error: string | null;
+  unsupported?: boolean;
 }
 
 export interface StaticQoderModel {

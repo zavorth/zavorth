@@ -36,6 +36,15 @@ function isCompatibleProvider(providerId) {
   );
 }
 
+type BatchTestOutcome = {
+  valid?: boolean;
+  latencyMs?: number;
+  error?: string | null;
+  diagnosis?: unknown;
+  statusCode?: number | null;
+  testedAt?: string;
+};
+
 // POST /api/providers/test-batch - Test multiple connections by group
 export async function POST(request) {
   const authError = await requireManagementAuth(request);
@@ -114,7 +123,7 @@ export async function POST(request) {
             )
           ),
         ]);
-        const data = result as never;
+        const data = result as BatchTestOutcome;
         return {
           provider: conn.provider,
           connectionId: conn.id,

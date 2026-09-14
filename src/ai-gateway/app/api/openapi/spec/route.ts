@@ -13,6 +13,20 @@ import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 let cachedSpec: { data: unknown; mtime: number } | null = null;
 
+interface OpenApiCatalog {
+  info: unknown;
+  servers: unknown[];
+  tags: unknown[];
+  endpoints: unknown[];
+  schemas: string[];
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
 export async function GET() {
   try {
     // Try multiple locations for the spec file
@@ -45,30 +59,36 @@ export async function GET() {
     const raw: unknown = yaml.load(content);
 
     // Build a structured catalog
-    const catalog: unknown = {
-      info: raw.info || {},
-      servers: raw.servers || [],
-      tags: Array.isArray(raw.tags) ? raw.tags : [],
-      endpoints: [] as unknown as unknown[],
-      schemas: Object.keys(raw.components?.schemas || {}),
+    const rawRecord = asRecord(raw);
+    const components = asRecord(rawRecord.components);
+    const schemas = asRecord(components.schemas);
+
+    const catalog: OpenApiCatalog = {
+      info: rawRecord.info ?? {},
+      servers: Array.isArray(rawRecord.servers) ? rawRecord.servers : [],
+      tags: Array.isArray(rawRecord.tags) ? rawRecord.tags : [],
+      endpoints: [],
+      schemas: Object.keys(schemas),
     };
 
     // Parse paths into flat endpoint list
-    const paths = raw.paths || {};
-    for (const [pathStr, methods] of Object.entries(paths as Record<string, unknown>)) {
-      if (!methods || typeof methods !== "object") continue;
-      for (const [method, spec] of Object.entries(methods as Record<string, unknown>)) {
-        if (["get", "post", "put", "patch", "delete"].includes(method) && spec) {
+    const paths = asRecord(rawRecord.paths);
+    for (const [pathStr, methods] of Object.entries(paths)) {
+      const methodRecord = asRecord(methods);
+      if (Object.keys(methodRecord).length === 0) continue;
+      for (const [method, specValue] of Object.entries(methodRecord)) {
+        const spec = asRecord(specValue);
+        if (["get", "post", "put", "patch", "delete"].includes(method) && Object.keys(spec).length > 0) {
           catalog.endpoints.push({
             method: method.toUpperCase(),
             path: pathStr,
             tags: Array.isArray(spec.tags) ? spec.tags : [],
             summary: spec.summary || "",
             description: spec.description || "",
-            security: spec.security ? true : false,
+            security: Boolean(spec.security),
             parameters: spec.parameters || [],
-            requestBody: spec.requestBody ? true : false,
-            responses: Object.keys(spec.responses || {}),
+            requestBody: Boolean(spec.requestBody),
+            responses: Object.keys(asRecord(spec.responses)),
           });
         }
       }

@@ -5,14 +5,39 @@ import { spinner as createSpinner } from "../utils/ui";
 import { OAUTH_TIMEOUT } from "../constants/oauth";
 import { logger } from "@/shared/utils/logger";
 
+type JsonRecord = Record<string, unknown>;
+
+interface OAuthServiceConfig extends JsonRecord {
+  clientId?: string;
+  authorizeUrl?: string;
+  tokenUrl?: string;
+  codeChallengeMethod?: string;
+}
+
+function asRecord(value: unknown): JsonRecord {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+}
+
+function toStringOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+function requireString(value: unknown, field: string): string {
+  const parsed = toStringOrNull(value);
+  if (!parsed) {
+    throw new Error(`OAuth config is missing ${field}`);
+  }
+  return parsed;
+}
+
 /**
  * Generic OAuth Authorization Code Flow with PKCE
  */
 export class OAuthService {
-  config: unknown;
+  config: OAuthServiceConfig;
 
   constructor(config: unknown) {
-    this.config = config;
+    this.config = asRecord(config) as OAuthServiceConfig;
   }
 
   /**
@@ -25,16 +50,17 @@ export class OAuthService {
     extraParams: Record<string, string> = {}
   ) {
     const params = new URLSearchParams({
-      client_id: this.config.clientId,
+      client_id: requireString(this.config.clientId, "clientId"),
       response_type: "code",
       redirect_uri: redirectUri,
       state: state,
       code_challenge: codeChallenge,
-      code_challenge_method: this.config.codeChallengeMethod,
+      code_challenge_method: requireString(this.config.codeChallengeMethod, "codeChallengeMethod"),
       ...extraParams,
     });
 
-    return `${this.config.authorizeUrl}...${params.toString()}`;
+    const authorizeUrl = requireString(this.config.authorizeUrl, "authorizeUrl");
+    return `${authorizeUrl}...${params.toString()}`;
   }
 
   /**
@@ -43,8 +69,7 @@ export class OAuthService {
   async startAuthFlow(authUrl: string | null, providerName: string) {
     const spinner = createSpinner("Starting local server...").start();
 
-    // Start local server for callback
-    let callbackParams: unknown = null;
+    let callbackParams: Record<string, string> | null = null;
     const { port, close } = await startLocalServer((params) => {
       callbackParams = params;
     });
@@ -56,10 +81,10 @@ export class OAuthService {
       redirectUri,
       port,
       close,
-      waitForCallback: async () => {
+      waitForCallback: async (): Promise<Record<string, string>> => {
         spinner.start(`Waiting for ${providerName} authorization...`);
 
-        await new Promise((resolve, reject) => {
+        await new Promise<void>((resolve, reject) => {
           const timeout = setTimeout(() => {
             reject(new Error("Authentication timeout (5 minutes)"));
           }, OAUTH_TIMEOUT);
@@ -68,7 +93,7 @@ export class OAuthService {
             if (callbackParams) {
               clearInterval(checkInterval);
               clearTimeout(timeout);
-              resolve(undefined);
+              resolve();
             }
           }, 100);
         });
@@ -76,15 +101,20 @@ export class OAuthService {
         spinner.stop();
         close();
 
-        if (callbackParams.error) {
-          throw new Error(callbackParams.error_description || callbackParams.error);
+        const params = callbackParams;
+        if (!params) {
+          throw new Error("No OAuth callback received");
         }
 
-        if (!callbackParams.code) {
+        if (params.error) {
+          throw new Error(params.error_description || params.error);
+        }
+
+        if (!params.code) {
           throw new Error("No authorization code received");
         }
 
-        return callbackParams;
+        return params;
       },
     };
   }
@@ -97,25 +127,26 @@ export class OAuthService {
     redirectUri: string,
     codeVerifier: string,
     contentType = "application/x-www-form-urlencoded"
-  ) {
+  ): Promise<JsonRecord> {
+    const clientId = requireString(this.config.clientId, "clientId");
     const body =
       contentType === "application/json"
         ? JSON.stringify({
             grant_type: "authorization_code",
-            client_id: this.config.clientId,
+            client_id: clientId,
             code: code,
             redirect_uri: redirectUri,
             code_verifier: codeVerifier,
           })
         : new URLSearchParams({
             grant_type: "authorization_code",
-            client_id: this.config.clientId,
+            client_id: clientId,
             code: code,
             redirect_uri: redirectUri,
             code_verifier: codeVerifier,
           });
 
-    const response = await fetch(this.config.tokenUrl, {
+    const response = await fetch(requireString(this.config.tokenUrl, "tokenUrl"), {
       method: "POST",
       headers: {
         "Content-Type": contentType,
@@ -129,7 +160,7 @@ export class OAuthService {
       throw new Error(`Token exchange failed: ${error}`);
     }
 
-    return await response.json();
+    return asRecord(await response.json());
   }
 
   /**
@@ -139,25 +170,17 @@ export class OAuthService {
     providerName: string,
     buildAuthUrlFn: (redirectUri: string, state: string, codeChallenge: string) => string
   ) {
-    // Generate PKCE
     const { codeVerifier, codeChallenge, state } = generatePKCE();
-
-    // Start local server and get redirect URI
     const { redirectUri, waitForCallback } = await this.startAuthFlow(null, providerName);
-
-    // Build authorization URL
-    const authUrl = buildAuthUrlFn(redirectUri, state, codeChallenge);
+    const resolvedAuthUrl = buildAuthUrlFn(redirectUri, state, codeChallenge);
 
     logger.info(`\nOpening browser for ${providerName} authentication...`);
-    logger.info(`If browser doesn't open, visit:\n${authUrl}\n`);
+    logger.info(`If browser doesn't open, visit:\n${resolvedAuthUrl}\n`);
 
-    // Open browser
-    await open(authUrl);
+    await open(resolvedAuthUrl);
 
-    // Wait for callback
     const callbackParams = await waitForCallback();
 
-    // Validate state
     if (callbackParams.state !== state) {
       throw new Error("Invalid state parameter");
     }

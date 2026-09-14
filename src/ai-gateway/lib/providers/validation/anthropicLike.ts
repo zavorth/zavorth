@@ -10,6 +10,16 @@ import { normalizeAnthropicBaseUrl } from "./validationFamilies.ts";
 
 import { logger } from '@/shared/utils/logger';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+interface AnthropicLikeValidationInput {
+  apiKey: string;
+  baseUrl: string;
+  modelId?: string;
+  modelsPath?: string;
+  chatPath?: string;
+  headers?: Record<string, string>;
+  providerSpecificData?: Record<string, unknown>;
+}
+
 export async function validateAnthropicLikeProvider({
   apiKey,
   baseUrl,
@@ -18,7 +28,7 @@ export async function validateAnthropicLikeProvider({
   chatPath,
   headers = {},
   providerSpecificData = {},
-}: unknown) {
+}: AnthropicLikeValidationInput) {
   const normalizedBaseUrl = normalizeAnthropicBaseUrl(baseUrl);
   if (!normalizedBaseUrl) {
     return connectionFailed("No base URL configured for Anthropic compatible provider");

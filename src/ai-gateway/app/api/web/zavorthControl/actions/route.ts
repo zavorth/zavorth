@@ -4,8 +4,8 @@ import {
   ensureExperienceAgentReady,
   getExperienceCoreService,
 } from '../../../experience/experienceRouteSupport';
-import { ProviderConnectionTestService } from '@/services/ProviderConnectionTestService';
-import { ZavorthChannelActionService } from '@/services/ZavorthChannelActionService';
+import { ProviderConnectionTestService } from '../../../../../../services/ProviderConnectionTestService.js';
+import { ZavorthChannelActionService } from '../../../../../../services/ZavorthChannelActionService.js';
 import { readJsonBody } from '../../../experience/experienceRouteSupport';
 
 export const runtime = 'nodejs';
@@ -23,11 +23,20 @@ export async function POST(request: Request) {
 
   if (action === 'provider.test' && providerId) {
     const result = await ProviderConnectionTestService.getInstance().testConnection(providerId);
-    return NextResponse.json({ ok: result.status === 'ok', providerTest: result });
+    return NextResponse.json({ ok: result.ok, providerTest: result });
   }
 
   if (action === 'channel.execute') {
-    const result = await new ZavorthChannelActionService().execute(body);
+    const channelId = typeof body.channelId === 'string' ? body.channelId : '';
+    const actionId = typeof body.actionId === 'string' ? body.actionId : '';
+    if (!channelId || !actionId) {
+      return NextResponse.json({ ok: false, error: 'channelId and actionId are required for channel.execute.' }, { status: 400 });
+    }
+    const result = await new ZavorthChannelActionService().execute({
+      channelId,
+      actionId,
+      ...(typeof body.requestedBy === 'string' ? { requestedBy: body.requestedBy } : {}),
+    });
     return NextResponse.json({ ok: true, channelResult: result });
   }
 

@@ -183,7 +183,7 @@ async function getClaudeUsage() {
 async function getCodexUsage(accessToken, providerSpecificData: Record<string, unknown> = {}) {
   try {
     // Check if workspace is bound
-    const workspaceId = providerSpecificData?.workspaceId;
+    const workspaceId = providerSpecificData?.workspaceId as string | undefined;
     if (workspaceId) {
       return {
         message: `Codex connected (workspace: ${workspaceId.slice(0, 8)}...). Check zavorthControl for quota.`,

@@ -4,7 +4,7 @@ import type {
   ApiKeysStatements,
   JsonRecord,
 } from "./apiKeyTypes";
-import { asErrorLike } from '../../../../utils/errorLike.js';
+import { asErrorLike } from '../../../../utils/errorLike';
 import { logger } from "@/shared/utils/logger";
 
 let schemaChecked = false;

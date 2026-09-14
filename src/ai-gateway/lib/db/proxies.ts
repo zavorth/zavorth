@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { getDbInstance } from "./core";
 import { backupDbFile } from "./backup";
 import { logger } from '@/shared/utils/logger';
-import { asErrorLike } from '../../../utils/errorLike.js';
+import { asErrorLike } from '../../../utils/errorLike';
 import { toProxyString } from "./settings/settingsSupport";
 
 type JsonRecord = Record<string, unknown>;

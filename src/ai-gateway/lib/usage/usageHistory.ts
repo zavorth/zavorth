@@ -39,6 +39,65 @@ function toNumber(value: unknown): number {
   return 0;
 }
 
+function toFiniteNumberOrNull(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim().length > 0) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+interface UsageHistoryEntry {
+  timestamp?: string;
+  provider?: string | null;
+  model?: string | null;
+  connectionId?: string | null;
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
+  tokens?: unknown;
+  status?: string | null;
+  success?: boolean;
+  latencyMs?: number;
+  timeToFirstTokenMs?: number;
+  errorCode?: string | null;
+}
+
+interface UsageHistoryFilter {
+  provider?: string;
+  model?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
+function asUsageHistoryEntry(value: unknown): UsageHistoryEntry {
+  const record = asRecord(value);
+  return {
+    timestamp: toStringOrNull(record.timestamp) ?? undefined,
+    provider: toStringOrNull(record.provider),
+    model: toStringOrNull(record.model),
+    connectionId: toStringOrNull(record.connectionId),
+    apiKeyId: toStringOrNull(record.apiKeyId),
+    apiKeyName: toStringOrNull(record.apiKeyName),
+    tokens: record.tokens,
+    status: toStringOrNull(record.status),
+    success: typeof record.success === "boolean" ? record.success : undefined,
+    latencyMs: toFiniteNumberOrNull(record.latencyMs) ?? undefined,
+    timeToFirstTokenMs: toFiniteNumberOrNull(record.timeToFirstTokenMs) ?? undefined,
+    errorCode: toStringOrNull(record.errorCode),
+  };
+}
+
+function asUsageHistoryFilter(value: unknown): UsageHistoryFilter {
+  const record = asRecord(value);
+  return {
+    provider: toStringOrNull(record.provider) ?? undefined,
+    model: toStringOrNull(record.model) ?? undefined,
+    startDate: toStringOrNull(record.startDate) ?? undefined,
+    endDate: toStringOrNull(record.endDate) ?? undefined,
+  };
+}
+
 function percentile(sortedValues: number[], p: number): number {
   if (sortedValues.length === 0) return 0;
   if (sortedValues.length === 1) return sortedValues[0];
@@ -151,12 +210,15 @@ export async function getUsageDb(sinceIso?: string | null) {
 /**
  * Save request usage entry to SQLite.
  */
-export async function saveRequestUsage(entry: unknown) {
+export async function saveRequestUsage(rawEntry: unknown) {
   if (!shouldPersistToDisk) return;
 
   try {
     const db = getDbInstance();
-    const timestamp = entry.timestamp || new Date().toISOString();
+    const entry = asUsageHistoryEntry(rawEntry);
+    const timestamp = entry.timestamp ?? new Date().toISOString();
+    const latencyMs = entry.latencyMs ?? 0;
+    const timeToFirstTokenMs = entry.timeToFirstTokenMs ?? latencyMs;
 
     db.prepare(
       `
@@ -166,28 +228,25 @@ export async function saveRequestUsage(entry: unknown) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `
     ).run(
-      entry.provider || null,
-      entry.model || null,
-      entry.connectionId || null,
-      entry.apiKeyId || null,
-      entry.apiKeyName || null,
+      entry.provider ?? null,
+      entry.model ?? null,
+      entry.connectionId ?? null,
+      entry.apiKeyId ?? null,
+      entry.apiKeyName ?? null,
       getLoggedInputTokens(entry.tokens),
       getLoggedOutputTokens(entry.tokens),
       getPromptCacheReadTokens(entry.tokens),
       getPromptCacheCreationTokens(entry.tokens),
       getReasoningTokens(entry.tokens),
-      entry.status || null,
+      entry.status ?? null,
       entry.success === false ? 0 : 1,
-      Number.isFinite(Number(entry.latencyMs)) ? Number(entry.latencyMs) : 0,
-      Number.isFinite(Number(entry.timeToFirstTokenMs))
-        ? Number(entry.timeToFirstTokenMs)
-        : Number.isFinite(Number(entry.latencyMs))
-          ? Number(entry.latencyMs)
-          : 0,
-      entry.errorCode || null,
+      latencyMs,
+      timeToFirstTokenMs,
+      entry.errorCode ?? null,
       timestamp
     );
-  } catch (error: unknown) {logger.error("Failed to save usage stats:", error);
+  } catch (error: unknown) {
+    logger.error("Failed to save usage stats:", error);
   }
 }
 
@@ -196,8 +255,9 @@ export async function saveRequestUsage(entry: unknown) {
 /**
  * Get usage history with optional filters.
  */
-export async function getUsageHistory(filter: unknown = {}) {
+export async function getUsageHistory(rawFilter: unknown = {}) {
   const db = getDbInstance();
+  const filter = asUsageHistoryFilter(rawFilter);
   let sql = "SELECT * FROM usage_history";
   const conditions: string[] = [];
   const params: Record<string, unknown> = {};

@@ -18,25 +18,38 @@ AccessRouteResolutionService,
   type AccessRouteConnectionInput,
 } from "../../../../../services/providers/catalog/AccessRouteResolutionService.js";
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function strOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value : null;
+}
+
 function toAccessRouteConnectionInput(connection: unknown): AccessRouteConnectionInput {
+  const source = asRecord(connection);
   const providerSpecificData =
-    connection?.providerSpecificData && typeof connection.providerSpecificData === "object"
-      ? connection.providerSpecificData
+    source.providerSpecificData &&
+    typeof source.providerSpecificData === "object" &&
+    !Array.isArray(source.providerSpecificData)
+      ? (source.providerSpecificData as Record<string, unknown>)
       : null;
   return {
-    id: connection?.id || null,
-    provider: connection?.provider || null,
-    providerName: connection?.provider || null,
-    authType: connection?.authType || null,
-    isActive: connection?.isActive !== false,
-    apiKey: connection?.apiKey || null,
-    accessToken: connection?.accessToken || null,
-    refreshToken: connection?.refreshToken || null,
+    id: strOrNull(source.id),
+    provider: strOrNull(source.provider),
+    providerName: strOrNull(source.provider),
+    authType: strOrNull(source.authType),
+    isActive: source.isActive !== false,
+    apiKey: source.apiKey ?? null,
+    accessToken: source.accessToken ?? null,
+    refreshToken: source.refreshToken ?? null,
     providerSpecificData,
-    defaultModel: connection?.defaultModel || null,
-    testStatus: connection?.testStatus || null,
-    lastError: connection?.lastError || null,
-    lastTested: connection?.lastTested || null,
+    defaultModel: strOrNull(source.defaultModel),
+    testStatus: strOrNull(source.testStatus),
+    lastError: strOrNull(source.lastError),
+    lastTested: strOrNull(source.lastTested),
   };
 }
 
@@ -45,7 +58,7 @@ function resolveAccessRouteForConnection(connection: unknown) {
     includeAdvanced: true,
     connections: [toAccessRouteConnectionInput(connection)],
   });
-  const provider = String(connection?.provider || "").trim().toLowerCase();
+  const provider = String(asRecord(connection).provider ?? "").trim().toLowerCase();
   return resolution.routes.find((route) => {
     return route.id.toLowerCase() === provider
       || route.providerId.toLowerCase() === provider

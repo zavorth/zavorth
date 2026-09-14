@@ -1,6 +1,6 @@
-import { useTranslations } from "next-intl";
 "use client";
 
+import { useTranslations } from "next-intl";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import PropTypes from "prop-types";
@@ -57,12 +57,15 @@ MiniBarGraph.propTypes = {
 };
 
 type UsageStatEntry = {
+  requests?: number;
   promptTokens?: number;
   completionTokens?: number;
   cost?: number;
   provider?: string;
   rawModel?: string;
   connectionId?: string;
+  accountName?: string;
+  lastUsed?: string;
   [key: string]: unknown;
 };
 
@@ -75,11 +78,33 @@ type SortedUsageEntry = UsageStatEntry & {
   pending: number;
 };
 
+type UsageBucket = {
+  requests: number;
+  promptTokens: number;
+  completionTokens: number;
+  cost: number;
+};
+
+type ActiveRequest = {
+  model: string;
+  provider: string;
+  account: string;
+  count: number;
+};
+
 type UsageStatsPayload = {
+  totalRequests?: number;
+  totalPromptTokens?: number;
+  totalCompletionTokens?: number;
+  totalCost?: number;
+  byProvider?: Record<string, UsageStatEntry>;
   byModel?: Record<string, UsageStatEntry>;
   byAccount?: Record<string, UsageStatEntry>;
+  byApiKey?: Record<string, UsageStatEntry>;
+  last10Minutes?: UsageBucket[];
+  activeRequests?: ActiveRequest[];
   pending?: {
-    byModel?: Record<string, Record<string, number>>;
+    byModel?: Record<string, number>;
     byAccount?: Record<string, Record<string, number>>;
   };
 };
@@ -111,7 +136,7 @@ export default function UsageStats() {
   };
 
   const sortData = useCallback(
-    (dataMap: Record<string, UsageStatEntry>, pendingMap: Record<string, number> = {}): SortedUsageEntry[] => {
+    (dataMap: Record<string, UsageStatEntry> | undefined, pendingMap: Record<string, number> = {}): SortedUsageEntry[] => {
       return Object.entries(dataMap || {})
         .map(([key, data]) => {
           const totalTokens = (data.promptTokens || 0) + (data.completionTokens || 0);
@@ -157,13 +182,15 @@ export default function UsageStats() {
     // For accounts, pendingMap is by connectionId, but dataMap is by accountKey
     // We need to map connectionId pending counts to accountKeys
     const accountPendingMap: Record<string, number> = {};
-    if (stats?.pending?.byAccount) {
-      Object.entries(stats.byAccount || {}).forEach(([accountKey, data]) => {
-        const connPending = stats.pending.byAccount[data.connectionId];
+    const pendingByAccount = stats?.pending?.byAccount;
+    if (pendingByAccount) {
+      Object.entries(stats?.byAccount || {}).forEach(([accountKey, data]) => {
+        if (!data.connectionId) return;
+        const connPending = pendingByAccount[data.connectionId];
         if (connPending) {
           // Get modelKey (rawModel (provider))
           const modelKey = data.provider ? `${data.rawModel} (${data.provider})` : data.rawModel;
-          accountPendingMap[accountKey] = connPending[modelKey] || 0;
+          accountPendingMap[accountKey] = connPending[modelKey ?? ""] || 0;
         }
       });
     }
@@ -235,12 +262,13 @@ export default function UsageStats() {
   if (!stats) return <div className="text-text-muted">{t("failedToLoad")}</div>;
 
   // Format number with commas — delegated to shared module
-  const fmt = (n: number) => fmtFull(n);
+  const fmt = (n?: number) => fmtFull(n ?? 0);
+  const fmtCostValue = (n?: number) => (fmtCost)(n ?? 0);
 
   // Format cost with dollar sign and 2 decimals — delegated to shared module
 
   // Time format for "Last Used"
-  const fmtTime = (iso: string) => {
+  const fmtTime = (iso?: string) => {
     if (!iso) return "Never";
     const date = new Date(iso);
     const now = new Date();
@@ -318,7 +346,7 @@ export default function UsageStats() {
               Active Requests
             </div>
             <div className="flex flex-wrap gap-3">
-              {stats.activeRequests.map((req) => (
+              {(stats.activeRequests || []).map((req) => (
                 <div
                   key={`${req.model}-${req.provider}-${req.account}`}
                   className="px-3 py-1.5 rounded-md bg-bg-subtle border border-primary/20 text-xs font-mono shadow-sm"
@@ -387,7 +415,7 @@ export default function UsageStats() {
               <span className="text-text-muted text-sm uppercase font-semibold">
                 {t("totalCost")}
               </span>
-              <span className="text-2xl font-bold text-warning">{fmtCost(stats.totalCost)}</span>
+              <span className="text-2xl font-bold text-warning">{fmtCostValue(stats.totalCost)}</span>
             </div>
           </div>
         </Card>
@@ -528,13 +556,13 @@ export default function UsageStats() {
                   ) : (
                     <>
                       <td className="px-6 py-3 text-right text-text-muted">
-                        {fmtCost(data.inputCost)}
+                        {fmtCostValue(data.inputCost)}
                       </td>
                       <td className="px-6 py-3 text-right text-text-muted">
-                        {fmtCost(data.outputCost)}
+                        {fmtCostValue(data.outputCost)}
                       </td>
                       <td className="px-6 py-3 text-right font-medium text-warning">
-                        {fmtCost(data.totalCost)}
+                        {fmtCostValue(data.totalCost)}
                       </td>
                     </>
                   )}
@@ -703,13 +731,13 @@ export default function UsageStats() {
                   ) : (
                     <>
                       <td className="px-6 py-3 text-right text-text-muted">
-                        {fmtCost(data.inputCost)}
+                        {fmtCostValue(data.inputCost)}
                       </td>
                       <td className="px-6 py-3 text-right text-text-muted">
-                        {fmtCost(data.outputCost)}
+                        {fmtCostValue(data.outputCost)}
                       </td>
                       <td className="px-6 py-3 text-right font-medium text-warning">
-                        {fmtCost(data.totalCost)}
+                        {fmtCostValue(data.totalCost)}
                       </td>
                     </>
                   )}

@@ -1,18 +1,18 @@
-import { useState, useMemo, useEffect } from "react";
 "use client";
 
+import { useState, useMemo, useEffect } from "react";
 
 import PropTypes from "prop-types";
 import Modal from "./Modal";
 import { getModelsByProviderId, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
-import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
 import {
   OAUTH_PROVIDERS,
   FREE_PROVIDERS,
   APIKEY_PROVIDERS,
-  isOpenAICompatibleProvider,
-  isAnthropicCompatibleProvider,
-} from "@/shared/constants/providers";
+} from "@/shared/constants/providerPresentationConstants";
+
+const isOpenAICompatibleProvider = (providerId: string): boolean => providerId.startsWith('openai-compatible:');
+const isAnthropicCompatibleProvider = (providerId: string): boolean => providerId.startsWith('anthropic-compatible:');
 
 // Provider order: OAuth first, then Free, then API Key (matches zavorthControl/providers)
 const PROVIDER_ORDER = [
@@ -187,9 +187,7 @@ export default function ModelSelectModal({
             value: `${nodePrefix}/${fullModel.replace(`${providerId}/`, "")}`,
           }));
 
-        const fallbackEntries = (
-          getCompatibleFallbackModels(providerId, providerCustomModels) || []
-        )
+        const fallbackEntries = (getModelsByProviderId(providerId) || [])
           .filter((fm) => !nodeModels.some((nm) => nm.id === fm.id))
           .map((fm) => ({
             id: fm.id,
@@ -263,7 +261,7 @@ export default function ModelSelectModal({
   const filteredCombos = useMemo(() => {
     if (!searchQuery.trim()) return combos;
     const query = searchQuery.toLowerCase();
-    return combos.filter((c) => c.name.toLowerCase().includes(query));
+    return combos.filter((c) => typeof c.name === "string" && c.name.toLowerCase().includes(query));
   }, [combos, searchQuery]);
 
   // Filter models by search query
@@ -336,12 +334,14 @@ export default function ModelSelectModal({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {filteredCombos.map((combo) => {
-                const isSelected = selectedModel === combo.name;
+                const comboName = typeof combo.name === "string" ? combo.name : "";
+                const comboId = typeof combo.id === "string" || typeof combo.id === "number" ? combo.id : comboName;
+                const isSelected = selectedModel === comboName;
                 return (
                   <button
-                    key={combo.id}
+                    key={comboId}
                     onClick={() =>
-                      handleSelect({ id: combo.name, name: combo.name, value: combo.name })
+                      handleSelect({ id: comboName, name: comboName, value: comboName })
                     }
                     className={`
                       px-2 py-1 rounded-xl text-xs font-medium transition-all border hover:cursor-pointer
@@ -352,7 +352,7 @@ export default function ModelSelectModal({
                       }
                     `}
                   >
-                    {combo.name}
+                    {comboName}
                   </button>
                 );
               })}

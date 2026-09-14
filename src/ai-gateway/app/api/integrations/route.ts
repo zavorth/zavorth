@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getUnifiedIntegrations } from "@/services/UnifiedIntegrationsRegistry";
+import { getUnifiedIntegrations } from "../../../../services/UnifiedIntegrationsRegistry.js";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
 export async function GET(request: Request) {

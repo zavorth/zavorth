@@ -47,7 +47,7 @@ export function getReceiptCards(state: AnyRecord): AnyRecord[] {
 }
 
 export function getMissionRows(state: AnyRecord): AnyRecord[] {
-  const canonical = state?.runtimeApiV1?.contracts?.missions?.data;
+  const canonical = record(record(record(state.runtimeApiV1).contracts).missions).data;
   return byId([
     ...array(canonical),
     ...array(record(state.activeMissionUx).missions),

@@ -4,6 +4,11 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { logger } from '@/shared/utils/logger';
 const ZavorthGateway_BASE_URL = resolveZavorthGatewayBaseUrl();
 
+interface CircuitBreakerStatus {
+  provider?: string;
+  state?: string;
+}
+
 export async function GET(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
@@ -19,7 +24,7 @@ export async function GET(request: Request) {
     const health = healthRes.status === "fulfilled" ? await healthRes.value.json() : {};
     const combos = combosRes.status === "fulfilled" ? await combosRes.value.json() : [];
 
-    const breakers: unknown[] = health?.circuitBreakers || [];
+    const breakers: CircuitBreakerStatus[] = health?.circuitBreakers || [];
     const providerScores = new Map<string, number>();
 
     if (Array.isArray(combos)) {

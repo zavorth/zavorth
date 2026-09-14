@@ -1,7 +1,7 @@
 import { SCHEMA_SQL } from "./coreSchema";
 import type { SqliteColumnInfo, SqliteDatabase } from "./coreTypes";
 import { ensureZavorthMigrationLedger, recordZavorthMigration } from "../storagePlane";
-import { asErrorLike } from '../../../../utils/errorLike.js';
+import { asErrorLike } from '../../../../utils/errorLike';
 import { logger } from "@/shared/utils/logger";
 
 function getColumnNames(db: SqliteDatabase, tableName: string): Set<string> {

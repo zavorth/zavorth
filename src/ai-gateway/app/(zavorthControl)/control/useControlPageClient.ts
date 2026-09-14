@@ -6,7 +6,7 @@ export type ControlPageClientState = {
 
 export function useControlPageClient() {
   const [wsReconnectAttempt, setWsReconnectAttempt] = useState<number>(0);
-  const reconnectTimeoutRef = useRef<unknown>(null);
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchJson = async <T = Record<string, unknown>>(url: string, init?: RequestInit): Promise<T> => {
     const res = await fetch(url, init);

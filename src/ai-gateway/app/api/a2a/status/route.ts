@@ -17,19 +17,25 @@ export async function GET() {
     agentCard = null;
   }
 
+    const card: Record<string, unknown> =
+      agentCard && typeof agentCard === "object" && !Array.isArray(agentCard)
+        ? (agentCard as Record<string, unknown>)
+        : {};
+    const hasCard = Object.keys(card).length > 0;
+
     return NextResponse.json({
       status: "ok",
       tasks: stats,
-      agent: agentCard
+      agent: hasCard
         ? {
-            name: agentCard.name,
-            description: agentCard.description,
-            version: agentCard.version,
-            url: agentCard.url,
+            name: typeof card.name === "string" ? card.name : null,
+            description: typeof card.description === "string" ? card.description : null,
+            version: typeof card.version === "string" ? card.version : null,
+            url: typeof card.url === "string" ? card.url : null,
           }
         : null,
-      capabilities: agentCard?.capabilities || null,
-      skills: Array.isArray(agentCard?.skills) ? agentCard.skills : [],
+      capabilities: card.capabilities || null,
+      skills: Array.isArray(card.skills) ? card.skills : [],
     });
   } catch (error: unknown) {
     const err = asErrorLike(error);

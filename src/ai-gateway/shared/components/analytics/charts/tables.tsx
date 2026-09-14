@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
 "use client";
 
+import { useCallback, useMemo, useState } from "react";
 
 import Card from "../../Card";
 import { getModelColor } from "@/shared/constants/colors";

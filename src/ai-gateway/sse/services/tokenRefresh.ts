@@ -17,6 +17,12 @@ import {
   getAllAccessTokens as _getAllAccessTokens,
 } from "../compat/openSseCompat";
 
+interface ProviderSpecificData {
+  copilotToken?: string;
+  copilotTokenExpiresAt?: number;
+  [key: string]: unknown;
+}
+
 export const TOKEN_EXPIRY_BUFFER_MS = BUFFER_MS;
 
 export const refreshAccessToken = async (
@@ -88,7 +94,7 @@ export async function updateProviderCredentials(connectionId: string, newCredent
       updates.refreshToken = newCredentials.refreshToken;
     }
     if (newCredentials.expiresIn) {
-      updates.expiresAt = new Date(Date.now() + newCredentials.expiresIn * 1000).toISOString();
+      updates.expiresAt = new Date(Date.now() + (newCredentials.expiresIn as number) * 1000).toISOString();
       updates.expiresIn = newCredentials.expiresIn;
     }
     if (newCredentials.providerSpecificData) {
@@ -115,7 +121,7 @@ export async function checkAndRefreshToken(provider: string, credentials: Record
 
   // Check regular token expiry
   if (updatedCredentials.expiresAt) {
-    const expiresAt = new Date(updatedCredentials.expiresAt).getTime();
+    const expiresAt = new Date(updatedCredentials.expiresAt as string).getTime();
     const now = Date.now();
 
     if (expiresAt - now < TOKEN_EXPIRY_BUFFER_MS) {
@@ -126,7 +132,7 @@ export async function checkAndRefreshToken(provider: string, credentials: Record
 
       const newCredentials = await getAccessToken(provider, updatedCredentials);
       if (newCredentials && newCredentials.accessToken) {
-        await updateProviderCredentials(updatedCredentials.connectionId, newCredentials);
+        await updateProviderCredentials(updatedCredentials.connectionId as string, newCredentials);
 
         updatedCredentials = {
           ...updatedCredentials,
@@ -141,8 +147,10 @@ export async function checkAndRefreshToken(provider: string, credentials: Record
   }
 
   // Check GitHub copilot token expiry
-  if (provider === "github" && updatedCredentials.providerSpecificData?.copilotTokenExpiresAt) {
-    const copilotExpiresAt = updatedCredentials.providerSpecificData.copilotTokenExpiresAt * 1000;
+  const providerData = (updatedCredentials.providerSpecificData as ProviderSpecificData | undefined) ?? {};
+  const copilotTokenExpiresAt = providerData.copilotTokenExpiresAt;
+  if (provider === "github" && copilotTokenExpiresAt) {
+    const copilotExpiresAt = copilotTokenExpiresAt * 1000;
     const now = Date.now();
 
     if (copilotExpiresAt - now < TOKEN_EXPIRY_BUFFER_MS) {
@@ -151,18 +159,18 @@ export async function checkAndRefreshToken(provider: string, credentials: Record
         expiresIn: Math.round((copilotExpiresAt - now) / 1000),
       });
 
-      const copilotToken = await refreshCopilotToken(updatedCredentials.accessToken);
+      const copilotToken = await refreshCopilotToken(updatedCredentials.accessToken as string);
       if (copilotToken) {
-        await updateProviderCredentials(updatedCredentials.connectionId, {
+        await updateProviderCredentials(updatedCredentials.connectionId as string, {
           providerSpecificData: {
-            ...updatedCredentials.providerSpecificData,
+            ...providerData,
             copilotToken: copilotToken.token,
             copilotTokenExpiresAt: copilotToken.expiresAt,
           },
         });
 
         updatedCredentials.providerSpecificData = {
-          ...updatedCredentials.providerSpecificData,
+          ...providerData,
           copilotToken: copilotToken.token,
           copilotTokenExpiresAt: copilotToken.expiresAt,
         };
@@ -177,7 +185,7 @@ export async function checkAndRefreshToken(provider: string, credentials: Record
 
 // local-specific: Refresh GitHub and Copilot tokens together
 export async function refreshGitHubAndCopilotTokens(credentials: Record<string, unknown>) {
-  const newGitHubCredentials = await refreshGitHubToken(credentials.refreshToken);
+  const newGitHubCredentials = await refreshGitHubToken(credentials.refreshToken as string);
   if (newGitHubCredentials?.accessToken) {
     const copilotToken = await refreshCopilotToken(newGitHubCredentials.accessToken);
     if (copilotToken) {

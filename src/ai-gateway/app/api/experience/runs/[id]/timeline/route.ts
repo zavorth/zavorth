@@ -1,7 +1,7 @@
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getExperienceCoreService, readExperienceQuery, resolveRouteParams } from "../../../experienceRouteSupport";
 
-export async function GET(request: Request, context: { params: Promise<{ id: string }> | { id: string } }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
   const { id } = await resolveRouteParams(context.params);

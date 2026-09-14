@@ -81,13 +81,13 @@ export async function POST(request) {
     }
     const { provider, apiKey, validationModelId, customUserAgent, baseUrl: bodyBaseUrl } = validation.data;
 
-    let providerSpecificData: unknown = { validationModelId };
+    let providerSpecificData: Record<string, unknown> = { validationModelId };
     if (customUserAgent) {
       providerSpecificData.customUserAgent = customUserAgent;
     }
 
     if (isOpenAICompatibleProvider(provider) || isAnthropicCompatibleProvider(provider)) {
-      const node: unknown = await getProviderNodeById(provider);
+      const node = await getProviderNodeById(provider);
       if (!node) {
         const typeName = isOpenAICompatibleProvider(provider) ? "OpenAI"
           : isClaudeCodeCompatibleProvider(provider) ? "CC"
@@ -133,7 +133,7 @@ export async function POST(request) {
       accessRoute: resolveValidationAccessRoute({
         provider,
         apiKey,
-        baseUrl: providerSpecificData.baseUrl || bodyBaseUrl || null,
+        baseUrl: (providerSpecificData.baseUrl as string | null) || bodyBaseUrl || null,
         valid: !!result.valid,
         error,
       }),

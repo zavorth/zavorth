@@ -28,6 +28,74 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+interface ChatExecutionResult {
+  success: boolean;
+  status?: number;
+  error?: string;
+  response: Response;
+}
+
+interface CredentialsInfo {
+  allRateLimited?: boolean;
+  lastError?: string | null;
+  lastErrorCode?: number | string | null;
+  retryAfter?: number | string | null;
+  retryAfterHuman?: string | null;
+  connectionId?: string | null;
+  apiKey?: string | null;
+  accessToken?: string | null;
+  refreshToken?: string | null;
+  expiresAt?: string | null;
+  projectId?: string | null;
+  copilotToken?: string | null;
+  providerSpecificData?: Record<string, unknown> | null;
+  testStatus?: string | null;
+  lastErrorType?: string | null;
+  lastErrorSource?: string | null;
+  errorCode?: number | string | null;
+  rateLimitedUntil?: string | null;
+  [key: string]: unknown;
+}
+
+function unwrapTlsTrackedResult(tracked: unknown): {
+  result: ChatExecutionResult;
+  tlsFingerprintUsed: boolean;
+} {
+  const record = tracked && typeof tracked === "object" ? (tracked as Record<string, unknown>) : {};
+  const wrapped = record.result !== undefined ? record.result : tracked;
+  return {
+    result: asChatExecutionResult(wrapped),
+    tlsFingerprintUsed: record.tlsFingerprintUsed === true,
+  };
+}
+
+function asChatExecutionResult(value: unknown): ChatExecutionResult {
+  if (!value || typeof value !== "object") {
+    return {
+      success: false,
+      status: HTTP_STATUS.BAD_GATEWAY,
+      error: "Chat core returned an invalid result",
+      response: errorResponse(HTTP_STATUS.BAD_GATEWAY, "Chat core returned an invalid result"),
+    };
+  }
+
+  const record = value as Record<string, unknown>;
+  const response = record.response instanceof Response ? record.response : undefined;
+  const status = typeof record.status === "number" ? record.status : response?.status;
+
+  return {
+    success: record.success === true,
+    status,
+    error: typeof record.error === "string" ? record.error : undefined,
+    response:
+      response ??
+      errorResponse(
+        HTTP_STATUS.BAD_GATEWAY,
+        typeof record.error === "string" ? record.error : "Chat core returned no response"
+      ),
+  };
+}
+
 export async function resolveModelOrError(modelStr: string, body: Record<string, unknown>, endpointPath: string = "") {
   const modelInfo = await getModelInfo(modelStr);
   if (!modelInfo.provider) {
@@ -120,7 +188,7 @@ export async function executeChatWithBreaker({
   comboStrategy,
   isCombo,
   extendedContext,
-}): Promise<{ result: unknown; tlsFingerprintUsed: boolean }> {
+}): Promise<{ result: ChatExecutionResult; tlsFingerprintUsed: boolean }> {
   
 
   try {
@@ -155,10 +223,10 @@ export async function executeChatWithBreaker({
     if (bypassCircuitBreaker) {
       if (!proxyInfo?.proxy && isTlsFingerprintActive()) {
         const tracked = await runWithTlsTracking(`${provider}/${model}`, chatFn);
-        return { result: tracked.result, tlsFingerprintUsed: tracked.tlsFingerprintUsed };
+        return unwrapTlsTrackedResult(tracked);
       }
 
-      const result = await chatFn();
+      const result = asChatExecutionResult(await chatFn());
       return { result, tlsFingerprintUsed: false };
     }
 
@@ -166,10 +234,10 @@ export async function executeChatWithBreaker({
       const tracked = await breaker.execute(async () =>
         runWithTlsTracking(`${provider}/${model}`, chatFn)
       );
-      return { result: tracked.result, tlsFingerprintUsed: tracked.tlsFingerprintUsed };
+      return unwrapTlsTrackedResult(tracked);
     }
 
-    const result = await breaker.execute(chatFn);
+    const result = asChatExecutionResult(await breaker.execute(chatFn));
     return { result, tlsFingerprintUsed: false };
   } catch (cbErr: unknown) {
     const err = asErrorLike(cbErr);
@@ -207,15 +275,6 @@ export async function executeChatWithBreaker({
   }
 }
 
-interface CredentialsInfo {
-  allRateLimited?: boolean;
-  lastError?: string;
-  lastErrorCode?: number;
-  retryAfter?: string;
-  retryAfterHuman?: string;
-  connectionId?: string;
-}
-
 export function handleNoCredentials(
   credentials: CredentialsInfo,
   excludeConnectionId: string | null,
@@ -232,8 +291,8 @@ export function handleNoCredentials(
     return unavailableResponse(
       status,
       `[${provider}/${model}] ${errorMsg}`,
-      credentials.retryAfter,
-      credentials.retryAfterHuman
+      typeof credentials.retryAfter === "number" ? credentials.retryAfter : undefined,
+      credentials.retryAfterHuman ?? undefined
     );
   }
   if (!excludeConnectionId) {

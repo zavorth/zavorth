@@ -14,7 +14,7 @@ import { asErrorLike } from '../../../../../../utils/errorLike.js';
  * POST /api/oauth/kiro/import
  * Import and validate refresh token from Kiro IDE
  */
-export async function POST(request: unknown) {
+export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
   if (authError) return authError;
 
@@ -54,7 +54,7 @@ export async function POST(request: unknown) {
     const email = kiroService.extractEmailFromJWT(tokenData.accessToken);
 
     // Save to database
-    const connection: unknown = await createProviderConnection({
+    const connection = await createProviderConnection({
       provider: "kiro",
       authType: "oauth",
       accessToken: tokenData.accessToken,

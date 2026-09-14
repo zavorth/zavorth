@@ -30,6 +30,10 @@ export const browserSkill: SkillHandler = async (input, _context) => {
   }
 };
 
-export function registerBrowserSkill(executor: unknown): void {
+interface SkillHandlerRegistry {
+  registerHandler(name: string, handler: SkillHandler): void;
+}
+
+export function registerBrowserSkill(executor: SkillHandlerRegistry): void {
   executor.registerHandler("browser", browserSkill);
 }

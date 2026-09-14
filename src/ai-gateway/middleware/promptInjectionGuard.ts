@@ -12,14 +12,17 @@ export interface GuardOptions {
   mode?: 'block' | 'warn' | 'log';
   enabled?: boolean;
   blockThreshold?: 'low' | 'medium' | 'high';
+  threshold?: 'low' | 'medium' | 'high';
   customPatterns?: Array<string | RegExp | { name?: string; pattern: string | RegExp; severity?: 'low' | 'medium' | 'high' }>;
   logger?: Console;
 }
 
 export interface SanitizeResult {
-  flagged: boolean;
+  flagged?: boolean;
+  modified?: boolean;
   detections: Array<{ pattern: string; severity: string; match: string }>;
   piiDetections: unknown[];
+  sanitizedBody?: unknown;
 }
 
 export interface GuardResult {

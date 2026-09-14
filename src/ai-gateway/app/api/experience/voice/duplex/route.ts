@@ -93,8 +93,8 @@ export async function POST(request: Request) {
               experienceSessionId: sessionIdHint,
               workspace: workspaceHint,
             },
-          });
-          return serviceCore.executeCommand(built);
+          } as unknown as Parameters<typeof buildExperienceCommand>[0]);
+          return serviceCore.executeCommand(built as unknown as Parameters<typeof serviceCore.executeCommand>[0]);
         },
         userId,
         sessionId: sessionIdHint,

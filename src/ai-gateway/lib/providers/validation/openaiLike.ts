@@ -8,6 +8,15 @@ import {
 } from "./validationResult.ts";
 import { resolveChatUrl } from "./validationFamilies.ts";
 
+interface OpenAILikeValidationInput {
+  provider: string;
+  apiKey: string;
+  baseUrl: string;
+  providerSpecificData?: Record<string, unknown>;
+  modelId?: string;
+  modelsUrl?: string;
+}
+
 export async function validateOpenAILikeProvider({
   provider,
   apiKey,
@@ -15,7 +24,7 @@ export async function validateOpenAILikeProvider({
   providerSpecificData = {},
   modelId = process.env.ZAVORTH_VALIDATION_MODEL || "test",
   modelsUrl: customModelsUrl,
-}: unknown) {
+}: OpenAILikeValidationInput) {
   if (!baseUrl) {
     return connectionFailed("Missing base URL");
   }
@@ -45,7 +54,11 @@ export async function validateOpenAILikeProvider({
   }
 
   await assertProviderValidationTargetAllowed(chatUrl);
-  const testModelId = providerSpecificData?.validationModelId || modelId;
+  const validationModelId = providerSpecificData.validationModelId;
+  const testModelId =
+    typeof validationModelId === "string" && validationModelId.trim().length > 0
+      ? validationModelId
+      : modelId;
   const testBody = {
     model: testModelId,
     messages: [{ role: "user", content: "test" }],

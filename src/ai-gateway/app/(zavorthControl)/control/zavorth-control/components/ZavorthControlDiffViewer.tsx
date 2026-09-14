@@ -228,7 +228,7 @@ function normalizeHunks(
         let oldNum = hunk.oldStart;
         let newNum = hunk.newStart;
 
-        normalizedChanges = hunk.lines.map((item) => {
+        normalizedChanges = hunk.lines.map((item): DiffHunkChange => {
           if (typeof item === 'string') {
             if (item.startsWith('+')) {
               return { type: 'add', content: item.slice(1), newLineNumber: newNum++ };

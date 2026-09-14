@@ -58,7 +58,7 @@ export const mergeOpenCodeConfig = (
   return {
     ...safeConfig,
     provider: {
-      ...((safeConfig as unknown as Record<string, unknown>).provider || {}),
+      ...(((safeConfig as unknown as Record<string, unknown>).provider as Record<string, unknown>) || {}),
       ZavorthGateway: buildOpenCodeProviderConfig(input),
     },
   };

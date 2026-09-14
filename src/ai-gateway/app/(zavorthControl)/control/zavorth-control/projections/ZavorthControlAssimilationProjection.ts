@@ -62,7 +62,7 @@ function toChannelStatus(value: unknown): string {
 }
 
 function capabilityStatus(item: AnyRecord): string {
-  if (item.policy?.exposure === 'blocked') return 'blocked';
+  if (record(item.policy).exposure === 'blocked') return 'blocked';
   if (item.requiresApproval === true) return 'degraded';
   if (item.status === 'available') return 'available';
   return normalizeStatus(item.status);
@@ -87,35 +87,43 @@ export function buildZavorthControlAssimilationSnapshot(input: {
   const sessionReadModels = array<AnyRecord>(input.sessionReadModels);
   const deliveryReceipts = array<AnyRecord>(input.deliveryReceipts);
   const capabilityInventory = record(input.capabilityInventory);
+  const capabilitySummary = record(capabilityInventory.summary);
   const channelHealth = record(input.channelHealth);
   const activeSessionId = sessionReadModels[0]?.id || projection.activeSessionId || projection.effectiveSessionId || null;
   const artifacts = [
     ...array(projection.artifacts),
-    ...sessionReadModels.flatMap((session) => session.handoff?.artifact ? [session.handoff.artifact] : []),
+    ...sessionReadModels.flatMap((session) => {
+      const handoff = record(session.handoff);
+      return handoff.artifact ? [handoff.artifact] : [];
+    }),
   ];
   const memorySignals = [
     ...array(projection.memorySignals),
     ...sessionReadModels.flatMap((session) => array(session.memorySignals)),
   ];
   const projectedTimelines = sessionReadModels.length > 0
-    ? sessionReadModels.map((session) => ({
+    ? sessionReadModels.map((session) => {
+      const replay = record(session.replay);
+      const handoff = record(session.handoff);
+      return {
       id: session.id,
       status: 'active',
       title: session.title,
-      replayId: session.replay?.id,
-      handoffId: session.handoff?.id,
-      entries: array(session.entries).map((entry) => ({
+      replayId: replay.id,
+      handoffId: handoff.id,
+      entries: array<AnyRecord>(session.entries).map((entry) => ({
         id: entry.id,
         role: entry.role,
         text: entry.text,
         createdAt: entry.createdAt,
       })),
-    }))
+    };
+    })
     : array<AnyRecord>(projection.sessions).map((session) => ({
       id: session.id || session.sessionId,
       status: session.status || 'active',
       title: session.title,
-      entries: array(projection.messages).filter((message) => (
+      entries: array<AnyRecord>(projection.messages).filter((message) => (
         !message.sessionId || message.sessionId === session.id || message.sessionId === session.sessionId
       )),
     }));
@@ -160,7 +168,7 @@ export function buildZavorthControlAssimilationSnapshot(input: {
     workflows: [
       { id: 'sessions.resume', enabled: true, status: 'ready' },
       { id: 'channels.review', enabled: true, status: 'ready' },
-      { id: 'capabilities.review', enabled: true, status: capabilityInventory.summary?.blocked ? 'attention' : 'ready' },
+      { id: 'capabilities.review', enabled: true, status: capabilitySummary.blocked ? 'attention' : 'ready' },
     ],
   };
   const scan = scanZavorthControlSnapshotForSourceIdentityLeaks(snapshot, input.identityLeakTerms || []);
@@ -190,7 +198,7 @@ export class ZavorthControlRealtimeStore {
   public apply(event: AnyRecord): AnyRecord {
     if (event.type === 'projection.snapshot') {
       this.snapshot = buildZavorthControlAssimilationSnapshot({
-        projection: event.projection,
+        projection: record(event.projection),
         identityLeakTerms: this.identityLeakTerms,
         now: this.now,
       });
@@ -257,15 +265,17 @@ export class ZavorthControlRealtimeStore {
   }
 
   private withRuntime(status: string, transportStatus: string, uiState: Partial<AnyRecord>): AnyRecord {
+    const runtime = record(this.snapshot.runtime);
+    const currentUiState = record(this.snapshot.uiState);
     const next: AnyRecord = {
       ...this.snapshot,
       runtime: {
-        ...this.snapshot.runtime,
+        ...runtime,
         status,
         transportStatus,
       },
       uiState: {
-        ...this.snapshot.uiState,
+        ...currentUiState,
         ...uiState,
       },
     };

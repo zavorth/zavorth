@@ -13,6 +13,31 @@ import { asErrorLike } from '../../../../utils/errorLike.js';
 
 const KIRO_AUTH_SERVICE = "https://prod.us-east-1.auth.desktop.kiro.dev";
 
+type JsonRecord = Record<string, unknown>;
+
+interface KiroProviderSpecificData {
+  clientId?: string;
+  clientSecret?: string;
+  region?: string;
+}
+
+function asRecord(value: unknown): JsonRecord {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+}
+
+function toStringOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
+}
+
+function toKiroProviderSpecificData(value: unknown): KiroProviderSpecificData {
+  const record = asRecord(value);
+  return {
+    clientId: toStringOrNull(record.clientId) ?? undefined,
+    clientSecret: toStringOrNull(record.clientSecret) ?? undefined,
+    region: toStringOrNull(record.region) ?? undefined,
+  };
+}
+
 export class KiroService {
   /**
    * Register OIDC client with AWS SSO
@@ -184,7 +209,7 @@ export class KiroService {
    * Refresh token using refresh token
    */
   async refreshToken(refreshToken: string, providerSpecificData: unknown = {}) {
-    const { clientId, clientSecret, region } = providerSpecificData;
+    const { clientId, clientSecret, region } = toKiroProviderSpecificData(providerSpecificData);
 
     // AWS SSO OIDC refresh (Builder ID or IDC)
     if (clientId && clientSecret) {

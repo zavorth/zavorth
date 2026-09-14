@@ -15,7 +15,7 @@ import { logger } from '@/shared/utils/logger';
  */
 
 export class CursorService {
-  config: unknown;
+  config: typeof CURSOR_CONFIG;
 
   constructor() {
     this.config = CURSOR_CONFIG;

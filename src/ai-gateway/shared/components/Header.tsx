@@ -1,8 +1,8 @@
+"use client";
+
 import { asErrorLike } from '../../../utils/errorLike';
 import { usePathname, useRouter } from "next/navigation";
 import { useIsElectron } from "@/shared/hooks/useElectron";
-"use client";
-
 
 import Link from "next/link";
 import Image from "next/image";
@@ -20,7 +20,7 @@ import {
   CLAUDE_CODE_COMPATIBLE_PREFIX,
   OPENAI_COMPATIBLE_PREFIX,
   ANTHROPIC_COMPATIBLE_PREFIX,
-} from "@/shared/constants/providers";
+} from "@/shared/constants/providerPresentationConstants";
 
 const isE2EMode = process.env.NEXT_PUBLIC_ZavorthGateway_E2E_MODE === "1";
 

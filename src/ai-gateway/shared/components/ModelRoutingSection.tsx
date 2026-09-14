@@ -1,9 +1,9 @@
-import { asErrorLike } from '../../../utils/errorLike';
-import { useState, useEffect } from "react";
 "use client";
 
+import { asErrorLike } from '../../../utils/errorLike';
+import { useState, useEffect } from "react";
 
-import { logger } from '@/shared/utils/logger';
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 export interface ModelMapping {
   id: string;
@@ -41,7 +41,7 @@ export default function ModelRoutingSection({ combos = [] }: { combos?: Combo[] 
       }
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      logger.warn("[auto-fix] Empty catch block", err); }
+      clientLogger.warn("[model-routing] Failed to load mappings", err); }
     return [];
   };
 
@@ -93,7 +93,7 @@ export default function ModelRoutingSection({ combos = [] }: { combos?: Combo[] 
       }
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      logger.warn("[auto-fix] Empty catch block", err); }
+      clientLogger.warn("[model-routing] Failed to save mapping", err); }
     resetForm();
   };
 
@@ -113,7 +113,7 @@ export default function ModelRoutingSection({ combos = [] }: { combos?: Combo[] 
       setMappings((prev) => prev.filter((m) => m.id !== id));
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      logger.warn("[auto-fix] Empty catch block", err); }
+      clientLogger.warn("[model-routing] Failed to delete mapping", err); }
   };
 
   const handleToggle = async (m: ModelMapping) => {
@@ -128,7 +128,7 @@ export default function ModelRoutingSection({ combos = [] }: { combos?: Combo[] 
       }
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      logger.warn("[auto-fix] Empty catch block", err); }
+      clientLogger.warn("[model-routing] Failed to toggle mapping", err); }
   };
 
   return (

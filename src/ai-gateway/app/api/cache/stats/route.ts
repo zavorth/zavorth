@@ -7,11 +7,12 @@ export async function GET(req: NextRequest) {
   if (authError) return authError;
 
   try {
-    const cache = getPromptCache();
-    const stats = (cache as unknown as Record<string, unknown>).getStats();
+    const cache = getPromptCache() as unknown as { getStats: () => unknown };
+    const stats = cache.getStats();
     return NextResponse.json(stats);
   } catch (error: unknown) {logger.warn('[route] cache operation failed', error);
-    return NextResponse.json({ error: (error as unknown as Record<string, unknown>).message }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Cache operation failed";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
 
@@ -20,10 +21,11 @@ export async function DELETE(req: NextRequest) {
   if (authError) return authError;
 
   try {
-    const cache = getPromptCache();
-    (cache as unknown as Record<string, unknown>).clear();
+    const cache = getPromptCache() as unknown as { clear: () => void };
+    cache.clear();
     return NextResponse.json({ success: true, message: "Cache cleared" });
   } catch (error: unknown) {logger.warn('[route] cache operation failed', error);
-    return NextResponse.json({ error: (error as unknown as Record<string, unknown>).message }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Cache operation failed";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

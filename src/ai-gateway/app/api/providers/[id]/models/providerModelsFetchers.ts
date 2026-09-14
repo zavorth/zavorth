@@ -49,7 +49,7 @@ export async function fetchOpenAiCompatibleModels(
   if (discovery.source !== "live_api") {
     logger.warn(`[models] All endpoints failed for ${provider}, using local catalog`);
     const localModels = getCatalogModels(provider);
-    models = localModels.map((model: unknown) => ({
+    models = localModels.map((model) => ({
       id: model.id,
       name: model.name || model.id,
       owned_by: provider,

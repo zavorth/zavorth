@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
-import { createMultiBackup } from "@/shared/services/backupService";
-
 "use server";
 
+import { NextResponse } from "next/server";
+import { createMultiBackup } from "@/shared/services/backupService";
 import fs from "fs/promises";
 import path from "path";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -23,9 +22,14 @@ const getCodexConfigPath = () => getCliConfigPaths("codex").config;
 const getCodexAuthPath = () => getCliConfigPaths("codex").auth;
 const getCodexDir = () => path.dirname(getCodexConfigPath());
 
+interface ParsedTomlConfig {
+  _root: Record<string, string>;
+  _sections: Record<string, Record<string, string>>;
+}
+
 // Parse TOML config to object (simple parser for codex config)
-const parseToml = (content: string) => {
-  const result: Record<string, unknown> = { _root: {}, _sections: {} };
+const parseToml = (content: string): ParsedTomlConfig => {
+  const result: ParsedTomlConfig = { _root: {}, _sections: {} };
   let currentSection = "_root";
 
   content.split("\n").forEach((line) => {
@@ -64,7 +68,7 @@ const parseToml = (content: string) => {
 };
 
 // Convert parsed object back to TOML string
-const toToml = (parsed: Record<string, unknown>) => {
+const toToml = (parsed: ParsedTomlConfig) => {
   const lines: string[] = [];
 
   // Root level keys
@@ -212,7 +216,7 @@ export async function POST(request: Request) {
     await createMultiBackup("codex", [configPath, authPath]);
 
     // Read and parse existing config
-    let parsed: Record<string, unknown> = { _root: {}, _sections: {} };
+    let parsed: ParsedTomlConfig = { _root: {}, _sections: {} };
     try {
       const existingConfig = await fs.readFile(configPath, "utf-8");
       parsed = parseToml(existingConfig);
@@ -277,7 +281,7 @@ export async function DELETE(request: Request) {
     await createMultiBackup("codex", [configPath, getCodexAuthPath()]);
 
     // Read and parse existing config
-    let parsed: Record<string, unknown> = { _root: {}, _sections: {} };
+    let parsed: ParsedTomlConfig = { _root: {}, _sections: {} };
     try {
       const existingConfig = await fs.readFile(configPath, "utf-8");
       parsed = parseToml(existingConfig);

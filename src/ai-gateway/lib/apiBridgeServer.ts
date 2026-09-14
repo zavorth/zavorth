@@ -72,7 +72,7 @@ function proxyRequest(req: IncomingMessage, res: ServerResponse, zavorthControlP
 }
 
 declare global {
-  let __ZavorthGatewayApiBridgeStarted: boolean | undefined;
+  var __ZavorthGatewayApiBridgeStarted: boolean | undefined;
 }
 
 export function initApiBridgeServer(): void {

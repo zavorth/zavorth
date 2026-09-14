@@ -5,7 +5,7 @@ import {
   ensureExperienceAgentReady,
   getExperienceCoreService,
   readExperienceQuery,
-} from '../../experience/experienceRouteSupport';
+} from '../../../experience/experienceRouteSupport';
 
 export const runtime = 'nodejs';
 
@@ -16,9 +16,13 @@ export async function POST(request: Request) {
   await ensureExperienceAgentReady();
 
   const body = await readExperienceQuery(request);
-  const command = buildExperienceCommand(body as Record<string, unknown>);
+  const command = buildExperienceCommand({ ...body, text: body.text ?? '' });
 
-  const result = await getExperienceCoreService().executeCommand(command);
+  const result = await getExperienceCoreService().executeCommand({
+    text: command.text,
+    responseProfile: command.responseProfile as 'short' | 'dev' | 'executive' | 'mentor' | undefined,
+    metadata: command.metadata,
+  });
 
   return NextResponse.json({
     ok: true,

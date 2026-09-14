@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
-import { createBackup } from "@/shared/services/backupService";
-
 "use server";
 
+import { NextResponse } from "next/server";
+import { createBackup } from "@/shared/services/backupService";
 import fs from "fs/promises";
 import path from "path";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -22,8 +21,13 @@ import { asErrorLike } from '../../../../../utils/errorLike.js';
 // Get claude settings path based on OS
 const getClaudeSettingsPath = () => getCliPrimaryConfigPath("claude");
 
+interface ClaudeSettings {
+  env?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
 // Read current settings
-const readSettings = async () => {
+const readSettings = async (): Promise<ClaudeSettings | null> => {
   try {
     const settingsPath = getClaudeSettingsPath();
     const content = await fs.readFile(settingsPath, "utf-8");
@@ -37,17 +41,18 @@ const readSettings = async () => {
   }
 };
 
-const redactSensitiveEnv = (settings: unknown) => {
+const redactSensitiveEnv = (settings: ClaudeSettings | null) => {
   if (!settings?.env || typeof settings.env !== "object") {
     return settings;
   }
-  const redacted = {
+  const redacted: ClaudeSettings = {
     ...settings,
     env: { ...settings.env },
   };
-  for (const key of Object.keys(redacted.env)) {
+  const env = redacted.env ?? {};
+  for (const key of Object.keys(env)) {
     if (/token|key|secret|password/i.test(key)) {
-      redacted.env[key] = "[redacted]";
+      env[key] = "[redacted]";
     }
   }
   return redacted;
@@ -153,7 +158,7 @@ export async function POST(request: Request) {
     await createBackup("claude", settingsPath);
 
     // Read current settings
-    let currentSettings: Record<string, unknown> = {};
+    let currentSettings: ClaudeSettings = {};
     try {
       const content = await fs.readFile(settingsPath, "utf-8");
       currentSettings = JSON.parse(content);
@@ -221,7 +226,7 @@ export async function DELETE(request: Request) {
     const settingsPath = getClaudeSettingsPath();
 
     // Read current settings
-    let currentSettings: Record<string, unknown> = {};
+    let currentSettings: ClaudeSettings = {};
     try {
       const content = await fs.readFile(settingsPath, "utf-8");
       currentSettings = JSON.parse(content);

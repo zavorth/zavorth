@@ -25,7 +25,7 @@ export async function OPTIONS() {
   });
 }
 
-export async function POST(request) {
+export async function POST(request: Request): Promise<Response> {
   await ensureInitialized();
 
   const clonedReq = request.clone();
@@ -41,5 +41,5 @@ export async function POST(request) {
 
   await handleChat(request);
 
-  return transformToOllama({ ...rawBody, model: modelName });
+  return Response.json(transformToOllama({ ...rawBody, model: modelName }));
 }

@@ -1,8 +1,8 @@
-import { asErrorLike } from '../../../utils/errorLike';
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { logger } from '@/shared/utils/logger';
 "use client";
 
+import { asErrorLike } from '../../../utils/errorLike';
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { clientLogger } from '@/shared/utils/clientLogger';
 
 import Card from "./Card";
 import ProxyLogDetail from "./ProxyLogDetail";
@@ -71,7 +71,7 @@ export default function ProxyLogger() {
         localStorage.setItem("proxyLoggerVisibleColumns", JSON.stringify(next));
       } catch (error: unknown) {
         const err = asErrorLike(error);
-        logger.warn("[auto-fix] Empty catch block", err); }
+        clientLogger.warn("[proxy-logger] Failed to persist column visibility", err); }
       return next;
     });
   }, []);

@@ -2,6 +2,12 @@ export function normalizeBaseUrl(baseUrl: string) {
   return (baseUrl || "").trim().replace(/\/$/, "");
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
 export function addModelsSuffix(baseUrl: string) {
   const normalized = normalizeBaseUrl(baseUrl);
   if (!normalized) return "";
@@ -17,8 +23,9 @@ export function addModelsSuffix(baseUrl: string) {
 }
 
 function getCustomUserAgent(providerSpecificData: unknown = {}) {
-  if (typeof providerSpecificData?.customUserAgent !== "string") return null;
-  const customUserAgent = providerSpecificData.customUserAgent.trim();
+  const record = asRecord(providerSpecificData);
+  if (typeof record.customUserAgent !== "string") return null;
+  const customUserAgent = record.customUserAgent.trim();
   return customUserAgent || null;
 }
 

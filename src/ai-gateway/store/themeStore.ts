@@ -1,9 +1,9 @@
-import { create } from "zustand";
 "use client";
 
+import { create } from "zustand";
 
 import { persist } from "zustand/middleware";
-import { THEME_CONFIG } from "@/shared/constants/config";
+import { THEME_CONFIG } from "@/shared/constants/themeConfig";
 
 interface ThemeState {
   theme: string;

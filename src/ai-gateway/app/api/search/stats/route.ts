@@ -4,6 +4,18 @@ import { SEARCH_PROVIDERS } from "@zavorth/ai-gateway/open-sse/config/searchRegi
 import { getDbInstance } from "@/lib/db/core";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { logger } from '@/shared/utils/logger';
+type ProviderStatsRow = {
+  provider: string;
+  requests: number;
+  avg_latency_ms: number;
+};
+
+type RecentSearchRow = {
+  request_body: string;
+  provider: string;
+  timestamp: string;
+};
+
 export async function GET(request: Request) {
   if (!(await isAuthenticated(request))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -29,7 +41,7 @@ export async function GET(request: Request) {
       string,
       { requests: number; avg_latency_ms: number; total_cost: number }
     > = {};
-    for (const row of providerStats as unknown as unknown[]) {
+    for (const row of providerStats as unknown as ProviderStatsRow[]) {
       const costPerQuery = SEARCH_PROVIDERS[row.provider]?.costPerQuery || 0;
       providers[row.provider] = {
         requests: row.requests,
@@ -51,7 +63,7 @@ export async function GET(request: Request) {
       )
       .all();
 
-    const recent_searches = (recentRows as unknown as unknown[]).map((row) => {
+    const recent_searches = (recentRows as unknown as RecentSearchRow[]).map((row) => {
       let query = "";
       let filters = {};
       try {

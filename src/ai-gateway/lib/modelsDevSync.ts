@@ -2,8 +2,9 @@ import { asErrorLike } from '../../utils/errorLike';
 /**
  * modelsDevSync.ts — Fetch model specs, pricing, and capabilities from models.dev
  *
- * models.dev (https://github.com/anomalyco/models.dev) is an open-source database
- * of AI model specifications maintained by the SST/OpenCode team (MIT license).
+ * models.dev (https://github.com/anomalyco/models.dev) is an open-source,
+ * MIT-licensed database of AI model specifications consumed as an external
+ * data source.
  *
  * API: https://models.dev/api.json
  * - 109 providers, 4,146+ models

@@ -124,7 +124,7 @@ export async function handleProviderModelsGet(
       return modelsContext.buildResponse({
         provider,
         connectionId: modelsContext.connectionId,
-        models: getCatalogModels("qwen").map((model: unknown) => ({
+        models: getCatalogModels("qwen").map((model) => ({
           id: model.id,
           name: model.name || model.id,
           owned_by: "qwen",

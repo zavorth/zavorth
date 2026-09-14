@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
-
 "use server";
 
+import { NextResponse } from "next/server";
 import { requireStrictManagementAuth } from "@/lib/api/requireManagementAuth";
 import { listBackups, restoreBackup, deleteBackup } from "@/shared/services/backupService";
 import { ensureCliConfigWriteAllowed } from "@/shared/services/cliRuntime";
@@ -26,7 +25,10 @@ const listBackupsForTool = async (tool: string) => {
   const backups = await Promise.all(
     getBackupToolIds(tool).map(async (backupToolId) => {
       const entries = await listBackups(backupToolId);
-      return entries.map((entry) => ({ ...entry, toolId: normalized }));
+      return entries.map((entry) => ({
+        ...entry,
+        toolId: normalized,
+      }));
     })
   );
   return backups.flat();

@@ -8,8 +8,13 @@ import {
   type ModelCatalogProviderInput,
 } from "../../../../../services/providers/catalog/ModelCatalogAggregationService.js";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-
 import { logger } from '@/shared/utils/logger';
+
+type JsonRecord = Record<string, unknown>;
+
+function str(value: unknown, fallback = ""): string {
+  return typeof value === "string" && value ? value : fallback;
+}
 /**
  * GET /api/models/catalog
  * Returns all models grouped by provider, with metadata (type, custom flag)
@@ -21,7 +26,7 @@ export async function GET(request: Request) {
   try {
     const connections = await getProviderConnections();
     const activeProviders = new Set(connections.map((c) => c.provider));
-    const customModelsMap = await getAllCustomModels().catch(() => ({}));
+    const customModelsMap = (await getAllCustomModels().catch(() => ({}))) as JsonRecord;
     const providerCatalogs: ModelCatalogProviderInput[] = Object.entries(PROVIDER_MODELS).map(([alias, models]) => {
       const providerId = ALIAS_TO_ID[alias] || alias;
       return {
@@ -30,49 +35,61 @@ export async function GET(request: Request) {
         label: AI_PROVIDERS[providerId]?.name || alias,
         active: activeProviders.has(providerId),
         source: "provider_catalog",
-        models: (models as unknown as unknown[]).map((model) => ({
-          id: model.id,
-          name: model.name || model.id,
-          type: "chat",
-          source: "provider_catalog",
-        })),
+        models: (models as unknown[]).map((model) => {
+          const entry = model as JsonRecord;
+          const id = str(entry.id);
+          return {
+            id,
+            name: str(entry.name) || id,
+            type: "chat",
+            source: "provider_catalog",
+          };
+        }),
       };
     });
 
     const localCatalogs: ModelCatalogProviderInput[] = [
       ...getAllEmbeddingModels().map((emb: unknown) => {
-        const provAlias = String(emb.id || "").split("/")[0] || emb.provider || "embedding";
+        const entry = emb as JsonRecord;
+        const id = str(entry.id);
+        const provider = str(entry.provider) || "embedding";
+        const provAlias = id.split("/")[0] || provider;
         return {
-          providerId: emb.provider || provAlias,
+          providerId: provider,
           alias: provAlias,
-          label: AI_PROVIDERS[emb.provider]?.name || provAlias,
-          active: activeProviders.has(emb.provider || provAlias),
+          label: AI_PROVIDERS[provider]?.name || provAlias,
+          active: activeProviders.has(provider),
           source: "local_catalog" as const,
           models: [{
-            id: String(emb.id || "").includes("/") ? String(emb.id).split("/").slice(1).join("/") : emb.id,
-            name: emb.name || emb.id,
+            id: id.includes("/") ? id.split("/").slice(1).join("/") : id,
+            name: str(entry.name) || id,
             type: "embedding" as const,
-            dimensions: emb.dimensions,
+            dimensions: typeof entry.dimensions === "number" ? entry.dimensions : null,
             source: "local_catalog" as const,
           }],
         };
       }),
-      ...getAllImageModels().map((img: unknown) => ({
-        providerId: img.provider,
-        alias: img.provider,
-        label: AI_PROVIDERS[img.provider]?.name || img.provider,
-        active: activeProviders.has(img.provider),
-        source: "local_catalog" as const,
-        models: [{
-          id: String(img.id || "").startsWith(`${img.provider}/`)
-            ? String(img.id).slice(String(img.provider).length + 1)
-            : img.id,
-          name: img.name || img.id,
-          type: "image" as const,
-          supportedSizes: img.supportedSizes,
+      ...getAllImageModels().map((img: unknown) => {
+        const entry = img as JsonRecord;
+        const id = str(entry.id);
+        const provider = str(entry.provider);
+        return {
+          providerId: provider,
+          alias: provider,
+          label: AI_PROVIDERS[provider]?.name || provider,
+          active: activeProviders.has(provider),
           source: "local_catalog" as const,
-        }],
-      })),
+          models: [{
+            id: id.startsWith(`${provider}/`) ? id.slice(provider.length + 1) : id,
+            name: str(entry.name) || id,
+            type: "image" as const,
+            supportedSizes: Array.isArray(entry.supportedSizes)
+              ? entry.supportedSizes.filter((size): size is string => typeof size === "string")
+              : undefined,
+            source: "local_catalog" as const,
+          }],
+        };
+      }),
     ];
 
     const customCatalogs: ModelCatalogProviderInput[] = Object.entries(customModelsMap).map(([providerId, models]) => {
@@ -83,14 +100,18 @@ export async function GET(request: Request) {
         label: AI_PROVIDERS[providerId]?.name || alias,
         active: activeProviders.has(providerId),
         source: "custom_model",
-        models: (models as unknown as unknown[]).map((model) => ({
-          id: model.id,
-          name: model.name || model.id,
-          type: "chat",
-          custom: model.source !== "imported",
-          imported: model.source === "imported",
-          source: model.source === "imported" ? "imported_model" : "custom_model",
-        })),
+        models: (Array.isArray(models) ? models : []).map((model) => {
+          const entry = model as JsonRecord;
+          const id = str(entry.id);
+          return {
+            id,
+            name: str(entry.name) || id,
+            type: "chat",
+            custom: entry.source !== "imported",
+            imported: entry.source === "imported",
+            source: entry.source === "imported" ? "imported_model" : "custom_model",
+          };
+        }),
       };
     });
 

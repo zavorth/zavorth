@@ -34,15 +34,15 @@ function createRequest(method: "GET" | "PUT", body?: unknown) {
 describe("/api/settings/memory", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    (isAuthenticated as unknown as Record<string, unknown>).mockResolvedValue(true);
-    (getSettings as unknown as Record<string, unknown>).mockResolvedValue({
+    vi.mocked(isAuthenticated).mockResolvedValue(true);
+    vi.mocked(getSettings).mockResolvedValue({
       memoryEnabled: true,
       memoryMaxTokens: 2000,
       memoryRetentionDays: 30,
       memoryStrategy: "hybrid",
       skillsEnabled: false,
     });
-    (updateSettings as unknown as Record<string, unknown>).mockImplementation(async (updates: Record<string, unknown>) => ({
+    vi.mocked(updateSettings).mockImplementation(async (updates: Record<string, unknown>) => ({
       memoryEnabled: true,
       memoryMaxTokens: 2000,
       memoryRetentionDays: 30,
@@ -53,7 +53,7 @@ describe("/api/settings/memory", () => {
   });
 
   it("returns normalized memory and skills settings", async () => {
-    (getSettings as unknown as Record<string, unknown>).mockResolvedValue({
+    vi.mocked(getSettings).mockResolvedValue({
       memoryEnabled: false,
       memoryMaxTokens: 3200,
       memoryRetentionDays: 999,

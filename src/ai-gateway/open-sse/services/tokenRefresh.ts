@@ -143,7 +143,13 @@ export async function refreshGitHubToken(credentials: Record<string, unknown>): 
       return { error: `GitHub token refresh failed: HTTP ${res.status}` };
     }
 
-    const data = await res.json() as { access_token?: string; error?: string; error_description?: string };
+    const data = await res.json() as {
+      access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
+      error?: string;
+      error_description?: string;
+    };
     if (data.error) {
       return { error: data.error_description || data.error };
     }
@@ -152,8 +158,9 @@ export async function refreshGitHubToken(credentials: Record<string, unknown>): 
     }
 
     return {
-      token: data.access_token,
-      expiresAt: Date.now() + 3600_000,
+      accessToken: data.access_token,
+      refreshToken: typeof data.refresh_token === "string" ? data.refresh_token : undefined,
+      expiresIn: typeof data.expires_in === "number" ? data.expires_in : undefined,
     };
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : String(err) };
@@ -185,7 +192,13 @@ export async function refreshGoogleToken(credentials: Record<string, unknown>): 
       return { error: `Google token refresh failed: HTTP ${res.status}` };
     }
 
-    const data = await res.json() as { access_token?: string; error?: string; error_description?: string };
+    const data = await res.json() as {
+      access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
+      error?: string;
+      error_description?: string;
+    };
     if (data.error) {
       return { error: data.error_description || data.error };
     }
@@ -194,8 +207,9 @@ export async function refreshGoogleToken(credentials: Record<string, unknown>): 
     }
 
     return {
-      token: data.access_token,
-      expiresAt: Date.now() + 3600_000,
+      accessToken: data.access_token,
+      refreshToken: typeof data.refresh_token === "string" ? data.refresh_token : undefined,
+      expiresIn: typeof data.expires_in === "number" ? data.expires_in : undefined,
     };
   } catch (err: unknown) {
     return { error: err instanceof Error ? err.message : String(err) };

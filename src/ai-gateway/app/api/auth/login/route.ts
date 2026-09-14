@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import { getSettings } from "@/lib/localDb";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
@@ -41,7 +42,7 @@ function authJson(body: unknown, init: ResponseInit = {}) {
   });
 }
 
-function shouldUseSecureCookie(request: unknown): boolean {
+function shouldUseSecureCookie(request: NextRequest): boolean {
   const forceSecureCookie = process.env.AUTH_COOKIE_SECURE === "true";
   const forwardedProtoHeader = request.headers.get("x-forwarded-proto") || "";
   const forwardedProto = forwardedProtoHeader.split(",")[0].trim().toLowerCase();
@@ -59,7 +60,7 @@ function safePasswordEquals(candidate: string, expected: string): boolean {
   return timingSafeEqual(candidateBuffer, expectedBuffer);
 }
 
-export async function POST(request) {
+export async function POST(request: NextRequest) {
   try {
     // ── Rate Limiting ──────────────────────────────────────────
     const clientIp = extractClientIp(request, process.env);

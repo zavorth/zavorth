@@ -23,6 +23,8 @@ export interface ToolPolicyResult {
 
 type PolicyMode = "allowlist" | "denylist" | "disabled";
 
+type JsonRecord = Record<string, unknown>;
+
 // ── Configuration ──
 
 function getMode(): PolicyMode {
@@ -109,33 +111,54 @@ export function evaluateToolPolicy(toolNames: string[]): ToolPolicyResult {
   return { allowed: true, denied: [] };
 }
 
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null;
+}
+
+function readToolName(value: unknown): string | undefined {
+  return typeof value === "string" && value ? value : undefined;
+}
+
+function readFunctionName(container: JsonRecord): string | undefined {
+  const fn = isRecord(container.function) ? container.function : undefined;
+  return readToolName(fn?.name);
+}
+
 /**
  * Extract tool names from an OpenAI-compatible request body.
  */
 export function extractToolNames(body: unknown): string[] {
   const tools: string[] = [];
 
+  if (!isRecord(body)) {
+    return tools;
+  }
+
   // tools array (new format)
-  if (Array.isArray(body?.tools)) {
+  if (Array.isArray(body.tools)) {
     for (const tool of body.tools) {
-      if (tool?.function?.name) {
-        tools.push(tool.function.name);
+      const name = isRecord(tool) ? readFunctionName(tool) : undefined;
+      if (name) {
+        tools.push(name);
       }
     }
   }
 
   // functions array (legacy format)
-  if (Array.isArray(body?.functions)) {
+  if (Array.isArray(body.functions)) {
     for (const fn of body.functions) {
-      if (fn?.name) {
-        tools.push(fn.name);
+      const name = isRecord(fn) ? readToolName(fn.name) : undefined;
+      if (name) {
+        tools.push(name);
       }
     }
   }
 
   // tool_choice (if specific tool is forced)
-  if (body?.tool_choice?.function?.name) {
-    tools.push(body.tool_choice.function.name);
+  const choice = isRecord(body.tool_choice) ? body.tool_choice : undefined;
+  const chosenName = choice ? readFunctionName(choice) : undefined;
+  if (chosenName) {
+    tools.push(chosenName);
   }
 
   return tools;

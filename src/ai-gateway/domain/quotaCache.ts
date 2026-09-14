@@ -28,6 +28,17 @@ interface QuotaInfo {
   resetAt: string | null;
 }
 
+/**
+ * Untrusted per-window quota shape coming from provider usage payloads.
+ * `remainingPercentage` may be provided directly, or derived from `total`/`used`.
+ */
+interface RawQuotaLike {
+  remainingPercentage?: number;
+  total?: number;
+  used?: number;
+  resetAt?: string;
+}
+
 interface QuotaCacheEntry {
   connectionId: string;
   provider: string;
@@ -157,17 +168,29 @@ function earliestResetAt(quotas: Record<string, QuotaInfo>): string | null {
   return earliest;
 }
 
+function isRawQuotaLike(value: unknown): value is RawQuotaLike {
+  return typeof value === "object" && value !== null;
+}
+
+function computeRemainingPercentage(raw: RawQuotaLike): number {
+  const direct = safePercentage(raw.remainingPercentage);
+  if (direct !== undefined) return direct;
+
+  const total = raw.total;
+  if (total !== undefined && total > 0) {
+    return Math.round(((total - (raw.used || 0)) / total) * 100);
+  }
+  return 0;
+}
+
 function normalizeQuotas(rawQuotas: Record<string, unknown>): Record<string, QuotaInfo> {
   const result: Record<string, QuotaInfo> = {};
-  for (const [key, q] of Object.entries(rawQuotas)) {
-    if (q && typeof q === "object") {
-      result[key] = {
-        remainingPercentage:
-          safePercentage(q.remainingPercentage) ??
-          (q.total > 0 ? Math.round(((q.total - (q.used || 0)) / q.total) * 100) : 0),
-        resetAt: q.resetAt || null,
-      };
-    }
+  for (const [key, value] of Object.entries(rawQuotas)) {
+    if (!isRawQuotaLike(value)) continue;
+    result[key] = {
+      remainingPercentage: computeRemainingPercentage(value),
+      resetAt: value.resetAt || null,
+    };
   }
   return result;
 }
@@ -195,13 +218,9 @@ export function setQuotaCache(
   cache.set(connectionId, entry);
 
   if (entry && rawQuotas) {
-    for (const [windowKey, quotaInfo] of Object.entries(rawQuotas)) {
-      if (!quotaInfo || typeof quotaInfo !== "object") continue;
-      const remainingPercentage =
-        safePercentage(quotaInfo.remainingPercentage) ??
-        (quotaInfo.total > 0
-          ? Math.round(((quotaInfo.total - (quotaInfo.used || 0)) / quotaInfo.total) * 100)
-          : 0);
+    for (const [windowKey, value] of Object.entries(rawQuotas)) {
+      if (!isRawQuotaLike(value)) continue;
+      const remainingPercentage = computeRemainingPercentage(value);
       try {
         saveQuotaSnapshot({
           provider,
@@ -209,7 +228,7 @@ export function setQuotaCache(
           window_key: windowKey,
           remaining_percentage: remainingPercentage,
           is_exhausted: entry.exhausted ? 1 : 0,
-          next_reset_at: quotaInfo.resetAt ?? null,
+          next_reset_at: value.resetAt ?? null,
           window_duration_ms: entry.windowDurationMs ?? null,
           raw_data: null,
         });

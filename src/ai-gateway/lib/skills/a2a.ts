@@ -1,4 +1,22 @@
-export const a2aMemorySkill = {
+import type { SkillHandler, SkillSchema } from "./types";
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+interface A2ASkillRegistry {
+  registerHandler(name: string, handler: SkillHandler): void;
+}
+
+export const a2aMemorySkill: {
+  name: string;
+  version: string;
+  description: string;
+  schema: SkillSchema;
+  handler: SkillHandler;
+} = {
   name: "memory_aware_routing",
   version: "1.0.0",
   description: "A2A skill for memory-aware request routing",
@@ -19,8 +37,8 @@ export const a2aMemorySkill = {
       },
     },
   },
-  handler: async (input: unknown, _context: unknown) => {
-    const { contextRequired = false } = input;
+  handler: async (input, _context) => {
+    const { contextRequired = false } = asRecord(input);
     return {
       recommendedProvider: "auto",
       reason: "Memory-aware routing requires memories to be loaded",
@@ -29,6 +47,6 @@ export const a2aMemorySkill = {
   },
 };
 
-export function registerA2ASkill(registry: unknown): void {
+export function registerA2ASkill(registry: A2ASkillRegistry): void {
   registry.registerHandler("memory_aware_routing", a2aMemorySkill.handler);
 }

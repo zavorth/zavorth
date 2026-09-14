@@ -19,41 +19,49 @@ export function normalizeActionKind(value: unknown): string {
 }
 
 export function buildOperatorWorkbench(input: AnyRecord = {}): AnyRecord | null {
-  const workbench = record(input.operatorWorkbench || input.nexusWorkbench || input.runtime?.operatorWorkbench || input.runtime?.nexusWorkbench);
+  const runtimeInput = record(input.runtime);
+  const workbench = record(input.operatorWorkbench || input.nexusWorkbench || runtimeInput.operatorWorkbench || runtimeInput.nexusWorkbench);
   if (!Object.keys(workbench).length) {
     return null;
   }
 
+  const workbenchRuntime = record(workbench.runtime);
+  const operatorExperience = record(workbench.operatorExperience);
+  const capabilities = record(workbench.capabilities);
+  const echoExperience = record(workbench.echoExperience);
+  const provider = record(echoExperience.provider);
+  const fallback = record(echoExperience.fallback);
+  const voice = record(echoExperience.voice);
   return {
     ...workbench,
     canonicalApiPath: '/api/v2/nexus/workbench',
     status: normalizeStatus(workbench.status || (workbench.ok === false ? 'degraded' : 'ready')),
     headline: workbench.headline || (input.operatorWorkbench ? 'Operator Workbench ready through the main runtime.' : 'Nexus ready through the main runtime.'),
     runtime: {
-      ...record(workbench.runtime),
-      primaryLabel: workbench.runtime?.primary === 'ZavorthAgentGateway'
+      ...workbenchRuntime,
+      primaryLabel: workbenchRuntime.primary === 'ZavorthAgentGateway'
         ? 'Runtime principal'
-        : workbench.runtime?.primaryLabel || workbench.runtime?.primary,
+        : workbenchRuntime.primaryLabel || workbenchRuntime.primary,
     },
     operatorExperience: {
-      statusLabel: workbench.operatorExperience?.statusLabel || 'Operator Workbench',
-      cards: array(workbench.operatorExperience?.cards),
-      ...record(workbench.operatorExperience),
+      statusLabel: operatorExperience.statusLabel || 'Operator Workbench',
+      cards: array(operatorExperience.cards),
+      ...operatorExperience,
     },
     capabilities: {
       safe_execution: true,
-      nextAction: workbench.capabilities?.nextAction || 'Abrir readiness completo',
-      ...record(workbench.capabilities),
-      lifecycleCount: array(workbench.capabilities?.lifecycle).length,
-      maturityCount: array(workbench.capabilities?.maturity).length,
+      nextAction: capabilities.nextAction || 'Abrir readiness completo',
+      ...capabilities,
+      lifecycleCount: array(capabilities.lifecycle).length,
+      maturityCount: array(capabilities.maturity).length,
     },
     echoExperience: {
-      ...record(workbench.echoExperience),
-      online: workbench.echoExperience?.online ?? workbench.echoExperience?.provider?.online,
-      providerName: workbench.echoExperience?.providerName || workbench.echoExperience?.provider?.providerName,
-      model: workbench.echoExperience?.model || workbench.echoExperience?.provider?.model,
-      recentExecutions: workbench.echoExperience?.recentExecutions ?? workbench.echoExperience?.fallback?.recentExecutions,
-      voiceRequests: workbench.echoExperience?.voiceRequests ?? workbench.echoExperience?.voice?.totalRequests,
+      ...echoExperience,
+      online: echoExperience.online ?? provider.online,
+      providerName: echoExperience.providerName || provider.providerName,
+      model: echoExperience.model || provider.model,
+      recentExecutions: echoExperience.recentExecutions ?? fallback.recentExecutions,
+      voiceRequests: echoExperience.voiceRequests ?? voice.totalRequests,
     },
     actions: array(workbench.actions).map((action) => ({
       ...action,

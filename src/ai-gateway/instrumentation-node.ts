@@ -1,5 +1,4 @@
 import { asErrorLike } from '../utils/errorLike';
-import { logger } from '../logger.js';
 import { logger } from '@/shared/utils/logger';
 /**
  * Node.js-only instrumentation logic.

@@ -73,7 +73,7 @@ export function formatZavorthControlRunObservatoryQuery(observatory: Pick<Zavort
 }
 
 export function formatZavorthControlRunStatusIndex(observatory: Pick<ZavorthControlRunObservatorySnapshot, 'indexes'>): string {
-  return array(observatory.indexes?.statuses)
+  return array<AnyRecord>(observatory.indexes?.statuses)
     .map((entry) => `${entry.status}:${entry.count}`)
     .join(' | ');
 }
@@ -139,9 +139,9 @@ export function filterZavorthControlRunObservatory(
 }
 
 export function buildZavorthControlRunObservabilityRows(viewModel: AnyRecord): Array<{ id: string; label: string; value: string; detail?: string }> {
-  const modelProfile = record(viewModel.modelProfile || viewModel.agentRun?.modelProfile);
-  const budget = record(viewModel.budget);
   const agentRun = record(viewModel.agentRun);
+  const modelProfile = record(viewModel.modelProfile || agentRun.modelProfile);
+  const budget = record(viewModel.budget);
   return [
     {
       id: 'route',

@@ -17,7 +17,10 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["./*"],
-      "@ZavorthGateway/open-sse/*": ["./open-sse/*"]
+      "@/services/*": ["../services/*"],
+      "@ZavorthGateway/open-sse/*": ["./open-sse/*"],
+      "@zavorth/ai-gateway/*": ["./*"],
+      "@zavorth/*": ["../../src/*"]
     },
     "plugins": [
       {

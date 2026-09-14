@@ -180,8 +180,8 @@ export async function PATCH(request) {
       }
     }
 
-    const { ...safeSettings } = settings;
-    return (safeSettings);
+    const { password: _password, ...safeSettings } = settings;
+    return NextResponse.json(safeSettings);
   } catch (error: unknown) {logger.info("Error updating settings:", error);
     return NextResponse.json({ error: "Failed to update settings" }, { status: 500 });
   }

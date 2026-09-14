@@ -1,9 +1,9 @@
-import { useTranslations } from "next-intl";
 "use client";
 
+import { useTranslations } from "next-intl";
 
 import Link from "next/link";
-import { APP_CONFIG } from "@/shared/constants/config";
+import { APP_CONFIG } from "@/shared/constants/appPresentationConstants";
 
 const footerLinks = {
   product: [
