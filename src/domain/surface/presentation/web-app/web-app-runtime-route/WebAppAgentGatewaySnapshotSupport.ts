@@ -2,6 +2,12 @@ type SnapshotCapableGateway = {
   buildSnapshot: (options: Record<string, unknown>) => unknown;
 };
 
+type RuntimeRecord = Record<string, unknown>;
+
+function isRuntimeRecord(value: unknown): value is RuntimeRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function isSnapshotCapableGateway(gateway: unknown): gateway is SnapshotCapableGateway {
   return typeof (gateway as SnapshotCapableGateway | null | undefined)?.buildSnapshot === 'function';
 }
@@ -16,9 +22,10 @@ function isSnapshotCapableGateway(gateway: unknown): gateway is SnapshotCapableG
 export function readAgentGatewaySnapshot(
   gateway: unknown,
   options: Record<string, unknown>,
-): unknown | null {
+): RuntimeRecord | null {
   if (!isSnapshotCapableGateway(gateway)) {
     return null;
   }
-  return gateway.buildSnapshot(options) || null;
+  const snapshot = gateway.buildSnapshot(options);
+  return isRuntimeRecord(snapshot) ? snapshot : null;
 }

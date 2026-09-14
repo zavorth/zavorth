@@ -57,7 +57,7 @@ export async function handleZavorthControlRoutes(
         const sensitiveActionFlowUx = service.buildSensitiveActionFlowUxProjection(url);
         const baseSnapshot = service.attachSensitiveActionFlowUx(
           service.attachVisualReceipts(
-            service.attachLlmRuntimeTelemetry(snapshot),
+          service.attachLlmRuntimeTelemetry(snapshot),
             visualReceipts,
           ),
           sensitiveActionFlowUx,

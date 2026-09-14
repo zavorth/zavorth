@@ -1,13 +1,16 @@
 import type { ChannelFeatureSet } from '../../contracts/ChannelMeshContract.js';
 import {
   getAffordanceLimits,
-  isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
 } from '../../domain/surface/application/surface-affordance/index.js';
 import {
   formatChannelApprovalString,
   type ChannelApprovalMessageKey,
 } from '../../services/localization/channelApprovalStrings.js';
+import {
+  ChannelCapabilityEvidenceStore,
+  type ChannelCapabilityEvidenceSource,
+} from './ChannelCapabilityEvidenceStore.js';
 
 /**
  * Presentation contract enforced from declared capabilities: surfaces either
@@ -19,16 +22,36 @@ export type SurfaceApprovalPresentationMode = 'interactive-cards' | 'numbered-te
 
 export type SurfaceApprovalPresentation = {
   platform: string;
+  chatId?: string | null;
   mode: SurfaceApprovalPresentationMode;
   supportsInlineButtons: boolean;
   supportsSlashCommands: boolean;
   supportsFreeText: boolean;
+  supportsReactions?: boolean;
+  evidenceSource?: ChannelCapabilityEvidenceSource;
   maxButtons: number;
 };
 
 export type SurfaceCapabilityInput = {
   platform: string;
+  chatId?: string | null;
   features?: Partial<ChannelFeatureSet> | null;
+  evidenceStore?: ChannelCapabilityEvidenceStore | null;
+};
+
+export type SurfaceCapabilityContext = {
+  platform: string;
+  chatId: string | null;
+  supportsInlineButtons: boolean;
+  supportsSlashCommands: boolean;
+  supportsFreeText: boolean;
+  supportsReactions: boolean;
+  supportsProgressLiveEdit: boolean;
+  supportsVoiceReply: boolean;
+  supportsUrlButton: boolean;
+  supportsSelectMenu?: boolean;
+  evidenceSource: ChannelCapabilityEvidenceSource;
+  hints: string[];
 };
 
 export type ApprovalMenuEntry = {
@@ -46,32 +69,44 @@ export type ApprovalDecisionReceiptParts = {
 
 const NUMBERED_TEXT_HINT_KEY: ChannelApprovalMessageKey = 'prompt.hint';
 
-function disabledPresentation(platform: string): SurfaceApprovalPresentation {
+function disabledPresentation(platform: string, chatId?: string | null): SurfaceApprovalPresentation {
   return {
     platform,
+    chatId: chatId ?? null,
     mode: 'none',
     supportsInlineButtons: false,
     supportsSlashCommands: false,
     supportsFreeText: false,
+    supportsReactions: false,
+    evidenceSource: 'declared',
     maxButtons: 0,
   };
 }
 
 export function resolveSurfaceCapabilityPresentation(input: SurfaceCapabilityInput): SurfaceApprovalPresentation {
   const platform = String(input.platform || '').trim();
+  const chatId = input.chatId ? String(input.chatId).trim() : null;
   const features = input.features ?? null;
 
   // Enforcement: a channel that declares approvals:false never receives prompts.
   if (features && features.approvals === false) {
-    return disabledPresentation(platform);
+    return disabledPresentation(platform, chatId);
   }
 
   const profile = resolveSurfaceProfileForChannel(platform);
   const inlineButtonState = getAffordanceLimits(profile, 'inline_buttons');
-  const supportsInlineButtons =
-    isAffordanceEnabled(profile, 'inline_buttons') || isAffordanceEnabled(profile, 'button_rows');
-  const supportsSlashCommands = isAffordanceEnabled(profile, 'slash_commands');
-  const supportsFreeText = isAffordanceEnabled(profile, 'text');
+  const store = input.evidenceStore ?? ChannelCapabilityEvidenceStore.getInstance();
+
+  const buttonAffordance = store.resolveAffordance(platform, 'inline_buttons', chatId);
+  const buttonRowsAffordance = store.resolveAffordance(platform, 'button_rows', chatId);
+  const slashAffordance = store.resolveAffordance(platform, 'slash_commands', chatId);
+  const textAffordance = store.resolveAffordance(platform, 'text', chatId);
+  const reactionsAffordance = store.resolveAffordance(platform, 'reactions', chatId);
+
+  const supportsInlineButtons = buttonAffordance.available || buttonRowsAffordance.available;
+  const supportsSlashCommands = slashAffordance.available;
+  const supportsFreeText = textAffordance.available;
+  const supportsReactions = reactionsAffordance.available;
 
   const mode: SurfaceApprovalPresentationMode = supportsInlineButtons
     ? 'interactive-cards'
@@ -81,11 +116,51 @@ export function resolveSurfaceCapabilityPresentation(input: SurfaceCapabilityInp
 
   return {
     platform,
+    chatId,
     mode,
     supportsInlineButtons,
     supportsSlashCommands,
     supportsFreeText,
+    supportsReactions,
+    evidenceSource: buttonAffordance.source,
     maxButtons: inlineButtonState?.maxTotal ?? profile.limits.maxButtons,
+  };
+}
+
+export function resolveSurfaceCapabilityContext(input: {
+  channel: string;
+  chatId?: string | null;
+  evidenceStore?: ChannelCapabilityEvidenceStore | null;
+}): SurfaceCapabilityContext {
+  const channel = String(input.channel || '').trim().toLowerCase();
+  const chat = input.chatId ? String(input.chatId).trim() : null;
+  const store = input.evidenceStore ?? ChannelCapabilityEvidenceStore.getInstance();
+
+  const buttonAffordance = store.resolveAffordance(channel, 'inline_buttons', chat);
+  const buttonRowsAffordance = store.resolveAffordance(channel, 'button_rows', chat);
+  const slashAffordance = store.resolveAffordance(channel, 'slash_commands', chat);
+  const textAffordance = store.resolveAffordance(channel, 'text', chat);
+  const reactionsAffordance = store.resolveAffordance(channel, 'reactions', chat);
+  const liveEditAffordance = store.resolveAffordance(channel, 'progress_live_edit', chat);
+  const voiceAffordance = store.resolveAffordance(channel, 'voice_reply', chat);
+  const urlButtonAffordance = store.resolveAffordance(channel, 'url_button', chat);
+  const selectMenuAffordance = store.resolveAffordance(channel, 'select_menu', chat);
+
+  const hints = store.getNextTurnHints(channel, chat);
+
+  return {
+    platform: channel,
+    chatId: chat,
+    supportsInlineButtons: buttonAffordance.available || buttonRowsAffordance.available,
+    supportsSlashCommands: slashAffordance.available,
+    supportsFreeText: textAffordance.available,
+    supportsReactions: reactionsAffordance.available,
+    supportsProgressLiveEdit: liveEditAffordance.available,
+    supportsVoiceReply: voiceAffordance.available,
+    supportsUrlButton: urlButtonAffordance.available,
+    supportsSelectMenu: selectMenuAffordance.available,
+    evidenceSource: reactionsAffordance.source,
+    hints,
   };
 }
 

@@ -76,13 +76,13 @@ export type ZavorthControlOperationsDepsBridgeSource = {
   workflowRuns: ZavorthControlOperationalSnapshotDeps['workflowRuns'];
   reportTaskManager: unknown;
   executionGateway: ZavorthControlOperationalSnapshotDeps['hostActions'];
-  layeredMemory: ZavorthControlOperationsOverviewSnapshotDeps['layeredMemory'];
-  learningPlane: ZavorthControlOperationsOverviewSnapshotDeps['learningPlane'];
-  tenantGovernance: ZavorthControlOperationsOverviewSnapshotDeps['tenantGovernance'];
-  mcpCapabilityControlPlane: ZavorthControlOperationsOverviewSnapshotDeps['mcpCapabilityControlPlane'];
-  skillLibraryPresentation: ZavorthControlOperationsOverviewSnapshotDeps['skillLibraryPresentation'];
-  skillInstallPlanPresentation: ZavorthControlOperationsOverviewSnapshotDeps['skillInstallPlanPresentation'];
-  mcpRuntime: ZavorthControlOperationsOverviewSnapshotDeps['mcpRuntime'];
+  layeredMemory: ZavorthControlOperationsRouteDeps['workspaceExtensions'];
+  learningPlane: ZavorthControlOperationsRouteDeps['workspaceExtensions'];
+  tenantGovernance: ZavorthControlOperationsRouteDeps['workspaceExtensions'];
+  mcpCapabilityControlPlane: ZavorthControlOperationsRouteDeps['workspaceExtensions'];
+  skillLibraryPresentation: ZavorthControlOperationsRouteDeps['workspaceExtensions'];
+  skillInstallPlanPresentation: ZavorthControlOperationsRouteDeps['workspaceExtensions'];
+  mcpRuntime: ZavorthControlOperationsRouteDeps['workspaceExtensions'];
 };
 
 export class ZavorthControlOperationsDepsBridgeService {
@@ -196,4 +196,3 @@ export class ZavorthControlOperationsDepsBridgeService {
     };
   }
 }
-

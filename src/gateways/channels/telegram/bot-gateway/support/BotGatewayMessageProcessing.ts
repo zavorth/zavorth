@@ -605,6 +605,7 @@ export function buildSharedSurfaceTelegramContext(
     userId,
     chatId,
     isGroup: ctx.chat?.type === 'group' || ctx.chat?.type === 'supergroup',
+    senderDisplayName: ctx.from?.first_name || ctx.from?.username || null,
     rawText,
     messageId,
     channelId: telegramChatId ? String(telegramChatId) : chatId,

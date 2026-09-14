@@ -11,6 +11,7 @@ import { UserFacingResponseService } from '../../../../services/UserFacingRespon
 import type { PolicyViolation } from '../../../../security/PolicyEngine.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import { FallbackRouter } from '../../../../agents/FallbackRouter.js';
 
 type PersistTaskFn = (task: Task) => void;
 
@@ -28,11 +29,8 @@ export class TelegramExecutionPlanningService {
 
   public async handlePlan(ctx: Context, task: Task): Promise<void> {
     this.deps.taskManager.advanceState(task, 'planned');
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const Fallback = require('../../agents/FallbackRouter.js').FallbackRouter;
-
     try {
-      const plan = await Fallback.planWithRedundancy(task, this.deps.logRepo);
+      const plan = await FallbackRouter.planWithRedundancy(task, this.deps.logRepo);
       task.actions_planned = plan.steps;
       task.risk_level = plan.risk_level;
       task.requires_approval = plan.requires_approval;

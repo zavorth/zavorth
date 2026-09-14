@@ -3,29 +3,50 @@ import type {
   SurfaceRenderOptions,
   SurfaceResponse,
 } from '../../../domain/surface/application/surface-response/index.js';
-import { resolveSurfaceProfileForChannel } from '../../../domain/surface/application/surface-affordance/index.js';
+import {
+  resolveSurfaceProfileForChannel,
+  SurfaceAffordancePortRegistry,
+} from '../../../domain/surface/application/surface-affordance/index.js';
 import {
   explainSurfaceProjection,
   projectResponseForChannel,
   recordSurfaceProjectionTelemetry,
   registerPendingSurfaceApproval,
 } from '../../../domain/surface/application/surface-projection/index.js';
+import { TelegramSurfaceReactionAdapter } from '../../../infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
+import { ChannelCapabilityEvidenceStore } from '../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import { TaskLifecycleAffordanceService } from '../../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
+
+export type TelegramSurfaceReplyOptions = SurfaceRenderOptions & {
+  /** When set, register message for reaction/voice resolution. */
+  trackApprovalId?: string | null;
+  /** When set, register message as anchor for task lifecycle affordances (⏳→✅). */
+  trackTaskId?: string | null;
+  highRisk?: boolean;
+  /** When true, automatically applies the default lifecycle or first suggested reaction. */
+  autoReact?: boolean;
+  /** Explicit list of emoji to apply after sending. */
+  applyReactions?: string[];
+};
 
 export type TelegramSurfaceReplyResult = {
   messageId: number | null;
   chatId: string | null;
   text: string;
   usedNativeButtons: boolean;
+  suggestedReactions?: string[];
+  voiceReplyEnabled?: boolean;
+  reactionApplied?: boolean;
+  reactionDegraded?: boolean;
+  degradationReason?: string;
+  capabilityEvidence?: string;
+  capabilityDecision?: string;
 };
 
 export async function replyWithTelegramSurfaceResponse(
   ctx: Context,
   response: SurfaceResponse,
-  options: SurfaceRenderOptions & {
-    /** When set, register message for reaction/voice resolution. */
-    trackApprovalId?: string | null;
-    highRisk?: boolean;
-  } = {},
+  options: TelegramSurfaceReplyOptions = {},
 ): Promise<TelegramSurfaceReplyResult> {
   const profile = resolveSurfaceProfileForChannel('telegram');
   const output = projectResponseForChannel('telegram', response, options, { profile });
@@ -44,6 +65,12 @@ export async function replyWithTelegramSurfaceResponse(
     reasons: explain.reasons,
   });
 
+  const rawReplyOpts = (output.replyOptions || {}) as Record<string, unknown>;
+  const suggestedReactions: string[] = Array.isArray(rawReplyOpts.suggestedReactions)
+    ? (rawReplyOpts.suggestedReactions as string[])
+    : [];
+  const voiceReplyEnabled = Boolean(rawReplyOpts.voiceReplyEnabled);
+
   let sent: { message_id?: number } | null = null;
   if (output.replyOptions && Object.keys(output.replyOptions).length > 0) {
     // Only pass Telegram-native keys to grammy; keep metadata client-side via track index.
@@ -59,6 +86,7 @@ export async function replyWithTelegramSurfaceResponse(
   const chatId = ctx.chat?.id != null ? String(ctx.chat.id) : null;
   const messageId = sent?.message_id != null ? Number(sent.message_id) : null;
   const trackId = String(options.trackApprovalId || response.metadata?.approvalId || '').trim();
+  const trackTaskId = String(options.trackTaskId || response.metadata?.taskId || response.metadata?.task_id || '').trim();
 
   if (trackId && chatId && messageId != null) {
     registerPendingSurfaceApproval({
@@ -71,10 +99,120 @@ export async function replyWithTelegramSurfaceResponse(
     });
   }
 
+  if (trackTaskId && chatId && messageId != null) {
+    TaskLifecycleAffordanceService.getInstance().registerAnchor({
+      taskId: trackTaskId,
+      channelId: 'telegram',
+      chatId,
+      anchorMessageId: String(messageId),
+      highRisk: Boolean(options.highRisk || response.metadata?.highRisk),
+      requiresConfirmation: Boolean(response.metadata?.requiresConfirmation),
+    });
+  }
+
+  let reactionApplied = false;
+  let reactionDegraded = false;
+  let degradationReason: string | undefined;
+
+  const reactionsToApply: string[] = options.applyReactions && options.applyReactions.length > 0
+    ? options.applyReactions
+    : options.autoReact && suggestedReactions.length > 0
+      ? [suggestedReactions[0]]
+      : [];
+
+  if (reactionsToApply.length > 0 && chatId && messageId != null) {
+    const registry = SurfaceAffordancePortRegistry.getInstance();
+    if (!registry.getReactionPort('telegram') && ctx.api && typeof ctx.api.setMessageReaction === 'function') {
+      registry.registerReactionPort(
+        new TelegramSurfaceReactionAdapter(async (targetChatId, targetMsgId, reaction) => {
+          await ctx.api.setMessageReaction(targetChatId, targetMsgId, [{ type: 'emoji', emoji: reaction as never }]);
+        }),
+      );
+    }
+
+    // Register the read-only capability probe once: getMe proves the bot
+    // identity is reachable; getMyCommands proves the slash surface that
+    // this bot actually exposes. The captured api client is stable for the
+    // bot lifetime. Nothing here sends messages or mutates chats. Other
+    // affordances (reactions, buttons) stay declared and are corrected by
+    // observed evidence on real sends/failures.
+    const capabilityStore = ChannelCapabilityEvidenceStore.getInstance();
+    if (!capabilityStore.hasCapabilityProbe('telegram')
+      && ctx.api
+      && typeof ctx.api.getMe === 'function'
+      && typeof ctx.api.getMyCommands === 'function') {
+      const api = ctx.api;
+      capabilityStore.registerCapabilityProbe('telegram', async () => {
+        await api.getMe();
+        const commands = await api.getMyCommands();
+        const commandList = Array.isArray(commands) ? commands : [];
+        return [{
+          affordanceId: 'slash_commands',
+          available: commandList.length > 0,
+          reason: commandList.length > 0
+            ? `bot exposes ${commandList.length} registered command(s)`
+            : 'bot has no registered commands',
+          confidence: 0.9,
+        }];
+      });
+    }
+
+    try {
+      for (const emoji of reactionsToApply) {
+        const reactionRes = await registry.applyReaction({
+          channel: 'telegram',
+          chatId,
+          messageId,
+          emoji,
+        }, profile);
+        if (reactionRes.success) {
+          reactionApplied = true;
+        } else {
+          reactionDegraded = true;
+          degradationReason = reactionRes.reason;
+        }
+      }
+    } catch (err: unknown) {
+      reactionDegraded = true;
+      degradationReason = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  const evidenceStore = ChannelCapabilityEvidenceStore.getInstance();
+  const reactionEvidence = evidenceStore.resolveAffordance('telegram', 'reactions');
+  const capabilityEvidence = reactionEvidence.source;
+  let capabilityDecision = 'not_requested';
+
+  if (reactionApplied) {
+    capabilityDecision = 'granted';
+    evidenceStore.recordEvidence({
+      channelId: 'telegram',
+      affordanceId: 'reactions',
+      source: 'observed',
+      available: true,
+    });
+  } else if (reactionDegraded) {
+    capabilityDecision = `degraded:${degradationReason || 'unknown'}`;
+    evidenceStore.recordEvidence({
+      channelId: 'telegram',
+      affordanceId: 'reactions',
+      source: 'observed',
+      available: false,
+      reason: degradationReason,
+    });
+  }
+
   return {
     messageId,
     chatId,
     text: output.text,
     usedNativeButtons: output.usedNativeButtons,
+    suggestedReactions,
+    voiceReplyEnabled,
+    reactionApplied,
+    reactionDegraded,
+    degradationReason,
+    capabilityEvidence,
+    capabilityDecision,
   };
 }

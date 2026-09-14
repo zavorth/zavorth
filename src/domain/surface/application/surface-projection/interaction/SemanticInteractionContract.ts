@@ -21,6 +21,11 @@ export type SemanticInteractionAction =
   | 'approve'
   | 'reject'
   | 'undo'
+  | 'in_progress'
+  | 'done'
+  | 'attention'
+  | 'cancelled'
+  | 'failed'
   | 'unknown';
 
 export type SemanticInteractionEvent = {

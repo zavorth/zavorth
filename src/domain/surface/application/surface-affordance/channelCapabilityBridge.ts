@@ -43,5 +43,7 @@ export function surfaceProfileToLegacySupport(
       profile.channel === 'teams' ||
       profile.channel === 'web',
     fallbackText: true,
+    reactions: isAffordanceEnabled(profile, 'reactions'),
+    voiceReply: isAffordanceEnabled(profile, 'voice_reply'),
   };
 }

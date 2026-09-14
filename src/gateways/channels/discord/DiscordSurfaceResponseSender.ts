@@ -7,7 +7,10 @@ import type {
   SurfaceRenderOptions,
   SurfaceResponse,
 } from '../../../domain/surface/application/surface-response/index.js';
-import { resolveSurfaceProfileForChannel } from '../../../domain/surface/application/surface-affordance/index.js';
+import {
+  resolveSurfaceProfileForChannel,
+  SurfaceAffordancePortRegistry,
+} from '../../../domain/surface/application/surface-affordance/index.js';
 import {
   explainSurfaceProjection,
   projectResponseForChannel,
@@ -15,6 +18,9 @@ import {
   registerPendingSurfaceApproval,
   type SurfaceProjectorOutput,
 } from '../../../domain/surface/application/surface-projection/index.js';
+import { DiscordSurfaceReactionAdapter } from '../../../infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
+import { ChannelCapabilityEvidenceStore } from '../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import { TaskLifecycleAffordanceService } from '../../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
 
 /** Discord API-safe reply keys only (no suggestedReactions / selectMenu flags). */
 export type DiscordSurfaceApiReplyOptions = {
@@ -38,8 +44,17 @@ export type DiscordSurfaceReplyContext = {
     text: string,
     options?: DiscordSurfaceApiReplyOptions,
   ) => Promise<{ messageId?: string | number | null } | void>;
+  react?: (chatId: string, messageId: string, emoji: string) => Promise<void>;
   chatId?: string | null;
   messageId?: string | number | null;
+};
+
+export type DiscordSurfaceReplyOptions = SurfaceRenderOptions & {
+  trackApprovalId?: string | null;
+  trackTaskId?: string | null;
+  highRisk?: boolean;
+  autoReact?: boolean;
+  applyReactions?: string[];
 };
 
 export type DiscordSurfaceReplyResult = {
@@ -49,6 +64,13 @@ export type DiscordSurfaceReplyResult = {
   chatId: string | null;
   tracked: boolean;
   usedNativeButtons: boolean;
+  suggestedReactions?: string[];
+  voiceReplyEnabled?: boolean;
+  reactionApplied?: boolean;
+  reactionDegraded?: boolean;
+  degradationReason?: string;
+  capabilityEvidence?: string;
+  capabilityDecision?: string;
 };
 
 /**
@@ -119,12 +141,15 @@ export function projectDiscordSurfaceResponse(
 export async function replyWithDiscordSurfaceResponse(
   ctx: DiscordSurfaceReplyContext,
   response: SurfaceResponse,
-  options: SurfaceRenderOptions & {
-    trackApprovalId?: string | null;
-    highRisk?: boolean;
-  } = {},
+  options: DiscordSurfaceReplyOptions = {},
 ): Promise<DiscordSurfaceReplyResult> {
   const projected = projectDiscordSurfaceResponse(response, options);
+
+  const rawReplyOpts = (projected.output.replyOptions || {}) as Record<string, unknown>;
+  const suggestedReactions: string[] = Array.isArray(rawReplyOpts.suggestedReactions)
+    ? (rawReplyOpts.suggestedReactions as string[])
+    : [];
+  const voiceReplyEnabled = Boolean(rawReplyOpts.voiceReplyEnabled);
 
   let messageId: string | null =
     ctx.messageId != null && String(ctx.messageId).trim()
@@ -145,6 +170,9 @@ export async function replyWithDiscordSurfaceResponse(
   const trackId = String(
     options.trackApprovalId || response.metadata?.approvalId || '',
   ).trim();
+  const trackTaskId = String(
+    options.trackTaskId || response.metadata?.taskId || response.metadata?.task_id || '',
+  ).trim();
 
   let tracked = false;
   if (trackId && chatId && messageId) {
@@ -159,6 +187,83 @@ export async function replyWithDiscordSurfaceResponse(
     tracked = true;
   }
 
+  if (trackTaskId && chatId && messageId) {
+    TaskLifecycleAffordanceService.getInstance().registerAnchor({
+      taskId: trackTaskId,
+      channelId: 'discord',
+      chatId,
+      anchorMessageId: messageId,
+      highRisk: Boolean(options.highRisk || response.metadata?.highRisk),
+      requiresConfirmation: Boolean(response.metadata?.requiresConfirmation),
+    });
+  }
+
+  let reactionApplied = false;
+  let reactionDegraded = false;
+  let degradationReason: string | undefined;
+
+  const reactionsToApply: string[] = options.applyReactions && options.applyReactions.length > 0
+    ? options.applyReactions
+    : options.autoReact && suggestedReactions.length > 0
+      ? [suggestedReactions[0]]
+      : [];
+
+  if (reactionsToApply.length > 0 && chatId && messageId) {
+    const registry = SurfaceAffordancePortRegistry.getInstance();
+    if (!registry.getReactionPort('discord') && ctx.react && typeof ctx.react === 'function') {
+      registry.registerReactionPort(
+        new DiscordSurfaceReactionAdapter(async (targetChatId, targetMsgId, reaction) => {
+          await ctx.react!(targetChatId, targetMsgId, reaction);
+        }),
+      );
+    }
+
+    const profile = resolveSurfaceProfileForChannel('discord');
+    try {
+      for (const emoji of reactionsToApply) {
+        const reactionRes = await registry.applyReaction({
+          channel: 'discord',
+          chatId,
+          messageId,
+          emoji,
+        }, profile);
+        if (reactionRes.success) {
+          reactionApplied = true;
+        } else {
+          reactionDegraded = true;
+          degradationReason = reactionRes.reason;
+        }
+      }
+    } catch (err: unknown) {
+      reactionDegraded = true;
+      degradationReason = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  const evidenceStore = ChannelCapabilityEvidenceStore.getInstance();
+  const reactionEvidence = evidenceStore.resolveAffordance('discord', 'reactions');
+  const capabilityEvidence = reactionEvidence.source;
+  let capabilityDecision = 'not_requested';
+
+  if (reactionApplied) {
+    capabilityDecision = 'granted';
+    evidenceStore.recordEvidence({
+      channelId: 'discord',
+      affordanceId: 'reactions',
+      source: 'observed',
+      available: true,
+    });
+  } else if (reactionDegraded) {
+    capabilityDecision = `degraded:${degradationReason || 'unknown'}`;
+    evidenceStore.recordEvidence({
+      channelId: 'discord',
+      affordanceId: 'reactions',
+      source: 'observed',
+      available: false,
+      reason: degradationReason,
+    });
+  }
+
   return {
     text: projected.text,
     replyOptions: projected.replyOptions,
@@ -166,5 +271,12 @@ export async function replyWithDiscordSurfaceResponse(
     chatId,
     tracked,
     usedNativeButtons: projected.usedNativeButtons,
+    suggestedReactions,
+    voiceReplyEnabled,
+    reactionApplied,
+    reactionDegraded,
+    degradationReason,
+    capabilityEvidence,
+    capabilityDecision,
   };
 }

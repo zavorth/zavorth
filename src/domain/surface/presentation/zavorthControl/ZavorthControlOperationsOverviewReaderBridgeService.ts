@@ -14,7 +14,7 @@ export class ZavorthControlOperationsOverviewReaderBridgeService {
     return this.overviewSnapshots.readOperationalOverviewSnapshot(this.getDeps());
   }
 
-  public readTrustOverviewSnapshot(): Promise<Record<string, unknown>> {
+  public async readTrustOverviewSnapshot(): Promise<Record<string, unknown>> {
     return this.overviewSnapshots.readTrustOverviewSnapshot(this.getDeps());
   }
 
@@ -34,4 +34,3 @@ export class ZavorthControlOperationsOverviewReaderBridgeService {
     };
   }
 }
-

@@ -1,7 +1,16 @@
+import type { ChannelCapabilities } from '../services/ZavorthChannelCapabilitiesService.js';
+
 export interface GatewayChannelAdapter {
   id: string; // e.g., 'telegram', 'web', 'whatsapp', 'cli', 'acp-generic'
   name: string;
   type: 'sync' | 'async' | 'duplex';
+
+  /**
+   * Declared capabilities of the channel (buttons, rich embeds, audio, media, markdown).
+   * Optional: adapters declare what their transport supports so the universal presentation
+   * engine formats responses dynamically without channel-specific hardcoding.
+   */
+  readonly capabilities?: Partial<ChannelCapabilities>;
 
   /**
    * Declared outbound message size limit used by the shared formatting

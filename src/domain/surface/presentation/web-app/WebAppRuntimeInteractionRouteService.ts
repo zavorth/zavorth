@@ -18,6 +18,7 @@ import type { WebAppRuntimeRouteDeps } from './WebAppRuntimeRouteService.js';
 import { WebAppRuntimeDecisionRouteService } from './WebAppRuntimeDecisionRouteService.js';
 import { logger } from '../../../../logger';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import { ZavorthMediaUnfurlPipeline } from '../../../../services/media/ZavorthMediaUnfurlPipeline.js';
 type LooseRecord = Record<string, unknown>;
 type LearningState = LooseRecord & {
   entries: Record<string, LooseRecord>;
@@ -73,6 +74,15 @@ export type WebAppRuntimeInteractionRouteHelpers = {
 
 export class WebAppRuntimeInteractionRouteService {
   private readonly decisionRoutes = new WebAppRuntimeDecisionRouteService();
+  private readonly mediaUnfurl: ZavorthMediaUnfurlPipeline;
+
+  public constructor() {
+    const cacheDir = path.join(process.cwd(), 'data', 'runtime');
+    fs.mkdirSync(cacheDir, { recursive: true });
+    this.mediaUnfurl = new ZavorthMediaUnfurlPipeline({
+      cacheDbPath: path.join(cacheDir, 'media-unfurl.sqlite'),
+    });
+  }
 
   public async handleRequest(
     req: http.IncomingMessage,
@@ -82,6 +92,25 @@ export class WebAppRuntimeInteractionRouteService {
     deps: WebAppRuntimeRouteDeps,
     helpers: WebAppRuntimeInteractionRouteHelpers,
   ): Promise<boolean> {
+    if (pathname === '/api/web/media/unfurl' && req.method === 'GET') {
+      const targetUrl = String(url.searchParams.get('url') || '').trim();
+      if (!targetUrl) {
+        deps.writeJson(res, { ok: false, error: 'url required.' }, 400);
+        return true;
+      }
+      try {
+        const result = await this.mediaUnfurl.unfurl(targetUrl, {
+          forceRefresh: url.searchParams.get('refresh') === 'true',
+          timeoutMs: Math.min(Math.max(Number(url.searchParams.get('timeoutMs') || 10000), 1000), 30000),
+        });
+        deps.writeJson(res, { ok: true, result }, 200);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        deps.writeJson(res, { ok: false, error: message || 'Media unfurl failed.' }, 400);
+      }
+      return true;
+    }
+
     if (pathname === '/api/web/catalog' && req.method === 'GET') {
       const requestedSessionId = String(url.searchParams.get('sessionId') || '').trim();
       const chatId = requestedSessionId

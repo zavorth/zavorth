@@ -12,6 +12,8 @@ import {
   SEMANTIC_INTERACTION_CONTRACT_VERSION,
   type SemanticInteractionEvent,
 } from './SemanticInteractionContract.js';
+import { MessageActionRegistry } from '../../surface-response/MessageActionRegistry.js';
+import type { MessageActionRegistration } from '../../surface-response/MessageActionContract.js';
 
 export const SURFACE_REACTION_CONTRACT_VERSION = 'surface-reactions/v1' as const;
 
@@ -35,7 +37,7 @@ export const DEFAULT_PERMISSION_REACTIONS: SurfaceReactionMapping[] = [
   {
     emoji: '❌',
     choice: 'deny',
-    aliases: ['✖️', '✕', 'x', 'denytive_squared_cross_mark', 'no_entry', '👎'],
+    aliases: ['✖️', '✕', 'x', 'cross_mark', 'no_entry', '👎'],
     label: 'Deny',
   },
   {
@@ -51,6 +53,65 @@ export const DEFAULT_PERMISSION_REACTIONS: SurfaceReactionMapping[] = [
     label: 'Always',
   },
 ];
+
+export type SurfaceLifecycleReactionMapping = {
+  emoji: string;
+  action: import('./SemanticInteractionContract.js').SemanticInteractionAction;
+  aliases?: string[];
+  label: string;
+};
+
+export const DEFAULT_LIFECYCLE_REACTIONS: SurfaceLifecycleReactionMapping[] = [
+  {
+    emoji: '⏳',
+    action: 'in_progress',
+    aliases: ['⌛', 'hourglass', 'hourglass_flowing_sand'],
+    label: 'In Progress',
+  },
+  {
+    emoji: '✅',
+    action: 'done',
+    aliases: ['✔️', 'check', 'white_check_mark'],
+    label: 'Done',
+  },
+  {
+    emoji: '⚠️',
+    action: 'attention',
+    aliases: ['warning', 'warning_sign'],
+    label: 'Needs Attention',
+  },
+  {
+    emoji: '⏹',
+    action: 'cancelled',
+    aliases: ['stop_button', 'black_square_for_stop', '🛑'],
+    label: 'Cancelled',
+  },
+  {
+    emoji: '❌',
+    action: 'failed',
+    aliases: ['cross_mark', 'x'],
+    label: 'Failed',
+  },
+];
+
+export function resolveLifecycleEmojiForStatus(
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled' | 'timeout-heartbeat' | string,
+): string {
+  switch (status) {
+    case 'queued':
+    case 'running':
+      return '⏳';
+    case 'completed':
+      return '✅';
+    case 'cancelled':
+      return '⏹';
+    case 'timeout-heartbeat':
+      return '⚠️';
+    case 'failed':
+    default:
+      return '❌';
+  }
+}
 
 export type ParseReactionInput = {
   surface: string;
@@ -83,6 +144,27 @@ export function matchReactionMapping(
   reaction: string,
   mappings: SurfaceReactionMapping[] = DEFAULT_PERMISSION_REACTIONS,
 ): SurfaceReactionMapping | null {
+  const raw = String(reaction || '').trim();
+  if (!raw) return null;
+  const normalized = normalizeReactionToken(raw);
+  const stripped = stripEmojiModifiers(raw);
+
+  for (const mapping of mappings) {
+    const candidates = [mapping.emoji, ...(mapping.aliases || [])];
+    for (const candidate of candidates) {
+      const c = String(candidate || '');
+      if (!c) continue;
+      if (c === raw || stripEmojiModifiers(c) === stripped) return mapping;
+      if (normalizeReactionToken(c) === normalized) return mapping;
+    }
+  }
+  return null;
+}
+
+export function matchLifecycleReactionMapping(
+  reaction: string,
+  mappings: SurfaceLifecycleReactionMapping[] = DEFAULT_LIFECYCLE_REACTIONS,
+): SurfaceLifecycleReactionMapping | null {
   const raw = String(reaction || '').trim();
   if (!raw) return null;
   const normalized = normalizeReactionToken(raw);
@@ -141,6 +223,29 @@ export function parseReactionInteraction(input: ParseReactionInput): SemanticInt
 
   const mapping = matchReactionMapping(reaction, mappings);
   if (!mapping) {
+    const lifecycle = matchLifecycleReactionMapping(reaction);
+    if (lifecycle) {
+      return {
+        version: SEMANTIC_INTERACTION_CONTRACT_VERSION,
+        surface,
+        kind: 'reaction',
+        controlId: 'async-task-lifecycle',
+        optionId: `lifecycle-${lifecycle.action}`,
+        approvalId,
+        choice: null,
+        action: lifecycle.action,
+        raw: reaction,
+        actorId: input.actorId ?? null,
+        sessionId: input.sessionId ?? null,
+        metadata: {
+          ...(input.metadata || {}),
+          lifecycleAction: lifecycle.action,
+          label: lifecycle.label,
+          reaction,
+        },
+      };
+    }
+
     return {
       version: SEMANTIC_INTERACTION_CONTRACT_VERSION,
       surface,
@@ -191,10 +296,37 @@ export function parseReactionInteraction(input: ParseReactionInput): SemanticInt
   };
 }
 
+/** Register permission reactions into the shared MessageActionRegistry. */
+export function registerPermissionReactionActions(
+  targetMessageId?: string | null,
+  mappings: SurfaceReactionMapping[] = DEFAULT_PERMISSION_REACTIONS,
+): MessageActionRegistration[] {
+  const registry = MessageActionRegistry.getInstance();
+  const registered: MessageActionRegistration[] = mappings.map((m) => {
+    const action: MessageActionRegistration = {
+      actionId: `action-reaction-${m.choice}`,
+      controlId: 'agent-permission-choices',
+      targetMessageId: targetMessageId ?? null,
+      kind: 'reaction',
+      requires: ['reactions'],
+      payload: { choice: m.choice },
+      idempotencyKey: `reaction-perm-${m.choice}:${targetMessageId || 'root'}`,
+      label: m.label || m.choice,
+      emoji: m.emoji,
+      aliases: m.aliases || [],
+    };
+    registry.registerAction(action);
+    return action;
+  });
+  return registered;
+}
+
 /** Suggested reactions to attach on approval prompts when affordance is on. */
 export function buildSuggestedPermissionReactions(
   mappings: SurfaceReactionMapping[] = DEFAULT_PERMISSION_REACTIONS,
+  targetMessageId?: string | null,
 ): Array<{ emoji: string; choice: AgentPermissionChoice; label: string }> {
+  registerPermissionReactionActions(targetMessageId, mappings);
   return mappings.map((m) => ({
     emoji: m.emoji,
     choice: m.choice,

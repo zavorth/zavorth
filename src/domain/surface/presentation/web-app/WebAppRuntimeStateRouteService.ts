@@ -32,7 +32,7 @@ import { ExperienceSkillLearningLoopService } from '../../../../services/Experie
 import { LlmRoleRoutingService } from '../../../../services/llm/LlmRoleRoutingService.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
 import { LlmRoleSurfaceCommands } from '../../../../services/llm/LlmRoleSurfaceCommands.js';
-import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentIsolationKind,
@@ -1230,7 +1230,7 @@ export class WebAppRuntimeStateRouteService {
       try {
         const roleService = new LlmRoleRoutingService();
         const surfaceCommands = new LlmRoleSurfaceCommands(roleService);
-        const runtime = new LlmRuntimeService();
+        const runtime = getRuntimeCompositionRoot('web-app').getLlmRuntimeService();
         const isUsable = (name: string) => runtime.isProviderAvailable(name);
         // Same loopback-or-auth gate as /api/learning-loop so Desktop/Control keep working on 127.0.0.1.
         const requestedUserId = String(url.searchParams.get('userId') || '').trim();

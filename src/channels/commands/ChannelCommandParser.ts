@@ -6,6 +6,10 @@ export interface ParsedCommand {
   normalized_message: string;
   explicit_executor: string | null;
   references_last_task: boolean;
+  /** Whether this command was invoked with an explicit leading slash token. */
+  is_slash_command: boolean;
+  /** Raw unmodified inbound message. */
+  raw_message: string;
   /** Initialized null; populated downstream by workspace command resolution. */
   workspace_command_name?: string | null;
 }
@@ -32,8 +36,9 @@ export class ChannelCommandParser {
     let command_type = 'message';
     let command_args = '';
     let explicit_executor: string | null = null;
+    const isSlash = text.startsWith('/');
 
-    if (text.startsWith('/')) {
+    if (isSlash) {
       const parts = text.split(' ');
       command_type = resolveCommandAlias(normalizeChannelCommandToken(parts[0]));
       command_args = parts.slice(1).join(' ').trim();
@@ -53,7 +58,9 @@ export class ChannelCommandParser {
       command_args,
       normalized_message: text.toLowerCase(),
       explicit_executor,
-      references_last_task: !text.startsWith('/') && inferShortFollowUpReference(text),
+      references_last_task: !isSlash && inferShortFollowUpReference(text),
+      is_slash_command: isSlash,
+      raw_message: rawMessage,
       workspace_command_name: null,
     };
   }

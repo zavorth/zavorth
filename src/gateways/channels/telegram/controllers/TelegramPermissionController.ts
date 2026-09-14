@@ -44,15 +44,16 @@ import {
   applySurfaceLifecycleOp,
   buildPostDecisionLifecycle,
   clearPendingSurfaceApprovalsByApprovalId,
+  InboundReactionResolutionService,
   isPermissionDecisionEvent,
   isUndoEvent,
   parseReactionConfirmation,
   parseSurfaceInteraction,
   processVoiceReply,
+  registerPermissionReactionActions,
   resolvePendingSurfaceApproval,
   toPermissionApprovalArgs,
 } from '../../../../domain/surface/application/surface-projection/index.js';
-import { resolveSurfaceProfileForChannel } from '../../../../domain/surface/application/surface-affordance/index.js';
 import { config } from '../../../../config/index.js';
 
 type TelegramMessageEditContext = {
@@ -395,29 +396,36 @@ export class TelegramPermissionController {
       return;
     }
 
-    const profile = resolveSurfaceProfileForChannel('telegram');
-    const event = parseSurfaceInteraction({
-      surface: 'telegram',
-      raw: emojiEntry.emoji,
-      kindHint: 'reaction',
-      actorId: String(reactionUpdate.user?.id || ctx.from?.id || '').trim() || null,
-      sessionId: chatId,
-      profile,
-      highRisk: pending.highRisk,
-      metadata: { approvalId: pending.approvalId, highRisk: pending.highRisk },
-    });
+    registerPermissionReactionActions(messageId);
 
-    if (!event || event.metadata?.blocked || event.metadata?.unmatchedReaction) {
+    const actorId = String(reactionUpdate.user?.id || ctx.from?.id || '').trim() || 'unknown';
+    const resolution = InboundReactionResolutionService.getInstance().resolveInboundReaction(
+      {
+        channelId: 'telegram',
+        chatId,
+        messageId,
+        actorId,
+        emoji: emojiEntry.emoji,
+        event: 'reaction:added',
+      },
+      {
+        controlId: 'agent-permission-choices',
+        sessionId: chatId,
+        targetMessageId: messageId,
+        approvalId: pending.approvalId,
+      },
+    );
+
+    if (resolution.status !== 'resolved' || !resolution.semanticEvent) {
       return;
     }
 
-    if (event.metadata?.requiresConfirmation) {
+    const event = resolution.semanticEvent;
+
+    if (pending.highRisk && event.action === 'approve') {
       await ctx
         .reply(
-          String(
-            event.metadata.confirmationPrompt ||
-              `High-risk: reply "yes ${pending.approvalId} ${event.choice}" to confirm.`,
-          ),
+          `High-risk: reply "yes ${pending.approvalId} ${event.choice || 'once'}" to confirm.`,
         )
         .catch(() => undefined);
       return;
@@ -446,7 +454,6 @@ export class TelegramPermissionController {
     if (!chatId || !String(transcript || '').trim()) return false;
 
     const pending = resolvePendingSurfaceApproval({ surface: 'telegram', chatId });
-    const profile = resolveSurfaceProfileForChannel('telegram');
 
     // High-risk confirmation follow-up: "yes <id> once"
     if (pending?.highRisk) {
@@ -469,7 +476,6 @@ export class TelegramPermissionController {
 
     const result = await processVoiceReply({
       surface: 'telegram',
-      profile,
       transcript,
       actorId: ctx.from?.id?.toString() || null,
       sessionId: chatId,

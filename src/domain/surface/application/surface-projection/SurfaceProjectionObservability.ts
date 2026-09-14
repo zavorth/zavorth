@@ -6,6 +6,7 @@ import type { SurfaceProfile } from '../surface-affordance/index.js';
 import { isAffordanceEnabled } from '../surface-affordance/index.js';
 import type { SurfaceProjectorOutput } from './projectors/SurfaceProjectorContract.js';
 import type { ProjectedSurfaceMessage } from './projectSemanticCard.js';
+import { MessageActionRegistry } from '../surface-response/MessageActionRegistry.js';
 
 export const SURFACE_PROJECTION_OBS_VERSION = 'surface-projection-obs/v1' as const;
 
@@ -16,6 +17,9 @@ export type SurfaceProjectionExplainResult = {
   preset: string | null;
   usedNativeButtons: boolean;
   hasReplyOptions: boolean;
+  actionsAvailable?: number;
+  actionsUsed?: number;
+  actionsDegraded?: number;
   reasons: string[];
   affordances: {
     inline_buttons: boolean;
@@ -33,6 +37,9 @@ export type SurfaceProjectionTelemetryEvent = {
   channel: string;
   profileId?: string | null;
   usedNativeButtons: boolean;
+  actionsAvailable?: number;
+  actionsUsed?: number;
+  actionsDegraded?: number;
   mode?: string | null;
   intent?: string | null;
   responseId?: string | null;
@@ -113,6 +120,13 @@ export function explainSurfaceProjection(input: {
     recommendation = 'Text-only projection; user must use slash/commands or numbered reply.';
   }
 
+  const registry = MessageActionRegistry.getInstance();
+  const registeredActions = profile ? registry.getActionsByControlId(profile.id) : [];
+  const evaluated = registry.evaluateActions(input.channel, registeredActions);
+  const actionsAvailable = evaluated.filter((e) => e.decision === 'executable').length;
+  const actionsDegraded = evaluated.filter((e) => e.decision === 'degraded').length;
+  const actionsUsed = usedNativeButtons ? actionsAvailable : 0;
+
   return {
     version: SURFACE_PROJECTION_OBS_VERSION,
     channel: String(input.channel || 'plain'),
@@ -120,6 +134,9 @@ export function explainSurfaceProjection(input: {
     preset: profile?.preset || null,
     usedNativeButtons,
     hasReplyOptions,
+    actionsAvailable,
+    actionsUsed,
+    actionsDegraded,
     reasons,
     affordances,
     projectionModes,
@@ -135,10 +152,13 @@ export function recordSurfaceProjectionTelemetry(
     channel: event.channel,
     profileId: event.profileId ?? null,
     usedNativeButtons: event.usedNativeButtons,
+    actionsAvailable: event.actionsAvailable,
+    actionsUsed: event.actionsUsed,
+    actionsDegraded: event.actionsDegraded,
     mode: event.mode ?? null,
     intent: event.intent ?? null,
     responseId: event.responseId ?? null,
-    reasons: event.reasons,
+    reasons: event.reasons ? [...event.reasons] : undefined,
   };
   telemetryLog.push(entry);
   if (telemetryLog.length > MAX_TELEMETRY) {

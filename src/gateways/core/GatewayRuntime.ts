@@ -6,6 +6,9 @@ import { GatewayEventBus } from '../events/GatewayEventBus.js';
 import {
   getChannelMessageLimitDirectory,
 } from '../../channels/formatting/ChannelMessageLimitDirectory.js';
+import {
+  getChannelCapabilitiesService,
+} from '../../services/ZavorthChannelCapabilitiesService.js';
 import { GatewaySessionRouter } from '../session-routing/GatewaySessionRouter.js';
 import { GatewayLifecycle } from './GatewayLifecycle.js';
 
@@ -72,6 +75,18 @@ export class GatewayRuntime {
         );
         limitDirectory.recordNegotiatedLimit(adapter.id, null);
       }
+    }
+
+    if (adapter.capabilities) {
+      const capsService = getChannelCapabilitiesService();
+      const existing = capsService.get(adapter.id);
+      capsService.register({
+        ...existing,
+        ...adapter.capabilities,
+        id: adapter.id,
+        label: adapter.name || existing.label,
+        maxMessageLength: adapter.messageCharLimit ?? adapter.capabilities.maxMessageLength ?? existing.maxMessageLength,
+      });
     }
 
     await this.events.emit({

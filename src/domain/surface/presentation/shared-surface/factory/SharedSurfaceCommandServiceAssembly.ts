@@ -31,7 +31,7 @@ import type { PluginConnectionDescriptor } from '../../../../../contracts/connec
 import { PersonaRegistryService } from '../../../../../runtime/agent/roster/PersonaRegistryService.js';
 import { DynamicPersonaCompilerService } from '../../../../../runtime/agent/roster/DynamicPersonaCompilerService.js';
 import { EnsemblePersonaTaskRunner } from '../../../../../runtime/agent/roster/EnsemblePersonaTaskRunner.js';
-import { LlmRuntimeService } from '../../../../../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { PeerReviewAdvisoryService } from '../../../../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
 import type { IMessageContext } from '../../../../../contracts/IMessageBroker.js';
 import type { SurfaceControllerContext } from '../../../../../orchestrator/SurfaceRuntime.js';
@@ -328,7 +328,7 @@ export function buildSharedSurfaceCommandServiceAssembly(
     personaRegistryService: deps.personaRegistryService || new PersonaRegistryService(),
     dynamicCompilerService: deps.dynamicPersonaCompilerService || new DynamicPersonaCompilerService(),
     peerReviewService: new PeerReviewAdvisoryService(),
-    personaRunner: new EnsemblePersonaTaskRunner(null, new LlmRuntimeService()),
+    personaRunner: new EnsemblePersonaTaskRunner(null, getRuntimeCompositionRoot('shared-surface').getLlmRuntimeService()),
   });
   const resolver = new ConnectionTargetResolver({
     pluginRegistry: {
@@ -366,7 +366,7 @@ export function buildSharedSurfaceCommandServiceAssembly(
     },
   });
 
-  const llmRuntimeForIntrospection = new LlmRuntimeService();
+  const llmRuntimeForIntrospection = getRuntimeCompositionRoot('shared-surface').getLlmRuntimeService();
   const isIntrospectionEnabled = process.env.ZAVORTH_ENABLE_SEMANTIC_INTROSPECTION !== 'false';
   const introspectionService = new ConnectionSemanticIntrospectionService({
     enabled: isIntrospectionEnabled,

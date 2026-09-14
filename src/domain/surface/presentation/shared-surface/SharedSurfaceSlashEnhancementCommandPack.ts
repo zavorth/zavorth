@@ -9,7 +9,7 @@ import { ZavorthSessionTranscriptExportService } from '../../../../services/Zavo
 import { ZavorthLearnSkillService } from '../../../../services/ZavorthLearnSkillService.js';
 import { invokeConsensusSurface, formatConsensusHelp } from '../../../../services/ConsensusSurface.js';
 import { LlmRoleSurfaceCommands } from '../../../../services/llm/LlmRoleSurfaceCommands.js';
-import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { LlmRoleRoutingService } from '../../../../services/llm/LlmRoleRoutingService.js';
 import { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
 import { ExperienceSkillLearningLoopService } from '../../../../services/ExperienceSkillLearningLoopService.js';
@@ -31,7 +31,7 @@ import { tService } from '../../../../i18n/services.js';
 
 export class SharedSurfaceSlashEnhancementCommandPack {
   private readonly roleCommands = new LlmRoleSurfaceCommands();
-  private readonly llmRuntime = new LlmRuntimeService();
+  private readonly llmRuntime = getRuntimeCompositionRoot('shared-surface').getLlmRuntimeService();
   private readonly providerControlPlane = new ProviderControlPlaneService();
   private readonly experienceSkills = new ExperienceSkillLearningLoopService();
 

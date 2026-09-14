@@ -179,7 +179,7 @@ export function getExternalExecutorTimeoutSeconds(): number {
 export function createExternalExecutor(): IExecutor {
   try {
     const req = typeof require !== 'undefined' ? require : (globalThis as Record<string, unknown>).require as NodeRequire;
-    const loaded = req('../execution/ExternalExecutor.js');
+    const loaded = req('../../execution/ExternalExecutor.js');
     return new loaded.ExternalExecutor();
   } catch {
     throw new Error('ExternalExecutor is not available in current execution context.');

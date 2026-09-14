@@ -4,6 +4,7 @@ import { ProviderControlPlaneService } from '../../../../services/ProviderContro
 import { LlmRoleRoutingService } from '../../../../services/llm/LlmRoleRoutingService.js';
 import { LlmRoleSurfaceCommands } from '../../../../services/llm/LlmRoleSurfaceCommands.js';
 import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { ProviderFactory } from '../../../../providers/ProviderFactory.js';
 import { t } from '../../../../i18n/telegram.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../../../../contracts/runtime/LlmRoleRoutingContract.js';
@@ -24,7 +25,7 @@ export class TelegramProviderController {
     this.providerControlPlaneService = runtime.providerControlPlaneService || new ProviderControlPlaneService();
     this.llmRoleRoutingService = runtime.llmRoleRoutingService || new LlmRoleRoutingService();
     this.llmRoleSurfaceCommands = new LlmRoleSurfaceCommands(this.llmRoleRoutingService);
-    this.llmRuntimeService = runtime.llmRuntimeService || new LlmRuntimeService();
+    this.llmRuntimeService = runtime.llmRuntimeService || getRuntimeCompositionRoot('telegram').getLlmRuntimeService();
   }
 
   public async handleModel(ctx: Context, args: string): Promise<void> {

@@ -70,6 +70,7 @@ import { WebAppSurfaceRouteService } from '../../../../services/WebAppSurfaceRou
 import { WebConsoleAssetService } from '../web-console/WebConsoleAssetService.js';
 import type { WebRealtimeService } from '../../../../services/WebRealtimeService.js';
 import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { WebAppOperationsAttachmentService } from './WebAppOperationsAttachmentService.js';
 import { WebAppRealtimeTransportService } from './WebAppRealtimeTransportService.js';
 import { WebAppRouteDepsFactoryService } from './WebAppRouteDepsFactoryService.js';
@@ -425,7 +426,8 @@ export function createWebAppServiceComposition(
   const realtimeTransport = new WebAppRealtimeTransportService();
   const runtimeRoutes = new WebAppRuntimeRouteService();
   const selfModificationCommandService = new SelfModificationCommandService();
-  const gatewayLlmRuntime = new LlmRuntimeService();
+  const webAppRuntime = getRuntimeCompositionRoot('web-app');
+  const gatewayLlmRuntime = webAppRuntime.getLlmRuntimeService();
   const swarmScalePlane = new SwarmScalePlaneRuntimeService({
     llmRuntime: asSwarmScaleLlmRuntime(gatewayLlmRuntime),
     toolRuntime: asSwarmScaleToolRuntime(options.toolRuntime),
@@ -465,13 +467,13 @@ export function createWebAppServiceComposition(
     trustDecision,
   });
   const sessionV2 = new SessionV2Service({
-    llmRuntime: new LlmRuntimeService(),
+    llmRuntime: webAppRuntime.getLlmRuntimeService(),
   });
-  const computerUseAgent = new ComputerUseAgent(new LlmRuntimeService());
+  const computerUseAgent = new ComputerUseAgent(webAppRuntime.getLlmRuntimeService());
   const computerUseWatchModePolicy = new ComputerUseWatchModePolicyFileService();
   const computerUseWatchModeState = new ComputerUseWatchModeStateFileService();
   const computerUseWatchMode = new ComputerUseWatchModeService({
-    createAgent: () => new ComputerUseAgent(new LlmRuntimeService()),
+    createAgent: () => new ComputerUseAgent(webAppRuntime.getLlmRuntimeService()),
     isExecutionAllowed: options.isComputerUseEnabled,
     policyFileService: computerUseWatchModePolicy,
     stateFileService: computerUseWatchModeState,

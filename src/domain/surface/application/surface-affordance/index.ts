@@ -48,3 +48,13 @@ export {
   SURFACE_AFFORDANCE_CONTRACT_VERSION,
   SURFACE_AFFORDANCE_IDS,
 } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
+
+export {
+  SurfaceAffordancePortRegistry,
+  isChannelReactionSupported,
+  type SurfaceReactionPort,
+  type ApplyReactionInput,
+  type ApplyReactionResult,
+  type SurfaceReactionMode,
+} from './SurfaceReactionPort.js';
+
