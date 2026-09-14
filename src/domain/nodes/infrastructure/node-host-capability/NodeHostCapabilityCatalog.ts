@@ -16,4 +16,6 @@ export const NODE_HOST_SUPPORTED_CAPABILITY_IDS: NodeMeshCapabilityId[] = [
   'clipboard.read',
   'clipboard.write',
   'notifications.send',
+  'cli.discover',
+  'cli.execute',
 ];

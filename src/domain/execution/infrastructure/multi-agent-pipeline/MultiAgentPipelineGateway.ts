@@ -7,7 +7,7 @@ import { CodexExecutor } from '../../../../execution/CodexExecutor.js';
 
 import { AiStudioExecutor } from '../../../../execution/AiStudioExecutor.js';
 import { SwarmExecutor } from '../../../../execution/SwarmExecutor.js';
-import { LlmRuntimeService } from '../../../../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 
 export function createMultiAgentExecutionGateway(): ExecutionGateway {
   const gateway = new ExecutionGateway({ log: () => undefined } as never);
@@ -15,6 +15,6 @@ export function createMultiAgentExecutionGateway(): ExecutionGateway {
   gateway.registerExecutor(EXTERNAL_EXECUTOR_ID, externalExecutor);
   gateway.registerExecutor('codex', new CodexExecutor());
   gateway.registerExecutor('aistudio', new AiStudioExecutor());
-  gateway.registerExecutor('swarm', new SwarmExecutor(new LlmRuntimeService()));
+  gateway.registerExecutor('swarm', new SwarmExecutor(getRuntimeCompositionRoot('pipeline').getLlmRuntimeService()));
   return gateway;
 }

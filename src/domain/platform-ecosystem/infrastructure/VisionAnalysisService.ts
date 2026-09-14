@@ -1,4 +1,5 @@
 import { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../../../runtime/agent/RuntimeCompositionRoot.js';
 import type { ChatMessage } from '../../../providers/ILlmProvider.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
@@ -51,7 +52,7 @@ export class EchoVisionAnalysisService {
   private readonly runtime: Pick<LlmRuntimeService, 'chatDetailed'>;
 
   constructor(runtime?: Pick<LlmRuntimeService, 'chatDetailed'>) {
-    this.runtime = runtime || new LlmRuntimeService();
+    this.runtime = runtime || getRuntimeCompositionRoot('vision').getLlmRuntimeService();
   }
 
   public async analyzeScreenshot(input: {

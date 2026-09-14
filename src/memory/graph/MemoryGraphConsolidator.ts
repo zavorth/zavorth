@@ -6,21 +6,243 @@
 
 import { KnowledgeGraphStore } from './KnowledgeGraphStore.js';
 import type { ExtractedFact, ConsolidationResult } from './types.js';
+import { z } from 'zod';
 import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
+import type {
+  SemanticFact,
+  SemanticFactExtractorPort,
+  SemanticRelationRule as DomainSemanticRelationRule,
+} from '../../domain/memory/domain/SemanticFactPorts.js';
+import { ConsolidateFactsUseCase } from '../../domain/memory/application/ConsolidateFactsUseCase.js';
+import {
+  matchSemanticFactLine,
+  SemanticRuleRegistryAdapter,
+} from '../../infrastructure/memory/SemanticRuleRegistryAdapter.js';
+import { KnowledgeGraphFactStoreAdapter } from '../../infrastructure/memory/KnowledgeGraphFactStoreAdapter.js';
+import { toSafeNodeId } from '../../infrastructure/memory/graphNodeId.js';
+
+export type SemanticRelationRule = DomainSemanticRelationRule;
+
+export const CANONICAL_SEMANTIC_RELATION_RULES: readonly SemanticRelationRule[] = [
+  {
+    relation: 'invalidates',
+    triggers: ['deprecated by', 'supersedes', 'replaces', 'invalidates'],
+    subjectCategory: 'decision',
+    objectCategory: 'decision',
+  },
+  {
+    relation: 'precedes',
+    triggers: ['prerequisite for', 'precedes', 'before'],
+    subjectCategory: 'decision',
+    objectCategory: 'architecture',
+  },
+  {
+    relation: 'derived_from',
+    triggers: ['derived from', 'forked from', 'based on'],
+    subjectCategory: 'architecture',
+    objectCategory: 'architecture',
+  },
+  {
+    relation: 'prefers',
+    triggers: ['always use', 'prefers', 'preferred'],
+    subjectCategory: 'preference',
+    objectCategory: 'rule',
+    defaultSubject: 'User',
+  },
+  {
+    relation: 'uses',
+    triggers: ['depends on', 'built with', 'using', 'uses'],
+    subjectCategory: 'technology',
+    objectCategory: 'technology',
+  },
+];
+
+export class SemanticRelationRuleRegistry extends SemanticRuleRegistryAdapter {
+  constructor(initialRules: readonly SemanticRelationRule[] = CANONICAL_SEMANTIC_RELATION_RULES) {
+    super(initialRules);
+  }
+}
+
+export const defaultSemanticRelationRegistry = new SemanticRelationRuleRegistry();
+
+export interface ISemanticFactExtractor {
+  extractFacts(text: string): Promise<readonly ExtractedFact[]> | readonly ExtractedFact[];
+}
+
+export class RuleBasedSemanticFactExtractor implements ISemanticFactExtractor {
+  private readonly registry: SemanticRelationRuleRegistry;
+
+  constructor(registry: SemanticRelationRuleRegistry = defaultSemanticRelationRegistry) {
+    this.registry = registry;
+  }
+
+  public extractFacts(text: string): readonly ExtractedFact[] {
+    const lines = text.split('\n');
+    const results: ExtractedFact[] = [];
+    const rules = this.registry.getRules();
+    for (const line of lines) {
+      const fact = parseSemanticFactFromLine(line, rules);
+      if (fact) {
+        results.push(fact);
+      }
+    }
+    return results;
+  }
+}
+
+export interface LlmFactExtractorEngine {
+  completePrompt(prompt: string): Promise<string>;
+}
+
+/** Schema contract for LLM-emitted facts; anything else is dropped, never ingested raw. */
+const LLM_EXTRACTED_FACT_ITEM_SCHEMA = z.object({
+  subject: z.string().min(1),
+  subjectCategory: z
+    .enum(['decision', 'architecture', 'preference', 'technology', 'rule'])
+    .default('decision'),
+  relation: z.enum(['invalidates', 'precedes', 'derived_from', 'prefers', 'uses']),
+  object: z.string().min(1),
+  objectCategory: z
+    .enum(['decision', 'architecture', 'preference', 'technology', 'rule'])
+    .default('decision'),
+  description: z.string().optional(),
+  weight: z.number().optional(),
+});
+
+function stripJsonFence(raw: string): string {
+  let text = String(raw ?? '').trim();
+  if (text.startsWith('```')) {
+    text = text.slice(3);
+    if (text.toLowerCase().startsWith('json')) {
+      text = text.slice(4);
+    }
+    text = text.trimStart();
+  }
+  if (text.endsWith('```')) {
+    text = text.slice(0, -3).trimEnd();
+  }
+  return text;
+}
+
+export class LlmSemanticFactExtractor implements ISemanticFactExtractor {
+  private readonly engine: LlmFactExtractorEngine;
+  private readonly fallbackExtractor: ISemanticFactExtractor;
+
+  constructor(
+    engine: LlmFactExtractorEngine,
+    fallbackExtractor: ISemanticFactExtractor = new RuleBasedSemanticFactExtractor(),
+  ) {
+    this.engine = engine;
+    this.fallbackExtractor = fallbackExtractor;
+  }
+
+  public async extractFacts(text: string): Promise<readonly ExtractedFact[]> {
+    const trimmed = text.trim();
+    if (!trimmed) return [];
+    try {
+      const prompt = `You are a universal knowledge graph fact extraction engine.
+Extract semantic relations between entities, concepts, or decisions from the following text (which may be in any natural language) into a JSON array.
+
+Each item must have:
+- subject: string (the entity or concept)
+- subjectCategory: 'decision' | 'architecture' | 'preference' | 'technology' | 'rule'
+- relation: 'invalidates' | 'precedes' | 'derived_from' | 'prefers' | 'uses'
+- object: string (the related target)
+- objectCategory: 'decision' | 'architecture' | 'preference' | 'technology' | 'rule'
+
+Input text:
+"""
+${trimmed}
+"""
+
+Respond strictly with a valid JSON array and nothing else.`;
+
+      const raw = await this.engine.completePrompt(prompt);
+      const cleaned = stripJsonFence(raw).trim();
+      const parsed: unknown = JSON.parse(cleaned);
+      if (Array.isArray(parsed)) {
+        const validFacts: ExtractedFact[] = [];
+        for (const item of parsed) {
+          const result = LLM_EXTRACTED_FACT_ITEM_SCHEMA.safeParse(item);
+          if (result.success) {
+            validFacts.push(result.data);
+          } else {
+            logger.warn('[LlmSemanticFactExtractor] Dropped fact outside the schema contract', {
+              issues: result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; '),
+            });
+          }
+        }
+        if (validFacts.length > 0) {
+          return validFacts;
+        }
+      }
+    } catch (err: unknown) {
+      logger.warn('[LlmSemanticFactExtractor] Semantic fact extraction fallback engaged', {
+        error: asErrorLike(err).message,
+      });
+    }
+    return this.fallbackExtractor.extractFacts(text);
+  }
+}
+
+export { toSafeNodeId };
+
+const DOMAIN_SEMANTIC_RELATIONS: readonly string[] = ['invalidates', 'precedes', 'derived_from', 'prefers', 'uses'];
+const DOMAIN_SEMANTIC_CATEGORIES: readonly string[] = ['decision', 'architecture', 'preference', 'technology', 'rule'];
+
+function toDomainSemanticFact(fact: ExtractedFact): SemanticFact | null {
+  if (!DOMAIN_SEMANTIC_RELATIONS.includes(fact.relation)) return null;
+  if (!DOMAIN_SEMANTIC_CATEGORIES.includes(fact.subjectCategory)) return null;
+  if (!DOMAIN_SEMANTIC_CATEGORIES.includes(fact.objectCategory)) return null;
+  return {
+    subject: fact.subject,
+    subjectCategory: fact.subjectCategory as SemanticFact['subjectCategory'],
+    relation: fact.relation as SemanticFact['relation'],
+    object: fact.object,
+    objectCategory: fact.objectCategory as SemanticFact['objectCategory'],
+    description: fact.description,
+    weight: fact.weight,
+  };
+}
+
+export function parseSemanticFactFromLine(
+  line: string,
+  rules: readonly SemanticRelationRule[] = defaultSemanticRelationRegistry.getRules(),
+): ExtractedFact | null {
+  return matchSemanticFactLine(line, rules);
+}
+
+export interface MemoryGraphConsolidatorOptions {
+  readonly extractor?: ISemanticFactExtractor;
+  readonly ruleRegistry?: SemanticRelationRuleRegistry;
+  readonly llmEngine?: LlmFactExtractorEngine;
+}
 
 export class MemoryGraphConsolidator {
   private readonly store: KnowledgeGraphStore;
+  private readonly extractor: ISemanticFactExtractor;
 
-  constructor(store: KnowledgeGraphStore) {
+  constructor(store: KnowledgeGraphStore, options: MemoryGraphConsolidatorOptions = {}) {
     this.store = store;
+    const ruleFallback = new RuleBasedSemanticFactExtractor(
+      options.ruleRegistry || defaultSemanticRelationRegistry,
+    );
+    if (options.extractor) {
+      this.extractor = options.extractor;
+    } else if (options.llmEngine) {
+      this.extractor = new LlmSemanticFactExtractor(options.llmEngine, ruleFallback);
+    } else {
+      this.extractor = ruleFallback;
+    }
   }
 
   /**
    * Ingests a structured fact directly into the graph.
    */
   public ingestFact(fact: ExtractedFact): { nodeAId: string; nodeBId: string; edgeId: string } {
-    const safeSubjId = fact.subject.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '_');
-    const safeObjId = fact.object.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '_');
+    const safeSubjId = toSafeNodeId(fact.subject);
+    const safeObjId = toSafeNodeId(fact.object);
 
     const nodeA = this.store.upsertNode(
       safeSubjId,
@@ -67,8 +289,8 @@ export class MemoryGraphConsolidator {
     let edgesUpdated = 0;
 
     for (const fact of facts) {
-      const safeSubjId = fact.subject.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '_');
-      const safeObjId = fact.object.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '_');
+      const safeSubjId = toSafeNodeId(fact.subject);
+      const safeObjId = toSafeNodeId(fact.object);
 
       const resA = this.store.upsertNode(safeSubjId, fact.subject, fact.subjectCategory, {}, fact.description, fact.weight || 1);
       if (resA.isNew) nodesAdded++; else nodesUpdated++;
@@ -90,45 +312,84 @@ export class MemoryGraphConsolidator {
   }
 
   /**
-   * Simple rule-based extraction for common project patterns from raw session text.
+   * Synthesizes a causal relationship (invalidates, precedes, derived_from) between two knowledge nodes.
    */
-  public extractAndConsolidateFromText(text: string): ConsolidationResult {
-    const facts: ExtractedFact[] = [];
-    const lines = text.split('\n');
+  public synthesizeCausalEdge(input: {
+    sourceId: string;
+    targetId: string;
+    relation: 'invalidates' | 'precedes' | 'derived_from';
+    sourceLabel?: string;
+    targetLabel?: string;
+    sourceCategory?: ExtractedFact['subjectCategory'];
+    targetCategory?: ExtractedFact['objectCategory'];
+    reason?: string;
+    weight?: number;
+  }): { nodeAId: string; nodeBId: string; edgeId: string } {
+    const safeSubjId = toSafeNodeId(input.sourceId);
+    const safeObjId = toSafeNodeId(input.targetId);
 
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
+    const nodeA = this.store.upsertNode(
+      safeSubjId,
+      input.sourceLabel || input.sourceId,
+      input.sourceCategory || 'decision',
+      {},
+      input.reason,
+      input.weight || 1,
+    );
 
-      // Extract technology/dependency mentions
-      if (/uses|using|depends on|built with/i.test(trimmed)) {
-        const parts = trimmed.split(/uses|using|depends on|built with/i);
-        if (parts.length === 2 && parts[0].trim() && parts[1].trim()) {
-          facts.push({
-            subject: parts[0].trim(),
-            subjectCategory: 'technology',
-            relation: 'uses',
-            object: parts[1].trim().replace(/[.;,]$/, ''),
-            objectCategory: 'technology',
-          });
+    const nodeB = this.store.upsertNode(
+      safeObjId,
+      input.targetLabel || input.targetId,
+      input.targetCategory || 'decision',
+      {},
+      undefined,
+      input.weight || 1,
+    );
+
+    const edge = this.store.upsertEdge(
+      safeSubjId,
+      safeObjId,
+      input.relation,
+      input.reason ? { reason: input.reason } : undefined,
+      input.weight || 1,
+    );
+
+    logger.debug(`[GraphConsolidator] Synthesized causal edge: (${input.sourceId}) -[${input.relation}]-> (${input.targetId})`);
+
+    return {
+      nodeAId: nodeA.node.id,
+      nodeBId: nodeB.node.id,
+      edgeId: edge.edge.id,
+    };
+  }
+
+  /**
+   * Consolidates facts extracted from session text through the
+   * ConsolidateFactsUseCase pipeline (extract → persist → stats).
+   */
+  public async extractAndConsolidateSemantic(
+    text: string,
+    options?: { extractor?: ISemanticFactExtractor },
+  ): Promise<ConsolidationResult> {
+    const activeExtractor = options?.extractor || this.extractor;
+    const extractorPort: SemanticFactExtractorPort = {
+      extractFacts: async (input) => {
+        const facts: SemanticFact[] = [];
+        for (const fact of await activeExtractor.extractFacts(input)) {
+          const domainFact = toDomainSemanticFact(fact);
+          if (domainFact) {
+            facts.push(domainFact);
+          } else {
+            logger.warn(`[GraphConsolidator] Skipped fact outside the semantic contract: (${fact.subject}) -[${fact.relation}]-> (${fact.object})`);
+          }
         }
-      }
-
-      // Extract preferences
-      if (/prefers|preferred|always use/i.test(trimmed)) {
-        const parts = trimmed.split(/prefers|preferred|always use/i);
-        if (parts.length === 2 && parts[0].trim() && parts[1].trim()) {
-          facts.push({
-            subject: 'User',
-            subjectCategory: 'preference',
-            relation: 'prefers',
-            object: parts[1].trim().replace(/[.;,]$/, ''),
-            objectCategory: 'rule',
-          });
-        }
-      }
-    }
-
-    return this.consolidateBatch(facts);
+        return facts;
+      },
+    };
+    const storeAdapter = new KnowledgeGraphFactStoreAdapter(this.store);
+    const useCase = new ConsolidateFactsUseCase({ extractor: extractorPort, store: storeAdapter });
+    const result = await useCase.consolidate(text);
+    return storeAdapter.buildResult(result.facts.length);
   }
 }
+

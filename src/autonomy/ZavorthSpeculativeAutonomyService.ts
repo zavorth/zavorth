@@ -42,10 +42,36 @@ import { SandboxServiceExecutionAdvisor } from '../isolation/executionAdvisor.js
 import { ContextPlane } from '../context/contextPlane.js';
 import { RunSteeringBus } from '../loop/steeringBus.js';
 
+import {
+  WorkspaceInvariantChecker,
+  type WorkspaceInvariantReport,
+  type InvariantViolation,
+} from './WorkspaceInvariantChecker.js';
+import {
+  Type2SpeculativeReflectionService,
+  type Type2ReflectionInput,
+  type Type2ReflectionResult,
+  type Type2SpeculativePlanCandidate,
+  type DiffApprovalCard,
+  type DiffApprovalCardOption,
+} from './Type2SpeculativeReflectionService.js';
+
 export {
   buildSpeculativeDockerValidationArgs,
   parseSpeculativeValidationCommand,
 } from './ZavorthSpeculativeSandboxRunner.js';
+
+export {
+  WorkspaceInvariantChecker,
+  Type2SpeculativeReflectionService,
+  type WorkspaceInvariantReport,
+  type InvariantViolation,
+  type Type2ReflectionInput,
+  type Type2ReflectionResult,
+  type Type2SpeculativePlanCandidate,
+  type DiffApprovalCard,
+  type DiffApprovalCardOption,
+};
 
 export type ZavorthSpeculativeWorkspaceWrite = {
   path: string;
@@ -432,6 +458,11 @@ export class ZavorthSpeculativeAutonomyService {
     });
     this.condenseCorrectionLogs = runtime.condenseCorrectionLogs !== false;
     this.contextPlane = new ContextPlane();
+  }
+
+  public async reflectIrreversibleAction(input: Type2ReflectionInput): Promise<Type2ReflectionResult> {
+    const reflectionService = new Type2SpeculativeReflectionService();
+    return reflectionService.evaluate(input);
   }
 
   public async prepare(input: PrepareZavorthSpeculativeAutonomyInput): Promise<ZavorthSpeculativeAutonomyResult> {

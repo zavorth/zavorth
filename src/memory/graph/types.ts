@@ -11,7 +11,10 @@ export type GraphNodeCategory =
   | 'preference'
   | 'technology'
   | 'project_decision'
-  | 'architecture';
+  | 'architecture'
+  | 'premise'
+  | 'decision'
+  | 'constraint';
 
 export type GraphRelationType =
   | 'depends_on'
@@ -21,7 +24,10 @@ export type GraphRelationType =
   | 'violates'
   | 'relates_to'
   | 'prefers'
-  | 'solved_by';
+  | 'solved_by'
+  | 'invalidates'
+  | 'precedes'
+  | 'derived_from';
 
 export interface GraphNode {
   id: string;
@@ -63,6 +69,7 @@ export interface GraphSearchQuery {
   nodeId?: string;
   depth?: number;
   limit?: number;
+  matcher?: (node: GraphNode, query: GraphSearchQuery) => { matched: boolean; score?: number };
 }
 
 export interface ExtractedFact {

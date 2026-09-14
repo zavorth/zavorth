@@ -14,7 +14,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { isWindows } from './TransportRuntime.js';
-import { quoteWindowsShellToken } from '../../core/CommandSpawn.js';
+import { spawnCommand } from '../../core/CommandSpawn.js';
 import type { TransportProbeDetail, TransportProbeRequest } from '../../domain/external-agents/TransportProbeResult.js';
 
 const HELP_FLAGS: readonly string[] = ['--help', '-h'];
@@ -69,14 +69,7 @@ function defaultRunProcess(command: string, args: readonly string[], timeoutMs: 
   return new Promise((resolve) => {
     let output = '';
     let settled = false;
-    const useShell = isWindows();
-    let spawnCommand = command;
-    let spawnArgs = [...args];
-    if (useShell) {
-      spawnCommand = [quoteWindowsShellToken(command), ...args.map(quoteWindowsShellToken)].join(' ');
-      spawnArgs = [];
-    }
-    const child = spawn(spawnCommand, spawnArgs, { shell: useShell, windowsHide: true, cwd: cwd ?? undefined });
+    const child = spawnCommand(command, [...args], { shell: false, windowsHide: true, cwd: cwd ?? undefined });
 
     const finish = (exitCode: number | null) => {
       if (settled) return;

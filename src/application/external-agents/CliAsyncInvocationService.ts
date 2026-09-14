@@ -157,6 +157,7 @@ export class CliAsyncInvocationService {
       spawnCommand = [quoteWindowsShellToken(options.command), ...options.args.map(quoteWindowsShellToken)].join(' ');
       spawnArgs = [];
     }
+
     const child = this.spawnImpl(spawnCommand, spawnArgs, {
       cwd: effectiveCwd,
       env: options.env ?? process.env,
