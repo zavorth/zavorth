@@ -55,6 +55,8 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
 
     try {
       const result = await this.llmRuntime!.chatDetailed(messages, [], {
+        ...(input.providerName ? { providerName: input.providerName } : {}),
+        ...(input.modelName ? { modelName: input.modelName } : {}),
         telemetry: {
           surface: 'persona-task-runner',
           runId: `persona:${input.persona.id}`,

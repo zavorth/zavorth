@@ -16,6 +16,9 @@ export type StrongCapabilityId =
   | 'echo.hands'
   | 'nexus.surface'
   | 'swarm.escalation'
+  | 'external-agent.delegation'
+  | 'subagent.mesh'
+  | 'subagent.mesh'
   | 'selfmod.supervised'
   | 'watchmode.computer-use'
   | 'skills.snapshot'
@@ -188,6 +191,45 @@ const CAPABILITY_CATALOG: CapabilityCatalogEntry[] = [
     statusPath: '/zavorthControl/runs/:runId#swarm',
     command: 'zavorth status --run <runId>',
     fallback: 'Without launch service, runtime keeps proposal/approval and does not invent subagents.',
+  },
+  {
+    capabilityId: 'external-agent.delegation',
+    label: 'External Agent Delegation',
+    policyMode: 'escalation',
+    trustModes: ['collaborator', 'overlord'],
+    permission: 'approval',
+    description: 'Delegate tasks to governed subagents and external agents (hermes, openclaw) through the agent gateway with approval receipts.',
+    toolIds: ['zavorth_delegate'],
+    metadataKeys: ['executionEscalation'],
+    statusPath: '/zavorthControl/runs/:runId#agents',
+    command: 'zavorth status --run <runId>',
+    fallback: 'Without delegation service, runtime keeps proposal/approval and does not invent external execution.',
+  },
+  {
+    capabilityId: 'subagent.mesh',
+    label: 'Subagent Mesh',
+    policyMode: 'escalation',
+    trustModes: ['collaborator', 'overlord'],
+    permission: 'approval',
+    description: 'Worker mesh and subagent management: spawn parallel subagents for swarm workloads, list workers, discover agents.',
+    toolIds: ['agent_manager'],
+    metadataKeys: ['executionEscalation'],
+    statusPath: '/zavorthControl/runs/:runId#agents',
+    command: 'zavorth status --run <runId>',
+    fallback: 'Without worker mesh, runtime keeps proposal/approval and does not invent subagents.',
+  },
+  {
+    capabilityId: 'subagent.mesh',
+    label: 'Subagent Mesh',
+    policyMode: 'escalation',
+    trustModes: ['collaborator', 'overlord'],
+    permission: 'approval',
+    description: 'Worker mesh and subagent management: spawn parallel subagents, list workers, discover and invoke external agents.',
+    toolIds: ['agent_manager'],
+    metadataKeys: ['executionEscalation'],
+    statusPath: '/zavorthControl/runs/:runId#agents',
+    command: 'zavorth status --run <runId>',
+    fallback: 'Without worker mesh, runtime keeps proposal/approval and does not invent subagents.',
   },
   {
     capabilityId: 'selfmod.supervised',

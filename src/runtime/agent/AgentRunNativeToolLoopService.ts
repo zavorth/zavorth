@@ -24,6 +24,8 @@ import {
   type PrepareZavorthSpeculativeAutonomyInput,
   type ZavorthSpeculativeAutonomyResult,
 } from '../../autonomy/ZavorthSpeculativeAutonomyService.js';
+import { Type2SpeculativeReflectionService } from '../../autonomy/Type2SpeculativeReflectionService.js';
+
 import {
   resolveCanvasSessionServiceForRuntime,
   syncSpeculativeAutonomyToCanvas,
@@ -50,6 +52,7 @@ import {
 } from './AgentRunNativeToolLoopUtils.js';
 import { ApprovalPostureResolver } from '../../domain/governance/posture/ApprovalPostureResolver.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../logger.js';
 import {
   OperatorContinuityKernel,
   decisionFromEffectBoundary,
@@ -71,6 +74,8 @@ import {
   isToolAvailable,
 } from '../../services/ToolAvailabilityService.js';
 import { filterToolsByPolicy } from '../../services/ToolPolicyPipeline.js';
+import { withLlmAbortSource } from './LlmAbortSource.js';
+import { matchesIntentTools, resolveIntentToolNames } from './tools/IntentDrivenExposure.js';
 import {
   buildDeferredToolEffectMessage,
   buildMutationPlanMetadata,
@@ -183,7 +188,7 @@ type Runtime = {
   toolRuntime: UniversalAgentToolRuntime | null;
   requestBuilder: AgentRunLlmRequestBuilder;
   mutationPlaneService?: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
-  speculativeAutonomyService?: Pick<ZavorthSpeculativeAutonomyService, 'prepare'> | null;
+  speculativeAutonomyService?: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
   canvasSessionService?: CanvasSpeculativeAutonomySyncService | null;
   terminalBackendsService?: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
   continuityKernel?: OperatorContinuityKernel;
@@ -220,7 +225,7 @@ export class AgentRunNativeToolLoopService {
   private readonly toolRuntime: UniversalAgentToolRuntime | null;
   private readonly requestBuilder: AgentRunLlmRequestBuilder;
   private readonly mutationPlane: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
-  private readonly speculativeAutonomy: Pick<ZavorthSpeculativeAutonomyService, 'prepare'> | null;
+  private readonly speculativeAutonomy: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
   private readonly canvasSessions: CanvasSpeculativeAutonomySyncService | null;
   private readonly terminalBackends: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
   private readonly continuityKernel: OperatorContinuityKernel;
@@ -272,6 +277,7 @@ export class AgentRunNativeToolLoopService {
     const policyContext = this.requestBuilder.buildToolPolicyContext(run, request);
     const approved = new Set((policyContext.approvedToolIds || []).map((tool) => tool.toLowerCase()));
     const requested = new Set((request.requestedTools || []).map((tool) => tool.toLowerCase()));
+    const intentNames = new Set(resolveIntentToolNames({ request, run }));
     const exposed = policyContext.exposedTools || [];
     const runtimePolicy = this.resolveRuntimePolicyBundle(run);
     const exposureProfile = resolveExposureProfile({ run, request });
@@ -285,20 +291,26 @@ export class AgentRunNativeToolLoopService {
       if (!availabilityDecision.available) return false;
       const dynamicTool = applyDynamicSchemaOverrides(tool.name, tool);
       const isApproved = aliases.some((alias) => approved.has(alias));
-      const profileDecision = runtimePolicy
+      const profileResult = runtimePolicy
         ? this.applyProfileToolPolicy({
-            run,
-            runtimePolicy,
-            toolName: dynamicTool.name,
-            aliases,
-          })
-        : 'neutral';
-      if (profileDecision === 'blocked') {
+          run,
+          runtimePolicy,
+          toolName: dynamicTool.name,
+          aliases,
+        })
+        : { decision: 'neutral' as const, reason: 'no-runtime-policy' };
+      const profileDecision = profileResult.decision;
+      const isIntent = matchesIntentTools(aliases, intentNames);
+      // Intent overrides a mere allow-list miss (profile scoping is presentation,
+      // not capability): posture blocks and deny lists still win unconditionally.
+      const allowListMiss = profileDecision === 'blocked' && profileResult.reason === 'not-in-profile-allow-list';
+      if (profileDecision === 'blocked' && !(isIntent && allowListMiss)) {
         return false;
       }
       if (
         profileDecision === 'requires_approval' &&
         !isApproved &&
+        !isIntent &&
         !aliases.some((alias) => isProfileAlwaysExpose(exposureProfile, alias))
       ) {
         return false;
@@ -309,6 +321,14 @@ export class AgentRunNativeToolLoopService {
         if (!isApproved) {
           return false;
         }
+        dynamicToolResults.push(dynamicTool);
+        return true;
+      }
+
+      // Intent-requested tools stay visible under every profile: the run asked
+      // for them (explicit request or discovery recommendation), so the LLM can
+      // choose them and the approval flow still governs execution.
+      if (isIntent) {
         dynamicToolResults.push(dynamicTool);
         return true;
       }
@@ -351,7 +371,7 @@ export class AgentRunNativeToolLoopService {
       const exposureMatch = exposed.some((entry) => {
         const id = entry.id.toLowerCase();
         return aliases.includes(id) && entry.requiresApproval !== true && entry.risk === 'safe';
-      });
+      }) || matchesIntentTools(aliases, intentNames);
       if (exposureMatch) dynamicToolResults.push(dynamicTool);
       return exposureMatch;
     });
@@ -864,7 +884,13 @@ export class AgentRunNativeToolLoopService {
           durationMs: Math.max(0, Date.now() - roundStartedAt),
           calls: roundCalls,
         });
-        result = await this.llmRuntime.chatDetailed(input.messages, input.tools, input.options);
+        result = await this.llmRuntime.chatDetailed(input.messages, input.tools, input.options).catch(
+          (error: unknown) => {
+            throw withLlmAbortSource(error, {
+              externalSignalAborted: input.options.signal?.aborted === true,
+            });
+          },
+        );
       }
     } finally {
       if (input.options.signal?.aborted) {
@@ -964,7 +990,7 @@ export class AgentRunNativeToolLoopService {
     runtimePolicy: RuntimePolicyBundle;
     toolName: string;
     aliases: string[];
-  }): 'allowed' | 'blocked' | 'requires_approval' | 'neutral' {
+  }): { decision: 'allowed' | 'blocked' | 'requires_approval' | 'neutral'; reason: string } {
     const posture = ApprovalPostureResolver.resolve({
       toolName: input.toolName,
       profile: {
@@ -984,7 +1010,7 @@ export class AgentRunNativeToolLoopService {
         'hidden',
         `posture-${posture.source}: ${posture.reason}`,
       );
-      return 'blocked';
+      return { decision: 'blocked', reason: 'posture-blocked' };
     }
 
     const deny = input.runtimePolicy.deny || [];
@@ -999,7 +1025,7 @@ export class AgentRunNativeToolLoopService {
         'hidden',
         'profile-deny-list',
       );
-      return 'blocked';
+      return { decision: 'blocked', reason: 'profile-deny-list' };
     }
     if (input.runtimePolicy.approvalMode === 'always' || matchesAnyAlias(input.aliases, requireApproval)) {
       this.emitProfileToolReceipt(
@@ -1010,7 +1036,7 @@ export class AgentRunNativeToolLoopService {
         'requires_approval',
         'profile-requires-approval',
       );
-      return 'requires_approval';
+      return { decision: 'requires_approval', reason: 'profile-requires-approval' };
     }
     if (allow.length > 0) {
       if (matchesAnyAlias(input.aliases, allow)) {
@@ -1022,7 +1048,7 @@ export class AgentRunNativeToolLoopService {
           'allowed',
           'profile-allow-list',
         );
-        return 'allowed';
+        return { decision: 'allowed', reason: 'profile-allow-list' };
       }
       this.emitProfileToolReceipt(
         input.run,
@@ -1032,9 +1058,9 @@ export class AgentRunNativeToolLoopService {
         'hidden',
         'not-in-profile-allow-list',
       );
-      return 'blocked';
+      return { decision: 'blocked', reason: 'not-in-profile-allow-list' };
     }
-    return 'neutral';
+    return { decision: 'neutral', reason: 'no-profile-rule' };
   }
 
   private emitProfileToolReceipt(
@@ -1077,17 +1103,19 @@ export class AgentRunNativeToolLoopService {
 
   private rankNativeTools(
     tools: ToolDefinition[],
-    _run: UniversalAgentRun,
+    run: UniversalAgentRun,
     request: UniversalAgentRequest,
     exposureProfile: ToolExposureProfileName = 'safe',
   ): ToolDefinition[] {
     const requested = new Set((request.requestedTools || []).flatMap((tool) => resolveToolAliases(tool)));
+    const intentNames = new Set(resolveIntentToolNames({ request, run }));
     return [...tools].sort((left, right) => scoreTool(right) - scoreTool(left));
 
     function scoreTool(tool: ToolDefinition): number {
       const name = tool.name.toLowerCase();
       let score = 0;
       if (requested.has(name)) score += 100;
+      if (matchesIntentTools([name, ...resolveToolAliases(tool.name)], intentNames)) score += 200;
       score += rankingBoostForProfile(exposureProfile, name);
       return score;
     }
@@ -1146,7 +1174,8 @@ export class AgentRunNativeToolLoopService {
       if (definition.requiresConfirmation) return false;
       if (definition.defaultRisk === 'dangerous' || definition.defaultRisk === 'forbidden') return false;
       return definition.defaultRisk === 'safe' || definition.defaultRisk === 'review';
-    } catch {
+    } catch (err) {
+      logger.debug(`Failed to resolve tool security definition for ${toolName}: ${asErrorLike(err).message}`);
       return false;
     }
   }
@@ -1165,7 +1194,8 @@ export class AgentRunNativeToolLoopService {
         defaultRisk: definition?.defaultRisk,
         requiresConfirmation: definition?.requiresConfirmation,
       });
-    } catch {
+    } catch (err) {
+      logger.debug(`Failed to evaluate full profile security exposability for ${toolName}: ${asErrorLike(err).message}`);
       return false;
     }
   }
@@ -1375,7 +1405,13 @@ export class AgentRunNativeToolLoopService {
       content:
         'Continue exactly from the interrupted response. If you intended to call a tool, emit only the valid governed tool call; otherwise finish the answer concisely.',
     });
-    const recovered = await this.llmRuntime.chatDetailed(input.input.messages, input.input.tools, input.input.options);
+    const recovered = await this.llmRuntime.chatDetailed(input.input.messages, input.input.tools, input.input.options).catch(
+      (error: unknown) => {
+        throw withLlmAbortSource(error, {
+          externalSignalAborted: input.input.options.signal?.aborted === true,
+        });
+      },
+    );
     return {
       recovered: true,
       result: recovered,
@@ -1499,8 +1535,8 @@ export class AgentRunNativeToolLoopService {
           applyCompactionMessages(structural.compactedMessages);
           return Number(structural.clearedToolOutputs || 0) + Number(structural.compactedOlderMessages || 0);
         }
-      } catch {
-        // Fall through to semantic / static compaction.
+      } catch (err) {
+        logger.debug(`Structural compaction failed, falling back to semantic/static compaction: ${asErrorLike(err).message}`);
       }
       return 0;
     };
@@ -1514,6 +1550,8 @@ export class AgentRunNativeToolLoopService {
           const runResult = await this.llmRuntime!.chatDetailed(msgs, tools, {
             modelName: opts?.modelName,
             allowFallback: false,
+          }).catch((error: unknown) => {
+            throw withLlmAbortSource(error, {});
           });
           return runResult.response;
         },
@@ -1531,8 +1569,8 @@ export class AgentRunNativeToolLoopService {
           applyCompactionMessages(result.messages);
           truncatedToolMessages += result.clearedToolOutputs;
         }
-      } catch {
-        // Fall through to structural re-pass / static truncation.
+      } catch (err) {
+        logger.debug(`Semantic compaction failed, falling back to structural re-pass: ${asErrorLike(err).message}`);
       }
     }
 
@@ -1656,6 +1694,32 @@ export class AgentRunNativeToolLoopService {
         humanVisibleSend: effect.humanVisibleSend,
       },
     };
+    let type2ApprovalCard: unknown = null;
+    if (workspaceWrites.length > 0 || commands.length > 0) {
+      try {
+        const reflectionService = new Type2SpeculativeReflectionService();
+        const reflectionResult = await reflectionService.evaluate({
+          workspaceRoot: normalizeText(input.run.workspace || input.run.metadata.workspaceRoot || process.cwd()),
+          task: `LLM native tool ${input.toolName}: ${input.mapping.analysis.summary}`,
+          candidates: [
+            {
+              planId: `plan-surgical-${input.mapping.toolCallId}`,
+              label: `Surgical plan for ${input.toolName}`,
+              strategy: 'minimal-surgical',
+              description: input.mapping.analysis.summary,
+              writes: workspaceWrites,
+              validationCommands: commands,
+            },
+          ],
+        });
+        type2ApprovalCard = reflectionResult.approvalCard;
+      } catch (err: unknown) {
+        logger.warn('[AgentRunNativeToolLoopService] Type-2 speculative reflection evaluation degraded', {
+          error: asErrorLike(err).message,
+        });
+        type2ApprovalCard = null;
+      }
+    }
     const planInput: CreateZavorthMutationPlanInput = {
       domain: resolveMutationDomain(input.mapping),
       actionId: `effect-boundary:${input.run.id}:${input.mapping.toolCallId}`,
@@ -1706,6 +1770,7 @@ export class AgentRunNativeToolLoopService {
       rollbackPlan: rollbackSteps.length > 0 ? rollbackSteps : ['Review rollback evidence before commit.'],
       payload: {
         ...payload,
+        ...(type2ApprovalCard ? { diffApprovalCard: type2ApprovalCard } : {}),
         ...(speculativeAutonomy
           ? { superZavorthSpeculativeAutonomy: buildSpeculativeAutonomyReceipt(speculativeAutonomy) }
           : {}),

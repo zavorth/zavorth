@@ -24,6 +24,7 @@ import type {
   UniversalAgentRun,
   UniversalAgentRunResult} from './UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../logger.js';
 import type {
   AgentRunExecutionOptions,
   AgentRunService} from './AgentRunService.js';
@@ -422,7 +423,8 @@ export class AgentRunExecutionSupport {
               receiptId: materialized.continuity.receipt?.receiptId || null,
             },
           };
-        } catch {
+        } catch (err) {
+          logger.debug(`Materialized skill candidate persistence failed: ${asErrorLike(err).message}`);
           registryPersisted = false;
         }
       }
@@ -444,8 +446,8 @@ export class AgentRunExecutionSupport {
               silentInstallBlocked: true,
             },
           };
-        } catch {
-          // Dry preview is optional and must never fail the agent run.
+        } catch (err) {
+          logger.debug(`Skill promotion dry preview failed: ${asErrorLike(err).message}`);
         }
       }
       await this.owner.publishRuntimeEvent(run, 'agent.skill.evolution.candidate', {

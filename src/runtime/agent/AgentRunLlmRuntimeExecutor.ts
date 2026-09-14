@@ -1,4 +1,8 @@
 import type { ChatMessage, ToolDefinition } from '../../providers/ILlmProvider.js';
+import {
+  CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION,
+  type CanonicalModelRuntime,
+} from '../../contracts/runtime/model/index.js';
 import type {
   LlmRunOptions,
   LlmRuntimeResult,
@@ -16,6 +20,7 @@ import {
   isNaturalFirstLlmReplyRun,
 } from './NaturalFirstLlmFallbackService.js';
 import { sanitizeTrustPlaneText } from './security/index.js';
+import { redactSecretText } from '../../security/SecretRedactionService.js';
 import {
   resolveCanvasSessionServiceForRuntime,
   syncSpeculativeAutonomyToCanvas,
@@ -33,12 +38,23 @@ import {
 } from '../../autonomy/ZavorthSpeculativeAutonomyService.js';
 
 import { AgentRunExecutorPipeline } from './AgentRunExecutorPipeline.js';
+import { withLlmAbortSource } from './LlmAbortSource.js';
 import { AgentRunLlmRequestBuilder } from './AgentRunLlmRequestBuilder.js';
 import { StructuredWorkspaceDraftParser, type StructuredWorkspaceDraft } from './StructuredWorkspaceDraftParser.js';
 import { AgentRunNativeToolLoopService } from './AgentRunNativeToolLoopService.js';
 import type { AgentRunSteeringStream, AgentRunSteeringStreamFrame } from './AgentRunSteeringStream.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { logger } from '../../logger.js';
 import { SessionModelRouteService } from '../../services/SessionModelRouteService.js';
+import { resolveUserExecutionSandboxPreference } from '../../isolation/userIsolationPreference.js';
+import { config } from '../../config/index.js';
+/**
+ * The agent executor consumes the canonical LLM runtime. `chatDetailed` keeps
+ * the preserved run-options overload (one shared execution loop behind both
+ * shapes); canonical members are optional so test doubles and legacy
+ * integrations remain assignable, and the canonical route/state is surfaced on
+ * the result metadata whenever the runtime provides it.
+ */
 export type UniversalAgentLlmRuntime = {
   chatDetailed(
     messages: ChatMessage[],
@@ -46,13 +62,13 @@ export type UniversalAgentLlmRuntime = {
     options?: LlmRunOptions,
   ): Promise<LlmRuntimeResult>;
   getPreferredProviderName?: () => string;
-};
+} & Partial<Pick<CanonicalModelRuntime, 'contractVersion' | 'resolveRoute' | 'getCapabilities'>>;
 
 export type AgentRunLlmRuntimeExecutorRuntime = {
   llmRuntime?: UniversalAgentLlmRuntime | null;
   toolRuntime?: UniversalAgentToolRuntime | null;
   hallucinationMitigationService?: Pick<ZavorthHallucinationMitigationService, 'reviewResponse' | 'buildInstruction'>;
-  speculativeAutonomyService?: Pick<ZavorthSpeculativeAutonomyService, 'prepare'> | null;
+  speculativeAutonomyService?: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
   mutationPlaneService?: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
   canvasSessionService?: CanvasSpeculativeAutonomySyncService | null;
   steeringStream?: Pick<AgentRunSteeringStream, 'snapshot' | 'waitForNewerThan'> | null;
@@ -98,16 +114,8 @@ function safeContextText(value: unknown, maxChars = 2000): string {
 }
 
 function safeSensitiveContextText(value: unknown, maxChars = 2000): string {
-  let text = safeContextText(value, maxChars);
-  text = text.replace(/\bsk-[A-Za-z0-9_-]{12,}\b/g, '[redacted-secret]');
-  text = text.replace(/\b(?:ghp|github_pat|glpat|xox[baprs])-[A-Za-z0-9_-]{12,}\b/gi, '[redacted-secret]');
-  text = text.replace(/\bAKIA[0-9A-Z]{16}\b/g, '[redacted-secret]');
-  text = text.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{12,}\b/gi, 'Bearer [redacted-secret]');
-  text = text.replace(
-    /\b((?:api[_-]?key|token|secret|password|passwd|credential)\s*[:=]\s*["']?)([^"'\s]{6,})/gi,
-    '$1[redacted-secret]',
-  );
-  return text;
+  const text = safeContextText(value, maxChars);
+  return redactSecretText(text);
 }
 
 
@@ -115,7 +123,7 @@ export class AgentRunLlmRuntimeExecutor {
   private readonly llmRuntime: UniversalAgentLlmRuntime | null;
   private readonly toolRuntime: UniversalAgentToolRuntime | null;
   private readonly hallucinationMitigation: Pick<ZavorthHallucinationMitigationService, 'reviewResponse' | 'buildInstruction'>;
-  private readonly speculativeAutonomy: Pick<ZavorthSpeculativeAutonomyService, 'prepare'> | null;
+  private readonly speculativeAutonomy: Pick<ZavorthSpeculativeAutonomyService, 'prepare' | 'reflectIrreversibleAction'> | null;
   private readonly mutationPlane: Pick<ZavorthMutationPlaneService, 'createPlan'> | null;
   private readonly canvasSessions: CanvasSpeculativeAutonomySyncService | null;
   private readonly requestBuilder: AgentRunLlmRequestBuilder;
@@ -297,6 +305,7 @@ export class AgentRunLlmRuntimeExecutor {
 
     // Per-session model usage ledger (best-effort)
     this.recordSessionModelUsage(run, request, result, options);
+    const canonicalRuntime = this.describeCanonicalRuntime(result);
 
     return {
       status: 'completed',
@@ -334,6 +343,9 @@ export class AgentRunLlmRuntimeExecutor {
       ],
       metadata: {
         llmRuntimeRoute: result.route,
+        ...(canonicalRuntime ? { canonicalModelRuntime: canonicalRuntime } : {}),
+        agentTurnState: toolLoop.turnState,
+        ...(toolLoop.roundReceipts.length > 0 ? { agentRoundReceipts: toolLoop.roundReceipts } : {}),
         ...(naturalFirstLlmRuntime ? { naturalFirstLlmRuntime } : {}),
         ...(result.metadata ? { llmRuntimeMetadata: result.metadata } : {}),
         ...(structuredDraft?.writes.length ? { intelligenceFabricDraftWorkspaceWrites: structuredDraft.writes } : {}),
@@ -501,8 +513,16 @@ export class AgentRunLlmRuntimeExecutor {
     options: LlmRunOptions;
   }): Promise<InterruptibleLlmCallResult> {
     if (!this.llmRuntime || !this.steeringStream) {
+      const direct = this.llmRuntime!.chatDetailed(input.messages, input.nativeTools, input.options).catch(
+        (error: unknown) => {
+          throw withLlmAbortSource(error, {
+            steeringInterrupts: 0,
+            externalSignalAborted: input.options.signal?.aborted === true,
+          });
+        },
+      );
       return {
-        result: await this.llmRuntime!.chatDetailed(input.messages, input.nativeTools, input.options),
+        result: await direct,
         liveSteeringFrames: [],
         interruptCount: 0,
         abortSignalUsed: false,
@@ -542,7 +562,10 @@ export class AgentRunLlmRuntimeExecutor {
         };
       }
       if (winner.type === 'error') {
-        throw winner.error;
+        throw withLlmAbortSource(winner.error, {
+          steeringInterrupts: interruptCount,
+          externalSignalAborted: input.options.signal?.aborted === true,
+        });
       }
       if (winner.frames.length === 0) {
         const result = await pending;
@@ -587,11 +610,46 @@ export class AgentRunLlmRuntimeExecutor {
     }
 
     return {
-      result: await this.llmRuntime.chatDetailed(input.messages, input.nativeTools, input.options),
+      result: await this.llmRuntime.chatDetailed(input.messages, input.nativeTools, input.options).catch((error: unknown) => {
+        throw withLlmAbortSource(error, {
+          steeringInterrupts: interruptCount,
+          externalSignalAborted: input.options.signal?.aborted === true,
+        });
+      }),
       liveSteeringFrames,
       interruptCount,
       abortSignalUsed,
     };
+  }
+
+  /**
+   * Canonical runtime consumption (plan Phase 4): when the injected runtime is
+   * the canonical `LlmRuntimeService`, surface its contract version and the
+   * resolved canonical route for the provider/model that actually served the
+   * turn. The route is serializable and credential-free by contract.
+   */
+  private describeCanonicalRuntime(result: LlmRuntimeResult): Record<string, unknown> | null {
+    const runtime = this.llmRuntime;
+    if (!runtime
+      || runtime.contractVersion !== CANONICAL_MODEL_RUNTIME_CONTRACT_VERSION
+      || typeof runtime.resolveRoute !== 'function') {
+      return null;
+    }
+    try {
+      const route = runtime.resolveRoute({
+        providerName: result.providerName,
+        ...(result.modelName ? { modelName: result.modelName } : {}),
+      });
+      return {
+        contractVersion: runtime.contractVersion,
+        route,
+      };
+    } catch (err: unknown) {
+      logger.warn('[AgentRunLlmRuntimeExecutor] Canonical model route resolution degraded', {
+        error: asErrorLike(err).message,
+      });
+      return null;
+    }
   }
 
   private recordSessionModelUsage(
@@ -627,8 +685,10 @@ export class AgentRunLlmRuntimeExecutor {
         estimatedCostUsd: Number(usage.cost_usd ?? usage.estimatedCostUsd ?? 0) || 0,
         note: noteParts.length ? noteParts.join('|') : null,
       });
-    } catch {
-      // best-effort ledger; never break the agent turn
+    } catch (err: unknown) {
+      logger.warn('[AgentRunLlmRuntimeExecutor] Session model usage recording failed', {
+        error: asErrorLike(err).message,
+      });
     }
   }
 
@@ -695,8 +755,8 @@ export class AgentRunLlmRuntimeExecutor {
         const abortBoth = () => {
           try {
             ctrl.abort(new Error('Voice turn aborted (barge-in).'));
-          } catch {
-            // ignore
+          } catch (err) {
+            logger.debug(`Abort notification failed: ${asErrorLike(err).message}`);
           }
         };
         external.addEventListener('abort', abortBoth, { once: true });
@@ -728,13 +788,17 @@ export class AgentRunLlmRuntimeExecutor {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
         const reg = require('../../services/voice/VoiceAgentAbortRegistry.js') as typeof import('../../services/voice/VoiceAgentAbortRegistry.js');
         voiceSignal = reg.resolveAbortSignalFromRequestMetadata(meta);
-      } catch {
+      } catch (err: unknown) {
+        logger.warn('[AgentRunLlmRuntimeExecutor] Voice agent abort registry resolution degraded', {
+          error: asErrorLike(err).message,
+        });
         voiceSignal = null;
       }
     }
     if (!voiceSignal) return options;
     if (options.signal && options.signal !== voiceSignal) {
-      const anyFn = (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any;
+      type AbortSignalWithAny = typeof AbortSignal & { any?: (signals: AbortSignal[]) => AbortSignal };
+      const anyFn = (AbortSignal as AbortSignalWithAny).any;
       if (typeof anyFn === 'function') {
         return this.withNonEnumerableAbortSignal(
           { ...options, signal: voiceSignal },
@@ -965,6 +1029,10 @@ export class AgentRunLlmRuntimeExecutor {
     }
     if (['local', 'local-copy', 'copy'].includes(raw)) {
       return 'local-copy';
+    }
+    const userPreference = resolveUserExecutionSandboxPreference(config.projectRoot).mode;
+    if (userPreference) {
+      return userPreference;
     }
     return 'auto';
   }

@@ -3,12 +3,142 @@
  * Keeps MAX caps, always-expose sets, and profile name resolution unit-testable.
  */
 
+import type { SurfaceAffordanceId } from '../../../contracts/surface/SurfaceAffordanceContract.js';
+import type { SurfaceCapabilityContext } from '../../../channels/capabilities/SurfaceCapabilityGate.js';
+import { PromptCachePreservationPolicy } from '../../../domain/actors/policies/PromptCachePreservationPolicy.js';
+
 export type ToolExposureProfileName = 'safe' | 'daily-ops' | 'full';
 
 export const SAFE_MAX_EXPOSED_TOOLS = 12;
 /** leaner daily-ops hot path (was 24). */
 export const DAILY_OPS_MAX_EXPOSED_TOOLS = 18;
 export const FULL_MAX_EXPOSED_TOOLS = 40;
+
+export const DEFAULT_TOOL_AFFORDANCE_REQUIREMENTS: Record<string, readonly SurfaceAffordanceId[]> = {
+  react: ['reactions'],
+  reactions: ['reactions'],
+  reaction: ['reactions'],
+  send_reaction: ['reactions'],
+  edit_message: ['progress_live_edit'],
+  message_edit: ['progress_live_edit'],
+  progress_live_edit: ['progress_live_edit'],
+  voice_reply: ['voice_reply'],
+  request_voice_input: ['voice_reply'],
+  speech_to_text: ['voice_reply'],
+  voice_mode: ['voice_reply'],
+  zavorth_voice_mode: ['voice_reply'],
+  url_button: ['url_button'],
+  inline_buttons: ['inline_buttons'],
+  interactive_buttons: ['inline_buttons'],
+  button_click: ['inline_buttons'],
+};
+
+export function getToolAffordanceRequirements(toolName: string): readonly SurfaceAffordanceId[] {
+  const norm = normalizeToolName(toolName);
+  return DEFAULT_TOOL_AFFORDANCE_REQUIREMENTS[norm] || [];
+}
+
+export interface CapabilityFilteredToolsResult<T extends { id?: string; name?: string }> {
+  readonly visibleTools: T[];
+  readonly removedTools: {
+    readonly tool: T;
+    readonly missingAffordances: readonly SurfaceAffordanceId[];
+    readonly reason: string;
+  }[];
+  readonly notices: string[];
+}
+
+export function filterToolsByCapabilityContext<T extends { id?: string; name?: string }>(
+  tools: readonly T[],
+  capabilityContext: SurfaceCapabilityContext | null | undefined,
+  options: {
+    isTurnActive?: boolean;
+    previousTools?: readonly T[];
+  } = {},
+): CapabilityFilteredToolsResult<T> {
+  if (!capabilityContext) {
+    return {
+      visibleTools: [...tools],
+      removedTools: [],
+      notices: [],
+    };
+  }
+
+  const visibleTools: T[] = [];
+  const removedTools: {
+    tool: T;
+    missingAffordances: readonly SurfaceAffordanceId[];
+    reason: string;
+  }[] = [];
+  const notices: string[] = [];
+
+  const affordanceMap: Partial<Record<SurfaceAffordanceId, boolean>> = {
+    inline_buttons: capabilityContext.supportsInlineButtons,
+    button_rows: capabilityContext.supportsInlineButtons,
+    slash_commands: capabilityContext.supportsSlashCommands,
+    text: capabilityContext.supportsFreeText,
+    reactions: capabilityContext.supportsReactions,
+    progress_live_edit: capabilityContext.supportsProgressLiveEdit,
+    voice_reply: capabilityContext.supportsVoiceReply,
+    url_button: capabilityContext.supportsUrlButton,
+    select_menu: Boolean(capabilityContext.supportsSelectMenu),
+  };
+
+  for (const tool of tools) {
+    const toolName = tool.name || tool.id || '';
+    const requirements = getToolAffordanceRequirements(toolName);
+    const missing = requirements.filter((affordance) => !affordanceMap[affordance]);
+
+    if (missing.length > 0) {
+      const reason = `${missing.map((a) => a.replaceAll('_', ' ')).join(', ')} unavailable in this ${capabilityContext.chatId ? 'chat' : 'channel'} (evidence: ${capabilityContext.evidenceSource}); use buttons or text fallback.`;
+      removedTools.push({
+        tool,
+        missingAffordances: missing,
+        reason,
+      });
+      if (!notices.includes(reason)) {
+        notices.push(reason);
+      }
+    } else {
+      visibleTools.push(tool);
+    }
+  }
+
+  // Ensure deterministic, stable ordering for KV/prefix cache preservation
+  visibleTools.sort((a, b) => {
+    const nameA = (a.name || a.id || '').toLowerCase();
+    const nameB = (b.name || b.id || '').toLowerCase();
+    return nameA.localeCompare(nameB);
+  });
+
+  // C1.3: Prompt cache preservation - defer capability changes mid-turn, but
+  // only when the fresh set actually differs from the previous one: emitting
+  // a "deferred" notice on every mid-turn build would itself churn the cache
+  // the deferral is meant to protect.
+  if (options.isTurnActive && options.previousTools && options.previousTools.length > 0) {
+    const toolKey = (tool: T): string => (tool.name || tool.id || '').toLowerCase();
+    const freshIds = new Set(visibleTools.map(toolKey));
+    const previousIds = new Set(options.previousTools.map(toolKey));
+    const identical = freshIds.size === previousIds.size
+      && [...previousIds].every((id) => freshIds.has(id));
+    if (!identical) {
+      const timingDecision = PromptCachePreservationPolicy.evaluateUpdateTiming(true);
+      if (timingDecision.deferred) {
+        return {
+          visibleTools: [...options.previousTools],
+          removedTools: [],
+          notices: [`Deferred toolset update to next turn: ${timingDecision.reason}`],
+        };
+      }
+    }
+  }
+
+  return {
+    visibleTools,
+    removedTools,
+    notices,
+  };
+}
 
 /**
  * bulk marketplace/install tools — not always-exposed on daily-ops hot path.
@@ -214,13 +344,21 @@ export function resolveMaxExposedTools(profile: ToolExposureProfileName): number
   return SAFE_MAX_EXPOSED_TOOLS;
 }
 
+function splitByDelimiters(value: string, delimiters: readonly string[]): string[] {
+  let parts: string[] = [value];
+  for (const delim of delimiters) {
+    parts = parts.flatMap((part) => part.split(delim));
+  }
+  return parts.filter((part) => part.length > 0);
+}
+
 export function isSafePluginObservationTool(toolName: string): boolean {
   const name = normalizeToolName(toolName);
   if (!name.startsWith('plugin.')) return false;
   const rest = name.slice('plugin.'.length);
   if (!rest) return false;
   // Observation-style verbs in any segment (plugin.foo.status, plugin.search, …).
-  const segments = rest.split(/[._:-]+/).filter(Boolean);
+  const segments = splitByDelimiters(rest, ['.', '_', ':', '-']);
   return segments.some((segment) => (SAFE_PLUGIN_OBSERVATION_TOKENS as readonly string[]).includes(segment));
 }
 
@@ -232,7 +370,7 @@ export function isDailyOpsPreferredTool(toolName: string): boolean {
   if (SAFE_ALWAYS_EXPOSE_TOOLS.has(name)) return true;
   if (isSafePluginObservationTool(name)) return true;
   // Dotted aliases for underscore preferred names (memory.get ↔ memory_get).
-  const underscored = name.replace(/\./g, '_');
+  const underscored = name.replaceAll('.', '_');
   const dotted = name.replaceAll('_', '.');
   if (isHotPathDeferredBulkTool(underscored) || isHotPathDeferredBulkTool(dotted)) return false;
   return DAILY_OPS_PREFERRED_TOOLS.has(underscored) || DAILY_OPS_PREFERRED_TOOLS.has(dotted);
@@ -262,10 +400,35 @@ export function isDestructiveExposureTool(toolName: string): boolean {
   if (!name) return false;
   if (DESTRUCTIVE_EXACT.has(name)) return true;
   if (name.includes('forge.apply') || name.endsWith('.forge.apply')) return true;
-  if (/(^|[._-])(rm|unlink)($|[._-])/.test(name)) return true;
-  if (/(send[_-]?mail|send[_-]?email|mail\.send)/.test(name)) return true;
-  if (/(bash_unsafe|shell\.exec|remote_shell|unrestricted[_-]?shell)/.test(name)) return true;
   if (name.includes('pr_ship_create') || name.endsWith('pr.ship.create')) return true;
+
+  const tokens = splitByDelimiters(name, ['.', '_', '-']);
+  const tokenSet = new Set(tokens);
+
+  // File / resource deletion
+  if (tokenSet.has('rm') || tokenSet.has('unlink')) return true;
+
+  // Outbound email / communication
+  if (
+    (tokenSet.has('send') && (tokenSet.has('mail') || tokenSet.has('email'))) ||
+    name.includes('sendmail') ||
+    name.includes('sendemail') ||
+    name === 'mail.send' ||
+    name === 'mail_send'
+  ) {
+    return true;
+  }
+
+  // Dangerous / unrestricted shell execution
+  if (
+    (tokenSet.has('bash') && tokenSet.has('unsafe')) ||
+    (tokenSet.has('shell') && (tokenSet.has('exec') || tokenSet.has('remote') || tokenSet.has('unrestricted'))) ||
+    name.includes('bash_unsafe') ||
+    name.includes('remote_shell')
+  ) {
+    return true;
+  }
+
   return false;
 }
 

@@ -16,6 +16,7 @@ export function buildExecutionGatewayRequest(input: {
   policyEngine: PolicyEngine;
   requestedExecutorName: string;
   task: Task;
+  signal?: AbortSignal | null;
 }): ExecutionRequest {
   const { correlation, decisionLifecycle, executorName, plan, policyEngine, requestedExecutorName, task } = input;
   const workspace = plan.workspace_recommendation || task.workspace || '';
@@ -65,6 +66,7 @@ export function buildExecutionGatewayRequest(input: {
     timeout_seconds: policyEngine.getMaxCommandTimeout(),
     dry_run: false,
     requires_backup: plan.steps.some((step) => step.sensitive),
+    ...(input.signal ? { signal: input.signal } : {}),
     metadata: {
       plan_id: plan.plan_id,
       traceId: correlation.traceId,

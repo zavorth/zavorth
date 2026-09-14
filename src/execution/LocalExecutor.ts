@@ -20,6 +20,7 @@ import {
 
 import { WorkspaceResolver } from '../security/WorkspaceResolver.js';
 import { SandboxExecutionService } from '../services/SandboxExecutionService.js';
+import { linkAbortToKill } from '../core/CommandSpawn.js';
 import { asErrorLike } from '../utils/errorLike';
 
 type ShellRunner = (
@@ -27,6 +28,7 @@ type ShellRunner = (
   cwd: string,
   timeoutMs: number,
   originalCommand: string,
+  signal?: AbortSignal | null,
 ) => Promise<{ stdout: string; stderr: string }>;
 
 type StructuredCommandRunner = (
@@ -35,7 +37,14 @@ type StructuredCommandRunner = (
   cwd: string,
   timeoutMs: number,
   displayCommand: string,
+  signal?: AbortSignal | null,
 ) => Promise<{ stdout: string; stderr: string }>;
+
+function abortedError(): Error & { code?: string } {
+  const error: Error & { code?: string } = new Error('Execution aborted by operator steering.');
+  error.code = 'EXECUTION_ABORTED';
+  return error;
+}
 
 type LocalExecutorOptions = {
   sandboxExecution?: SandboxExecutionService;
@@ -326,6 +335,12 @@ export class LocalExecutor implements IExecutor {
 
       if (request.instructions.length > 0) {
         for (const cmd of request.instructions) {
+          if (request.signal?.aborted) {
+            result.success = false;
+            result.error_code = 'EXECUTION_ABORTED';
+            result.error_message = 'Execution aborted by operator steering before running the next command.';
+            break;
+          }
           DangerousCommandBlocker.validateOrThrow(cmd);
           const isMicrovm = sandboxTier?.tier === 'microvm' && firecrackerAvailable;
           const sandboxInvocation =
@@ -356,17 +371,28 @@ export class LocalExecutor implements IExecutor {
                   throw new Error(`Command failed with code ${fcResult.exitCode}\n${stderr}`);
                 }
               } else if (sandboxInvocation) {
-                const res = await this.commandRunner(
-                  sandboxInvocation.command,
-                  sandboxInvocation.args,
-                  resolvedCwd,
-                  timeoutMs,
-                  sandboxInvocation.displayCommand,
-                );
+                const res = request.signal
+                  ? await this.commandRunner(
+                    sandboxInvocation.command,
+                    sandboxInvocation.args,
+                    resolvedCwd,
+                    timeoutMs,
+                    sandboxInvocation.displayCommand,
+                    request.signal,
+                  )
+                  : await this.commandRunner(
+                    sandboxInvocation.command,
+                    sandboxInvocation.args,
+                    resolvedCwd,
+                    timeoutMs,
+                    sandboxInvocation.displayCommand,
+                  );
                 stdout = res.stdout;
                 stderr = res.stderr;
               } else {
-                const res = await this.shellRunner(executionCommand, resolvedCwd, timeoutMs, cmd);
+                const res = request.signal
+                  ? await this.shellRunner(executionCommand, resolvedCwd, timeoutMs, cmd, request.signal)
+                  : await this.shellRunner(executionCommand, resolvedCwd, timeoutMs, cmd);
                 stdout = res.stdout;
                 stderr = res.stderr;
               }
@@ -379,6 +405,14 @@ export class LocalExecutor implements IExecutor {
               const err = asErrorLike(execErr);
 
               const errMsg = execErr instanceof Error ? err.message : String(execErr || '');
+
+              if ((execErr as { code?: unknown }).code === 'EXECUTION_ABORTED' || request.signal?.aborted) {
+                result.success = false;
+                result.stderr = (result.stderr || '') + errMsg;
+                result.error_message = 'Execution aborted by operator steering.';
+                result.error_code = 'EXECUTION_ABORTED';
+                break;
+              }
 
               const missingModuleMatchPy = errMsg.match(/ModuleNotFoundError: No module named '([^']+)'/);
               if (missingModuleMatchPy && retries < maxRetries && (cmd.startsWith('python') || cmd.startsWith('py '))) {
@@ -467,13 +501,18 @@ export class LocalExecutor implements IExecutor {
     cwd: string,
     timeoutMs: number,
     originalCommand: string,
+    signal?: AbortSignal | null,
   ): Promise<{ stdout: string; stderr: string }> {
+    if (signal?.aborted) {
+      return Promise.reject(abortedError());
+    }
     return new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
       const child = spawnShellCommand(executionCommand, {
         cwd,
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       });
+      const unlinkAbort = linkAbortToKill(child, signal);
 
       let stdout = '';
       let stderr = '';
@@ -497,13 +536,34 @@ export class LocalExecutor implements IExecutor {
         reject(new Error(`Command timed out after ${timeoutMs}ms: ${originalCommand}`));
       }, timeoutMs);
 
-      child.on('error', (error) => {
+      const onAbort = (): void => {
+        cleanup();
+        reject(abortedError());
+      };
+      const cleanup = (): void => {
         clearTimeout(timer);
+        unlinkAbort();
+        signal?.removeEventListener('abort', onAbort);
+      };
+      if (signal) {
+        if (signal.aborted) {
+          onAbort();
+          return;
+        }
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
+
+      child.on('error', (error) => {
+        cleanup();
         reject(error);
       });
 
       child.on('close', (code) => {
-        clearTimeout(timer);
+        cleanup();
+        if (signal?.aborted) {
+          reject(abortedError());
+          return;
+        }
         if (code !== 0) {
           reject(new Error(`Command failed with code ${code}\n${stderr}`));
           return;
@@ -520,13 +580,18 @@ export class LocalExecutor implements IExecutor {
     cwd: string,
     timeoutMs: number,
     displayCommand: string,
+    signal?: AbortSignal | null,
   ): Promise<{ stdout: string; stderr: string }> {
+    if (signal?.aborted) {
+      return Promise.reject(abortedError());
+    }
     return new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
       const child = spawnNativeCommand(command, args, {
         cwd,
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       });
+      const unlinkAbort = linkAbortToKill(child, signal);
 
       let stdout = '';
       let stderr = '';
@@ -550,13 +615,34 @@ export class LocalExecutor implements IExecutor {
         reject(new Error(`Command timed out after ${timeoutMs}ms: ${displayCommand}`));
       }, timeoutMs);
 
-      child.on('error', (error) => {
+      const onAbort = (): void => {
+        cleanup();
+        reject(abortedError());
+      };
+      const cleanup = (): void => {
         clearTimeout(timer);
+        unlinkAbort();
+        signal?.removeEventListener('abort', onAbort);
+      };
+      if (signal) {
+        if (signal.aborted) {
+          onAbort();
+          return;
+        }
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
+
+      child.on('error', (error) => {
+        cleanup();
         reject(error);
       });
 
       child.on('close', (code) => {
-        clearTimeout(timer);
+        cleanup();
+        if (signal?.aborted) {
+          reject(abortedError());
+          return;
+        }
         if (code !== 0) {
           reject(new Error(`Command failed with code ${code}\n${stderr}`));
           return;

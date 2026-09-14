@@ -1,4 +1,6 @@
 import ts from 'typescript';
+import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../observability/governanceMetrics.js';
+import { resolvePolicyBundle } from '../policy/policyBundle.js';
 
 export type FastRejectVerdict = {
   rejected: boolean;
@@ -10,6 +12,7 @@ export type FastRejectVerdict = {
 export type InnerLoopGateOptions = {
   maxContentBytes?: number;
   maxReportedErrors?: number;
+  metrics?: GovernanceMetricsLedger | null;
 };
 
 const FULL_FILE_WRITERS: ReadonlySet<string> = new Set(['create_file', 'workspace.write']);
@@ -86,21 +89,28 @@ function checkScript(filePath: string, content: string, maxErrors: number): stri
 export class InnerLoopGate {
   private readonly maxContentBytes: number;
   private readonly maxReportedErrors: number;
+  private readonly metrics: GovernanceMetricsLedger;
 
   constructor(options: InnerLoopGateOptions = {}) {
-    const maxBytes = Number(options.maxContentBytes);
+    const bundle = resolvePolicyBundle().innerLoop;
+    const maxBytes = Number(options.maxContentBytes ?? bundle.maxContentBytes);
     this.maxContentBytes = Number.isFinite(maxBytes) && maxBytes > 0
       ? Math.min(4 * 1024 * 1024, Math.floor(maxBytes))
       : 512 * 1024;
-    const maxErrors = Number(options.maxReportedErrors);
+    const maxErrors = Number(options.maxReportedErrors ?? bundle.maxReportedErrors);
     this.maxReportedErrors = Number.isFinite(maxErrors) && maxErrors > 0
       ? Math.min(10, Math.floor(maxErrors))
       : 3;
+    this.metrics = options.metrics || sharedGovernanceMetrics();
   }
 
   public fastReject(toolName: string, args: Record<string, unknown>): FastRejectVerdict | null {
     try {
-      return this.evaluate(toolName, args);
+      const verdict = this.evaluate(toolName, args);
+      if (verdict) {
+        this.metrics.recordFastReject();
+      }
+      return verdict;
     } catch {
       return null;
     }

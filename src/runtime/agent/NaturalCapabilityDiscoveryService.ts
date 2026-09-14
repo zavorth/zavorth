@@ -10,6 +10,8 @@ import type {
   UniversalToolRiskLevel,
 } from './UniversalAgentRuntimeTypes.js';
 import { resolveToolGroupCatalogEntry, ToolGroupCatalog } from './tools/ToolGroupCatalog.js';
+import { matchSemanticDescriptors } from './tools/SemanticIntentMatcher.js';
+import { LocalEmbeddingService } from '../../services/LocalEmbeddingService.js';
 
 export const NATURAL_CAPABILITY_DISCOVERY_CONTRACT_VERSION = '2026-05-03.capability-discovery' as const;
 
@@ -211,15 +213,34 @@ function confidenceFromScore(score: number): number {
 export class NaturalCapabilityDiscoveryService {
   private readonly capabilityLoop: CapabilityLoopGovernanceService;
   private readonly toolGroupCatalog: ToolGroupCatalog;
+  private readonly semanticEmbedder: ((text: string) => number[] | null) | null;
+  private readonly semanticThreshold: number;
+  private readonly maxSemanticMatches: number;
   private readonly now: () => Date;
 
   constructor(runtime: {
     capabilityLoop?: CapabilityLoopGovernanceService | null;
     toolGroupCatalog?: ToolGroupCatalog | null;
+    /**
+     * Pluggable text embedder for intent matching. Defaults to the offline
+     * hashed embedding backend (deterministic, no network). Pass null to
+     * disable semantic matching entirely.
+     */
+    semanticEmbedder?: ((text: string) => number[] | null) | null;
+    /** Minimum cosine similarity in [0,1] for a semantic capability match. */
+    semanticThreshold?: number;
+    /** Maximum semantic matches admitted per discovery call. */
+    maxSemanticMatches?: number;
     now?: () => Date;
   } = {}) {
     this.capabilityLoop = runtime.capabilityLoop || new CapabilityLoopGovernanceService();
     this.toolGroupCatalog = runtime.toolGroupCatalog || new ToolGroupCatalog();
+    const localEmbeddings = new LocalEmbeddingService();
+    this.semanticEmbedder = runtime.semanticEmbedder === null
+      ? null
+      : runtime.semanticEmbedder || ((text: string) => localEmbeddings.embedSync(text));
+    this.semanticThreshold = runtime.semanticThreshold ?? 0.04;
+    this.maxSemanticMatches = runtime.maxSemanticMatches ?? 6;
     this.now = runtime.now || (() => new Date());
   }
 
@@ -373,7 +394,86 @@ export class NaturalCapabilityDiscoveryService {
       });
     }
 
+    for (const match of this.semanticMatches(text)) {
+      candidates.push(match);
+    }
+
     return candidates;
+  }
+
+  /**
+   * Semantic intent pass: matches request text against capability and tool
+   * descriptors by embedding cosine similarity. No keywords and no per-tool
+   * rules — new catalog entries and tools are covered automatically through
+   * their label and description.
+   */
+  private semanticMatches(text: string): Candidate[] {
+    if (!this.semanticEmbedder) return [];
+    type Descriptor = {
+      id: string;
+      label: string;
+      description: string;
+      toolIds: string[];
+      groups: string[];
+      kind: 'strong-capability' | 'tool-catalog';
+      capabilityId?: string;
+      risk?: UniversalToolRiskLevel;
+      requiresApproval?: boolean;
+      previewRequired?: boolean;
+      permission?: 'none' | 'preview' | 'approval' | 'operator';
+    };
+    const descriptors: Descriptor[] = [];
+    for (const entry of this.capabilityLoop.listCatalog()) {
+      descriptors.push({
+        id: entry.capabilityId,
+        label: entry.label,
+        description: entry.description,
+        toolIds: [...entry.toolIds],
+        groups: [entry.policyMode],
+        kind: 'strong-capability',
+        capabilityId: entry.capabilityId,
+        permission: entry.permission,
+      });
+    }
+    for (const entry of this.toolGroupCatalog.list()) {
+      descriptors.push({
+        id: `tool-group:${entry.id}`,
+        label: humanize(entry.id),
+        description: entry.description,
+        toolIds: [entry.id],
+        groups: [entry.group],
+        kind: 'tool-catalog',
+        capabilityId: entry.id,
+        risk: entry.risk,
+        requiresApproval: entry.requiresApproval,
+        previewRequired: entry.policyTags.includes('preview-required') || entry.policyTags.includes('preview-first'),
+      });
+    }
+    const matches: Candidate[] = [];
+    for (const match of matchSemanticDescriptors(text, descriptors, this.semanticEmbedder, {
+      threshold: this.semanticThreshold,
+      maxMatches: this.maxSemanticMatches,
+    })) {
+      const descriptor = descriptors.find((entry) => entry.id === match.descriptor.id);
+      if (!descriptor) continue;
+      const risk = descriptor.risk || maxRisk(descriptor.toolIds.map(inferRisk));
+      const requiresApproval = descriptor.requiresApproval ?? risk === 'danger';
+      matches.push({
+        id: `semantic:${descriptor.id}`,
+        label: descriptor.label,
+        source: descriptor.kind,
+        capabilityId: descriptor.capabilityId,
+        toolIds: [...descriptor.toolIds],
+        groups: [...descriptor.groups],
+        score: Math.min(10, 4 + 6 * match.score),
+        risk,
+        requiresApproval,
+        previewRequired: descriptor.previewRequired ?? false,
+        permission: descriptor.permission || permissionFromRisk(descriptor.toolIds, risk),
+        reason: `Semantic intent match (${match.score.toFixed(2)}): ${descriptor.description}`,
+      });
+    }
+    return matches;
   }
 
   private candidateFromTool(

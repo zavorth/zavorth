@@ -1,3 +1,4 @@
+import { resolvePolicyBundle } from '../policy/policyBundle.js';
 import type { IPatchStrategy, PatchAttempt, PatchChunk } from './patchTypes.js';
 
 export type ContextFuzzyOptions = {
@@ -33,9 +34,10 @@ export class ContextFuzzyStrategy implements IPatchStrategy {
   private readonly similarityThreshold: number;
 
   constructor(options: ContextFuzzyOptions = {}) {
-    const radius = Number(options.driftRadius);
+    const bundle = resolvePolicyBundle().patch;
+    const radius = Number(options.driftRadius ?? bundle.fuzzyDriftRadius);
     this.driftRadius = Number.isFinite(radius) && radius > 0 ? Math.min(200, Math.floor(radius)) : 60;
-    const threshold = Number(options.similarityThreshold);
+    const threshold = Number(options.similarityThreshold ?? bundle.fuzzySimilarityThreshold);
     this.similarityThreshold = Number.isFinite(threshold) && threshold > 0 && threshold <= 1 ? threshold : 1;
   }
 

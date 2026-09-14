@@ -7,12 +7,14 @@ import type { ZavorthMutationPlan } from '../../contracts/ZavorthMutationPlaneCo
 import type { PrepareZavorthSpeculativeAutonomyInput } from '../../autonomy/ZavorthSpeculativeAutonomyService.js';
 import type { ToolEffectMapping } from '../../tools/governance/index.js';
 import { wrapToolOutputForLlm } from '../../security/ToolOutputTrust.js';
-import { ProviderNativeCapabilityMatrixService } from '../../services/llm/ProviderNativeCapabilityMatrixService.js';
+import { resolveUserExecutionSandboxPreference } from '../../isolation/userIsolationPreference.js';
+import { config } from '../../config/index.js';
 import { clampText, normalizeText } from './AgentRunNativeToolLoopUtils.js';
+import { createProviderCapabilityMatrix } from '../../composition/container.js';
 
 const COMPACT_TOOL_CATALOG_NAME = 'zavorth_tool_catalog';
 const TOOL_PLANNER_NAME = 'zavorth_tool_plan';
-const PROVIDER_NATIVE_CAPABILITY_MATRIX = new ProviderNativeCapabilityMatrixService();
+const PROVIDER_NATIVE_CAPABILITY_MATRIX = createProviderCapabilityMatrix();
 
 export function resolveToolAliases(toolName: string): string[] {
   const normalized = normalizeText(toolName).toLowerCase();
@@ -155,7 +157,10 @@ export function resolveMutationDomain(mapping: ToolEffectMapping): CreateZavorth
   return 'selfmod';
 }
 
-export function resolveSpeculativeSandboxIsolation(run: UniversalAgentRun): PrepareZavorthSpeculativeAutonomyInput['sandboxIsolation'] {
+export function resolveSpeculativeSandboxIsolation(
+  run: UniversalAgentRun,
+  projectRoot?: string | null,
+): PrepareZavorthSpeculativeAutonomyInput['sandboxIsolation'] {
   const raw = normalizeText(
     run.metadata.speculativeSandboxIsolation
     || run.metadata.sandboxIsolation
@@ -170,6 +175,10 @@ export function resolveSpeculativeSandboxIsolation(run: UniversalAgentRun): Prep
   }
   if (['local', 'local-copy', 'copy'].includes(raw)) {
     return 'local-copy';
+  }
+  const userPreference = resolveUserExecutionSandboxPreference(projectRoot || config.projectRoot).mode;
+  if (userPreference) {
+    return userPreference;
   }
   return 'auto';
 }

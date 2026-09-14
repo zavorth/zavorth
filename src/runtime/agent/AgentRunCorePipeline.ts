@@ -6,6 +6,8 @@ import type {
   UniversalAgentRun,
   UniversalAgentRunResult,
 } from './UniversalAgentRuntimeTypes.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type AgentRunCorePipelineEventType =
   | 'agent.run.created'
@@ -137,8 +139,8 @@ export class AgentRunCorePipeline<TBaseline> {
             missionCompletionReason: gate.reason,
           };
         }
-      } catch {
-        // Optional gate — do not fail finalize if module missing.
+      } catch (err) {
+        logger.debug(`Mission verification gate evaluation skipped: ${asErrorLike(err).message}`);
       }
     }
 

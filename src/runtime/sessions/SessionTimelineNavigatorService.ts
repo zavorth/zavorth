@@ -37,8 +37,9 @@ export class SessionTimelineNavigatorService {
 
     const messages = session.messages || [];
     const turns: SessionTurnSummary[] = messages.map((msg: StoredMessage, idx: number) => {
-      const toolCalls = Array.isArray((msg as { toolCalls?: unknown[] }).toolCalls)
-        ? (msg as { toolCalls?: unknown[] }).toolCalls!.length
+      const msgWithToolCalls = msg as unknown as { toolCalls?: unknown[] };
+      const toolCalls = Array.isArray(msgWithToolCalls.toolCalls)
+        ? msgWithToolCalls.toolCalls.length
         : 0;
 
       const text = typeof msg.content === 'string' ? msg.content : JSON.stringify(msg.content);

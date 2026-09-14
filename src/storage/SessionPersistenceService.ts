@@ -42,6 +42,8 @@ export interface SessionRecord {
   timeUpdated: string;
   createdAt?: string | number;
   updatedAt?: string | number;
+  archivedAt?: string | null;
+  archivedBy?: string | null;
 }
 
 export type StoredSession = SessionRecord;
@@ -53,7 +55,7 @@ export type StoredMessage = {
   toolCalls?: readonly unknown[];
 };
 
-export type SessionLifecycleEvent = 'created' | 'updated' | 'closed';
+export type SessionLifecycleEvent = 'created' | 'updated' | 'closed' | 'archived' | 'deleted';
 export type SessionLifecycleListener = (event: SessionLifecycleEvent, session: SessionRecord) => void | Promise<void>;
 
 export class SessionPersistenceService {
@@ -202,6 +204,14 @@ export class SessionPersistenceService {
       .slice(0, limit);
   }
 
+  static listSessionChildren(parentId: string, limit = 50): SessionRecord[] {
+    this.init();
+    return Array.from(this.cache.values())
+      .filter((session) => session.parentId === parentId)
+      .sort((a, b) => new Date(b.timeUpdated).getTime() - new Date(a.timeUpdated).getTime())
+      .slice(0, limit);
+  }
+
   /**
    * Updates an existing session record.
    */
@@ -242,6 +252,22 @@ export class SessionPersistenceService {
     return closed;
   }
 
+  static archiveSession(id: string, archivedBy = 'operator'): SessionRecord | null {
+    this.init();
+    const existing = this.cache.get(id);
+    if (!existing) return null;
+    const archived = this.updateSession(id, { archivedAt: new Date().toISOString(), archivedBy });
+    if (archived) this.emitLifecycle('archived', archived);
+    return archived;
+  }
+
+  static unarchiveSession(id: string): SessionRecord | null {
+    this.init();
+    const existing = this.cache.get(id);
+    if (!existing) return null;
+    return this.updateSession(id, { archivedAt: null, archivedBy: null });
+  }
+
   /**
    * Forks a session into a child branch (for branching workflows).
    */
@@ -264,12 +290,14 @@ export class SessionPersistenceService {
       tokens: { ...parent.tokens },
       todos: parent.todos.map((t) => ({ ...t, id: `todo_${crypto.randomBytes(4).toString('hex')}` })),
       messagesCount: parent.messagesCount,
+      messages: parent.messages?.map((message) => ({ ...message })),
       timeCreated: now,
       timeUpdated: now,
     };
 
     this.cache.set(forkId, forked);
     this.saveToDisk(forked);
+    this.emitLifecycle('created', forked);
     return forked;
   }
 
@@ -278,13 +306,16 @@ export class SessionPersistenceService {
    */
   static deleteSession(id: string): boolean {
     this.init();
-    if (!this.cache.has(id)) return false;
+    const existing = this.cache.get(id);
+    if (!existing) return false;
     this.cache.delete(id);
+    this.emitLifecycle('deleted', existing);
     try {
       const filePath = this.getFilePath(id);
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
       }
+      this.emitLifecycle('deleted', { id, title: '', directory: '', model: '', variant: '', cost: 0, tokens: { input: 0, output: 0, reasoning: 0, cache_read: 0, cache_write: 0 }, todos: [], messagesCount: 0, timeCreated: '', timeUpdated: '' });
       return true;
     } catch {
       return false;

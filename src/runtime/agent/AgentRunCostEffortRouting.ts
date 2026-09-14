@@ -20,6 +20,8 @@ import { resolveCheapUserStackHop } from '../../services/llm/UserStackCostRoute.
 import { LlmRoleRoutingService } from '../../services/llm/LlmRoleRoutingService.js';
 import { resolveLlmRoleScopeId } from '../../contracts/runtime/LlmRoleRoutingContract.js';
 import { routeEffort, type EffortRouteCandidate, type EffortRouteDecision } from '../../services/execution/EffortRouterService.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type AgentRunCostRouteClass = 'premium' | 'standard' | 'background';
 
@@ -128,8 +130,8 @@ export function classifyAgentRunCostEffortRoute(
         };
         reason = `${reason}; ${resolved.reason}`;
       }
-    } catch {
-      // optional role routing
+    } catch (err) {
+      logger.debug(`Optional role routing resolution skipped: ${asErrorLike(err).message}`);
     }
   }
 

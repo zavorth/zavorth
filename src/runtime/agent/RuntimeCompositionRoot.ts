@@ -1,0 +1,97 @@
+/**
+ * Runtime composition root (Phase 6 of the runtime unification plan).
+ *
+ * ONE canonical LLM runtime per process, shared by every surface: CLI, web
+ * app, ACP, channels, bootstrap composition, agents and the compatibility
+ * facade. Surfaces and services receive the runtime from here; none of them
+ * may construct a competing one. Provider, model and route stay late-bound —
+ * the root pins no provider.
+ *
+ * Legitimate exceptions that keep their own pinned engine (audited): factories
+ * building per-provider harnesses (`LiveUserProviderHarness`,
+ * `KillerMissionExecuteService`) and wrapper services with an explicit
+ * provider pin (`ZavorthLlmRuntimeService`, `ZavorthToolRuntimeService`,
+ * `SkillCuratorPlaneService`, `ZavorthCliLiveNamespaces`).
+ */
+
+import { AgentLLMRuntime, type AgentLLMRuntimeOptions } from './AgentLLMRuntime.js';
+import { LlmRuntimeService } from '../../services/llm/LlmRuntimeService.js';
+import { registerClaudeAgentSdkPlugin } from '../../providers/plugin/ClaudeAgentSdkProviderPlugin.js';
+import type { CanonicalModelRuntime } from '../../contracts/runtime/model/index.js';
+
+export type RuntimeCompositionDiagnostics = {
+  surface: string;
+  engineInstanceId: string;
+  facadeEngineInstanceId: string;
+  canonicalContractVersion: string;
+  facadeLegacyAdaptersEnabled: boolean;
+};
+
+export class RuntimeCompositionRoot {
+  private static instance: RuntimeCompositionRoot | null = null;
+
+  private readonly engine: LlmRuntimeService;
+  private readonly facade: AgentLLMRuntime;
+
+  private constructor(private readonly surface: string) {
+    // Bespoke transports (Claude Agent SDK) join the canonical runtime
+    // through the provider plugin seam, not through core special cases.
+    registerClaudeAgentSdkPlugin();
+    this.engine = new LlmRuntimeService();
+    // The facade wraps the SAME engine instance — one execution path per
+    // process for every consumer shape (canonical contract or legacy facade).
+    this.facade = new AgentLLMRuntime({ llmRuntimeService: this.engine });
+  }
+
+  public static getInstance(surface = 'process'): RuntimeCompositionRoot {
+    if (!RuntimeCompositionRoot.instance) {
+      RuntimeCompositionRoot.instance = new RuntimeCompositionRoot(surface);
+    }
+    return RuntimeCompositionRoot.instance;
+  }
+
+  public static resetForTests(): void {
+    RuntimeCompositionRoot.instance = null;
+  }
+
+  /** The canonical engine every surface of this process must consume. */
+  public getLlmRuntimeService(): LlmRuntimeService {
+    return this.engine;
+  }
+
+  /** The same engine behind the narrow canonical contract. */
+  public getCanonicalModelRuntime(): CanonicalModelRuntime {
+    return this.engine;
+  }
+
+  /** Compatibility facade over the shared engine (legacy consumer shape). */
+  public getAgentLLMRuntime(): AgentLLMRuntime {
+    return this.facade;
+  }
+
+  /**
+   * A facade variant (e.g. with an injected plugin registry) that still runs
+   * on the shared engine — never a second runtime.
+   */
+  public createAgentLLMRuntime(
+    options: Omit<AgentLLMRuntimeOptions, 'llmRuntimeService'> = {},
+  ): AgentLLMRuntime {
+    return new AgentLLMRuntime({ ...options, llmRuntimeService: this.engine });
+  }
+
+  /** Diagnostics: which runtime (and which facade engine) this process uses. */
+  public describeRuntime(): RuntimeCompositionDiagnostics {
+    return {
+      surface: this.surface,
+      engineInstanceId: this.engine.instanceId,
+      facadeEngineInstanceId: this.facade.describeEngine().engineInstanceId,
+      canonicalContractVersion: this.engine.contractVersion,
+      facadeLegacyAdaptersEnabled: this.facade.describeEngine().legacyAdaptersEnabled,
+    };
+  }
+}
+
+/** Process-wide accessor for the single canonical runtime composition. */
+export function getRuntimeCompositionRoot(surface = 'process'): RuntimeCompositionRoot {
+  return RuntimeCompositionRoot.getInstance(surface);
+}

@@ -1,4 +1,5 @@
 import type { ChatMessage } from '../adapters/llm/LLMAdapterContract.js';
+import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../observability/governanceMetrics.js';
 import { IntraTurnCompactor } from '../runtime/agent/IntraTurnCompactor.js';
 import { OutputCondenser } from './outputCondenser.js';
 import { parseExecutionOutput, type CondensedOutput } from './outputCondenserTypes.js';
@@ -15,6 +16,7 @@ export type CorrectionValidationLike = {
 
 export type ContextPlaneOptions = {
   condenser?: OutputCondenser | null;
+  metrics?: GovernanceMetricsLedger | null;
   maxBudgetTokens?: number;
   preservedRecentTurns?: number;
 };
@@ -27,17 +29,21 @@ export type ContextPlaneOptions = {
  */
 export class ContextPlane {
   private readonly condenser: OutputCondenser;
+  private readonly metrics: GovernanceMetricsLedger;
   private readonly maxBudgetTokens: number;
   private readonly preservedRecentTurns: number;
 
   constructor(options: ContextPlaneOptions = {}) {
     this.condenser = options.condenser || new OutputCondenser();
+    this.metrics = options.metrics || sharedGovernanceMetrics();
     this.maxBudgetTokens = options.maxBudgetTokens || 64000;
     this.preservedRecentTurns = options.preservedRecentTurns || 2;
   }
 
   public condenseExecution(input: unknown): CondensedOutput {
-    return this.condenser.condense(parseExecutionOutput(input));
+    const condensed = this.condenser.condense(parseExecutionOutput(input));
+    this.metrics.recordCondenser({ charsBefore: condensed.charsBefore, charsAfter: condensed.charsAfter });
+    return condensed;
   }
 
   public condenseCorrectionAttempt<T extends { validationResults: CorrectionValidationLike[] }>(attempt: T): T & {
@@ -46,7 +52,7 @@ export class ContextPlane {
     return {
       ...attempt,
       validationResults: attempt.validationResults.map((result) => {
-        const condensed = this.condenser.condense({
+        const condensed = this.condenseExecution({
           command: result.command,
           exitCode: result.exitCode,
           stdout: result.stdout,

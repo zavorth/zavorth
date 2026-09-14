@@ -1,4 +1,5 @@
 import { redactSecretValue } from '../security/SecretRedactionService.js';
+import { resolvePolicyBundle } from '../policy/policyBundle.js';
 import type { CondensedOutput, ExecutionOutput, OutputCondenserOptions } from './outputCondenserTypes.js';
 
 const ERROR_LINE_PATTERNS: RegExp[] = [
@@ -54,11 +55,12 @@ export class OutputCondenser {
   private readonly errorContextLines: number;
 
   constructor(options: OutputCondenserOptions = {}) {
-    const errorLines = Number(options.maxErrorLines);
+    const bundle = resolvePolicyBundle().condenser;
+    const errorLines = Number(options.maxErrorLines ?? bundle.maxErrorLines);
     this.maxErrorLines = Number.isFinite(errorLines) && errorLines > 0 ? Math.min(120, Math.floor(errorLines)) : 40;
-    const detailChars = Number(options.maxDetailChars);
+    const detailChars = Number(options.maxDetailChars ?? bundle.maxDetailChars);
     this.maxDetailChars = Number.isFinite(detailChars) && detailChars > 0 ? Math.min(60000, Math.floor(detailChars)) : 8000;
-    const contextLines = Number(options.errorContextLines);
+    const contextLines = Number(options.errorContextLines ?? bundle.errorContextLines);
     this.errorContextLines = Number.isFinite(contextLines) && contextLines >= 0 ? Math.min(10, Math.floor(contextLines)) : 2;
   }
 

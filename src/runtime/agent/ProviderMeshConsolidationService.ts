@@ -40,6 +40,8 @@ import {
   type ProviderFactoryCreateInput,
   type ProviderFactoryRuntimeTarget,
 } from '../../providers/ProviderFactory.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 
 
@@ -344,8 +346,9 @@ export class ProviderMeshConsolidationService {
     this.providerFactoryResolver = runtime.providerFactoryResolver || ((input) => {
       try {
         return ProviderFactory.resolveRuntimeTarget(input);
-      } catch {
+      } catch (err) {
         const name = providerFactoryInputName(input);
+        logger.debug(`ProviderFactory.resolveRuntimeTarget failed for ${name}: ${asErrorLike(err).message}`);
         return { providerName: name || 'unknown', runtimeSupported: false };
       }
     });

@@ -1,3 +1,4 @@
+/// <reference path="../../../types/optional-capabilities.d.ts" />
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -329,7 +330,7 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
 
   if (selected.id === 'edge') {
     try {
-      const { MsEdgeTTS } = await import('msedge-tts');
+      const { MsEdgeTTS } = await import(/* webpackIgnore: true */ 'msedge-tts');
       const tts = new MsEdgeTTS();
       const voiceName = text(input.args.voice, 'pt-BR-FranciscaNeural');
       await tts.setMetadata(voiceName, 'audio-24khz-48kbitrate-mono-mp3' as any); // eslint-disable-line @typescript-eslint/no-explicit-any

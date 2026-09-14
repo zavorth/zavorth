@@ -35,6 +35,7 @@ import { RunArtifactReceiptReplayService } from './RunArtifactReceiptReplayServi
 import { AgentRunAuditHooks } from './security/AgentRunAuditHooks.js';
 import { runPluginOsHook } from '../../services/PluginOsHookPipelineAccess.js';
 import type { LearnedKnowledgePlaneService } from '../../services/learned-knowledge/index.js';
+import { logger } from '../../logger.js';
 
 import type {
   SelfModificationCommandService,
@@ -571,7 +572,8 @@ export class AgentRunService {
           // eslint-disable-next-line @typescript-eslint/no-var-requires
           const { ZavorthNativeAutonomySpineService } = require('../../services/ZavorthNativeAutonomySpineService.js');
           return new ZavorthNativeAutonomySpineService({ projectRoot: process.cwd() });
-        } catch {
+        } catch (err) {
+          logger.debug(`ZavorthNativeAutonomySpineService initialization skipped: ${asErrorLike(err).message}`);
           return null;
         }
       })();

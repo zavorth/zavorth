@@ -148,11 +148,9 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
 
     for (const [pid, info] of this.trackedProcesses.entries()) {
       const isAlive = this.isProcessAlive(pid);
-      const currentStatus: 'RUNNING' | 'TERMINATED' | 'ORPHANED' = isAlive
-        ? info.status === 'TERMINATED'
-          ? 'ORPHANED'
-          : 'RUNNING'
-        : 'TERMINATED';
+      const currentStatus: 'RUNNING' | 'TERMINATED' | 'ORPHANED' = info.status === 'TERMINATED'
+        ? 'TERMINATED'
+        : isAlive ? 'RUNNING' : 'TERMINATED';
 
       results.push({
         pid: info.pid,
@@ -228,6 +226,10 @@ export class ZavorthProcessKillswitch implements IProcessKillswitch {
     if (this.isProtectedPid(rootPid)) {
       throw new Error(`Security invariant violation: Cannot terminate protected PID ${rootPid}.`);
     }
+
+    // Publish the logical terminal state before asynchronous discovery or OS
+    // commands. Windows may keep a PID observable while taskkill completes.
+    this.markTrackedAsTerminated(rootPid);
 
     const gracefulTimeoutMs = options.gracefulTimeoutMs ?? 2000;
     const isWindows = process.platform === 'win32';

@@ -267,7 +267,7 @@ export class AskBeforeAssumptionPolicyService {
       this.seed({
         category: this.normalizeCategory(entry.category),
         title: normalizeText(entry.title, 'Declared assumption'),
-        detail: redactText(entry.detail ?? entry.reason, 'Metadata declarou uma lacuna a confirmar.'),
+          detail: redactText(entry.detail ?? entry.reason, 'Metadata declared a gap that needs confirmation.'),
         severity: this.normalizeSeverity(entry.severity),
         confidence: Number(entry.confidence) || 0.8,
         missingInput: listStrings(entry.missingInput),
@@ -277,7 +277,7 @@ export class AskBeforeAssumptionPolicyService {
         question: {
           priority: this.normalizePriority(entry.priority),
           question: normalizeText(entry.question, 'Can you confirm this choice before continuing...'),
-          reason: redactText(entry.reason ?? entry.detail, 'Confirmaction declarada por metadata.'),
+          reason: redactText(entry.reason ?? entry.detail, 'Assumption declared by metadata.'),
           options: listStrings(entry.options),
           blocksMutation: entry.blocksMutation !== false,
           defaultAction: 'ask',
@@ -470,7 +470,7 @@ export class AskBeforeAssumptionPolicyService {
           priority: 'medium',
           question: 'Do you approve the roles and budget before launching subagents...',
           reason: 'Subagents must not be opened by inference.',
-          options: ['review roles', 'approve minimo', 'cancel'],
+          options: ['review roles', 'approve minimum', 'cancel'],
           blocksMutation: true,
           defaultAction: 'ask',
         },

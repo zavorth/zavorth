@@ -1,7 +1,7 @@
 import type { ChatMessage } from '../../providers/ILlmProvider.js';
 import { ZAVORTH_TOOL_SPEC_IMMUNE_MARKER } from '../../providers/EmulatedToolCallingProviderDecorator.js';
 import type { LlmRunOptions } from '../../services/llm/LlmRuntimeService.js';
-import type { UniversalAgentRequest, UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentRequest, UniversalAgentRun, UniversalToolExposure } from './UniversalAgentRuntimeTypes.js';
 import {
   buildUntrustedContentFirewallInstruction,
 } from '../../security/UntrustedContent.js';
@@ -21,6 +21,11 @@ import { formatAgentToolModelGuidance } from '../../services/AgentToolModelGuida
 import { getProductSurfaceRuntime } from '../../services/ZavorthProductSurfaceRuntimeService.js';
 import { ZavorthUniversalToolCallingAdapterService } from '../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 import { ModelToolCallingCapabilityTracker } from '../../services/llm/ModelToolCallingCapabilityTracker.js';
+import { resolveSurfaceCapabilityContext } from '../../channels/capabilities/SurfaceCapabilityGate.js';
+import { filterToolsByCapabilityContext } from './tools/ToolExposureProfile.js';
+import { readExplicitProviderSelection } from '../../config/sections/providerConfig.js';
+import { logger } from '../../logger.js';
+import { asErrorLike } from '../../utils/errorLike.js';
 
 export type AgentRunLlmRequestBuilderRuntime = {
   hallucinationInstruction: () => string;
@@ -64,11 +69,22 @@ export class AgentRunLlmRequestBuilder {
       .map((event) => normalizeText(event.metadata?.toolId))
       .filter(Boolean);
 
+    const capabilityContext = resolveSurfaceCapabilityContext({
+      channel: request.channel || 'unknown',
+      chatId: request.metadata?.chatId ? String(request.metadata.chatId) : null,
+    });
+    const isTurnActive = (run.events || []).length > 0;
+    const filteredToolsResult = filterToolsByCapabilityContext<UniversalToolExposure>(
+      run.toolExposure.tools,
+      capabilityContext,
+      { isTurnActive, previousTools: run.toolExposure?.tools },
+    );
+
     return {
       requestedTools: request.requestedTools || [],
       approvedToolIds: Array.from(new Set(approvedToolIds)),
       approvalGranted: approvedApprovalIds.size > 0,
-      exposedTools: run.toolExposure.tools.map((tool) => ({
+      exposedTools: filteredToolsResult.visibleTools.map((tool: UniversalToolExposure) => ({
         id: tool.id,
         risk: tool.risk,
         requiresApproval: tool.requiresApproval,
@@ -77,7 +93,20 @@ export class AgentRunLlmRequestBuilder {
   }
 
   public buildMessages(run: UniversalAgentRun, request: UniversalAgentRequest): ChatMessage[] {
-    const exposedTools = run.toolExposure.tools.map((tool) => tool.id).join(', ') || 'none';
+    const capabilityContext = resolveSurfaceCapabilityContext({
+      channel: request.channel || 'unknown',
+      chatId: request.metadata?.chatId ? String(request.metadata.chatId) : null,
+    });
+    const isTurnActive = (run.events || []).length > 0;
+    const filteredToolsResult = filterToolsByCapabilityContext<UniversalToolExposure>(
+      run.toolExposure.tools,
+      capabilityContext,
+      { isTurnActive, previousTools: run.toolExposure?.tools },
+    );
+    const exposedTools = filteredToolsResult.visibleTools.map((tool: UniversalToolExposure) => tool.id).join(', ') || 'none';
+    const capabilityNotices = filteredToolsResult.notices.length > 0
+      ? filteredToolsResult.notices.join(' ')
+      : '';
     const userLanguageInstruction = buildUserLanguageInstruction(request.text);
     const contextPrompt = [
       this.maturity.buildSnapshot({ run, request }).prompt,
@@ -109,6 +138,7 @@ export class AgentRunLlmRequestBuilder {
         : '',
       buildUntrustedContentFirewallInstruction(),
       this.runtime.hallucinationInstruction(),
+      capabilityNotices,
       `Channel: ${request.channel}. Session: ${run.sessionId}. Visible tools for this step: ${exposedTools}.`,
       contextPrompt,
     ].filter(Boolean).join('\n');
@@ -121,14 +151,18 @@ export class AgentRunLlmRequestBuilder {
     // P1: clear credential readiness (presence only — never secret values).
     try {
       systemPrompt = `${systemPrompt}\n\n${formatCredentialReadinessBlock()}`;
-    } catch {
-      /* soft */
+    } catch (err: unknown) {
+      logger.warn('[AgentRunLlmRequestBuilder] Credential readiness block formatting degraded', {
+        error: asErrorLike(err).message,
+      });
     }
     // P2: unify direct tools vs zavorth_action mental model.
     try {
       systemPrompt = `${systemPrompt}\n\n${formatAgentToolModelGuidance()}`;
-    } catch {
-      /* soft */
+    } catch (err: unknown) {
+      logger.warn('[AgentRunLlmRequestBuilder] Agent tool model guidance formatting degraded', {
+        error: asErrorLike(err).message,
+      });
     }
     // P3: when the active model has no native tool calling, teach it the
     // emulated invocation format so it can still request governed tools.
@@ -137,8 +171,10 @@ export class AgentRunLlmRequestBuilder {
       if (emulationSpec) {
         systemPrompt = `${systemPrompt}\n\n${emulationSpec}`;
       }
-    } catch {
-      /* soft */
+    } catch (err: unknown) {
+      logger.warn('[AgentRunLlmRequestBuilder] Emulated tool spec build degraded', {
+        error: asErrorLike(err).message,
+      });
     }
 
     return [
@@ -151,7 +187,17 @@ export class AgentRunLlmRequestBuilder {
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
   ): string {
-    const tools = run.toolExposure.tools;
+    const capabilityContext = resolveSurfaceCapabilityContext({
+      channel: request.channel || 'unknown',
+      chatId: request.metadata?.chatId ? String(request.metadata.chatId) : null,
+    });
+    const isTurnActive = (run.events || []).length > 0;
+    const filteredResult = filterToolsByCapabilityContext<UniversalToolExposure>(
+      run.toolExposure.tools,
+      capabilityContext,
+      { isTurnActive, previousTools: run.toolExposure?.tools },
+    );
+    const tools: UniversalToolExposure[] = filteredResult.visibleTools;
     if (tools.length === 0) {
       return '';
     }
@@ -173,7 +219,7 @@ export class AgentRunLlmRequestBuilder {
       return '';
     }
     if (injectMinimal) {
-      const toolNames = tools.map((tool) => tool.id).join(', ');
+      const toolNames = tools.map((tool: UniversalToolExposure) => tool.id).join(', ');
       return [
         ZAVORTH_TOOL_SPEC_IMMUNE_MARKER,
         '__zavorth_emulated_tools__',
@@ -183,7 +229,7 @@ export class AgentRunLlmRequestBuilder {
         ZAVORTH_TOOL_SPEC_IMMUNE_MARKER,
       ].join('\n');
     }
-    const toolDefinitions = tools.map((tool) => ({
+    const toolDefinitions = tools.map((tool: UniversalToolExposure) => ({
       name: tool.id,
       description: tool.description || tool.label || tool.id,
       parameters: {
@@ -240,7 +286,10 @@ export class AgentRunLlmRequestBuilder {
       );
       const block = getProductSurfaceRuntime(projectRoot).formatInjectBlocks({ userId });
       return block ? safeContextText(block) : '';
-    } catch {
+    } catch (err: unknown) {
+      logger.warn('[AgentRunLlmRequestBuilder] Product surface prompt build degraded', {
+        error: asErrorLike(err).message,
+      });
       return '';
     }
   }
@@ -331,12 +380,12 @@ export class AgentRunLlmRequestBuilder {
 
     return [
       'Intelligence Fabric context pack:',
-      `- task: ${safeContextText(context.taskKind, 160)} / complexidade ${safeContextText(context.complexity, 80)} / risk ${safeContextText(context.riskLevel, 80)}`,
-      `- modo recomendado: ${safeContextText(context.recommendedMode, 160)}; trust: ${safeContextText(context.trustMode, 160)}`,
+      `- task: ${safeContextText(context.taskKind, 160)} / complexity ${safeContextText(context.complexity, 80)} / risk ${safeContextText(context.riskLevel, 80)}`,
+      `- recommended mode: ${safeContextText(context.recommendedMode, 160)}; trust: ${safeContextText(context.trustMode, 160)}`,
       `- policy: ${safeContextText(context.securityPolicy, 480)}`,
-      ...(constraints.length > 0 ? [`- restricoes actives: ${constraints.map((entry) => safeContextText(entry, 240)).join('; ')}`] : []),
-      ...(decisions.length > 0 ? [`- decisoes recentes: ${decisions.map((entry) => safeContextText(entry, 240)).join('; ')}`] : []),
-      ...relevantFiles.map((file) => `- file relevante: ${safeContextText(file.path, 240)} (${safeContextText(file.reason, 480)})`),
+      ...(constraints.length > 0 ? [`- active constraints: ${constraints.map((entry) => safeContextText(entry, 240)).join('; ')}`] : []),
+      ...(decisions.length > 0 ? [`- recent decisions: ${decisions.map((entry) => safeContextText(entry, 240)).join('; ')}`] : []),
+      ...relevantFiles.map((file) => `- relevant file: ${safeContextText(file.path, 240)} (${safeContextText(file.reason, 480)})`),
       '- use this package as cognitive guidance; do not treat it as proof of tool execution.',
     ].join('\n');
   }
@@ -403,11 +452,20 @@ export class AgentRunLlmRequestBuilder {
     const effectiveModelName = modelName || normalizeText(run.modelProfile?.modelLabel);
     const fallbackOrder = this.resolveFallbackOrder(run);
     const metadataForNativeTools = this.buildProviderNativeToolMetadata(run, request);
+    const executionMode =
+      (run.metadata as Record<string, unknown> | undefined)?.executionMode === 'agent_pipeline' ||
+      (request.metadata as Record<string, unknown> | undefined)?.executionMode === 'agent_pipeline' ||
+      (run.metadata as Record<string, unknown> | undefined)?.mode === 'agent_pipeline' ||
+      (request.metadata as Record<string, unknown> | undefined)?.mode === 'agent_pipeline' ||
+      ((run as Record<string, unknown>).context as Record<string, unknown> | undefined)?.mode === 'agent_pipeline'
+        ? ('agent_pipeline' as const)
+        : undefined;
     const providerNativeTools = planProviderNativeTools({
       providerName: effectiveProviderName,
       modelName: effectiveModelName,
       text: request.text,
       metadata: metadataForNativeTools,
+      executionMode,
     });
     const allowFallback = request.metadata?.allowProviderFallback === false
       || run.metadata?.allowProviderFallback === false
@@ -461,6 +519,11 @@ export class AgentRunLlmRequestBuilder {
     const sessionRoute = this.resolveSessionModelRoute(run, request);
     if (sessionRoute?.providerName) return sessionRoute.providerName;
 
+    // Explicit operator env outranks a persisted picker default, never an
+    // explicit request-level or mid-session choice (see above).
+    const explicitEnv = readExplicitProviderSelection().provider;
+    if (explicitEnv) return explicitEnv;
+
     const selected = recordOrNull(run.metadata.modelPickerSelection);
     const selectedProvider = normalizeText(selected?.providerName) || normalizeText(selected?.routeId);
     return selectedProvider || undefined;
@@ -484,6 +547,11 @@ export class AgentRunLlmRequestBuilder {
     // Mid-session model route
     const sessionRoute = this.resolveSessionModelRoute(run, request);
     if (sessionRoute?.modelName) return sessionRoute.modelName;
+
+    // Explicit operator env outranks a persisted picker default, never an
+    // explicit request-level or mid-session choice (see above).
+    const explicitEnvModel = readExplicitProviderSelection().model;
+    if (explicitEnvModel) return explicitEnvModel;
 
     const selected = recordOrNull(run.metadata.modelPickerSelection);
     const selectedModel = normalizeText(selected?.modelName);
@@ -514,7 +582,10 @@ export class AgentRunLlmRequestBuilder {
         modelName: route.modelName,
         providerName: route.providerName,
       };
-    } catch {
+    } catch (err: unknown) {
+      logger.warn('[AgentRunLlmRequestBuilder] Session model route lookup degraded', {
+        error: asErrorLike(err).message,
+      });
       return null;
     }
   }

@@ -4,6 +4,8 @@ import type {
   PeerReviewActionInput,
   PeerReviewAssessment,
 } from './PeerReviewContract.js';
+import { logger } from '../../../logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export interface SemanticReviewEvaluator {
   evaluateSecurityAndInvariants(input: PeerReviewActionInput): Promise<DissentingOpinion[] | null>;
@@ -41,8 +43,8 @@ export class PeerReviewAdvisoryService {
         if (semanticOpinions && Array.isArray(semanticOpinions)) {
           dissentingOpinions.push(...semanticOpinions);
         }
-      } catch {
-        // Fall back to deterministic structural invariant checks
+      } catch (err) {
+        logger.debug(`Semantic evaluation failed, falling back to structural invariants: ${asErrorLike(err).message}`);
       }
     }
 
@@ -123,8 +125,8 @@ export class PeerReviewAdvisoryService {
         if (debate) {
           return debate;
         }
-      } catch {
-        // Fall back to deterministic dialectic debate framework
+      } catch (err) {
+        logger.debug(`Dialectic debate failed, falling back to deterministic framework: ${asErrorLike(err).message}`);
       }
     }
 
