@@ -1,65 +1,193 @@
-# Project: Zavorth 8 Advanced Capabilities
+# Project: Zavorth 4-Pillar Architectural Evolution
 
 ## Architecture
-The Zavorth core architecture is modular, strictly typed (TypeScript, zero `any`), English-First, and provider-agnostic. The 8 advanced capabilities augment the runtime, governance, execution, intelligence, media, and operator control plane:
+This project establishes the definitive architectural evolution of Zavorth's 4 core pillars in strict accordance with `@clean-code` standards: EN-First codebase, zero `any`, Inversion of Control (IoC), zero vendor lock-in, prohibition of fragile natural-language regex/heuristics, and continuous automated verification.
 
 ```
-+---------------------------------------------------------------------------------------+
-|                                    OPERATOR UI PLANE                                  |
-|   ZavorthControlSurfaces <---> ZavorthControlCanvasPanel (R6: Split-Screen Canvas)   |
-|   (Code Editor | Markdown Live Preview | Diff Viewer | Node Map | Artifacts | Logs)   |
-+-------------------------------------------+-------------------------------------------+
-                                            |
-+-------------------------------------------v-------------------------------------------+
-|                                RUNTIME & GOVERNANCE LAYER                             |
-|  - ZavorthSubagentLifecycleSupervisor (R1): Heartbeats, silence timers & hard limits   |
-|  - ZavorthToolLoopGuard (R2): Structural & semantic cyclic loop breaker (CLOSED/OPEN) |
-|  - ZavorthPromptCacheOptimizer (R3): Multi-tier prompt cache boundary partitioner    |
-|  - ZavorthProcessKillswitch (R5): Cross-platform OS process tree discovery & reaper  |
-+-------------------------------------------+-------------------------------------------+
-                                            |
-+-------------------------------------------v-------------------------------------------+
-|                            SKILLS, MEDIA & PACK ECOSYSTEM                             |
-|  - ZavorthSkillLearningEngine (R4): Trajectory scrubber, pattern miner & SKILL.md gen  |
-|  - ZavorthMediaUnfurlPipeline (R7): SSRF-safe OpenGraph/Readability/PDF dual format   |
-|  - ZavorthPackGenerator (R8): Portable .zpack multi-skill marketplace bundle builder  |
-+---------------------------------------------------------------------------------------+
++----------------------------------------------------------------------------------------------------+
+|                                    PILLAR 1: SURFACE APPROVAL                                      |
+|  - PendingSurfaceApprovalIndex (Anti-TOCTOU, recursive canonicalization, contractVersion)          |
+|  - parseSurfaceInteraction & SemanticApprovalClassifier (IApprovalClassifier, confidence thresh)  |
+|  - InterjectionQueue (VersionedInterjectionEnvelope '2026-09-14.steering-v1')                      |
+|  - AgentPermissionApprovalPresentation & i18n catalogs (100% localized, neutral hints)             |
++----------------------------------------------------------------------------------------------------+
+                                                  |
++-------------------------------------------------v--------------------------------------------------+
+|                                    PILLAR 2: LIVING PERSONA ENGINE                                 |
+|  - PersonaContract (Zod-validated PersonaPostureSchema, LivingPersonaContract, PersonaIsolationMode)|
+|  - LivingPersonaEntity (IoC memory via IMemoryProvider, posture hydration)                         |
+|  - DynamicPersonaCompilerService (Domain-agnostic compile with deterministic fallback)             |
+|  - OmniMentionRouter (PIPELINE_SEPARATOR_NORMALIZER_REGEX, dash protection, validPersonaIds check) |
+|  - SharedSurfaceBotCommandPack (/bot posture, /bot memory, /bot pipeline with localized strings)   |
++----------------------------------------------------------------------------------------------------+
+                                                  |
++-------------------------------------------------v--------------------------------------------------+
+|                              PILLAR 3: POLYGLOT CODE MODE & SANDBOX                                |
+|  - ToolRuntimeCodeModeEngine (createGovernedToolProxy, zero `any`, Zod validation, IApprovalLeaseGate)|
+|  - PolyglotSandboxAdapter (ISandboxRunner, RunnerRegistry, NodeVmRunner, PythonSandboxRunner)     |
+|  - SemanticCodeModePolicy (Operation volume, roundtrips saved, and latency balance)                |
++----------------------------------------------------------------------------------------------------+
+                                                  |
++-------------------------------------------------v--------------------------------------------------+
+|                            PILLAR 4: DECOUPLED BACKGROUND TASK PLANE                               |
+|  - UniversalBackgroundTaskPlane (Idempotency, cancellation, retry policy, TTL expiration)          |
+|  - TaskManager integration (ICompletionNotifier, OriginMetadata, BackgroundJobResult)              |
++----------------------------------------------------------------------------------------------------+
 ```
 
 ## Feature Inventory
-| # | Feature | Description | Milestone | Status |
+| # | Feature | Description | Milestone | Source |
 |---|---------|-------------|-----------|--------|
-| 1 | R1: Subagent Lifecycle Supervisor | Supervisor with watchdog interval, heartbeat registration, silence thresholds, status queries, and hard deadlines | M1 | DONE |
-| 2 | R2: Anti-Looping Circuit Breaker | 3-state circuit breaker (`CLOSED`, `HALF_OPEN`, `OPEN`), cyclic sequence detection (periods 2-5), Jaccard similarity & reflection generator | M2 | DONE |
-| 3 | R3: Prompt Cache Optimizer | Multi-tier prompt cache boundary partitioner (System, Tools, Knowledge, History, Ephemeral) for Anthropic, OpenAI, and Gemini | M2 | DONE |
-| 4 | R4: Skill Learning Engine | Experiential trajectory ingestion, secret scrubbing, step extraction, YAML frontmatter synthesis, and SKILL.md packaging | M3 | DONE |
-| 5 | R5: Process Killswitch & Tree Reaper | OS-level cross-platform process tree discovery, PID registry, graceful SIGTERM -> SIGKILL escalation, and emergency stop | M1 | DONE |
-| 6 | R6: Interactive Canvas Panel | Split-screen React workspace component with 6 tabs (Editor, Markdown, Diff, Node Map, Artifacts, Logs) and responsive layout | M5 | DONE |
-| 7 | R7: Media Unfurl Pipeline | SSRF-safe URL unfurler, HTML OpenGraph/Readability extraction, PDF text extraction, SQLite/memory cache, and dual LLM/UI format | M4 | DONE |
-| 8 | R8: Agnostic Z-Pack Generator | Domain marketplace pack generator, .zpack zip packaging, schema validation, skill/tool/workflow bundling, and unpacker | M3 | DONE |
+| 1 | Anti-TOCTOU & Canonical Hashing | `canonicalizeValue`, `computeOperationHash`, `contractVersion` in `PendingSurfaceApprovalIndex.ts` | M1 | implementation_plan.md § Component 1 |
+| 2 | Semantic Approval Classifier | `IApprovalClassifier`, `SemanticApprovalClassifier.ts`, confidence thresholding, zero regex intent | M1 | implementation_plan.md § Component 1 |
+| 3 | Versioned Steering Envelope | `VersionedInterjectionEnvelope`, `formatSteeringEnvelopeToMessage` in `InterjectionQueue.ts` | M1 | implementation_plan.md § Component 1 |
+| 4 | Linguistic Neutrality & i18n Catalogs | `ChannelApprovalChoicesTranslations`, `clarificationNeeded`, neutral hint in `en.ts` and `pt.ts`, `AgentPermissionApprovalPresentation.ts` | M1 | implementation_plan.md § Component 1 |
+| 5 | Living Persona Contract & Posture | `PersonaPostureSchema` (`z.record`), `LivingPersonaContract`, reuse `PersonaIsolationMode` in `PersonaContract.ts` | M2 | implementation_plan.md § Component 2 |
+| 6 | Living Persona Entity & IoC Memory | `LivingPersonaEntity.ts`, `IMemoryProvider` interface, memory CRUD, posture compilation | M2 | implementation_plan.md § Component 2 |
+| 7 | Omnichannel Mention & Pipeline Router | `OmniMentionRouter.ts`, normalizes `->`/`→`/`—`/`–`, protects prose em-dashes via `validPersonaIds` | M2 | implementation_plan.md § Component 2 |
+| 8 | Shared Surface Bot Command Pack | `/bot posture`, `/bot memory`, `/bot pipeline` with localized responses in `SharedSurfaceBotCommandPack.ts` | M2 | implementation_plan.md § Component 2 |
+| 9 | Governed Tool Proxy (Zero `any`) | `createGovernedToolProxy` with dynamic Proxy, Zod argument parsing, `IApprovalLeaseGate` in `ToolRuntimeCodeModeEngine.ts` | M3 | implementation_plan.md § Component 3 |
+| 10 | Polyglot Sandbox Runner & Registry | `ISandboxRunner`, `RunnerRegistry`, `NodeVmRunner` (egress policy), `PythonSandboxRunner` in `PolyglotSandboxAdapter.ts` | M3 | implementation_plan.md § Component 3 |
+| 11 | Semantic Code Mode Policy | Heuristic balancing operation volume, roundtrips, and latency in `SemanticCodeModePolicy.ts` | M3 | implementation_plan.md § Component 3 |
+| 12 | Universal Background Task Plane | Engine with idempotency, cancellation (`AbortController`), retries, TTL in `UniversalBackgroundTaskPlane.ts` | M4 | implementation_plan.md § Component 4 |
+| 13 | Decoupled Task Completion Notifier | `ICompletionNotifier`, `OriginMetadata`, `BackgroundJobResult`, and `TaskManager.ts` integration | M4 | implementation_plan.md § Component 4 |
+| 14 | Automated Verification Test Suites | 8 dedicated unit & integration test suites in `tests/unit/` verifying all pillars and invariants | M5 | implementation_plan.md § Plano de Verificação |
+| 15 | Verification Gate & Forensic Integrity | Reviewers, Challengers, and Forensic Auditor verification with zero `any` and 100% test pass | M6 | implementation_plan.md § Critérios de Aceite |
 
 ## Milestones
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|-------------|--------|
-| M1 | Runtime Resilience & Process Safety | R1 (Lifecycle Supervisor) & R5 (Process Killswitch) | none | DONE |
-| M2 | Governance & LLM Cache Optimization | R2 (Tool Loop Guard) & R3 (Prompt Cache Optimizer) | none | DONE |
-| M3 | Skills Engine & Domain Z-Packs | R4 (Skill Learning Engine) & R8 (Z-Pack Generator) | none | DONE |
-| M4 | Universal Media Unfurl Pipeline | R7 (Media Unfurl Pipeline) | none | DONE |
-| M5 | Interactive Canvas Workspace UI | R6 (ZavorthControlCanvasPanel + UI integration + i18n fix) | none | DONE |
-| M6 | Comprehensive E2E Testing Suite | Tiers 1-4 Opaque-box E2E Integration Suite & `TEST_READY.md` | M1-M5 | DONE |
-| M7 | E2E Verification & Forensic Integrity Gate | Full test suite execution (100% pass), tsc verification & forensic audit | M6 | DONE |
+| M1 | Neutral Approval, Anti-TOCTOU & Semantic Decision | Pillar 1: PendingSurfaceApprovalIndex, parseSurfaceInteraction, SemanticApprovalClassifier, InterjectionQueue, AgentPermissionApprovalPresentation, localeContracts, channelApprovalStrings, catalogs | none | DONE |
+| M2 | Living Persona Engine & OmniMentionRouter | Pillar 2: PersonaContract, LivingPersonaEntity, DynamicPersonaCompilerService, OmniMentionRouter, SharedSurfaceBotCommandPack, catalogs | none | IN_PROGRESS |
+| M3 | Polyglot Dynamic Code Mode & Sandbox | Pillar 3: ToolRuntimeCodeModeEngine, PolyglotSandboxAdapter, SemanticCodeModePolicy | none | DONE |
+| M4 | Universal Decoupled Background Task Plane | Pillar 4: UniversalBackgroundTaskPlane, TaskManager | none | DONE |
+| M5 | Automated Verification Test Suites | 8 unit test suites in `tests/unit/` + `TEST_READY.md` | M1, M2, M3, M4 | PLANNED |
+| M6 | Gate Verification (Reviewers, Challengers, Auditor) | 2 Reviewers, 2 Challengers, 1 Forensic Auditor gate verification | M5 | PLANNED |
 
-## Code Layout & Verified Artifacts
-- `src/runtime/agents/ZavorthSubagentLifecycleSupervisor.ts` & `tests/runtime/agents/ZavorthSubagentLifecycleSupervisor.test.ts`
-- `src/execution/ZavorthProcessKillswitch.ts` & `tests/execution/ZavorthProcessKillswitch.test.ts`
-- `src/runtime/governance/ZavorthToolLoopGuard.ts` & `tests/runtime/governance/ZavorthToolLoopGuard.test.ts`
-- `src/runtime/llm/ZavorthPromptCacheOptimizer.ts` & `tests/runtime/llm/ZavorthPromptCacheOptimizer.test.ts`
-- `src/skills/ZavorthSkillLearningEngine.ts` & `tests/skills/ZavorthSkillLearningEngine.test.ts`
-- `src/skills/packs/ZavorthPackGenerator.ts` & `tests/skills/packs/ZavorthPackGenerator.test.ts`
-- `src/services/media/ZavorthMediaUnfurlPipeline.ts` & `tests/services/media/ZavorthMediaUnfurlPipeline.test.ts`
-- `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlCanvasPanel.tsx`
-- `src/ai-gateway/app/(zavorthControl)/control/ZavorthControlSurfaces.tsx`
-- `src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/useZavorthControlOperatorWorkbench.ts`
-- `tests/ai-gateway/zavorthControl/ZavorthControlCanvasPanel.test.ts`
-- `tests/e2e/ZavorthAdvancedCapabilitiesE2E.test.ts`
-- `TEST_INFRA.md` & `TEST_READY.md`
+## Interface Contracts
+
+### 1. Cryptographic Anti-TOCTOU & Canonicalization
+```typescript
+export const CANONICAL_OPERATION_PAYLOAD_VERSION = '2026-09-14.canonical-operation-v1' as const;
+export interface IHashFunction {
+  sha256(data: string): string;
+}
+export interface CanonicalOperationPayload {
+  contractVersion: typeof CANONICAL_OPERATION_PAYLOAD_VERSION;
+  tool: string;
+  args: Record<string, unknown>;
+  risk: string;
+  workspaceId: string;
+}
+export function canonicalizeValue(val: unknown): unknown;
+export function computeOperationHash(payload: CanonicalOperationPayload, hasher: IHashFunction): string;
+```
+
+### 2. Semantic Approval Classifier
+```typescript
+export type ApprovalIntent = 'approve' | 'deny' | 'defer' | 'steering' | 'needs_clarification';
+export interface ClassifierPolicy {
+  maxTokens: number;
+  temperature: number;
+  confidenceThreshold: number;
+}
+export interface ApprovalClassificationResult {
+  intent: ApprovalIntent;
+  confidence: number;
+  steeringDirectives?: string[];
+  rawInterpretation?: string;
+}
+export interface IApprovalClassifier {
+  classify(
+    input: { text: string; contextSummary?: string },
+    policy?: Partial<ClassifierPolicy>,
+  ): Promise<ApprovalClassificationResult>;
+}
+```
+
+### 3. Living Persona Engine & Memory
+```typescript
+export const PersonaPostureSchema = z.record(z.string().min(1), z.number().min(0).max(1));
+export type PersonaPosture = z.infer<typeof PersonaPostureSchema>;
+export interface LivingPersonaContract {
+  id: string;
+  name: string;
+  posture: PersonaPosture;
+  compiledPosturePrompt?: string;
+  memoryNamespace: string;
+  isolationMode: PersonaIsolationMode;
+  allowedTools: string[];
+}
+export interface IMemoryProvider {
+  query(namespace: string, text: string, limit?: number): Promise<string[]>;
+  store(namespace: string, entry: string, metadata?: Record<string, unknown>): Promise<void>;
+  clear(namespace: string): Promise<void>;
+}
+```
+
+### 4. Polyglot Sandbox & Governed Tool Proxy
+```typescript
+export interface ToolManifestEntry<TInput = unknown, TOutput = unknown> {
+  name: string;
+  description: string;
+  schema: z.ZodType<TInput>;
+  execute(args: TInput): Promise<TOutput>;
+}
+export interface ISandboxRunner {
+  readonly languageId: string;
+  execute(code: string, context: SandboxExecutionContext, policy: SandboxExecutionPolicy): Promise<SandboxExecutionResult>;
+}
+export class RunnerRegistry {
+  public registerRunner(runner: ISandboxRunner): void;
+  public getRunner(languageId: string): ISandboxRunner | null;
+}
+```
+
+### 5. Universal Background Task Plane & Completion Notifier
+```typescript
+export interface OriginMetadata {
+  channelId: string;
+  targetId: string;
+  actorId?: string | null;
+  locale?: string | null;
+  metadata?: Record<string, unknown>;
+}
+export interface BackgroundJobResult {
+  jobId: string;
+  success: boolean;
+  data?: unknown;
+  error?: string;
+  durationMs: number;
+}
+export interface ICompletionNotifier {
+  notifyCompletion(origin: OriginMetadata, result: BackgroundJobResult): Promise<void>;
+}
+```
+
+## Code Layout
+- `src/domain/surface/application/surface-projection/PendingSurfaceApprovalIndex.ts`
+- `src/domain/surface/application/surface-projection/interaction/parseSurfaceInteraction.ts`
+- `src/domain/surface/application/surface-projection/interaction/SemanticApprovalClassifier.ts`
+- `src/runtime/agent/InterjectionQueue.ts`
+- `src/services/permission/AgentPermissionApprovalPresentation.ts`
+- `src/services/localization/localeContracts.ts`
+- `src/services/localization/channelApprovalStrings.ts`
+- `src/services/localization/catalogs/en.ts` & `src/services/localization/catalogs/pt.ts`
+- `src/runtime/agent/roster/PersonaContract.ts`
+- `src/runtime/agent/roster/LivingPersonaEntity.ts`
+- `src/runtime/agent/roster/DynamicPersonaCompilerService.ts`
+- `src/domain/surface/application/surface-projection/interaction/OmniMentionRouter.ts`
+- `src/domain/surface/presentation/shared-surface/SharedSurfaceBotCommandPack.ts`
+- `src/domain/execution/infrastructure/ToolRuntimeCodeModeEngine.ts`
+- `src/domain/execution/infrastructure/PolyglotSandboxAdapter.ts`
+- `src/runtime/agent/tools/SemanticCodeModePolicy.ts`
+- `src/orchestrator/TaskManager.ts`
+- `src/orchestrator/UniversalBackgroundTaskPlane.ts`
+- `tests/unit/surface/linguistic-hygiene.test.ts`
+- `tests/unit/surface/semantic-classifier-threshold.test.ts`
+- `tests/unit/surface/anti-toctou.test.ts`
+- `tests/unit/surface/multi-pending-approvals.test.ts`
+- `tests/unit/roster/living-persona-engine.test.ts`
+- `tests/unit/execution/code-mode-proxy.test.ts`
+- `tests/unit/execution/polyglot-sandbox.test.ts`
+- `tests/unit/orchestrator/background-task-plane.test.ts`

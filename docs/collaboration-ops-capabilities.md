@@ -1,8 +1,8 @@
-# Onda 4 Capabilities: Multi-Participant Identity, Revocable Sharing, Transcripts, Safe Upgrades & Context Diagnostics
+# Collaboration & Operations Capabilities: Multi-Participant Identity, Revocable Sharing, Transcripts, Safe Upgrades & Context Diagnostics
 
 ## 1. Overview & Architectural Doctrine
 
-Onda 4 closes the remaining gaps identified in the Zavorth Evolution Plan (**G4, G5, G6, G7, G8, G10**). Every capability follows Zavorth core architectural doctrine:
+This capability set closes the remaining gaps identified in the Zavorth Evolution Plan (**G4, G5, G6, G7, G8, G10**). Every capability follows Zavorth core architectural doctrine:
 1. **Universal One-Path Execution**: Capabilities are accessible across all surfaces (Telegram, Discord, Slack, WhatsApp, Web Control, Desktop, CLI, and Voice) through centralized services.
 2. **Strict Secrecy & Auditability**: Non-secret audit receipts are generated for security-critical actions (share links, upgrades, credentials).
 3. **Local-First & Resilient**: Functions locally with zero vendor lock-in.
@@ -16,8 +16,8 @@ In shared multi-user channels (Telegram groups, Discord servers, Slack channels,
 
 ### `ParticipantIdentityService`
 - **Participant Profiles**: Automatically registers or updates participant records (`id`, `platform`, `chatId`, `userId`, `displayName`, `role`, `turnCount`, `firstSeenAt`, `lastSeenAt`).
-- **Turn Attribution**: Formats multi-user inputs with explicit speaker tags (`[Alice]: ...`, `[Bob]: ...`) while keeping direct message turns unencumbered.
-- **Roster Overview**: Formats active participant summaries for system prompt grounding.
+- **Turn Attribution**: `CoreOrchestrator` attributes every natural channel turn through the service; group text reaches the agent with explicit speaker tags (`[Alice]: ...`, `[Bob]: ...`) while direct messages stay verbatim. Sender display names arrive on `IMessageContext.senderDisplayName` (Telegram/Discord inbound).
+- **Roster Overview**: `formatGroupRoster` output is attached to the agent run as `metadata.participantRoster` for prompt grounding.
 
 ---
 
@@ -28,6 +28,7 @@ Provides controlled external sharing of session summaries, transcripts, and arti
 
 ### `ShareLinkGatewayService`
 - **Opaque Tokens**: Generates non-guessable `zshare_${base64url}` access tokens.
+- **Public Read Serving**: `GET /api/share/[token]` serves the shared payload read-only (200 valid, 404 unknown, 410 revoked/expired) without management auth; the token itself is the capability.
 - **Configurable TTL**: Supports time-to-live expirations (e.g. 1h, 24h, 7d) or indefinite shares.
 - **Instant Revocation**: Immediate operator revocation (`revoke(shareId)`).
 - **Audit Receipts**: Emits structured receipts in `.zavorth/receipts/share-receipts.json`.
@@ -78,6 +79,7 @@ Proactively inspects the host system on first run to detect installed runtimes a
 Monitors context window utilization and token consumption across session turns to prevent context exhaustion.
 
 ### `ContextPressureTelemetryService`
+- **Canonical Hook**: `LlmRuntimeService` records every canonical chat/stream turn (session id + token usage + route context window) and attaches the snapshot to the response as `metadata.contextPressure`, so all surfaces sharing the runtime see it.
 - **Utilization Score**: Ratio of current tokens to model capacity.
 - **Pressure Tiers**:
   - `nominal`: < 50%

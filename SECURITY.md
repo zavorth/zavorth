@@ -34,6 +34,22 @@ We will acknowledge receipt as soon as practical and work on a fix before any pu
 
 More detail: [docs/security.md](docs/security.md)
 
+Configuration governance details and the certification matrix are documented in
+[docs/config-governance.md](docs/config-governance.md).
+
+## Configuration Governance
+
+Configuration writes are schema-validated and routed through the governed
+settings registry. Normal settings use preview and approval. Sensitive settings
+require an out-of-band operator approval token or a temporary operator-granted
+autonomy window. Critical governance and secret namespaces cannot be enabled by
+agent autonomy.
+
+Every governed write, approval ticket lifecycle, concession, autonomy change
+and detected external config edit is recorded in the tamper-evident config
+audit ledger (`data/runtime/policy/config-audit.json`). Use `config.audit` to
+verify the chain and inspect recent changes.
+
 ## Safe contribution rules
 
 - Never commit API keys, tokens, `.env` files, or private credentials

@@ -36,7 +36,7 @@ $$\text{API} \succ \text{Script} \succ \text{Browser} \succ \text{Desktop} \succ
 
 - **`EffortRouterService`**: Scores confidence, estimated latency, cost, and risk postures.
 - **`EffortRouteExecutorService`**:
-  - Automatically binds the chosen route (`api`, `script`, or `browser`) to its live executor.
+  - Automatically binds the chosen route (`api`, `script`, or `browser`) to its live executor.   - Reached from the core through the `execution.effort-route` action on `action.apply`, so every action-dispatching surface can execute the governed route.
   - Enforces operator approvals when risk posture indicates `require_owner_approval`.
   - Disallows execution when posture is `deny` or when the candidate is unavailable.
   - Emits an atomic `EffortRouteExecutionReceipt` recording duration, status, and route details.

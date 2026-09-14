@@ -32,6 +32,28 @@ All notable changes to Zavorth will be documented in this file.
 - learning-loop: weekly metrics (draftsCreated / promotes / reuses) on status; `/learn run <id>` and CLI `run` surface governed procedure without tool execution
 - learning-loop: cross-draft `search` (token FTS over title/tools/body) + light `buildUserLearningProfile` for agent inject
 
+### model-runtime
+
+- Canonical runtime unification: `CanonicalModelRuntime` contract; late-bound route resolution (provider/model/protocol/endpoint + `credentialRef`), single route receipt, failure taxonomy with actionable next steps
+- Unified tool calling: capability policy (observed > catalog, confidence + TTL), validation boundary (declared names only, JSON repair, no fabrication), native/emulated identical normalized shape
+- Official agent loop: per-round receipts + normalized `AgentTurnState` metrics; executor surfaces canonical route; `AgentLLMRuntime` is a facade (legacy cascade only via injected registries, usage-metriced)
+- `RuntimeCompositionRoot`: one engine per process shared by CLI/desktop/dashboard/ACP/channels/bootstrap/services
+- Gateway AI + external agents: `canonicalRoute` on certification, `TransportNegotiationPolicy` with visible `transportNotices` and canonical failure classification
+- Resilience: bounded abort-aware backoff honoring Retry-After; per-provider circuit isolation; auth failures never hop providers
+- Provider plugin seam (metadata + own client/protocol, capability declarations honored, credential refs only) — no new behavior env vars
+- Diagnostics: `zavorth doctor model-runtime [--json]`, `ModelRuntimeDiagnosticsService` (route/capabilities/breakers/telemetry/per-surface metrics); docs: architecture + capabilities index + provider/troubleshooting runbooks + production checklist
+- Native token streaming in the universal adapter (SSE for OpenAI-compatible, NDJSON for Ollama; reasoning deltas surfaced as stream metadata, visible failure on non-OK upstream) and canonical `responseFormat` enforcement via the structured-output boundary (JSON repair + schema validation, `malformed_response` on unrepairable output)
+- Limitation close-out pass: live-canary `probe` capability evidence (resolver merges it over adapter/catalog guesses), bespoke non-HTTP transports routed canonically through the plugin seam (`protocol: bespoke`, URL-less route; Claude Agent SDK registered), `FallbackRouter` broken require fixed via static import, and E2E split into its own slow CI lane (`npm run test:ci:e2e`)
+- Capability-plane integration pass: `execution.effort-route` now executes governed routes through `EffortRouteExecutorService` on `action.apply`; `SubagentDepthGate` is the single depth owner used by the subagent runtime; group channel turns carry participant attribution (`[Name]:` tags + roster metadata) through `CoreOrchestrator`; context-pressure telemetry recorded on every canonical runtime turn and surfaced in `zavorth doctor model-runtime`; revocable share links served by `GET /api/share/[token]`; wave-tagged `Onda4Tools` renamed to `CollaborationOpsTools` (English-first)
+
+### Fixes
+
+- Restored `isLatestSubagentReference` (stubbed to `false`, breaking the `latest`/`last` session shortcuts) and removed PT alias `ultimo` per language-agnostic doctrine
+- Repaired systematically mojibake-corrupted `TelegramZavorthBridgeController` suite (committed `b`→`o` find-replace damage) and the `buildToolRegistry` import dropped by an orphan-cleanup commit
+- `CompanionCore` mascot pose factory now rejects non-finite inputs (NaN leaked into renderer); stale suite re-targeted to the current animator API
+- Telegram command bindings use a static import (runtime `await import` broke the CJS test lane); classification added for the new `cli.discover`/`cli.execute` node-host capabilities
+- Stale expectations synced with intentional `c8030542b` dynamic-model behavior (Google GenAI model listing, Gemini TTS model id) and governed plugin unload confirmation; shared-state test pollution disabled via existing flags
+
 ## [2.0.0] - 2026-06-22
 
 ### Added — Agent Configuration (P0-P12)
