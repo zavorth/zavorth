@@ -13,6 +13,8 @@ const checks = [
   ['Transport boundary guard', 'scripts/zavorth-transport-boundary-check.mjs'],
   ['Native residue validation guard', 'scripts/zavorth-native-residue-check.mjs'],
   ['Source UI string hygiene guard', 'scripts/check-source-ui-strings.mjs'],
+  ['Message action closed set guard', 'scripts/check-message-action-closed-set.mjs'],
+  ['Channel binder boundary guard', 'scripts/check-channel-binder-boundary.mjs'],
 ];
 
 for (const [label, script] of checks) {

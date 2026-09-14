@@ -86,8 +86,13 @@ const GROUPS = [
   },
   {
     id: 'integration',
-    label: 'Integration and end-to-end contracts',
-    paths: ['tests/integration', 'tests/e2e', 'tests/qa'],
+    label: 'Integration contracts',
+    paths: ['tests/integration', 'tests/qa'],
+  },
+  {
+    id: 'e2e',
+    label: 'End-to-end contracts (slow lane, pre-push/nightly)',
+    paths: ['tests/e2e'],
   },
   {
     id: 'platform',
