@@ -13,6 +13,8 @@ export type ProviderNativeCapability =
   | 'native_browser'
   | 'native_connector';
 
+export type ProviderNativeExecutionMode = 'sandbox_snippet' | 'agent_pipeline';
+
 export type ProviderNativeCapabilityStatus =
   | 'native_enabled'
   | 'zavorth_fallback'

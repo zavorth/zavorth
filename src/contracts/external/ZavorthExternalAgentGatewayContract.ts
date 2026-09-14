@@ -42,6 +42,11 @@ export type ZavorthExternalAgentProfile = {
   allowedCapabilities: string[];
   liveExecutionEnabled: boolean;
   allowRemoteNetwork: boolean;
+  /**
+   * Host environment names forwarded into the agent process. Values are never
+   * stored: only names, resolved from the host at spawn time. Empty by default.
+   */
+  envAllowlist: string[];
   isolation: {
     kind: ZavorthExternalAgentIsolationKind;
     required: boolean;
@@ -63,7 +68,7 @@ export type ZavorthExternalAgentProfile = {
   safety: {
     requiresApprovalPerInvocation: true;
     noDefaultRuntimeBinding: true;
-    secretsPassedThroughEnv: false;
+    secretsPassedThroughEnv: boolean;
     toolExposureByDefault: false;
     strongIsolationAvailable: boolean;
     localCliIsNotOsSandbox: boolean;

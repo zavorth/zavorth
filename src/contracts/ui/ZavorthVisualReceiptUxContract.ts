@@ -47,6 +47,11 @@ export type ZavorthVisualReceiptUxCard = {
     zavorthControlCanExecute: false;
     projectionOnly: true;
   };
+  integrity?: {
+    algorithm: 'sha256';
+    digest: string;
+    state: 'verified' | 'unverifiable' | 'tampered';
+  };
 };
 
 export type ZavorthVisualReceiptUxSnapshot = {

@@ -35,4 +35,8 @@ export type ZavorthVisualReceiptContract = {
     rawSecretsPresent: false;
     policy: 'secretrefs-only';
   };
+  integrity?: {
+    algorithm: 'sha256';
+    digest: string;
+  };
 };

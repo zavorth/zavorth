@@ -15,6 +15,11 @@ export interface ExecutionRequest {
   dry_run: boolean;
   requires_backup: boolean;
   metadata: Record<string, unknown>;
+  /**
+   * Cooperative cancellation for in-flight commands. Runtime-only: never
+   * serialized into receipts, logs, or telemetry payloads.
+   */
+  signal?: AbortSignal | null;
 }
 
 export interface ExecutionTiming {

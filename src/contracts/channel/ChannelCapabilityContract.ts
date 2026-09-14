@@ -38,6 +38,8 @@ export type ChannelCapabilitySupport = {
   qrLogin: boolean;
   threadBinding: boolean;
   fallbackText: boolean;
+  reactions?: boolean;
+  voiceReply?: boolean;
 };
 
 export type ChannelCapabilityLimits = {
@@ -94,7 +96,8 @@ export type ChannelCapabilityCheck = {
     | 'dense-cli'
     | 'web-payload'
     | 'same-response-contract'
-    | 'safety';
+    | 'safety'
+    | 'evidence-drift';
   summary: string;
   recommendation: string | null;
 };

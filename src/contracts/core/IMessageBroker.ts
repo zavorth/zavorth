@@ -30,6 +30,8 @@ export interface IMessageContext {
   userId: string;
   chatId: string;
   isGroup: boolean;
+  /** Human-readable sender label from the channel (used for participant attribution). */
+  senderDisplayName?: string | null;
   rawText: string;
   messageId?: string | null;
   channelId?: string | null;
