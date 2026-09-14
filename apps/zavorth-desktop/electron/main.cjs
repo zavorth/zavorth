@@ -4,6 +4,7 @@ const {
   dialog,
   ipcMain,
   Notification,
+  screen,
   shell,
 } = require('electron');
 const crypto = require('node:crypto');
@@ -1166,6 +1167,26 @@ ipcMain.handle('zavorth:files:read-tree', async (_event, rootPath) => {
 });
 
 let mascotOverlayWindow = null;
+let mascotCursorTimer = null;
+
+function stopMascotCursorFeed() {
+  if (!mascotCursorTimer) return;
+  clearInterval(mascotCursorTimer);
+  mascotCursorTimer = null;
+}
+
+// ~30Hz global cursor feed so the overlay pet can follow the mouse anywhere on screen.
+function startMascotCursorFeed() {
+  if (mascotCursorTimer) return;
+  mascotCursorTimer = setInterval(() => {
+    if (!mascotOverlayWindow || mascotOverlayWindow.isDestroyed() || mascotOverlayWindow.webContents.isDestroyed()) {
+      stopMascotCursorFeed();
+      return;
+    }
+    const cursor = screen.getCursorScreenPoint();
+    mascotOverlayWindow.webContents.send('zavorth:mascot-overlay:cursor', { x: cursor.x, y: cursor.y });
+  }, 33);
+}
 
 function mascotOverlayUrl() {
   const rendererUrl = process.env.ZAVORTH_DESKTOP_RENDERER_URL || '';
@@ -1217,6 +1238,7 @@ function spawnMascotOverlayWindow(bounds) {
   });
 
   win.on('closed', () => {
+    stopMascotCursorFeed();
     if (mascotOverlayWindow === win) {
       mascotOverlayWindow = null;
     }
@@ -1240,9 +1262,11 @@ ipcMain.handle('zavorth:mascot-overlay:open', async (_event, bounds) => {
       });
     }
     mascotOverlayWindow.showInactive();
+    startMascotCursorFeed();
     return { ok: true };
   }
   mascotOverlayWindow = spawnMascotOverlayWindow(bounds);
+  startMascotCursorFeed();
   return { ok: true };
 });
 

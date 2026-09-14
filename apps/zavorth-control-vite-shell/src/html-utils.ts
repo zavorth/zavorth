@@ -124,7 +124,10 @@ export function escapeHtml(value: unknown) {
 
 declare global {
   interface Window {
-    marked?: { parse: (text: string) => string };
+    marked?: {
+      parse(text: string): string;
+      setOptions?(options: Record<string, unknown>): void;
+    };
   }
 }
 

@@ -345,7 +345,7 @@ export async function fetchCodeBridgeSummary(): Promise<CodeBridgeSummary> {
 
   // Production gateway (static Control shell on same origin, vite proxy /api → :3001, or absolute base)
   const prod = await fetchJsonSummary(
-    joinBridgeUrl(base, "/api/code-bridge...name=Zavorth%20Control"),
+    joinBridgeUrl(base, "/api/code-bridge?name=Zavorth%20Control"),
   )
   if (prod) return prod
 

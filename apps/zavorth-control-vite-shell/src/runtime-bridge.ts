@@ -26,6 +26,8 @@ import {
 } from './trust-loop-model';
 import { refreshTrustLoopUi } from './trust-loop-ui';
 import { shellWarn } from './shell-debug';
+import { buildHealthSnapshot, readArray, readText } from './dashboard-live-models';
+import { normalizeCorrelation } from './dashboard-correlation';
 
 export function initRuntimeBridge() {
 
@@ -53,6 +55,7 @@ export function initRuntimeBridge() {
       transport: 'idle',
       lastEventAt: null,
       lastEventType: null,
+      lastEventId: null,
       lastError: null,
       retryCount: 0,
       reconnectTimer: null,
@@ -64,6 +67,18 @@ export function initRuntimeBridge() {
     lastError: null,
     updatedAt: null,
     transcriptRenderSuppressedUntil: 0,
+    scheduledTasks: null,
+    receipts: null,
+    channelMesh: null,
+    health: null,
+    offline: false,
+    realtimeSeenIds: new Set(),
+    activity: null,
+    providerMetrics: null,
+    schedulerRuns: null,
+    pluginOsLogbook: null,
+    activityRequestGeneration: 0,
+    activityFilter: '',
   };
 
   const {
@@ -115,7 +130,7 @@ export function initRuntimeBridge() {
     if (String(query.traceId || '').trim()) params.set('traceId', String(query.traceId).trim());
     if (String(query.status || '').trim()) params.set('status', String(query.status).trim());
     if (String(query.limit || '').trim()) params.set('limit', String(query.limit).trim());
-    const path = `/api/web/dashboard/events...${params.toString()}`;
+    const path = `/api/web/dashboard/events?${params.toString()}`;
     const payload = await readJson(path, {
       headers: authHeaders(),
     });
@@ -341,7 +356,254 @@ export function initRuntimeBridge() {
 
   function getWorkflowJobs() {
     const snapshot = getGatewaySnapshot();
-    return Array.isArray(snapshot.workflowJobs) ? snapshot.workflowJobs : [];
+    const snapshotJobs = Array.isArray(snapshot.workflowJobs) ? snapshot.workflowJobs : [];
+    return snapshotJobs.length > 0
+      ? snapshotJobs
+      : readArray(state.scheduledTasks, ['tasks', 'jobs', 'scheduledTasks']);
+  }
+
+  function renderActivityEvents(): void {
+    const host = document.querySelector<HTMLElement>('[data-activity-list]');
+    if (!host) return;
+    const currentFilter = String(state.activityFilter || '').trim().toLowerCase();
+    const events = readArray(state.activity, ['events', 'eventsV1'])
+      .filter((event) => !currentFilter || `${event.title || ''} ${event.type || ''} ${event.detail || ''} ${event.status || ''}`.toLowerCase().includes(currentFilter))
+      .slice(-20).reverse();
+    host.innerHTML = events.length ? events.map((event) => {
+      const correlation = normalizeCorrelation(event);
+      const links = [correlation.sessionId && `session:${correlation.sessionId}`, correlation.runId && `run:${correlation.runId}`, correlation.traceId && `trace:${correlation.traceId}`].filter(Boolean).join(' · ');
+      return `<article class="activity-row" data-event-id="${escapeHtml(correlation.eventId)}" tabindex="0" data-hovercard-title="Correlation" data-hovercard="${escapeHtml(links || 'Correlation not published')}"><strong>${escapeHtml(readText(event, ['title', 'eventName', 'type'], 'Runtime event'))}</strong><span>${escapeHtml(readText(event, ['detail', 'summary', 'status'], 'Event published'))}</span><small>${escapeHtml(links || 'correlation not published')} · ${escapeHtml(formatDate(event.time || event.createdAt || event.timestamp))}</small></article>`;
+    }).join('') : '<p class="daily-muted">No runtime activity published for this session.</p>';
+  }
+
+  function bindActivityControls(): void {
+    if (document.documentElement.dataset.activityControlsBound !== '1') {
+      document.documentElement.dataset.activityControlsBound = '1';
+      document.addEventListener('input', (event) => {
+        const input = (event.target as HTMLInputElement | null)?.closest('[data-activity-filter]') as HTMLInputElement | null;
+        if (!input) return;
+        state.activityFilter = input.value;
+        renderActivityEvents();
+      });
+      document.addEventListener('click', (event) => {
+        if (!(event.target as Element | null)?.closest('[data-activity-export]')) return;
+        const blob = new Blob([JSON.stringify(state.activity || { events: [] }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `zavorth-activity-${new Date().toISOString().slice(0, 10)}.json`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+  }
+
+  async function fetchActivitySnapshot() {
+    const sessionId = readSessionId();
+    if (!sessionId) return null;
+    const requestGeneration = ++state.activityRequestGeneration;
+    const payload = await readJson(`/api/web/zavorthControl/events-v1?sessionId=${encodeURIComponent(sessionId)}`, { headers: authHeaders() });
+    if (requestGeneration !== state.activityRequestGeneration) return null;
+    state.activity = payload?.eventsV1 || payload?.events || payload;
+    const filterInput = document.querySelector<HTMLInputElement>('[data-activity-filter]');
+    if (filterInput && filterInput.value !== state.activityFilter) {
+      filterInput.value = state.activityFilter;
+    }
+    const freshness = document.querySelector<HTMLElement>('[data-activity-freshness]');
+    if (freshness) freshness.textContent = state.activity?.generatedAt ? formatDate(state.activity.generatedAt) : 'Not published';
+    renderActivityEvents();
+    renderObservabilityTimeline();
+    bindActivityControls();
+    const providerHealth = document.querySelector<HTMLElement>('[data-provider-health="summary"]');
+    if (providerHealth) {
+      const metrics = state.providerMetrics?.metrics;
+      providerHealth.textContent = metrics && typeof metrics === 'object' ? `${Object.keys(metrics).length} providers` : 'Not published';
+    }
+    return payload;
+  }
+
+  async function fetchProviderMetrics() {
+    try {
+      state.providerMetrics = await readJson('/api/providers/metrics', { headers: authHeaders() });
+    } catch {
+      state.providerMetrics = null;
+    }
+    const providerHealth = document.querySelector<HTMLElement>('[data-provider-health="summary"]');
+    if (providerHealth) {
+      const metrics = state.providerMetrics?.metrics;
+      providerHealth.textContent = metrics && typeof metrics === 'object' ? `${Object.keys(metrics).length} providers` : 'Not published';
+    }
+    return state.providerMetrics;
+  }
+
+  async function fetchSchedulerRuns() {
+    try {
+      state.schedulerRuns = await readJson('/api/scheduled-tasks/runs?limit=100', { headers: authHeaders() });
+    } catch {
+      state.schedulerRuns = null;
+    }
+    const history = document.querySelector<HTMLElement>('[data-cron-history]');
+    const runs = readArray(state.schedulerRuns, ['runs']);
+    if (history) {
+      history.innerHTML = runs.length
+        ? runs.slice(0, 12).map((run) => `<article class="cron-history-row"><strong>${escapeHtml(readText(run, ['jobName', 'jobId'], 'Scheduled task'))}</strong><span>${escapeHtml(readText(run, ['status'], 'unknown'))} · ${escapeHtml(readText(run, ['durationMs'], 'duration unavailable'))}</span><small>${escapeHtml(readText(run, ['id'], 'run id unavailable'))}</small></article>`).join('')
+        : '<p class="daily-muted">No scheduled executions published by the runtime.</p>';
+    }
+    renderObservabilityTimeline();
+    return state.schedulerRuns;
+  }
+
+  async function fetchConsoleLogs() {
+    const level = String(document.querySelector<HTMLSelectElement>('[data-log-level]')?.value || 'all');
+    try {
+      state.consoleLogs = await readJson(`/api/logs/console?level=${encodeURIComponent(level)}&limit=200`, { headers: authHeaders() });
+    } catch {
+      state.consoleLogs = null;
+    }
+    const host = document.querySelector<HTMLElement>('[data-log-list]');
+    const logs = Array.isArray(state.consoleLogs) ? state.consoleLogs : Array.isArray(state.consoleLogs?.logs) ? state.consoleLogs.logs : [];
+    if (host) host.innerHTML = logs.length
+      ? logs.slice(-100).reverse().map((entry) => `<article class="activity-row"><strong>${escapeHtml(readText(entry, ['level', 'severity'], 'info'))}</strong><span>${escapeHtml(readText(entry, ['msg', 'message', 'detail'], 'Log entry'))}</span><small>${escapeHtml(readText(entry, ['component', 'module'], 'runtime'))} · ${escapeHtml(formatDate(entry.timestamp || entry.time))}</small></article>`).join('')
+      : '<p class="daily-muted">Runtime logs are not published for this session.</p>';
+    const refresh = document.querySelector<HTMLElement>('[data-log-refresh]');
+    if (refresh && refresh.dataset.bound !== '1') { refresh.dataset.bound = '1'; refresh.addEventListener('click', () => { void fetchConsoleLogs(); }); }
+    const selector = document.querySelector<HTMLSelectElement>('[data-log-level]');
+    if (selector && selector.dataset.bound !== '1') { selector.dataset.bound = '1'; selector.addEventListener('change', () => { void fetchConsoleLogs(); }); }
+    const exportButton = document.querySelector<HTMLElement>('[data-log-export]');
+    if (exportButton && exportButton.dataset.bound !== '1') { exportButton.dataset.bound = '1'; exportButton.addEventListener('click', () => { const blob = new Blob([JSON.stringify(state.consoleLogs || [], null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `zavorth-logs-${new Date().toISOString().slice(0, 10)}.json`; anchor.click(); URL.revokeObjectURL(url); }); }
+    return state.consoleLogs;
+  }
+
+  async function fetchPluginOsLogbook() {
+    const host = document.querySelector<HTMLElement>('[data-plugin-os-logbook]');
+    if (!host) return null;
+    const status = host.querySelector<HTMLElement>('[data-plugin-os-logbook-status]');
+    const list = host.querySelector<HTMLElement>('[data-plugin-os-logbook-list]');
+    const eventsMetric = host.querySelector<HTMLElement>('[data-plugin-os-metric="events"]');
+    const windowMetric = host.querySelector<HTMLElement>('[data-plugin-os-metric="window"]');
+    try {
+      const [receipts, history] = await Promise.all([
+        readJson('/api/plugin-os/receipts?limit=30', { headers: authHeaders() }),
+        readJson('/api/plugin-os/telemetry/history?hours=168&bucket=6', { headers: authHeaders() }),
+      ]);
+      state.pluginOsLogbook = { receipts, history };
+      const entries = readArray(receipts?.timeline || receipts, ['entries', 'items', 'events', 'receipts']);
+      const buckets = readArray(history?.history || history, ['buckets', 'points', 'entries']);
+      if (eventsMetric) eventsMetric.textContent = String(entries.length);
+      if (windowMetric) windowMetric.textContent = String(history?.history?.windowHours || history?.windowHours || 168);
+      if (status) status.textContent = entries.length ? `${entries.length} recent receipt${entries.length === 1 ? '' : 's'} published` : 'No receipts published';
+      if (list) {
+        list.innerHTML = entries.length
+          ? entries.slice(0, 12).map((entry) => `<article class="activity-row"><strong>${escapeHtml(readText(entry, ['headline', 'action', 'type'], 'Plugin action'))}</strong><span>${escapeHtml(readText(entry, ['detail', 'summary', 'status'], 'Receipt detail unavailable'))}</span><small>${escapeHtml(readText(entry, ['pluginId', 'plugin', 'source'], 'Plugin OS'))} · ${escapeHtml(formatDate(entry.createdAt || entry.timestamp || entry.occurredAt))}</small></article>`).join('')
+          : '<p class="daily-muted">Plugin OS receipts are not published yet.</p>';
+      }
+      if (buckets.length && status) status.textContent += ` · ${buckets.length} telemetry buckets`;
+      renderObservabilityTimeline();
+    } catch (error: unknown) {
+      state.pluginOsLogbook = null;
+      if (eventsMetric) eventsMetric.textContent = '—';
+      if (windowMetric) windowMetric.textContent = '—';
+      if (status) status.textContent = 'Unavailable';
+      if (list) list.innerHTML = '<p class="daily-muted">Plugin OS telemetry is unavailable from the connected runtime.</p>';
+      shellWarn('Plugin OS logbook refresh failed', error);
+    }
+    const refreshButton = host.querySelector<HTMLElement>('[data-plugin-os-logbook-refresh]');
+    if (refreshButton && refreshButton.dataset.bound !== '1') {
+      refreshButton.dataset.bound = '1';
+      refreshButton.addEventListener('click', () => { void fetchPluginOsLogbook(); });
+    }
+    host.querySelectorAll<HTMLElement>('[data-plugin-os-logbook-action]').forEach((button) => {
+      if (button.dataset.bound === '1') return;
+      button.dataset.bound = '1';
+      button.addEventListener('click', async () => {
+        const action = button.dataset.pluginOsLogbookAction || '';
+        if (!action) return;
+        button.setAttribute('aria-busy', 'true');
+        button.setAttribute('disabled', 'true');
+        if (status) status.textContent = 'Recording telemetry sample';
+        try {
+          await readJson('/api/plugin-os/actions', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ action }),
+          });
+          if (status) status.textContent = 'Telemetry sample recorded';
+          await fetchPluginOsLogbook();
+        } catch (error: unknown) {
+          if (status) status.textContent = `Unavailable: ${messageFromCaughtError(error, 'action failed')}`;
+          shellWarn('Plugin OS logbook action failed', error);
+        } finally {
+          button.removeAttribute('aria-busy');
+          button.removeAttribute('disabled');
+        }
+      });
+    });
+    return state.pluginOsLogbook;
+  }
+
+  function renderObservabilityTimeline() {
+    const host = document.querySelector<HTMLElement>('[data-observability-timeline]');
+    const list = host?.querySelector<HTMLOListElement>('[data-observability-timeline-list]');
+    const status = host?.querySelector<HTMLElement>('[data-observability-timeline-status]');
+    if (!host || !list) return;
+    type TimelineEntry = { timestamp: string; source: string; title: string; detail: string };
+    const entries: TimelineEntry[] = [];
+    for (const event of readArray(state.activity, ['events', 'items', 'entries']).slice(-30)) {
+      const timestamp = String(event.createdAt || event.updatedAt || event.timestamp || '');
+      if (timestamp) entries.push({ timestamp, source: 'Activity', title: readText(event, ['title', 'type', 'eventType'], 'Runtime event'), detail: readText(event, ['detail', 'message', 'summary'], 'Activity detail unavailable') });
+    }
+    for (const run of readArray(state.schedulerRuns, ['runs']).slice(-20)) {
+      const timestamp = String(run.startedAt || run.createdAt || run.finishedAt || '');
+      if (timestamp) entries.push({ timestamp, source: 'Scheduler', title: readText(run, ['jobName', 'jobId'], 'Scheduled task'), detail: `${readText(run, ['status'], 'unknown')} · ${readText(run, ['durationMs'], 'duration unavailable')}` });
+    }
+    for (const receipt of readArray(state.pluginOsLogbook?.receipts?.timeline || state.pluginOsLogbook?.receipts, ['entries', 'items', 'events', 'receipts']).slice(-20)) {
+      const timestamp = String(receipt.createdAt || receipt.timestamp || receipt.occurredAt || '');
+      if (timestamp) entries.push({ timestamp, source: 'Plugin OS', title: readText(receipt, ['headline', 'action', 'type'], 'Plugin action'), detail: readText(receipt, ['detail', 'summary', 'status'], 'Receipt detail unavailable') });
+    }
+    entries.sort((left, right) => Date.parse(right.timestamp) - Date.parse(left.timestamp));
+    if (!entries.length) {
+      list.innerHTML = '<li class="daily-muted">No temporal events are published by the connected runtime.</li>';
+      if (status) status.textContent = 'No events published';
+      return;
+    }
+    list.innerHTML = entries.slice(0, 24).map((entry) => `<li class="activity-row"><strong>${escapeHtml(entry.title)}</strong><span>${escapeHtml(entry.detail)}</span><small>${escapeHtml(entry.source)} · ${escapeHtml(formatDate(entry.timestamp))}</small></li>`).join('');
+    if (status) status.textContent = `${Math.min(entries.length, 24)} events · newest first`;
+  }
+
+  function getChannelEntries() {
+    return readArray(state.channelMesh, ['entries', 'channels']);
+  }
+
+  function getReceipts() {
+    return readArray(state.receipts, ['receipts', 'entries', 'items', 'cards']);
+  }
+
+  function updateHealthSnapshot() {
+    state.health = buildHealthSnapshot({
+      generatedAt: state.updatedAt,
+      runtime: state.zavorthControl,
+      channels: state.channelMesh,
+      scheduledTasks: state.scheduledTasks,
+      receipts: state.receipts,
+      realtime: state.realtime,
+    });
+    const host = document.querySelector<HTMLElement>('[data-health-cockpit]');
+    if (!host) return;
+    const health = state.health;
+    const statusLabel = health.overall === 'ready' ? 'Ready'
+      : health.overall === 'blocked' ? 'Protected'
+        : health.overall === 'degraded' ? 'Degraded' : 'Not checked';
+    host.innerHTML = `
+      <div class="health-cockpit__head">
+        <div><span class="dashboard-eyebrow">Runtime health</span><strong>${escapeHtml(statusLabel)}</strong></div>
+        <small>${escapeHtml(health.state)} · ${escapeHtml(formatDate(health.generatedAt))}</small>
+      </div>
+      <ul class="health-cockpit__checks">
+        ${health.checks.map((check) => `<li class="health-cockpit__check health-cockpit__check--${check.status}"><span>${escapeHtml(check.label)}</span><strong>${escapeHtml(check.status)}</strong><small>${escapeHtml(check.detail)}</small></li>`).join('')}
+      </ul>
+    `;
+    host.dataset.healthState = health.state;
+    host.dataset.safeToOperate = String(health.safeToOperate);
   }
 
   function getActiveRun() {
@@ -535,6 +797,7 @@ export function initRuntimeBridge() {
   }
 
   function updatePulse() {
+    updateHealthSnapshot();
     const pulse = document.getElementById('core-pulse');
     const label = pulse?.querySelector('.bridge__pulse-label');
     if (!pulse || !label) return;
@@ -629,10 +892,8 @@ export function initRuntimeBridge() {
   }
 
   function updateOverview() {
-    const snapshot = state.zavorthControl?.snapshot || {};
     const runs = getRuns();
     const activeRun = getActiveRun();
-    const jobs = getWorkflowJobs();
     const live = readHonestBoolean(state.zavorthControl?.live, false);
     const authRequired = readHonestBoolean(state.zavorthControl?.authRequired, false);
     const runtimeLabel = live ? 'live runtime' : authRequired ? 'protected access' : 'fallback local';
@@ -764,7 +1025,10 @@ export function initRuntimeBridge() {
       sessionsHub.bind(section as HTMLElement);
       sessionsHubBound = true;
     }
-    sessionsHub.paint(host, { authRequired: Boolean(state.zavorthControl?.authRequired) });
+    sessionsHub.paint(host, {
+      authRequired: Boolean(state.zavorthControl?.authRequired),
+      loading: state.updatedAt === null && state.zavorthControl === null,
+    });
   }
 
   function updateTrustLoopSurface() {
@@ -834,22 +1098,27 @@ export function initRuntimeBridge() {
     });
 
     const runs = getRuns();
+    const receipts = getReceipts();
+    const proofRows = receipts.length > 0 ? receipts : runs;
+    const proofIsReceipts = receipts.length > 0;
     const historyTitle = section.querySelector('[data-history-title]');
     const historySummary = section.querySelector('[data-history-summary]');
     if (historyTitle) {
-      historyTitle.textContent = runs.length ? `${numberLabel(runs.length)} recorded run${runs.length === 1 ? '' : 's'}` : 'No completed work yet';
+      historyTitle.textContent = proofRows.length
+        ? `${numberLabel(proofRows.length)} ${proofIsReceipts ? 'receipt' : 'recorded run'}${proofRows.length === 1 ? '' : 's'}`
+        : 'No receipts or runs published yet';
     }
     if (historySummary) {
-      historySummary.textContent = runs.length
-        ? `${numberLabel(runs.length)} run${runs.length === 1 ? '' : 's'}`
+      historySummary.textContent = proofRows.length
+        ? `${numberLabel(proofRows.length)} ${proofIsReceipts ? 'receipt' : 'run'}${proofRows.length === 1 ? '' : 's'}`
         : '';
-      if (historySummary instanceof HTMLElement) historySummary.hidden = !runs.length;
+      if (historySummary instanceof HTMLElement) historySummary.hidden = !proofRows.length;
     }
 
     // Keep Trust Loop panel language in sync with receipts (thin companion, not a second agent).
     updateTrustLoopSurface();
 
-    if (runs.length === 0) {
+    if (proofRows.length === 0) {
       tbody.innerHTML = `
         <tr>
           <td class="mono">none yet</td>
@@ -863,17 +1132,17 @@ export function initRuntimeBridge() {
       return;
     }
 
-    tbody.innerHTML = runs.slice(0, 8).map((run) => {
+    tbody.innerHTML = proofRows.slice(0, 8).map((run) => {
       const approvals = pendingRunApprovals(run);
       const decision = approvals.length ? `${approvals.length} approval${approvals.length === 1 ? '' : 's'} pending` : deriveNextRunAction(run);
       return `
         <tr data-zavorth-run-id="${escapeHtml(run.id || '')}" data-zavorth-trace-id="${escapeHtml(run.traceId || '')}" data-zavorth-session-id="${escapeHtml(run.sessionId || '')}" title="Open this run replay">
           <td class="mono">${escapeHtml(runTitle(run, 'run'))}</td>
           <td>${escapeHtml(text(run.channel || run.source || run.surface, 'Web'))}</td>
-          <td>${numberLabel(runArtifactCount(run))}</td>
-          <td>${escapeHtml(decision)}</td>
-          <td>${formatDate(run.updatedAt || run.createdAt)}</td>
-          <td>${statusBadge(run.status, text(run.status, 'Ready'))}</td>
+          <td>${numberLabel(runArtifactCount(run) || Number(run.artifactCount || run.artifacts || 0))}</td>
+          <td>${escapeHtml(readText(run, ['decision', 'approvalStatus', 'policy'], proofIsReceipts ? 'Recorded' : decision || 'Recorded'))}</td>
+          <td>${formatDate(run.updatedAt || run.createdAt || run.generatedAt)}</td>
+          <td>${statusBadge(run.status || run.verificationStatus, text(run.status || run.verificationStatus, proofIsReceipts ? 'Recorded' : 'Run'))}${proofIsReceipts ? `<small class="receipt-integrity-state">${escapeHtml(readText(run, ['integrityState', 'verificationState'], 'unverifiable'))}</small>` : ''}</td>
         </tr>
       `;
     }).join('');
@@ -1181,7 +1450,15 @@ export function initRuntimeBridge() {
   }
 
   function updateChannels() {
-    const channels = collectChannelStats();
+    const liveEntries = getChannelEntries();
+    const channels = liveEntries.length > 0
+      ? liveEntries.map((entry) => ({
+        title: readText(entry, ['label', 'name', 'id'], 'Channel'),
+        runs: Number(entry.runs || 0),
+        lastStatus: readText(entry, ['readiness', 'status'], 'unknown'),
+        lastUpdatedAt: readText(entry, ['lastHealth', 'updatedAt', 'checkedAt'], ''),
+      }))
+      : collectChannelStats();
     const baseCards = [
       entityCardHtml({
         title: 'Dashboard',
@@ -1207,6 +1484,15 @@ export function initRuntimeBridge() {
     }));
 
     setCardGrid('sector-channels', [...baseCards, ...channelCards].join(''));
+    const section = document.getElementById('sector-channels');
+    const connected = section?.querySelector('[data-channel-metric="connected"]');
+    const lastMessage = section?.querySelector('[data-channel-metric="last-message"]');
+    if (connected) connected.textContent = liveEntries.length
+      ? String(liveEntries.filter((entry) => entry.connection && (entry.connection.connected || entry.connection.running || entry.connection.linked)).length)
+      : 'Not checked';
+    if (lastMessage) lastMessage.textContent = liveEntries.length
+      ? readText(liveEntries[0] || {}, ['lastMessageAt', 'lastEventAt'], 'None')
+      : 'Not checked';
   }
 
   function salesPackSnapshot() {
@@ -1919,7 +2205,7 @@ export function initRuntimeBridge() {
     }
 
     if (artifact.path && isTextArtifact(artifact)) {
-      const payload = await readJson(`/api/web/file-preview...path=${encodeURIComponent(artifact.path)}`, {
+      const payload = await readJson(`/api/web/file-preview?path=${encodeURIComponent(artifact.path)}`, {
         headers: authHeaders(),
       });
       const content = String(payload?.preview?.content || payload?.content || '').trim();
@@ -1931,7 +2217,7 @@ export function initRuntimeBridge() {
     }
 
     if (artifact.path && isVisualAsset(artifact)) {
-      const blob = await readBlob(`/api/web/file-asset...path=${encodeURIComponent(artifact.path)}`, {
+      const blob = await readBlob(`/api/web/file-asset?path=${encodeURIComponent(artifact.path)}`, {
         headers: authHeaders(),
       });
       const objectUrl = URL.createObjectURL(blob);
@@ -2282,6 +2568,7 @@ export function initRuntimeBridge() {
   }
 
   function applyRuntimeData() {
+    updateHealthSnapshot();
     updatePulse();
     updateControlTelemetryRail();
     updateControlSessionRail();
@@ -2303,6 +2590,7 @@ export function initRuntimeBridge() {
     renderRemoteMeshApprovalsFromPayload(state.zavorthControl || {}, window.ZavorthControlChat || {});
     renderArtifactsFromPayload(state.zavorthControl || {}, window.ZavorthControlChat || {}, { display: false, reason: 'dashboard-refresh' });
     renderDiffPreviewsFromPayload(state.zavorthControl || {});
+    void fetchActivitySnapshot().catch(() => undefined);
   }
 
   async function fetchCurrentApprovals(ui = window.ZavorthControlChat || {}) {
@@ -2378,6 +2666,42 @@ export function initRuntimeBridge() {
     ].join('\n');
   }
 
+  function mediaPreviewUrls(text: string): string[] {
+    const matches = text.match(/https?:\/\/[^\s<>'"`]+/gi) || [];
+    return [...new Set(matches.map((value) => value.replace(/[.,;:!?)]+$/, '')))].slice(0, 3);
+  }
+
+  function mediaPreviewCard(result: Record<string, unknown>): string {
+    const card = result.uiCardData && typeof result.uiCardData === 'object'
+      ? result.uiCardData as Record<string, unknown>
+      : {};
+    const title = escapeHtml(String(card.title || result.title || result.url || 'Link preview'));
+    const description = escapeHtml(String(card.description || result.description || 'Media preview'));
+    const badge = escapeHtml(String(card.badge || result.contentType || 'Media'));
+    const source = escapeHtml(String(result.siteName || result.url || ''));
+    const thumbnail = typeof card.thumbnail === 'string' && card.thumbnail.trim()
+      ? `<img class="zavorth-media-preview__thumbnail" src="${escapeHtml(card.thumbnail)}" alt="" loading="lazy" />`
+      : '';
+    return `<article class="zavorth-media-preview" data-media-preview-url="${escapeHtml(String(result.url || ''))}">${thumbnail}<div class="zavorth-media-preview__body"><span class="daily-status daily-status--info">${badge}</span><strong>${title}</strong><p>${description}</p><small>${source}</small></div></article>`;
+  }
+
+  async function fetchMediaPreviews(text: string, ui: { appendEcho?: (role: string, message: string, logicCells?: string) => void }): Promise<void> {
+    const urls = mediaPreviewUrls(text);
+    if (!urls.length || typeof ui.appendEcho !== 'function') return;
+    const cards: string[] = [];
+    for (const targetUrl of urls) {
+      try {
+        const payload = await readJson(`/api/web/media/unfurl?url=${encodeURIComponent(targetUrl)}`, { headers: authHeaders() });
+        if (payload?.result && typeof payload.result === 'object') cards.push(mediaPreviewCard(payload.result as Record<string, unknown>));
+      } catch {
+        // Link preview is additive; a failed preview must not fail the message.
+      }
+    }
+    if (cards.length) {
+      ui.appendEcho('core', 'Link previews', `<div class="zavorth-media-preview-list">${cards.join('')}</div>`);
+    }
+  }
+
   async function sendChat(message, ui = {}, composerPayload = {}) {
     const text = String(message || '').trim();
     if (!text) return null;
@@ -2443,6 +2767,7 @@ export function initRuntimeBridge() {
       writeSessionId(payload?.sessionId || payload?.snapshot?.sessionId);
       ui.removeThinkingState?.();
       ui.appendEcho?.('core', extractAssistantReply(payload));
+      void fetchMediaPreviews(text, ui);
       suppressTranscriptRender(5000);
       renderApprovalsFromPayload(payload, ui);
       renderRemoteMeshApprovalsFromPayload(payload, ui);
@@ -2793,6 +3118,12 @@ export function initRuntimeBridge() {
     connectRealtime,
     fetchCurrentArtifacts,
     fetchDashboardEvents,
+    fetchActivitySnapshot,
+    fetchProviderMetrics,
+    fetchSchedulerRuns,
+    fetchConsoleLogs,
+    fetchPluginOsLogbook,
+    renderObservabilityTimeline,
     hasStoredToken,
     hydrateCurrentSession,
     readJson,

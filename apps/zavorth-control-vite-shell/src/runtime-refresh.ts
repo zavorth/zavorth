@@ -6,6 +6,12 @@ type RuntimeRefreshOptions = {
   connectRealtime: () => void;
   fetchCurrentArtifacts: () => Promise<unknown>;
   fetchDashboardEvents: () => Promise<unknown>;
+    fetchActivitySnapshot: () => Promise<unknown>;
+  fetchProviderMetrics: () => Promise<unknown>;
+  fetchSchedulerRuns: () => Promise<unknown>;
+  fetchConsoleLogs: () => Promise<unknown>;
+  fetchPluginOsLogbook: () => Promise<unknown>;
+  renderObservabilityTimeline: () => void;
   hasStoredToken: () => boolean;
   hydrateCurrentSession: () => Promise<unknown>;
   readJson: (path: string, options?: any) => Promise<any>;
@@ -39,7 +45,7 @@ export function createRuntimeRefresh(options: RuntimeRefreshOptions) {
           message: 'Unlock the local runtime to read live state.',
         };
       const canReadProtectedRuntime = Boolean(zavorthControl?.live && !zavorthControl?.authRequired);
-      const [providerModelCatalog, providerActivation, salesPack, salesPackChannelIo, memoryFacts, runtimeAdapters] = canReadProtectedRuntime
+      const [providerModelCatalog, providerActivation, salesPack, salesPackChannelIo, memoryFacts, runtimeAdapters, scheduledTasks, receipts] = canReadProtectedRuntime
         ? await Promise.all([
           options.readJson('/api/providers/model-catalog', { headers: options.authHeaders() }).catch(() => null),
           options.readJson('/api/providers/activation', { headers: options.authHeaders() }).catch(() => null),
@@ -49,9 +55,11 @@ export function createRuntimeRefresh(options: RuntimeRefreshOptions) {
             .catch((error: unknown) => error?.status === 404
               ? options.readJson(`/api/web/dashboard/memory?sessionId=${encodeURIComponent(options.readSessionId() || '')}`, { headers: options.authHeaders() }).catch(() => null)
               : null),
-          options.readJson('/api/web/zavorth-runtime-adapters', { headers: options.authHeaders() }).catch(() => null),
-        ])
-        : [null, null, null, null, null, null];
+           options.readJson('/api/web/zavorth-runtime-adapters', { headers: options.authHeaders() }).catch(() => null),
+           options.readJson('/api/scheduled-tasks', { headers: options.authHeaders() }).catch(() => null),
+           options.readJson('/api/v1/receipts', { headers: options.authHeaders() }).catch(() => null),
+         ])
+         : [null, null, null, null, null, null, null, null];
 
       options.state.auth = auth;
       options.state.zavorthControl = zavorthControl;
@@ -60,7 +68,9 @@ export function createRuntimeRefresh(options: RuntimeRefreshOptions) {
       options.state.salesPack = salesPack;
       options.state.salesPackChannelIo = salesPackChannelIo;
       options.state.memoryFacts = memoryFacts;
-      options.state.runtimeAdapters = runtimeAdapters?.snapshot || runtimeAdapters || null;
+       options.state.runtimeAdapters = runtimeAdapters?.snapshot || runtimeAdapters || null;
+       options.state.scheduledTasks = scheduledTasks;
+      options.state.receipts = receipts;
       options.writeRunId(zavorthControl?.snapshot?.activeRun?.id || zavorthControl?.activeRun?.id || options.readRunId());
 
       if (canReadProtectedRuntime) {
@@ -81,6 +91,8 @@ export function createRuntimeRefresh(options: RuntimeRefreshOptions) {
         options.state.companions = null;
         options.state.gatewayRuntime = null;
         options.state.channelMesh = null;
+        options.state.scheduledTasks = null;
+        options.state.receipts = null;
       }
 
       options.state.lastError = null;
@@ -92,6 +104,12 @@ export function createRuntimeRefresh(options: RuntimeRefreshOptions) {
       }
       if (canReadProtectedRuntime && options.readSessionId()) {
         options.fetchDashboardEvents().catch(() => undefined);
+        options.fetchActivitySnapshot().catch(() => undefined);
+        options.fetchProviderMetrics().catch(() => undefined);
+        options.fetchSchedulerRuns().catch(() => undefined);
+        options.fetchConsoleLogs().catch(() => undefined);
+        options.fetchPluginOsLogbook().catch(() => undefined);
+        options.renderObservabilityTimeline();
       }
       if (!refreshOptions.skipRealtime) {
         options.connectRealtime();

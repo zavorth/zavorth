@@ -8161,6 +8161,10 @@ body.zavorth-chat-focus-mode .nexus-dock {
   gap: 2px;
 }
 
+[data-theme='light'] .zv-skeleton-card {
+  background: color-mix(in srgb, var(--b-glass) 78%, white);
+}
+
 .zv-sessions-tree__list {
   margin: 0;
   padding: 0;
@@ -8519,6 +8523,144 @@ body.zavorth-chat-focus-mode .nexus-dock {
   list-style: none;
   display: grid;
   gap: 8px;
+}
+
+.zv-mem-viewport {
+  max-height: 560px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.zv-mem-virtual-spacer {
+  pointer-events: none;
+}
+
+.health-cockpit {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--b-glass-border) 82%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--b-glass) 68%, transparent);
+}
+
+.health-cockpit__head,
+.health-cockpit__check {
+  display: grid;
+  gap: 4px;
+}
+
+.health-cockpit__head {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.health-cockpit__head strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--b-signal-strong);
+  font-size: 1.05rem;
+}
+
+.health-cockpit__head small,
+.health-cockpit__check small {
+  color: var(--b-signal-muted);
+  font-size: 0.72rem;
+}
+
+.health-cockpit__checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.health-cockpit__check {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid color-mix(in srgb, var(--b-glass-border) 72%, transparent);
+  border-radius: 9px;
+}
+
+.health-cockpit__check > span {
+  color: var(--b-signal);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.health-cockpit__check > strong {
+  color: var(--b-signal-muted);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
+.health-cockpit__check--ok > strong { color: var(--b-env-green); }
+.health-cockpit__check--warn > strong { color: var(--b-env-amber); }
+.health-cockpit__check--error > strong { color: var(--b-env-red); }
+
+.activity-row,
+.cron-history-row {
+  display: grid;
+  gap: 3px;
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--b-glass-border) 68%, transparent);
+}
+
+.zv-hovercard {
+  position: fixed;
+  z-index: 4100;
+  display: grid;
+  gap: 5px;
+  width: min(280px, calc(100vw - 16px));
+  padding: 10px 12px;
+  border: 1px solid var(--b-glass-border);
+  border-radius: 10px;
+  background: var(--b-void-elevated);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 24%);
+  color: var(--b-signal);
+  pointer-events: none;
+}
+
+.zv-hovercard strong { color: var(--b-signal-strong); font-size: 0.75rem; }
+.zv-hovercard span { color: var(--b-signal-muted); font-size: 0.72rem; line-height: 1.45; }
+
+.activity-row strong,
+.cron-history-row strong { color: var(--b-signal-strong); }
+.activity-row span,
+.cron-history-row span,
+.activity-row small,
+.cron-history-row small { color: var(--b-signal-muted); font-size: 0.75rem; }
+
+[data-theme='light'] .health-cockpit {
+  background: color-mix(in srgb, var(--b-glass) 80%, white);
+}
+
+.shortcut-list {
+  display: grid;
+  gap: 8px;
+}
+
+.shortcut-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--b-glass-border) 72%, transparent);
+}
+
+.shortcut-list__row kbd {
+  min-width: 88px;
+  padding: 3px 7px;
+  border: 1px solid var(--b-glass-border);
+  border-radius: 6px;
+  color: var(--b-signal-strong);
+  font: 650 0.72rem var(--b-font-mono, ui-monospace, monospace);
+  text-align: center;
 }
 
 .zv-mem-item {

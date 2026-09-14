@@ -129,7 +129,7 @@ export function createRuntimeAuthSession({
     if (status) params.set('status', status);
     if (limit) params.set('limit', limit);
     const query = params.toString();
-    return query ? `...${query}` : '';
+    return query ? `?${query}` : '';
   }
 
   function replaceZavorthControlUrlParams(values: Record<string, unknown> = {}) {

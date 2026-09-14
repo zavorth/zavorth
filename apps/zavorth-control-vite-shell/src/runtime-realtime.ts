@@ -211,7 +211,21 @@ export function createRuntimeRealtime({
 
   function handleRealtimeEvent(event: any) {
     const eventType = String(event?.type || 'message').trim() || 'message';
+    const eventId = String(event?.id || event?.eventId || event?.payload?.id || '').trim();
+    if (eventId) {
+      if (state.realtimeSeenIds.has(eventId)) return;
+      state.realtimeSeenIds.add(eventId);
+      if (state.realtimeSeenIds.size > 2000) {
+        const oldest = state.realtimeSeenIds.values().next().value;
+        if (oldest) state.realtimeSeenIds.delete(oldest);
+      }
+      state.realtime.lastEventId = eventId;
+    }
     markRealtimeConnected(state.realtime.transport === 'eventsource' ? 'eventsource' : 'fetch-sse', eventType);
+    if (eventType === 'replay.gap') {
+      scheduleRealtimeRefresh('replay-gap', 0);
+      return;
+    }
     if (eventType === 'ping') return;
 
     if (eventType === 'agent-stream') {
@@ -236,6 +250,7 @@ export function createRuntimeRealtime({
   function consumeSseBlock(block: string) {
     const lines = String(block || '').split('\n');
     let eventType = 'message';
+    let eventId = '';
     const data: string[] = [];
     let heartbeat = false;
 
@@ -248,6 +263,10 @@ export function createRuntimeRealtime({
       }
       if (line.startsWith('event:')) {
         eventType = line.slice('event:'.length).trim() || eventType;
+        continue;
+      }
+      if (line.startsWith('id:')) {
+        eventId = line.slice('id:'.length).trim();
         continue;
       }
       if (line.startsWith('data:')) {
@@ -264,6 +283,7 @@ export function createRuntimeRealtime({
       const parsed = JSON.parse(data.join('\n'));
       handleRealtimeEvent({
         ...parsed,
+        ...(eventId && !parsed?.id ? { id: eventId } : {}),
         type: parsed?.type || eventType,
       });
     } catch (error: unknown) {
@@ -288,6 +308,7 @@ export function createRuntimeRealtime({
       const response = await fetch(realtimePath(sessionId), {
         headers: {
           Accept: 'text/event-stream',
+          ...(state.realtime.lastEventId ? { 'Last-Event-ID': state.realtime.lastEventId } : {}),
           ...authHeaders(),
         },
         signal: controller.signal,
@@ -302,10 +323,14 @@ export function createRuntimeRealtime({
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let streamOpen = true;
 
-      while (true) {
+      while (streamOpen) {
         const { value, done } = await reader.read();
-        if (done) break;
+        if (done) {
+          streamOpen = false;
+          continue;
+        }
         buffer += decoder.decode(value, { stream: true });
         buffer = consumeSseBuffer(buffer);
       }

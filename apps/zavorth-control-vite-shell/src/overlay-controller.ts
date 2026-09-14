@@ -13,6 +13,7 @@ export function createOverlayController(options: OverlayControllerOptions) {
   const drawerItems = document.querySelectorAll<HTMLElement>('.mobile-drawer__item[data-drawer-sector]');
   const coreModal = document.getElementById('core-modal');
   let overlayOpenedAt = 0;
+  let previouslyFocused: HTMLElement | null = null;
 
   function getOverlayShade() {
     return overlayShade;
@@ -23,6 +24,7 @@ export function createOverlayController(options: OverlayControllerOptions) {
   }
 
   function openPalette() {
+    previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     overlayShade?.classList.add('active');
     markOverlayOpened();
     closeMobileDrawer(false);
@@ -36,6 +38,7 @@ export function createOverlayController(options: OverlayControllerOptions) {
 
   function openMobileDrawer() {
     if (!mobileDrawer || !overlayShade) return;
+    previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     overlayShade.classList.add('active');
     markOverlayOpened();
     mobileDrawer.classList.add('active');
@@ -63,9 +66,12 @@ export function createOverlayController(options: OverlayControllerOptions) {
     coreModal?.classList.remove('active');
     options.onDismiss?.();
     closeMobileDrawer(false);
+    previouslyFocused?.focus({ preventScroll: true });
+    previouslyFocused = null;
   }
 
   function openCoreModal(title: string, content: string) {
+    previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const titleNode = document.getElementById('core-modal-title');
     const bodyNode = document.getElementById('core-modal-body');
     if (titleNode) titleNode.textContent = title;
@@ -111,4 +117,3 @@ export function createOverlayController(options: OverlayControllerOptions) {
     syncDrawerActive,
   };
 }
-

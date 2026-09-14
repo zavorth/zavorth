@@ -292,23 +292,26 @@ export function bindLearnedKnowledgeHub(): void {
  host.innerHTML = `<p class="daily-route-result__meta">${escapeHtml(translate('Loading learned knowledge…'))}</p>`;
  }
 
- const hubPromise = fetch('/api/knowledge/hub...userId=control').then(async (res) => {
+  const hubPromise = fetch('/api/knowledge/hub?userId=control').then(async (res) => {
  if (!res.ok) throw new Error(String(res.status));
  return res.json();
  });
 
- const draftsPromise = fetch('/api/learning-loop...userId=control')
+  const draftsPromise = fetch('/api/learning-loop?userId=control')
  .then(async (res) => {
- if (!res.ok) return { drafts: 0, items: [] as DraftItem[] };
+  if (!res.ok) throw new Error(`Learning loop request failed: ${res.status}`);
  const data = await res.json();
  const items: DraftItem[] = Array.isArray(data?.items) ? data.items : [];
  const drafts = Number(data?.drafts ?? data?.count ?? items.length ?? 0) || 0;
  return { drafts, items };
  })
- .catch(() => ({ drafts: 0, items: [] as DraftItem[] }));
+  .catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error), drafts: 0, items: [] as DraftItem[] }));
 
  Promise.all([hubPromise, draftsPromise])
- .then(([data, loop]) => {
+  .then(([data, loop]) => {
+  if ('error' in loop && loop.error) {
+    host.innerHTML = `<p class="daily-route-result__meta">${escapeHtml(translate('Learning loop unavailable'))}: ${escapeHtml(loop.error)}</p>`;
+  }
  const cards: HubCard[] = Array.isArray(data?.cards) ? data.cards : [];
  const oneLiner = String(data?.oneLiner || '');
  const enabled = data?.enabled !== false;

@@ -8,6 +8,7 @@
  */
 
 import { escapeHtml } from '../../html-utils';
+import { renderSessionsSkeleton } from '../skeleton';
 import {
   buildSessionsTree,
   formatSessionTimestamp,
@@ -61,6 +62,11 @@ function matchesQuery(node: SessionTreeNode, query: string): boolean {
     .every((token) => haystack.includes(token));
 }
 
+function matchesFilter(node: SessionTreeNode, status: string, owner: string): boolean {
+  return (status === 'all' || node.status === status)
+    && (owner === 'all' || node.owner.toLowerCase() === owner);
+}
+
 function renderRunRow(child: SessionTreeNode['children'][number]): string {
   const traceButton = child.traceId
     ? `<button class="bcc-trace-link" type="button" data-zavorth-trace-action="open" data-run-id="${escapeHtml(child.runId)}" data-trace-id="${escapeHtml(child.traceId)}" data-session-id="">View trace</button>`
@@ -106,14 +112,33 @@ function renderEmpty(authRequired: boolean): string {
 
 export function createSessionsHub(options: SessionsHubOptions) {
   let query = '';
-  let collapsed = new Set<string>();
+  let statusFilter = 'all';
+  let ownerFilter = 'all';
+  const collapsed = new Set<string>();
+  let repaint: (() => void) | null = null;
+  let lastContext = { authRequired: false };
 
-  function paint(target: HTMLElement, context: { authRequired: boolean }) {
+  function paint(target: HTMLElement, context: { authRequired: boolean; loading?: boolean }) {
+    lastContext = { authRequired: context.authRequired };
+    if (context.loading) {
+      target.innerHTML = renderSessionsSkeleton();
+      return;
+    }
     const tree = buildSessionsTree(options.getRuns());
-    const visible = tree.filter((node) => matchesQuery(node, query));
+    const owners = Array.from(new Set(tree.map((node) => node.owner.toLowerCase())));
+    const visible = tree.filter((node) => matchesQuery(node, query) && matchesFilter(node, statusFilter, ownerFilter));
 
     target.innerHTML = `
       <div class="zv-sessions-tree" data-sessions-tree-root>
+        <div class="zv-sessions-tree__filters" role="group" aria-label="Session filters">
+          <select data-session-status-filter aria-label="Filter sessions by status">
+            ${['all', 'running', 'waiting', 'done', 'error'].map((value) => `<option value="${value}"${statusFilter === value ? ' selected' : ''}>${value}</option>`).join('')}
+          </select>
+          <select data-session-owner-filter aria-label="Filter sessions by owner">
+            <option value="all">all owners</option>
+            ${owners.map((value) => `<option value="${value}"${ownerFilter === value ? ' selected' : ''}>${escapeHtml(value)}</option>`).join('')}
+          </select>
+        </div>
         <ul class="zv-sessions-tree__list">
           ${visible.length === 0
             ? renderEmpty(context.authRequired)
@@ -126,10 +151,18 @@ export function createSessionsHub(options: SessionsHubOptions) {
   }
 
   function bind(root: HTMLElement) {
+    repaint = () => paint(root, lastContext);
     root.addEventListener('input', (event) => {
       const input = (event.target as HTMLElement | null)?.closest?.('[data-session-search]') as HTMLInputElement | null;
       if (!input || typeof input.value !== 'string') return;
       query = input.value;
+      repaint?.();
+    });
+    root.addEventListener('change', (event) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.matches('[data-session-status-filter]')) statusFilter = (target as HTMLSelectElement).value;
+      if (target?.matches('[data-session-owner-filter]')) ownerFilter = (target as HTMLSelectElement).value;
+      repaint?.();
     });
 
     root.addEventListener('click', (event) => {

@@ -3,60 +3,80 @@ export interface MascotPalette {
   readonly bodyDark: string;
   readonly eye: string;
   readonly eyeGlow: string;
-  readonly blush: string;
-  readonly accent: string;
-  readonly ring: string;
-  readonly alertRing: string;
+  readonly propAccent: string;
+  readonly propWarning: string;
+  readonly propLight: string;
+  readonly propShadow: string;
 }
 
 export type MascotColorScheme = 'dark' | 'light' | 'system';
+export type MascotPaletteKey = 'zavorth' | 'cyber' | 'violet' | 'amber';
 
-export interface MascotTheme {
-  readonly scheme: MascotColorScheme;
-  readonly icoDarkOnLight: boolean;
-}
-
-const PALETTE_DARK: MascotPalette = {
-  body: '#00e88f',
-  bodyDark: '#00c978',
-  eye: '#062b1d',
-  eyeGlow: '#7dffc4',
-  blush: '#5eead4',
-  accent: '#00e88f',
-  ring: '#2dd4bf',
-  alertRing: '#fbbf24',
+const zavorth: MascotPalette = {
+  body: '#3F7A42',
+  bodyDark: '#2A5E2F',
+  eye: '#050810',
+  eyeGlow: 'rgba(62, 207, 100, 0.4)',
+  propAccent: '#38bdf8',
+  propWarning: '#f59e0b',
+  propLight: '#facc15',
+  propShadow: '#0d1a10',
 };
 
-const PALETTE_LIGHT: MascotPalette = {
-  body: '#00c978',
-  bodyDark: '#00a562',
-  eye: '#052e1f',
-  eyeGlow: '#059669',
-  blush: '#f9a8d4',
-  accent: '#059669',
-  ring: '#14b8a6',
-  alertRing: '#d97706',
+const cyber: MascotPalette = {
+  body: '#06b6d4',
+  bodyDark: '#06b6d4',
+  eye: '#082f49',
+  eyeGlow: 'rgba(6, 182, 212, 0.35)',
+  propAccent: '#a855f7',
+  propWarning: '#f97316',
+  propLight: '#38bdf8',
+  propShadow: '#090d16',
 };
 
-export function mascotPaletteForScheme(scheme: MascotColorScheme, resolvedDark: boolean): MascotPalette {
-  switch (scheme) {
-    case 'dark':
-      return PALETTE_DARK;
-    case 'light':
-      return PALETTE_LIGHT;
-    case 'system':
-    default:
-      return resolvedDark ? PALETTE_DARK : PALETTE_LIGHT;
+const violet: MascotPalette = {
+  body: '#a855f7',
+  bodyDark: '#a855f7',
+  eye: '#1e1b4b',
+  eyeGlow: 'rgba(168, 85, 247, 0.35)',
+  propAccent: '#34d399',
+  propWarning: '#f59e0b',
+  propLight: '#e879f9',
+  propShadow: '#090d16',
+};
+
+const amber: MascotPalette = {
+  body: '#f59e0b',
+  bodyDark: '#f59e0b',
+  eye: '#1c1917',
+  eyeGlow: 'rgba(245, 158, 11, 0.35)',
+  propAccent: '#06b6d4',
+  propWarning: '#ef4444',
+  propLight: '#fbbf24',
+  propShadow: '#090d16',
+};
+
+const PALETTES: Record<MascotPaletteKey, MascotPalette> = { zavorth, cyber, violet, amber };
+
+export function mascotPaletteByKey(key: string | null | undefined): MascotPalette {
+  if (key && key in PALETTES) {
+    return PALETTES[key as MascotPaletteKey];
   }
+  return zavorth;
 }
 
-export function resolveMascotTheme(scheme: MascotColorScheme): MascotTheme {
+export function mascotPaletteForScheme(scheme: MascotColorScheme, paletteKey?: string | null): MascotPalette {
+  void scheme;
+  return mascotPaletteByKey(paletteKey);
+}
+
+export function resolveMascotSchemeDark(scheme: MascotColorScheme): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return { scheme, icoDarkOnLight: scheme !== 'light' };
+    return scheme !== 'light';
   }
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const resolvedDark = scheme === 'system' ? prefersDark : scheme === 'dark';
-  return { scheme, icoDarkOnLight: resolvedDark };
+  if (scheme === 'dark') return true;
+  if (scheme === 'light') return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
 export function watchColorScheme(

@@ -868,7 +868,7 @@ async function loadA2UIState(): Promise<A2UIRuntimeState | null> {
     let stream: A2UIStreamSnapshot | null = null;
     if (surface?.surfaceId) {
       const streamPayload = await fetchJson<{ ok: boolean; data: A2UIStreamSnapshot } | A2UIStreamSnapshot>(
-        `/api/v2/a2ui/stream...surfaceId=${encodeURIComponent(surface.surfaceId)}&limit=20`,
+        `/api/v2/a2ui/stream?surfaceId=${encodeURIComponent(surface.surfaceId)}&limit=20`,
       );
       stream = unwrapA2UIData<A2UIStreamSnapshot>(streamPayload);
     }

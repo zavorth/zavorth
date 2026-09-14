@@ -15,6 +15,9 @@ import { bindLearningLoopStatusCard } from './learning-loop-status';
 import { bindLearnedKnowledgeHub } from './learned-knowledge-hub';
 import { mountDashboardReactIslands } from './react/mountDashboardReactIslands';
 import { initSkillRegistryOpsUi } from './skill-registry-ops-ui';
+import { createTooltipRenderer } from './components/tooltip/tooltip-renderer';
+import { translate } from './locale';
+import { createHovercardRenderer } from './components/hovercard/hovercard-renderer';
 
 declare global {
  interface Window {
@@ -205,6 +208,8 @@ export function initControlPages() {
   initRuntimeEngineUi();
   initPolicySimulatorUi();
   mountPersistedMemoryBrowser();
+  createTooltipRenderer(document, { translate });
+  createHovercardRenderer(document, { translate });
   normalizeStaticEmptyStates();
   window.ZavorthLocale?.apply();
 

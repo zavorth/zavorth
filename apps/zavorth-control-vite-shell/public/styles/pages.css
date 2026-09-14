@@ -6870,3 +6870,9 @@
     justify-content: flex-start;
   }
 }
+.zavorth-media-preview-list { display: grid; gap: 0.65rem; margin-top: 0.65rem; }
+.zavorth-media-preview { display: flex; gap: 0.75rem; overflow: hidden; border: 1px solid var(--b-border, rgba(255,255,255,.12)); border-radius: 0.65rem; background: var(--b-panel, rgba(255,255,255,.04)); }
+.zavorth-media-preview__thumbnail { width: 5rem; height: 5rem; object-fit: cover; flex: 0 0 5rem; }
+.zavorth-media-preview__body { display: grid; gap: 0.25rem; padding: 0.65rem 0.7rem; min-width: 0; }
+.zavorth-media-preview__body strong, .zavorth-media-preview__body p, .zavorth-media-preview__body small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zavorth-media-preview__body p { margin: 0; opacity: .78; }

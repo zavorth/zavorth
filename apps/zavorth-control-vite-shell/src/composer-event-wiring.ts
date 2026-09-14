@@ -28,7 +28,7 @@ export function bindComposeInputEvents(options: {
     const text = composeInput.value.trim();
     const words = text.split(/\s+/).filter(Boolean).length;
     const tokens = Math.ceil(words * 1.3);
-    tokenCount.textContent = `${tokens} tokens`;
+    if (tokenCount) tokenCount.textContent = `${tokens} tokens`;
     renderTokenMeter(tokenCount, tokens);
     onSendAffordance();
   });
@@ -80,8 +80,8 @@ export function bindFileInputEvents(options: {
   });
 
   options.directoryInput.addEventListener('change', () => {
-    const files = options.directoryInput.files || [];
-    if (!files.length) return;
+    const files = options.directoryInput.files;
+    if (!files || !files.length) return;
     options.onDirectory(files);
   });
 }

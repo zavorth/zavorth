@@ -110,11 +110,13 @@ export type DesktopAutomationsApi = {
   onUpdated(callback: (tasks: DesktopAutomationTask[]) => void): () => void;
 };
 
-export type MascotState = 'idle' | 'thinking' | 'working' | 'finished';
+export type MascotState = 'idle' | 'thinking' | 'working' | 'finished' | 'sleeping' | 'celebrating';
 
 export type MascotOverlayStatePayload = {
   state?: MascotState;
   bubbleText?: string | null;
+  skin?: string;
+  behaviorSettings?: { reducedMotion?: boolean; notifications?: boolean; scale?: string; mode?: string };
 };
 
 export type MascotOverlayControlPayload =
@@ -138,6 +140,7 @@ export type MascotOverlayApi = {
   setFocusable(focusable: boolean): void;
   state(payload: MascotOverlayStatePayload): void;
   onState(callback: (payload: MascotOverlayStatePayload) => void): () => void;
+  onCursor(callback: (cursor: { x: number; y: number }) => void): () => void;
   control(payload: MascotOverlayControlPayload): void;
   onControl(callback: (payload: MascotOverlayControlPayload) => void): () => void;
 };

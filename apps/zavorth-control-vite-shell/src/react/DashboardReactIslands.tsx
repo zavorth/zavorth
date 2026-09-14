@@ -153,6 +153,20 @@ export function WorkOverviewIsland() {
       />
       <section className="next-action-host" data-next-action="" aria-label="Next action" />
       <div className="trust-loop-chrome-host" data-trust-loop-chrome-host="" aria-label="Trust Loop status" />
+      <section className="daily-panel daily-panel--primary" data-dashboard-activity aria-label="Runtime activity">
+        <div className="daily-panel__head"><div><span>Evidence</span><h2>Activity</h2></div><div className="daily-header__actions"><input type="search" data-activity-filter placeholder="Filter activity" aria-label="Filter activity" /><button type="button" data-activity-export>Export</button><small data-activity-freshness>Not checked</small></div></div>
+        <div className="daily-list daily-list--compact" data-activity-list><p className="daily-muted">Waiting for runtime activity.</p></div>
+      </section>
+      <section className="daily-panel daily-panel--primary" data-dashboard-logs aria-label="Runtime logs">
+        <div className="daily-panel__head"><div><span>Operations</span><h2>Logs</h2></div><div className="daily-header__actions"><select data-log-level aria-label="Log level"><option value="all">All levels</option><option value="warn">Warnings</option><option value="error">Errors</option></select><button type="button" data-log-refresh>Refresh</button><button type="button" data-log-export>Export</button></div></div>
+        <div className="daily-list daily-list--compact" data-log-list><p className="daily-muted">Waiting for runtime logs.</p></div>
+      </section>
+      <section className="health-cockpit" data-health-cockpit data-health-state="unavailable" data-safe-to-operate="false" aria-label="Runtime health">
+        <div className="health-cockpit__head">
+          <div><span className="dashboard-eyebrow">Runtime health</span><strong>Not checked</strong></div>
+          <small>Waiting for runtime snapshot</small>
+        </div>
+      </section>
       <section className="daily-panel daily-panel--attention" aria-label="Attention">
         <div className="daily-panel__head">
           <div>
@@ -206,6 +220,7 @@ export function WorkOverviewIsland() {
           sub={<span data-inbox-metric="receipts">0</span>}
         />
         <DailyMetric label="Errors" value={<span data-dashboard-metric="errors">0</span>} sub="Trace" />
+        <DailyMetric label="Provider health" value={<span data-provider-health="summary">Not checked</span>} sub="Live metrics" />
         <DailyMetric
           label="Trust"
           value={
@@ -279,7 +294,7 @@ export function WorkOverviewIsland() {
             </div>
           </details>
         </article>
-        <aside className="daily-stack">
+       <aside className="daily-stack">
           <article className="daily-panel">
             <div className="daily-panel__head">
               <div>
@@ -345,6 +360,26 @@ export function WorkOverviewIsland() {
             <ul className="policy-sim-results" data-policy-sim-results="">
               <li className="daily-muted">Predicted gates appear here.</li>
             </ul>
+          </article>
+          <article className="daily-panel" data-plugin-os-logbook="" aria-labelledby="plugin-os-logbook-title">
+            <div className="daily-panel__head">
+              <div>
+                <span>Plugin OS</span>
+                <h2 id="plugin-os-logbook-title">Logbook</h2>
+              </div>
+              <div className="daily-header__actions">
+                <button className="daily-button" type="button" data-plugin-os-logbook-refresh>Refresh</button>
+                <button className="daily-button" type="button" data-plugin-os-logbook-action="telemetry-sample">Sample telemetry</button>
+              </div>
+            </div>
+            <p className="daily-muted" data-plugin-os-logbook-status aria-live="polite">Not published</p>
+            <div className="daily-stat-row daily-stat-row--compact" aria-label="Plugin OS telemetry">
+              <article className="daily-metric"><span>Events</span><strong data-plugin-os-metric="events">—</strong><small>receipt timeline</small></article>
+              <article className="daily-metric"><span>Window</span><strong data-plugin-os-metric="window">—</strong><small>hours</small></article>
+            </div>
+            <div className="daily-card-feed" data-plugin-os-logbook-list>
+              <p className="daily-muted">Connect runtime to inspect Plugin OS receipts.</p>
+            </div>
           </article>
         </aside>
       </section>
@@ -572,9 +607,9 @@ export function ChannelsIsland() {
         }
       />
       <section className="daily-stat-row daily-stat-row--compact" aria-label="Channel status">
-        <DailyMetric label="Connected" value="local" sub="Web / terminal" />
+         <DailyMetric label="Connected" value={<span data-channel-metric="connected">Not checked</span>} sub="Live channels" />
         <DailyMetric label="Remote" value="Optional" sub="Token / webhook" />
-        <DailyMetric label="Last message" value="None" sub="—" />
+         <DailyMetric label="Last message" value={<span data-channel-metric="last-message">Not checked</span>} sub="Live channel signal" />
       </section>
       <section className="daily-panel daily-panel--list daily-panel--flush">
         <div className="daily-panel__head">
@@ -614,7 +649,18 @@ export function SessionsIsland() {
       <section className="daily-toolbar" aria-label="Session filters">
         <input type="search" placeholder="Search sessions" aria-label="Search sessions" data-session-search="" />
       </section>
-      <section className="daily-panel" data-sessions-tree-host aria-label="Sessions grouped by owner" />
+      <section className="daily-panel" data-sessions-tree-host aria-label="Sessions grouped by owner">
+        <div className="zv-skeleton-stack" role="status" aria-label="Loading sessions">
+          <div className="zv-skeleton-card zv-skeleton-card--session">
+            <span className="zv-skeleton zv-skeleton--session-title" aria-hidden="true" />
+            <span className="zv-skeleton zv-skeleton--session-meta" aria-hidden="true" />
+          </div>
+          <div className="zv-skeleton-card zv-skeleton-card--session">
+            <span className="zv-skeleton zv-skeleton--session-title" aria-hidden="true" />
+            <span className="zv-skeleton zv-skeleton--session-meta" aria-hidden="true" />
+          </div>
+        </div>
+      </section>
       <section className="daily-panel daily-panel--flush">
         <div className="data-table-wrap">
           <table className="data-table" data-sessions-table="">
@@ -665,9 +711,9 @@ export function CronIsland() {
         }
       />
       <section className="daily-stat-row daily-stat-row--compact" aria-label="Cron status">
-        <DailyMetric label="Jobs" value="0" sub="none registered" />
-        <DailyMetric label="Next run" value="—" sub="waiting" />
-        <DailyMetric label="Kill switch" value="off" sub="honored when set" />
+         <DailyMetric label="Jobs" value={<span data-cron-metric="jobs">Not checked</span>} sub="Live scheduled tasks" />
+         <DailyMetric label="Next run" value={<span data-cron-metric="next-run">Not checked</span>} sub="From runtime" />
+         <DailyMetric label="Kill switch" value={<span data-cron-metric="kill-switch">Not checked</span>} sub="Runtime policy" />
       </section>
       <section className="daily-panel daily-panel--primary">
         <div className="daily-panel__head">
@@ -708,6 +754,7 @@ export function CronIsland() {
             </tbody>
           </table>
         </div>
+        <div className="daily-list daily-list--compact" data-cron-history aria-label="Scheduled work history"><p className="daily-muted">Execution history is published by the runtime when available.</p></div>
       </section>
     </div>
   );
@@ -1044,9 +1091,21 @@ export function SkillsIsland() {
           ))}
         </section>
       </section>
+      <section className="daily-panel daily-panel--list" data-observability-timeline="" aria-labelledby="observability-timeline-title">
+        <div className="daily-panel__head">
+          <div>
+            <span>Runtime evidence</span>
+            <h2 id="observability-timeline-title">Temporal view</h2>
+          </div>
+          <span className="daily-status daily-status--info" data-observability-timeline-status aria-live="polite">Not loaded</span>
+        </div>
+        <ol className="daily-card-feed" data-observability-timeline-list aria-label="Cross-domain runtime timeline">
+          <li className="daily-muted">Activity, scheduler and receipt events will appear here when published.</li>
+        </ol>
+      </section>
 
       {/* Operator registry ops — live data via data-* hooks filled by skill-registry-ops-ui */}
-      <section className="daily-panel daily-panel--list" data-skill-registry-ops="" aria-label="Skill registry ops">
+       <section className="daily-panel daily-panel--list" data-skill-registry-ops="" aria-label="Skill registry ops">
         <div className="daily-panel__head">
           <div>
             <span>Operator</span>
@@ -1114,11 +1173,39 @@ export function SkillsIsland() {
           data-skill-registry-log=""
           style={{ marginTop: '0.75rem', whiteSpace: 'pre-wrap', fontSize: '0.8rem', minHeight: '2rem' }}
         />
-        <p className="daily-muted" style={{ fontSize: '0.75rem', marginTop: '0.5rem' }}>
-          Docs: docs/product/skill-registry-ops.md · Live push remains CLI only
-        </p>
-      </section>
-    </div>
+         <p className="daily-muted" style={{ fontSize: '0.75rem', marginTop: '0.5rem' }}>
+           Docs: docs/product/skill-registry-ops.md · Live push remains CLI only
+         </p>
+       </section>
+       <section className="daily-panel daily-panel--list" data-skill-workshop="" aria-labelledby="skill-workshop-title">
+         <div className="daily-panel__head">
+           <div>
+             <span>Governance</span>
+             <h2 id="skill-workshop-title">Skill workshop</h2>
+           </div>
+           <span className="daily-status daily-status--info" data-skill-workshop-status="">Not loaded</span>
+         </div>
+         <p className="daily-muted">
+           Review the unified catalog before changing durable skill state. Curator actions remain previewable and receipt-backed.
+         </p>
+         <div className="daily-stat-row daily-stat-row--compact" aria-label="Skill curator status">
+           <article className="daily-metric"><span>Active</span><strong data-skill-workshop-stat="active">—</strong><small>catalog</small></article>
+           <article className="daily-metric"><span>Archived</span><strong data-skill-workshop-stat="archived">—</strong><small>vault</small></article>
+           <article className="daily-metric"><span>Pinned</span><strong data-skill-workshop-stat="pinned">—</strong><small>operator</small></article>
+           <article className="daily-metric"><span>Curator</span><strong data-skill-workshop-stat="curator">—</strong><small>control</small></article>
+         </div>
+         <div className="daily-action-row" aria-label="Skill workshop actions">
+           <button type="button" data-skill-workshop-action="curate" data-skill-workshop-dry-run="true">Preview curator</button>
+           <button type="button" data-skill-workshop-action="pause">Pause curator</button>
+           <button type="button" data-skill-workshop-action="resume">Resume curator</button>
+           <button type="button" data-skill-workshop-action="pin" disabled>Pin selected</button>
+           <button type="button" data-skill-workshop-action="archive" disabled>Archive selected</button>
+           <button type="button" data-skill-workshop-action="restore" disabled>Restore selected</button>
+         </div>
+         <p className="daily-muted" data-skill-workshop-selection aria-live="polite">Select a skill above to review its governance state.</p>
+         <pre className="daily-muted mono" data-skill-workshop-log aria-live="polite" style={{ whiteSpace: 'pre-wrap', minHeight: '2rem' }} />
+       </section>
+     </div>
   );
 }
 

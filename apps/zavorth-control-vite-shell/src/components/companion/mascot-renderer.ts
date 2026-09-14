@@ -1,9 +1,15 @@
 import type { MascotPalette } from './mascot-palette';
-import type { MascotPose } from './mascot-pose';
+import type { MascotMoodId, MascotPose } from './mascot-pose';
 
 export interface MascotArtProvider {
   readonly id: string;
-  draw(context: CanvasRenderingContext2D, pose: MascotPose, palette: MascotPalette, size: number): void;
+  draw(
+    context: CanvasRenderingContext2D,
+    pose: MascotPose,
+    palette: MascotPalette,
+    size: number,
+    moodId: MascotMoodId,
+  ): void;
 }
 
 export interface MascotRenderRequest {
@@ -12,6 +18,7 @@ export interface MascotRenderRequest {
   readonly palette: MascotPalette;
   readonly size: number;
   readonly art: MascotArtProvider;
+  readonly moodId: MascotMoodId;
 }
 
 export function renderMascot(request: MascotRenderRequest): boolean {
@@ -26,7 +33,8 @@ export function renderMascot(request: MascotRenderRequest): boolean {
     request.canvas.height = pixelSize;
   }
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  context.imageSmoothingEnabled = false;
   context.clearRect(0, 0, request.size, request.size);
-  request.art.draw(context, request.pose, request.palette, request.size);
+  request.art.draw(context, request.pose, request.palette, request.size, request.moodId);
   return true;
 }

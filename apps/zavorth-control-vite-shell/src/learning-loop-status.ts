@@ -227,7 +227,7 @@ export function bindLearningLoopStatusCard(): void {
   };
 
   const loadStatus = (): void => {
-    fetch('/api/learning-loop...userId=control')
+    fetch('/api/learning-loop?userId=control')
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         const data = await res.json();

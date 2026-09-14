@@ -34,7 +34,6 @@ export interface ShellIntegrationHandle {
 }
 
 const INBOX_HOST_ID = 'zv-notification-inbox-host';
-const MASCOT_HOST_ID = 'zv-brand-mascot-host';
 const PET_HOST_ID = 'zv-companion-pet-host';
 
 export function createShellClockPort(): ClockPort {
@@ -333,27 +332,8 @@ export function installZavorthShellIntegrations(deps: ShellIntegrationDeps): She
   }
 
   try {
-    const pulse = document.getElementById('core-pulse');
-    if (pulse && !document.getElementById(MASCOT_HOST_ID)) {
-      const mascotHost = document.createElement('span');
-      mascotHost.id = MASCOT_HOST_ID;
-      mascotHost.style.display = 'inline-flex';
-      mascotHost.style.alignItems = 'center';
-      mascotHost.style.width = '28px';
-      mascotHost.style.height = '28px';
-      mascotHost.style.pointerEvents = 'none';
-      mascotHost.style.lineHeight = '0';
-      pulse.appendChild(mascotHost);
-      const pulseMascot = document.createElement('zavorth-mascot') as HTMLElement & { setMood: (mood: string) => void };
-      pulseMascot.setAttribute('mood', 'idle');
-      pulseMascot.setAttribute('size', '28');
-      pulseMascot.setAttribute('theme-scheme', 'system');
-      mascotHost.appendChild(pulseMascot);
-      const status = createShellCompanionStatusProvider();
-      status.subscribe((next) => {
-        pulseMascot.setMood(next === 'busy' ? 'processing' : 'idle');
-      });
-    }
+    // Companion pet lives only in the trust rail — the bridge logo stays a
+    // static mark and the pulse dot already communicates runtime status.
     if (!document.getElementById(PET_HOST_ID)) {
       const petHost = document.createElement('div');
       petHost.id = PET_HOST_ID;

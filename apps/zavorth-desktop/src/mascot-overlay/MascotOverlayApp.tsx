@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { MascotSprite } from './MascotSprite';
+import { normalizeMascotSkin, type MascotPetState, type MascotSkin } from './mascotPetConfig';
+
+const PET_STATES: readonly MascotPetState[] = ['idle', 'thinking', 'working', 'finished', 'sleeping', 'celebrating'];
 
 interface DragState {
   startX: number;
@@ -11,12 +14,16 @@ interface DragState {
 }
 
 export function MascotOverlayApp() {
-  const [state, setState] = useState<'idle' | 'thinking' | 'working' | 'finished'>('idle');
+  const [state, setState] = useState<MascotPetState>('idle');
+  const [skin, setSkin] = useState<MascotSkin>('default');
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [pokeNonce, setPokeNonce] = useState(0);
   const [composerOpen, setComposerOpen] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [bubbleText, setBubbleText] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const cursorRef = useRef<{ x: number; y: number } | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -28,8 +35,14 @@ export function MascotOverlayApp() {
 
     // Listen for state updates pushed from the main window
     const unsubState = window.zavorthDesktop?.mascotOverlay?.onState((payload) => {
-      if (payload.state === 'idle' || payload.state === 'thinking' || payload.state === 'working' || payload.state === 'finished') {
+      if (payload.state && PET_STATES.includes(payload.state)) {
         setState(payload.state);
+      }
+      if (typeof payload.skin === 'string') {
+        setSkin(normalizeMascotSkin(payload.skin));
+      }
+      if (typeof payload.behaviorSettings?.reducedMotion === 'boolean') {
+        setReducedMotion(payload.behaviorSettings.reducedMotion);
       }
       if (typeof payload.bubbleText === 'string') {
         setBubbleText(payload.bubbleText);
@@ -38,11 +51,17 @@ export function MascotOverlayApp() {
       }
     });
 
+    // Global cursor feed (main process ~30Hz) for gaze follow while the overlay lives.
+    const unsubCursor = window.zavorthDesktop?.mascotOverlay?.onCursor((cursor) => {
+      cursorRef.current = cursor;
+    });
+
     // Make window click-through initially, except when mouse is over the mascot
     window.zavorthDesktop?.mascotOverlay?.setIgnoreMouse(true);
 
     return () => {
       unsubState?.();
+      unsubCursor?.();
     };
   }, []);
 
@@ -92,6 +111,7 @@ export function MascotOverlayApp() {
       document.removeEventListener('mouseup', handleMouseUp);
 
       if (dragRef.current && !dragRef.current.moved) {
+        setPokeNonce((nonce) => nonce + 1);
         handlePetClick();
       }
       dragRef.current = null;
@@ -155,7 +175,7 @@ export function MascotOverlayApp() {
 
       {/* Mascot Sprite */}
       <div className="mascot-sprite-wrapper" onMouseDown={handleMouseDown}>
-        <MascotSprite state={state} />
+        <MascotSprite state={state} skin={skin} reducedMotion={reducedMotion} pokeNonce={pokeNonce} cursorRef={cursorRef} />
       </div>
 
       {/* Mini Composer */}

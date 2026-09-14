@@ -224,6 +224,14 @@ export function createRuntimeOperationsPanels(options: RuntimeOperationsPanelsOp
 
   function updateCron() {
     const jobs = options.getWorkflowJobs();
+    const section = document.getElementById('sector-cron');
+    const nextJob = jobs
+      .map((job) => job?.nextRunAt || job?.nextRun || null)
+      .filter(Boolean)
+      .sort()[0];
+    section?.querySelector('[data-cron-metric="jobs"]')?.replaceChildren(document.createTextNode(String(jobs.length)));
+    section?.querySelector('[data-cron-metric="next-run"]')?.replaceChildren(document.createTextNode(nextJob ? options.formatDate(nextJob) : jobs.length ? 'Not scheduled' : 'None published'));
+    section?.querySelector('[data-cron-metric="kill-switch"]')?.replaceChildren(document.createTextNode(options.text(options.state.scheduledTasks?.killSwitch || options.state.scheduledTasks?.kill_switch, 'Not published')));
     options.setTableHeaders('sector-cron', ['Job', 'Type', 'Attempts', 'Next', 'Updated', 'Status']);
     if (jobs.length === 0) {
       options.setTableBody(
@@ -260,6 +268,13 @@ export function createRuntimeOperationsPanels(options: RuntimeOperationsPanelsOp
         )
         .join(''),
     );
+    const history = section?.querySelector<HTMLElement>('[data-cron-history]');
+    const executions = jobs.flatMap((job) => Array.isArray(job.executions) ? job.executions.map((execution) => ({ ...execution, jobId: job.id || job.jobId })) : []);
+    if (history) {
+      history.innerHTML = executions.length
+        ? executions.slice(-12).reverse().map((execution) => `<article class="cron-history-row"><strong>${options.escapeHtml(options.text(execution.jobId, 'Scheduled task'))}</strong><span>${options.escapeHtml(options.text(execution.status, 'unknown'))} · ${options.escapeHtml(options.text(execution.durationMs, 'duration unavailable'))}</span><small>${options.escapeHtml(options.text(execution.runId || execution.traceId, 'correlation not published'))}</small></article>`).join('')
+        : '<p class="daily-muted">Execution history is not published by the runtime.</p>';
+    }
   }
 
   function extractCompanions() {
@@ -446,7 +461,7 @@ export function createRuntimeOperationsPanels(options: RuntimeOperationsPanelsOp
         let hits: any[] = [];
         let ftsNote = '';
         try {
-          const res = await fetch(`/api/knowledge/facts...query=${encodeURIComponent(query)}&topK=6`);
+          const res = await fetch(`/api/knowledge/facts?query=${encodeURIComponent(query)}&topK=6`);
           if (res.ok) {
             const payload = await res.json();
             const recall = payload?.recall || payload;
@@ -712,7 +727,7 @@ export function createRuntimeOperationsPanels(options: RuntimeOperationsPanelsOp
       const load = async () => {
         panel.innerHTML = '<div class="mnemos-recall-empty">Loading profile…</div>';
         try {
-          const res = await fetch('/api/knowledge/about...userId=control');
+          const res = await fetch('/api/knowledge/about?userId=control');
           const data = await res.json();
           if (!res.ok || !data?.ok) {
             panel.innerHTML = `<div class="mnemos-recall-empty">Failed: ${options.escapeHtml(data?.error || res.statusText)}</div>`;
@@ -760,7 +775,7 @@ export function createRuntimeOperationsPanels(options: RuntimeOperationsPanelsOp
           panel.querySelectorAll('[data-about-forget]').forEach((btn) => {
             btn.addEventListener('click', async () => {
               const id = (btn as HTMLElement).getAttribute('data-id') || '';
-              await fetch(`/api/knowledge/about...userId=control&action=forget&id=${encodeURIComponent(id)}`, {
+              await fetch(`/api/knowledge/about?userId=control&action=forget&id=${encodeURIComponent(id)}`, {
                 method: 'POST',
               });
               await load();
@@ -769,7 +784,7 @@ export function createRuntimeOperationsPanels(options: RuntimeOperationsPanelsOp
           panel.querySelectorAll('[data-about-approve]').forEach((btn) => {
             btn.addEventListener('click', async () => {
               const id = (btn as HTMLElement).getAttribute('data-id') || '';
-              await fetch(`/api/knowledge/about...userId=control&action=approve&id=${encodeURIComponent(id)}`, {
+              await fetch(`/api/knowledge/about?userId=control&action=approve&id=${encodeURIComponent(id)}`, {
                 method: 'POST',
               });
               await load();
@@ -778,7 +793,7 @@ export function createRuntimeOperationsPanels(options: RuntimeOperationsPanelsOp
           panel.querySelectorAll('[data-about-reject]').forEach((btn) => {
             btn.addEventListener('click', async () => {
               const id = (btn as HTMLElement).getAttribute('data-id') || '';
-              await fetch(`/api/knowledge/about...userId=control&action=reject&id=${encodeURIComponent(id)}`, {
+              await fetch(`/api/knowledge/about?userId=control&action=reject&id=${encodeURIComponent(id)}`, {
                 method: 'POST',
               });
               await load();
@@ -796,12 +811,12 @@ export function createRuntimeOperationsPanels(options: RuntimeOperationsPanelsOp
       });
       root.querySelector('[data-about-propose-learning]')?.addEventListener('click', async (e) => {
         e.preventDefault();
-        await fetch('/api/knowledge/about...userId=control&action=propose-learning', { method: 'POST' });
+        await fetch('/api/knowledge/about?userId=control&action=propose-learning', { method: 'POST' });
         await load();
       });
       root.querySelector('[data-about-export]')?.addEventListener('click', async (e) => {
         e.preventDefault();
-        const res = await fetch('/api/knowledge/about...userId=control&action=export', { method: 'POST' });
+        const res = await fetch('/api/knowledge/about?userId=control&action=export', { method: 'POST' });
         const data = await res.json();
         window.emitSignal?.('success', 'About you export', String(data?.text || data?.path || 'exported'));
       });

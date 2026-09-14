@@ -9,6 +9,8 @@
  */
 
 import { escapeHtml } from '../../html-utils';
+import { renderMemorySkeleton } from '../skeleton';
+import { computeVirtualWindow } from '../virtual-list';
 import {
   MEMORY_TYPE_FILTERS,
   groupFactsByType,
@@ -30,15 +32,21 @@ export type MemoryBrowserOptions = {
 };
 
 const API_BASE = '/api/web/zavorthControl/memory';
+const MEMORY_VIRTUALIZATION_THRESHOLD = 40;
+const MEMORY_ITEM_HEIGHT = 122;
+const MEMORY_VIEWPORT_HEIGHT = 560;
 
 export function createMemoryBrowser(options: MemoryBrowserOptions) {
   let query = '';
   let typeFilter = 'all';
-  let expanded = new Set<string>();
+  const expanded = new Set<string>();
   let editing: { id: string; draft: string } | null = null;
   let facts: MemoryFact[] = [];
   let stats = { total: 0, persisted: 0, sourceTotal: 0 };
   let lastError = '';
+  let loading = true;
+  let virtualScrollTop = 0;
+  let virtualWindow = { start: 0, end: 0 };
   let host: HTMLElement | null = null;
 
   function repaint(): void {
@@ -75,6 +83,8 @@ export function createMemoryBrowser(options: MemoryBrowserOptions) {
   }
 
   async function refresh(): Promise<void> {
+    loading = true;
+    repaint();
     try {
       const payload = await options.http.get(buildUrl());
       const parsed = parseMemoryResponse(payload);
@@ -91,6 +101,8 @@ export function createMemoryBrowser(options: MemoryBrowserOptions) {
     } catch (error) {
       lastError = error instanceof Error ? error.message : 'memory facts unavailable';
       facts = [];
+    } finally {
+      loading = false;
     }
   }
 
@@ -162,12 +174,27 @@ export function createMemoryBrowser(options: MemoryBrowserOptions) {
   }
 
   function paint(target: HTMLElement): void {
+    if (loading) {
+      target.innerHTML = renderMemorySkeleton();
+      return;
+    }
     const visible = visibleFacts();
     const emptyCopy = lastError
       ? lastError
       : visible.length === 0 && facts.length > 0
         ? 'No facts match the current search.'
         : 'No memory facts yet. They appear as Zavorth learns.';
+
+    const useVirtualization = visible.length > MEMORY_VIRTUALIZATION_THRESHOLD && expanded.size === 0;
+    const window = useVirtualization
+      ? computeVirtualWindow(visible.length, virtualScrollTop, {
+        itemHeight: MEMORY_ITEM_HEIGHT,
+        viewportHeight: MEMORY_VIEWPORT_HEIGHT,
+        overscan: 6,
+      })
+      : { start: 0, end: visible.length, offsetBefore: 0, offsetAfter: 0 };
+    virtualWindow = { start: window.start, end: window.end };
+    const renderedFacts = visible.slice(window.start, window.end);
 
     target.innerHTML = `
       <div class="zv-mem-browser" data-zv-mem-browser>
@@ -179,9 +206,18 @@ export function createMemoryBrowser(options: MemoryBrowserOptions) {
         ${lastError ? '' : renderStats()}
         ${visible.length === 0
           ? `<p class="zv-mem-empty">${escapeHtml(emptyCopy)}</p>`
-          : `<ul class="zv-mem-list">${visible.map(renderFact).join('')}</ul>`}
+          : `<div class="zv-mem-viewport" data-zv-mem-viewport${useVirtualization ? ' data-zv-mem-virtualized' : ''}>
+              <div class="zv-mem-virtual-spacer" style="height:${window.offsetBefore}px" aria-hidden="true"></div>
+              <ul class="zv-mem-list">${renderedFacts.map(renderFact).join('')}</ul>
+              <div class="zv-mem-virtual-spacer" style="height:${window.offsetAfter}px" aria-hidden="true"></div>
+            </div>`}
       </div>
     `;
+
+    if (useVirtualization) {
+      const viewport = target.querySelector<HTMLElement>('[data-zv-mem-viewport]');
+      if (viewport) viewport.scrollTop = virtualScrollTop;
+    }
   }
 
   function bind(root: HTMLElement): void {
@@ -190,8 +226,23 @@ export function createMemoryBrowser(options: MemoryBrowserOptions) {
       const input = (event.target as HTMLElement | null)?.closest?.('[data-zv-mem-search]') as HTMLInputElement | null;
       if (!input || typeof input.value !== 'string') return;
       query = input.value;
+      virtualScrollTop = 0;
       repaint();
     });
+
+    root.addEventListener('scroll', (event) => {
+      const viewport = (event.target as HTMLElement | null)?.closest?.('[data-zv-mem-viewport]') as HTMLElement | null;
+      if (!viewport || !viewport.hasAttribute('data-zv-mem-virtualized')) return;
+      virtualScrollTop = viewport.scrollTop;
+      const visible = visibleFacts();
+      const nextWindow = computeVirtualWindow(visible.length, virtualScrollTop, {
+        itemHeight: MEMORY_ITEM_HEIGHT,
+        viewportHeight: MEMORY_VIEWPORT_HEIGHT,
+        overscan: 6,
+      });
+      if (nextWindow.start === virtualWindow.start && nextWindow.end === virtualWindow.end) return;
+      repaint();
+    }, true);
 
     root.addEventListener('click', (event) => {
       const target = event.target as HTMLElement | null;
@@ -203,6 +254,7 @@ export function createMemoryBrowser(options: MemoryBrowserOptions) {
           return;
         }
         typeFilter = next;
+        virtualScrollTop = 0;
         void refresh().then(repaint);
         return;
       }

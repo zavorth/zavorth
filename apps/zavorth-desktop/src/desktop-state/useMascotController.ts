@@ -4,6 +4,7 @@ import {
   mascotLayoutForBehavior,
   mascotStateForDesktopEvent,
   loadMascotBehaviorSettings,
+  loadMascotSkin,
   type MascotPetState,
 } from '../mascot-overlay/mascotPetConfig';
 
@@ -45,7 +46,7 @@ export function useMascotController(input: {
       width: layout.overlaySize,
       height: layout.overlaySize,
     });
-    window.zavorthDesktop.mascotOverlay.state({ behaviorSettings: mascotBehaviorSettings });
+    window.zavorthDesktop.mascotOverlay.state({ behaviorSettings: mascotBehaviorSettings, skin: loadMascotSkin() });
     setMascotActive(true);
   }, [mascotActive, mascotBehaviorSettings]);
 
@@ -63,7 +64,7 @@ export function useMascotController(input: {
         width: layout.overlaySize,
         height: layout.overlaySize,
       });
-      window.zavorthDesktop.mascotOverlay.state({ behaviorSettings: next });
+      window.zavorthDesktop.mascotOverlay.state({ behaviorSettings: next, skin: loadMascotSkin() });
     };
 
     window.addEventListener('zvd:mascot-behavior-update', handleBehaviorUpdate);
@@ -143,6 +144,7 @@ export function useMascotController(input: {
       state: mascotState,
       bubbleText: latestAssistantBubble(messages, mascotBehaviorSettings.notifications),
       behaviorSettings: mascotBehaviorSettings,
+      skin: loadMascotSkin(),
     });
   }, [
     busy,

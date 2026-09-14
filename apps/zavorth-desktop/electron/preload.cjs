@@ -65,6 +65,11 @@ contextBridge.exposeInMainWorld('zavorthDesktop', {
       ipcRenderer.on('zavorth:mascot-overlay:state', listener);
       return () => ipcRenderer.removeListener('zavorth:mascot-overlay:state', listener);
     },
+    onCursor: (callback) => {
+      const listener = (_event, cursor) => callback(cursor);
+      ipcRenderer.on('zavorth:mascot-overlay:cursor', listener);
+      return () => ipcRenderer.removeListener('zavorth:mascot-overlay:cursor', listener);
+    },
     control: (payload) => ipcRenderer.send('zavorth:mascot-overlay:control', payload),
     onControl: (callback) => {
       const listener = (_event, payload) => callback(payload);
