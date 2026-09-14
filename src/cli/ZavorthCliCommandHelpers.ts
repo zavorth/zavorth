@@ -49,7 +49,7 @@ import { PermissionService } from '../services/PermissionService.js';
 import { RuntimeAccessReadinessService } from '../runtime/access/RuntimeAccessReadinessService.js';
 import { RuntimeDiagnosticsService } from '../services/RuntimeDiagnosticsService.js';
 import { SharedSurfaceCommandService } from '../services/SharedSurfaceCommandService.js';
-import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
 import { ZavorthPackagePublisher } from '../platform/publish/ZavorthPackagePublisher.js';
 import { ExperienceCoreService } from '../services/experience/ExperienceCoreService.js';
@@ -827,7 +827,7 @@ async function buildDefaultCliRuntime(options: {
     defaultProviderLabel: config.llmProvider || 'Zavorth',
     defaultModelLabel: config.geminiModel || config.geminiDefaultModel || config.openaiModel || 'current model',
     modelPickerContractService,
-    llmRuntime: new LlmRuntimeService(),
+    llmRuntime: getRuntimeCompositionRoot('cli').getLlmRuntimeService(),
     toolRuntime: toolRuntimeServices.toolRuntime,
     runStore: createDefaultAgentRunStore(),
     workflowQueueStore: createDefaultAgentWorkflowQueueStore(),

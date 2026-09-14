@@ -6,7 +6,8 @@
  */
 
 import { EventEmitter } from 'events';
-import { ModelFallbackChain, type ModelCandidate, type FailureReason } from './ModelFallbackChain.js';
+import { ModelFallbackChain, failureReasonFromCanonical, type ModelCandidate, type FailureReason } from './ModelFallbackChain.js';
+import { classifyRuntimeFailure } from '../contracts/runtime/model/index.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import {
   createTimeoutSignal,
@@ -336,12 +337,18 @@ Requirements:
   }
 
   private classifyError(message: string): FailureReason {
-    const lower = message.toLowerCase();
-    if (lower.includes('rate_limit') || lower.includes('429')) return 'rate_limit';
-    if (lower.includes('401') || lower.includes('403') || lower.includes('unauthorized')) return 'auth_error';
-    if (lower.includes('billing') || lower.includes('quota')) return 'billing';
-    if (lower.includes('timeout') || lower.includes('aborted')) return 'timeout';
-    if (lower.includes('500') || lower.includes('502') || lower.includes('503')) return 'server_error';
-    return 'unknown';
+    // Billing is a reviewer-domain concept without a canonical failure class;
+    // everything else routes through the canonical taxonomy (Phase 9).
+    if (message.toLowerCase().includes('billing')) {
+      return 'billing';
+    }
+    return failureReasonFromCanonical(
+      classifyRuntimeFailure({
+        error: new Error(message),
+        providerId: 'consensus-reviewer',
+        modelId: null,
+        protocol: 'custom',
+      }).failureClass,
+    );
   }
 }

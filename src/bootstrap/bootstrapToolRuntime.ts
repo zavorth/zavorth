@@ -74,7 +74,7 @@ import {
   SystemUpgradeTool,
   EnvironmentDiscoverTool,
   ContextDiagnosticsTool,
-} from '../tools/Onda4Tools.js';
+} from '../tools/CollaborationOpsTools.js';
 import { SkillFeedbackCollectorTool } from '../tools/SkillFeedbackCollectorTool.js';
 import { BatchTrajectoryTool } from '../tools/BatchTrajectoryTool.js';
 import { MultiBackendTerminalTool } from '../tools/MultiBackendTerminalTool.js';
@@ -205,7 +205,6 @@ import { ZavorthVideoAnalyzerService } from '../services/plugins/ZavorthVideoAna
 import { UsageAnalyticsService } from '../services/plugins/UsageAnalyticsService.js';
 import { CostAnalyticsService } from '../services/plugins/CostAnalyticsService.js';
 import { QualityMetricsService } from '../services/plugins/QualityMetricsService.js';
-import { MultiUserService } from '../services/plugins/MultiUserService.js';
 import { SharedWorkspaceService } from '../services/plugins/SharedWorkspaceService.js';
 import { RoleBasedAccessService } from '../services/plugins/RoleBasedAccessService.js';
 import { CircuitBreakerService } from '../services/plugins/CircuitBreakerService.js';
@@ -746,7 +745,6 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
   const usageAnalytics = new UsageAnalyticsService();
   const costAnalytics = new CostAnalyticsService();
   const qualityMetrics = new QualityMetricsService();
-  const multiUser = new MultiUserService();
   const sharedWorkspace = new SharedWorkspaceService();
   const roleBasedAccess = new RoleBasedAccessService();
   const circuitBreaker = new CircuitBreakerService();
@@ -1017,7 +1015,6 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
       usageAnalytics,
       costAnalytics,
       qualityMetrics,
-      multiUser,
       sharedWorkspace,
       roleBasedAccess,
       circuitBreaker,

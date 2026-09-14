@@ -31,6 +31,92 @@ import {
 } from './ZavorthCliCommunicationNamespace.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { logger } from '../logger.js';
+import { ConfigSensitivityGate } from '../config/configSensitivity.js';
+import { ConfigAutonomyStore } from '../config/configApplyAutonomy.js';
+import { ConfigApprovalTokenStore } from '../config/configApprovalTokens.js';
+import { ConfigAuditLedger } from '../config/configAuditLedger.js';
+import { ConfigWatchService } from '../config/configWatch.js';
+import { findConfigSetting, writeConfigSetting } from '../config/configSettings.js';
+
+const CONFIG_UNLOCK_TTL_MS: Record<string, number> = {
+  '5m': 5 * 60_000,
+  '10m': 10 * 60_000,
+  '30m': 30 * 60_000,
+  '1h': 60 * 60_000,
+  '4h': 4 * 60 * 60_000,
+};
+
+function parseUnlockTtl(raw: string | undefined): number | null {
+  const text = String(raw || '10m').trim().toLowerCase();
+  if (CONFIG_UNLOCK_TTL_MS[text]) {
+    return CONFIG_UNLOCK_TTL_MS[text];
+  }
+  const match = text.match(/^(\d+)(m|h)$/);
+  if (!match) {
+    return null;
+  }
+  const value = Number(match[1]);
+  const ms = match[2] === 'h' ? value * 60 * 60_000 : value * 60_000;
+  return Number.isFinite(value) && value > 0 ? ms : null;
+}
+
+function runConfigAllowAgentApply(root: string, args: string[]): Record<string, unknown> & { lines: string[] } {
+  const ttl = parseUnlockTtl(readFlag(args, 'ttl')) || 30 * 60_000;
+  const autonomy = new ConfigAutonomyStore({ projectRoot: root });
+  const grant = autonomy.grant(ttl, 'cli:allow-agent-apply');
+  const lines = [
+    `Agent-apply autonomy granted until ${grant.expiresAt} (${Math.round(ttl / 60000)} minute(s)).`,
+    'While active, the agent may apply SENSITIVE config changes from conversation without an out-of-band token.',
+    'Critical fields (governance, secrets) are never covered by autonomy.',
+    'Run zavorth config revoke-agent-apply to end it sooner.',
+  ];
+  render(args, 'Zavorth config allow-agent-apply', lines, { ok: true, expiresAt: grant.expiresAt });
+  return { ok: true, expiresAt: grant.expiresAt, lines };
+}
+
+function runConfigLock(root: string, args: string[]): Record<string, unknown> & { lines: string[] } {
+  const field = readFlag(args, 'field') || args[1] || '';
+  const gate = new ConfigSensitivityGate({ projectRoot: root });
+  if (!field) {
+    const active = gate.listActiveGrants();
+    const lines = active.length > 0
+      ? ['Active concessions:', ...active.map((grant) => `- ${grant.field} until ${grant.grantedUntil} (by ${grant.grantedBy})`), 'Revoke one with: zavorth config lock --field <field>']
+      : ['No active concessions.'];
+    render(args, 'Zavorth config lock', lines, { ok: true, active });
+    return { ok: true, active, lines };
+  }
+  const revoked = gate.revokeConcession(field);
+  const lines = revoked
+    ? [`Concession for ${field} revoked. The field is protected again.`]
+    : [`No active concession found for ${field}.`];
+  render(args, 'Zavorth config lock', lines, { ok: revoked, field });
+  return { ok: revoked, field, lines };
+}
+
+function runConfigUnlock(root: string, args: string[]): Record<string, unknown> & { lines: string[] } {
+  const field = readFlag(args, 'field') || args[1] || '';
+  const ttl = parseUnlockTtl(readFlag(args, 'ttl'));
+  if (!field || !ttl) {
+    const lines = [
+      'Usage: zavorth config unlock --field <config.field> --ttl <5m|10m|30m|1h|4h>',
+      'Creates a temporary operator concession so the field can be written once unlocked.',
+      'Critical fields can never be written from the conversational channel — only via CLI or dashboard while the concession is active.',
+    ];
+    render(args, 'Zavorth config unlock', lines, { ok: false });
+    return { ok: false, lines };
+  }
+  const gate = new ConfigSensitivityGate({ projectRoot: root });
+  const sensitivity = gate.resolveSensitivity(field);
+  const grant = gate.grantConcession({ field, ttlMs: ttl, grantedBy: 'cli:config-unlock' });
+  const lines = [
+    `Field: ${field} (sensitivity: ${sensitivity}).`,
+    `Unlocked until ${grant.grantedUntil} (${Math.round(ttl / 60000)} minute(s)).`,
+    'Writes to this field are now accepted from any channel while the concession is active.',
+    'Run zavorth config lock --field to revoke immediately.',
+  ];
+  render(args, 'Zavorth config unlock', lines, { ok: true, field, sensitivity, grantedUntil: grant.grantedUntil });
+  return { ok: true, field, sensitivity, grantedUntil: grant.grantedUntil, lines };
+}
 
 const gzipAsync = promisify(gzip);
 const gunzipAsync = promisify(gunzip);
@@ -284,10 +370,37 @@ export function escapeRegex(value: string): string {
 }
 
 export async function runConfig(root: string, args: string[]) {
+  const action = firstArg(args, 'validate');
+  if (action === 'unlock') {
+    return runConfigUnlock(root, args);
+  }
+  if (action === 'lock') {
+    return runConfigLock(root, args);
+  }
+  if (action === 'allow-agent-apply') {
+    return runConfigAllowAgentApply(root, args);
+  }
+  if (action === 'revoke-agent-apply') {
+    const autonomy = new ConfigAutonomyStore({ projectRoot: root });
+    const revoked = autonomy.revoke();
+    const lines = [revoked
+      ? 'Agent-apply autonomy revoked. Sensitive config changes require out-of-band tokens again.'
+      : 'No active agent-apply autonomy.'];
+    render(args, 'Zavorth config revoke-agent-apply', lines, { ok: revoked });
+    return { ok: revoked, lines };
+  }
+  if (action === 'pending-approvals') {
+    const tokens = new ConfigApprovalTokenStore({ projectRoot: root });
+    const pending = tokens.listPending();
+    const lines = pending.length > 0
+      ? ['Pending config approval tickets:', ...pending.map((ticket) => `- ${ticket.ticketId}: ${ticket.actionId} ${ticket.scope}=${ticket.mode} until ${ticket.expiresAt}`)]
+      : ['No pending config approval tickets.'];
+    render(args, 'Zavorth config pending-approvals', lines, { ok: true, pending });
+    return { ok: true, pending, lines };
+  }
   const profile = readFlag(args, 'profile') || process.env.ZAVORTH_PROFILE || 'default';
   const file = configFileForProfile(root, profile);
   await ensureDir(path.dirname(file));
-  const action = firstArg(args, 'validate');
   const cfg = await readJson(file, defaultConfig(profile));
   if (action === 'file') return render(args, 'Zavorth config', [file], { file });
   if (action === 'profile' || action === 'profiles') {
@@ -329,18 +442,83 @@ export async function runConfig(root: string, args: string[]) {
       return index === 0 || list[index - 1] !== '--profile';
     }).join(' ');
     if (!key || !value) return render(args, 'Zavorth config', ['Usage: zavorth config set <key> <value>'], { ok: false });
+    const registered = findConfigSetting(key);
+    if (registered) {
+      const outcome = writeConfigSetting({
+        root,
+        settingId: registered.id,
+        value,
+        channel: 'cli',
+        origin: 'operator',
+        actorId: 'cli:config-set',
+        sourceSurface: 'cli:config',
+      });
+      return render(args, 'Zavorth config', outcome.reasons, {
+        ok: outcome.ok,
+        status: outcome.status,
+        rule: outcome.rule,
+        settingId: outcome.settingId,
+        previousValue: outcome.previousValue,
+        newValue: outcome.newValue,
+      });
+    }
+    const previousValue = getPath(cfg, key);
     setPath(cfg as JsonObject, key, value);
     const next = normalizeConfig(cfg as JsonObject, profile);
     const validation = validateConfigSchema(next);
     if (!validation.ok) return render(args, 'Zavorth config', ['Config schema validation failed.', ...validation.errors], { ok: false, errors: validation.errors });
     await writeJson(file, next);
+    new ConfigWatchService({ projectRoot: root }).markWritten();
+    new ConfigAuditLedger({ projectRoot: root }).append({
+      eventType: 'config.set',
+      field: key,
+      previousValue: previousValue == null ? null : String(previousValue),
+      newValue: value,
+      channel: 'cli',
+      origin: 'operator',
+      actorId: 'cli:config-set',
+      sourceSurface: 'cli:config',
+      reason: 'Unregistered legacy config key written through the CLI.',
+    });
     return render(args, 'Zavorth config', [`Set ${key}`, `Profile: ${profile}`], { ok: true, file, config: redactConfigSecrets(next) });
   }
   if (action === 'unset') {
     const key = args[1];
     if (!key) return render(args, 'Zavorth config', ['Usage: zavorth config unset <key>'], { ok: false });
+    const registered = findConfigSetting(key);
+    if (registered) {
+      const outcome = writeConfigSetting({
+        root,
+        settingId: registered.id,
+        value: registered.defaultValue,
+        channel: 'cli',
+        origin: 'operator',
+        actorId: 'cli:config-unset',
+        sourceSurface: 'cli:config',
+      });
+      return render(args, 'Zavorth config', outcome.reasons, {
+        ok: outcome.ok,
+        status: outcome.status,
+        rule: outcome.rule,
+        settingId: outcome.settingId,
+        newValue: outcome.newValue,
+      });
+    }
+    const previousValue = getPath(cfg, key);
     unsetPath(cfg as JsonObject, key);
     await writeJson(file, cfg);
+    new ConfigWatchService({ projectRoot: root }).markWritten();
+    new ConfigAuditLedger({ projectRoot: root }).append({
+      eventType: 'config.set',
+      field: key,
+      previousValue: previousValue == null ? null : String(previousValue),
+      newValue: null,
+      channel: 'cli',
+      origin: 'operator',
+      actorId: 'cli:config-unset',
+      sourceSurface: 'cli:config',
+      reason: 'Unregistered legacy config key removed through the CLI.',
+    });
     return render(args, 'Zavorth config', [`Unset ${key}`], { ok: true, file });
   }
   const normalized = normalizeConfig(cfg as JsonObject, profile);

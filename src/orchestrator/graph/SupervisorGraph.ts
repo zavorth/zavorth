@@ -15,7 +15,25 @@ import { wrapToolOutputForLlm } from '../../security/ToolOutputTrust.js';
 
 import { logger } from '../../logger.js';
 import { errorMessage } from '../../utils/errorLike.js';
+import { ZavorthUniversalToolCallingAdapterService } from '../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import type { LlmRuntimeResult } from '../../services/llm/LlmRuntimeService.js';
+
 export type SupervisorGraphStatus = 'approved' | 'max_iterations' | 'failed';
+
+export type SupervisorModelCallReceipt = {
+  callId: string;
+  /** Generator call that owns this tool-round continuation; null for roots. */
+  parentCallId: string | null;
+  step: 'generator' | 'tool-round' | 'critic';
+  iteration: number;
+  providerName: string | null;
+  modelName: string | null;
+  fallbackUsed: boolean | null;
+  durationMs: number;
+  toolCallCount: number;
+  /** True when the tool calls were extracted from text output (shared emulation adapter). */
+  emulated: boolean;
+};
 
 export type SupervisorGraphResult = {
   messages: ChatMessage[];
@@ -25,6 +43,10 @@ export type SupervisorGraphResult = {
   status: SupervisorGraphStatus;
   iterations: number;
   error: string | null;
+  /** Parent/child receipt for every model call (plan Phase 8). */
+  modelCalls?: SupervisorModelCallReceipt[];
+  /** Canonical engine diagnostics when the injected runtime is the canonical one. */
+  engine?: { contractVersion: string; instanceId: string } | null;
 };
 
 export type SupervisorGraphInput = {
@@ -44,6 +66,19 @@ export type SupervisorGraphDependencies = {
         fallbackOrder?: string[];
       },
     ): Promise<LlmResponse>;
+    /** Canonical engine detail path (legacy overload) — used for receipts when available. */
+    chatDetailed?(
+      messages: ChatMessage[],
+      tools?: ToolDefinition[],
+      options?: {
+        providerName?: string;
+        modelName?: string;
+        allowFallback?: boolean;
+        fallbackOrder?: string[];
+      },
+    ): Promise<LlmRuntimeResult>;
+    contractVersion?: string;
+    instanceId?: string;
   };
   toolRuntime?: {
     getToolDefinitions(): ToolDefinition[];
@@ -67,6 +102,7 @@ type GeneratorStepResult = {
 
 const DEFAULT_MAX_ITERATIONS = 5;
 const DEFAULT_MAX_TOOL_ROUNDS = 4;
+const GRAPH_EMULATION_ADAPTER = new ZavorthUniversalToolCallingAdapterService();
 
 export function buildSupervisorGraph(dependencies: SupervisorGraphDependencies): SupervisorGraphApp {
   const maxIterations = Math.max(1, dependencies.maxIterations ?? DEFAULT_MAX_ITERATIONS);
@@ -82,12 +118,20 @@ export function buildSupervisorGraph(dependencies: SupervisorGraphDependencies):
         status: 'failed',
         iterations: 0,
         error: null,
+        modelCalls: [],
+        engine: dependencies.llmRuntime.contractVersion
+          ? {
+              contractVersion: dependencies.llmRuntime.contractVersion,
+              instanceId: String(dependencies.llmRuntime.instanceId || ''),
+            }
+          : null,
       };
 
       for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
         state.iterations = iteration;
+        const modelCallReceipts = state.modelCalls ?? [];
 
-        const generatorStep = await runGeneratorStep(state, dependencies, maxToolRounds);
+        const generatorStep = await runGeneratorStep(state, dependencies, maxToolRounds, modelCallReceipts);
         state.messages.push(...generatorStep.emittedMessages);
 
         if (generatorStep.error) {
@@ -98,7 +142,7 @@ export function buildSupervisorGraph(dependencies: SupervisorGraphDependencies):
 
         state.critic_feedback = null;
 
-        const criticStep = await runCriticStep(state, dependencies);
+        const criticStep = await runCriticStep(state, dependencies, modelCallReceipts);
         if (criticStep.error) {
           state.status = 'failed';
           state.error = criticStep.error;
@@ -124,6 +168,7 @@ async function runGeneratorStep(
   state: SupervisorGraphResult,
   dependencies: SupervisorGraphDependencies,
   maxToolRounds: number,
+  receipts: SupervisorModelCallReceipt[],
 ): Promise<GeneratorStepResult> {
   const toolDefinitions = dependencies.toolRuntime?.getToolDefinitions() || [];
   const workingMessages = trimMessagesForContext([
@@ -144,15 +189,18 @@ async function runGeneratorStep(
 
   const emittedMessages: ChatMessage[] = [];
   let toolRounds = 0;
-  let response = await dependencies.llmRuntime.chat(
-    workingMessages,
-    toolDefinitions.length > 0 ? toolDefinitions : undefined,
-    {
-      providerName: dependencies.providerName,
-    },
-  );
+  const generatorCall = await callSupervisorModel(receipts, {
+    parentCallId: null,
+    step: 'generator',
+    iteration: state.iterations,
+    dependencies,
+    messages: workingMessages,
+    tools: toolDefinitions.length > 0 ? toolDefinitions : undefined,
+  });
+  let response = generatorCall.response;
+  let toolCalls = generatorCall.toolCalls;
 
-  while (response.toolCalls.length > 0) {
+  while (toolCalls.length > 0) {
     if (toolRounds >= maxToolRounds) {
       emittedMessages.push(toAssistantMessage(response));
       return {
@@ -165,7 +213,7 @@ async function runGeneratorStep(
     emittedMessages.push(assistantMessage);
     workingMessages.push(assistantMessage);
 
-    for (const toolCall of response.toolCalls) {
+    for (const toolCall of toolCalls) {
       const toolResult = await executeToolCall(
         toolCall.name,
         toolCall.arguments,
@@ -178,13 +226,16 @@ async function runGeneratorStep(
     }
 
     toolRounds += 1;
-    response = await dependencies.llmRuntime.chat(
-      workingMessages,
-      toolDefinitions.length > 0 ? toolDefinitions : undefined,
-      {
-        providerName: dependencies.providerName,
-      },
-    );
+    const continuation = await callSupervisorModel(receipts, {
+      parentCallId: generatorCall.receipt.callId,
+      step: 'tool-round',
+      iteration: state.iterations,
+      dependencies,
+      messages: workingMessages,
+      tools: toolDefinitions.length > 0 ? toolDefinitions : undefined,
+    });
+    response = continuation.response;
+    toolCalls = continuation.toolCalls;
   }
 
   emittedMessages.push(toAssistantMessage(response));
@@ -195,9 +246,73 @@ async function runGeneratorStep(
   };
 }
 
+/**
+ * One supervised model call: prefers the canonical detail path (provider,
+ * model and fallback visible for the receipt) and falls back to the plain
+ * `chat` shape for narrow test doubles — both routes land on the same engine.
+ */
+async function callSupervisorModel(
+  receipts: SupervisorModelCallReceipt[],
+  input: {
+    parentCallId: string | null;
+    step: SupervisorModelCallReceipt['step'];
+    iteration: number;
+    dependencies: SupervisorGraphDependencies;
+    messages: ChatMessage[];
+    tools?: ToolDefinition[];
+  },
+): Promise<{ response: LlmResponse; toolCalls: Array<{ id: string; name: string; arguments: Record<string, unknown> }>; receipt: SupervisorModelCallReceipt; emulated: boolean }> {
+  const startedAt = Date.now();
+  const options = {
+    providerName: input.dependencies.providerName,
+  };
+  const detail = typeof input.dependencies.llmRuntime.chatDetailed === 'function'
+    ? await input.dependencies.llmRuntime.chatDetailed.call(
+        input.dependencies.llmRuntime,
+        input.messages,
+        input.tools,
+        options,
+      )
+    : null;
+  const response = detail
+    ? detail.response
+    : await input.dependencies.llmRuntime.chat(input.messages, input.tools, options);
+  const durationMs = Math.max(0, Date.now() - startedAt);
+
+  let toolCalls = response.toolCalls;
+  let emulated = false;
+  if (toolCalls.length === 0 && input.step !== 'critic') {
+    const parsed = GRAPH_EMULATION_ADAPTER.extractToolInvocations(response.content || '');
+    if (parsed.hasToolCalls) {
+      emulated = true;
+      toolCalls = parsed.toolCalls.map((invocation) => ({
+        id: invocation.id,
+        name: invocation.name,
+        arguments: invocation.parameters,
+      }));
+    }
+  }
+
+  const receipt: SupervisorModelCallReceipt = {
+    callId: `supervisor-call-${receipts.length + 1}`,
+    parentCallId: input.parentCallId,
+    step: input.step,
+    iteration: input.iteration,
+    providerName: detail?.providerName ?? null,
+    modelName: detail?.modelName ?? null,
+    fallbackUsed: detail?.route.fallbackUsed ?? null,
+    durationMs,
+    toolCallCount: toolCalls.length,
+    emulated,
+  };
+  receipts.push(receipt);
+  return { response, toolCalls, receipt, emulated };
+}
+
 async function runCriticStep(
   state: SupervisorGraphResult,
   dependencies: SupervisorGraphDependencies,
+  receipts: SupervisorModelCallReceipt[],
 ): Promise<{ isApproved: boolean; feedback: string | null; error: string | null }> {
   const generatorOutput =
     [...state.messages]
@@ -205,8 +320,12 @@ async function runCriticStep(
       .find((message) => message.role === 'assistant' && String(message.content || '').trim().length > 0)
       ?.content || '';
 
-  const response = await dependencies.llmRuntime.chat(
-    [
+  const criticCall = await callSupervisorModel(receipts, {
+    parentCallId: null,
+    step: 'critic',
+    iteration: state.iterations,
+    dependencies,
+    messages: [
       {
         role: 'system',
         content: buildCriticPrompt(dependencies.criticDirectives),
@@ -224,13 +343,10 @@ async function runCriticStep(
         ].join('\n'),
       },
     ],
-    undefined,
-    {
-      providerName: dependencies.providerName,
-    },
-  );
+    tools: undefined,
+  });
 
-  const criticContent = String(response.content || '').trim();
+  const criticContent = String(criticCall.response.content || '').trim();
   if (!criticContent) {
     return {
       isApproved: false,

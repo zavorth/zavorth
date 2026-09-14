@@ -1,16 +1,34 @@
-import { execFileSync, spawn, type ChildProcess, type ExecFileSyncOptions, type SpawnOptions } from 'child_process';
+import { execFileSync, spawn, spawnSync, type ChildProcess, type ExecFileSyncOptions, type SpawnOptions, type SpawnSyncOptions, type SpawnSyncReturns } from 'child_process';
+
+/** Characters that cmd.exe treats as syntax; each must be caret-escaped. */
+const WINDOWS_CMD_METACHARACTERS: readonly string[] = ['"', '^', '&', '|', '<', '>', '(', ')', '%', '!'];
+
+function isWhitespaceCharacter(character: string): boolean {
+  return character === ' ' || character === '\t' || character === '\n' || character === '\r' || character === '\f' || character === '\v';
+}
+
+function requiresWindowsQuoting(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const character = value.charAt(i);
+    if (isWhitespaceCharacter(character) || WINDOWS_CMD_METACHARACTERS.includes(character)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function quoteWindowsArg(value: string): string {
   const normalized = String(value ?? '');
   if (!normalized) {
     return '""';
   }
-
-  if (!/[\s"&()<>^|%!]/.test(normalized)) {
+  if (!requiresWindowsQuoting(normalized)) {
     return normalized;
   }
-
-  const escaped = normalized.replace(/(["^&|<>()%!])/g, '^$1');
+  let escaped = '';
+  for (const character of normalized) {
+    escaped += WINDOWS_CMD_METACHARACTERS.includes(character) ? `^${character}` : character;
+  }
   return `"${escaped}"`;
 }
 
@@ -23,19 +41,49 @@ export function quoteWindowsShellToken(token: string): string {
   return /\s|"/u.test(token) ? `"${escaped}"` : escaped;
 }
 
+/** Platform-safe argv spawn: no shell on POSIX, cmd.exe /c with per-token escaping on Windows. */
+export type CommandSpawnImpl = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
+
+/** Platform-safe synchronous spawn returning the process result instead of throwing on exit codes. */
+export type CommandSyncImpl = (
+  command: string,
+  args: readonly string[],
+  options: SpawnSyncOptions & { input?: string },
+) => SpawnSyncReturns<string | Buffer>;
 
 export function spawnCommand(command: string, args: string[], options: SpawnOptions = {}): ChildProcess {
   if (process.platform !== 'win32') {
-    return spawn(command, args, {
+    return spawn(command, [...args], {
       ...options,
       shell: false,
     });
   }
 
-  const commandLine = [command, ...args].map(quoteWindowsArg).join(' ');
+  const commandLine = '"' + [command, ...args].map(quoteWindowsArg).join(' ') + '"';
   return spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', commandLine], {
     ...options,
     shell: false,
+    windowsVerbatimArguments: true,
+  });
+}
+
+export function spawnCommandSync(
+  command: string,
+  args: readonly string[],
+  options: SpawnSyncOptions & { input?: string } = {},
+): SpawnSyncReturns<string | Buffer> {
+  if (process.platform !== 'win32') {
+    return spawnSync(command, [...args], {
+      ...options,
+      shell: false,
+    });
+  }
+
+  const commandLine = '"' + [command, ...args].map(quoteWindowsArg).join(' ') + '"';
+  return spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', commandLine], {
+    ...options,
+    shell: false,
+    windowsVerbatimArguments: true,
   });
 }
 
@@ -72,11 +120,16 @@ export function execCommandSync(command: string, args: string[], options: ExecFi
     });
   }
 
-  const commandLine = [command, ...args].map(quoteWindowsArg).join(' ');
-  return execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', commandLine], {
+  const commandLine = '"' + [command, ...args].map(quoteWindowsArg).join(' ') + '"';
+  // windowsVerbatimArguments is a documented Node option missing from this
+  // @types/node revision's ExecFileSyncOptions; declare the intersection.
+  type VerbatimExecOptions = ExecFileSyncOptions & { windowsVerbatimArguments?: boolean };
+  const execOptions: VerbatimExecOptions = {
     ...options,
     shell: false,
-  });
+    windowsVerbatimArguments: true,
+  };
+  return execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', commandLine], execOptions);
 }
 
 export function execNativeCommandSync(

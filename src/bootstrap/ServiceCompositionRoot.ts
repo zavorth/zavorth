@@ -1,6 +1,11 @@
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 import { SecurityAuditLogger } from '../services/SecurityAuditLogger.js';
+import { applyServiceDefaults } from '../composition/serviceDefaults.js';
+import { MessageActionRegistry } from '../domain/surface/application/surface-response/MessageActionRegistry.js';
+import { TaskLifecycleAffordanceService } from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
+import { SurfaceAffordancePortRegistry } from '../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
+import { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 
 export class ServiceCompositionRoot {
   private static bootstrapped = false;
@@ -18,11 +23,43 @@ export class ServiceCompositionRoot {
       return;
     }
 
+    // Environment-derived startup defaults for services that own tuning values.
+    applyServiceDefaults();
+
     // Initialize the SecurityAuditLogger
     // Note: SecurityAuditLogger is stable, non-secret-bearing, and low-risk.
     if (!ServiceRegistry.has(ServiceTokens.SecurityAuditLogger)) {
       const securityAuditLogger = new SecurityAuditLogger();
       ServiceRegistry.register(ServiceTokens.SecurityAuditLogger, securityAuditLogger);
+    }
+
+    // Governed surface singletons enter the container as disposable
+    // registrations: their lifecycle (SQLite handles, port maps) is owned by
+    // bootstrap teardown, not by process-wide statics.
+    if (!ServiceRegistry.has(ServiceTokens.MessageActionRegistry)) {
+      ServiceRegistry.register(ServiceTokens.MessageActionRegistry, MessageActionRegistry.getInstance());
+    }
+    if (!ServiceRegistry.has(ServiceTokens.TaskLifecycleAffordanceService)) {
+      ServiceRegistry.register(
+        ServiceTokens.TaskLifecycleAffordanceService,
+        TaskLifecycleAffordanceService.getInstance(),
+      );
+    }
+    if (!ServiceRegistry.has(ServiceTokens.SurfaceAffordancePortRegistry)) {
+      const registry = SurfaceAffordancePortRegistry.getInstance();
+      ServiceRegistry.registerDisposable(
+        ServiceTokens.SurfaceAffordancePortRegistry,
+        registry,
+        () => registry.clear(),
+      );
+    }
+    if (!ServiceRegistry.has(ServiceTokens.ChannelCapabilityEvidenceStore)) {
+      const store = ChannelCapabilityEvidenceStore.getInstance();
+      ServiceRegistry.registerDisposable(
+        ServiceTokens.ChannelCapabilityEvidenceStore,
+        store,
+        () => store.close(),
+      );
     }
 
     this.bootstrapped = true;

@@ -104,16 +104,22 @@ export function runCapabilityPreflight(): BootstrapPreflight {
   }
 
   if (summary.ready.length === 0) {
-    logger.error('No operational channel is ready to receive messages.');
-    logger.error('At least one channel must be configured and ready.');
+    const localSurfaces = platformCapabilityService.getLocalSurfaceCapabilities();
+    if (localSurfaces.length === 0) {
+      logger.error('No operational channel is ready to receive messages.');
+      logger.error('At least one channel must be configured and ready.');
 
-    if (summary.partial.length > 0 || summary.planned.length > 0 || summary.disabled.length > 0) {
-      logger.error(
-        `- Non-operational channels: ${[...summary.partial, ...summary.planned, ...summary.disabled].join(', ')}`,
-      );
+      if (summary.partial.length > 0 || summary.planned.length > 0 || summary.disabled.length > 0) {
+        logger.error(
+          `- Non-operational channels: ${[...summary.partial, ...summary.planned, ...summary.disabled].join(', ')}`,
+        );
+      }
+
+      throw new Error('No operational channel is ready. Configure at least one channel before starting the runtime.');
     }
-
-    throw new Error('No operational channel is ready. Configure at least one channel before starting the runtime.');
+    logger.warn(
+      `No remote messaging channel is ready; continuing with local surfaces only: ${localSurfaces.map((entry) => entry.surface).join(', ')}.`,
+    );
   }
 
   return {

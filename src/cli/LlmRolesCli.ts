@@ -4,7 +4,7 @@
  */
 
 import { LlmRoleSurfaceCommands } from '../services/llm/LlmRoleSurfaceCommands.js';
-import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { ProviderControlPlaneService } from '../services/ProviderControlPlaneService.js';
 import { config } from '../config/index.js';
 
@@ -40,7 +40,7 @@ function buildCtx(args: string[]) {
   const userId =
     userIdx >= 0 ? String(args[userIdx + 1] || '').trim() : process.env.USER || process.env.USERNAME || 'cli';
   const surface = surfaceIdx >= 0 ? String(args[surfaceIdx + 1] || '').trim() : 'cli';
-  const runtime = new LlmRuntimeService();
+  const runtime = getRuntimeCompositionRoot('cli').getLlmRuntimeService();
   const plane = new ProviderControlPlaneService();
   return {
     userId,

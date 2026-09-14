@@ -17,6 +17,7 @@ import { AgentConsensusEngine } from '../agents/AgentConsensusEngine.js';
 import { ConsensusWithFallback } from '../agents/ConsensusWithFallback.js';
 import { createLlmRuntimeChatPort } from '../agents/LlmChatPort.js';
 import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import {
   resolveConsensusPanel,
   resolveUserFallbackCandidates,
@@ -115,7 +116,7 @@ export class AgentConsensusTool extends BaseTool {
 
   constructor(deps: AgentConsensusToolDeps = {}) {
     super();
-    this.llmRuntime = deps.llmRuntime || new LlmRuntimeService();
+    this.llmRuntime = deps.llmRuntime || getRuntimeCompositionRoot('tool').getLlmRuntimeService();
     this.projectRoot = deps.projectRoot || process.cwd();
   }
 

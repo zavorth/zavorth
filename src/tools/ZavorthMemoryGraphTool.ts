@@ -14,6 +14,7 @@ import {
   type GraphRelationType,
   type ExtractedFact,
 } from '../memory/graph/index.js';
+import { createGraphSearchMatcher } from '../composition/container.js';
 
 export interface ZavorthMemoryGraphInput {
   action: 'add_fact' | 'query' | 'get_subgraph' | 'consolidate_text' | 'stats' | 'clear';
@@ -95,7 +96,7 @@ export class ZavorthMemoryGraphTool extends BaseTool {
 
   public static async execute(input: ZavorthMemoryGraphInput): Promise<string> {
     const store = this.getStore();
-    const traversal = new GraphTraversalEngine(store);
+    const traversal = new GraphTraversalEngine(store, { defaultMatcher: createGraphSearchMatcher() });
     const consolidator = new MemoryGraphConsolidator(store);
 
     switch (input.action) {
@@ -126,7 +127,7 @@ export class ZavorthMemoryGraphTool extends BaseTool {
       }
 
       case 'query': {
-        const results = traversal.search({
+        const results = await traversal.searchAsync({
           keyword: input.keyword,
           category: input.category,
           nodeId: input.nodeId,
@@ -173,7 +174,7 @@ export class ZavorthMemoryGraphTool extends BaseTool {
           });
         }
 
-        const stats = consolidator.extractAndConsolidateFromText(input.text);
+        const stats = await consolidator.extractAndConsolidateSemantic(input.text);
         return JSON.stringify({
           status: 'success',
           action: 'consolidate_text',

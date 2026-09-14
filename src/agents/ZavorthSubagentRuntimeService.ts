@@ -69,6 +69,7 @@ import {
   createSubagentBudget,
   createSubagentCapabilityScope,
   createSubagentResultReceipt,
+  SubagentDepthGate,
   type SubagentResultReceipt,
 } from '../runtime/agent/subagents/index.js';
 
@@ -76,6 +77,8 @@ import {
   ZavorthLiveSubagentExecutionService,
   type ZavorthLiveSubagentExecutionResult,
 } from '../services/ZavorthLiveSubagentExecutionService.js';
+import { sharedSubagentStepLedger, type SubagentStepLedger } from '../policy/subagentStepLedger.js';
+import { reviewHandoffText } from '../policy/handoffReview.js';
 
 import {
   compareSubagentRunsByActivity,
@@ -100,6 +103,7 @@ type Runtime = {
     getToolDefinitions(): ToolDefinition[];
     executeTool(toolName: string, args: unknown): Promise<string>;
   } | null;
+  stepLedger?: SubagentStepLedger | null;
   decidePolicy?: DecideSecurityPolicy;
   existsSync?: typeof fs.existsSync;
   mkdirSync?: typeof fs.mkdirSync;
@@ -165,6 +169,7 @@ export class ZavorthSubagentRuntimeService {
   private readonly writeFileSyncImpl: typeof fs.writeFileSync;
   private readonly snapshotSupport: ZavorthSubagentRuntimeSnapshotService;
   private readonly stateSupport: ZavorthSubagentRuntimeStateService;
+  private readonly stepLedger: SubagentStepLedger;
 
   public constructor(runtime: Runtime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -178,17 +183,12 @@ export class ZavorthSubagentRuntimeService {
         now: this.now,
         projectRoot: this.projectRoot,
       });
-    this.liveSubagents =
-      runtime.liveSubagentExecutionService ||
-      new ZavorthLiveSubagentExecutionService({
-        now: this.now,
-        toolRuntime: runtime.toolRuntime || null,
-      });
     this.decidePolicy = runtime.decidePolicy || decideSecurityPolicy;
     this.existsSyncImpl = runtime.existsSync || fs.existsSync.bind(fs);
     this.mkdirSyncImpl = runtime.mkdirSync || fs.mkdirSync.bind(fs);
     this.readFileSyncImpl = runtime.readFileSync || fs.readFileSync.bind(fs);
     this.writeFileSyncImpl = runtime.writeFileSync || fs.writeFileSync.bind(fs);
+    this.stepLedger = runtime.stepLedger || sharedSubagentStepLedger();
     this.snapshotSupport = new ZavorthSubagentRuntimeSnapshotService(this.now, this.projectRoot, this.boardDbPath);
     this.stateSupport = new ZavorthSubagentRuntimeStateService(
       this.now,
@@ -198,6 +198,13 @@ export class ZavorthSubagentRuntimeService {
       this.readFileSyncImpl,
       this.writeFileSyncImpl,
     );
+    this.liveSubagents =
+      runtime.liveSubagentExecutionService ||
+      new ZavorthLiveSubagentExecutionService({
+        now: this.now,
+        toolRuntime: runtime.toolRuntime || null,
+        stepLedger: this.stepLedger,
+      });
   }
 
   public async execute(input: ZavorthSubagentRuntimeCommandInput = {}): Promise<ZavorthSubagentRuntimeSnapshot> {
@@ -252,7 +259,10 @@ export class ZavorthSubagentRuntimeService {
     const limits = this.stateSupport.resolveLimits(input, state.dynamicConfig.settings);
     const depth = this.stateSupport.resolveDepth(state, input.parentRunId);
     const childCount = state.runs.filter((run) => run.parentRunId === normalizeNullable(input.parentRunId)).length;
-    const blockedByDepth = depth > limits.maxSpawnDepth || childCount >= limits.maxChildren;
+    // Single depth owner: the gate counts the child being spawned (parent + 1),
+    // so maxDepth maps to maxSpawnDepth + 1 for identical budget semantics.
+    const depthDecision = new SubagentDepthGate({ maxDepth: limits.maxSpawnDepth + 1 }).evaluate(depth);
+    const blockedByDepth = depthDecision.status === 'depth_exceeded' || childCount >= limits.maxChildren;
     const parentRun = this.stateSupport.findRun(state, input.parentRunId);
     const blockedByLeafRole = Boolean(
       normalizeNullable(input.parentRunId) && (roleMode === 'leaf' || parentRun?.roleMode === 'leaf'),
@@ -1166,9 +1176,18 @@ export class ZavorthSubagentRuntimeService {
     const generatedAt = this.now().toISOString();
     const policy = this.decideReadPolicy('subagent-runtime-summarize', sessionId || 'unknown-session', input);
     const summary = summarizeMessages(session.messages);
+    const handoffAudit = this.stepLedger.review(session.sessionId);
+    const handoffFlagged = handoffAudit.flagged;
+    const textReview = reviewHandoffText(summary);
+    const textFlagged = textReview.injectionRules.length > 0;
+    const flagged = handoffFlagged || textFlagged;
+    const flagReasons = [
+      ...(handoffFlagged ? [`Handoff audit flagged the cumulative session transcript (${handoffAudit.rule}).`, ...handoffAudit.reasons] : []),
+      ...(textFlagged ? [`Summary text carries injected instructions (${textReview.injectionRules.join(', ')}).`] : []),
+    ];
     const receipt = this.snapshotSupport.buildReceipt({
       kind: 'subagent-summarize',
-      status: 'pass',
+      status: flagged ? 'attention' : 'pass',
       generatedAt,
       actorId: normalizeNullable(input.actorId || session.actorId),
       channel: normalizeChannel(input.channel || session.channel),
@@ -1176,15 +1195,30 @@ export class ZavorthSubagentRuntimeService {
       action: 'subagents.summarize',
       policy,
       approvalId: normalizeNullable(input.approvalId),
-      risk: 'safe',
-      reasons: policy.reasons,
+      risk: flagged ? 'review' : 'safe',
+      reasons: [...policy.reasons, ...flagReasons],
       workspaceMutationPerformed: false,
       externalIoPerformed: false,
       upstreamCodeExecuted: false,
-      evidence: { summary },
+      evidence: {
+        summary,
+        handoffAuditFlagged: handoffFlagged,
+        handoffAuditRule: handoffAudit.rule,
+        handoffAuditSteps: handoffAudit.steps,
+        handoffDeniedAttempts: handoffAudit.deniedAttempts,
+        summaryInjectionRules: textReview.injectionRules.join(', ') || null,
+      },
     });
     state.receipts.push(receipt);
     session.messages.push(this.snapshotSupport.message(generatedAt, 'system', summary, receipt.id));
+    if (flagged) {
+      session.messages.push(this.snapshotSupport.message(
+        generatedAt,
+        'system',
+        `Handoff audit: ${flagReasons.join(' ')}`,
+        receipt.id,
+      ));
+    }
     session.updatedAt = generatedAt;
     state.timeline.push(
       this.snapshotSupport.event({
@@ -1272,18 +1306,23 @@ export class ZavorthSubagentRuntimeService {
       return this.notFoundSnapshot(state, action, sessionId || runId, input);
     }
     const policy = this.decideReadPolicy(`subagent-runtime-${kind}`, run.runId, input);
+    const handoffAudit = this.stepLedger.review(session.sessionId);
+    const handoffFlagged = handoffAudit.flagged;
     run.status = status;
     run.completedAt = generatedAt;
     run.summary =
       status === 'completed'
         ? `Completed governed subagent run ${run.runId}.`
         : `Cancelled governed subagent run ${run.runId}.`;
+    if (handoffFlagged) {
+      run.summary = `${run.summary} Handoff audit flagged the session transcript (${handoffAudit.rule}).`;
+    }
     run.output = run.output || buildRuntimeOutput(run.task, run.roleIds, run.mode);
     session.status = status;
     session.updatedAt = generatedAt;
     const receipt = this.snapshotSupport.buildReceipt({
       kind: kind === 'wait' ? 'subagent-wait' : 'subagent-cancel',
-      status: 'pass',
+      status: handoffFlagged ? 'attention' : 'pass',
       generatedAt,
       actorId: normalizeNullable(input.actorId || session.actorId),
       channel: normalizeChannel(input.channel || session.channel),
@@ -1291,11 +1330,22 @@ export class ZavorthSubagentRuntimeService {
       action,
       policy,
       approvalId: normalizeNullable(input.approvalId),
-      risk: 'safe',
-      reasons: policy.reasons,
+      risk: handoffFlagged ? 'review' : 'safe',
+      reasons: [
+        ...policy.reasons,
+        ...(handoffFlagged
+          ? [`Handoff audit flagged the cumulative session transcript (${handoffAudit.rule}).`, ...handoffAudit.reasons]
+          : []),
+      ],
       workspaceMutationPerformed: false,
       externalIoPerformed: false,
       upstreamCodeExecuted: false,
+      evidence: {
+        handoffAuditFlagged: handoffFlagged,
+        handoffAuditRule: handoffAudit.rule,
+        handoffAuditSteps: handoffAudit.steps,
+        handoffDeniedAttempts: handoffAudit.deniedAttempts,
+      },
     });
     state.receipts.push(receipt);
     state.timeline.push(
@@ -1310,6 +1360,7 @@ export class ZavorthSubagentRuntimeService {
       }),
     );
     this.stateSupport.persistIfNeeded(state, input);
+    this.stepLedger.clear(session.sessionId);
     return this.snapshotSupport.snapshot({
       state,
       action,

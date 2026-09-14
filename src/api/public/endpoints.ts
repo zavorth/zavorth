@@ -148,6 +148,18 @@ export function configureCanonicalPublicApi(
     }));
   });
 
+  router.register('GET', /^\/api\/v1\/receipts\/[^/]+\/verify$/, async (req, res) => {
+    const url = resolveUrl(req);
+    PublicApiRouter.requireAuth(req);
+    const match = url.pathname.match(/^\/api\/v1\/receipts\/([^/]+)\/verify$/);
+    const receiptId = decodeURIComponent(match?.[1] || '').trim();
+    if (!receiptId) {
+      sendEnvelope(res, { ok: false, error: 'receiptId required.' });
+      return;
+    }
+    sendEnvelope(res, service.verifyReceipt(receiptId));
+  });
+
   router.register('GET', /^\/api\/v1\/missions$/, async (req, res) => {
     const url = resolveUrl(req);
     PublicApiRouter.requireAuth(req);
@@ -254,6 +266,29 @@ export function configureCanonicalPublicApi(
     realtime.ensureSession(sessionId);
     await realtime.captureBaseline(sessionId);
     const eventService = service.getPublicRuntimeEventService();
+    const lastEventId = String(req.headers['last-event-id'] || url.searchParams.get('lastEventId') || '').trim() || null;
+    if (lastEventId) {
+      const replay = realtime.replaySince(sessionId, lastEventId);
+      if (replay.gap) {
+        res.write(`event: replay.gap\n`);
+        res.write(`id: ${replay.latestSequence || Date.now()}\n`);
+        res.write(`data: ${JSON.stringify({ type: 'replay.gap', sessionId, oldestSequence: replay.oldestSequence, latestSequence: replay.latestSequence })}\n\n`);
+        const snapshot = realtime.getSnapshot(sessionId);
+        for (const publicEvent of eventService.mapWebRealtimeEvent({ id: `replay-snapshot-${Date.now()}`, type: 'snapshot', createdAt: new Date().toISOString(), payload: snapshot })) {
+          res.write(`event: ${publicEvent.type}\n`);
+          res.write(`id: ${publicEvent.id}\n`);
+          res.write(`data: ${JSON.stringify(publicEvent)}\n\n`);
+        }
+      } else {
+        for (const replayEvent of replay.events) {
+          for (const publicEvent of eventService.mapWebRealtimeEvent(replayEvent)) {
+            res.write(`event: ${publicEvent.type}\n`);
+            res.write(`id: ${publicEvent.id}\n`);
+            res.write(`data: ${JSON.stringify(publicEvent)}\n\n`);
+          }
+        }
+      }
+    }
     const unsubscribe = realtime.subscribe(sessionId, (event) => {
       for (const publicEvent of eventService.mapWebRealtimeEvent(event)) {
         res.write(`event: ${publicEvent.type}\n`);

@@ -433,14 +433,14 @@ export async function runBuiltinLauncher(rawArgs: string[]): Promise<number | nu
     return runPremiumHome(restArgs);
   }
 
-  if (command === 'ask' || command === 'edit' || command === 'apply') {
-    const { runZavorthCliActionMode } = await import('./ZavorthCliActionMode.js');
-    return runZavorthCliActionMode({ command, args: restArgs, cwd: process.cwd() });
+  if (command === 'edit' || command === 'apply') {
+    const { runZavorthCli } = await import('./ZavorthCli.js');
+    return runZavorthCli(restArgs);
   }
 
-  if (command === 'chat' && restArgs.length > 0 && !restArgs.includes('--help') && !restArgs.includes('-h')) {
-    const { runZavorthCliActionMode } = await import('./ZavorthCliActionMode.js');
-    return runZavorthCliActionMode({ command: 'chat', args: restArgs, cwd: process.cwd() });
+  if (command === 'ask') {
+    const { runZavorthCli } = await import('./ZavorthCli.js');
+    return runZavorthCli(restArgs);
   }
 
   if (command === 'chat' || command === 'session') {

@@ -121,6 +121,17 @@ export function registerShutdownHandlers(
 
     await foundation.mcpRuntime.stop();
 
+    try {
+      const { ServiceRegistry } = await import('./ServiceRegistry.js');
+      ServiceRegistry.disposeAll();
+    } catch (error: unknown) {
+      foundation.logRepo.log(
+        'warn',
+        'ServiceRegistry',
+        `Container disposal on shutdown: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+
     foundation.processLock.release();
     const db = await Database.getInstance();
     db.close();

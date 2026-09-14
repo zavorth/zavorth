@@ -35,7 +35,7 @@ import { inferText, isProviderConfigured, redact, redactUrl } from './ZavorthCli
 import { redactCommand, findById } from './ZavorthCliMcpNamespace.js';
 import { ZavorthHomePathService } from '../services/ZavorthHomePathService.js';
 import { TaskPlaneService } from '../services/TaskPlaneService.js';
-import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { ChannelGatewayFactory } from '../gateways/ChannelGatewayFactory.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { logger } from '../logger.js';
@@ -778,7 +778,7 @@ export async function runHealth(root: string, args: string[]) {
     label: 'LLM providers',
     read: () => {
       try {
-        const runtime = new LlmRuntimeService();
+        const runtime = getRuntimeCompositionRoot('cli').getLlmRuntimeService();
         const names = ['gemini', 'openai', 'anthropic', 'deepseek', 'xai', 'openrouter'];
         const usable = names.filter((name) => {
           try {
@@ -820,7 +820,7 @@ export async function runHealth(root: string, args: string[]) {
           surface: 'cli',
         });
         const cfg = roles.getConfig(scopeId);
-        const runtime = new LlmRuntimeService();
+        const runtime = getRuntimeCompositionRoot('cli').getLlmRuntimeService();
         const healthIssues = roles.healthCheck(scopeId, (name) => runtime.isProviderAvailable(name));
         if (healthIssues.some((issue) => issue.severity === 'error')) {
           return {

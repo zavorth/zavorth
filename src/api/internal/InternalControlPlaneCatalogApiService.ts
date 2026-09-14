@@ -6,10 +6,11 @@ import {
 import type { ZavorthOperationalOverviewService } from '../../services/ZavorthOperationalOverviewService.js';
 import type { ZavorthTrustOverviewService } from '../../services/ZavorthTrustOverviewService.js';
 import type { ZavorthProductOverviewService } from '../../services/ZavorthProductOverviewService.js';
+import type { OverviewServiceLike } from '../../domain/observability/infrastructure/control-plane/ZavorthControlPlaneCatalogService.js';
 
-type OperationalOverviewLike = Pick<ZavorthOperationalOverviewService, 'buildSnapshot'>;
-type TrustOverviewLike = Pick<ZavorthTrustOverviewService, 'buildSnapshot'>;
-type ProductOverviewLike = Pick<ZavorthProductOverviewService, 'buildSnapshot'>;
+type OperationalOverviewLike = OverviewServiceLike<Awaited<ReturnType<ZavorthOperationalOverviewService['buildSnapshot']>>>;
+type TrustOverviewLike = OverviewServiceLike<Awaited<ReturnType<ZavorthTrustOverviewService['buildSnapshot']>>>;
+type ProductOverviewLike = OverviewServiceLike<Awaited<ReturnType<ZavorthProductOverviewService['buildSnapshot']>>>;
 
 type InternalControlPlaneCatalogApiDeps = {
   workspaceRoot: string;

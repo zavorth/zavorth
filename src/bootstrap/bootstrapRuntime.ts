@@ -1,11 +1,16 @@
 import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
 import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
+import { ServiceCompositionRoot } from './ServiceCompositionRoot.js';
 import { initializeBootstrapFoundation, runCapabilityPreflight, startRemoteRuntimeServices } from './bootstrapFoundation.js';
 import { composeSurfaceRuntime, registerShutdownHandlers, startChannelGateways, startZavorthControlSurface, startRuntimeWatchers } from './bootstrapSurface.js';
 import { createBootstrapSupervisor, printBootstrapBanner, runInitialRuntimeMaintenance } from './bootstrapSupervisor.js';
 
 export async function bootstrapZavorthRuntime(): Promise<void> {
   printBootstrapBanner();
+
+  // Composition root first: environment-derived defaults and disposable
+  // core-service registrations precede anything that could read them.
+  ServiceCompositionRoot.bootstrap();
 
   const supervisor = createBootstrapSupervisor();
   const runtimeArtifactMaintenanceService = new RuntimeArtifactMaintenanceService();

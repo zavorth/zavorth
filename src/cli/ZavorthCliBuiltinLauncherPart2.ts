@@ -1,4 +1,5 @@
 import path from 'path';
+import { runModelRuntimeDoctor } from './ZavorthCliModelRuntimeDoctor.js';
 import {
   projectRoot,
   printCliPanel,
@@ -243,6 +244,10 @@ export async function runBuiltinLauncherPart2(command: string, restArgs: string[
     && (restArgs.includes('--simple') || restArgs.includes('--advanced'))
   ) {
     return runProductizationProtectedRuntime('all', restArgs);
+  }
+
+  if (command === 'doctor' && ['model-runtime', 'llm-runtime'].includes(String(restArgs[0] || '').trim().toLowerCase())) {
+    return runModelRuntimeDoctor(restArgs.slice(1));
   }
 
   if (command === 'doctor' && String(restArgs[0] || '').trim().toLowerCase() === 'runtime') {

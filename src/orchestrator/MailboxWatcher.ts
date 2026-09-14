@@ -15,7 +15,7 @@ import { GeminiCliExecutor } from '../execution/GeminiCliExecutor.js';
 import { GeminiManagedAgentExecutor } from '../execution/GeminiManagedAgentExecutor.js';
 import { JulesExecutor } from '../execution/JulesExecutor.js';
 import { SwarmExecutor } from '../execution/SwarmExecutor.js';
-import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import type { Plan, PlanStep } from '../contracts/PlanContract.js';
 import type { Task } from '../contracts/TaskContract.js';
 import { isLearningWriteAllowed } from '../services/ZavorthLearningWriteAuth.js';
@@ -359,7 +359,7 @@ export class MailboxWatcher {
     gateway.registerExecutor(
       'swarm',
       new SwarmExecutor(
-        new LlmRuntimeService(),
+        getRuntimeCompositionRoot('orchestrator').getLlmRuntimeService(),
       ),
     );
     return gateway;

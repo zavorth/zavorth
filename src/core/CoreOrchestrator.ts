@@ -9,6 +9,8 @@ import {
   type SurfaceCommandBoundary,
 } from '../api/internal/InternalSurfaceApiCompat.js';
 import { DiscordSurfacePolicyService } from '../services/DiscordSurfacePolicyService.js';
+import { ParticipantIdentityService } from '../channels/identity/ParticipantIdentityService.js';
+import type { CanonicalChannelPlatform } from '../channels/contracts/ChannelMessageContract.js';
 import { SurfaceOperationalIntentService } from '../services/SurfaceOperationalIntentService.js';
 import { randomUUID } from 'crypto';
 
@@ -71,6 +73,7 @@ export class CoreOrchestrator implements IMessageBroker {
   private agentGateway: Pick<ZavorthAgentGateway, 'handle'> | null = null;
   private echoOutputStage: Pick<EchoOutputStageService, 'deliver'> | null = null;
   private readonly naturalRouter = new NaturalLanguageRouter();
+  private participantIdentity = new ParticipantIdentityService();
   private readonly surfaceOperationalIntentService: Pick<SurfaceOperationalIntentService, 'decideResponse'>;
   private readonly replyObservers: Array<(reply: { platform: string; chatId: string | null; userId: string | null; text: string }) => void> = [];
 
@@ -122,6 +125,50 @@ export class CoreOrchestrator implements IMessageBroker {
   public attachEchoOutputStage(stage: Pick<EchoOutputStageService, 'deliver'> | null): void {
     this.echoOutputStage = stage;
     this.logRepo.log('info', 'CoreOrchestrator', 'EchoOutputStage connected to the output bus.');
+  }
+
+  /** Shared participant identity store (multi-speaker attribution across surfaces). */
+  public attachParticipantIdentityService(service: ParticipantIdentityService): void {
+    this.participantIdentity = service;
+    this.logRepo.log('info', 'CoreOrchestrator', 'ParticipantIdentityService connected to natural ingress.');
+  }
+
+  /** Canonical participant platform for an agent channel, or null when outside the vocabulary. */
+  private resolveParticipantPlatform(channel: string): CanonicalChannelPlatform | null {
+    const CANONICAL = ['web', 'telegram', 'discord', 'slack', 'whatsapp', 'signal', 'imessage', 'teams', 'email', 'api'] as const;
+    return (CANONICAL as readonly string[]).includes(channel)
+      ? channel as CanonicalChannelPlatform
+      : null;
+  }
+
+  /**
+   * Registers the sender and returns text attributed with the speaker tag for
+   * group conversations. Direct messages keep the raw text verbatim.
+   */
+  private attributeGroupTurn(
+    ctx: IMessageContext,
+    platform: CanonicalChannelPlatform,
+    text: string,
+  ): { attributedText: string; roster: string | null } {
+    try {
+      const attribution = this.participantIdentity.attributeTurn({
+        platform,
+        chatId: ctx.chatId,
+        userId: ctx.userId,
+        ...(ctx.senderDisplayName ? { displayName: ctx.senderDisplayName } : {}),
+        isGroup: ctx.isGroup,
+        rawText: text,
+      });
+      return {
+        attributedText: attribution.attributedText,
+        roster: attribution.isGroup
+          ? this.participantIdentity.formatGroupRoster(platform, ctx.chatId) || null
+          : null,
+      };
+    } catch (error: unknown) {
+      this.logRepo.log('warn', 'CoreOrchestrator', `Participant attribution failed: ${errorMessage(error)}`);
+      return { attributedText: text, roster: null };
+    }
   }
 
   /**
@@ -510,6 +557,12 @@ export class CoreOrchestrator implements IMessageBroker {
 
     const channel = this.resolveUniversalAgentChannel(ctx.platform);
     const sessionId = this.resolveAgentSessionId(ctx);
+    // Speaker identity is registered on every natural turn; group text carries
+    // the [Name]: tag so the model never confuses who said what.
+    const participantPlatform = this.resolveParticipantPlatform(channel);
+    const attribution = participantPlatform
+      ? this.attributeGroupTurn(ctx, participantPlatform, text)
+      : { attributedText: text, roster: null };
     const responseDecision = await this.surfaceOperationalIntentService.decideResponse({
       surface: String(ctx.platform || 'unknown'),
       text,
@@ -532,7 +585,7 @@ export class CoreOrchestrator implements IMessageBroker {
           userId: ctx.userId,
           channel,
           sessionId,
-          text,
+          text: attribution.attributedText,
           workspace: null,
           replyPort: this.buildAgentReplyPort(ctx, channel),
           requestedTools: responseDecision.requestedTools,
@@ -549,6 +602,7 @@ export class CoreOrchestrator implements IMessageBroker {
             threadId: ctx.threadId || null,
             messageId: ctx.messageId || null,
             isGroup: ctx.isGroup,
+            participantRoster: attribution.roster,
             attachments: ctx.attachments || [],
             inlineDataCount: ctx.inlineData?.length || 0,
             nativeCommand: ctx.nativeCommand || null,

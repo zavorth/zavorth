@@ -4,6 +4,7 @@ import * as os from 'os';
 import { config } from '../config/index.js';
 import type { ChatMessage, ILlmProvider, ToolDefinition } from '../providers/ILlmProvider.js';
 import { LlmRuntimeService } from '../services/llm/LlmRuntimeService.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { type WorkspaceTaskKind, type WorkspaceTaskSubtype } from '../services/WorkspaceTaskKind.js';
 import { resolveWorkspaceLlmStrategy, type WorkspaceLlmStrategy } from '../services/WorkspaceLlmProfile.js';
 import { normalizeRoleSurface, resolveLlmRoleScopeId } from '../contracts/runtime/LlmRoleRoutingContract.js';
@@ -207,7 +208,7 @@ export class ConversationalAgent {
       return;
     }
 
-    this.llmRuntime = runtime.llmRuntime || new LlmRuntimeService();
+    this.llmRuntime = runtime.llmRuntime || getRuntimeCompositionRoot('agent').getLlmRuntimeService();
     this.toolRuntime = runtime.toolRuntime || null;
     this.contextEngine = runtime.contextEngine || null;
   }

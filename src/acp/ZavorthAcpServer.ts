@@ -417,9 +417,9 @@ export class ZavorthAcpServer {
     if (slash) {
       try {
         const { LlmRoleSurfaceCommands } = await import('../services/llm/LlmRoleSurfaceCommands.js');
-        const { LlmRuntimeService } = await import('../services/llm/LlmRuntimeService.js');
+        const { getRuntimeCompositionRoot } = await import('../runtime/agent/RuntimeCompositionRoot.js');
         const commands = new LlmRoleSurfaceCommands();
-        const runtime = new LlmRuntimeService();
+        const runtime = getRuntimeCompositionRoot('acp').getLlmRuntimeService();
         const ctx = {
           userId: session.id,
           surface: 'acp',

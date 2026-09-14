@@ -1,6 +1,6 @@
 /**
  * Zavorth 7-Layer Hierarchical Configuration Merging Engine.
- * Follows xAI Grok-Build layer precedence model.
+ * Layers merge in strict precedence order: product defaults < workspace < profile < runtime overrides.
  */
 
 import { ZavorthRootConfig, ZavorthRootConfigSchema } from './ConfigSchema.js';

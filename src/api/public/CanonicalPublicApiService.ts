@@ -322,6 +322,24 @@ export class CanonicalPublicApiService {
     };
   }
 
+  public verifyReceipt(receiptId: string): {
+    receiptId: string;
+    state: 'verified' | 'unverifiable' | 'not_found';
+    algorithm: 'sha256' | null;
+    digest: string | null;
+    generatedAt: string;
+  } {
+    const snapshot = this.readReceipts({ includeAdvanced: true });
+    const card = snapshot.cards.find((entry) => entry.id === receiptId);
+    return {
+      receiptId,
+      state: card?.integrity?.state === 'verified' ? 'verified' : card ? 'unverifiable' : 'not_found',
+      algorithm: card?.integrity?.algorithm || null,
+      digest: card?.integrity?.digest || null,
+      generatedAt: snapshot.generatedAt,
+    };
+  }
+
   public readMissions(input: {
     request?: string | null;
     selectedTemplateId?: string | null;

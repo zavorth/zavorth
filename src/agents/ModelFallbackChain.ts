@@ -7,6 +7,8 @@
  * and known-bad error cache within the session.
  */
 
+import type { RuntimeFailureClass } from '../contracts/runtime/model/index.js';
+
 export type FailureReason =
   | 'rate_limit'
   | 'auth_error'
@@ -14,6 +16,28 @@ export type FailureReason =
   | 'timeout'
   | 'server_error'
   | 'unknown';
+
+/**
+ * Canonical failure taxonomy (Phase 1) → this chain's cooldown reason.
+ * Single mapping source so chain cooldowns speak the same vocabulary as the
+ * canonical runtime failure policy. `billing` has no canonical class (quota
+ * classifies as rate_limited) — legacy-only reason.
+ */
+export function failureReasonFromCanonical(failureClass: RuntimeFailureClass): FailureReason {
+  switch (failureClass) {
+    case 'rate_limited':
+      return 'rate_limit';
+    case 'authentication':
+    case 'authorization':
+      return 'auth_error';
+    case 'network':
+      return 'timeout';
+    case 'provider_unavailable':
+      return 'server_error';
+    default:
+      return 'unknown';
+  }
+}
 
 export interface ModelCandidate {
   provider: string;

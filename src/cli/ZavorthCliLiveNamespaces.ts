@@ -89,6 +89,16 @@ export { idFromSpec, resolveNpmCommand } from './ZavorthCliCommunicationNamespac
 
 type JsonObject = Record<string, unknown>;
 
+function normalizeCommandResult(value: unknown): { exitCode: number; output: string } {
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    if (typeof record.exitCode === 'number' && typeof record.output === 'string') {
+      return { exitCode: record.exitCode, output: record.output };
+    }
+  }
+  return text(JSON.stringify(value ?? null));
+}
+
 const LIVE_COMMANDS = new Set([
   'actions', 'atlas', 'autonomy', 'background', 'backup', 'board', 'commitments', 'config', 'cron', 'daily', 'daemon', 'devices', 'directory', 'dns',
   'docs', 'exec-policy', 'gateway', 'goals', 'health', 'hooks', 'host', 'infer', 'logs', 'mcp', 'message', 'node',
@@ -120,7 +130,7 @@ export async function runZavorthLiveNamespaceCommand(input: {
     case 'board': return runTaskBoard(input.projectRoot, args);
     case 'certify': return runCertify(input.projectRoot, args);
     case 'commitments': return runCollection(input.projectRoot, 'commitments', args, 'commitment');
-    case 'config': return runConfig(input.projectRoot, args);
+    case 'config': return normalizeCommandResult(await runConfig(input.projectRoot, args));
     case 'cron': return runCronNamespace(input.projectRoot, args);
     case 'daily': return runDailyProduct(input.projectRoot, args);
     case 'daemon': return runServiceCommand(input.projectRoot, 'daemon', args);

@@ -8,11 +8,16 @@ import { AdapterRegistry } from '../adapters/llm/AdapterRegistry.js';
 import { OpenAICompatibleAdapter } from '../adapters/llm/providers/OpenAICompatibleAdapter.js';
 import { AnthropicAdapter } from '../adapters/llm/providers/AnthropicAdapter.js';
 import { GoogleGenAiAdapter } from '../adapters/llm/providers/GoogleGenAiAdapter.js';
-import { AgentLLMRuntime } from '../runtime/agent/AgentLLMRuntime.js';
+import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
+import { ServiceCompositionRoot } from '../bootstrap/ServiceCompositionRoot.js';
 import { ZavorthCli } from './ZavorthCli.js';
 import { loadConfig } from '../core/config/index.js';
 
 export async function bootstrapZavorthCli(argv: string[] = process.argv.slice(2)): Promise<number> {
+  // Same composition root as the daemon: defaults applied once, core
+  // singletons registered for lifecycle ownership.
+  ServiceCompositionRoot.bootstrap();
+
   const config = loadConfig();
 
   const registry = new AdapterRegistry();
@@ -22,7 +27,7 @@ export async function bootstrapZavorthCli(argv: string[] = process.argv.slice(2)
   registry.register(new OpenAICompatibleAdapter({ id: 'openai-compatible', name: 'Generic OpenAI-Compatible' }), true);
 
   const defaultAdapter = registry.getDefault();
-  const llmRuntime = new AgentLLMRuntime({ registry });
+  const llmRuntime = getRuntimeCompositionRoot('cli').createAgentLLMRuntime({ registry });
 
   const cli = new ZavorthCli({
     config,

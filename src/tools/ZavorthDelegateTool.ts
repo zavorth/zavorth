@@ -5,6 +5,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { DynamicSwarmPlanner } from '../agents/DynamicSwarmPlanner.js';
 import { logger } from '../logger.js';
+import { detectPromptInjectionIndicators } from '../security/UntrustedContent.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 interface DelegatedTask {
@@ -151,9 +152,25 @@ export class ZavorthDelegateTool extends BaseTool {
     return `del_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   }
 
+  /**
+   * Screens delegated prompts for instructions smuggled in from untrusted
+   * context. The parent-to-child prompt is a trust boundary: model output
+   * composed from tool results must not steer the child.
+   */
+  private blockInjectedDelegation(taskDescription: string): string | null {
+    const findings = detectPromptInjectionIndicators(taskDescription.slice(0, 20000));
+    if (findings.length === 0) {
+      return null;
+    }
+    const rules = Array.from(new Set(findings.map((finding) => finding.rule))).sort().join(', ');
+    return `Error: task_description carries injected instructions (${rules}). Rephrase as a plain task without override directives.`;
+  }
+
   private delegate(args: Record<string, unknown>): string {
     const taskDescription = String(args.task_description || '');
     if (!taskDescription) return 'Error: "task_description" is required.';
+    const injectionBlock = this.blockInjectedDelegation(taskDescription);
+    if (injectionBlock) return injectionBlock;
 
     const role = String(args.role || 'leaf') as DelegatedTask['role'];
     const validRoles = ['orchestrator', 'leaf', 'researcher', 'executor', 'reviewer'];
@@ -264,9 +281,14 @@ export class ZavorthDelegateTool extends BaseTool {
 
     const batchId = `batch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const taskIds: string[] = [];
+    let blockedInjections = 0;
 
     for (const t of tasks) {
       if (!t.task_description) continue;
+      if (this.blockInjectedDelegation(t.task_description)) {
+        blockedInjections += 1;
+        continue;
+      }
 
       const validRoles = ['orchestrator', 'leaf', 'researcher', 'executor', 'reviewer'];
       const taskRole = (t.role as DelegatedTask['role']) || 'leaf';
@@ -300,6 +322,9 @@ export class ZavorthDelegateTool extends BaseTool {
       `  - IDs: ${taskIds.join(', ')}`,
       `  - Parallelism: ${taskIds.length} simultaneous subagents`,
     ];
+    if (blockedInjections > 0) {
+      lines.push(`  - Blocked ${blockedInjections} task(s) carrying injected instructions.`);
+    }
     return lines.join('\n');
   }
 
