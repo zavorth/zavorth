@@ -638,22 +638,8 @@ function resolvePluginOsProjectRoot(metadata: Record<string, unknown>): string |
   return undefined;
 }
 
-function buildUserLanguageInstruction(text: unknown): string {
-  const language = inferLikelyUserLanguage(text);
-  if (language === 'spanish') {
-    return 'Detected user language: Spanish. Answer in Spanish unless the user explicitly asks for another language.';
-  }
-  if (language === 'english') {
-    return 'Detected user language: English. Answer in English unless the user explicitly asks for another language.';
-  }
-  if (language === 'portuguese') {
-    return 'Detected user language: Portuguese. Answer in Portuguese unless the user explicitly asks for another language.';
-  }
-  return 'Detected user language: unknown or mixed. Mirror the dominant language of the user message.';
-}
-
-function inferLikelyUserLanguage(text: unknown): 'spanish' | 'english' | 'portuguese' | 'unknown' {
-  return normalizeText(text).trim() ? 'unknown' : 'unknown';
+function buildUserLanguageInstruction(_text: unknown): string {
+  return 'Mirror the dominant natural language of the user message. Never let system UI labels or background memory override the user language.';
 }
 
 function recordOrNull(value: unknown): Record<string, unknown> | null {

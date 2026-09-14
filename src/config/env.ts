@@ -138,7 +138,7 @@ const channelsSchema = z.object({
 // ── Voice / TTS ───────────────────────────────────────────────────────────────
 const voiceSchema = z.object({
   ZAVORTH_VOICE_ENABLED: bool(false),
-  ZAVORTH_AGENT_TTS_VOICE: str('pt-BR-AntonioNeural'),
+  ZAVORTH_AGENT_TTS_VOICE: str(''),
   ELEVENLABS_VOICE_ID: str(),
   ELEVENLABS_MODEL: str('eleven_multilingual_v2'),
 });

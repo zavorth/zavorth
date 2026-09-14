@@ -28,7 +28,8 @@ export class SelfHealingSwarmLoop {
   static async runVerificationLoop(
     touchedFiles: string[],
     maxIterations = 3,
-    onIteration?: (iteration: number, status: string) => void
+    onIteration?: (iteration: number, status: string) => void,
+    repairAction?: (ticket: RepairTicket) => Promise<boolean>,
   ): Promise<SelfHealingLoopResult> {
     const lsp = EmbeddedLspManager.getInstance();
     const tickets: RepairTicket[] = [];
@@ -70,10 +71,14 @@ export class SelfHealingSwarmLoop {
         onIteration(i, `Auditor identified ${errorDiags.length} issue(s). Dispatching repair to Coder...`);
       }
 
-      // Simulate Coder applying target surgical patch
-      // In subsequent cycle, LSP re-evaluates
-      if (i < maxIterations) {
-        // Perform simulated repair
+      if (repairAction && i < maxIterations) {
+        const repaired = await repairAction(ticket);
+        if (!repaired) {
+          break;
+        }
+      } else {
+        // No real automated repair handler attached or final iteration reached
+        break;
       }
     }
 

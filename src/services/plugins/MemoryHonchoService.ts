@@ -121,7 +121,7 @@ export class MemoryHonchoService {
         communication_preferences: {
           formality: 'adaptive',
           verbosity: 'adaptive',
-          language: 'pt-BR',
+          language: process.env.ZAVORTH_LANG || 'en-US',
           tone: 'friendly',
         },
         knowledge_areas: [],

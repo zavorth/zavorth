@@ -36,9 +36,9 @@ const NEWS_RSS_FEEDS: ReadonlyArray<NewsRssFeed> = [
     topics: ['general', 'news'],
   },
   {
-    id: 'google-news-pt',
-    url: 'https://news.google.com/rss?hl=pt-BR&gl=BR&ceid=BR:pt-419',
-    label: 'Google News BR RSS (generic briefing)',
+    id: 'google-news-custom',
+    url: process.env.NEWS_RSS_URL || 'https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en',
+    label: 'Google News RSS (custom briefing)',
     topics: ['general', 'news'],
   },
   {

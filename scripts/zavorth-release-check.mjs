@@ -88,7 +88,7 @@ function checkCommand(label, command, args) {
 
 function checkProductHygiene() {
   const checks = [];
-  const publicFiles = ['README.md', 'docs/README.md', 'docs/quickstart.md', 'docs/zavorth-cli.md', 'BOOTSTRAP.md', 'TODO.md'];
+  const publicFiles = ['README.md', 'docs/README.md', 'docs/quickstart.md', 'docs/zavorth-cli.md', 'BOOTSTRAP.md', 'docs/TODO.md'];
   const forbiddenPhrases = ['implementation diary', 'defork', 'temporary scratchpad'];
   for (const file of publicFiles) {
     if (!fs.existsSync(file)) continue;

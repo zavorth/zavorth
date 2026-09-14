@@ -145,7 +145,6 @@ export async function certifyChannelAdapter(
 }
 
 const APPROVAL_LABELS: Record<string, { approve: string; deny: string }> = {
-  'pt-BR': { approve: 'Approve', deny: 'Deny' },
   default: { approve: 'Approve', deny: 'Deny' },
 };
 

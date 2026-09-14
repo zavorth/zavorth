@@ -90,6 +90,10 @@ export class ZavorthI18nService {
     return ['en-US', 'pt-BR'];
   }
 
+  getLocalizationService(): ZavorthLocalizationService {
+    return this.localization;
+  }
+
   getLoadedNamespaces(): LocaleNamespace[] {
     const englishNamespaces = getLegacyEnglishNamespaces();
     return NAMESPACE_LIST.filter((ns) => englishNamespaces.includes(ns));

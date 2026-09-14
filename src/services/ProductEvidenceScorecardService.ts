@@ -101,9 +101,6 @@ export class ProductEvidenceScorecardService {
 
   private localizeClaim(claim: ProductEvidenceClaimManifest, locale: string): string {
     const normalized = locale.toLowerCase();
-    if (normalized === 'pt' || normalized === 'pt-br') {
-      return claim.claim['pt-BR'] ?? claim.claim['en-US'];
-    }
-    return claim.claim['en-US'] ?? claim.claim['pt-BR'];
+    return claim.claim[locale] ?? claim.claim[normalized] ?? claim.claim['en-US'] ?? Object.values(claim.claim)[0] ?? '';
   }
 }

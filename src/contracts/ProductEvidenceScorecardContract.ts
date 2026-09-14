@@ -1,6 +1,5 @@
 export type ProductEvidenceLocaleText = {
   'en-US': string;
-  'pt-BR': string;
   [locale: string]: string;
 };
 
