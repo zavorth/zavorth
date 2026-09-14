@@ -1,4 +1,5 @@
-﻿import { sanitizedProviderFetch } from '../security/SanitizedProviderFetch.js';
+import { spawn } from 'node:child_process';
+import { sanitizedProviderFetch } from '../security/SanitizedProviderFetch.js';
 import type {
   ChatMessage,
   ILlmProvider,
@@ -14,9 +15,14 @@ export interface DynamicAdapterConfig {
   baseUrl: string;
   apiKey: string;
   defaultModel: string;
-  protocol: 'openai_compatible' | 'gemini_native' | 'claude_native' | 'ollama_native';
+  protocol: 'openai_compatible' | 'gemini_native' | 'claude_native' | 'ollama_native' | 'stdio' | (string & {});
   /** Injectable transport for tests; defaults to the sanitized provider fetch. */
   fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
+  /** Optional custom command or arguments for stdio protocol (defaults to baseUrl as command) */
+  stdioCommand?: string;
+  stdioArgs?: string[];
+  stdioEnv?: Record<string, string>;
+  cwd?: string;
 }
 
 interface OpenAiChatRequest {
@@ -114,6 +120,10 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
     _tools?: ToolDefinition[],
     options?: ProviderChatOptions,
   ): AsyncIterable<LlmStreamEvent> {
+    if (this.config.protocol === 'stdio') {
+      yield* this.streamChatStdio(messages, _tools, options);
+      return;
+    }
     if (this.config.protocol === 'gemini_native' || this.config.protocol === 'claude_native') {
       // These transports are not natively streamed here; expose the same
       // terminal projection the decorator provides so callers get one shape.
@@ -298,6 +308,8 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
     const normalized = applyProviderTransforms(this.config.providerId, messages);
 
     switch (this.config.protocol) {
+      case 'stdio':
+        return this.chatStdio(normalized, model, timeoutMs, options);
       case 'openai_compatible':
       case 'ollama_native':
         return this.chatOpenAiCompatible(normalized, model, timeoutMs, options);
@@ -522,5 +534,208 @@ export class ZavorthUniversalDynamicAdapter implements ILlmProvider {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  private resolveStdioCommand(): { command: string; args: string[] } {
+    const raw = String(this.config.stdioCommand || this.config.baseUrl || '').trim();
+    const command = raw.startsWith('stdio://') ? raw.slice(8) : raw;
+    const args = Array.isArray(this.config.stdioArgs) ? [...this.config.stdioArgs] : [];
+    return { command: command || 'llama-cli', args };
+  }
+
+  private async chatStdio(
+    messages: ChatMessage[],
+    model: string,
+    timeoutMs: number,
+    options?: Pick<ProviderChatOptions, 'maxTokens' | 'reasoningEffort' | 'temperature' | 'signal'>,
+  ): Promise<LlmResponse> {
+    const { command, args } = this.resolveStdioCommand();
+    const childArgs = args.length > 0 ? args : ['--model', model];
+    const budget = resolveCompletionBudgetTokens(options);
+    const payload = JSON.stringify({
+      model,
+      messages: messages.map((m) => ({ role: m.role, content: m.content ?? '' })),
+      max_tokens: budget,
+      ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
+    });
+
+    return new Promise<LlmResponse>((resolve, reject) => {
+      let stdout = '';
+      let stderr = '';
+      let settled = false;
+
+      const child = spawn(command, childArgs, {
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: { ...process.env, ...this.config.stdioEnv },
+        cwd: this.config.cwd,
+        shell: false,
+      });
+
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          child.kill();
+          reject(new Error(`stdio process timed out after ${timeoutMs}ms: ${command}`));
+        }
+      }, timeoutMs);
+
+      if (options?.signal) {
+        if (options.signal.aborted) {
+          settled = true;
+          clearTimeout(timer);
+          child.kill();
+          reject(new Error('Operation aborted'));
+          return;
+        }
+        options.signal.addEventListener('abort', () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            child.kill();
+            reject(new Error('Operation aborted'));
+          }
+        }, { once: true });
+      }
+
+      child.stdout.on('data', (chunk: Buffer) => {
+        stdout += chunk.toString('utf-8');
+      });
+
+      child.stderr.on('data', (chunk: Buffer) => {
+        stderr += chunk.toString('utf-8');
+      });
+
+      child.on('error', (err: Error) => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          reject(new Error(`Failed to spawn stdio provider "${command}": ${err.message}`));
+        }
+      });
+
+      child.on('close', (code: number | null) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+
+        if (code !== 0 && code !== null && !stdout.trim()) {
+          reject(new Error(`stdio process exited with code ${code}: ${stderr.trim() || 'Unknown error'}`));
+          return;
+        }
+
+        const trimmed = stdout.trim();
+        let content = trimmed;
+        let finishReason = 'stop';
+        let inputTokens = 0;
+        let outputTokens = 0;
+
+        try {
+          const parsed = JSON.parse(trimmed) as {
+            content?: string;
+            choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
+            response?: string;
+            usage?: { prompt_tokens?: number; input?: number; completion_tokens?: number; output?: number };
+          };
+          if (typeof parsed.content === 'string') {
+            content = parsed.content;
+          } else if (parsed.choices?.[0]?.message?.content) {
+            content = parsed.choices[0].message.content;
+            finishReason = parsed.choices[0].finish_reason || 'stop';
+          } else if (typeof parsed.response === 'string') {
+            content = parsed.response;
+          }
+          if (parsed.usage) {
+            inputTokens = Number(parsed.usage.prompt_tokens ?? parsed.usage.input ?? 0);
+            outputTokens = Number(parsed.usage.completion_tokens ?? parsed.usage.output ?? 0);
+          }
+        } catch {
+          // stdout was plain text, use as-is
+        }
+
+        resolve({
+          content: content || null,
+          finishReason,
+          toolCalls: [],
+          tokens: { input: inputTokens, output: outputTokens },
+          metadata: { providerNativeTokenStreaming: false, stdioCommand: command },
+        });
+      });
+
+      child.stdin.write(payload);
+      child.stdin.end();
+    });
+  }
+
+  private async *streamChatStdio(
+    messages: ChatMessage[],
+    _tools?: ToolDefinition[],
+    options?: ProviderChatOptions,
+  ): AsyncIterable<LlmStreamEvent> {
+    const model = options?.modelName || this.config.defaultModel;
+    const timeoutMs = options?.timeoutMs ?? 60_000;
+    const normalizedMessages = applyProviderTransforms(this.config.providerId, messages);
+    const { command, args } = this.resolveStdioCommand();
+    const childArgs = args.length > 0 ? args : ['--model', model];
+    const budget = resolveCompletionBudgetTokens(options);
+    const payload = JSON.stringify({
+      model,
+      messages: normalizedMessages.map((m) => ({ role: m.role, content: m.content ?? '' })),
+      stream: true,
+      max_tokens: budget,
+      ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
+    });
+
+    yield { type: 'start', accumulated: '', done: false };
+
+    const child = spawn(command, childArgs, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: { ...process.env, ...this.config.stdioEnv },
+      cwd: this.config.cwd,
+      shell: false,
+    });
+
+    const timer = setTimeout(() => {
+      child.kill();
+    }, timeoutMs);
+
+    if (options?.signal) {
+      if (options.signal.aborted) child.kill();
+      else options.signal.addEventListener('abort', () => child.kill(), { once: true });
+    }
+
+    child.stdin.write(payload);
+    child.stdin.end();
+
+    let accumulated = '';
+    let chunkIndex = 0;
+
+    for await (const chunk of child.stdout) {
+      const text = chunk.toString('utf-8');
+      if (!text) continue;
+      accumulated += text;
+      chunkIndex += 1;
+      yield {
+        type: 'delta',
+        delta: text,
+        accumulated,
+        chunkIndex,
+        done: false,
+      };
+    }
+
+    clearTimeout(timer);
+
+    yield {
+      type: 'done',
+      accumulated,
+      done: true,
+      response: {
+        content: accumulated || null,
+        toolCalls: [],
+        finishReason: 'stop',
+        tokens: { input: 0, output: 0 },
+        metadata: { providerNativeTokenStreaming: true, stdioCommand: command },
+      },
+    };
   }
 }

@@ -12,6 +12,8 @@ export type OpenAiCompatibleModelDiscoveryInput = {
   fetchImpl?: typeof fetch;
   egressGuard?: (rawUrl: string) => Promise<unknown>;
   timeoutMs?: number;
+  ttlMs?: number;
+  forceRefresh?: boolean;
 };
 
 export type OpenAiCompatibleModelDiscoveryResult = {
@@ -33,11 +35,58 @@ function normalizeBaseUrl(baseUrl: string): string {
   return base;
 }
 
+const DEFAULT_DISCOVERY_TTL_MS = 5 * 60 * 1000;
+
 export class OpenAiCompatibleModelDiscoveryAdapter {
+  private cache = new Map<string, { result: OpenAiCompatibleModelDiscoveryResult; expiresAt: number }>();
+
+  public clearCache(): void {
+    this.cache.clear();
+  }
+
+  public syncToRouter(
+    discoveryResult: OpenAiCompatibleModelDiscoveryResult,
+    router: { addModelProfile: (profile: Record<string, unknown>) => void },
+  ): number {
+    let count = 0;
+    const providerId = discoveryResult.providerCatalog.providerId;
+    for (const model of discoveryResult.providerCatalog.models) {
+      const profileId = `${providerId}:${model.id}`;
+      const isVision = model.type === 'image';
+      router.addModelProfile({
+        id: profileId,
+        provider: providerId,
+        model: model.id,
+        capabilities: ['chat', ...(isVision ? ['vision'] : [])],
+        cost_per_1k_input: 0,
+        cost_per_1k_output: 0,
+        max_context_tokens: 32768,
+        supports_streaming: true,
+        supports_vision: isVision,
+        supports_function_calling: true,
+        reasoning_effort: 'medium',
+        latency_tier: 'medium',
+        quality_tier: 'standard',
+      });
+      count++;
+    }
+    return count;
+  }
+
   public async discover(input: OpenAiCompatibleModelDiscoveryInput): Promise<OpenAiCompatibleModelDiscoveryResult> {
+    const base = normalizeBaseUrl(input.baseUrl);
+    const cacheKey = `${input.providerId}:${base}`;
+    const now = Date.now();
+
+    if (!input.forceRefresh) {
+      const hit = this.cache.get(cacheKey);
+      if (hit && hit.expiresAt > now) {
+        return hit.result;
+      }
+    }
+
     const fetchImpl = input.fetchImpl || fetch;
     const egressGuard = input.egressGuard || assertProviderRequestTargetAllowed;
-    const base = normalizeBaseUrl(input.baseUrl);
     const endpoints = [
       `${base}/v1/models`,
       `${base}/models`,
@@ -60,7 +109,7 @@ export class OpenAiCompatibleModelDiscoveryAdapter {
         if (response.ok) {
           const data = await response.json();
           const rawModels = Array.isArray(data.data) ? data.data : Array.isArray(data.models) ? data.models : [];
-          return {
+          const result: OpenAiCompatibleModelDiscoveryResult = {
             source: 'live_api',
             status: response.status,
             warning: null,
@@ -79,6 +128,11 @@ export class OpenAiCompatibleModelDiscoveryAdapter {
               })),
             },
           };
+          this.cache.set(cacheKey, {
+            result,
+            expiresAt: now + (input.ttlMs || DEFAULT_DISCOVERY_TTL_MS),
+          });
+          return result;
         }
         lastStatus = response.status;
         if (response.status === 401 || response.status === 403) {

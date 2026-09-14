@@ -21,7 +21,7 @@ export interface TranscriptionOptions {
   validator?: (result: AudioTranscriptionResult) => { accepted: boolean; reason?: string };
 }
 
-export type AudioTranscriptionProvider = 'gemini' | 'openai' | 'groq' | 'deepgram' | 'whisper.cpp';
+export type AudioTranscriptionProvider = string;
 
 export interface AudioTranscriptionResult {
   text: string;
@@ -148,9 +148,8 @@ export class AudioHandler {
   }
 
   private normalizeTranscriptionProvider(provider: string): AudioTranscriptionProvider {
-    return ['gemini', 'openai', 'groq', 'deepgram', 'whisper.cpp'].includes(provider)
-      ? provider as AudioTranscriptionProvider
-      : 'whisper.cpp';
+    const clean = String(provider || '').trim().toLowerCase();
+    return clean || 'whisper.cpp';
   }
 
   private resolveMimeType(filePath: string): string {

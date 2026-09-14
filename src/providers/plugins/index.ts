@@ -2,7 +2,7 @@ import { registerBatch } from './PluginLoader.js';
 import type { ProviderPlugin, ProviderPluginManifest, ProviderPluginFactory } from './ProviderPluginManifest.js';
 
 export type { ProviderPlugin, ProviderPluginManifest, ProviderPluginFactory };
-export { registerPlugin, registerBatch } from './PluginLoader.js';
+export { registerPlugin, registerBatch, loadDiskProviderPlugins } from './PluginLoader.js';
 
 import gemini from './gemini.plugin.js';
 import deepseek from './deepseek.plugin.js';

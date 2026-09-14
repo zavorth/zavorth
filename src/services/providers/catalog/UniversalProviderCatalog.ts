@@ -24,7 +24,7 @@ export interface ProviderCatalogEntry {
   envKey: string;
   envKeys?: string[];
   defaultModel?: string;
-  protocol: 'openai_compatible' | 'anthropic' | 'gemini_native' | 'claude_native' | 'ollama_native';
+  protocol: 'openai_compatible' | 'anthropic' | 'gemini_native' | 'claude_native' | 'ollama_native' | 'stdio' | (string & {});
   runtimeSupported: boolean;
 }
 
