@@ -143,7 +143,26 @@ export const pt: LocalizationCatalog = {
     prompt: {
       entry: '{ordinal}[{risk}] {label} — ref {ref}',
       hint:
-        'Responda 1 (ou a referência) para permitir uma vez; use /approve <referência> com once/session/always, /reject <referência> (ou /deny) para negar, ou responda other para digitar sua resposta.',
+        'Use os botões interativos, responda com o número da opção ou descreva sua decisão com suas próprias palavras.',
+      clarificationNeeded:
+        'Não foi possível determinar sua decisão com certeza. Por favor, selecione o número da opção ou clique em um dos botões.',
+    },
+    choices: {
+      header: 'Escolha como tratar esta ação:',
+      once: 'Permitir uma vez',
+      session: 'Nesta sessão',
+      always: 'Sempre permitir',
+      defer: 'Adiar / Pausar',
+      deny: 'Negar',
+      other: 'Ajustar / Outro',
+      descriptions: {
+        once: 'Permite apenas esta execução pontual',
+        session: 'Lembra a autorização durante toda a sessão atual',
+        always: 'Lembra permanentemente para esta ferramenta/padrão',
+        defer: 'Pausa a execução sem cancelar ou bloquear',
+        deny: 'Bloqueia a execução imediatamente',
+        other: 'Forneça instruções de ajuste ou parâmetros alternativos',
+      },
     },
     receipt: {
       approved: 'Aprovado {ref} ({choice}).',
@@ -211,5 +230,13 @@ export const pt: LocalizationCatalog = {
     authLabel: 'Auth',
     connectedAtLabel: 'Conectado em',
     disconnectServiceHint: '• Desconectar um serviço: `/disconnect <alvo>`',
+  },
+  bot: {
+    toneUpdated: 'Postura da persona {id} atualizada.',
+    memoryInspected: 'Grafo de memória de {id}: {count} entradas.',
+    memoryCleared: 'Memória da persona {id} purgada.',
+    pipelineStarted: 'Esteira engajada: {chain}.',
+    invalidSyntax: 'Sintaxe inválida. Formato esperado: /bot pipeline <bot1> -> <bot2>',
+    personaNotFound: 'Persona {id} não encontrada no registro.',
   },
 };

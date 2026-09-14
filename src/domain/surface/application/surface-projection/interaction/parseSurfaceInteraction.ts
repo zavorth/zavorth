@@ -8,6 +8,12 @@ import {
   type SemanticInteractionEvent,
 } from './SemanticInteractionContract.js';
 import { matchReactionMapping, parseReactionInteraction } from './SurfaceReactions.js';
+import {
+  type IApprovalClassifier,
+  type ClassifierPolicy,
+  SemanticApprovalClassifier,
+  mapApprovalIntentToChoice,
+} from './SemanticApprovalClassifier.js';
 
 function baseEvent(
   input: ParseSurfaceInteractionInput,
@@ -376,3 +382,121 @@ export function isPermissionDecisionEvent(event: SemanticInteractionEvent): bool
 export function isUndoEvent(event: SemanticInteractionEvent): boolean {
   return event?.action === 'undo' && Boolean(event.approvalId);
 }
+
+/**
+ * Asynchronously parse surface interaction with semantic fallback.
+ * Structured inputs (callbacks, numbered replies, slash commands, bare commands)
+ * are resolved immediately; free-form natural language is processed via
+ * the IApprovalClassifier to deduce intent with confidence thresholding.
+ */
+export async function parseSurfaceInteractionAsync(
+  input: ParseSurfaceInteractionInput,
+  classifier?: IApprovalClassifier,
+  policy?: Partial<ClassifierPolicy>,
+): Promise<SemanticInteractionEvent | null> {
+  const syncEvent = parseSurfaceInteraction(input);
+  if (!syncEvent) return null;
+  if (syncEvent.kind !== 'unknown') return syncEvent;
+
+  const activeClassifier = classifier ?? new SemanticApprovalClassifier();
+  const contextSummary =
+    typeof input.metadata?.contextSummary === 'string'
+      ? input.metadata.contextSummary
+      : undefined;
+
+  const result = await activeClassifier.classify(
+    { text: input.raw, contextSummary },
+    policy,
+  );
+
+  const approvalId =
+    String(input.metadata?.approvalId || input.metadata?.taskId || '').trim() || null;
+
+  switch (result.intent) {
+    case 'approve': {
+      const preferredScope =
+        (input.metadata?.preferredScope as 'once' | 'session' | 'always') || 'once';
+      const choice = mapApprovalIntentToChoice('approve', preferredScope);
+      return baseEvent(input, {
+        kind: 'command',
+        controlId: 'agent-permission-choices',
+        optionId: choice ? `agent-perm-${choice}` : null,
+        approvalId,
+        choice,
+        action: 'approve',
+        metadata: {
+          intent: 'approve',
+          confidence: result.confidence,
+          rawInterpretation: result.rawInterpretation,
+        },
+      });
+    }
+    case 'deny': {
+      const choice = mapApprovalIntentToChoice('deny');
+      return baseEvent(input, {
+        kind: 'command',
+        controlId: 'agent-permission-choices',
+        optionId: 'agent-perm-deny',
+        approvalId,
+        choice,
+        action: 'reject',
+        metadata: {
+          intent: 'deny',
+          confidence: result.confidence,
+          rawInterpretation: result.rawInterpretation,
+        },
+      });
+    }
+    case 'defer': {
+      return baseEvent(input, {
+        kind: 'command',
+        controlId: 'agent-permission-choices',
+        optionId: 'agent-perm-defer',
+        approvalId,
+        choice: null,
+        action: 'unknown',
+        metadata: {
+          status: 'deferred',
+          intent: 'defer',
+          confidence: result.confidence,
+          rawInterpretation: result.rawInterpretation,
+        },
+      });
+    }
+    case 'steering': {
+      return baseEvent(input, {
+        kind: 'command',
+        controlId: 'agent-permission-choices',
+        optionId: 'agent-perm-other',
+        approvalId,
+        choice: null,
+        action: 'unknown',
+        metadata: {
+          status: 'steering',
+          intent: 'steering',
+          directives: result.steeringDirectives ?? [input.raw],
+          confidence: result.confidence,
+          rawInterpretation: result.rawInterpretation,
+        },
+      });
+    }
+    case 'needs_clarification':
+    default: {
+      return baseEvent(input, {
+        kind: 'unknown',
+        controlId: null,
+        optionId: null,
+        approvalId,
+        choice: null,
+        action: 'unknown',
+        metadata: {
+          intent: 'needs_clarification',
+          confidence: result.confidence,
+          clarificationNeeded: true,
+          rawInterpretation: result.rawInterpretation,
+        },
+      });
+    }
+  }
+}
+

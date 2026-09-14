@@ -41,8 +41,16 @@ describe('ChannelApprovalStrings (facade-backed rendering)', () => {
         ),
       ).toBe('2. [danger] Run shell command — ref approval-9');
       expect(formatChannelApprovalString('prompt.hint', {}, 'en-US')).toBe(
-        'Reply 1 (or the ref) to allow once, approve / approve session / approve always, reject (or deny) to refuse, or reply other to type your answer.',
+        'Use the interactive controls, reply with the option number, or describe your decision in your own words.',
       );
+      expect(formatChannelApprovalString('prompt.clarificationNeeded', {}, 'en-US')).toBe(
+        'I could not determine your decision with certainty. Please select an option number or click one of the buttons.',
+      );
+      expect(formatChannelApprovalString('choices.header', {}, 'en-US')).toBe(
+        'Choose how to handle this action:',
+      );
+      expect(formatChannelApprovalString('choices.once', {}, 'en-US')).toBe('Run once');
+      expect(formatChannelApprovalString('choices.defer', {}, 'en-US')).toBe('Defer / Pause');
       expect(formatChannelApprovalString('receipt.approved', { ref: 'a1', choice: 'session' }, 'en-US')).toBe(
         'Approved a1 (session).',
       );
@@ -82,6 +90,12 @@ describe('ChannelApprovalStrings (facade-backed rendering)', () => {
       );
       expect(formatChannelApprovalString('receipt.notFound', { ref: 'a1' }, 'pt')).toContain('Nenhuma');
       expect(formatChannelApprovalString('other.armed', { count: 2 }, 'pt-BR')).toContain('Descreva sua resposta');
+      expect(formatChannelApprovalString('choices.header', {}, 'pt-BR')).toBe(
+        'Escolha como tratar esta ação:',
+      );
+      expect(formatChannelApprovalString('prompt.hint', {}, 'pt-BR')).toBe(
+        'Use os botões interativos, responda com o número da opção ou descreva sua decisão com suas próprias palavras.',
+      );
     });
 
     it('serves English copy for catalogs without approval coverage', () => {
@@ -97,11 +111,12 @@ describe('ChannelApprovalStrings (facade-backed rendering)', () => {
       const entries = [{ label: 'Run shell command', risk: 'danger', ref: 'approval-1' }];
 
       const enPrompt = renderApprovalPromptForSurface(presentation, entries, undefined);
-      expect(String(enPrompt)).toContain('Reply 1 (or the ref)');
+      expect(String(enPrompt)).toContain('Use the interactive controls');
 
       const ptPrompt = renderApprovalPromptForSurface(presentation, entries, 'pt-BR');
-      expect(String(ptPrompt)).toContain('/approve <referência>');
+      expect(String(ptPrompt)).toContain('Use os botões interativos');
       expect(String(ptPrompt)).toContain('[danger] Run shell command — ref approval-1');
+
 
       expect(
         renderApprovalDecisionReceiptForSurface(

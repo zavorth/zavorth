@@ -1,8 +1,12 @@
 import {
   type CreatePersonaInput,
   type PersonaIsolationMode,
+  type LivingPersonaContract,
+  type PersonaPosture,
   sanitizePersonaId,
 } from './PersonaContract.js';
+import { logger } from '../../../logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 
 export interface DynamicPersonaCompilationRequest {
   userIntent: string;
@@ -90,12 +94,60 @@ export class DynamicPersonaCompilerService {
         if (synthesized) {
           return synthesized;
         }
-      } catch {
-        // Fall back to deterministic semantic catalog matching on LLM failure
+      } catch (err) {
+        logger.debug(`LLM persona synthesis failed, falling back to semantic catalog: ${asErrorLike(err).message}`);
       }
     }
 
     return this.synthesizeWithSemanticCatalog(rawIntent, request);
+  }
+
+  public compilePosturePrompt(posture: PersonaPosture): string {
+    const entries = Object.entries(posture);
+    if (entries.length === 0) return '';
+    const lines = entries.map(([trait, score]) => {
+      const intensity = score >= 0.8 ? 'High' : score >= 0.4 ? 'Moderate' : 'Low';
+      return `- ${trait}: ${(score * 100).toFixed(0)}% (${intensity} affinity)`;
+    });
+    return `# Behavioral Posture Directives:\n${lines.join('\n')}\nIncorporate these posture preferences into all reasoning and interaction styles.`;
+  }
+
+  public async compilePosturePromptAsync(posture: PersonaPosture): Promise<string> {
+    if (this.llmClient) {
+      try {
+        const postureDescription = Object.entries(posture)
+          .map(([t, s]) => `${t}: ${(s * 100).toFixed(0)}%`)
+          .join(', ');
+        const prompt = [
+          'You are the Zavorth Persona Synthesis Engine.',
+          'Synthesize concise behavioral instructions for an agent given these personality posture trait weights:',
+          postureDescription,
+          'Return ONLY the behavioral guidance instructions text.',
+        ].join('\n');
+        const response = await this.llmClient.completePrompt(prompt);
+        if (response && response.trim()) {
+          return `# Behavioral Posture Directives:\n${response.trim()}`;
+        }
+      } catch (err) {
+        logger.debug(`LLM posture synthesis failed, falling back to deterministic: ${asErrorLike(err).message}`);
+      }
+    }
+    return this.compilePosturePrompt(posture);
+  }
+
+  public compileLivingPersonaPrompt(
+    contract: LivingPersonaContract,
+    baseSystemPrompt?: string,
+  ): string {
+    const postureInstructions = contract.compiledPosturePrompt || this.compilePosturePrompt(contract.posture);
+    const base = (baseSystemPrompt || '').trim();
+    if (!base) {
+      return postureInstructions;
+    }
+    if (!postureInstructions) {
+      return base;
+    }
+    return `${base}\n\n${postureInstructions}`;
   }
 
   private async synthesizeWithLlm(
@@ -282,7 +334,8 @@ export class DynamicPersonaCompilerService {
         return JSON.parse(content.slice(start, end + 1));
       }
       return JSON.parse(content);
-    } catch {
+    } catch (err) {
+      logger.debug(`Safe JSON parse for persona failed: ${asErrorLike(err).message}`);
       return null;
     }
   }

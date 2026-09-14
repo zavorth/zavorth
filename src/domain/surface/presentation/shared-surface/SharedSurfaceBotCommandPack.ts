@@ -3,12 +3,19 @@ import { PersonaRegistryService } from '../../../../runtime/agent/roster/Persona
 import { DynamicPersonaCompilerService } from '../../../../runtime/agent/roster/DynamicPersonaCompilerService.js';
 import { PeerReviewAdvisoryService } from '../../../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
 import type { PersonaTaskRunner } from '../../../../runtime/agent/roster/PersonaTaskRunnerContract.js';
+import { LivingPersonaEntity } from '../../../../runtime/agent/roster/LivingPersonaEntity.js';
+import { parsePipelineCommand } from '../../application/surface-projection/interaction/OmniMentionRouter.js';
+import { createLegacyAwareLocalizationService } from '../../../../services/localization/legacySupport.js';
+import type { ZavorthLocalizationService } from '../../../../services/localization/ZavorthLocalizationService.js';
 
 export interface SharedSurfaceBotCommandPackDeps {
   personaRegistryService: PersonaRegistryService;
   dynamicCompilerService?: DynamicPersonaCompilerService;
   peerReviewService?: PeerReviewAdvisoryService;
   personaRunner?: PersonaTaskRunner | null;
+  livingPersonaEntities?: Map<string, LivingPersonaEntity>;
+  livingPersonaRegistry?: Map<string, LivingPersonaEntity>;
+  localizationService?: ZavorthLocalizationService;
 }
 
 export class SharedSurfaceBotCommandPack {
@@ -16,12 +23,28 @@ export class SharedSurfaceBotCommandPack {
   private readonly compiler: DynamicPersonaCompilerService;
   private readonly peerReviewService: PeerReviewAdvisoryService;
   private readonly personaRunner: PersonaTaskRunner | null;
+  private readonly livingEntities: Map<string, LivingPersonaEntity>;
+  private readonly localizationService: ZavorthLocalizationService;
 
   constructor(deps: SharedSurfaceBotCommandPackDeps) {
     this.registry = deps.personaRegistryService;
     this.compiler = deps.dynamicCompilerService || new DynamicPersonaCompilerService();
     this.peerReviewService = deps.peerReviewService || new PeerReviewAdvisoryService();
     this.personaRunner = deps.personaRunner || null;
+    this.livingEntities = deps.livingPersonaEntities || deps.livingPersonaRegistry || new Map();
+    this.localizationService = deps.localizationService || createLegacyAwareLocalizationService();
+  }
+
+  public registerLivingPersona(entity: LivingPersonaEntity): void {
+    this.livingEntities.set(entity.getId().toLowerCase(), entity);
+  }
+
+  public getLivingPersona(id: string): LivingPersonaEntity | undefined {
+    return this.livingEntities.get(id.toLowerCase());
+  }
+
+  private t(key: string, params: Record<string, string | number> = {}, locale?: string | null): string {
+    return this.localizationService.t(key, params, locale || undefined);
   }
 
   public async maybeHandle(ctx: IMessageContext, commandType: string, args: string): Promise<boolean> {
@@ -58,6 +81,19 @@ export class SharedSurfaceBotCommandPack {
         return true;
       case 'review':
         await this.handleReview(ctx, subArgs);
+        return true;
+      case 'posture':
+      case 'tone':
+        await this.handlePosture(ctx, subArgs);
+        return true;
+      case 'memory':
+        await this.handleMemory(ctx, subArgs);
+        return true;
+      case 'memory-clear':
+        await this.handleMemory(ctx, `${subArgs} clear`);
+        return true;
+      case 'pipeline':
+        await this.handlePipeline(ctx, subArgs);
         return true;
       default:
         await this.handleHelp(ctx);
@@ -234,6 +270,142 @@ export class SharedSurfaceBotCommandPack {
     await ctx.reply(lines.join('\n'));
   }
 
+  private async handlePosture(ctx: IMessageContext, subArgs: string): Promise<void> {
+    const trimmed = subArgs.trim();
+    if (!trimmed) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return;
+    }
+
+    const parts = trimmed.split(/\s+/);
+    const rawId = parts[0] || '';
+    const id = rawId.replace(/^@+/, '').toLowerCase();
+    const rest = parts.slice(1).join(' ').trim();
+
+    await this.registry.initialize();
+    const entity = this.livingEntities.get(id);
+    const basePersona = this.registry.getPersona(id);
+
+    if (!entity && !basePersona) {
+      await ctx.reply(this.t('bot.personaNotFound', { id: rawId }, ctx.locale));
+      return;
+    }
+
+    if (!rest) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return;
+    }
+
+    const delta: Record<string, number> = {};
+    if (rest.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(rest);
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+          await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+          return;
+        }
+        for (const [k, v] of Object.entries(parsed)) {
+          const num = Number(v);
+          if (isNaN(num)) {
+            await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+            return;
+          }
+          delta[k] = num;
+        }
+      } catch {
+        await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+        return;
+      }
+    } else {
+      const subParts = rest.split(/\s+/);
+      const trait = subParts[0] || '';
+      const val = subParts[1] || '';
+      const numVal = Number(val);
+      if (!trait || isNaN(numVal)) {
+        await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+        return;
+      }
+      delta[trait] = numVal;
+    }
+
+    if (entity) {
+      try {
+        entity.updatePosture(delta);
+      } catch {
+        await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+        return;
+      }
+    }
+
+    await ctx.reply(this.t('bot.toneUpdated', { id: rawId }, ctx.locale));
+  }
+
+  private async handleMemory(ctx: IMessageContext, subArgs: string): Promise<void> {
+    const trimmed = subArgs.trim();
+    if (!trimmed) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return;
+    }
+
+    const parts = trimmed.split(/\s+/);
+    const rawId = parts[0] || '';
+    const id = rawId.replace(/^@+/, '').toLowerCase();
+    const actionOrQuery = parts.slice(1).join(' ').trim();
+
+    await this.registry.initialize();
+    const entity = this.livingEntities.get(id);
+    const basePersona = this.registry.getPersona(id);
+
+    if (!entity && !basePersona) {
+      await ctx.reply(this.t('bot.personaNotFound', { id: rawId }, ctx.locale));
+      return;
+    }
+
+    if (actionOrQuery.toLowerCase() === 'clear') {
+      if (entity) {
+        await entity.clearMemories();
+      }
+      await ctx.reply(this.t('bot.memoryCleared', { id: rawId }, ctx.locale));
+      return;
+    }
+
+    const memories = entity ? await entity.queryMemories(actionOrQuery, 10) : [];
+    await ctx.reply(this.t('bot.memoryInspected', { id: rawId, count: memories.length }, ctx.locale));
+  }
+
+  private async handlePipeline(ctx: IMessageContext, subArgs: string): Promise<void> {
+    const trimmed = subArgs.trim();
+    if (!trimmed) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return;
+    }
+
+    const rawChain = parsePipelineCommand(trimmed);
+    if (!rawChain) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return;
+    }
+
+    await this.registry.initialize();
+    const validPersonaIds = new Set<string>();
+    for (const p of this.registry.listPersonas()) {
+      validPersonaIds.add(p.id.toLowerCase());
+    }
+    for (const key of this.livingEntities.keys()) {
+      validPersonaIds.add(key.toLowerCase());
+    }
+
+    for (const segment of rawChain) {
+      if (!validPersonaIds.has(segment.toLowerCase())) {
+        await ctx.reply(this.t('bot.personaNotFound', { id: segment }, ctx.locale));
+        return;
+      }
+    }
+
+    const formattedChain = rawChain.join(' -> ');
+    await ctx.reply(this.t('bot.pipelineStarted', { chain: formattedChain }, ctx.locale));
+  }
+
   private async handleHelp(ctx: IMessageContext): Promise<void> {
     const lines = [
       '📖 **Zavorth Bot Command Reference**',
@@ -244,6 +416,9 @@ export class SharedSurfaceBotCommandPack {
       '`/bot delete <id>` — Remove a persona from the roster',
       '`/bot chat <id> <prompt>` — Dispatch a prompt directly to a specialized persona',
       '`/bot review <topic>` or `/review <topic>` — Trigger a dialectic multi-persona peer review deliberation',
+      '`/bot posture <id> <trait> <val>` — Adjust behavioral posture traits for a persona',
+      '`/bot memory <id> [query|clear]` — Inspect or purge persona memory graph',
+      '`/bot pipeline <bot1> -> <bot2>` — Chain multiple autonomous personas into a sequential pipeline',
     ];
     await ctx.reply(lines.join('\n'));
   }

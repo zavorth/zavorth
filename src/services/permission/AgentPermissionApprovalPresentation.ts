@@ -27,6 +27,10 @@ import {
   AGENT_PERMISSION_CHOICES,
   type AgentPermissionChoice,
 } from '../../contracts/permission/AgentPermissionContract.js';
+import {
+  formatChannelApprovalString,
+  type ChannelApprovalMessageKey,
+} from '../localization/channelApprovalStrings.js';
 
 export type AgentPermissionApprovalPromptInput = {
   approvalId: string;
@@ -35,16 +39,23 @@ export type AgentPermissionApprovalPromptInput = {
   riskLabel?: string | null;
   /** Prefer short ids if needed; callback stays under Telegram 64-byte limit. */
   callbackPrefix?: string;
+  locale?: string | null;
 };
 
-const CHOICE_LABELS: Record<AgentPermissionChoice, string> = {
-  once: 'Run once',
-  session: 'Session',
-  always: 'Always',
-  deny: 'Deny',
-};
+function getChoiceLabel(choice: AgentPermissionChoice, locale?: string | null): string {
+  const choiceKey = `choices.${choice}` as ChannelApprovalMessageKey;
+  const label = formatChannelApprovalString(choiceKey, {}, locale);
+  return label !== choiceKey ? label : choice;
+}
+
+function getChoiceDescription(choice: AgentPermissionChoice, locale?: string | null): string {
+  const descKey = `choices.descriptions.${choice}` as ChannelApprovalMessageKey;
+  const desc = formatChannelApprovalString(descKey, {}, locale);
+  return desc !== descKey ? desc : '';
+}
 
 const CHOICE_STYLES: Record<
+
   AgentPermissionChoice,
   SurfaceResponseAction['style']
 > = {
@@ -103,16 +114,20 @@ export function buildAgentPermissionSlashHints(approvalId: string): string[] {
 export function buildAgentPermissionActions(
   approvalId: string,
   prefix = 'task',
+  locale?: string | null,
 ): SurfaceResponseAction[] {
-  return AGENT_PERMISSION_CHOICES.map((choice) => ({
-    id: `agent-perm-${choice}`,
-    label: CHOICE_LABELS[choice],
-    kind: 'callback' as const,
-    style: CHOICE_STYLES[choice],
-    callbackData: buildAgentPermissionCallbackData(choice, approvalId, prefix),
-    command: choice === 'deny' ? `/reject ${approvalId}` : `/approve ${approvalId} ${choice}`,
-    description: null,
-  }));
+  return AGENT_PERMISSION_CHOICES.map((choice) => {
+    const desc = getChoiceDescription(choice, locale);
+    return {
+      id: `agent-perm-${choice}`,
+      label: getChoiceLabel(choice, locale),
+      kind: 'callback' as const,
+      style: CHOICE_STYLES[choice],
+      callbackData: buildAgentPermissionCallbackData(choice, approvalId, prefix),
+      command: choice === 'deny' ? `/reject ${approvalId}` : `/approve ${approvalId} ${choice}`,
+      description: desc || null,
+    };
+  });
 }
 
 /**
@@ -123,19 +138,30 @@ export function buildAgentPermissionSemanticCard(
   input: AgentPermissionApprovalPromptInput,
 ): SemanticCard {
   const approvalId = String(input.approvalId || '').trim();
-  const title = String(input.title || 'Approval needed').trim() || 'Approval needed';
+  const locale = input.locale;
+  const header = formatChannelApprovalString('choices.header', {}, locale);
+  const title = String(input.title || '').trim() || header;
   const summary = String(input.summary || '').trim();
   const risk = String(input.riskLabel || '').trim();
   const prefix = String(input.callbackPrefix || 'task').trim() || 'task';
   const slash = buildAgentPermissionSlashHints(approvalId);
 
+  const onceLabel = getChoiceLabel('once', locale);
+  const onceDesc = getChoiceDescription('once', locale);
+  const sessionLabel = getChoiceLabel('session', locale);
+  const sessionDesc = getChoiceDescription('session', locale);
+  const alwaysLabel = getChoiceLabel('always', locale);
+  const alwaysDesc = getChoiceDescription('always', locale);
+  const denyLabel = getChoiceLabel('deny', locale);
+  const denyDesc = getChoiceDescription('deny', locale);
+
   const bodyLines = [
     risk ? `Risk: ${risk}` : null,
-    'Choose how to allow this action:',
-    '• Run once — this time only',
-    '• Session — remember for this session',
-    '• Always — remember for this tool/pattern',
-    '• Deny — block',
+    header,
+    `• ${onceLabel} — ${onceDesc}`,
+    `• ${sessionLabel} — ${sessionDesc}`,
+    `• ${alwaysLabel} — ${alwaysDesc}`,
+    `• ${denyLabel} — ${denyDesc}`,
   ].filter(Boolean);
 
   return {
@@ -152,15 +178,18 @@ export function buildAgentPermissionSemanticCard(
         id: 'agent-permission-choices',
         purpose: 'approval',
         required: true,
-        options: AGENT_PERMISSION_CHOICES.map((choice) => ({
-          id: `agent-perm-${choice}`,
-          label: CHOICE_LABELS[choice],
-          style: CHOICE_STYLES[choice],
-          callbackData: buildAgentPermissionCallbackData(choice, approvalId, prefix),
-          command:
-            choice === 'deny' ? `/reject ${approvalId}` : `/approve ${approvalId} ${choice}`,
-          description: null,
-        })),
+        options: AGENT_PERMISSION_CHOICES.map((choice) => {
+          const desc = getChoiceDescription(choice, locale);
+          return {
+            id: `agent-perm-${choice}`,
+            label: getChoiceLabel(choice, locale),
+            style: CHOICE_STYLES[choice],
+            callbackData: buildAgentPermissionCallbackData(choice, approvalId, prefix),
+            command:
+              choice === 'deny' ? `/reject ${approvalId}` : `/approve ${approvalId} ${choice}`,
+            description: desc || null,
+          };
+        }),
       },
       {
         kind: 'command_hint',
@@ -173,6 +202,7 @@ export function buildAgentPermissionSemanticCard(
       permissionChoices: [...AGENT_PERMISSION_CHOICES],
       surfaceAgnostic: true,
       callbackPrefix: prefix,
+      locale: locale ?? null,
     },
   };
 }
@@ -187,22 +217,38 @@ export function buildAgentPermissionApprovalResponse(
   profile?: SurfaceProfile | null,
 ): SurfaceResponse {
   const approvalId = String(input.approvalId || '').trim();
+  const locale = input.locale;
   const semanticCard = buildAgentPermissionSemanticCard(input);
+  const prefix = String(input.callbackPrefix || 'task').trim() || 'task';
+  const headerText = formatChannelApprovalString('choices.header', {}, locale);
+  const hintText = formatChannelApprovalString('prompt.hint', {}, locale);
+
+  const onceLabel = getChoiceLabel('once', locale);
+  const onceDesc = getChoiceDescription('once', locale);
+  const sessionLabel = getChoiceLabel('session', locale);
+  const sessionDesc = getChoiceDescription('session', locale);
+  const alwaysLabel = getChoiceLabel('always', locale);
+  const alwaysDesc = getChoiceDescription('always', locale);
+  const denyLabel = getChoiceLabel('deny', locale);
+  const denyDesc = getChoiceDescription('deny', locale);
+
+  const bodyLines = [
+    input.riskLabel ? `Risk: ${input.riskLabel}` : null,
+    headerText,
+    `• ${onceLabel} — ${onceDesc}`,
+    `• ${sessionLabel} — ${sessionDesc}`,
+    `• ${alwaysLabel} — ${alwaysDesc}`,
+    `• ${denyLabel} — ${denyDesc}`,
+  ].filter(Boolean);
 
   if (profile) {
     const projected = projectSemanticCard(semanticCard, profile);
     // Ensure slash hints still appear when native buttons are used (legacy text parity).
     const slash = buildAgentPermissionSlashHints(approvalId);
-    const risk = String(input.riskLabel || '').trim();
     const legacyBody = [
-      risk ? `Risk: ${risk}` : null,
-      'Choose how to allow this action:',
-      '• Run once — this time only',
-      '• Session — remember for this session',
-      '• Always — remember for this tool/pattern',
-      '• Deny — block',
+      ...bodyLines,
       '',
-      'If buttons are not available on this surface, use:',
+      hintText,
       ...slash.map((line) => `  ${line}`),
     ]
       .filter((line) => line !== null)
@@ -219,7 +265,7 @@ export function buildAgentPermissionApprovalResponse(
           href: a.href ?? null,
           description: a.description ?? null,
         }))
-      : buildAgentPermissionActions(approvalId, String(input.callbackPrefix || 'task').trim() || 'task');
+      : buildAgentPermissionActions(approvalId, prefix, locale);
 
     return {
       version: SURFACE_RESPONSE_CONTRACT_VERSION,
@@ -249,16 +295,15 @@ export function buildAgentPermissionApprovalResponse(
         profileId: projected.profileId,
         usedNativeButtons: projected.usedNativeButtons,
         projectionMode: projected.mode,
+        locale: locale ?? null,
       },
     };
   }
 
   // Legacy path (no profile): identical structure to pre-F2 builder.
-  const title = String(input.title || 'Approval needed').trim() || 'Approval needed';
+  const title = String(input.title || '').trim() || headerText;
   const summary = String(input.summary || '').trim();
-  const risk = String(input.riskLabel || '').trim();
-  const prefix = String(input.callbackPrefix || 'task').trim() || 'task';
-  const actions = buildAgentPermissionActions(approvalId, prefix);
+  const actions = buildAgentPermissionActions(approvalId, prefix, locale);
   const slash = buildAgentPermissionSlashHints(approvalId);
 
   return {
@@ -267,19 +312,14 @@ export function buildAgentPermissionApprovalResponse(
     intent: 'approval',
     title,
     summary: summary || null,
-    tone: risk && /high|danger|critical/i.test(risk) ? 'warning' : 'info',
+    tone: input.riskLabel && /high|danger|critical/i.test(input.riskLabel) ? 'warning' : 'info',
     blocks: [
       {
         kind: 'text',
         text: [
-          risk ? `Risk: ${risk}` : null,
-          'Choose how to allow this action:',
-          '• Run once — this time only',
-          '• Session — remember for this session',
-          '• Always — remember for this tool/pattern',
-          '• Deny — block',
+          ...bodyLines,
           '',
-          'If buttons are not available on this surface, use:',
+          hintText,
           ...slash.map((line) => `  ${line}`),
         ]
           .filter(Boolean)
@@ -297,9 +337,11 @@ export function buildAgentPermissionApprovalResponse(
       permissionChoices: [...AGENT_PERMISSION_CHOICES],
       surfaceAgnostic: true,
       semanticCard,
+      locale: locale ?? null,
     },
   };
 }
+
 
 /**
  * Project + build using an explicit SurfaceProfile.

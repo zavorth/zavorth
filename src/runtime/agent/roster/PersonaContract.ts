@@ -1,6 +1,30 @@
+import { z } from 'zod';
 import type { ZavorthEnsembleIsolationMode } from '../../../agents/ZavorthEnsembleTypes.js';
 
 export type PersonaIsolationMode = ZavorthEnsembleIsolationMode;
+
+export const PersonaPostureSchema = z.record(
+  z.string().min(1),
+  z.number().min(0).max(1),
+);
+
+export type PersonaPosture = z.infer<typeof PersonaPostureSchema>;
+
+export interface IMemoryProvider {
+  query(namespace: string, text: string, limit?: number): Promise<string[]>;
+  store(namespace: string, entry: string, metadata?: Record<string, unknown>): Promise<void>;
+  clear(namespace: string): Promise<void>;
+}
+
+export interface LivingPersonaContract {
+  id: string;
+  name: string;
+  posture: PersonaPosture;
+  compiledPosturePrompt?: string;
+  memoryNamespace: string;
+  isolationMode: PersonaIsolationMode;
+  allowedTools: string[];
+}
 
 export interface PersonaRoutine {
   id: string;

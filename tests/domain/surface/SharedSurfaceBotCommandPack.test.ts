@@ -6,6 +6,8 @@ import { PersonaRegistryService } from '../../../src/runtime/agent/roster/Person
 import { DynamicPersonaCompilerService } from '../../../src/runtime/agent/roster/DynamicPersonaCompilerService.js';
 import type { PersonaTaskRunner } from '../../../src/runtime/agent/roster/PersonaTaskRunnerContract.js';
 import type { IMessageContext } from '../../../src/contracts/IMessageBroker.js';
+import { LivingPersonaEntity } from '../../../src/runtime/agent/roster/LivingPersonaEntity.js';
+import type { IMemoryProvider } from '../../../src/runtime/agent/roster/PersonaContract.js';
 
 describe('SharedSurfaceBotCommandPack', () => {
   const testStorageDir = path.join(os.tmpdir(), `zavorth-bot-pack-test-${Date.now()}`);
@@ -30,13 +32,14 @@ describe('SharedSurfaceBotCommandPack', () => {
     }
   });
 
-  function createMockMessageContext(rawText: string = ''): IMessageContext {
+  function createMockMessageContext(rawText: string = '', locale?: string): IMessageContext {
     return {
       platform: 'telegram',
       userId: 'test-user-123',
       chatId: 'test-chat-456',
       messageId: 'msg-789',
       rawText,
+      locale: locale || null,
       reply: jest.fn(async () => undefined),
     } as unknown as IMessageContext;
   }
@@ -164,5 +167,194 @@ describe('SharedSurfaceBotCommandPack', () => {
     expect(handled).toBe(true);
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('failed to dispatch'));
     expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('no roles configured'));
+  });
+
+  describe('Living Persona Engine & Mention Router Subcommands (/bot posture, /bot memory, /bot pipeline)', () => {
+    let livingEntity: LivingPersonaEntity;
+    let mockMemory: jest.Mocked<IMemoryProvider>;
+
+    beforeEach(() => {
+      mockMemory = {
+        query: jest.fn(async (_ns, _q) => ['Memory record 1', 'Memory record 2']),
+        store: jest.fn(async () => undefined),
+        clear: jest.fn(async () => undefined),
+      };
+
+      livingEntity = new LivingPersonaEntity(
+        {
+          id: 'executor',
+          name: 'Practical Code Implementation Specialist',
+          posture: { rigor: 0.8, speed: 0.5 },
+          memoryNamespace: 'executor-mem',
+          isolationMode: 'direct',
+          allowedTools: ['read_file', 'write_patch'],
+        },
+        mockMemory,
+      );
+
+      pack.registerLivingPersona(livingEntity);
+    });
+
+    describe('/bot posture and /bot tone', () => {
+      it('should update posture trait and return localized English response', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'posture executor rigor 0.95');
+
+        expect(handled).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Persona posture updated for executor.');
+        expect(livingEntity.getPosture().rigor).toBe(0.95);
+      });
+
+      it('should update posture trait via /bot tone and return localized Portuguese response', async () => {
+        const ctx = createMockMessageContext('', 'pt');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'tone executor speed 0.9');
+
+        expect(handled).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Postura da persona executor atualizada.');
+        expect(livingEntity.getPosture().speed).toBe(0.9);
+      });
+
+      it('should update posture using JSON input format', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'posture executor {"rigor": 0.7, "creativity": 0.6}');
+
+        expect(handled).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Persona posture updated for executor.');
+        expect(livingEntity.getPosture().rigor).toBe(0.7);
+        expect(livingEntity.getPosture().creativity).toBe(0.6);
+      });
+
+      it('should respond with personaNotFound when persona does not exist', async () => {
+        const ctxEn = createMockMessageContext('', 'en');
+        const handledEn = await pack.maybeHandle(ctxEn, '/bot', 'posture unknown_bot rigor 0.5');
+
+        expect(handledEn).toBe(true);
+        expect(ctxEn.reply).toHaveBeenCalledWith('Persona unknown_bot not found in registry.');
+
+        const ctxPt = createMockMessageContext('', 'pt');
+        const handledPt = await pack.maybeHandle(ctxPt, '/bot', 'posture unknown_bot rigor 0.5');
+        expect(handledPt).toBe(true);
+        expect(ctxPt.reply).toHaveBeenCalledWith('Persona unknown_bot não encontrada no registro.');
+      });
+
+      it('should return invalidSyntax when arguments are missing or invalid', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handledEmpty = await pack.maybeHandle(ctx, '/bot', 'posture');
+        expect(handledEmpty).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Invalid syntax. Expected format: /bot pipeline <bot1> -> <bot2>');
+
+        const handledNoVal = await pack.maybeHandle(ctx, '/bot', 'posture executor rigor');
+        expect(handledNoVal).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Invalid syntax. Expected format: /bot pipeline <bot1> -> <bot2>');
+
+        const handledTooHigh = await pack.maybeHandle(ctx, '/bot', 'posture executor rigor 2.5');
+        expect(handledTooHigh).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Invalid syntax. Expected format: /bot pipeline <bot1> -> <bot2>');
+      });
+    });
+
+    describe('/bot memory', () => {
+      it('should inspect memory graph count with localized English response', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'memory executor');
+
+        expect(handled).toBe(true);
+        expect(mockMemory.query).toHaveBeenCalledWith('executor-mem', '', 10);
+        expect(ctx.reply).toHaveBeenCalledWith('Memory graph for executor: 2 entries.');
+      });
+
+      it('should inspect memory graph count with localized Portuguese response', async () => {
+        const ctx = createMockMessageContext('', 'pt');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'memory executor');
+
+        expect(handled).toBe(true);
+        expect(mockMemory.query).toHaveBeenCalledWith('executor-mem', '', 10);
+        expect(ctx.reply).toHaveBeenCalledWith('Grafo de memória de executor: 2 entradas.');
+      });
+
+      it('should purge memory on /bot memory <id> clear with localized response', async () => {
+        const ctxEn = createMockMessageContext('', 'en');
+        const handledEn = await pack.maybeHandle(ctxEn, '/bot', 'memory executor clear');
+
+        expect(handledEn).toBe(true);
+        expect(mockMemory.clear).toHaveBeenCalledWith('executor-mem');
+        expect(ctxEn.reply).toHaveBeenCalledWith('Memory purged for executor.');
+
+        const ctxPt = createMockMessageContext('', 'pt');
+        const handledPt = await pack.maybeHandle(ctxPt, '/bot', 'memory executor clear');
+
+        expect(handledPt).toBe(true);
+        expect(ctxPt.reply).toHaveBeenCalledWith('Memória da persona executor purgada.');
+      });
+
+      it('should purge memory on /bot memory-clear <id>', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'memory-clear executor');
+
+        expect(handled).toBe(true);
+        expect(mockMemory.clear).toHaveBeenCalledWith('executor-mem');
+        expect(ctx.reply).toHaveBeenCalledWith('Memory purged for executor.');
+      });
+
+      it('should return personaNotFound for memory command on non-existent persona', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'memory non_existent');
+
+        expect(handled).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Persona non_existent not found in registry.');
+      });
+    });
+
+    describe('/bot pipeline', () => {
+      it('should engage pipeline with valid chain and return localized English response', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'pipeline executor -> executor');
+
+        expect(handled).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Pipeline engaged: executor -> executor.');
+      });
+
+      it('should support Unicode arrow, em-dash and en-dash separators with Portuguese response', async () => {
+        const ctx = createMockMessageContext('', 'pt');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'pipeline executor — executor');
+
+        expect(handled).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Esteira engajada: executor -> executor.');
+      });
+
+      it('should strip leading @ mentions from personas in pipeline', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'pipeline @executor -> @executor');
+
+        expect(handled).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Pipeline engaged: executor -> executor.');
+      });
+
+      it('should return personaNotFound if any persona in the pipeline does not exist', async () => {
+        const ctxEn = createMockMessageContext('', 'en');
+        const handledEn = await pack.maybeHandle(ctxEn, '/bot', 'pipeline executor -> phantom_bot');
+
+        expect(handledEn).toBe(true);
+        expect(ctxEn.reply).toHaveBeenCalledWith('Persona phantom_bot not found in registry.');
+
+        const ctxPt = createMockMessageContext('', 'pt');
+        const handledPt = await pack.maybeHandle(ctxPt, '/bot', 'pipeline executor -> phantom_bot');
+
+        expect(handledPt).toBe(true);
+        expect(ctxPt.reply).toHaveBeenCalledWith('Persona phantom_bot não encontrada no registro.');
+      });
+
+      it('should return invalidSyntax on malformed or single-stage pipeline', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handledSingle = await pack.maybeHandle(ctx, '/bot', 'pipeline executor');
+
+        expect(handledSingle).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Invalid syntax. Expected format: /bot pipeline <bot1> -> <bot2>');
+
+        const handledEmpty = await pack.maybeHandle(ctx, '/bot', 'pipeline');
+        expect(handledEmpty).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith('Invalid syntax. Expected format: /bot pipeline <bot1> -> <bot2>');
+      });
+    });
   });
 });

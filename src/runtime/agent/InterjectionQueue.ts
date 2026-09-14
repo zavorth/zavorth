@@ -6,11 +6,32 @@
 
 import type { ChatMessage } from '../../adapters/llm/LLMAdapterContract.js';
 
+export const STEERING_ENVELOPE_VERSION = '2026-09-14.steering-v1' as const;
+
+export interface VersionedInterjectionEnvelope {
+  version: typeof STEERING_ENVELOPE_VERSION;
+  sourceApprovalId: string;
+  sourceSurface: string;
+  directives: string[];
+  timestamp: string;
+}
+
+export function formatSteeringEnvelopeToMessage(
+  envelope: VersionedInterjectionEnvelope,
+): ChatMessage {
+  const directives = envelope.directives.map((d) => `- ${d}`).join('\n');
+  return {
+    role: 'user',
+    content: `<operator_steering_note version="${envelope.version}" source="${envelope.sourceSurface}" approval="${envelope.sourceApprovalId}">\n${directives}\n</operator_steering_note>`,
+  };
+}
+
 export interface InterjectionItem {
   id: string;
   text: string;
   source: string;
   timestamp: string;
+  envelope?: VersionedInterjectionEnvelope;
 }
 
 export class InterjectionQueue {
@@ -25,6 +46,24 @@ export class InterjectionQueue {
     };
     this.queue.push(item);
     return item;
+  }
+
+  static enqueueEnvelope(envelope: VersionedInterjectionEnvelope): InterjectionItem[] {
+    const created: InterjectionItem[] = [];
+    for (const directive of envelope.directives) {
+      const trimmed = directive.trim();
+      if (!trimmed) continue;
+      const item: InterjectionItem = {
+        id: `steer_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        text: trimmed,
+        source: envelope.sourceSurface,
+        timestamp: envelope.timestamp || new Date().toISOString(),
+        envelope,
+      };
+      this.queue.push(item);
+      created.push(item);
+    }
+    return created;
   }
 
   static hasPending(): boolean {
@@ -60,3 +99,4 @@ export class InterjectionQueue {
     };
   }
 }
+

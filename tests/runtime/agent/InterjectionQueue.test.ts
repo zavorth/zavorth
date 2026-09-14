@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { InterjectionQueue } from '../../../src/runtime/agent/InterjectionQueue.js';
+import {
+  InterjectionQueue,
+  STEERING_ENVELOPE_VERSION,
+  type VersionedInterjectionEnvelope,
+  formatSteeringEnvelopeToMessage,
+} from '../../../src/runtime/agent/InterjectionQueue.js';
+
 
 describe('InterjectionQueue (Mid-Turn Live Steering)', () => {
   beforeEach(() => {
@@ -40,4 +46,40 @@ describe('InterjectionQueue (Mid-Turn Live Steering)', () => {
     const message = InterjectionQueue.formatAsMessage([]);
     expect(message).toBeNull();
   });
+
+  it('should handle versioned steering envelopes with STEERING_ENVELOPE_VERSION', () => {
+    expect(STEERING_ENVELOPE_VERSION).toBe('2026-09-14.steering-v1');
+
+    const envelope: VersionedInterjectionEnvelope = {
+      version: STEERING_ENVELOPE_VERSION,
+      sourceApprovalId: 'appr-12345',
+      sourceSurface: 'telegram',
+      directives: [
+        'Use port 8080 instead',
+        'Enable verbose debug logs',
+      ],
+      timestamp: '2026-09-14T02:00:00.000Z',
+    };
+
+    const formatted = formatSteeringEnvelopeToMessage(envelope);
+    expect(formatted.role).toBe('user');
+    expect(formatted.content).toContain(
+      '<operator_steering_note version="2026-09-14.steering-v1" source="telegram" approval="appr-12345">',
+    );
+    expect(formatted.content).toContain('- Use port 8080 instead');
+    expect(formatted.content).toContain('- Enable verbose debug logs');
+    expect(formatted.content).toContain('</operator_steering_note>');
+
+    const enqueued = InterjectionQueue.enqueueEnvelope(envelope);
+    expect(enqueued.length).toBe(2);
+    expect(enqueued[0].text).toBe('Use port 8080 instead');
+    expect(enqueued[0].source).toBe('telegram');
+    expect(enqueued[0].envelope).toEqual(envelope);
+    expect(InterjectionQueue.hasPending()).toBe(true);
+
+    const dequeued = InterjectionQueue.dequeueAll();
+    expect(dequeued.length).toBe(2);
+    expect(InterjectionQueue.hasPending()).toBe(false);
+  });
 });
+

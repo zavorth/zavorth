@@ -1,11 +1,103 @@
 import * as vm from 'node:vm';
+import { z } from 'zod';
 import { ToolRegistry } from '../../../tools/ToolRegistry.js';
+import { BaseTool } from '../../../tools/BaseTool.js';
+
+export interface ToolManifestEntry<TInput = unknown, TOutput = unknown> {
+  readonly name: string;
+  readonly description: string;
+  readonly schema: z.ZodType<TInput>;
+  execute(args: TInput): Promise<TOutput>;
+}
+
+export interface ToolRegistryPort {
+  getTool(name: string): ToolManifestEntry | undefined;
+  listTools?(): readonly ToolManifestEntry[];
+}
+
+export interface IApprovalLeaseGate {
+  assertLeaseValid(toolName: string, args: unknown): Promise<void>;
+}
+
+export class NoopApprovalLeaseGate implements IApprovalLeaseGate {
+  public async assertLeaseValid(_toolName: string, _args: unknown): Promise<void> {
+    // Default pass-through for unconstrained or pre-authorized execution
+  }
+}
+
+export function adaptToolRegistryToPort(registry: ToolRegistry): ToolRegistryPort {
+  return {
+    getTool: (name: string): ToolManifestEntry | undefined => {
+      const tool = registry.getTool(name);
+      if (!tool) {
+        return undefined;
+      }
+      return adaptBaseToolToManifestEntry(tool);
+    },
+    listTools: (): readonly ToolManifestEntry[] => {
+      return registry.getAllTools().map((tool) => adaptBaseToolToManifestEntry(tool));
+    },
+  };
+}
+
+function adaptBaseToolToManifestEntry(tool: BaseTool): ToolManifestEntry<Record<string, unknown>, unknown> {
+  return {
+    name: tool.name,
+    description: tool.description,
+    schema: z.preprocess(
+      (val) => (typeof val === 'object' && val !== null ? val : {}),
+      z.record(z.string(), z.unknown()),
+    ),
+    execute: async (args: Record<string, unknown>): Promise<unknown> => {
+      const rawResult = await tool.execute(args);
+      try {
+        return JSON.parse(rawResult);
+      } catch {
+        return rawResult;
+      }
+    },
+  };
+}
+
+export function createGovernedToolProxy(
+  registry: ToolRegistryPort,
+  allowedTools: Set<string>,
+  leaseGate: IApprovalLeaseGate = new NoopApprovalLeaseGate(),
+): Record<string, (args: unknown) => Promise<unknown>> {
+  return new Proxy({}, {
+    get: (_target: object, prop: string | symbol) => {
+      if (typeof prop !== 'string') {
+        return undefined;
+      }
+      if (prop === 'then') {
+        return undefined;
+      }
+      if (!allowedTools.has(prop)) {
+        throw new Error(`Tool '${prop}' is not allowed for this persona`);
+      }
+      return async (args: unknown): Promise<unknown> => {
+        const tool = registry.getTool(prop);
+        if (!tool) {
+          throw new Error(`Tool '${prop}' not found`);
+        }
+        const validatedArgs = tool.schema.parse(args);
+        await leaseGate.assertLeaseValid(prop, validatedArgs);
+        return await tool.execute(validatedArgs);
+      };
+    },
+    has: (_target: object, prop: string | symbol) => {
+      return typeof prop === 'string' && allowedTools.has(prop);
+    },
+  });
+}
 
 export interface CodeModeExecutionInput {
   readonly script: string;
   readonly timeoutMs?: number;
-  readonly toolRegistry?: ToolRegistry;
+  readonly toolRegistry?: ToolRegistry | ToolRegistryPort;
   readonly contextVariables?: Record<string, unknown>;
+  readonly allowedTools?: Set<string> | readonly string[];
+  readonly leaseGate?: IApprovalLeaseGate;
 }
 
 export interface CodeModeExecutionResult {
@@ -17,47 +109,124 @@ export interface CodeModeExecutionResult {
   readonly error?: string;
 }
 
-export class ToolRuntimeCodeModeEngine {
-  private readonly defaultToolRegistry: ToolRegistry;
+function isToolRegistryInstance(target: unknown): target is ToolRegistry {
+  return (
+    typeof target === 'object' &&
+    target !== null &&
+    'getAllTools' in target &&
+    typeof (target as ToolRegistry).getAllTools === 'function'
+  );
+}
 
-  constructor(toolRegistry = new ToolRegistry()) {
-    this.defaultToolRegistry = toolRegistry;
+function resolveRegistryPort(target?: ToolRegistry | ToolRegistryPort): ToolRegistryPort {
+  if (!target) {
+    return adaptToolRegistryToPort(new ToolRegistry());
+  }
+  if (isToolRegistryInstance(target)) {
+    return adaptToolRegistryToPort(target);
+  }
+  return target;
+}
+
+export class ToolRuntimeCodeModeEngine {
+  private readonly defaultToolRegistry: ToolRegistryPort;
+
+  constructor(toolRegistry: ToolRegistry | ToolRegistryPort = new ToolRegistry()) {
+    this.defaultToolRegistry = resolveRegistryPort(toolRegistry);
   }
 
   public async executeScript(input: CodeModeExecutionInput): Promise<CodeModeExecutionResult> {
     const startTime = Date.now();
     const logs: string[] = [];
     let executedToolCallsCount = 0;
-    const registry = input.toolRegistry || this.defaultToolRegistry;
-    const timeoutMs = input.timeoutMs || 15000;
 
-    const toolsBridge = {
-      call: async (toolName: string, params: Record<string, unknown> = {}): Promise<unknown> => {
-        executedToolCallsCount++;
-        const tool = registry.getTool(toolName);
-        if (!tool) {
-          throw new Error(`Tool '${toolName}' is not registered in ToolRegistry.`);
+    const registryPort: ToolRegistryPort = input.toolRegistry
+      ? resolveRegistryPort(input.toolRegistry)
+      : this.defaultToolRegistry;
+
+    const timeoutMs = input.timeoutMs || 15000;
+    const leaseGate = input.leaseGate ?? new NoopApprovalLeaseGate();
+
+    let allowedToolsSet: Set<string>;
+    if (input.allowedTools) {
+      allowedToolsSet = input.allowedTools instanceof Set
+        ? input.allowedTools
+        : new Set(input.allowedTools);
+    } else if (typeof registryPort.listTools === 'function') {
+      allowedToolsSet = new Set(registryPort.listTools().map((t) => t.name));
+    } else {
+      allowedToolsSet = new Proxy(new Set<string>(), {
+        get: (target, prop) => {
+          if (prop === 'has') {
+            return (toolName: string): boolean => {
+              return registryPort.getTool(toolName) !== undefined;
+            };
+          }
+          return Reflect.get(target, prop);
+        },
+      });
+    }
+
+    const governedProxy = createGovernedToolProxy(registryPort, allowedToolsSet, leaseGate);
+
+    const toolsBridge = new Proxy(governedProxy, {
+      get: (target: Record<string, (args: unknown) => Promise<unknown>>, prop: string | symbol) => {
+        if (typeof prop !== 'string') {
+          return undefined;
         }
-        const rawResult = await tool.execute(params);
-        try {
-          return JSON.parse(rawResult);
-        } catch {
-          return rawResult;
+        if (prop === 'then') {
+          return undefined;
         }
+        if (prop === 'call') {
+          return async (toolName: string, params: Record<string, unknown> = {}): Promise<unknown> => {
+            const tool = registryPort.getTool(toolName);
+            if (!tool) {
+              throw new Error(`Tool '${toolName}' is not registered in ToolRegistry.`);
+            }
+            executedToolCallsCount++;
+            const toolFn = target[toolName];
+            if (typeof toolFn === 'function') {
+              return await toolFn(params);
+            }
+            throw new Error(`Tool '${toolName}' is not registered in ToolRegistry.`);
+          };
+        }
+        if (prop === 'readFile') {
+          return async (filePath: string): Promise<unknown> => {
+            return (toolsBridge as { call(name: string, p: unknown): Promise<unknown> }).call('read_file', { path: filePath });
+          };
+        }
+        if (prop === 'writeFile') {
+          return async (filePath: string, content: string): Promise<unknown> => {
+            return (toolsBridge as { call(name: string, p: unknown): Promise<unknown> }).call('create_file', { path: filePath, content });
+          };
+        }
+        if (prop === 'listDirectory') {
+          return async (dirPath = '.'): Promise<unknown> => {
+            return (toolsBridge as { call(name: string, p: unknown): Promise<unknown> }).call('list_directory', { path: dirPath });
+          };
+        }
+        if (prop === 'grep') {
+          return async (query: string, searchPath = '.'): Promise<unknown> => {
+            return (toolsBridge as { call(name: string, p: unknown): Promise<unknown> }).call('deep_search', { query, path: searchPath });
+          };
+        }
+
+        return async (args: unknown): Promise<unknown> => {
+          executedToolCallsCount++;
+          const toolFn = target[prop];
+          return await toolFn(args);
+        };
       },
-      readFile: async (filePath: string): Promise<unknown> => {
-        return toolsBridge.call('read_file', { path: filePath });
+      has: (target: object, prop: string | symbol) => {
+        if (typeof prop === 'string') {
+          if (['call', 'readFile', 'writeFile', 'listDirectory', 'grep'].includes(prop)) {
+            return true;
+          }
+        }
+        return Reflect.has(target, prop);
       },
-      writeFile: async (filePath: string, content: string): Promise<unknown> => {
-        return toolsBridge.call('create_file', { path: filePath, content });
-      },
-      listDirectory: async (dirPath = '.'): Promise<unknown> => {
-        return toolsBridge.call('list_directory', { path: dirPath });
-      },
-      grep: async (query: string, searchPath = '.'): Promise<unknown> => {
-        return toolsBridge.call('deep_search', { query, path: searchPath });
-      },
-    };
+    });
 
     const sandbox = {
       tools: toolsBridge,
@@ -91,7 +260,6 @@ export class ToolRuntimeCodeModeEngine {
       codeGeneration: { strings: false, wasm: false },
     });
 
-    // Wrap script inside an async IIFE
     const wrappedScript = `(async () => {\n${input.script}\n})()`;
 
     try {

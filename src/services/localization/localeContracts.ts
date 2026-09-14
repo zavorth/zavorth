@@ -289,6 +289,7 @@ export interface SettingsTranslations {
 export interface ChannelApprovalPromptTranslations {
   entry: string;
   hint: string;
+  clarificationNeeded: string;
 }
 
 export interface ChannelApprovalReceiptTranslations {
@@ -313,12 +314,32 @@ export interface ChannelApprovalOtherTranslations {
   referencedNotFound: string;
 }
 
+export interface ChannelApprovalChoicesTranslations {
+  once: string;
+  session: string;
+  always: string;
+  defer: string;
+  deny: string;
+  other: string;
+  header: string;
+  descriptions: {
+    once: string;
+    session: string;
+    always: string;
+    defer: string;
+    deny: string;
+    other: string;
+  };
+}
+
 export interface ChannelApprovalTranslations {
   prompt: ChannelApprovalPromptTranslations;
   receipt: ChannelApprovalReceiptTranslations;
   bulk: ChannelApprovalBulkTranslations;
   other: ChannelApprovalOtherTranslations;
+  choices: ChannelApprovalChoicesTranslations;
 }
+
 
 export interface ConnectionTranslations {
   title: string;
@@ -364,6 +385,15 @@ export interface ConnectionTranslations {
   disconnectServiceHint: string;
 }
 
+export interface BotTranslations {
+  toneUpdated: string;
+  memoryInspected: string;
+  memoryCleared: string;
+  pipelineStarted: string;
+  invalidSyntax: string;
+  personaNotFound: string;
+}
+
 export interface LocalizationCatalog {
   common: CommonTranslations;
   app: AppTranslations;
@@ -386,6 +416,8 @@ export interface LocalizationCatalog {
   approval?: ChannelApprovalSection;
   /** Migrated AI-gateway HTTP surface catalogs from src/ai-gateway/i18n/messages. */
   gateway?: GatewayCatalogSection;
+  /** Autonomous living bot/persona interactions and pipeline command copy. */
+  bot?: BotTranslations;
 }
 
 // ==== Migrated legacy catalog contracts (generated once by scripts/merge-legacy-i18n-catalogs.mjs) ====

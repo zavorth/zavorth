@@ -2,9 +2,13 @@ import {
   isPermissionDecisionEvent,
   isUndoEvent,
   parseSurfaceInteraction,
+  parseSurfaceInteractionAsync,
+  SemanticApprovalClassifier,
+  mapApprovalIntentToChoice,
   SEMANTIC_INTERACTION_CONTRACT_VERSION,
   toPermissionApprovalArgs,
 } from '../../../src/domain/surface/application/surface-projection/index.js';
+
 
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
@@ -171,4 +175,153 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
       expect(args).toEqual({ taskId: TASK_ID, choice: 'once' });
     }
   });
+
+  describe('Semantic Approval Classification & Async Interaction (Pillar 1)', () => {
+    it('maps approval intents strictly to lowercase permission choices', () => {
+      expect(mapApprovalIntentToChoice('approve', 'once')).toBe('once');
+      expect(mapApprovalIntentToChoice('approve', 'session')).toBe('session');
+      expect(mapApprovalIntentToChoice('approve', 'always')).toBe('always');
+      expect(mapApprovalIntentToChoice('deny')).toBe('deny');
+      expect(mapApprovalIntentToChoice('defer')).toBeNull();
+      expect(mapApprovalIntentToChoice('steering')).toBeNull();
+      expect(mapApprovalIntentToChoice('needs_clarification')).toBeNull();
+    });
+
+    it('classifies multilingual natural approval and maps to permission event', async () => {
+      const classifier = new SemanticApprovalClassifier();
+
+      // English natural approve
+      const enEvent = await parseSurfaceInteractionAsync(
+        {
+          surface: 'telegram',
+          raw: 'yes please proceed and run it',
+          metadata: { approvalId: TASK_ID },
+        },
+        classifier,
+      );
+      expect(enEvent?.action).toBe('approve');
+      expect(enEvent?.choice).toBe('once');
+      expect(enEvent?.approvalId).toBe(TASK_ID);
+      expect(enEvent?.metadata?.intent).toBe('approve');
+
+      // Portuguese natural approve
+      const ptEvent = await parseSurfaceInteractionAsync(
+        {
+          surface: 'whatsapp',
+          raw: 'sim pode aprovar',
+          metadata: { approvalId: TASK_ID },
+        },
+        classifier,
+      );
+      expect(ptEvent?.action).toBe('approve');
+      expect(ptEvent?.choice).toBe('once');
+      expect(ptEvent?.approvalId).toBe(TASK_ID);
+    });
+
+    it('classifies natural denial and maps to rejection event', async () => {
+      const classifier = new SemanticApprovalClassifier();
+
+      const enDeny = await parseSurfaceInteractionAsync(
+        {
+          surface: 'slack',
+          raw: 'no stop and cancel this immediately',
+          metadata: { approvalId: TASK_ID },
+        },
+        classifier,
+      );
+      expect(enDeny?.action).toBe('reject');
+      expect(enDeny?.choice).toBe('deny');
+      expect(enDeny?.approvalId).toBe(TASK_ID);
+
+      const ptDeny = await parseSurfaceInteractionAsync(
+        {
+          surface: 'telegram',
+          raw: 'nao pode rejeitar',
+          metadata: { approvalId: TASK_ID },
+        },
+        classifier,
+      );
+      expect(ptDeny?.action).toBe('reject');
+      expect(ptDeny?.choice).toBe('deny');
+    });
+
+    it('classifies deferral intent and marks status deferred', async () => {
+      const classifier = new SemanticApprovalClassifier();
+
+      const deferEvent = await parseSurfaceInteractionAsync(
+        {
+          surface: 'telegram',
+          raw: 'wait pause this for later',
+          metadata: { approvalId: TASK_ID },
+        },
+        classifier,
+      );
+      expect(deferEvent?.action).toBe('unknown');
+      expect(deferEvent?.choice).toBeNull();
+      expect(deferEvent?.metadata?.status).toBe('deferred');
+      expect(deferEvent?.metadata?.intent).toBe('defer');
+    });
+
+    it('classifies steering directives and extracts directives', async () => {
+      const classifier = new SemanticApprovalClassifier();
+
+      const steerEvent = await parseSurfaceInteractionAsync(
+        {
+          surface: 'telegram',
+          raw: 'change the timeout and modify port',
+          metadata: { approvalId: TASK_ID },
+        },
+        classifier,
+      );
+      expect(steerEvent?.metadata?.status).toBe('steering');
+      expect(steerEvent?.metadata?.intent).toBe('steering');
+      expect(Array.isArray(steerEvent?.metadata?.directives)).toBe(true);
+    });
+
+    it('returns needs_clarification when confidence is below threshold or input is noise', async () => {
+      const classifier = new SemanticApprovalClassifier();
+
+      const noiseEvent = await parseSurfaceInteractionAsync(
+        {
+          surface: 'telegram',
+          raw: 'banana pancake strawberry',
+          metadata: { approvalId: TASK_ID },
+        },
+        classifier,
+      );
+      expect(noiseEvent?.kind).toBe('unknown');
+      expect(noiseEvent?.action).toBe('unknown');
+      expect(noiseEvent?.metadata?.clarificationNeeded).toBe(true);
+      expect(noiseEvent?.metadata?.intent).toBe('needs_clarification');
+    });
+
+    it('immediately bypasses classifier for structured inputs (callbacks, numbered, slash)', async () => {
+      const mockClassifier = {
+        classify: jest.fn(),
+      };
+
+      const callbackEvent = await parseSurfaceInteractionAsync(
+        {
+          surface: 'telegram',
+          raw: `task:once:${TASK_ID}`,
+          kindHint: 'callback',
+        },
+        mockClassifier,
+      );
+      expect(callbackEvent?.kind).toBe('callback');
+      expect(mockClassifier.classify).not.toHaveBeenCalled();
+
+      const numberedEvent = await parseSurfaceInteractionAsync(
+        {
+          surface: 'whatsapp',
+          raw: '1',
+          numberedOptions: ['once', 'session', 'always', 'deny'],
+        },
+        mockClassifier,
+      );
+      expect(numberedEvent?.kind).toBe('numbered_reply');
+      expect(mockClassifier.classify).not.toHaveBeenCalled();
+    });
+  });
 });
+

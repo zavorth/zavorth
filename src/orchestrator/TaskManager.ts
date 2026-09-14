@@ -7,6 +7,15 @@ import { StateMachine } from './StateMachine.js';
 import { ArtifactPipelineService } from '../runtime/artifacts/ArtifactPipelineService.js';
 import { TaskSecurityPostureService } from '../services/TaskSecurityPostureService.js';
 import { asRecordLike, readString } from '../utils/metadataAccess.js';
+import {
+  TaskLifecycleAffordanceService,
+  type TaskLifecycleState,
+} from '../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
+import {
+  ICompletionNotifier,
+  OriginMetadata,
+  BackgroundJobResult,
+} from './UniversalBackgroundTaskPlane.js';
 
 interface MetadataPatch {
   [key: string]: unknown;
@@ -136,6 +145,7 @@ type AdvanceStateOptions = {
    * listener owns what it learns from them.
    */
   onCompleted?: (notice: TaskCompletionNotice) => void;
+  completionNotifier?: ICompletionNotifier | null;
 };
 
 export class TaskManager {
@@ -143,12 +153,26 @@ export class TaskManager {
   private logRepo: LogRepository;
   private artifactPipeline: ArtifactPipelineService;
   private taskSecurityPosture: TaskSecurityPostureService;
+  private completionNotifier: ICompletionNotifier | null = null;
 
-  constructor(taskRepo: TaskRepository, logRepo: LogRepository) {
+  constructor(
+    taskRepo: TaskRepository,
+    logRepo: LogRepository,
+    completionNotifier?: ICompletionNotifier | null,
+  ) {
     this.taskRepo = taskRepo;
     this.logRepo = logRepo;
+    this.completionNotifier = completionNotifier ?? null;
     this.artifactPipeline = new ArtifactPipelineService();
     this.taskSecurityPosture = new TaskSecurityPostureService();
+  }
+
+  public setCompletionNotifier(notifier: ICompletionNotifier | null): void {
+    this.completionNotifier = notifier;
+  }
+
+  public getCompletionNotifier(): ICompletionNotifier | null {
+    return this.completionNotifier;
   }
 
   public createPendingTask(
@@ -215,11 +239,61 @@ export class TaskManager {
     this.saveTask(task);
     const reasonSuffix = options.reason ? ` | reason: ${options.reason}` : '';
     this.logRepo.log('info', 'StateMachine', `Task ${task.task_id} transitioned: ${oldStatus} -> ${task.status}${reasonSuffix}`);
+    try {
+      const lifecycleService = TaskLifecycleAffordanceService.getInstance();
+      if (lifecycleService.hasAnchor(task.task_id)) {
+        const stateMap: Partial<Record<TaskStatus, TaskLifecycleState>> = {
+          running: 'in_progress',
+          parsed: 'in_progress',
+          planned: 'in_progress',
+          completed: 'done',
+          failed: 'failed',
+          cancelled: 'cancelled',
+          waiting_approval: 'attention',
+        };
+        const mappedState = stateMap[task.status];
+        if (mappedState) {
+          lifecycleService.transitionTaskState({
+            taskId: task.task_id,
+            toState: mappedState,
+            reason: options.reason,
+          }).catch((err) => {
+            this.logRepo.log('warn', 'TaskManager', `TaskLifecycle transition failed: ${err instanceof Error ? err.message : String(err)}`);
+          });
+        }
+      }
+    } catch {
+      // Non-blocking defensive degradation
+    }
     if (task.status === 'completed' && typeof options.onCompleted === 'function') {
       try {
         options.onCompleted({ taskId: task.task_id, fromStatus: oldStatus, toStatus: task.status });
       } catch {
         return;
+      }
+    }
+
+    const activeNotifier = options.completionNotifier !== undefined
+      ? options.completionNotifier
+      : this.completionNotifier;
+
+    if (activeNotifier && StateMachine.isTerminal(task.status)) {
+      try {
+        const origin = this.extractOriginMetadata(task);
+        const jobResult = this.extractBackgroundJobResult(task);
+        activeNotifier.notifyCompletion(origin, jobResult).catch((err: unknown) => {
+          this.logRepo.log(
+            'warn',
+            'TaskManager',
+            `Completion notification failed for task ${task.task_id}: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        });
+      } catch (err: unknown) {
+        this.logRepo.log(
+          'warn',
+          'TaskManager',
+          `Failed to dispatch completion notification for task ${task.task_id}: ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     }
   }
@@ -557,5 +631,48 @@ export class TaskManager {
   private normalizeNullableString(value: unknown): string | null {
     const normalized = String(value || '').trim();
     return normalized || null;
+  }
+
+  public extractOriginMetadata(task: Task): OriginMetadata {
+    const rawMetadata = asRecordLike(task.metadata) ?? {};
+    const explicitOrigin = asRecordLike(rawMetadata.origin);
+
+    return {
+      channelId: readString(explicitOrigin, 'channelId') || task.source,
+      targetId: readString(explicitOrigin, 'targetId') || task.chat_id,
+      actorId: readString(explicitOrigin, 'actorId') || task.user_id || null,
+      locale: readString(explicitOrigin, 'locale') || readString(rawMetadata, 'locale') || null,
+      metadata: rawMetadata,
+    };
+  }
+
+  public extractBackgroundJobResult(task: Task): BackgroundJobResult {
+    const createdAt = Date.parse(String(task.created_at || ''));
+    const updatedAt = Date.parse(String(task.updated_at || task.created_at || ''));
+    const durationMs = Number.isFinite(createdAt) && Number.isFinite(updatedAt)
+      ? Math.max(0, updatedAt - createdAt)
+      : 0;
+
+    let data: unknown = undefined;
+    if (task.result_summary) {
+      data = task.result_summary;
+    } else if (Array.isArray(task.artifacts) && task.artifacts.length > 0) {
+      data = { artifacts: task.artifacts };
+    }
+
+    let error: string | undefined = undefined;
+    if (task.error_summary) {
+      error = task.error_summary;
+    } else if (task.status !== 'completed') {
+      error = `Task finished with status: ${task.status}`;
+    }
+
+    return {
+      jobId: task.task_id,
+      success: task.status === 'completed',
+      data,
+      error,
+      durationMs,
+    };
   }
 }

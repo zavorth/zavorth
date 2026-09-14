@@ -143,7 +143,26 @@ export const en: LocalizationCatalog = {
     prompt: {
       entry: '{ordinal}[{risk}] {label} — ref {ref}',
       hint:
-        'Reply 1 (or the ref) to allow once, approve / approve session / approve always, reject (or deny) to refuse, or reply other to type your answer.',
+        'Use the interactive controls, reply with the option number, or describe your decision in your own words.',
+      clarificationNeeded:
+        'I could not determine your decision with certainty. Please select an option number or click one of the buttons.',
+    },
+    choices: {
+      header: 'Choose how to handle this action:',
+      once: 'Run once',
+      session: 'This session',
+      always: 'Always allow',
+      defer: 'Defer / Pause',
+      deny: 'Deny',
+      other: 'Adjust / Custom',
+      descriptions: {
+        once: 'Allow this execution only',
+        session: 'Remember for the current session',
+        always: 'Remember permanently for this tool/pattern',
+        defer: 'Pause execution without blocking or cancelling',
+        deny: 'Block execution immediately',
+        other: 'Provide steering directives or altered parameters',
+      },
     },
     receipt: {
       approved: 'Approved {ref} ({choice}).',
@@ -211,5 +230,13 @@ export const en: LocalizationCatalog = {
     authLabel: 'Auth',
     connectedAtLabel: 'Connected At',
     disconnectServiceHint: '• Disconnect a service: `/disconnect <target>`',
+  },
+  bot: {
+    toneUpdated: 'Persona posture updated for {id}.',
+    memoryInspected: 'Memory graph for {id}: {count} entries.',
+    memoryCleared: 'Memory purged for {id}.',
+    pipelineStarted: 'Pipeline engaged: {chain}.',
+    invalidSyntax: 'Invalid syntax. Expected format: /bot pipeline <bot1> -> <bot2>',
+    personaNotFound: 'Persona {id} not found in registry.',
   },
 };

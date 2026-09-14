@@ -13,6 +13,20 @@ import { createLegacyAwareLocalizationService } from './legacySupport.js';
 export type ChannelApprovalMessageKey =
   | 'prompt.entry'
   | 'prompt.hint'
+  | 'prompt.clarificationNeeded'
+  | 'choices.header'
+  | 'choices.once'
+  | 'choices.session'
+  | 'choices.always'
+  | 'choices.defer'
+  | 'choices.deny'
+  | 'choices.other'
+  | 'choices.descriptions.once'
+  | 'choices.descriptions.session'
+  | 'choices.descriptions.always'
+  | 'choices.descriptions.defer'
+  | 'choices.descriptions.deny'
+  | 'choices.descriptions.other'
   | 'receipt.approved'
   | 'receipt.denied'
   | 'receipt.notFound'
@@ -26,6 +40,7 @@ export type ChannelApprovalMessageKey =
   | 'other.armed'
   | 'other.deniedWithReason'
   | 'other.referencedNotFound';
+
 
 const APPROVAL_NAMESPACE = 'approval';
 const DEFAULT_APPROVAL_LOCALE: SupportedLocale = 'en';
