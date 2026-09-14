@@ -8,7 +8,7 @@ import {
   SEMANTIC_INTERACTION_CONTRACT_VERSION,
   toPermissionApprovalArgs,
 } from '../../../src/domain/surface/application/surface-projection/index.js';
-
+import type { LLMAdapter } from '../../../src/adapters/llm/LLMAdapterContract.js';
 
 const TASK_ID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
@@ -188,7 +188,12 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
     });
 
     it('classifies multilingual natural approval and maps to permission event', async () => {
-      const classifier = new SemanticApprovalClassifier();
+      const mockLlm: LLMAdapter = {
+        complete: jest.fn().mockResolvedValue(
+          JSON.stringify({ intent: 'approve', confidence: 0.95, directives: [] }),
+        ),
+      } as unknown as LLMAdapter;
+      const classifier = new SemanticApprovalClassifier(mockLlm);
 
       // English natural approve
       const enEvent = await parseSurfaceInteractionAsync(
@@ -219,7 +224,12 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
     });
 
     it('classifies natural denial and maps to rejection event', async () => {
-      const classifier = new SemanticApprovalClassifier();
+      const mockLlm: LLMAdapter = {
+        complete: jest.fn().mockResolvedValue(
+          JSON.stringify({ intent: 'deny', confidence: 0.95, directives: [] }),
+        ),
+      } as unknown as LLMAdapter;
+      const classifier = new SemanticApprovalClassifier(mockLlm);
 
       const enDeny = await parseSurfaceInteractionAsync(
         {
@@ -246,7 +256,12 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
     });
 
     it('classifies deferral intent and marks status deferred', async () => {
-      const classifier = new SemanticApprovalClassifier();
+      const mockLlm: LLMAdapter = {
+        complete: jest.fn().mockResolvedValue(
+          JSON.stringify({ intent: 'defer', confidence: 0.9, directives: [] }),
+        ),
+      } as unknown as LLMAdapter;
+      const classifier = new SemanticApprovalClassifier(mockLlm);
 
       const deferEvent = await parseSurfaceInteractionAsync(
         {
@@ -263,7 +278,16 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
     });
 
     it('classifies steering directives and extracts directives', async () => {
-      const classifier = new SemanticApprovalClassifier();
+      const mockLlm: LLMAdapter = {
+        complete: jest.fn().mockResolvedValue(
+          JSON.stringify({
+            intent: 'steering',
+            confidence: 0.9,
+            directives: ['change the timeout and modify port'],
+          }),
+        ),
+      } as unknown as LLMAdapter;
+      const classifier = new SemanticApprovalClassifier(mockLlm);
 
       const steerEvent = await parseSurfaceInteractionAsync(
         {
@@ -279,7 +303,16 @@ describe('SurfaceInteractionNormalizer (F4)', () => {
     });
 
     it('returns needs_clarification when confidence is below threshold or input is noise', async () => {
-      const classifier = new SemanticApprovalClassifier();
+      const mockLlm: LLMAdapter = {
+        complete: jest.fn().mockResolvedValue(
+          JSON.stringify({
+            intent: 'needs_clarification',
+            confidence: 0.1,
+            directives: [],
+          }),
+        ),
+      } as unknown as LLMAdapter;
+      const classifier = new SemanticApprovalClassifier(mockLlm);
 
       const noiseEvent = await parseSurfaceInteractionAsync(
         {
