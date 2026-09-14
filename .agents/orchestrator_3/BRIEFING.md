@@ -1,4 +1,4 @@
-# BRIEFING — 2026-09-14T16:10:30Z
+# BRIEFING — 2026-09-14T16:55:00Z
 
 ## Mission
 Complete architectural reorganization and vendor-agnostic refactoring of the Zavorth repository, executing Phases 0 through 7 (with Phase 8 conditional) in strict sequence per plan-implementation.md and AGENTS.md.
@@ -25,7 +25,7 @@ Complete architectural reorganization and vendor-agnostic refactoring of the Zav
    - Escalate: report to parent (sub-orchestrators only, last resort)
 4. **Succession**: Self-succeed at 16 spawns: write soft handoff.md, cancel timers, invoke successor, report successor ID.
 - **Work items**:
-  1. Phase 0: Baseline Safety & CI Agnostic Ratchet [in-progress]
+  1. Phase 0: Baseline Safety & CI Agnostic Ratchet [in-progress: gate verification]
   2. Phase 1: Configuration Separation: Secrets vs Behavior vs Dynamic Catalog [pending]
   3. Phase 2: Deterministic Provider Resolution (Zero Silent Fallbacks) [pending]
   4. Phase 3: Universal Provider Engine: The Three Doors [pending]
@@ -34,7 +34,7 @@ Complete architectural reorganization and vendor-agnostic refactoring of the Zav
   7. Phase 6: Production Truth & Demo Extraction [pending]
   8. Phase 7: Unified Agnostic i18n & Single Public Facade [pending]
 - **Current phase**: 0
-- **Current focus**: Phase 0 — Baseline Safety & CI Agnostic Ratchet Implementation
+- **Current focus**: Phase 0 — Gate Verification (Reviewers, Challengers, Auditor)
 
 ## 🔒 Key Constraints
 - Dispatch-only: NEVER write, modify, or create source code files directly.
@@ -52,11 +52,9 @@ Complete architectural reorganization and vendor-agnostic refactoring of the Zav
 
 ## Key Decisions Made
 - Follow C:\Users\ermys\Downloads\plan-implementation.md and AGENTS.md in strict sequence.
-- Phase 0 Survey complete:
-  - explorer_p0_1: mapped 887 files into 16 atomic domain batches. Verified tsc and boundary check clean.
-  - explorer_p0_2: ground-truth census across 6,284 files, verified couplings, reference implementation for ratchet.
-  - explorer_p0_3: verified tsc, ddd-boundary-check, test suites, and unified verification gate blueprint.
-- Phase 0 Implementation dispatched: worker_p0_1 executing 16 domain commits, ratchet deployment, verification gate wiring, and verification.
+- Phase 0 Survey completed by 3 Explorers.
+- Phase 0 Implementation completed by worker_p0_1 (16 domain commits + ratchet commit + gates passing).
+- Dispatched 5 Gate Verification subagents: 2 Reviewers, 2 Challengers, 1 Forensic Auditor.
 
 ## Team Roster
 | Agent | Type | Work Item | Status | Conv ID |
@@ -64,12 +62,17 @@ Complete architectural reorganization and vendor-agnostic refactoring of the Zav
 | explorer_p0_1 | teamwork_preview_explorer | Phase 0: Git status & domain grouping survey | completed | 0b3188a4-2b68-4408-a75b-75938960a195 |
 | explorer_p0_2 | teamwork_preview_explorer | Phase 0: Vendor occurrences & ratchet engine design | completed | c523d29d-a0bd-4a6c-b886-14d49a708d50 |
 | explorer_p0_3 | teamwork_preview_explorer | Phase 0: CI baseline verification & gate survey | completed | c382ca7d-6c62-4c92-b4f6-e42fbdd9fc25 |
-| worker_p0_1 | teamwork_preview_worker | Phase 0: Execute domain commits, ratchet & verification gate | in-progress | 4df757f4-edae-4098-b946-64a5acb45b53 |
+| worker_p0_1 | teamwork_preview_worker | Phase 0: Execute domain commits, ratchet & verification gate | completed | 4df757f4-edae-4098-b946-64a5acb45b53 |
+| reviewer_p0_1 | teamwork_preview_reviewer | Phase 0: Review 16 domain commits & git history | in-progress | 61c163be-0fb7-418e-8f63-bb9f2411ead7 |
+| reviewer_p0_2 | teamwork_preview_reviewer | Phase 0: Review agnostic ratchet engine & CI integration | in-progress | bdf3f4fc-2316-46cf-a14f-b1c4b6f1a927 |
+| challenger_p0_1 | teamwork_preview_challenger | Phase 0: Stress-test ratchet invariants & violation | in-progress | dca14bff-d32e-46d8-8b54-48157483f43a |
+| challenger_p0_2 | teamwork_preview_challenger | Phase 0: Stress-test typecheck, hygiene & boundaries | in-progress | 4f3ff372-5555-4d04-971d-5c8a274c9a2a |
+| auditor_p0_1 | teamwork_preview_auditor | Phase 0: Forensic integrity audit | in-progress | 07797e4d-b5f6-469f-bb8c-cd44dd12b8d4 |
 
 ## Succession Status
 - Succession required: no
-- Spawn count: 5 / 16
-- Pending subagents: 4df757f4-edae-4098-b946-64a5acb45b53
+- Spawn count: 10 / 16
+- Pending subagents: 61c163be-0fb7-418e-8f63-bb9f2411ead7, bdf3f4fc-2316-46cf-a14f-b1c4b6f1a927, dca14bff-d32e-46d8-8b54-48157483f43a, 4f3ff372-5555-4d04-971d-5c8a274c9a2a, 07797e4d-b5f6-469f-bb8c-cd44dd12b8d4
 - Predecessor: none
 - Successor: not yet spawned
 
@@ -84,7 +87,10 @@ Complete architectural reorganization and vendor-agnostic refactoring of the Zav
 - c:/DEV WORKSPACE/Projetos/Zavorth/.agents/orchestrator_3/plan.md — phased execution plan
 - c:/DEV WORKSPACE/Projetos/Zavorth/.agents/orchestrator_3/progress.md — liveness and state tracking
 - c:/DEV WORKSPACE/Projetos/Zavorth/.agents/orchestrator_3/SCOPE.md — detailed milestone scope & architecture
-- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/explorer_p0_1/handoff.md — Explorer 1 findings (COMPLETED)
-- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/explorer_p0_2/handoff.md — Explorer 2 findings (COMPLETED)
-- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/explorer_p0_3/handoff.md — Explorer 3 findings (COMPLETED)
-- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_p0_1/handoff.md — Worker implementation report (pending)
+- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/orchestrator_3/GATE_STATUS.md — gate verdicts tracking
+- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/worker_p0_1/handoff.md — Worker report (COMPLETED)
+- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_p0_1/handoff.md — Reviewer 1 report (pending)
+- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/reviewer_p0_2/handoff.md — Reviewer 2 report (pending)
+- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_p0_1/handoff.md — Challenger 1 report (pending)
+- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/challenger_p0_2/handoff.md — Challenger 2 report (pending)
+- c:/DEV WORKSPACE/Projetos/Zavorth/.agents/auditor_p0_1/handoff.md — Forensic Auditor report (pending)
