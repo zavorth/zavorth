@@ -10,6 +10,7 @@ import {
   ToolUsageTracker,
   ContextAwareInjector,
   resolveFull,
+  buildToolRegistry,
 } from '../../src/cognitive-firewall';
 
 type AnyAsPartial = {

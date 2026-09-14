@@ -40,6 +40,7 @@ describe('ZavorthMediaUnfurlPipeline (R7)', () => {
               <meta property="og:site_name" content="Zavorth Docs" />
               <meta property="og:type" content="article" />
               <meta property="og:image" content="/images/preview.png" />
+              <meta property="twitter:card" content="summary_large_image" />
               <meta name="author" content="Zavorth Core Team" />
               <meta property="article:published_time" content="2026-09-02T00:00:00Z" />
               <link rel="icon" href="/favicon.png" />
@@ -83,6 +84,12 @@ describe('ZavorthMediaUnfurlPipeline (R7)', () => {
         return;
       }
 
+      if (urlPath === '/unsafe-metadata') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end('<html><head><meta property="og:title" content="Unsafe" /><meta property="og:image" content="http://10.0.0.1/private.png" /></head><body><article>unsafe metadata</article></body></html>');
+        return;
+      }
+
       if (urlPath === '/sample.pdf') {
         res.writeHead(200, {
           'Content-Type': 'application/pdf',
@@ -113,6 +120,12 @@ describe('ZavorthMediaUnfurlPipeline (R7)', () => {
       if (urlPath === '/error-500') {
         res.writeHead(500, { 'Content-Type': 'text/plain' });
         res.end('Internal Server Error');
+        return;
+      }
+
+      if (urlPath === '/large') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(`<html><head><title>Large</title></head><body>${'x'.repeat(4096)}</body></html>`);
         return;
       }
 
@@ -281,6 +294,12 @@ describe('ZavorthMediaUnfurlPipeline (R7)', () => {
       expect(result.description).toBe('Watch the keynote presenting Zavorth Agent OS.');
       expect(result.uiCardData?.badge).toBe('Video');
     });
+
+    it('does not publish unsafe metadata URLs from public HTML', async () => {
+      const pipeline = new ZavorthMediaUnfurlPipeline({ allowLocalFetch: true });
+      const result = await pipeline.unfurl(`${baseUrl}/unsafe-metadata`);
+      expect(result.imageUrl).toBeUndefined();
+    });
   });
 
   describe('Direct Media (Image, Audio, Video)', () => {
@@ -346,6 +365,15 @@ describe('ZavorthMediaUnfurlPipeline (R7)', () => {
       expect(third.cached).toBe(false);
     });
 
+    it('restores cached results from SQLite in a new pipeline instance', async () => {
+      const first = new ZavorthMediaUnfurlPipeline({ allowLocalFetch: true, cacheDbPath: tempDbPath });
+      await first.unfurl(`${baseUrl}/article`);
+      first.close();
+      const second = new ZavorthMediaUnfurlPipeline({ allowLocalFetch: true, cacheDbPath: tempDbPath });
+      await expect(second.unfurl(`${baseUrl}/article`)).resolves.toMatchObject({ cached: true });
+      second.close();
+    });
+
     it('clearCache removes all entries from memory and SQLite', async () => {
       const pipeline = new ZavorthMediaUnfurlPipeline({
         allowLocalFetch: true,
@@ -390,6 +418,16 @@ describe('ZavorthMediaUnfurlPipeline (R7)', () => {
       const pipeline = new ZavorthMediaUnfurlPipeline({ allowLocalFetch: true });
       await expect(pipeline.unfurl(`${baseUrl}/error-500`)).rejects.toThrow(/HTTP fetch failed with status 500/);
       await expect(pipeline.unfurl(`${baseUrl}/not-found`)).rejects.toThrow(/HTTP fetch failed with status 404/);
+    });
+
+    it('enforces the configured response download limit', async () => {
+      const pipeline = new ZavorthMediaUnfurlPipeline({ allowLocalFetch: true, maxDownloadBytes: 128 });
+      await expect(pipeline.unfurl(`${baseUrl}/large`)).rejects.toThrow(/download exceeds/i);
+    });
+
+    it('normalizes invalid timeout values instead of creating an unbounded timer', async () => {
+      const pipeline = new ZavorthMediaUnfurlPipeline({ allowLocalFetch: true, defaultTimeoutMs: 1000 });
+      await expect(pipeline.unfurl(`${baseUrl}/article`, { timeoutMs: Number.NaN })).resolves.toMatchObject({ contentType: 'article' });
     });
   });
 });

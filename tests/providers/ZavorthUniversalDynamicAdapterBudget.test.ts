@@ -119,3 +119,25 @@ describe('ZavorthUniversalDynamicAdapter openai-compatible completion budget', (
     expect(response.finishReason).toBe('length');
   });
 });
+
+describe('ZavorthUniversalDynamicAdapter temperature propagation', () => {
+  it('forwards temperature to the openai-compatible payload when requested', async () => {
+    const { adapter, calls } = makeAdapterWithFakeFetch([{ content: 'ok' }]);
+    await adapter.chat(
+      [{ role: 'user', content: 'hi' }],
+      undefined,
+      { modelName: 'test-model', temperature: 0.25 },
+    );
+    expect(calls[0]!.body.temperature).toBe(0.25);
+  });
+
+  it('omits temperature from the payload when not requested', async () => {
+    const { adapter, calls } = makeAdapterWithFakeFetch([{ content: 'ok' }]);
+    await adapter.chat(
+      [{ role: 'user', content: 'hi' }],
+      undefined,
+      { modelName: 'test-model' },
+    );
+    expect(calls[0]!.body).not.toHaveProperty('temperature');
+  });
+});

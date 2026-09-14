@@ -16,7 +16,7 @@ describe('ZavorthControlOfficialEntry', () => {
 
     expect(rootPage).toContain('redirect("/control")');
     expect(landingPage).toContain('redirect("/control")');
-    expect(controlPage).toContain('ControlPageClient');
+    expect(controlPage).toContain('LegacyZavorthControlShell');
     expect(controlPage).not.toContain('<iframe');
     expect(controlPage).not.toContain('/zavorth-control/index.html');
     expect(proxy).toContain('pathname.startsWith("/control")');

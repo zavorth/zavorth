@@ -19,7 +19,8 @@ describe('builtinTtsProviderConfigs', () => {
     const gemini = builtinTtsProviderConfigs().find((c) => c.providerId === 'gemini')!;
     expect(gemini.transport).toBe('http');
     expect(gemini.audioSource).toBe('pcm16-json');
-    expect(gemini.modelId).toBe('gemini-2.5-flash-preview-tts');
+    // Model id is dynamic by doctrine (c8030542b): env-configured, never hardcoded.
+    expect(gemini.modelId).toBe(process.env.GEMINI_TTS_MODEL || undefined);
     expect(String(gemini.payloadTemplate)).toContain('responseModalities');
   });
 

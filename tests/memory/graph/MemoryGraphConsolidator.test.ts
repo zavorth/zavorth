@@ -41,13 +41,13 @@ describe('MemoryGraphConsolidator', () => {
     expect(store.getAllNodes().length).toBeGreaterThanOrEqual(2);
   });
 
-  it('should extract and consolidate facts from session conversation text', () => {
+  it('should extract and consolidate facts from session conversation text', async () => {
     const text = `
     User prefers English comments in code.
     Agent runtime depends on Pluggable Adapters.
     `;
 
-    const stats = consolidator.extractAndConsolidateFromText(text);
+    const stats = await consolidator.extractAndConsolidateSemantic(text);
     expect(stats.factsProcessed).toBe(2);
     expect(store.getNode('user')).toBeDefined();
   });

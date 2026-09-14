@@ -11,7 +11,6 @@ import { LLMSelfEditContextService } from '../../src/services/plugins/LLMSelfEdi
 import { CostAnalyticsService } from '../../src/services/plugins/CostAnalyticsService';
 import { QualityMetricsService } from '../../src/services/plugins/QualityMetricsService';
 import { UsageAnalyticsService } from '../../src/services/plugins/UsageAnalyticsService';
-import { MultiUserService } from '../../src/services/plugins/MultiUserService';
 import { SharedWorkspaceService } from '../../src/services/plugins/SharedWorkspaceService';
 import { RoleBasedAccessService } from '../../src/services/plugins/RoleBasedAccessService';
 import { NotificationCenterService } from '../../src/services/plugins/NotificationCenterService';
@@ -112,12 +111,6 @@ describe('Mass Plugin Tests - Batch 2', () => {
   let dir: string;
   beforeEach(() => { dir = tmpDir(); });
   afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
-
-  it('MultiUserService - manages users', () => {
-    const svc = new MultiUserService({ storageDir: dir });
-    svc.addUser('Alice', 'alice@test.com');
-    expect(svc.listUsers()).toContain('Alice');
-  });
 
   it('SharedWorkspaceService - manages workspaces', () => {
     const svc = new SharedWorkspaceService({ storageDir: dir });

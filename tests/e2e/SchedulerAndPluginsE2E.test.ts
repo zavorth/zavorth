@@ -55,8 +55,8 @@ describe('SchedulerAndPluginsE2E', () => {
     const parsed = JSON.parse(output);
     expect(parsed.sum).toBe(42);
 
-    // Unload cleanup
-    await harness.pluginRegistry.unload('e2e_calc_plugin');
+    // Unload cleanup requires explicit operator confirmation (governed mutation).
+    await harness.pluginRegistry.unload('e2e_calc_plugin', { confirmed: true });
     expect(harness.pluginRegistry.getPlugin('e2e_calc_plugin')).toBeUndefined();
   });
 });

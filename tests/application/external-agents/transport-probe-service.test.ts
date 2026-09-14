@@ -71,7 +71,7 @@ describe('TransportProbeService', () => {
     expect(details[1].error).toContain('No probe registered');
   });
 
-  it('probeCandidate probes all four transport kinds with shared hints', async () => {
+  it('probeCandidate probes all five transport kinds with shared hints', async () => {
     const seen: TransportProbeRequest[] = [];
     const makeProbe = (kind: TransportProbeDetail['kind']): TransportProbe => ({
       kind,
@@ -81,10 +81,10 @@ describe('TransportProbeService', () => {
       },
     });
     const service = new TransportProbeService({
-      probes: { acp: makeProbe('acp'), mcp: makeProbe('mcp'), http: makeProbe('http'), cli: makeProbe('cli') },
+      probes: { acp: makeProbe('acp'), mcp: makeProbe('mcp'), http: makeProbe('http'), cli: makeProbe('cli'), pty: makeProbe('pty') },
     });
     const details = await service.probeCandidate({ command: 'sample-agent-cli', endpoint: null });
-    expect(details).toHaveLength(4);
+    expect(details).toHaveLength(5);
     for (const request of seen) {
       expect(request.command).toBe('sample-agent-cli');
     }

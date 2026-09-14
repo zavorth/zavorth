@@ -20,6 +20,17 @@ function createIdFactory() {
 jest.setTimeout(120000);
 
 describe('AgentRunService Agent Self Config', () => {
+  // The self-config contract is about run.metadata.agentSelfConfig; keep the
+  // run hermetic from the host's learned-knowledge stores.
+  const envBackup = { ...process.env };
+  beforeAll(() => {
+    process.env.ZAVORTH_LEARNED_KNOWLEDGE = '0';
+    process.env.ZAVORTH_CONTINUUM_CAPTURE = '0';
+  });
+  afterAll(() => {
+    process.env = { ...envBackup };
+  });
+
   it('publishes run.metadata.agentSelfConfig during the agent run lifecycle', async () => {
     const service = new AgentRunService({
       now: () => new Date('2026-05-04T00:37:00.000Z'),

@@ -27,13 +27,14 @@ describe('TransportNegotiationService', () => {
         mcp: probeOf('mcp', 'ok', 20),
         http: probeOf('http', 'ok', 10),
         cli: probeOf('cli', 'ok', 5),
+        pty: probeOf('pty', 'ok', 1),
       },
     });
     const service = new TransportNegotiationService({ probeService });
     const result = await service.negotiate(input);
     expect(result.chain).not.toBeNull();
-    expect(result.chain?.transports.map((t) => t.kind)).toEqual(['acp', 'mcp', 'http', 'cli']);
-    expect(result.accepted).toHaveLength(4);
+    expect(result.chain?.transports.map((t) => t.kind)).toEqual(['acp', 'mcp', 'http', 'cli', 'pty']);
+    expect(result.accepted).toHaveLength(5);
     expect(result.rejected).toHaveLength(0);
     expect(result.negotiatedAt).toBeTruthy();
   });
@@ -45,12 +46,13 @@ describe('TransportNegotiationService', () => {
         mcp: probeOf('mcp', 'degraded'),
         http: probeOf('http', 'unavailable'),
         cli: probeOf('cli', 'ok'),
+        pty: probeOf('pty', 'unavailable'),
       },
     });
     const service = new TransportNegotiationService({ probeService });
     const result = await service.negotiate(input);
     expect(result.chain?.transports.map((t) => t.kind)).toEqual(['cli']);
-    expect(result.rejected.map((d) => d.kind).sort()).toEqual(['acp', 'http', 'mcp']);
+    expect(result.rejected.map((d) => d.kind).sort()).toEqual(['acp', 'http', 'mcp', 'pty']);
     expect(result.rejected.every((d) => d.error !== null)).toBe(true);
   });
 
@@ -61,16 +63,17 @@ describe('TransportNegotiationService', () => {
         mcp: probeOf('mcp', 'unavailable'),
         http: probeOf('http', 'unavailable'),
         cli: probeOf('cli', 'unavailable'),
+        pty: probeOf('pty', 'unavailable'),
       },
     });
     const service = new TransportNegotiationService({ probeService });
     const result = await service.negotiate(input);
     expect(result.chain).toBeNull();
     expect(result.accepted).toHaveLength(0);
-    expect(result.rejected).toHaveLength(4);
+    expect(result.rejected).toHaveLength(5);
   });
 
-  it('probes all four transports using the shared hints', async () => {
+  it('probes all five transports using the shared hints', async () => {
     const seen: TransportProbeRequest[] = [];
     const makeProbe = (kind: TransportProbeDetail['kind']): TransportProbe => ({
       kind,
@@ -81,11 +84,11 @@ describe('TransportNegotiationService', () => {
     });
     const service = new TransportNegotiationService({
       probeService: new TransportProbeService({
-        probes: { acp: makeProbe('acp'), mcp: makeProbe('mcp'), http: makeProbe('http'), cli: makeProbe('cli') },
+        probes: { acp: makeProbe('acp'), mcp: makeProbe('mcp'), http: makeProbe('http'), cli: makeProbe('cli'), pty: makeProbe('pty') },
       }),
     });
     await service.negotiate(input);
-    expect(seen).toHaveLength(4);
+    expect(seen).toHaveLength(5);
     for (const request of seen) {
       expect(request.command).toBe('sample-agent-cli');
       expect(request.endpoint).toBe('http://127.0.0.1:9000');

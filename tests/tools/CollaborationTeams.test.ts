@@ -1,31 +1,10 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { MultiUserService } from '../../src/services/plugins/MultiUserService';
 import { SharedWorkspaceService } from '../../src/services/plugins/SharedWorkspaceService';
 import { RoleBasedAccessService } from '../../src/services/plugins/RoleBasedAccessService';
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'collab-'));
-
-describe('MultiUserService', () => {
-  let svc: MultiUserService;
-  let dir: string;
-  beforeEach(() => { dir = tmpDir(); svc = new MultiUserService({ storageDir: dir }); });
-  afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
-
-  it('creates instance', () => { expect(svc).toBeDefined(); });
-  it('adds a user', () => { expect(svc.addUser('Alice', 'alice@test.com')).toContain('added'); });
-  it('adds user with role', () => { expect(svc.addUser('Bob', 'bob@test.com', 'admin')).toContain('admin'); });
-  it('lists users', () => { svc.addUser('Alice', 'alice@test.com'); expect(svc.listUsers()).toContain('Alice'); });
-  it('removes a user', () => { const id = svc.addUser('Bob', 'bob@test.com').match(/user_\w+/)?.[0] || ''; expect(svc.removeUser(id)).toContain('removed'); });
-  it('updates a user', () => { const id = svc.addUser('Carol', 'carol@test.com').match(/user_\w+/)?.[0] || ''; expect(svc.updateUser(id, { name: 'Carol Updated' })).toContain('updated'); });
-  it('updates user role', () => { const id = svc.addUser('Dave', 'dave@test.com').match(/user_\w+/)?.[0] || ''; expect(svc.updateUser(id, { role: 'admin' })).toContain('updated'); });
-  it('checks permissions', () => { const id = svc.addUser('Eve', 'eve@test.com', 'admin').match(/user_\w+/)?.[0] || ''; expect(svc.hasPermission(id, 'read')).toBe(true); });
-  it('gets user', () => { const id = svc.addUser('Frank', 'frank@test.com').match(/user_\w+/)?.[0] || ''; expect(svc.getUser(id)).toBeTruthy(); });
-  it('returns null for unknown user', () => { expect(svc.getUser('unknown')).toBeNull(); });
-  it('gets stats', () => { svc.addUser('Grace', 'grace@test.com'); expect(svc.getStats()).toContain('Total users: 1'); });
-  it('lists when empty', () => { expect(svc.listUsers()).toContain('No users'); });
-});
 
 describe('SharedWorkspaceService', () => {
   let svc: SharedWorkspaceService;

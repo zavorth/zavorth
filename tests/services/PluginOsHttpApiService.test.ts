@@ -335,6 +335,43 @@ describe('PluginOsHttpApiService', () => {
     expect(bridge.resolve('http-demo').enabled).toBe(true);
   });
 
+  it('publishes telemetry history and receipt timeline HTTP envelopes', async () => {
+    const root = makeRoot();
+    const api = new PluginOsHttpApiService({ projectRoot: root });
+    const writes: Array<{ body: unknown; status: number }> = [];
+    const writeJson = (_res: http.ServerResponse, body: unknown, statusCode = 200) => {
+      writes.push({ body, status: statusCode });
+    };
+    const route = {
+      writeJson,
+      readJsonBody: async () => ({}),
+      workspaceRoot: root,
+    };
+    const res = {} as http.ServerResponse;
+
+    expect(await api.handleRequest(
+      { method: 'GET' } as http.IncomingMessage,
+      res,
+      new URL('http://localhost/api/plugin-os/telemetry/history?hours=24&bucket=6'),
+      '/api/plugin-os/telemetry/history',
+      route,
+    )).toBe(true);
+    expect(writes.at(-1)?.status).toBe(200);
+    expect((writes.at(-1)?.body as { ok?: boolean; history?: unknown }).ok).toBe(true);
+    expect((writes.at(-1)?.body as { history?: unknown }).history).toBeTruthy();
+
+    expect(await api.handleRequest(
+      { method: 'GET' } as http.IncomingMessage,
+      res,
+      new URL('http://localhost/api/plugin-os/receipts?limit=10'),
+      '/api/plugin-os/receipts',
+      route,
+    )).toBe(true);
+    expect(writes.at(-1)?.status).toBe(200);
+    expect((writes.at(-1)?.body as { ok?: boolean; timeline?: unknown }).ok).toBe(true);
+    expect((writes.at(-1)?.body as { timeline?: unknown }).timeline).toBeTruthy();
+  });
+
   it('returns false for unrelated paths', async () => {
     const api = new PluginOsHttpApiService({ projectRoot: makeRoot() });
     const handled = await api.handleRequest(

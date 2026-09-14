@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { AgentLLMRuntime } from '../../../src/runtime/agent/AgentLLMRuntime.js';
 import { AdapterRegistry } from '../../../src/adapters/llm/AdapterRegistry.js';
 import type { LLMAdapter, ChatMessage, CompletionOptions, CompletionResult, StreamChunk, ModelMetadata } from '../../../src/adapters/llm/LLMAdapterContract.js';
@@ -57,13 +57,23 @@ class MockSuccessfulAdapter implements LLMAdapter {
 describe('AgentLLMRuntime (Orchestrator, Circuit Breaker & Dynamic Fallback)', () => {
   let registry: AdapterRegistry;
   let runtime: AgentLLMRuntime;
+  const envBackup = { ...process.env };
 
   beforeEach(() => {
+    // The canonical runtime is attempted first (Phase 5); these tests target
+    // the legacy adapter cascade, so no ambient provider may be configured.
+    for (const key of ['LLM_PROVIDER', 'ZAVORTH_PROVIDER', 'ZAVORTH_LLM_PROVIDER', 'ZAVORTH_MODEL_ID', 'ZAVORTH_MODEL']) {
+      delete process.env[key];
+    }
     registry = new AdapterRegistry();
     runtime = new AgentLLMRuntime({
       registry,
       fallbackAdapters: ['backup-provider'],
     });
+  });
+
+  afterEach(() => {
+    process.env = { ...envBackup };
   });
 
   it('should complete successfully using primary resolved adapter', async () => {

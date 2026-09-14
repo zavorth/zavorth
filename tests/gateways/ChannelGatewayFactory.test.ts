@@ -3,6 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { ChannelGatewayFactory } from '../../src/gateways/ChannelGatewayFactory.js';
 import { PLATFORM_KEYS } from '../../src/contracts/core/PlatformContract.js';
+import { GatewayRuntime } from '../../src/gateways/core/GatewayRuntime.js';
+import { ZavorthPresentationAdapterService } from '../../src/services/ZavorthPresentationAdapterService.js';
+import { getChannelCapabilitiesService } from '../../src/services/ZavorthChannelCapabilitiesService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -47,5 +50,44 @@ describe('ChannelGatewayFactory', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
+  });
+
+  describe('GatewayRuntime Dynamic Channel Capabilities', () => {
+    it('dynamically registers adapter capabilities and applies them in presentation', async () => {
+      const runtime = new GatewayRuntime();
+      const mockCustomAdapter = {
+        id: 'custom-mesh-adapter',
+        name: 'Custom Mesh Channel',
+        type: 'duplex' as const,
+        messageCharLimit: 2000,
+        capabilities: {
+          supportsButtons: true,
+          supportsMarkdown: true,
+          maxButtonsPerMessage: 4,
+          supportsAudio: true,
+        },
+        initialize: jest.fn(async () => {}),
+        shutdown: jest.fn(async () => {}),
+      };
+
+      await runtime.registerChannel(mockCustomAdapter);
+
+      const capsService = getChannelCapabilitiesService();
+      expect(capsService.has('custom-mesh-adapter')).toBe(true);
+      expect(capsService.supports('custom-mesh-adapter', 'supportsButtons')).toBe(true);
+      expect(capsService.supports('custom-mesh-adapter', 'supportsAudio')).toBe(true);
+      expect(capsService.getMaxMessageLength('custom-mesh-adapter')).toBe(2000);
+
+      const presentation = new ZavorthPresentationAdapterService();
+      const formatted = presentation.format({
+        type: 'choice',
+        text: 'Select an option:',
+        options: ['Option A', 'Option B'],
+      }, 'custom-mesh-adapter');
+
+      expect(formatted.buttons).toBeDefined();
+      expect(formatted.buttons).toHaveLength(2);
+      expect(formatted.appliedCapabilities).toContain('inline-buttons');
+    });
   });
 });

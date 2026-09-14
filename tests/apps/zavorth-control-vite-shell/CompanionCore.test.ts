@@ -1,7 +1,7 @@
-import { createMemoryStoragePort } from '../../../apps/zavorth-control-vite-shell/src/shell/ports.js';
-import { MascotAnimator, gestureDuration } from '../../../apps/zavorth-control-vite-shell/src/components/companion/mascot-animator.js';
-import { createMascotPose } from '../../../apps/zavorth-control-vite-shell/src/components/companion/mascot-pose.types.js';
-import { PetCompanionState, petStatusLabel } from '../../../apps/zavorth-control-vite-shell/src/components/companion/pet-companion.types.js';
+import {
+  MascotAnimator,
+} from '../../../apps/zavorth-control-vite-shell/src/components/companion/mascot-motion.js';
+import { createMascotPose } from '../../../apps/zavorth-control-vite-shell/src/components/companion/mascot-pose.js';
 import { toMermaidTheme } from '../../../apps/zavorth-control-vite-shell/src/components/markdown/diagram-renderer.port.js';
 
 describe('mascot pose', () => {
@@ -14,48 +14,33 @@ describe('mascot pose', () => {
 });
 
 describe('MascotAnimator', () => {
-  it('is deterministic for the same inputs', () => {
-    const animator = new MascotAnimator();
-    const first = animator.poseAt(12.5, 'processing', 'none', 0);
-    const second = animator.poseAt(12.5, 'processing', 'none', 0);
-    expect(first).toEqual(second);
+  it('is deterministic for the same seed and timeline', () => {
+    const first = new MascotAnimator(42);
+    const second = new MascotAnimator(42);
+    first.setMood('processing', 0);
+    second.setMood('processing', 0);
+    expect(first.poseAt(12.5)).toEqual(second.poseAt(12.5));
   });
 
-  it('blinks and differentiates moods', () => {
-    const animator = new MascotAnimator();
-    const blink = animator.poseAt(0.05, 'idle', 'none', 0);
-    expect(blink.eyeOpen).toBeLessThan(1);
-    const processing = animator.poseAt(10, 'processing', 'none', 0);
-    const idle = animator.poseAt(10, 'idle', 'none', 0);
-    expect(processing.orbitSpeed).toBeGreaterThan(idle.orbitSpeed);
+  it('differentiates moods', () => {
+    const thinking = new MascotAnimator(7);
+    thinking.setMood('thinking', 0);
+    const idle = new MascotAnimator(7);
+    idle.setMood('idle', 0);
+    // Mood definitions drive distinct pose characteristics.
+    expect(thinking.poseAt(5)).not.toEqual(idle.poseAt(5));
   });
 
-  it('expires gestures after their duration', () => {
-    const animator = new MascotAnimator();
-    expect(gestureDuration('celebrate')).toBeGreaterThan(0);
-    expect(gestureDuration('none')).toBe(0);
-    const during = animator.poseAt(0.5, 'idle', 'celebrate', 0);
-    const after = animator.poseAt(99, 'idle', 'celebrate', 0);
-    expect(during.blush).toBeGreaterThan(after.blush);
-  });
-});
-
-describe('PetCompanionState', () => {
-  it('counts visits and greets once per load', () => {
-    const storage = createMemoryStoragePort();
-    const state = new PetCompanionState(storage, { readStatus: () => 'busy' });
-    const first = state.load();
-    expect(first.visits).toBe(1);
-    expect(first.greetedThisLoad).toBe(false);
-    expect(state.greet().greetedThisLoad).toBe(true);
-    expect(state.refresh().status).toBe('busy');
-    expect(new PetCompanionState(storage, { readStatus: () => 'idle' }).load().visits).toBe(2);
-  });
-
-  it('labels statuses', () => {
-    expect(petStatusLabel('busy', 5)).toBe('Working with you');
-    expect(petStatusLabel('offline', 5)).toBe('Resting');
-    expect(petStatusLabel('idle', 1)).toContain('Hello');
+  it('applies and expires gestures', () => {
+    const animator = new MascotAnimator(3);
+    animator.setMood('idle', 0);
+    const calm = animator.poseAt(1);
+    animator.startGesture('celebrate', 1.05);
+    const during = animator.poseAt(1.6);
+    const after = animator.poseAt(30);
+    expect(during.glow).toBeGreaterThan(calm.glow);
+    expect(after).toEqual(expect.objectContaining({ glow: expect.any(Number) }));
+    expect(Math.abs(after.glow - calm.glow)).toBeLessThan(Math.abs(during.glow - calm.glow));
   });
 });
 

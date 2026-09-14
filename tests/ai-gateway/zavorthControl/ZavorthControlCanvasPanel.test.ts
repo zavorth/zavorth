@@ -36,6 +36,28 @@ describe('R6: ZavorthControlCanvasPanel Interactive Split-Screen Workspace Suite
       expect(html).toContain('Terminal Runner Tray');
     });
 
+    it('does not report successful execution when no governed executor is connected', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, {
+          codeContent: '<main>Preview</main>',
+          codeLanguage: 'html',
+        }),
+      );
+      expect(html).toContain('Terminal Runner Tray');
+      expect(html).not.toContain('Simulated execution finished');
+      expect(html).toContain('HTML preview');
+    });
+
+    it('exposes accessible tab relationships and a keyboard-addressable resizer', () => {
+      const html = renderToStaticMarkup(
+        React.createElement(ZavorthControlCanvasPanel, { initialTab: 'editor' }),
+      );
+      expect(html).toContain('aria-controls="zv-canvas-editor-panel"');
+      expect(html).toContain('id="zv-canvas-editor-panel"');
+      expect(html).toContain('role="separator"');
+      expect(html).toContain('tabindex="0"');
+    });
+
     it('returns null when isOpen is set to false', () => {
       const html = renderToStaticMarkup(
         React.createElement(ZavorthControlCanvasPanel, {
@@ -68,6 +90,31 @@ describe('R6: ZavorthControlCanvasPanel Interactive Split-Screen Workspace Suite
 
       expect(html).toContain('zv-canvas-panel--full');
       expect(html).toContain('zv-canvas-editor-wrapper--full');
+    });
+  });
+
+  describe('Governed spatial actions', () => {
+    it('uses the mutation plan id from approval metadata', () => {
+      const snapshot: CanvasWorkspaceSnapshot = {
+        generatedAt: new Date().toISOString(),
+        workspaceRoot: 'C:/repo',
+        summary: { posture: 'attention', entities: 1 },
+        entities: [{
+          id: 'approval-entity',
+          kind: 'approval',
+          title: 'Approve change',
+          summary: 'Review pending mutation',
+          status: 'waiting_approval',
+          position: { x: 20, y: 20 },
+          metadata: { planId: 'plan-real-123' },
+        } as never],
+      };
+      const html = renderToStaticMarkup(React.createElement(ZavorthControlCanvasPanel, {
+        initialTab: 'nodemap',
+        snapshot,
+      }));
+      expect(html).toContain('Approve Plan');
+      expect(html).toContain('data-entity-id="approval-entity"');
     });
   });
 

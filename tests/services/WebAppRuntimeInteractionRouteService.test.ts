@@ -2,15 +2,42 @@ import * as http from 'http';
 import { WebAppRuntimeInteractionRouteService } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeInteractionRouteService.js';
 import type { WebAppRuntimeRouteDeps } from '../../src/domain/surface/presentation/web-app/WebAppRuntimeRouteService.js';
 
-type AnyAsPartial = {
-  /** Wraps a structural mock that satisfies a subset of a service contract. */
-  <T>(input: unknown): T;
-};
-const asPartial = ((input: unknown) => input) as AnyAsPartial;
+function asPartial<T extends object>(input: T): Partial<T> {
+  return input;
+}
 
 
 
 describe('WebAppRuntimeInteractionRouteService', () => {
+  it('exposes media unfurl with SSRF protection and a structured response envelope', async () => {
+    const service = new WebAppRuntimeInteractionRouteService();
+    const writeJson = jest.fn();
+    const deps = { writeJson } as unknown as WebAppRuntimeRouteDeps;
+
+    const missingUrl = await service.handleRequest(
+      { method: 'GET' } as http.IncomingMessage,
+      {} as http.ServerResponse,
+      new URL('http://localhost/api/web/media/unfurl'),
+      '/api/web/media/unfurl',
+      deps,
+      asPartial({}),
+    );
+    expect(missingUrl).toBe(true);
+    expect(writeJson).toHaveBeenCalledWith(expect.anything(), { ok: false, error: 'url required.' }, 400);
+
+    writeJson.mockClear();
+    const blocked = await service.handleRequest(
+      { method: 'GET' } as http.IncomingMessage,
+      {} as http.ServerResponse,
+      new URL('http://localhost/api/web/media/unfurl?url=http%3A%2F%2F127.0.0.1%2Fadmin'),
+      '/api/web/media/unfurl',
+      deps,
+      asPartial({}),
+    );
+    expect(blocked).toBe(true);
+    expect(writeJson).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ ok: false, error: expect.stringMatching(/Blocked IP address/) }), 400);
+  });
+
   it('routes dedicated session commands to the canonical command backend', async () => {
     const service = new WebAppRuntimeInteractionRouteService();
     const handleSessionCommand = jest.fn(async () => true);
@@ -559,7 +586,7 @@ describe('WebAppRuntimeInteractionRouteService', () => {
         userId: 'ana',
         sessionId: 'session-web-1',
         channel: 'web',
-        text: 'desativar Intelligence Fabric por health degradado',
+        text: 'disable Intelligence Fabric due to degraded health',
         workspace: 'C:/repo',
         metadata: expect.objectContaining({
           intelligenceFabricMode: 'disabled',

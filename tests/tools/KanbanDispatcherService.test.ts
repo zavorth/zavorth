@@ -1,18 +1,23 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { KanbanDispatcherService } from '../../src/services/plugins/KanbanDispatcherService';
+import { KanbanSQLiteDispatcherService } from '../../src/services/plugins/KanbanSQLiteDispatcherService.js';
 
-describe('KanbanDispatcherService', () => {
-  let service: KanbanDispatcherService;
+describe('KanbanSQLiteDispatcherService', () => {
+  let service: KanbanSQLiteDispatcherService;
   let tempDir: string;
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kanban-dispatch-'));
-    service = new KanbanDispatcherService({ storageDir: tempDir });
+    service = new KanbanSQLiteDispatcherService({ dbPath: path.join(tempDir, 'kanban.sqlite') });
   });
 
   afterEach(() => {
+    try {
+      service.close();
+    } catch {
+      /* soft-fail */
+    }
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
@@ -52,9 +57,10 @@ describe('KanbanDispatcherService', () => {
   it('blocks a card', () => {
     service.createBoard('Board');
     service.addCard('board', 'Task 1');
+    service.addCard('board', 'Task 2');
     const board = service.getBoard('board');
-    const cardId = board.match(/card_\w+/)![0];
-    const result = service.blockCard('board', cardId, 'card_other', 'Waiting for API');
+    const cardIds = [...board.matchAll(/card_\w+/g)].map((m) => m[0]);
+    const result = service.blockCard('board', cardIds[0], cardIds[1], 'Waiting for API');
     expect(result).toContain('blocked');
   });
 
@@ -103,7 +109,7 @@ describe('KanbanDispatcherService', () => {
     service.createBoard('Board');
     service.addCard('board', 'Task 1');
     const result = service.getStats('board');
-    expect(result).toContain('1 cartoes');
+    expect(result).toContain('1 cards');
   });
 
   it('returns error for non-existent board', () => {

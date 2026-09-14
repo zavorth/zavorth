@@ -113,4 +113,24 @@ describe('ChannelCommandCatalog', () => {
       expect(KNOWN_COMMANDS.has('/zavorth')).toBe(true);
     });
   });
+
+  describe('channel-agnostic ingress parity', () => {
+    const parser = new ChannelCommandParser();
+
+    it('marks explicit slash commands with is_slash_command true', () => {
+      const parsed = parser.parse('/plan create deployment pipeline');
+      expect(parsed.is_slash_command).toBe(true);
+      expect(parsed.raw_message).toBe('/plan create deployment pipeline');
+      expect(parsed.command_type).toBe('/plan');
+      expect(parsed.command_args).toBe('create deployment pipeline');
+    });
+
+    it('marks natural language messages with is_slash_command false while keeping task compatibility', () => {
+      const parsed = parser.parse('Can you summarize the project status?');
+      expect(parsed.is_slash_command).toBe(false);
+      expect(parsed.raw_message).toBe('Can you summarize the project status?');
+      expect(parsed.command_type).toBe('/task');
+      expect(parsed.command_args).toBe('Can you summarize the project status?');
+    });
+  });
 });

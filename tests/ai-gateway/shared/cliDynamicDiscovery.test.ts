@@ -12,6 +12,10 @@ import {
   resetCliToolsRegistryCache,
 } from '../../../src/ai-gateway/shared/services/cli-runtime/cliToolsRegistry.js';
 
+// Discovery spawns real subprocesses (where, healthchecks); under parallel CI
+// workers the default window starves them.
+jest.setTimeout(30000);
+
 // Registry writes are redirected to a temp file so tests never touch the real
 // ~/.config/zavorth/cli-tools.json.
 const registryOverrideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-registry-'));
@@ -78,7 +82,10 @@ describe('dynamic CLI discovery by name', () => {
     const result = await discoverCliToolByName('node');
     expect(result.toolId).toBe('node');
     expect(result.reason).not.toBe('not_found');
-    expect(result.runnable || result.reason === 'healthcheck_failed').toBe(true);
+    // Healthcheck must genuinely succeed: this guards the Windows spawn
+    // quoting path (spaces in "Program Files" broke it before).
+    expect(result.runnable).toBe(true);
+    expect(result.version).toMatch(/\d+\.\d+/);
   });
 
   it('reports not_found for names that do not exist on the machine', async () => {

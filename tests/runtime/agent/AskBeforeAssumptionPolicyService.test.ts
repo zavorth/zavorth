@@ -5,6 +5,17 @@ import {
 } from '../../../src/runtime/agent/index.js';
 
 describe('AskBeforeAssumptionPolicyService Channel mesh2', () => {
+  // These suites assert policy over an explicitly constructed run, not the
+  // learned-knowledge plane; keep createRun off the host's real memory stores.
+  const envBackup = { ...process.env };
+  beforeAll(() => {
+    process.env.ZAVORTH_LEARNED_KNOWLEDGE = '0';
+    process.env.ZAVORTH_CONTINUUM_CAPTURE = '0';
+  });
+  afterAll(() => {
+    process.env = { ...envBackup };
+  });
+
   it('turns ambiguous mutable requests into blocking questions without executing assumptions', () => {
     const run = new AgentRunService({
       now: () => new Date('2026-05-04T00:42:00.000Z'),

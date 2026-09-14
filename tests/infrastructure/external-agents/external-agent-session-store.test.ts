@@ -7,17 +7,24 @@ import { buildResumeArgs } from '../../../src/domain/external-agents/ExternalAge
 
 describe('ExternalAgentSessionStore', () => {
   let tmpDir: string;
+  let openStores: ExternalAgentSessionStore[];
 
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-session-store-'));
+    openStores = [];
   });
 
-  afterAll(() => {
+  afterEach(() => {
+    for (const store of openStores) {
+      store.close();
+    }
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  function makeStore(): ExternalAgentSessionStore {
-    return new ExternalAgentSessionStore({ projectRoot: tmpDir, now: () => new Date('2026-08-31T00:00:00.000Z') });
+  function makeStore(nowIso = '2026-08-31T00:00:00.000Z'): ExternalAgentSessionStore {
+    const store = new ExternalAgentSessionStore({ projectRoot: tmpDir, now: () => new Date(nowIso) });
+    openStores.push(store);
+    return store;
   }
 
   it('returns null when no binding exists', () => {
@@ -27,7 +34,7 @@ describe('ExternalAgentSessionStore', () => {
   it('saves, reloads, and clears a binding', () => {
     const store = makeStore();
     store.save('my-agent', 'cli', 'cli-abc123', 'flag');
-    const reloaded = new ExternalAgentSessionStore({ projectRoot: tmpDir, now: () => new Date('2026-08-31T00:00:01.000Z') }).load('my-agent');
+    const reloaded = makeStore('2026-08-31T00:00:01.000Z').load('my-agent');
     expect(reloaded).toMatchObject({ profileId: 'my-agent', transportKind: 'cli', sessionId: 'cli-abc123', useCount: 1 });
     expect(reloaded?.lastUsedAt).toBe('2026-08-31T00:00:00.000Z');
 
@@ -39,21 +46,25 @@ describe('ExternalAgentSessionStore', () => {
     expect(makeStore().load('my-agent')).toBeNull();
   });
 
-  it('ignores corrupt binding files', () => {
-    const store = makeStore();
-    store.save('bad-agent', 'cli', 'cli-xyz', 'flag');
-    const bindingFile = path.join(tmpDir, 'data', 'runtime', 'external-agent-sessions', 'bad-agent.json');
+  it('purges corrupt legacy files during migration without crashing', () => {
+    const legacyDir = path.join(tmpDir, 'data', 'runtime', 'external-agent-sessions');
+    fs.mkdirSync(legacyDir, { recursive: true });
+    const bindingFile = path.join(legacyDir, 'bad-agent.json');
     fs.writeFileSync(bindingFile, '{not json', 'utf8');
+    const store = makeStore();
     expect(store.load('bad-agent')).toBeNull();
+    expect(fs.existsSync(bindingFile)).toBe(false);
   });
 
-  it('rejects unsafe session ids on load', () => {
-    const store = makeStore();
-    const bindingFile = path.join(tmpDir, 'data', 'runtime', 'external-agent-sessions', 'evil.json');
+  it('rejects unsafe session ids during legacy migration', () => {
+    const legacyDir = path.join(tmpDir, 'data', 'runtime', 'external-agent-sessions');
+    const bindingFile = path.join(legacyDir, 'evil.json');
     const evil = { schemaVersion: 1, binding: { profileId: 'evil', transportKind: 'cli', sessionId: 'x"; rm -rf /', createdAt: '', lastUsedAt: '', useCount: 1 } };
     fs.mkdirSync(path.dirname(bindingFile), { recursive: true });
     fs.writeFileSync(bindingFile, JSON.stringify(evil), 'utf8');
+    const store = makeStore();
     expect(store.load('evil')).toBeNull();
+    expect(fs.existsSync(bindingFile)).toBe(false);
   });
 });
 

@@ -19,9 +19,10 @@ describe('AgentPermissionApprovalPresentation', () => {
 
   it('builds four surface-agnostic actions', () => {
     const actions = buildAgentPermissionActions(taskId);
-    expect(actions.map((a) => a.label)).toEqual(['Run once', 'Session', 'Always', 'Deny']);
+    expect(actions.map((a) => a.label)).toEqual(['Run once', 'This session', 'Always allow', 'Deny']);
     expect(actions.every((a) => a.callbackData && a.command)).toBe(true);
   });
+
 
   it('parses modern and legacy task callbacks', () => {
     expect(parseAgentPermissionTaskCallback(`task:once:${taskId}`)).toEqual({

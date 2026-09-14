@@ -175,7 +175,7 @@ describe('TelegramZavorthBridgeController', () => {
     expect(advanceState).toHaveBeenCalledWith(task, 'completed');
     expect(String(task.metadata.zavorthBridgeAutoPermissionApplied)).toBe('perm-auto-1');
     expect(
-      botApi.sendMessage.mock.calls.some((call: any[]) => {
+      botApi.sendMessage.mock.calls.some((call: unknown[]) => {
         const text = String(call[1]);
         return /Politica persistente aplicada automaticamente para o ZavorthBridge \(perm-auto\)|Persistent policy automatically applied for ZavorthBridge \(perm-auto\)/i.test(text)
           || /persistente aplicada automaticamente|Persistent policy automatically applied/i.test(text);

@@ -93,4 +93,51 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
       }),
     ]));
   });
+
+  describe('semantic intent matching', () => {
+    const fakeEmbedder = (text: string): number[] | null => {
+      const lower = text.toLowerCase();
+      return [
+        lower.includes('hermes') || lower.includes('delegat') ? 1 : 0,
+        lower.includes('swarm') || lower.includes('parallel') ? 1 : 0,
+        0,
+      ];
+    };
+
+    it('surfaces delegation tools for external-agent intent without naming tools', () => {
+      const snapshot = new NaturalCapabilityDiscoveryService({ semanticEmbedder: fakeEmbedder }).discover({
+        text: 'chame o hermes via gateway para responder em tres palavras',
+        surface: 'cli',
+        requestedTools: [],
+      });
+
+      expect(snapshot.recommendedToolNames).toContain('zavorth_delegate');
+    });
+
+    it('surfaces swarm tools for parallel-subagent intent', () => {
+      const snapshot = new NaturalCapabilityDiscoveryService({ semanticEmbedder: fakeEmbedder }).discover({
+        text: 'use modo swarm spawn dois agentes em paralelo para resumir',
+        surface: 'cli',
+        requestedTools: [],
+      });
+
+      expect(snapshot.recommendedToolNames).toContain('agent_manager');
+    });
+
+    it('stays silent on unrelated text and can be disabled', () => {
+      const unrelated = new NaturalCapabilityDiscoveryService({ semanticEmbedder: fakeEmbedder }).discover({
+        text: 'que horas sao agora na cidade',
+        surface: 'cli',
+        requestedTools: [],
+      });
+      expect(unrelated.recommendedToolNames).not.toContain('zavorth_delegate');
+
+      const disabled = new NaturalCapabilityDiscoveryService({ semanticEmbedder: null }).discover({
+        text: 'chame o hermes para responder',
+        surface: 'cli',
+        requestedTools: [],
+      });
+      expect(disabled.recommendedToolNames).not.toContain('zavorth_delegate');
+    });
+  });
 });

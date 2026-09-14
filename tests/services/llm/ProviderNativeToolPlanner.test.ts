@@ -75,4 +75,30 @@ describe('ProviderNativeToolPlanner', () => {
       }),
     ).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'code_execution' })]));
   });
+
+  it('propagates executionMode: agent_pipeline when planning native tools', () => {
+    const planned = planProviderNativeTools({
+      providerName: 'gemini',
+      modelName: 'gemini-2.5-flash',
+      text: 'Execute data analysis',
+      metadata: { enableCodeExecution: true },
+      executionMode: 'agent_pipeline',
+    });
+
+    expect(planned).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'code_execution' })]));
+  });
+
+  it('resolves fallbackCodeTool to agent_code_mode in agent_pipeline execution mode', () => {
+    const matrix = new (require('../../../src/services/llm/ProviderNativeCapabilityMatrixService.js').ProviderNativeCapabilityMatrixService)();
+    const decision = matrix.resolve({
+      providerName: 'gemini',
+      modelName: 'gemini-2.5-flash',
+      capability: 'native_code_execution',
+      executionMode: 'agent_pipeline',
+    });
+
+    expect(decision.fallbackToolName).toBe('agent_code_mode');
+    expect(decision.notes[1]).toContain('agent_code_mode');
+  });
 });
+

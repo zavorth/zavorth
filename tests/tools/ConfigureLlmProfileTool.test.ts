@@ -117,9 +117,9 @@ describe('ConfigureLlmProfileTool', () => {
 
     await expect(tool.execute({
       action: 'set',
-      providerName: 'github-copilot',
+      providerName: 'no-such-compat-alias',
       modelName: 'gpt-4o',
-    })).rejects.toThrow(/Provider not registered: github-copilot/i);
+    })).rejects.toThrow(/Provider not registered: no-such-compat-alias/i);
   });
 
   it('onboards a custom compatible provider and persists env state', async () => {

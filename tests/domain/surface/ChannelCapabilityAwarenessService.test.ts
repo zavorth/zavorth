@@ -1,5 +1,6 @@
 import { buildModelsSurfaceResponseExample } from '../../../src/domain/surface/application/surface-response';
 import { ZavorthChannelCapabilityAwarenessService } from '../../../src/services/ZavorthChannelCapabilityAwarenessService';
+import { ChannelCapabilityEvidenceStore } from '../../../src/channels/capabilities/ChannelCapabilityEvidenceStore.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -94,5 +95,28 @@ describe('ZavorthChannelCapabilityAwarenessService', () => {
     expect(web.status).toBe('projection');
     expect(web.capabilityUsed.webPayload).toBe(true);
     expect(web.rendered.actions.length).toBeGreaterThan(0);
+  });
+
+  it('probes channel capabilities safely without side effects or user chat mutations', async () => {
+    const cleanStore = new ChannelCapabilityEvidenceStore({
+      dbPath: ':memory:',
+      now,
+    });
+    cleanStore.registerCapabilityProbe('telegram', async () => [
+      { affordanceId: 'reactions', available: true, reason: 'verified read', confidence: 0.9 },
+    ]);
+    const service = new ZavorthChannelCapabilityAwarenessService({ now, evidenceStore: cleanStore });
+    const probeResult = await service.probeChannel('telegram', { chatId: 'chat-abc' });
+
+    expect(probeResult.channel).toBe('telegram');
+    expect(probeResult.chatId).toBe('chat-abc');
+    expect(probeResult.affordancesProbed).toBeGreaterThan(0);
+    expect(probeResult.safetyGuarantees.zeroSideEffects).toBe(true);
+    expect(probeResult.safetyGuarantees.userChatMutationsAvoided).toBe(true);
+
+    const evidenceStore = service.getCapabilityEvidenceStore();
+    const resolved = evidenceStore.resolveAffordance('telegram', 'reactions', 'chat-abc');
+    expect(resolved.available).toBe(true);
+    expect(resolved.source).toBe('probed');
   });
 });

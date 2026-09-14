@@ -14,18 +14,42 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 describe('WebAppHostRouteService Zavorth runtime adapter dashboard routes', () => {
   const now = () => new Date('2026-05-31T15:00:00.000Z');
   let root: string;
+  let gateways: ZavorthExternalAgentGatewayService[];
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-web-external-agents-'));
+    gateways = [];
+    // This suite pins the legacy synchronous invoke path (mocked spawnSync).
+    // The default-ON async invocation engine has its own suites
+    // (CliAsyncInvocationService, ExternalAgentProgressProjector).
+    process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC = '0';
   });
 
-  afterEach(() => {
-    fs.rmSync(root, { recursive: true, force: true });
+  afterEach(async () => {
+    delete process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC;
+    for (const gateway of gateways) {
+      gateway.close();
+    }
+    // Windows file locks can linger briefly after sqlite handles close;
+    // retry cleanup instead of failing the suite on EPERM/EBUSY.
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      try {
+        fs.rmSync(root, { recursive: true, force: true });
+        return;
+      } catch (error: unknown) {
+        const code = (error as { code?: unknown })?.code;
+        if ((code === 'EPERM' || code === 'EBUSY') && attempt < 9) {
+          await new Promise((resolve) => { setTimeout(resolve, 100); });
+          continue;
+        }
+        throw error;
+      }
+    }
   });
 
   it('exposes registry, registration and invocation through governed host routes', async () => {
     const service = new WebAppHostRouteService();
-    (asPartial(service)).externalAgentGateway = new ZavorthExternalAgentGatewayService({
+    const gateway = new ZavorthExternalAgentGatewayService({
       now,
       projectRoot: root,
       registryFile: path.join(root, 'profiles.json'),
@@ -36,6 +60,8 @@ describe('WebAppHostRouteService Zavorth runtime adapter dashboard routes', () =
         signal: null,
       })),
     });
+    gateways.push(gateway);
+    (asPartial(service)).externalAgentGateway = gateway;
     const responses: Array<{ status: number; payload: unknown }> = [];
     const deps = asPartial({
       runtime: { webUserId: 'route-test' },

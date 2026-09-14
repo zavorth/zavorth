@@ -40,7 +40,7 @@ describe('ZavorthControl mission and chat runtime API wiring', () => {
     const utils = read('src/ai-gateway/app/(zavorthControl)/control/zavorthControlPageClient.utils.ts');
 
     expect(utils).toContain('export function getMissionRows');
-    expect(utils).toContain('state?.runtimeApiV1?.contracts?.missions?.data');
+    expect(utils).toContain('record(record(record(state.runtimeApiV1).contracts).missions).data');
     expect(main).toContain('Mission Cockpit');
     expect(main).toContain('Cancel mission');
     expect(sidebar).toContain('Preview mission');

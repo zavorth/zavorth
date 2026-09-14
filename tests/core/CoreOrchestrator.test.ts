@@ -290,10 +290,11 @@ describe('CoreOrchestrator role-aware broadcasts', () => {
     expect(agentGateway.handle).toHaveBeenCalledWith(
       expect.objectContaining({
         channel: 'slack',
-        text: 'liste a pasta downloads',
+        text: '[slack-user]: liste a pasta downloads',
         requestedTools: ['read_file'],
         metadata: expect.objectContaining({
           surfaceTaskDispatcherDeferred: true,
+          participantRoster: expect.stringContaining('slack-user'),
         }),
       }),
       expect.objectContaining({

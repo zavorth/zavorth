@@ -67,6 +67,47 @@ describe('ZavorthSubagentRuntimeService Connector registry', () => {
     }
   });
 
+  it('enforces the shared subagent depth gate on nested delegation', async () => {
+    const fixture = createFixture();
+    try {
+      let tick = 0;
+      const service = new ZavorthSubagentRuntimeService({
+        now: () => new Date(Date.parse('2026-05-10T14:00:00.000Z') + tick++ * 1000),
+        stateFilePath: fixture.stateFile,
+        boardDbPath: fixture.boardDbFile,
+      });
+      const spawn = async (parentRunId: string | null) => service.execute({
+        action: 'subagents.spawn',
+        task: 'delegate governed read-only work',
+        explicitSubagents: true,
+        roleMode: 'orchestrator',
+        ...(parentRunId ? { parentRunId } : {}),
+        maxSpawnDepth: 1,
+        riskHints: {
+          surface: 'skill',
+          brokerRisk: 'safe',
+          receiptRisk: 'safe',
+          requiresApproval: false,
+          reason: 'Read-only governed delegation.',
+          reasons: ['depth-gate-test-precleared'],
+        },
+        persistState: true,
+      });
+
+      const first = await spawn(null);
+      expect(first.status).toBe('completed');
+      const second = await spawn(first.runs[first.runs.length - 1]?.runId ?? null);
+      expect(second.status).toBe('completed');
+      const third = await spawn(second.runs[second.runs.length - 1]?.runId ?? null);
+      expect(third.status).toBe('denied');
+      const denial = third.receipts[third.receipts.length - 1];
+      expect(denial?.status).toBe('deny');
+      expect((denial?.reasons ?? []).some((reason: string) => /depth/i.test(reason))).toBe(true);
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  });
+
   it('runs live-mode workers concurrently through the governed worker backend', async () => {
     const fixture = createFixture();
     try {
@@ -88,7 +129,7 @@ describe('ZavorthSubagentRuntimeService Connector registry', () => {
           reason: 'Read-only subagent task can run in governed runtime.',
           reasons: ['read-only-subagent-precleared'],
         },
-        mockLive: true,
+        dryLive: true,
         maxLiveWorkers: 2,
         persistState: false,
       });
@@ -98,7 +139,7 @@ describe('ZavorthSubagentRuntimeService Connector registry', () => {
       expect(snapshot.summary.workerResults).toBe(2);
       expect(snapshot.summary.failedWorkerResults).toBe(0);
       expect(snapshot.summary.externalIoPerformed).toBe(false);
-      expect(snapshot.runs[0]?.executionMode).toBe('mock-live');
+      expect(snapshot.runs[0]?.executionMode).toBe('dry-live');
       expect(snapshot.runs[0]?.workerResults.map((entry) => entry.roleId)).toEqual(['planner', 'qa']);
       expect(snapshot.runs[0]?.output).toContain('Live governed subagent result');
     } finally {
@@ -135,7 +176,7 @@ describe('ZavorthSubagentRuntimeService Connector registry', () => {
       });
       const summarized = await service.execute({
         action: 'subagents.summarize',
-        sessionId: 'ultimo',
+        sessionId: 'latest',
       });
       const cancelled = await service.execute({
         action: 'subagents.cancel',

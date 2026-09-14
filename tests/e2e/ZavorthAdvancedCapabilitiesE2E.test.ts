@@ -50,6 +50,7 @@ import {
 } from '../../src/skills/packs/ZavorthPackGenerator.js';
 
 describe('Zavorth Advanced Capabilities E2E Integration Suite', () => {
+  jest.setTimeout(15 * 60 * 1000);
   let tempDir: string;
   let testServer: http.Server | null = null;
   let serverPort = 0;

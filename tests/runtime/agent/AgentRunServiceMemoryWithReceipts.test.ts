@@ -22,6 +22,17 @@ function createIdFactory() {
 jest.setTimeout(120000);
 
 describe('AgentRunService Memory With Receipts Memory Receipts', () => {
+  // Memory receipts here come from the executor's declared signals, not from
+  // the host's learned-knowledge stores; disable the plane for hermetic runs.
+  const envBackup = { ...process.env };
+  beforeAll(() => {
+    process.env.ZAVORTH_LEARNED_KNOWLEDGE = '0';
+    process.env.ZAVORTH_CONTINUUM_CAPTURE = '0';
+  });
+  afterAll(() => {
+    process.env = { ...envBackup };
+  });
+
   it('attaches memoryWithReceipts after executor returns memory signals', async () => {
     const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
       status: 'completed',

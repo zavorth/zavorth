@@ -120,4 +120,40 @@ describe('SkillRegistryOpsHttpApiService', () => {
     expect(result.result.count).toBe(1);
     expect(fs.existsSync(out)).toBe(true);
   });
+
+  it('serves the operator UI HTTP envelope for snapshot and actions', async () => {
+    writeSkill(path.join(tempRoot, 'skills'), 'http-skill');
+    const writes: Array<{ body: unknown; status: number }> = [];
+    const writeJson = (_res: import('http').ServerResponse, body: unknown, statusCode = 200) => {
+      writes.push({ body, status: statusCode });
+    };
+    const res = {} as import('http').ServerResponse;
+    const route = {
+      writeJson,
+      readJsonBody: async () => ({ action: 'refresh' }),
+      workspaceRoot: tempRoot,
+    };
+
+    expect(await api.handleRequest(
+      { method: 'GET' } as import('http').IncomingMessage,
+      res,
+      new URL('http://localhost/api/skill-registry'),
+      '/api/skill-registry',
+      route,
+    )).toBe(true);
+    expect(writes.at(-1)?.status).toBe(200);
+    expect((writes.at(-1)?.body as { ok?: boolean; snapshot?: { contractVersion?: string } }).ok).toBe(true);
+    expect((writes.at(-1)?.body as { snapshot?: { contractVersion?: string } }).snapshot?.contractVersion).toBe('zavorth.skill-registry-http/v1');
+
+    expect(await api.handleRequest(
+      { method: 'POST' } as import('http').IncomingMessage,
+      res,
+      new URL('http://localhost/api/skill-registry/actions'),
+      '/api/skill-registry/actions',
+      route,
+    )).toBe(true);
+    expect(writes.at(-1)?.status).toBe(200);
+    expect((writes.at(-1)?.body as { ok?: boolean; result?: { action?: string } }).ok).toBe(true);
+    expect((writes.at(-1)?.body as { result?: { action?: string } }).result?.action).toBe('refresh');
+  });
 });

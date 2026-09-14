@@ -18,6 +18,7 @@ const SECURITY_FILES = [
   'AgentToolSecurityCatalog.ts',
   'AgentToolSecurityDefinitionFactories.ts',
   'ApprovalSigningKeyService.ts',
+  'AuthRateLimiter.ts',
   'ChildProcessEnv.ts',
   'ContinuousSecurityMonitor.ts',
   'DangerousCommandBlocker.ts',

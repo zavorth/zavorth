@@ -1,8 +1,8 @@
-import { ProviderNativeCapabilityMatrixService } from '../../../src/services/llm/ProviderNativeCapabilityMatrixService.js';
+import { createProviderCapabilityMatrix } from '../../../src/composition/container.js';
 
 describe('ProviderNativeCapabilityMatrixService', () => {
   it('marks Gemini search as native with governed Zavorth fallback and citation evidence', () => {
-    const matrix = new ProviderNativeCapabilityMatrixService();
+    const matrix = createProviderCapabilityMatrix();
 
     expect(matrix.resolve({
       providerName: 'gemini',
@@ -22,7 +22,7 @@ describe('ProviderNativeCapabilityMatrixService', () => {
   });
 
   it('does not pretend OpenAI chat completions have native search in this adapter', () => {
-    const matrix = new ProviderNativeCapabilityMatrixService();
+    const matrix = createProviderCapabilityMatrix();
 
     expect(matrix.resolve({
       providerName: 'openai',
@@ -36,7 +36,7 @@ describe('ProviderNativeCapabilityMatrixService', () => {
   });
 
   it('requires fallback when provider-native search returns no citations or source URLs', () => {
-    const matrix = new ProviderNativeCapabilityMatrixService();
+    const matrix = createProviderCapabilityMatrix();
 
     expect(matrix.assessFallback({
       providerName: 'gemini',
@@ -60,7 +60,7 @@ describe('ProviderNativeCapabilityMatrixService', () => {
   });
 
   it('treats citations as verified evidence and does not recommend fallback', () => {
-    const matrix = new ProviderNativeCapabilityMatrixService();
+    const matrix = createProviderCapabilityMatrix();
 
     expect(matrix.assessFallback({
       providerName: 'gemini',
@@ -87,7 +87,7 @@ describe('ProviderNativeCapabilityMatrixService', () => {
   });
 
   it('keeps provider-native code execution governed and receipt-backed', () => {
-    const matrix = new ProviderNativeCapabilityMatrixService();
+    const matrix = createProviderCapabilityMatrix();
 
     expect(matrix.resolve({
       providerName: 'gemini',
@@ -105,7 +105,7 @@ describe('ProviderNativeCapabilityMatrixService', () => {
   });
 
   it('marks provider-native token streaming as enabled for first-class streaming adapters', () => {
-    const matrix = new ProviderNativeCapabilityMatrixService();
+    const matrix = createProviderCapabilityMatrix();
 
     expect(matrix.resolve({
       providerName: 'claude-agent-sdk',
@@ -123,7 +123,7 @@ describe('ProviderNativeCapabilityMatrixService', () => {
   });
 
   it('tracks vision and audio as governed provider-native capabilities when supported', () => {
-    const matrix = new ProviderNativeCapabilityMatrixService();
+    const matrix = createProviderCapabilityMatrix();
 
     expect(matrix.resolve({
       providerName: 'google-genai',

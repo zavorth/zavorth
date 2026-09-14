@@ -427,7 +427,7 @@ describe('E2E: Tiered Autonomy real flow', () => {
 
 describe('E2E: Progressive Disclosure journey', () => {
   it('new user starts at basic level', () => {
-    const service = new ProgressiveDisclosureService();
+    const service = new ProgressiveDisclosureService({ persistToDisk: false });
     const state = service.getState('new-user', 'personal');
 
     expect(state.currentLevel).toBe('basic');
@@ -526,13 +526,14 @@ describe('E2E: Complete user journey', () => {
     expect(decision2.classification.category).toBe('full_toolset');
     expect(decision2.toolHintProfile.isCompactMode).toBe(true);
 
-    // Step 6: Progressive disclosure
-    const disclosure = new ProgressiveDisclosureService();
-    disclosure.getState('personal-user', 'personal');
+    // Step 6: Progressive disclosure (hermetic: no shared disk state)
+    const disclosure = new ProgressiveDisclosureService({ persistToDisk: false });
+    const disclosureUserId = `personal-user-${Date.now()}`;
+    disclosure.getState(disclosureUserId, 'personal');
     for (let i = 0; i < 10; i++) {
-      disclosure.recordActivity('personal-user', 'conversation', { conversationCount: i + 1 });
+      disclosure.recordActivity(disclosureUserId, 'conversation', { conversationCount: i + 1 });
     }
-    expect(disclosure.getLevel('personal-user')).toBe('intermediate');
+    expect(disclosure.getLevel(disclosureUserId)).toBe('intermediate');
   });
 
   it('developer user: onboarding → code work → skill suggestions', () => {

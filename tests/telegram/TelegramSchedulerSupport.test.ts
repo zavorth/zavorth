@@ -42,7 +42,8 @@ describe('TelegramSchedulerBootstrap', () => {
     await dispatcher!('/wsl status', '42');
 
     expect(processTextMessage).toHaveBeenCalled();
-    expect(botApi.sendMessage).toHaveBeenCalledWith('99', '[SCHEDULED]\nok', {
+    // Scheduled replies route to the canonical actor, not the allowlist fallback.
+    expect(botApi.sendMessage).toHaveBeenCalledWith('42', '[SCHEDULED]\nok', {
       parse_mode: 'Markdown',
     });
   });

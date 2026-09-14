@@ -9,7 +9,7 @@ import {
   SystemUpgradeTool,
   EnvironmentDiscoverTool,
   ContextDiagnosticsTool,
-} from '../../src/tools/Onda4Tools.js';
+} from '../../src/tools/CollaborationOpsTools.js';
 import { ParticipantIdentityService } from '../../src/channels/identity/ParticipantIdentityService.js';
 import { ShareLinkGatewayService } from '../../src/services/sharing/ShareLinkGatewayService.js';
 import { TranscriptLibraryService } from '../../src/services/transcripts/TranscriptLibraryService.js';
@@ -17,11 +17,11 @@ import { SafeUpgradeService } from '../../src/services/maintenance/SafeUpgradeSe
 import { EnvironmentDiscoveryService } from '../../src/services/onboarding/EnvironmentDiscoveryService.js';
 import { ContextPressureTelemetryService } from '../../src/services/diagnostics/ContextPressureTelemetryService.js';
 
-describe('Onda 4 Native Tools', () => {
+describe('Collaboration & Operations Native Tools', () => {
   let tempDir: string;
 
   beforeEach(() => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-onda4-tools-test-'));
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-collab-ops-test-'));
   });
 
   afterEach(() => {
