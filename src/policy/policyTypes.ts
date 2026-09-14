@@ -31,6 +31,7 @@ export const explicitIntentSchema = z.object({
   allowsExternalSend: z.boolean(),
   allowsShell: z.boolean(),
   allowsHostScope: z.boolean(),
+  allowsCIPipeline: z.boolean(),
   targets: z.array(z.string().max(512)).max(10),
   verbs: z.array(z.string().max(40)).max(10),
   confidence: z.number().min(0).max(1),

@@ -62,7 +62,7 @@ const DEFAULT_INTENT_TOOL_MAP: Record<IntentCategory, string[] | '*'> = {
   conversation: ['capability_discovery', 'get_datetime'],
   information: ['web_search', 'get_datetime', 'capability_discovery', 'query_external_ai'],
   file_operation: ['read_file', 'create_file', 'list_directory', 'capability_discovery'],
-  execution: ['run_sandbox_code', 'remote_shell', 'read_file', 'list_directory', 'zavorth_delegate', 'capability_discovery'],
+  execution: ['run_sandbox_code', 'agent_code_mode', 'remote_shell', 'read_file', 'list_directory', 'zavorth_delegate', 'capability_discovery'],
   configuration: ['configure_llm_profile', 'zavorth_action', 'get_datetime', 'capability_discovery'],
   memory: ['semantic_memory', 'zavorth_action', 'get_datetime', 'capability_discovery'],
   desktop: ['desktop_automation', 'read_file', 'capability_discovery'],

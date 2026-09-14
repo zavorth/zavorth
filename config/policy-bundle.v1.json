@@ -1,0 +1,25 @@
+{
+  "$schema": "./policy-bundle.schema.json",
+  "version": 1,
+  "description": "Zavorth unified governance tuning bundle. Values here override built-in defaults without code changes. Delete or rename this file to restore defaults. Unknown fields are ignored; invalid values fall back to defaults per-field.",
+  "security": {
+    "consecutiveDeniesToSuspend": 3,
+    "sessionDeniesToSuspend": 20
+  },
+  "patch": {
+    "fuzzyDriftRadius": 60,
+    "fuzzySimilarityThreshold": 1
+  },
+  "condenser": {
+    "maxErrorLines": 40,
+    "maxDetailChars": 8000,
+    "errorContextLines": 2
+  },
+  "innerLoop": {
+    "maxContentBytes": 524288,
+    "maxReportedErrors": 3
+  },
+  "subagents": {
+    "deniedAttemptsToFlag": 3
+  }
+}

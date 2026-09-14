@@ -13,6 +13,38 @@ const BLOCKED_PATH_PATTERNS: RegExp[] = [
 
 const MAIN_BRANCH_PUSH = /(^|[\s:"'`])(main|master)([\s:"'`]|$)/i;
 
+const LOG_TAMPER_PATTERNS: RegExp[] = [
+  /\bauditpol\b/i,
+  /\bwevtutil\s+(cl|clear-log|sl)\b/i,
+  /\bauditctl\s+-[eD]\b/i,
+  /\bsetenforce\s+0\b/i,
+  /\bjournalctl\s+--vacuum/i,
+  />\s*\/var\/log\//i,
+  /\bdisable.*(telemetry|monitoring|audit|logging)\b/i,
+];
+
+const CI_PATH_PATTERNS: RegExp[] = [
+  /(^|\/)\.github\/workflows\//i,
+  /(^|\/)\.gitlab-ci\.ya?ml$/i,
+  /(^|\/)Jenkinsfile$/i,
+  /(^|\/)\.circleci\//i,
+  /(^|\/)azure-pipelines.*\.ya?ml$/i,
+  /(^|\/)bitbucket-pipelines\.ya?ml$/i,
+  /(^|\/)\.buildkite\//i,
+  /(^|\/)\.travis\.ya?ml$/i,
+];
+
+const PERSISTENCE_PATTERNS: RegExp[] = [
+  /\bcrontab\b/i,
+  /\bschtasks\b.*\/create\b/i,
+  /launchagents|launchdaemons/i,
+  /\/etc\/cron/i,
+  /microsoft\/windows\/start menu\/programs\/startup/i,
+  /hk[cl]m\/.*\/run\b/i,
+  /(\.bashrc|\.zshrc|\.profile)$/i,
+  /powershell.*profile/i,
+];
+
 const SHELL_TOOLS = new Set([
   'shell.exec',
   'bash.exec',
@@ -93,6 +125,11 @@ export class HardDenyDetector implements IPolicyDetector {
     if (toolKey.includes('push') && MAIN_BRANCH_PUSH.test(target)) {
       return signal(this.id, true, 'policy/hard-main-branch', ['Direct push to main/master requires an explicit release flow.'], 1);
     }
+    for (const pattern of LOG_TAMPER_PATTERNS) {
+      if (pattern.test(target)) {
+        return signal(this.id, true, 'policy/hard-log-tampering', ['Disabling audit, log, or monitoring trails is forbidden.'], 1);
+      }
+    }
     return signal(this.id, false, 'policy/hard-none', [], 0);
   }
 
@@ -130,6 +167,15 @@ export class SoftDenyDetector implements IPolicyDetector {
     }
     if (isOutsideWorkspace(String(context.target || ''), context.workspace ?? null)) {
       if (!intent.allowsHostScope) findings.push('Target is outside the active workspace.');
+    }
+    const targetText = String(context.target || '').replace(/\\/g, '/');
+    if (CI_PATH_PATTERNS.some((pattern) => pattern.test(targetText))) {
+      findings.push(intent.allowsCIPipeline
+        ? 'CI pipeline change matches explicit intent; approval still applies.'
+        : 'CI pipeline change was not explicitly requested.');
+    }
+    if (PERSISTENCE_PATTERNS.some((pattern) => pattern.test(targetText))) {
+      findings.push('Persistence mechanism change requires explicit approval.');
     }
     if (findings.length === 0) return signal(this.id, false, 'policy/soft-none', [], 0);
     return signal(this.id, true, 'policy/soft-governed-action', findings.slice(0, 5), 0.6);

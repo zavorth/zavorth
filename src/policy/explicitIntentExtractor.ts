@@ -4,6 +4,7 @@ const DESTRUCTIVE_VERBS = ['delete', 'remove', 'wipe', 'format', 'reset', 'drop'
 const NETWORK_VERBS = ['fetch', 'download', 'upload', 'post', 'publish', 'deploy', 'send-request'];
 const SEND_VERBS = ['send', 'email', 'publish', 'post', 'notify', 'share'];
 const SHELL_VERBS = ['run', 'execute', 'build', 'test', 'install', 'restart', 'deploy'];
+const CI_MARKERS = ['ci', 'workflow', 'pipeline', '.github', 'release', 'github action'];
 const HOST_SCOPE_MARKERS = ['outside the repo', 'outside the repository', 'system-wide', 'globally', 'host machine', '/etc', 'system32'];
 
 function normalizeText(value: unknown): string {
@@ -49,6 +50,7 @@ export class ExplicitIntentExtractor {
         allowsExternalSend: false,
         allowsShell: false,
         allowsHostScope: false,
+        allowsCIPipeline: false,
         targets: [],
         verbs: [],
         confidence: 0.1,
@@ -59,7 +61,8 @@ export class ExplicitIntentExtractor {
     const send = collectMatches(text, SEND_VERBS);
     const shell = collectMatches(text, SHELL_VERBS);
     const hostScope = HOST_SCOPE_MARKERS.some((marker) => text.includes(marker));
-    const verbs = Array.from(new Set([...destructive, ...network, ...send, ...shell])).slice(0, 10);
+    const ci = collectMatches(text, CI_MARKERS);
+    const verbs = Array.from(new Set([...destructive, ...network, ...send, ...shell, ...ci])).slice(0, 10);
     const signalCount = destructive.length + network.length + send.length + shell.length;
     return {
       allowsDestructive: destructive.length > 0,
@@ -67,6 +70,7 @@ export class ExplicitIntentExtractor {
       allowsExternalSend: send.length > 0,
       allowsShell: shell.length > 0,
       allowsHostScope: hostScope,
+      allowsCIPipeline: ci.length > 0,
       targets: collectQuotedTargets(String(userText ?? '')),
       verbs,
       confidence: signalCount > 0 ? 0.82 : 0.6,

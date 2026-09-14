@@ -1,11 +1,13 @@
 {
   "version": 1,
-  "activePreset": "personal",
-  "appliedAt": "2026-07-09T23:12:16.741Z",
-  "appliedBy": "zavorth-security-preset",
-  "securityProfile": "personal",
+  "activePreset": "professional",
+  "appliedAt": "2026-05-09T12:00:00.000Z",
+  "appliedBy": "OperationalSecurityDoctor.test",
+  "securityProfile": "professional",
   "mcpProfile": "safe",
-  "mcpAllowlist": [],
+  "mcpAllowlist": [
+    "create_file"
+  ],
   "skillDefaultPolicy": "deny",
   "skillAllowedSourceIds": [
     "zavorth-native",
@@ -17,7 +19,7 @@
     "requireBaseline": false
   },
   "receipt": {
-    "id": "security-preset:personal:20260709T231216741Z",
-    "summary": "Preset personal aplicado com profile personal, MCP safe e skills deny."
+    "id": "security-preset:professional:test",
+    "summary": "Preset professional for deterministic security doctor tests."
   }
 }

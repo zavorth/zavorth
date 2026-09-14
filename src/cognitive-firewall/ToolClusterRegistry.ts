@@ -44,8 +44,8 @@ const BUILTIN_CLUSTERS: ToolCluster[] = [
   },
   {
     name: 'execution',
-    description: 'Run code in sandbox, remote shell environments, dynamic swarms, workflow macros, scheduled jobs, isolated worktrees, self-healing repairs, and OS power locks.',
-    toolNames: ['run_sandbox_code', 'remote_shell', 'zavorth_delegate', 'zavorth_macro', 'zavorth_scheduler', 'zavorth_worktree', 'zavorth_self_repair', 'zavorth_power_lock'],
+    description: 'Run code in sandbox, agent code mode pipelines, remote shell environments, dynamic swarms, workflow macros, scheduled jobs, isolated worktrees, self-healing repairs, and OS power locks.',
+    toolNames: ['run_sandbox_code', 'agent_code_mode', 'remote_shell', 'zavorth_delegate', 'zavorth_macro', 'zavorth_scheduler', 'zavorth_worktree', 'zavorth_self_repair', 'zavorth_power_lock'],
     intentHints: ['execution'],
   },
   {

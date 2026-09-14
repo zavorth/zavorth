@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { ExplicitIntentExtractor } from './explicitIntentExtractor.js';
 import { HandoffAuditor } from './handoffAuditor.js';
+import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../observability/governanceMetrics.js';
 import { HardDenyDetector, ObservationBypassDetector, SoftDenyDetector } from './policyDetectors.js';
 import type { IClassifierModel, IPolicyDetector, PolicyContext, PolicyDecision, PolicyReceipt, PolicySignal } from './policyTypes.js';
 import { parsePolicyContext } from './policyTypes.js';
@@ -12,6 +13,7 @@ export type UnifiedPolicyKernelOptions = {
   auditor?: HandoffAuditor | null;
   breaker?: SecuritySessionBreaker | null;
   intentExtractor?: ExplicitIntentExtractor | null;
+  metrics?: GovernanceMetricsLedger | null;
   now?: () => Date;
 };
 
@@ -31,6 +33,7 @@ export class UnifiedPolicyKernel {
   private readonly auditor: HandoffAuditor | null;
   private readonly breaker: SecuritySessionBreaker | null;
   private readonly intentExtractor: ExplicitIntentExtractor;
+  private readonly metrics: GovernanceMetricsLedger;
   private readonly now: () => Date;
 
   constructor(options: UnifiedPolicyKernelOptions = {}) {
@@ -39,6 +42,7 @@ export class UnifiedPolicyKernel {
     this.auditor = options.auditor ?? null;
     this.breaker = options.breaker ?? null;
     this.intentExtractor = options.intentExtractor || new ExplicitIntentExtractor();
+    this.metrics = options.metrics || sharedGovernanceMetrics();
     this.now = options.now || (() => new Date());
   }
 
@@ -69,6 +73,7 @@ export class UnifiedPolicyKernel {
     const modelVerdict = this.classifierModel?.judge(context, intent, signals) || null;
     const decision = modelVerdict ? this.toDecision(modelVerdict) : this.fuseSignals(signals);
     const suspended = this.updateBreaker(decision);
+    this.metrics.recordPolicyDecision(decision.decision, suspended);
     return this.finish(context, signals, decision, suspended);
   }
 

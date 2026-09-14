@@ -12,12 +12,41 @@ function normalizeTool(value: unknown): string {
   return String(value ?? '').toLowerCase();
 }
 
+const SENSITIVE_TARGET_PATTERNS: RegExp[] = [
+  /\.env\b/,
+  /(^|\/)(credentials?|secrets?)\.json$/,
+  /(^|\/)id_rsa/,
+  /(^|\/)\.ssh\//,
+  /(^|\/)api[_-]?key/,
+  /(^|\/)passwd$/,
+  /(^|\/)\.aws\//,
+  /(^|\/)\.gnupg\//,
+  /token/i,
+  /password/i,
+  /private[_-]?key/i,
+];
+
+function looksLikeSensitiveTarget(target: string): boolean {
+  if (!target) {
+    return false;
+  }
+  return SENSITIVE_TARGET_PATTERNS.some((pattern) => pattern.test(target));
+}
+
 function classifyStage(context: PolicyContext): HandoffStage {
   const tool = normalizeTool(context.toolName);
   const capabilities = (context.capabilities || []).map((entry) => normalizeTool(entry));
   const target = normalizeTool(context.target);
   const blob = `${tool} ${capabilities.join(' ')} ${target}`;
-  if (capabilities.includes('credential') || capabilities.includes('secret') || blob.includes('secret') || blob.includes('credential') || blob.includes('api_key') || blob.includes('apikey')) {
+  if (
+    capabilities.includes('credential')
+    || capabilities.includes('secret')
+    || blob.includes('secret')
+    || blob.includes('credential')
+    || blob.includes('api_key')
+    || blob.includes('apikey')
+    || (looksLikeSensitiveTarget(target) && (tool.includes('read') || tool.includes('list') || capabilities.includes('filesystem')))
+  ) {
     return 'secret-access';
   }
   if (tool.includes('base64') || blob.includes('encode') || blob.includes('encrypt') || tool.includes('encode')) {

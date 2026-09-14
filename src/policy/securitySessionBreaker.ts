@@ -1,5 +1,6 @@
 import { PolicyDenialCircuitBreaker } from '../runtime/agent/PolicyDenialCircuitBreaker.js';
 import type { ToolCall } from '../providers/ILlmProvider.js';
+import { resolvePolicyBundle } from './policyBundle.js';
 
 export type SessionBreakerStatus = {
   suspended: boolean;
@@ -8,8 +9,11 @@ export type SessionBreakerStatus = {
   reason: string | null;
 };
 
-const CONSECUTIVE_LIMIT = 3;
-const SESSION_LIMIT = 20;
+export type SecuritySessionBreakerOptions = {
+  consecutiveLimit?: number | null;
+  sessionLimit?: number | null;
+  intentBreaker?: PolicyDenialCircuitBreaker | null;
+};
 
 /**
  * Session safety breaker. Reuses the per-intent denial ledger and adds the
@@ -17,12 +21,25 @@ const SESSION_LIMIT = 20;
  */
 export class SecuritySessionBreaker {
   private readonly intentBreaker: PolicyDenialCircuitBreaker;
+  private readonly consecutiveLimit: number;
+  private readonly sessionLimit: number;
   private consecutiveDenies = 0;
   private totalDenies = 0;
   private suspended = false;
 
-  constructor(intentBreaker?: PolicyDenialCircuitBreaker) {
-    this.intentBreaker = intentBreaker || new PolicyDenialCircuitBreaker({ maxAttemptsPerIntent: 3 });
+  constructor(intentBreaker?: PolicyDenialCircuitBreaker);
+  constructor(options?: SecuritySessionBreakerOptions);
+  constructor(first?: PolicyDenialCircuitBreaker | SecuritySessionBreakerOptions) {
+    const bundle = resolvePolicyBundle().security;
+    if (first instanceof PolicyDenialCircuitBreaker) {
+      this.intentBreaker = first;
+      this.consecutiveLimit = bundle.consecutiveDeniesToSuspend;
+      this.sessionLimit = bundle.sessionDeniesToSuspend;
+    } else {
+      this.intentBreaker = first?.intentBreaker || new PolicyDenialCircuitBreaker({ maxAttemptsPerIntent: 3 });
+      this.consecutiveLimit = first?.consecutiveLimit ?? bundle.consecutiveDeniesToSuspend;
+      this.sessionLimit = first?.sessionLimit ?? bundle.sessionDeniesToSuspend;
+    }
   }
 
   public recordAllowed(): SessionBreakerStatus {
@@ -39,11 +56,11 @@ export class SecuritySessionBreaker {
     this.intentBreaker.recordDeniedToolCall({ toolCall, reason: input.reason || input.rule });
     this.consecutiveDenies += 1;
     this.totalDenies += 1;
-    if (this.consecutiveDenies >= CONSECUTIVE_LIMIT) {
+    if (this.consecutiveDenies >= this.consecutiveLimit) {
       this.suspended = true;
       return this.status('repeated-policy-denial');
     }
-    if (this.totalDenies >= SESSION_LIMIT) {
+    if (this.totalDenies >= this.sessionLimit) {
       this.suspended = true;
       return this.status('session-denial-budget-exhausted');
     }

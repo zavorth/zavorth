@@ -7,7 +7,7 @@ export interface SecretTokenFormat {
   readonly kind: SensitiveDataFinding['kind'];
   readonly prefixes: readonly string[];
   readonly minLength: number;
-  readonly alphabet: 'alphanumeric' | 'alphanumeric-dash' | 'alphanumeric-underscore' | 'base64url';
+  readonly alphabet: 'alphanumeric' | 'alphanumeric-dash' | 'alphanumeric-underscore' | 'token-segment' | 'base64url';
 }
 
 export interface SecretAssignmentKey {
@@ -44,7 +44,7 @@ const TOKEN_FORMATS: readonly SecretTokenFormat[] = [
     kind: 'provider-token',
     prefixes: ['sk-'],
     minLength: 20,
-    alphabet: 'alphanumeric-underscore',
+    alphabet: 'token-segment',
   },
   {
     name: 'google-api-key',
@@ -99,6 +99,7 @@ function isAlphabetCharacter(character: string, alphabet: SecretTokenFormat['alp
   if (alphabet === 'alphanumeric') return isAlphanumeric(character);
   if (alphabet === 'alphanumeric-dash') return isAlphanumeric(character) || character === '-';
   if (alphabet === 'alphanumeric-underscore') return isAlphanumeric(character) || character === '_';
+  if (alphabet === 'token-segment') return isTokenSegmentCharacter(character);
   return isBase64UrlCharacter(character);
 }
 
@@ -279,7 +280,8 @@ function redactAssignments(text: string): string {
       valueEnd += 1;
     }
     const valueLength = valueEnd - valueStart;
-    if (valueLength >= 8) {
+    const minLength = keyName.toLowerCase().includes('pass') ? 6 : 8;
+    if (valueLength >= minLength) {
       const assignmentEnd = isQuoted && valueEnd < result.length ? valueEnd + 1 : valueEnd;
       result = result.slice(0, keyStart) + `${keyName}=${REDACTED_SECRET}` + result.slice(assignmentEnd);
       scanIndex = keyStart + keyName.length + REDACTED_SECRET.length + 1;

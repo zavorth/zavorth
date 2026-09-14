@@ -2,19 +2,23 @@ import path from 'node:path';
 import { CopyBackend } from './copyBackend.js';
 import { StaticExecutionAdvisor, type ExecutionTierSuggestion, type IExecutionAdvisor } from './executionAdvisor.js';
 import { GitWorktreeBackend } from './gitWorktreeBackend.js';
+import { GovernanceMetricsLedger, sharedGovernanceMetrics } from '../observability/governanceMetrics.js';
 import type { IIsolationBackend, IsolatedWorkspace, IsolationBackendKind, IsolationMode, IsolationReceipt } from './isolationTypes.js';
 import { parseIsolationRequest } from './isolationTypes.js';
+import { resolveUserIsolationPreference } from './userIsolationPreference.js';
 import type { GitWorktreeManager } from '../agents/worktree/GitWorktreeManager.js';
 
 export type { IIsolationBackend, IsolatedWorkspace, IsolationBackendKind, IsolationMode, IsolationReceipt };
 
 export type IsolationPlaneOptions = {
   mode?: IsolationMode | null;
+  projectRoot?: string | null;
   runRoot?: string | null;
   maxCopyFiles?: number;
   maxCopyBytes?: number;
   worktreeManager?: GitWorktreeManager | null;
   executionAdvisor?: IExecutionAdvisor | null;
+  metrics?: GovernanceMetricsLedger | null;
   now?: () => Date;
 };
 
@@ -41,15 +45,21 @@ export class IsolationPlane {
   private readonly copyBackend: CopyBackend;
   private readonly worktreeBackend: GitWorktreeBackend;
   private readonly executionAdvisor: IExecutionAdvisor;
+  private readonly metrics: GovernanceMetricsLedger;
 
   constructor(options: IsolationPlaneOptions = {}) {
+    const userPreference = options.projectRoot
+      ? resolveUserIsolationPreference(options.projectRoot).mode
+      : null;
     this.mode = normalizeMode(options.mode)
+      || userPreference
       || normalizeMode(process.env.ZAVORTH_SPECULATIVE_ISOLATION)
       || 'copy';
     this.runRoot = options.runRoot || null;
     this.copyBackend = new CopyBackend({ maxCopyFiles: options.maxCopyFiles, maxCopyBytes: options.maxCopyBytes });
     this.worktreeBackend = new GitWorktreeBackend(options.worktreeManager || undefined);
     this.executionAdvisor = options.executionAdvisor || new StaticExecutionAdvisor();
+    this.metrics = options.metrics || sharedGovernanceMetrics();
   }
 
   public getBackend(kind: IsolationBackendKind): IIsolationBackend {
@@ -65,26 +75,36 @@ export class IsolationPlane {
   }
 
   public async prepare(input: unknown): Promise<ProvisionedIsolation> {
+    const startedAt = Date.now();
     const request = parseIsolationRequest(input);
     const withTarget = this.withDefaultTarget(request);
+    const record = (workspace: IsolatedWorkspace, receipt: IsolationReceipt): ProvisionedIsolation => {
+      this.metrics.recordIsolation({
+        backend: receipt.backend,
+        fallbackFrom: receipt.fallbackFrom,
+        durationMs: Date.now() - startedAt,
+      });
+      return { workspace, receipt };
+    };
     if (this.mode === 'copy') {
       const workspace = await this.copyBackend.prepare(withTarget);
-      return { workspace, receipt: { backend: 'copy', fallbackFrom: null, workspacePath: workspace.path } };
+      return record(workspace, { backend: 'copy', fallbackFrom: null, workspacePath: workspace.path });
     }
     if (await this.worktreeBackend.isAvailable(request.workspaceRoot)) {
       try {
         const workspace = await this.worktreeBackend.prepare(withTarget);
-        return { workspace, receipt: { backend: 'git-worktree', fallbackFrom: null, workspacePath: workspace.path } };
+        return record(workspace, { backend: 'git-worktree', fallbackFrom: null, workspacePath: workspace.path });
       } catch {
         const workspace = await this.copyBackend.prepare(withTarget);
-        return { workspace, receipt: { backend: 'copy', fallbackFrom: 'git-worktree', workspacePath: workspace.path } };
+        return record(workspace, { backend: 'copy', fallbackFrom: 'git-worktree', workspacePath: workspace.path });
       }
     }
     const workspace = await this.copyBackend.prepare(withTarget);
-    return {
-      workspace,
-      receipt: { backend: 'copy', fallbackFrom: this.mode === 'auto' ? null : 'git-worktree', workspacePath: workspace.path },
-    };
+    return record(workspace, {
+      backend: 'copy',
+      fallbackFrom: this.mode === 'auto' ? null : 'git-worktree',
+      workspacePath: workspace.path,
+    });
   }
 
   public recordTouchedFiles(workspace: IsolatedWorkspace, touchedFiles: string[]): void {
@@ -97,7 +117,9 @@ export class IsolationPlane {
   }
 
   public suggestExecution(workspace: IsolatedWorkspace): ExecutionTierSuggestion {
-    return this.executionAdvisor.suggestTier(workspace);
+    const suggestion = this.executionAdvisor.suggestTier(workspace);
+    this.metrics.recordExecutionTier(suggestion.tier);
+    return suggestion;
   }
 
   public async dispose(workspace: IsolatedWorkspace): Promise<boolean> {
