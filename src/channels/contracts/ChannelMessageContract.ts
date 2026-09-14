@@ -37,6 +37,63 @@ export type CanonicalChannelOutboundEnvelope = {
   [key: string]: unknown;
 };
 
+/**
+ * Canonical channel delivery lifecycle status.
+ *
+ * - `sent`: Confirmed delivered via a verified live transport (HTTP 200, bot API, WebSocket ACK).
+ * - `pending`: Accepted into local outbox / buffer, but pending an external bridge consumer or manual dispatch.
+ * - `failed`: Transport execution attempted and returned an error or unrecoverable rejection.
+ * - `queued`: In-memory runtime queue has accepted message for near-term scheduled dispatch.
+ */
+export type ChannelDeliveryStatus = 'sent' | 'pending' | 'failed' | 'queued';
+
+/**
+ * Underlying transport mechanism executing message delivery.
+ */
+export type ChannelTransportType = 'native-api' | 'bridge-http' | 'webhook' | 'local-outbox';
+
+/**
+ * Canonical ledger record for channel message delivery.
+ */
+export interface ChannelDeliveryLedgerEntry {
+  readonly id: string;
+  readonly messageId: string;
+  readonly channel: string;
+  readonly target?: string | null;
+  readonly status: ChannelDeliveryStatus;
+  readonly reason?: string | null;
+  readonly transport: ChannelTransportType;
+  readonly confirmedDelivery: boolean;
+  readonly timestamp: string;
+  readonly payload?: Record<string, unknown> | null;
+}
+
+export function createDeliveryLedgerEntry(input: {
+  id?: string;
+  messageId?: string;
+  channel: string;
+  target?: string | null;
+  status: ChannelDeliveryStatus;
+  reason?: string | null;
+  transport?: ChannelTransportType;
+  confirmedDelivery?: boolean;
+  timestamp?: string;
+  payload?: Record<string, unknown> | null;
+}): ChannelDeliveryLedgerEntry {
+  return {
+    id: input.id || randomUUID(),
+    messageId: input.messageId || randomUUID(),
+    channel: String(input.channel || '').trim().toLowerCase(),
+    target: input.target ? String(input.target).trim() : null,
+    status: input.status,
+    reason: input.reason ?? null,
+    transport: input.transport || 'local-outbox',
+    confirmedDelivery: Boolean(input.confirmedDelivery),
+    timestamp: input.timestamp || new Date().toISOString(),
+    payload: input.payload ?? null,
+  };
+}
+
 type BuildInboundChannelEventInput = {
   platform: CanonicalChannelPlatform;
   userId: string;

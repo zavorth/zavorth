@@ -81,8 +81,11 @@ export interface ChannelDeliveryReceipt {
   readonly ok: boolean;
   readonly messageId?: string | null;
   readonly channelId: string;
-  readonly status: 'delivered' | 'queued' | 'failed' | 'not_handled';
+  readonly status: 'delivered' | 'queued' | 'failed' | 'not_handled' | 'pending';
   readonly error?: string | null;
+  readonly reason?: string | null;
+  readonly transport?: string | null;
+  readonly confirmedDelivery?: boolean;
   readonly timestamp: string;
 }
 

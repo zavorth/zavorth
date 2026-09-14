@@ -18,6 +18,7 @@ export interface SurfacePlatformDescriptor {
   readonly maxMessageLength: number;
   readonly supportsMedia: boolean;
   readonly supportsInteractiveApprovals: boolean;
+  readonly transportType?: 'native-api' | 'bridge-http' | 'webhook' | 'local-outbox';
   readonly adapterFactory?: () => unknown;
   readonly probeReadiness: (
     env?: Record<string, string | undefined>,

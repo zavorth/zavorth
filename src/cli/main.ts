@@ -39,7 +39,7 @@ export async function bootstrapZavorthCli(argv: string[] = process.argv.slice(2)
 }
 
 // Direct execution guard
-if (process.argv[1] && process.argv[1].endsWith('main.js')) {
+if (process.argv[1] && (process.argv[1].endsWith('main.js') || process.argv[1].endsWith('main.ts'))) {
   bootstrapZavorthCli()
     .then((code) => {
       process.exit(code);

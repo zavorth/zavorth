@@ -7,6 +7,7 @@ export const telegramDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 4096,
   supportsMedia: true,
   supportsInteractiveApprovals: true,
+  transportType: 'native-api',
   probeReadiness: (env = process.env) => {
     const hasToken = Boolean(env.TELEGRAM_BOT_TOKEN);
     const hasAllowlist = Boolean(env.TELEGRAM_ALLOWED_USER_IDS);
@@ -19,7 +20,7 @@ export const telegramDescriptor: SurfacePlatformDescriptor = {
       impact: hasToken && hasAllowlist
         ? 'Remote ChatOps can be used with an operator boundary.'
         : 'Telegram should not be treated as ready for safe daily use yet.',
-      mode: hasToken ? 'live' : 'unavailable',
+      mode: hasToken ? (hasAllowlist ? 'live' : 'degraded') : 'unavailable',
       fixCommand: 'zavorth channels telegram',
     } as SurfaceReadinessResult & { impact?: string };
   },
@@ -32,14 +33,15 @@ export const discordDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 2000,
   supportsMedia: true,
   supportsInteractiveApprovals: true,
+  transportType: 'webhook',
   probeReadiness: (env = process.env) => {
     const hasBot = Boolean(env.DISCORD_BOT_TOKEN);
     const hasHook = Boolean(env.DISCORD_WEBHOOK_URL);
     return {
       ready: hasBot || hasHook,
       status: hasBot || hasHook ? 'pass' : 'warn',
-      reason: hasBot ? 'Discord bot token configured.' : hasHook ? 'Discord webhook configured.' : 'Discord is not configured.',
-      mode: hasBot || hasHook ? 'live' : 'unavailable',
+      reason: hasBot ? 'Discord bot token configured.' : hasHook ? 'Discord webhook configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
+      mode: hasBot || hasHook ? 'live' : 'degraded',
       fixCommand: 'zavorth channels discord',
     };
   },
@@ -52,13 +54,14 @@ export const whatsappDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 4096,
   supportsMedia: true,
   supportsInteractiveApprovals: false,
+  transportType: 'bridge-http',
   probeReadiness: (env = process.env) => {
-    const hasBridge = Boolean(env.WHATSAPP_BRIDGE_URL || env.WHATSAPP_WEBHOOK_URL);
+    const hasBridge = Boolean(env.WHATSAPP_BRIDGE_URL || env.WHATSAPP_WEBHOOK_URL || env.WHATSAPP_API_KEY);
     return {
       ready: hasBridge,
       status: hasBridge ? 'pass' : 'warn',
-      reason: hasBridge ? 'WhatsApp bridge configured.' : 'WhatsApp is not configured.',
-      mode: hasBridge ? 'live' : 'unavailable',
+      reason: hasBridge ? 'WhatsApp bridge configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
+      mode: hasBridge ? 'live' : 'degraded',
       fixCommand: 'zavorth channels whatsapp',
     };
   },
@@ -71,13 +74,14 @@ export const slackDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 4000,
   supportsMedia: true,
   supportsInteractiveApprovals: true,
+  transportType: 'native-api',
   probeReadiness: (env = process.env) => {
     const hasHook = Boolean(env.SLACK_WEBHOOK_URL || env.SLACK_BOT_TOKEN);
     return {
       ready: hasHook,
       status: hasHook ? 'pass' : 'warn',
-      reason: hasHook ? 'Slack webhook configured.' : 'Slack is not configured.',
-      mode: hasHook ? 'live' : 'unavailable',
+      reason: hasHook ? 'Slack webhook or bot token configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
+      mode: hasHook ? 'live' : 'degraded',
       fixCommand: 'zavorth channels slack',
     };
   },
@@ -90,13 +94,14 @@ export const signalDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 4096,
   supportsMedia: true,
   supportsInteractiveApprovals: false,
+  transportType: 'bridge-http',
   probeReadiness: (env = process.env) => {
     const hasSignal = Boolean((env.SIGNAL_JSONRPC_URL || env.SIGNAL_CLI_PATH) && env.SIGNAL_ACCOUNT_NUMBER);
     return {
       ready: hasSignal,
       status: hasSignal ? 'pass' : 'warn',
-      reason: hasSignal ? 'Signal RPC or CLI configured.' : 'Signal is not configured.',
-      mode: hasSignal ? 'live' : 'unavailable',
+      reason: hasSignal ? 'Signal RPC or CLI configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
+      mode: hasSignal ? 'live' : 'degraded',
       fixCommand: 'zavorth channels signal',
     };
   },
@@ -109,13 +114,14 @@ export const imessageDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 4000,
   supportsMedia: true,
   supportsInteractiveApprovals: false,
+  transportType: 'bridge-http',
   probeReadiness: (env = process.env) => {
     const hasBridge = Boolean(env.IMESSAGE_BRIDGE_URL || env.IMESSAGE_SCRIPT_PATH);
     return {
       ready: hasBridge,
       status: hasBridge ? 'pass' : 'warn',
-      reason: hasBridge ? 'iMessage bridge configured.' : 'iMessage is not configured.',
-      mode: hasBridge ? 'live' : 'unavailable',
+      reason: hasBridge ? 'iMessage bridge configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
+      mode: hasBridge ? 'live' : 'degraded',
       fixCommand: 'zavorth channels imessage',
     };
   },
@@ -128,13 +134,14 @@ export const teamsDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 4000,
   supportsMedia: true,
   supportsInteractiveApprovals: true,
+  transportType: 'webhook',
   probeReadiness: (env = process.env) => {
-    const hasHook = Boolean(env.TEAMS_WEBHOOK_URL || env.MSTEAMS_WEBHOOK_URL);
+    const hasHook = Boolean(env.TEAMS_WEBHOOK_URL || env.MSTEAMS_WEBHOOK_URL || env.TEAMS_APP_ID);
     return {
       ready: hasHook,
       status: hasHook ? 'pass' : 'warn',
-      reason: hasHook ? 'Teams webhook configured.' : 'Teams is not configured.',
-      mode: hasHook ? 'live' : 'unavailable',
+      reason: hasHook ? 'Teams webhook or App ID configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
+      mode: hasHook ? 'live' : 'degraded',
       fixCommand: 'zavorth channels teams',
     };
   },
@@ -147,13 +154,14 @@ export const emailDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 65535,
   supportsMedia: true,
   supportsInteractiveApprovals: false,
+  transportType: 'native-api',
   probeReadiness: (env = process.env) => {
     const hasEmail = Boolean(env.SMTP_HOST || env.EMAIL_SMTP_HOST || env.EMAIL_IMAP_HOST);
     return {
       ready: hasEmail,
       status: hasEmail ? 'pass' : 'warn',
-      reason: hasEmail ? 'Email SMTP/IMAP configured.' : 'Email is not configured.',
-      mode: hasEmail ? 'live' : 'unavailable',
+      reason: hasEmail ? 'Email SMTP/IMAP configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
+      mode: hasEmail ? 'live' : 'degraded',
       fixCommand: 'zavorth channels email',
     };
   },
@@ -166,13 +174,14 @@ export const instagramDescriptor: SurfacePlatformDescriptor = {
   maxMessageLength: 1000,
   supportsMedia: true,
   supportsInteractiveApprovals: false,
+  transportType: 'native-api',
   probeReadiness: (env = process.env) => {
     const hasToken = Boolean(env.INSTAGRAM_ACCESS_TOKEN);
     return {
       ready: hasToken,
       status: hasToken ? 'pass' : 'warn',
-      reason: hasToken ? 'Instagram access token configured.' : 'Instagram is not configured.',
-      mode: hasToken ? 'live' : 'unavailable',
+      reason: hasToken ? 'Instagram access token configured.' : 'DEGRADED: file-outbox only, no live bridge consumer.',
+      mode: hasToken ? 'live' : 'degraded',
       fixCommand: 'zavorth channels instagram',
     };
   },

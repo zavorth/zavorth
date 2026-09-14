@@ -22,6 +22,7 @@ import type {
   ApprovalResolutionResult,
 } from './CentralChannelRuntimeContract.js';
 import { defaultChannelGatewayRegistry } from '../../gateways/ChannelGatewayRegistry.js';
+import { defaultChannelDeliveryLedgerService } from '../../channels/ledger/ChannelDeliveryLedgerService.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
 export interface CentralAgentOrchestratorPort {
@@ -276,11 +277,31 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     response: CanonicalAgentResponse,
   ): Promise<ChannelDeliveryReceipt> {
     const timestamp = new Date().toISOString();
+    const normalizedChannel = String(session.channelId || '').trim().toLowerCase();
+    const descriptor = defaultChannelGatewayRegistry.resolvePlatformDescriptor(normalizedChannel);
+    const readiness = descriptor ? await descriptor.probeReadiness() : null;
+    const isDegradedOutbox = readiness?.mode === 'degraded' || (readiness && !readiness.ready && readiness.reason?.includes('file-outbox'));
+    const isLive = !isDegradedOutbox && (readiness ? readiness.ready : true);
+
+    defaultChannelDeliveryLedgerService.record({
+      messageId: response.responseId,
+      channel: normalizedChannel,
+      target: session.chatId,
+      status: isLive ? 'sent' : 'pending',
+      reason: isLive ? null : 'bridge-missing',
+      transport: isLive ? (descriptor?.transportType || 'native-api') : 'local-outbox',
+      confirmedDelivery: isLive,
+      timestamp,
+    });
+
     return {
-      ok: true,
+      ok: isLive,
       messageId: response.responseId,
       channelId: session.channelId,
-      status: 'delivered',
+      status: isLive ? 'delivered' : 'pending',
+      reason: isLive ? null : 'bridge-missing',
+      transport: isLive ? (descriptor?.transportType || 'native-api') : 'local-outbox',
+      confirmedDelivery: isLive,
       timestamp,
     };
   }
@@ -289,20 +310,71 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     const timestamp = new Date().toISOString();
     const normalizedChannel = String(input.channelId || '').trim().toLowerCase();
     const adapter = this.getChannelAdapter(normalizedChannel);
+    const descriptor = defaultChannelGatewayRegistry.resolvePlatformDescriptor(normalizedChannel);
+    const readiness = descriptor ? await descriptor.probeReadiness() : null;
+    const isDegradedOutbox = readiness?.mode === 'degraded' || (readiness && !readiness.ready && readiness.reason?.includes('file-outbox'));
+    const transport = descriptor?.transportType || (readiness?.ready ? 'native-api' : 'local-outbox');
 
     if (adapter) {
+      const isOutboxOnly = Boolean((adapter as unknown as { isLocalOutboxOnly?: boolean }).isLocalOutboxOnly);
       if (typeof (adapter as unknown as { sendToChat?: (chatId: string, text: string) => Promise<unknown> }).sendToChat === 'function' && input.target) {
         try {
           await (adapter as unknown as { sendToChat: (chatId: string, text: string) => Promise<unknown> }).sendToChat(input.target, input.message);
+          const messageId = uuidv4();
+          if (isOutboxOnly) {
+            defaultChannelDeliveryLedgerService.record({
+              messageId,
+              channel: normalizedChannel,
+              target: input.target,
+              status: 'pending',
+              reason: 'bridge-missing',
+              transport: 'local-outbox',
+              confirmedDelivery: false,
+              timestamp,
+            });
+            return {
+              ok: false,
+              channelId: normalizedChannel,
+              messageId,
+              status: 'pending',
+              reason: 'bridge-missing',
+              transport: 'local-outbox',
+              confirmedDelivery: false,
+              error: 'Delivery recorded to local outbox, but no live bridge consumer is available (delivery pending bridge).',
+              timestamp,
+            };
+          }
+
+          defaultChannelDeliveryLedgerService.record({
+            messageId,
+            channel: normalizedChannel,
+            target: input.target,
+            status: 'sent',
+            transport,
+            confirmedDelivery: true,
+            timestamp,
+          });
           return {
             ok: true,
             channelId: normalizedChannel,
-            messageId: uuidv4(),
+            messageId,
             status: 'delivered',
+            transport,
+            confirmedDelivery: true,
             timestamp,
           };
         } catch (error: unknown) {
           const err = asErrorLike(error);
+          defaultChannelDeliveryLedgerService.record({
+            messageId: uuidv4(),
+            channel: normalizedChannel,
+            target: input.target,
+            status: 'failed',
+            reason: err.message,
+            transport,
+            confirmedDelivery: false,
+            timestamp,
+          });
           return {
             ok: false,
             channelId: normalizedChannel,
@@ -322,15 +394,61 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
             threadId: input.threadId,
             replyTo: input.replyTo,
           });
+          const messageId = uuidv4();
+          if (isOutboxOnly) {
+            defaultChannelDeliveryLedgerService.record({
+              messageId,
+              channel: normalizedChannel,
+              target: input.target,
+              status: 'pending',
+              reason: 'bridge-missing',
+              transport: 'local-outbox',
+              confirmedDelivery: false,
+              timestamp,
+            });
+            return {
+              ok: false,
+              channelId: normalizedChannel,
+              messageId,
+              status: 'pending',
+              reason: 'bridge-missing',
+              transport: 'local-outbox',
+              confirmedDelivery: false,
+              error: 'Delivery recorded to local outbox, but no live bridge consumer is available (delivery pending bridge).',
+              timestamp,
+            };
+          }
+
+          defaultChannelDeliveryLedgerService.record({
+            messageId,
+            channel: normalizedChannel,
+            target: input.target,
+            status: 'sent',
+            transport,
+            confirmedDelivery: true,
+            timestamp,
+          });
           return {
             ok: true,
             channelId: normalizedChannel,
-            messageId: uuidv4(),
+            messageId,
             status: 'delivered',
+            transport,
+            confirmedDelivery: true,
             timestamp,
           };
         } catch (error: unknown) {
           const err = asErrorLike(error);
+          defaultChannelDeliveryLedgerService.record({
+            messageId: uuidv4(),
+            channel: normalizedChannel,
+            target: input.target,
+            status: 'failed',
+            reason: err.message,
+            transport,
+            confirmedDelivery: false,
+            timestamp,
+          });
           return {
             ok: false,
             channelId: normalizedChannel,
@@ -351,15 +469,61 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           text: input.message,
           recipients: input.target ? [input.target] : [],
         });
+        const messageId = uuidv4();
+        if (isDegradedOutbox) {
+          defaultChannelDeliveryLedgerService.record({
+            messageId,
+            channel: normalizedChannel,
+            target: input.target,
+            status: 'pending',
+            reason: 'bridge-missing',
+            transport: 'local-outbox',
+            confirmedDelivery: false,
+            timestamp,
+          });
+          return {
+            ok: false,
+            channelId: normalizedChannel,
+            messageId,
+            status: 'pending',
+            reason: 'bridge-missing',
+            transport: 'local-outbox',
+            confirmedDelivery: false,
+            error: 'Delivery recorded to local outbox, but no live bridge consumer is available (delivery pending bridge).',
+            timestamp,
+          };
+        }
+
+        defaultChannelDeliveryLedgerService.record({
+          messageId,
+          channel: normalizedChannel,
+          target: input.target,
+          status: 'sent',
+          transport,
+          confirmedDelivery: true,
+          timestamp,
+        });
         return {
           ok: true,
           channelId: normalizedChannel,
-          messageId: uuidv4(),
+          messageId,
           status: 'delivered',
+          transport,
+          confirmedDelivery: true,
           timestamp,
         };
       } catch (error: unknown) {
         const err = asErrorLike(error);
+        defaultChannelDeliveryLedgerService.record({
+          messageId: uuidv4(),
+          channel: normalizedChannel,
+          target: input.target,
+          status: 'failed',
+          reason: err.message,
+          transport,
+          confirmedDelivery: false,
+          timestamp,
+        });
         return {
           ok: false,
           channelId: normalizedChannel,
@@ -370,26 +534,68 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       }
     }
 
-    const descriptor = defaultChannelGatewayRegistry.resolvePlatformDescriptor(normalizedChannel);
     if (descriptor) {
-      const readiness = await descriptor.probeReadiness();
-      if (!readiness.ready) {
+      if (!readiness?.ready) {
+        const isOutboxDegraded = readiness?.mode === 'degraded' || readiness?.reason?.includes('file-outbox');
+        const status = isOutboxDegraded ? 'pending' : 'failed';
+        const reason = isOutboxDegraded ? 'bridge-missing' : (readiness?.reason || `Channel ${normalizedChannel} is not configured.`);
+        const messageId = uuidv4();
+
+        defaultChannelDeliveryLedgerService.record({
+          messageId,
+          channel: normalizedChannel,
+          target: input.target,
+          status,
+          reason,
+          transport: 'local-outbox',
+          confirmedDelivery: false,
+          timestamp,
+        });
+
         return {
           ok: false,
           channelId: normalizedChannel,
-          status: 'failed',
-          error: readiness.reason || `Channel ${normalizedChannel} is not configured.`,
+          messageId,
+          status,
+          reason,
+          transport: 'local-outbox',
+          confirmedDelivery: false,
+          error: readiness?.reason || `Channel ${normalizedChannel} is not configured.`,
           timestamp,
         };
       }
+
+      const messageId = uuidv4();
+      defaultChannelDeliveryLedgerService.record({
+        messageId,
+        channel: normalizedChannel,
+        target: input.target,
+        status: 'queued',
+        transport,
+        confirmedDelivery: false,
+        timestamp,
+      });
+
       return {
         ok: true,
         channelId: normalizedChannel,
-        messageId: uuidv4(),
+        messageId,
         status: 'queued',
+        transport,
         timestamp,
       };
     }
+
+    defaultChannelDeliveryLedgerService.record({
+      messageId: uuidv4(),
+      channel: normalizedChannel,
+      target: input.target,
+      status: 'failed',
+      reason: `Unknown channel adapter: ${normalizedChannel}`,
+      transport: 'local-outbox',
+      confirmedDelivery: false,
+      timestamp,
+    });
 
     return {
       ok: false,

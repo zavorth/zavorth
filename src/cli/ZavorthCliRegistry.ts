@@ -116,6 +116,16 @@ export async function executeZavorthCliCommand(params: {
     return { ok: code === 0, handled: true, output: lines, error: code !== 0 ? 'Locale command failed' : null };
   }
 
+  if (commandName === 'channels' || commandName === 'channel') {
+    const { handleZavorthChannelsCliCommand } = await import('./commands/ZavorthChannelsCliCommand.js');
+    const argv = resolvedInput.args.trim() ? resolvedInput.args.trim().split(/\s+/) : [];
+    return handleZavorthChannelsCliCommand({
+      args: argv,
+      flags: effectiveFlags,
+      writer,
+    });
+  }
+
   const isSlow = commandName && (
     commandName === 'status' ||
     commandName === 'doctor' ||

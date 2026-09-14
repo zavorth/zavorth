@@ -25,6 +25,9 @@ export class TeamsChannelAdapter implements GatewayChannelAdapter {
   name = 'Microsoft Teams Graph/Bot Bridge';
   type = 'async' as const;
   readonly messageCharLimit = 4096;
+  public get isLocalOutboxOnly(): boolean {
+    return !Boolean(process.env.TEAMS_WEBHOOK_URL || process.env.MSTEAMS_WEBHOOK_URL || process.env.TEAMS_APP_ID);
+  }
   private readonly outboxDir: string;
   private readonly now: () => Date;
 
