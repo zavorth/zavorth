@@ -301,6 +301,23 @@ export class ChannelCapabilityEvidenceStore {
   }
 
   /**
+   * Convenience alias for recordFailure, returning a ChannelCapabilityDegradationReceipt.
+   */
+  public recordDegradation(input: {
+    channelId: string;
+    affordanceId: SurfaceAffordanceId;
+    chatId?: string | null;
+    reason?: string | null;
+    errorCode?: string | null;
+  }): ChannelCapabilityDegradationReceipt {
+    return this.recordFailure(input.channelId, input.affordanceId, {
+      chatId: input.chatId,
+      reason: input.reason,
+      errorCode: input.errorCode,
+    });
+  }
+
+  /**
    * Collects active next-turn degradation hints for a channel and chat.
    */
   public getNextTurnHints(channelId: string, chatId?: string | null): string[] {

@@ -1,11 +1,19 @@
 /**
- * DynamicSystemPromptService — Compresses system prompts based on detected intent.
+ * DynamicSystemPromptService — Compresses system prompts based on detected intent
+ * and injects live surface capability hints based on real-time evidence.
  *
  * Instead of sending the full system prompt (~15K tokens) on every LLM request,
  * this service selects a tier-appropriate prompt based on the intent category.
- * Simple messages like "oi" get a minimal prompt, while complex requests get
- * the full context.
+ * On standard/full tiers, it dynamically enriches the prompt with the active
+ * channel's affordances and live evidence-backed next-turn degradation hints.
  */
+
+import {
+  resolveSurfaceCapabilityContext,
+  type SurfaceCapabilityContext,
+} from '../channels/capabilities/SurfaceCapabilityGate.js';
+import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/index.js';
+import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 
 export type PromptTier = 'minimal' | 'standard' | 'full';
 
@@ -13,6 +21,13 @@ export type DynamicSystemPromptOptions = {
   /** Base prompt sections for each tier. Overrides defaults if provided. */
   tierPrompts?: Partial<Record<PromptTier, string>>;
 };
+
+export interface DynamicSystemPromptContext {
+  readonly channel?: string | null;
+  readonly chatId?: string | null;
+  readonly surfaceContext?: SurfaceCapabilityContext | null;
+  readonly evidenceStore?: ChannelCapabilityEvidenceStore | null;
+}
 
 export type DynamicSystemPromptResult = {
   prompt: string;
@@ -61,23 +76,51 @@ const DEFAULT_FULL_PROMPT = `You are Zavorth, a helpful AI assistant with compre
 5. Prioritize accuracy over speed.
 
 ## Tool Guidelines
-? Always verify file paths before reading or writing.
-? Use search tools before making assumptions about codebase state.
-? Prefer incremental changes over large refactors.
-? Run tests after significant changes.
-? Log important decisions and their rationale.
+- Always verify file paths before reading or writing.
+- Use search tools before making assumptions about codebase state.
+- Prefer incremental changes over large refactors.
+- Run tests after significant changes.
+- Log important decisions and their rationale.
 
 ## Security Guidelines
-? Never expose API keys or secrets in responses.
-? Validate user inputs before processing.
-? Follow principle of least privilege for file access.
-? Audit external tool calls for injection risks.
+- Never expose API keys or secrets in responses.
+- Validate user inputs before processing.
+- Follow principle of least privilege for file access.
+- Audit external tool calls for injection risks.
 
 ## Response Formatting
-? Use markdown for structured content.
-? Keep responses focused and actionable.
-? Include file paths and line numbers when referencing code.
-? Summarize complex operations before executing them.`;
+- Use markdown for structured content.
+- Keep responses focused and actionable.
+- Include file paths and line numbers when referencing code.
+- Summarize complex operations before executing them.`;
+
+function buildSurfaceCapabilitiesBlock(ctx: SurfaceCapabilityContext): string {
+  const profile = resolveSurfaceProfileForChannel(ctx.platform);
+  const lines: string[] = [
+    '',
+    '## Surface Capabilities & Active Hints',
+    `- Platform: ${ctx.platform}`,
+    `- Max Text Length: ${profile.limits.maxTextLength} characters`,
+    `- Max Actions Per Row: ${profile.limits.maxActionsPerRow}`,
+  ];
+
+  if (ctx.supportsInlineButtons) {
+    lines.push('- Native Interactive Buttons: Enabled. Prefer presenting actionable choices as interactive buttons.');
+  } else {
+    lines.push(
+      '- Native Interactive Buttons: Unavailable or Degraded. Do not expect button clicks; structure user choices as numbered text options "[1] Option 1\\n[2] Option 2".',
+    );
+  }
+
+  if (ctx.hints && ctx.hints.length > 0) {
+    lines.push('### Live Surface Evidence Hints:');
+    for (const hint of ctx.hints) {
+      lines.push(`- ${hint}`);
+    }
+  }
+
+  return lines.join('\n');
+}
 
 export class DynamicSystemPromptService {
   private readonly tierPrompts: Record<PromptTier, string>;
@@ -100,13 +143,18 @@ export class DynamicSystemPromptService {
   }
 
   /**
-   * Get the appropriate system prompt for the given intent category.
+   * Get the appropriate system prompt for the given intent category and surface context.
    *
    * @param intentCategory - Detected intent category from the classifier.
    * @param basePrompt - The full base system prompt (used as fallback for 'full' tier).
+   * @param context - Optional runtime context containing channel and live surface evidence.
    * @returns DynamicSystemPromptResult with the selected prompt and metadata.
    */
-  getPrompt(intentCategory: string | null | undefined, basePrompt: string): DynamicSystemPromptResult {
+  getPrompt(
+    intentCategory: string | null | undefined,
+    basePrompt: string,
+    context?: DynamicSystemPromptContext,
+  ): DynamicSystemPromptResult {
     const tier = this.resolveTier(intentCategory);
 
     let prompt: string;
@@ -126,6 +174,23 @@ export class DynamicSystemPromptService {
         prompt = softInjectPluginOsPrompt(prompt);
       } catch {
         /* soft-fail */
+      }
+
+      // Inject live surface capability hints if channel or surface context is provided.
+      if (context && (context.channel || context.surfaceContext)) {
+        try {
+          const surfaceCtx =
+            context.surfaceContext ??
+            resolveSurfaceCapabilityContext({
+              channel: context.channel!,
+              chatId: context.chatId,
+              evidenceStore: context.evidenceStore,
+            });
+
+          prompt += buildSurfaceCapabilitiesBlock(surfaceCtx);
+        } catch {
+          /* soft-fail graceful degradation */
+        }
       }
     }
 
