@@ -4,7 +4,7 @@ import {
   type ZavorthSetupDemoReadinessSnapshot,
   type ZavorthSetupDemoSmokeCheck,
   type ZavorthSetupDemoStep,
-} from '../contracts/ZavorthSetupDemoReadinessContract.js';
+} from '../../src/contracts/ZavorthSetupDemoReadinessContract.js';
 
 export type ZavorthSetupDemoReadinessRuntime = {
   now?: () => Date;
@@ -98,10 +98,19 @@ const SMOKE_CHECKS: ZavorthSetupDemoSmokeCheck[] = [
     id: 'home-contract',
     label: 'Product home contract',
     covers: ['phase-a', 'phase-d'],
-    command: 'npx jest tests/services/ZavorthSetupDemoReadinessService.test.ts --runInBand',
+    command: 'npx jest devtools/tests/ZavorthSetupDemoReadinessService.test.ts --runInBand',
     requiresSecrets: false,
     requiresNetwork: false,
     expectedSignal: 'setup demo snapshot is ready and under the ten minute target.',
+  },
+  {
+    id: 'e2e-fixture-flow',
+    label: 'E2E fixture flow smoke',
+    covers: ['phase-d'],
+    command: 'npx jest devtools/tests/ZavorthSetupDemoReadinessService.test.ts --runInBand',
+    requiresSecrets: false,
+    requiresNetwork: false,
+    expectedSignal: 'e2e fixture flow passes without external dependencies.',
   },
   {
     id: 'script-gate',

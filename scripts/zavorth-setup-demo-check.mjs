@@ -8,9 +8,9 @@ const prefix = process.platform === 'win32' ? ['/d', '/s', '/c', 'npx'] : [];
 
 for (const file of [
   'src/contracts/ZavorthSetupDemoReadinessContract.ts',
-  'src/services/ZavorthSetupDemoReadinessService.ts',
-  'scripts/zavorth-setup-demo.ts',
-  'tests/services/ZavorthSetupDemoReadinessService.test.ts',
+  'devtools/services/ZavorthSetupDemoReadinessService.ts',
+  'devtools/cli/zavorth-setup-demo.ts',
+  'devtools/tests/ZavorthSetupDemoReadinessService.test.ts',
 ]) {
   if (!existsSync(path.join(root, file))) {
     throw new Error(`missing ${file}`);
@@ -31,7 +31,7 @@ for (const scriptName of [
 
 const output = execFileSync(
   runner,
-  [...prefix, 'tsx', 'scripts/zavorth-setup-demo.ts', '--json'],
+  [...prefix, 'tsx', 'devtools/cli/zavorth-setup-demo.ts', '--json'],
   { cwd: root, encoding: 'utf8' },
 );
 const snapshot = JSON.parse(output);
@@ -69,7 +69,7 @@ execFileSync(
     ...prefix,
     'jest',
     '--runTestsByPath',
-    'tests/services/ZavorthSetupDemoReadinessService.test.ts',
+    'devtools/tests/ZavorthSetupDemoReadinessService.test.ts',
     '--runInBand',
   ],
   { cwd: root, stdio: 'inherit' },

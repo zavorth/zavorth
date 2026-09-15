@@ -1,4 +1,4 @@
-import { ZavorthSetupDemoReadinessService } from '../../src/services/ZavorthSetupDemoReadinessService';
+import { ZavorthSetupDemoReadinessService } from '../services/ZavorthSetupDemoReadinessService.js';
 
 describe('ZavorthSetupDemoReadinessService', () => {
   it('builds a ready setup and demo snapshot under ten minutes', () => {

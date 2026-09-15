@@ -1,4 +1,4 @@
-import { ZavorthSetupDemoReadinessService } from '../src/services/ZavorthSetupDemoReadinessService.js';
+import { ZavorthSetupDemoReadinessService } from '../services/ZavorthSetupDemoReadinessService.js';
 
 const args = process.argv.slice(2);
 const service = new ZavorthSetupDemoReadinessService();
