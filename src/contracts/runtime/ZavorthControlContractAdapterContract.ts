@@ -53,6 +53,6 @@ export type ZavorthControlContractAdapterSnapshot = {
     projectionOnly: true;
     rawSecretsSerialized: false;
     policyBrokerRequiredForActions: true;
-    telegramPrivileged: false;
+    isPrivilegedSurface: false;
   };
 };

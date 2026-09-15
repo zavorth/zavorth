@@ -265,12 +265,12 @@ function buildEntries(input: {
       label: 'Channel Mesh is shared and readiness-honest',
       surface: 'channel',
       passed: input.runtime.channels.entries.length > 0
-        && input.runtime.channels.safety.telegramPrivileged === false
+        && input.runtime.channels.safety.isPrivilegedSurface === false
         && input.runtime.channels.safety.defaultRoutingRequiresLiveProof === true,
       evidence: [
         `channels=${input.runtime.channels.entries.length}`,
         `selected=${input.runtime.channels.selected?.id || 'none'}`,
-        'telegramPrivileged=false',
+        'isPrivilegedSurface=false',
       ],
       nextAction: null,
     }),

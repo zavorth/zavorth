@@ -87,7 +87,7 @@ export class ZavorthDailyUseGuiCertificationService {
         return ready('channels', 'Channel mesh', [
           `surface=${channels.surface}`,
           `channels=${Array.isArray(channels.entries) ? channels.entries.length : 0}`,
-          `telegramPrivileged=${channels.safety.telegramPrivileged}`,
+          `isPrivilegedSurface=${channels.safety.isPrivilegedSurface}`,
         ]);
       }),
       this.guard('approvals', 'Approvals inbox', async () => {

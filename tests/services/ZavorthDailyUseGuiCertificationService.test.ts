@@ -27,7 +27,7 @@ function buildPublicApi(overrides: Record<string, unknown> = {}) {
     readChannels: jest.fn(() => ({
       surface: 'channel-mesh-v1',
       channels: [{ id: 'telegram' }],
-      safety: { telegramPrivileged: false },
+      safety: { isPrivilegedSurface: false },
     })),
     readApprovals: jest.fn(async () => ({
       surface: 'approvals-v1',

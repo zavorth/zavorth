@@ -477,7 +477,7 @@ function summarize(
     passedChecks: checks.filter((check) => check.status === 'pass').length,
     warningChecks: checks.filter((check) => check.status === 'warn').length,
     failedChecks,
-    telegramPrivileged: false,
+    isPrivilegedSurface: false,
     allRequiredChannelsCovered: requiredProfiles.every((profile) =>
       adapted.some((entry) => entry.channel === profile.channel && entry.rendered.text.length > 0)),
   };

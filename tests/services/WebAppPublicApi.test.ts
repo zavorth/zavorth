@@ -1,4 +1,4 @@
-﻿import { config } from '../../src/config/index.js';
+import { config } from '../../src/config/index.js';
 import { DashboardService } from '../../src/services/DashboardService.js';
 import { createTestLogRepo, fetchJson } from '../helpers/dashboardWebTestUtils.js';
 
@@ -583,7 +583,7 @@ describe('Web app canonical public api', () => {
       data: expect.objectContaining({
         surface: 'channel-mesh-v1',
         safety: expect.objectContaining({
-          telegramPrivileged: false,
+          isPrivilegedSurface: false,
         }),
       }),
     }));

@@ -122,7 +122,7 @@ describe('CanonicalPublicApiService', () => {
     expect(channels).toEqual(expect.objectContaining({
       surface: 'channel-mesh-v1',
       safety: expect.objectContaining({
-        telegramPrivileged: false,
+        isPrivilegedSurface: false,
       }),
     }));
     expect(approvals).toEqual(expect.objectContaining({

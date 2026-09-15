@@ -280,7 +280,7 @@ describe('Runtime API v1 GUI readiness certification', () => {
       surface: 'channel-mesh-v1',
       safety: expect.objectContaining({
         liveBridgeRequiresPolicyBroker: true,
-        telegramPrivileged: false,
+        isPrivilegedSurface: false,
       }),
     }));
     expect((asPartial(channels)).channels).toEqual(expect.arrayContaining([

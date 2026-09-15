@@ -280,7 +280,7 @@ function buildMatrix(input: {
       [
         `channelCapability=${input.channelCapability.status}`,
         `requiredProfiles=${input.channelCapability.summary.requiredProfiles}`,
-        `telegramPrivileged=${input.channelCapability.summary.telegramPrivileged}`,
+        `isPrivilegedSurface=${input.channelCapability.summary.isPrivilegedSurface}`,
       ],
       'Fix channel capability awareness before exposing daily automations broadly.',
     ),

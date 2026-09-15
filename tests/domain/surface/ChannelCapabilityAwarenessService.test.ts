@@ -22,7 +22,7 @@ describe('ZavorthChannelCapabilityAwarenessService', () => {
     expect(snapshot.summary).toMatchObject({
       requiredProfiles: 7,
       allRequiredChannelsCovered: true,
-      telegramPrivileged: false,
+      isPrivilegedSurface: false,
       failedChecks: 0,
     });
     expect(snapshot.profiles.map((profile) => profile.channel)).toEqual(expect.arrayContaining([

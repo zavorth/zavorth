@@ -120,7 +120,7 @@ export type ChannelCapabilitySnapshot = {
     passedChecks: number;
     warningChecks: number;
     failedChecks: number;
-    telegramPrivileged: false;
+    isPrivilegedSurface: false;
     allRequiredChannelsCovered: boolean;
   };
   safety: {

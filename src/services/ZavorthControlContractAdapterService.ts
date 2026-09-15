@@ -81,7 +81,7 @@ export class ZavorthControlContractAdapterService {
         projectionOnly: true,
         rawSecretsSerialized: false,
         policyBrokerRequiredForActions: true,
-        telegramPrivileged: false,
+        isPrivilegedSurface: false,
       },
     };
   }

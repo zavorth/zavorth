@@ -44,7 +44,7 @@ export type ZavorthApprovalReceiptTrustUxSnapshot = {
     zavorthControlCanResolveApprovalOnlyThroughGateway: true;
     approvalScopedToExactAction: true;
     rawSecretsSerialized: false;
-    telegramPrivileged: false;
+    isPrivilegedSurface: false;
   };
   nextAction: string;
 };

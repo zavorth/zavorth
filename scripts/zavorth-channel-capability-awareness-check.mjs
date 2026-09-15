@@ -65,7 +65,7 @@ function runAllFixture() {
   return jsonRule('channel-capability-all', 'All required channels are capability-aware', result, (snapshot) =>
     snapshot.status === 'ready'
     && snapshot.summary.allRequiredChannelsCovered === true
-    && snapshot.summary.telegramPrivileged === false
+    && snapshot.summary.isPrivilegedSurface === false
     && snapshot.summary.requiredProfiles === 7
     && snapshot.summary.failedChecks === 0);
 }

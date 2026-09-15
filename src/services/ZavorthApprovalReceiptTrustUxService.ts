@@ -69,7 +69,7 @@ export class ZavorthApprovalReceiptTrustUxService {
         zavorthControlCanResolveApprovalOnlyThroughGateway: true,
         approvalScopedToExactAction: true,
         rawSecretsSerialized: false,
-        telegramPrivileged: false,
+        isPrivilegedSurface: false,
       },
       nextAction: buildNextAction(pendingApprovals, highRiskApprovals, rollbackAvailable),
     }) as ZavorthApprovalReceiptTrustUxSnapshot;

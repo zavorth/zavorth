@@ -54,7 +54,7 @@ describe('ZavorthTemporalAutonomyDailyUseCertificationService', () => {
       policySurface: 'channel-renderer',
       blocked: false,
     });
-    expect(snapshot.channelCapability.summary.telegramPrivileged).toBe(false);
+    expect(snapshot.channelCapability.summary.isPrivilegedSurface).toBe(false);
     expect(snapshot.safety.channelFallbackWithoutButtons).toBe(true);
   });
 });
