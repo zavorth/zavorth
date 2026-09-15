@@ -215,7 +215,7 @@ export function composeSurfaceRuntime(
       processMessage: async (context) => {
         let replyText = '';
         await coreOrchestrator.processMessage({
-          platform: (context.channelId || 'telegram') as MessageChannel,
+          platform: (context.channelId || 'cli') as MessageChannel,
           userId: context.userId,
           chatId: context.sessionId,
           isGroup: false,

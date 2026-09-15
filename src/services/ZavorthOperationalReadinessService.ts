@@ -54,7 +54,7 @@ export class ZavorthOperationalReadinessService {
     const pluginsCommandsFile = path.join(projectRoot, 'src', 'cli', 'plugins', 'ZavorthCliPluginsNamespace.ts');
     const setupStudio = path.join(projectRoot, 'src', 'cli', 'setup-studio');
     const gatewayFiles = [
-      path.join(projectRoot, 'src', 'gateway', 'core', 'GatewayHostService.ts'),
+      path.join(projectRoot, 'src', 'gateways', 'core', 'GatewayHostService.ts'),
       [
         path.join(projectRoot, 'src', 'domain', 'gateway', 'application', 'runtime-access'),
         path.join(projectRoot, 'src', 'runtime', 'access'),

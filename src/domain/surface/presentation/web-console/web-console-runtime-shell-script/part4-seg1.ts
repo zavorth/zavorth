@@ -437,7 +437,7 @@ export const runtimeShellScriptPart4Seg1: string = [
     "      '<strong>' + escapeHtml(normalizeText(entry?.shortId || entry?.id || 'task')) + '</strong>: '",
     "      + escapeHtml(normalizeText(entry?.schedule || 'without agenda'))",
     "      + ' | ' + escapeHtml(normalizeText(entry?.prompt || 'without prompt'))",
-    "      + ' | ' + escapeHtml(normalizeText(entry?.delivery || 'telegram'))",
+    "      + ' | ' + escapeHtml(normalizeText(entry?.delivery || 'local'))",
     "      + ' | ' + escapeHtml(normalizeText(entry?.status || 'idle'))",
     "      + (normalizeText(entry?.lastError) ? ' | ' + escapeHtml(normalizeText(entry.lastError)) : '')",
     "      + ' <button type=\"button\" class=\"inline-chip-button\" data-automation-action=\"pause\" data-automation-task-id=\"' + escapeHtml(normalizeText(entry?.shortId || '')) + '\">Pausar</button>'",

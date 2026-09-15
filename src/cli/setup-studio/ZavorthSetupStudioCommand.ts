@@ -242,13 +242,13 @@ export async function runZavorthSetupStudioCommand(input: RunZavorthSetupStudioI
         return runSetupStudioProviderLive(input.projectRoot, inkResult.snapshot);
       }
       if (inkResult.action === 'channel-live') {
-        return runSetupStudioChannelLive(input.projectRoot, inkResult.snapshot, inkResult.channelId || 'telegram');
+        return runSetupStudioChannelLive(input.projectRoot, inkResult.snapshot, inkResult.channelId || 'cli');
       }
       if (inkResult.action === 'hatch') {
         return runSetupStudioHatch(input.projectRoot, inkResult.snapshot);
       }
       if (inkResult.action === 'channel') {
-        const channelId = inkResult.channelId || 'telegram';
+        const channelId = inkResult.channelId || 'cli';
         const output = [`Channel setup selected: ${channelId}`, `Run: zavorth channels ${channelId}`, ''].join('\n');
         return {
           exitCode: 0,

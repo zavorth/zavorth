@@ -51,7 +51,7 @@ export class SchedulerRepository {
       task.created_by,
       task.status,
       task.intent_text || null,
-      task.delivery || 'telegram',
+      task.delivery || 'cli',
       task.delivery_target || null,
       task.last_status || 'idle',
       task.last_error || null,

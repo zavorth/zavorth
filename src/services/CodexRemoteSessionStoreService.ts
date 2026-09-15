@@ -153,7 +153,7 @@ export class CodexRemoteSessionStoreService {
       profileId: String(input.profileId || '').trim() || 'default',
       workspaceRoot: String(input.workspaceRoot || '').trim() || config.defaultWorkspace,
       requestedBy: String(input.requestedBy || '').trim() || 'unknown',
-      sourceSurface: String(input.sourceSurface || '').trim() || 'telegram',
+      sourceSurface: String(input.sourceSurface || '').trim() || 'cli',
       sourceChatId: String(input.sourceChatId || '').trim() || null,
       status: 'draft',
       createdAt: now,

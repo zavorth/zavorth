@@ -113,7 +113,7 @@ export class ProviderDoctorService {
     ];
 
     for (const profile of report.profiles) {
-      lines.push(`- ${profile.label}: ${profile.summary} | order ${profile.preferredOrder.join(' -> ')}`);
+      lines.push(`- ${profile.label}: ${profile.summary} | order ${this.capRoute(profile.preferredOrder)}`);
     }
 
     if (report.recommendations.length > 0) {
@@ -177,6 +177,14 @@ export class ProviderDoctorService {
   }
 
   private formatPreferredOrder(profile: ProviderProfile): string {
-    return profile.preferredOrder.join(' -> ');
+    return this.capRoute(profile.preferredOrder);
+  }
+
+  /** Keeps doctor output inside channel render limits: head of the chain + honest count. */
+  private capRoute(order: string[], limit = 8): string {
+    if (order.length <= limit) {
+      return order.join(' -> ');
+    }
+    return `${order.slice(0, limit).join(' -> ')} -> (+${order.length - limit} more configured)`;
   }
 }

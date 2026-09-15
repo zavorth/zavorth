@@ -92,7 +92,7 @@ export async function runMessage(root: string, args: string[]) {
   if (action === 'list' || action === 'read') {
     if (action === 'read' && args.includes('--live')) {
       if (!args.includes('--yes')) return render(args, 'Zavorth message', ['Live read requires --yes.'], { ok: false });
-      const channel = readFlag(args, 'channel') || 'telegram';
+      const channel = readFlag(args, 'channel') || 'cli';
       const result = await readChannelMessages(channel, args);
       return render(args, 'Zavorth message', result.lines, result.payload);
     }

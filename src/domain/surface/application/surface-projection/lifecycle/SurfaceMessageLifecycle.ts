@@ -34,9 +34,9 @@ export type SurfaceLifecycleContext = {
 
 /** Clear inline keyboard / components after a decision. */
 export function buildClearControlsOp(
-  surface = 'telegram',
+  surface = 'cli',
 ): SurfaceLifecycleOp {
-  const normalized = String(surface || 'telegram').toLowerCase();
+  const normalized = String(surface || 'cli').toLowerCase();
   let nativePatch: Record<string, unknown> | null = null;
   if (normalized === 'telegram') {
     nativePatch = { reply_markup: { inline_keyboard: [] } };
@@ -58,13 +58,13 @@ export function buildClearControlsOp(
 /** Progress / status edit without necessarily clearing controls. */
 export function buildProgressEditOp(
   text: string,
-  surface = 'telegram',
+  surface = 'cli',
 ): SurfaceLifecycleOp {
   return {
     version: SURFACE_MESSAGE_LIFECYCLE_VERSION,
     kind: 'edit_text',
     text: String(text || '').trim(),
-    surface: String(surface || 'telegram').toLowerCase(),
+    surface: String(surface || 'cli').toLowerCase(),
     metadata: { reason: 'progress' },
   };
 }
@@ -77,7 +77,7 @@ export function buildDecisionReceiptOp(input: {
   approvalId?: string | null;
   detail?: string | null;
 }): SurfaceLifecycleOp {
-  const surface = String(input.surface || 'telegram').toLowerCase();
+  const surface = String(input.surface || 'cli').toLowerCase();
   const choice = String(input.choice || '').trim();
   const id = String(input.approvalId || '').trim();
   const shortId = id ? id.slice(0, 8) : '';

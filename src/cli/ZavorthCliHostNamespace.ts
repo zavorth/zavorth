@@ -403,7 +403,7 @@ export async function runDirectory(root: string, args: string[]) {
   const action = firstArg(args, 'list');
   const file = path.join(stateDir(root), 'directory.json');
   const entries = await readArray(file);
-  const channel = readFlag(args, 'channel') || 'telegram';
+  const channel = readFlag(args, 'channel') || 'cli';
   if (action === 'self') {
     if (args.includes('--live')) {
       if (!args.includes('--yes')) return render(args, 'Zavorth directory', ['Live directory lookup requires --yes.'], { ok: false });

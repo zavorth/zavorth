@@ -196,10 +196,9 @@ export async function deliverMessage(
   const normalized = adapter.id;
   const text = message.trim() || `[${(meta.attachments || []).length} attachment(s)]`;
   try {
-    const platform = defaultChannelGatewayRegistry.resolvePlatformDescriptor(normalized);
     const liveTarget = target || readFlag(args, 'chat-id') || readFlag(args, 'room-id') || getDefaultChannelTarget(normalized) || '';
     const livePlan = ChannelLiveTransportRegistry.plan({ channelId: normalized, message: text, target: liveTarget });
-    if (platform || resolveLiveHttpSteps(livePlan)) {
+    if (resolveLiveHttpSteps(livePlan)) {
       const centralRuntime = new CentralChannelRuntimeService();
       const mediaAttachments = (meta.attachments || []).map((att) => ({
         mimeType: 'application/octet-stream',
@@ -219,7 +218,11 @@ export async function deliverMessage(
       if (receipt.ok) {
         return { ok: true, channel: normalized, status: receipt.status, messageId: receipt.messageId };
       }
-      return { ok: false, channel: normalized, status: receipt.status, reason: receipt.error || receipt.reason || `${normalized}-delivery-failed` };
+      if (receipt.status !== 'not_handled') {
+        return { ok: false, channel: normalized, status: receipt.status, reason: receipt.error || receipt.reason || `${normalized}-delivery-failed` };
+      }
+      // not_handled: the central runtime carries no transport for this channel in
+      // this process — fall through to the configured bridge chain below.
     }
     const webhook = readFlag(args, 'webhook-url') || providerInference.getFirstEnv(adapter.webhookEnv || []);
     if (webhook) {
@@ -249,7 +252,12 @@ export async function deliverMessage(
       const receipt = await writeChannelOutbox(outboxDir, normalized, target, text, meta);
       return { ok: true, channel: normalized, mode: 'outbox', receipt };
     }
-    return { ok: false, reason: `missing-channel-config:${normalized}`, required: adapter.env };
+    return {
+      ok: false,
+      reason: `missing-channel-config:${normalized}`,
+      required: adapter.env,
+      detail: livePlan.reasonIfUnavailable || null,
+    };
   } catch (error: unknown) {
     const err = asErrorLike(error);
     logger.warn('[Zavorth Cli Live Namespaces] filesystem check failed', error);

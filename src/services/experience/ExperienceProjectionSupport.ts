@@ -211,7 +211,7 @@ export class ExperienceProjectionSupport {
       const text =
         matched.kind === 'list'
           ? service.formatDigestLines().join('\n')
-          : service.formatPathGuide(matched.pathId || 'telegram').join('\n');
+          : service.formatPathGuide(matched.pathId || 'desktop').join('\n');
       return {
         ok: true,
         handled: true,

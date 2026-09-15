@@ -275,7 +275,7 @@ export async function channelProgressHandler(input: ZavorthActionHandlerInput): 
 
   const event = {
     runId: normalizeText(input.args.runId || input.args.run_id || input.args.id || 'preview-run'),
-    channel: normalizeText(input.args.channel || 'telegram') as never,
+    channel: normalizeText(input.args.channel || 'cli') as never,
     chatId: normalizeText(input.args.chatId || input.args.chat_id || 'preview-chat'),
     messageId: normalizeText(input.args.messageId || input.args.message_id) || null,
     stage: normalizeText(input.args.stage || 'tool_progress') as never,

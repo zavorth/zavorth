@@ -675,7 +675,7 @@ describe('Zavorth live CLI namespaces', () => {
     });
 
     expect(result.output).toContain('delivery-failed');
-    expect(result.output).toContain('missing-matrix-base-url-token-or-room-id');
+    expect(result.output).toContain('Matrix requires MATRIX_BASE_URL, MATRIX_ACCESS_TOKEN and a room id.');
     expect(result.output).not.toContain('"hello"');
   });
 

@@ -30,7 +30,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
 
       if (request.mode === 'status' || request.mode === 'help') {
         const snapshot = await this.deps.controlPlaneService.buildSnapshot({
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
         });
         const lines = [
           'Codex Remote',
@@ -54,7 +54,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
 
       if (request.mode === 'profiles') {
         const snapshot = await this.deps.controlPlaneService.buildSnapshot({
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
         });
         const lines = [
           tService('codex_remote.profiles_title'),
@@ -92,7 +92,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
         const result = await this.deps.actionService.execute({
           actionId: 'select-profile',
           profileId: request.profileId,
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
           sourceSurface: ctx.platform,
           sourceChatId: String(ctx.chatId || '').trim() || null,
         });
@@ -113,7 +113,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
           codexCliPath: payload.codexCliPath,
           codexHome: payload.codexHome,
           workspaceRoot: payload.workspaceRoot,
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
           sourceSurface: ctx.platform,
           sourceChatId: String(ctx.chatId || '').trim() || null,
         });
@@ -125,7 +125,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
         const result = await this.deps.actionService.execute({
           actionId: 'delete-profile',
           profileId: request.profileId,
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
           sourceSurface: ctx.platform,
           sourceChatId: String(ctx.chatId || '').trim() || null,
         });
@@ -139,7 +139,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
           title: request.title,
           prompt: request.prompt,
           profileId: request.profileId,
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
           sourceSurface: ctx.platform,
           sourceChatId: String(ctx.chatId || '').trim() || null,
         });
@@ -149,7 +149,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
 
       if (request.mode === 'approvals') {
         const snapshot = await this.deps.controlPlaneService.buildSnapshot({
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
         });
         if (snapshot.sessionBroker.approvals.length === 0) {
           await ctx.reply(['Codex Remote approvals', '', 'No pending approvals at the moment.'].join('\n'));
@@ -177,7 +177,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
 
       if (request.mode === 'sessions') {
         const snapshot = await this.deps.controlPlaneService.buildSnapshot({
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
         });
         const sessions = snapshot.sessionBroker.sessions;
         if (sessions.length === 0) {
@@ -209,7 +209,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
 
       if (request.mode === 'inspect' || request.mode === 'tail') {
         const snapshot = await this.deps.controlPlaneService.buildSnapshot({
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
           selectedSessionId: request.sessionId,
         });
         const selected = snapshot.sessionBroker.selected;
@@ -246,7 +246,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
           actionId: 'resume-session',
           sessionId: request.sessionId,
           prompt: request.prompt,
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
           sourceSurface: ctx.platform,
           sourceChatId: String(ctx.chatId || '').trim() || null,
         });
@@ -258,7 +258,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
         const result = await this.deps.actionService.execute({
           actionId: 'approve-permission',
           permissionId: request.permissionId,
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
         });
         await this.replyCodexRemoteResult(ctx, result);
         return;
@@ -269,7 +269,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
           actionId: 'reject-permission',
           permissionId: request.permissionId,
           decisionNote: request.prompt,
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
         });
         await this.replyCodexRemoteResult(ctx, result);
         return;
@@ -279,7 +279,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
         const result = await this.deps.actionService.execute({
           actionId: 'stop-session',
           sessionId: request.sessionId,
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
           sourceSurface: ctx.platform,
           sourceChatId: String(ctx.chatId || '').trim() || null,
         });
@@ -291,7 +291,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
         const result = await this.deps.actionService.execute({
           actionId: request.sessionId ? 'open-web-session' : 'spawn-web-session',
           sessionId: request.sessionId,
-          runtimeUserId: String(ctx.userId || '').trim() || 'telegram',
+          runtimeUserId: String(ctx.userId || '').trim() || 'cli',
           sourceSurface: ctx.platform,
           sourceChatId: String(ctx.chatId || '').trim() || null,
           sessionSpawner: this.deps.sessionPlaneService
