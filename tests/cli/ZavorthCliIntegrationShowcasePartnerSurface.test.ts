@@ -3,7 +3,7 @@ import {
   buildIntegrationShowcasePartnerSurfaceCliSnapshot,
   formatIntegrationShowcasePartnerSurfaceSnapshot,
   resolveIntegrationShowcasePartnerSurfaceCliText,
-} from '../../src/cli/ZavorthCliIntegrationShowcasePartnerSurfaceRenderer.js';
+} from '../../src/cli/ZavorthCliPartnerIntegrationRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -88,9 +88,9 @@ describe('Zavorth CLI Integration Showcase Partner Surface Integration Showcase'
     const text = formatIntegrationShowcasePartnerSurfaceSnapshot(snapshot);
 
     expect(text).toContain('Integration Showcase / Partner Surface - Integration Showcase');
-    expect(text).toMatch(/fixture|credencial|credential|Integration Showcase/i);
-    expect(text).toContain('fixture nao chama rede');
-    expect(text).toContain('compatibilidade tecnica nao vira parceria formal');
-    expect(text).toContain('Dashboard: /zavorthControl?runId=');
+    expect(text).toMatch(/fixture|credential|Integration Showcase/i);
+    expect(text).toContain('fixture does not call the network');
+    expect(text).toContain('technical compatibility does not become a formal partnership');
+    expect(text).toContain('ZavorthControl: /zavorthControl');
   });
 });

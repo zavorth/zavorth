@@ -159,7 +159,7 @@ import {
   buildIntegrationShowcasePartnerSurfaceSnapshotFromRun,
   formatIntegrationShowcasePartnerSurfaceSnapshot,
   resolveIntegrationShowcasePartnerSurfaceCliText,
-} from './ZavorthCliIntegrationShowcasePartnerSurfaceRenderer.js';
+} from './ZavorthCliPartnerIntegrationRenderer.js';
 import {
   buildReleaseAdoptionReadinessCliSnapshot,
   buildReleaseAdoptionReadinessSnapshotFromRun,

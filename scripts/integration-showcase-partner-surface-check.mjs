@@ -12,7 +12,7 @@ const rules = [
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
       'src/runtime/agent/IntegrationShowcasePartnerSurfaceService.ts',
-      'src/cli/ZavorthCliIntegrationShowcasePartnerSurfaceRenderer.ts',
+      'src/cli/ZavorthCliPartnerIntegrationRenderer.ts',
       'tests/runtime/agent/IntegrationShowcasePartnerSurfaceService.test.ts',
       'tests/runtime/agent/AgentRunServiceIntegrationShowcasePartnerSurface.test.ts',
       'tests/cli/ZavorthCliIntegrationShowcasePartnerSurface.test.ts',
@@ -61,7 +61,7 @@ const rules = [
     target: 'zavorth integration-showcase-partner-surface renders vendors, fixtures and partner policy in text or JSON',
     files: [
       'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliIntegrationShowcasePartnerSurfaceRenderer.ts',
+      'src/cli/ZavorthCliPartnerIntegrationRenderer.ts',
       'tests/cli/ZavorthCliIntegrationShowcasePartnerSurface.test.ts',
     ],
     needles: [
