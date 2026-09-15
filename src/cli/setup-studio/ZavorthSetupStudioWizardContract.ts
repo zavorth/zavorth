@@ -282,3 +282,12 @@ function selectedChannelIds(snapshot: Omit<ZavorthSetupStudioSnapshot, 'wizard'>
     snapshot.plan.channels.email !== 'skip' ? 'email' : null,
   ].filter((value): value is string => Boolean(value));
 }
+
+export const POPULAR_SETUP_STUDIO_CHANNEL_IDS: readonly string[] = [
+  'telegram',
+  'discord',
+  'slack',
+  'email',
+  'whatsapp-cloud',
+] as const;
+

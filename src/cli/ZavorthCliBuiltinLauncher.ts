@@ -70,6 +70,19 @@ export async function runBuiltinLauncher(rawArgs: string[]): Promise<number | nu
     return 0;
   }
 
+  if (command === 'commands') {
+    const { LazyCommandRegistry } = await import('./registry/LazyCommandRegistry.js');
+    const json = restArgs.includes('--json');
+    const registry = LazyCommandRegistry.getInstance();
+    const schema = registry.exportSchema();
+    if (json) {
+      process.stdout.write(JSON.stringify(schema, null, 2) + '\n');
+    } else {
+      process.stdout.write(schema.map((cmd) => `${cmd.id.padEnd(16)} [${cmd.category}] ${cmd.summary}`).join('\n') + '\n');
+    }
+    return 0;
+  }
+
   if (command === '--help' || command === '-h' || command === 'help') {
     if (restArgs.includes('--json')) {
       return null;

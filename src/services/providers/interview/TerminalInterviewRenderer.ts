@@ -15,10 +15,15 @@ import {
   paintCliTone,
   renderCliWordmarkStrip,
 } from '../../../cli/ZavorthCliVisualTheme.js';
+import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
 import type {
   ProviderInterviewQuestionDefinition,
   ProviderInterviewSession,
 } from './ProbeObservationContract.js';
+
+function localize(key: string, fallback: string): string {
+  return getI18nService().t(key, { fallback });
+}
 
 export class TerminalInterviewRenderer {
   /**
@@ -42,15 +47,15 @@ export class TerminalInterviewRenderer {
     lines.push('');
 
     // Title & Context
-    lines.push(TerminalTheme.colors.bold(question.title));
-    lines.push(TerminalTheme.colors.secondary(question.description));
+    lines.push(TerminalTheme.colors.bold(localize(question.i18nKey, question.title)));
+    lines.push(TerminalTheme.colors.secondary(localize(`${question.i18nKey}.desc`, question.description)));
     lines.push('');
 
     // Choices
-    lines.push(TerminalTheme.colors.bold('Available Actions:'));
+    lines.push(TerminalTheme.colors.bold(localize('providers.interview.choices.title', 'Available Actions:')));
     question.choices.forEach((choice, idx) => {
       const num = TerminalTheme.colors.primary(`[${idx + 1}]`);
-      const label = TerminalTheme.colors.bold(choice.label);
+      const label = TerminalTheme.colors.bold(localize(`${question.i18nKey}.choice.${choice.id}`, choice.label));
       lines.push(`  ${num} ${label}`);
       if (choice.description) {
         lines.push(`      ${TerminalTheme.colors.dim(choice.description)}`);

@@ -24,6 +24,7 @@ import { ProviderInterviewStateStore } from './ProviderInterviewStateStore.js';
 import { DeclarativeWireSchemaCompiler } from './DeclarativeWireSchemaCompiler.js';
 import { ProviderAuthoringService } from '../authoring/ProviderAuthoringService.js';
 import { updateProviderInZavorthYaml } from '../../../config/zavorthYaml.js';
+import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
 import { ProviderFactory } from '../../../providers/ProviderFactory.js';
 import { ZavorthUniversalDynamicAdapter } from '../../../providers/ZavorthUniversalDynamicAdapter.js';
 import {
@@ -518,12 +519,15 @@ export class ProviderInterviewService {
       },
     }));
 
+    const localizedTitle = getI18nService().t(question.i18nKey, { fallback: question.title });
+    const localizedSummary = getI18nService().t(`${question.i18nKey}.desc`, { fallback: question.description });
+
     return createSurfaceResponse({
       id: `interview-question-${session.providerId}-${session.currentObservation}`,
       intent: 'approval',
       tone: 'warning',
-      title: `[Provider Doctor] ${question.title}`,
-      summary: question.description,
+      title: `[Provider Doctor] ${localizedTitle}`,
+      summary: localizedSummary,
       blocks: [
         {
           kind: 'text',

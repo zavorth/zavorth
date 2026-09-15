@@ -5,6 +5,9 @@ import os from 'node:os';
 import { ProviderInterviewService } from '../../src/services/providers/interview/ProviderInterviewService.js';
 import { ProviderInterviewStateStore } from '../../src/services/providers/interview/ProviderInterviewStateStore.js';
 import { ProviderFactory } from '../../src/providers/ProviderFactory.js';
+import { TerminalInterviewRenderer } from '../../src/services/providers/interview/TerminalInterviewRenderer.js';
+import { PROVIDER_INTERVIEW_QUESTIONS } from '../../src/services/providers/interview/providerInterviewQuestions.manifest.js';
+import { getI18nService } from '../../src/i18n/ZavorthI18nService.js';
 
 describe('ProviderInterviewService', () => {
   let tempDir: string;
@@ -156,5 +159,28 @@ describe('ProviderInterviewService', () => {
     expect(resumed.session.id).toBe(started.session.id);
     expect(resumed.session.currentObservation).toBe('authRejected');
     expect(resumed.surfaceResponse.title).toContain('Authentication Rejected');
+  });
+
+  it('TerminalInterviewRenderer resolves questions through i18n service with fallback', () => {
+    const renderer = new TerminalInterviewRenderer();
+    const session = {
+      id: 'session-i18n-1',
+      providerId: 'custom-llm',
+      baseUrl: 'http://localhost:11434',
+      status: 'interviewing' as const,
+      currentObservation: 'noModelListing' as const,
+      diagnosticLedger: [],
+      resumeToken: 'tok-123',
+      startedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    getI18nService().setLocale('en');
+    const question = PROVIDER_INTERVIEW_QUESTIONS.noModelListing;
+    const rendered = renderer.renderQuestion(session, question);
+
+    expect(rendered).toContain('Observation: noModelListing');
+    expect(rendered).toContain('Model Discovery Failed (No Models Listed)');
+    expect(rendered).toContain('Enter model ID(s) manually');
   });
 });

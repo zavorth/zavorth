@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 import { DeclarativeWireSchemaCompiler } from '../../src/services/providers/interview/DeclarativeWireSchemaCompiler.js';
 import type { DeclarativeWireSchema } from '../../src/services/providers/interview/ProbeObservationContract.js';
 import { ProviderFactory } from '../../src/providers/ProviderFactory.js';
@@ -82,9 +83,29 @@ describe('DeclarativeWireSchemaCompiler', () => {
     expect(manifest.provenance).toContain('DeclarativeWireSchemaCompiler');
 
     const entrypoint = fs.readFileSync(result.entrypointPath, 'utf8');
-    expect(entrypoint).toContain('defineProviderPlugin');
+    // Contract: the generated plugin is self-contained — it must not import
+    // from repo source paths (src/ would not resolve outside this checkout).
+    expect(entrypoint).not.toMatch(/from\s+['"][^'"]*src\//);
+    expect(entrypoint).toContain('export default');
+    expect(entrypoint).toContain('createProvider');
     expect(entrypoint).toContain('input_messages');
     expect(entrypoint).toContain('result.generated_text');
+
+    const moduleUrl = `file:///${result.entrypointPath.replace(/\\/g, '/')}`;
+    const probeScript = `import(${JSON.stringify(moduleUrl)}).then((m)=>console.log(
+      (m.default && m.default.manifest && typeof m.default.createProvider==='function')
+        ? 'probe-ok' : 'probe-bad'
+    )).catch((e)=>{ console.error('plugin import failed:', e && e.message); process.exit(42); })`;
+    const proof = execFileSync(
+      process.execPath,
+      ['--input-type=module', '--eval',
+        `import(${moduleUrl}).then((m)=>console.log(
+          (m.default && m.default.manifest && typeof m.default.createProvider==='function')
+            ? 'probe-ok' : 'probe-bad'
+        )).catch((e)=>{ console.error('plugin import failed:', e && e.message); process.exit(42); })`],
+      { encoding: 'utf8' },
+    );
+    expect(proof).toContain('probe-ok');
 
     // Provider is registered in factory
     const providerInstance = ProviderFactory.create('custom-private-llm');

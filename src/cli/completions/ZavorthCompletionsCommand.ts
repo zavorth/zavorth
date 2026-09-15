@@ -9,6 +9,8 @@ import {
   ZAVORTH_COMPLETION_SHELLS,
   type ZavorthCompletionShell,
 } from './ZavorthCompletionData.js';
+import { CommandCompletionGenerator } from './CommandCompletionGenerator.js';
+import { LazyCommandRegistry } from '../registry/LazyCommandRegistry.js';
 
 export async function handleZavorthCompletionsCommand(input: {
   commandName: string | null;
@@ -44,82 +46,16 @@ export async function handleZavorthCompletionsCommand(input: {
 }
 
 export function renderCompletionScript(shell: ZavorthCompletionShell): string {
+  if (shell === 'bash' || shell === 'zsh' || shell === 'fish') {
+    return CommandCompletionGenerator.generate(shell, LazyCommandRegistry.getInstance());
+  }
+
   const commands = ZAVORTH_COMPLETION_COMMANDS.join(' ');
   const flags = ZAVORTH_COMPLETION_FLAGS.join(' ');
   const channels = ZAVORTH_COMPLETION_CHANNELS.join(' ');
   const approvalModes = ZAVORTH_COMPLETION_APPROVAL_MODES.join(' ');
 
-  switch (shell) {
-    case 'bash':
-      return `# Zavorth bash completion
-_zavorth_complete() {
-  local cur prev commands flags channels approval_modes
-  COMPREPLY=()
-  cur="\${COMP_WORDS[COMP_CWORD]}"
-  prev="\${COMP_WORDS[COMP_CWORD-1]}"
-  commands="${commands}"
-  flags="${flags}"
-  channels="${channels}"
-  approval_modes="${approvalModes}"
-  if [[ "$prev" == "--channel" ]]; then
-    COMPREPLY=( $(compgen -W "$channels" -- "$cur") )
-    return 0
-  fi
-  if [[ "$prev" == "--approval-mode" ]]; then
-    COMPREPLY=( $(compgen -W "$approval_modes" -- "$cur") )
-    return 0
-  fi
-  if [[ "$cur" == -* ]]; then
-    COMPREPLY=( $(compgen -W "$flags" -- "$cur") )
-    return 0
-  fi
-  COMPREPLY=( $(compgen -W "$commands" -- "$cur") )
-}
-complete -F _zavorth_complete zavorth
-`;
-    case 'zsh':
-      return `#compdef zavorth
-# Zavorth zsh completion
-_zavorth() {
-  local -a commands flags channels approval_modes
-  commands=(${commands})
-  flags=(${flags})
-  channels=(${channels})
-  approval_modes=(${approvalModes})
-  if [[ "\${words[CURRENT-1]}" == "--channel" ]]; then
-    _describe 'channel' channels
-    return
-  fi
-  if [[ "\${words[CURRENT-1]}" == "--approval-mode" ]]; then
-    _describe 'approval mode' approval_modes
-    return
-  fi
-  if [[ "\${words[CURRENT]}" == -* ]]; then
-    _describe 'flag' flags
-    return
-  fi
-  _describe 'command' commands
-}
-compdef _zavorth zavorth
-`;
-    case 'fish':
-      return `# Zavorth fish completion
-set -l commands ${commands}
-set -l flags ${flags}
-set -l channels ${channels}
-set -l approval_modes ${approvalModes}
-complete -c zavorth -f
-for cmd in $commands
-  complete -c zavorth -n "not __fish_seen_subcommand_from $commands" -a $cmd
-end
-for flag in $flags
-  complete -c zavorth -l (string replace -- '--' '' $flag)
-end
-complete -c zavorth -n "__fish_seen_argument --channel" -a "$channels"
-complete -c zavorth -n "__fish_seen_argument --approval-mode" -a "$approval_modes"
-`;
-    case 'powershell':
-      return `# Zavorth PowerShell completion
+  return `# Zavorth PowerShell completion
 Register-ArgumentCompleter -Native -CommandName zavorth -ScriptBlock {
   param($wordToComplete, $commandAst, $cursorPosition)
   $commands = '${commands}'.Split(' ')
@@ -134,7 +70,6 @@ Register-ArgumentCompleter -Native -CommandName zavorth -ScriptBlock {
     ForEach-Object { [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }
 }
 `;
-  }
 }
 
 function parseCompletionArgs(args: string): { shell: ZavorthCompletionShell | null; install: boolean; profile: boolean; yes: boolean } {

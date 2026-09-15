@@ -63,7 +63,7 @@ export interface PlatformCapability {
 }
 
 export interface PlatformGatewayContract {
-  readonly platform: PlatformKey;
+  readonly platform: MessageChannel;
   readonly supportsRoleAwareBroadcast?: boolean;
   resolveBroadcastRecipients?(roles?: string[]): Promise<string[]> | string[];
   getIdentityHints?(): { linkedBy: string; verificationMethod: string };

@@ -25,6 +25,14 @@ export type ZavorthChannelLiveValidationResult = {
   };
 };
 
+export function resolveChannelTokenEnvKey(channelId: string): string | null {
+  const norm = String(channelId || '').trim().toLowerCase();
+  if (norm === 'telegram') return 'TELEGRAM_BOT_TOKEN';
+  if (norm === 'discord') return 'DISCORD_BOT_TOKEN';
+  if (norm === 'slack') return 'SLACK_BOT_TOKEN';
+  return null;
+}
+
 export async function validateZavorthChannelLive(
   input: ZavorthChannelLiveValidationInput,
 ): Promise<ZavorthChannelLiveValidationResult> {

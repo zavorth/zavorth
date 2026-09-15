@@ -216,3 +216,13 @@ export async function renderSetupStudioHero(): Promise<string> {
     '',
   ].join('\n');
 }
+
+export const DEFAULT_SETUP_STUDIO_PROVIDER_ID = 'openai';
+export const POPULAR_SETUP_STUDIO_PROVIDER_IDS: readonly string[] = [
+  'openai',
+  'anthropic',
+  'gemini',
+  'openrouter',
+  'local',
+] as const;
+

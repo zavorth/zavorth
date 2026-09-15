@@ -1,13 +1,13 @@
-﻿import type { LiveChannelGatewayContract, PlatformKey } from '../../contracts/core/PlatformContract.js';
+import type { LiveChannelGatewayContract, MessageChannel } from '../../contracts/core/PlatformContract.js';
 import type { CentralChannelRuntimeContract } from './CentralChannelRuntimeContract.js';
 
 /**
  * Unified channel gateway adapter contract.
- * Every external channel (Telegram, Discord, WhatsApp, Slack, etc.) implements this
+ * Every external channel (Telegram, Discord, WhatsApp, Slack, CLI, etc.) implements this
  * interface to participate in the agnostic central runtime loop.
  */
 export interface IChannelGatewayAdapter extends LiveChannelGatewayContract {
-  readonly platform: PlatformKey;
+  readonly platform: MessageChannel;
   start?(): Promise<void> | void;
   stop?(): Promise<void> | void;
   isStarted?(): boolean;

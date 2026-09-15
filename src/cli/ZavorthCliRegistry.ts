@@ -267,6 +267,17 @@ async function executeZavorthCliCommandInner(params: {
     return { ok: code === 0, handled: true, output: [], error: code !== 0 ? 'Locale command failed' : null };
   }
 
+  if (commandName === 'commands') {
+    const { LazyCommandRegistry } = await import('./registry/LazyCommandRegistry.js');
+    const registry = LazyCommandRegistry.getInstance();
+    const schema = registry.exportSchema();
+    const body = effectiveFlags.json
+      ? JSON.stringify(schema, null, 2)
+      : schema.map((cmd) => `${cmd.id.padEnd(16)} [${cmd.category}] ${cmd.summary}`).join('\n');
+    writer.line(body);
+    return { ok: true, handled: true, output: [body], error: null };
+  }
+
   // Intercept state machine and handle loop command
   const sessionId = effectiveFlags.sessionId || 'default';
   const loopService = new LoopEngineeringService();
