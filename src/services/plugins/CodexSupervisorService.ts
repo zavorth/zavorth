@@ -147,7 +147,11 @@ export class CodexSupervisorService {
         // Give it 2 seconds to gracefully terminate, then force kill
         setTimeout(() => {
           try {
-            process.kill(processInfo.pid, 'SIGKILL');
+            if (process.platform === 'win32') {
+              process.kill(processInfo.pid);
+            } else {
+              process.kill(processInfo.pid, 'SIGKILL');
+            }
           } catch {
             // Process already exited
           }

@@ -613,7 +613,11 @@ export class CliAsyncInvocationService {
     } catch (err: unknown) {
       logger.warn(`[CliAsyncInvocationService] Killswitch error terminating process tree ${pid}`, err);
       try {
-        process.kill(pid, 'SIGKILL');
+        if (process.platform === 'win32') {
+          process.kill(pid);
+        } else {
+          process.kill(pid, 'SIGKILL');
+        }
       } catch {
         // ignore
       }

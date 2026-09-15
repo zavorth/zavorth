@@ -108,8 +108,8 @@ export class ZavorthSystemPowerService {
     const statusPath = '/sys/class/power_supply/BAT0/status';
 
     try {
-      const capacity = parseInt(execSync(`cat ${capacityPath}`, { encoding: 'utf8', timeout: 2000, windowsHide: true }).trim(), 10);
-      const status = execSync(`cat ${statusPath}`, { encoding: 'utf8', timeout: 2000, windowsHide: true }).trim();
+      const capacity = parseInt(fs.readFileSync(capacityPath, 'utf8').trim(), 10);
+      const status = fs.readFileSync(statusPath, 'utf8').trim();
 
       const isCharging = status === 'Charging';
       return {

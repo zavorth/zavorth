@@ -90,7 +90,11 @@ export function stopProcess(pid: number): Promise<void> {
 
     const timer = setTimeout(() => {
       try {
-        process.kill(pid, "SIGKILL");
+        if (process.platform === 'win32') {
+          process.kill(pid);
+        } else {
+          process.kill(pid, "SIGKILL");
+        }
       } catch (error: unknown) {
         const err = asErrorLike(error);
         logger.warn("[auto-fix] Empty catch block", err); }

@@ -86,7 +86,11 @@ async function killPid(pid: number) {
   }
 
   if (isProcessAlive(pid)) {
-    process.kill(pid, "SIGKILL");
+    if (process.platform === 'win32') {
+      try { process.kill(pid); } catch { /* process exited */ }
+    } else {
+      process.kill(pid, "SIGKILL");
+    }
   }
 }
 
