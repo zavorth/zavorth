@@ -4,7 +4,7 @@ module.exports = {
   workerIdleMemoryLimit: '512MB',
   // Integration-heavy suites with filesystem and child-process IO starve under the 5s default when 90+ suites run in parallel.
   testTimeout: 20000,
-  roots: ['<rootDir>/tests'],
+  roots: ['<rootDir>/tests', '<rootDir>/devtools/tests'],
   testMatch: ['**/*.test.ts'],
   testPathIgnorePatterns: [
     '/node_modules/',

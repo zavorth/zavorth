@@ -3,7 +3,7 @@ import type {
   ProductEvidenceExecution,
   ProductEvidenceScorecardClaim,
   ProductEvidenceScorecardResult,
-} from '../contracts/ProductEvidenceScorecardContract.js';
+} from '../../src/contracts/ProductEvidenceScorecardContract.js';
 
 const SHELL_METACHARACTERS = /[\u0060;&|$<>()]/;
 const PORTUGUESE_LOCALE = /^pt(-br)?$/i;

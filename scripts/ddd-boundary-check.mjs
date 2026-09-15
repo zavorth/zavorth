@@ -82,8 +82,56 @@ function collectViolations() {
   return violations.sort((a, b) => `${a.file}:${a.line}:${a.specifier}`.localeCompare(`${b.file}:${b.line}:${b.specifier}`));
 }
 
+function walkAllTs(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((entry) => {
+    const fullPath = path.join(dir, entry);
+    const stats = statSync(fullPath);
+    if (stats.isDirectory()) return walkAllTs(fullPath);
+    return fullPath.endsWith('.ts') || fullPath.endsWith('.tsx') ? [fullPath] : [];
+  });
+}
+
+function collectDevtoolsViolations() {
+  const srcRoot = path.join(repoRoot, 'src');
+  const importPattern = /^\s*(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/gm;
+  const devtoolsViolations = [];
+
+  for (const filePath of walkAllTs(srcRoot)) {
+    const relativeFile = toPosix(path.relative(repoRoot, filePath));
+    const source = readFileSync(filePath, 'utf8');
+    let match;
+    while ((match = importPattern.exec(source))) {
+      const specifier = match[1];
+      const resolved = resolveSpecifier(filePath, specifier);
+      if (
+        specifier.includes('devtools') ||
+        (resolved && (resolved === 'devtools' || resolved.startsWith('devtools/')))
+      ) {
+        const line = source.slice(0, match.index).split(/\r?\n/).length;
+        devtoolsViolations.push({
+          file: relativeFile,
+          line,
+          specifier,
+          target: resolved || specifier,
+        });
+      }
+    }
+  }
+  return devtoolsViolations;
+}
+
 function keyOf(violation) {
   return `${violation.file} -> ${violation.specifier}`;
+}
+
+const devtoolsViolations = collectDevtoolsViolations();
+if (devtoolsViolations.length > 0) {
+  console.error('FATAL: Production src/ files cannot import devtools/ (Fatia 5 boundary):');
+  for (const v of devtoolsViolations) {
+    console.error(`- ${v.file}:${v.line} imports ${v.specifier} (${v.target})`);
+  }
+  process.exit(1);
 }
 
 const violations = collectViolations();

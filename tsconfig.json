@@ -8,7 +8,10 @@
       "DOM"
     ],
     "outDir": "./dist",
-    "rootDir": "./src",
+    "rootDirs": [
+      "./src",
+      "./devtools"
+    ],
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -138,7 +141,8 @@
     }
   },
   "include": [
-    "src/**/*"
+    "src/**/*",
+    "devtools/**/*"
   ],
   "exclude": [
     "node_modules",
