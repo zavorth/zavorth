@@ -1,6 +1,10 @@
 import type { WebhookGateway } from './WebhookGateway.js';
 import type { ChannelConnectionInstance } from '../contracts/channel/ChannelConnectionContract.js';
 import { registerBuiltinChannelDescriptors } from './channels/registerBuiltinChannels.js';
+import {
+  defaultChannelDeliveryLedgerService,
+  type ChannelDeliveryLedgerService,
+} from '../channels/ledger/ChannelDeliveryLedgerService.js';
 
 export interface SurfaceReadinessResult {
   readonly ready: boolean;
@@ -25,17 +29,115 @@ export interface SurfacePlatformDescriptor {
   ) => Promise<SurfaceReadinessResult> | SurfaceReadinessResult;
 }
 
+export interface ChannelGatewayRegistryOptions {
+  readonly ledgerService?: ChannelDeliveryLedgerService | null;
+}
+
 export class ChannelGatewayRegistry {
   private readonly gateways = new Map<string, WebhookGateway>();
   private readonly connections = new Map<string, ChannelConnectionInstance>();
   private readonly platformDescriptors = new Map<string, SurfacePlatformDescriptor>();
+  private readonly readinessCache = new Map<string, { result: SurfaceReadinessResult; expiresAt: number }>();
+  private readonly ledgerService?: ChannelDeliveryLedgerService | null;
 
-  constructor() {
+  constructor(options?: ChannelGatewayRegistryOptions) {
+    this.ledgerService = options?.ledgerService ?? null;
     registerBuiltinChannelDescriptors(this);
   }
 
   registerPlatformDescriptor(descriptor: SurfacePlatformDescriptor): void {
-    this.platformDescriptors.set(this.normalizeId(descriptor.id), descriptor);
+    const normalized = this.normalizeId(descriptor.id);
+    this.platformDescriptors.set(normalized, descriptor);
+    this.readinessCache.delete(normalized);
+  }
+
+  unregisterPlatformDescriptor(channelId: string): boolean {
+    const normalized = this.normalizeId(channelId);
+    const existing = this.platformDescriptors.get(normalized);
+    if (!existing) {
+      return false;
+    }
+    this.platformDescriptors.delete(normalized);
+    this.readinessCache.delete(normalized);
+
+    const ledger = this.ledgerService ?? defaultChannelDeliveryLedgerService;
+    ledger.record({
+      channel: normalized,
+      status: 'not_handled',
+      reason: `Platform descriptor "${normalized}" unregistered (hot-reload)`,
+      transport: 'local-outbox',
+      confirmedDelivery: false,
+    });
+    return true;
+  }
+
+  reloadPlatformDescriptor(descriptor: SurfacePlatformDescriptor): void {
+    const normalized = this.normalizeId(descriptor.id);
+    this.platformDescriptors.set(normalized, descriptor);
+    this.readinessCache.delete(normalized);
+
+    const ledger = this.ledgerService ?? defaultChannelDeliveryLedgerService;
+    ledger.record({
+      channel: normalized,
+      status: 'delivered',
+      reason: `Platform descriptor "${normalized}" reloaded (hot-reload)`,
+      transport: 'local-outbox',
+      confirmedDelivery: true,
+    });
+  }
+
+  async probeReadinessCached(
+    channelId: string,
+    ttlMs: number = 10000,
+    env?: Record<string, string | undefined>,
+  ): Promise<SurfaceReadinessResult> {
+    const normalized = this.normalizeId(channelId);
+    const cached = this.readinessCache.get(normalized);
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.result;
+    }
+
+    const descriptor = this.resolvePlatformDescriptor(normalized);
+    if (!descriptor) {
+      const missingResult: SurfaceReadinessResult = {
+        ready: false,
+        status: 'fail',
+        mode: 'unavailable',
+        reason: `Descriptor for channel "${channelId}" is not registered`,
+      };
+      return missingResult;
+    }
+
+    let result: SurfaceReadinessResult;
+    try {
+      result = await descriptor.probeReadiness(env);
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      result = {
+        ready: false,
+        status: 'fail',
+        mode: 'degraded',
+        reason: `Readiness probe failed: ${errorMsg}`,
+      };
+    }
+
+    this.readinessCache.set(normalized, {
+      result,
+      expiresAt: Date.now() + Math.max(1000, ttlMs),
+    });
+
+    if (!result.ready || result.mode === 'degraded' || result.status === 'warn' || result.status === 'fail') {
+      const ledger = this.ledgerService ?? defaultChannelDeliveryLedgerService;
+      ledger.record({
+        channel: normalized,
+        status: 'failed',
+        reason: `Readiness degraded: ${result.reason || result.mode}`,
+        transport: 'local-outbox',
+        confirmedDelivery: false,
+      });
+    }
+
+    return result;
   }
 
   resolvePlatformDescriptor(channelId: string): SurfacePlatformDescriptor | null {
@@ -141,4 +243,3 @@ export class ChannelGatewayRegistry {
 }
 
 export const defaultChannelGatewayRegistry = new ChannelGatewayRegistry();
-
