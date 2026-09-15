@@ -20,7 +20,7 @@ export class CommandCompletionGenerator {
 
   private static generateBash(descriptors: readonly CommandDescriptor[]): string {
     const commandList = descriptors.map((d) => d.id).join(' ');
-    const allFlags = new Set<string>(['--json', '--quiet', '--help', '--version']);
+    const allFlags = new Set<string>(['--json', '--quiet', '--help', '--version', '--channel']);
     for (const d of descriptors) {
       if (d.flags) {
         for (const f of d.flags) {
@@ -34,12 +34,18 @@ export class CommandCompletionGenerator {
 # Zavorth dynamic shell completion for bash
 # Automatically generated from LazyCommandRegistry descriptors
 
-_zavorth_completions() {
+_zavorth_complete() {
     local cur prev words cword
     _init_completion || return
 
     local commands="${commandList}"
     local flags="${flagList}"
+    local channels="stable beta nightly dev"
+
+    if [[ \${prev} == "--channel" ]]; then
+        COMPREPLY=( $(compgen -W "\${channels}" -- "\${cur}") )
+        return 0
+    fi
 
     if [[ \${cword} -eq 1 ]]; then
         COMPREPLY=( $(compgen -W "\${commands} \${flags}" -- "\${cur}") )
@@ -57,6 +63,11 @@ ${descriptors.map((d) => {
     esac
 }
 
+_zavorth_completions() {
+    _zavorth_complete "$@"
+}
+
+complete -F _zavorth_complete zavorth
 complete -F _zavorth_completions zavorth
 `;
   }
@@ -104,6 +115,7 @@ ${descriptors.map((d) => {
     esac
 }
 
+compdef _zavorth zavorth 2>/dev/null || true
 _zavorth "$@"
 `;
   }
