@@ -133,6 +133,18 @@ function run() {
       newCeilings[vendor] = metric === 'occurrences' ? data.occurrencesCount : data.filesCount;
     }
 
+    const raised = Object.entries(newCeilings).filter(
+      ([vendor, count]) => Number.isFinite(config.ceilings[vendor]) && count > config.ceilings[vendor]
+    );
+    if (raised.length > 0) {
+      console.error('[agnostic-ratchet] REFUSING baseline update: the ratchet is monotonic (ceilings only decrease).');
+      for (const [vendor, count] of raised) {
+        console.error(`  - ${vendor}: current ceiling ${config.ceilings[vendor]} -> proposed ${count} (+${count - config.ceilings[vendor]})`);
+      }
+      console.error('Drain violations under the ceiling (register capabilities via the SDK), then run --update-baseline again.');
+      process.exit(1);
+    }
+
     const updatedConfig = {
       ...config,
       updatedAt: new Date().toISOString(),
