@@ -108,3 +108,57 @@ export function getDefaultChannelTarget(platform: string, projectRoot?: string):
   const target = targets[platform] || targets[platform.toLowerCase()];
   return typeof target === 'string' ? target : undefined;
 }
+
+export function updateProviderInZavorthYaml(
+  providerId: string,
+  settings: Partial<ProviderSettings> & { defaultModel?: string },
+  projectRoot?: string,
+): ZavorthYamlConfig {
+  const root = projectRoot || findProjectRoot();
+  const filePath = path.join(root, 'zavorth.yml');
+  let currentRaw: Record<string, unknown> = {};
+
+  if (fs.existsSync(filePath)) {
+    try {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const loaded = yaml.load(content);
+      if (typeof loaded === 'object' && loaded !== null) {
+        currentRaw = loaded as Record<string, unknown>;
+      }
+    } catch {
+      currentRaw = {};
+    }
+  }
+
+  if (!currentRaw.providers || typeof currentRaw.providers !== 'object') {
+    currentRaw.providers = {};
+  }
+  const providersObj = currentRaw.providers as Record<string, unknown>;
+  if (!providersObj.settings || typeof providersObj.settings !== 'object') {
+    providersObj.settings = {};
+  }
+  const settingsMap = providersObj.settings as Record<string, unknown>;
+  const prevSettings = (settingsMap[providerId] as Record<string, unknown>) || {};
+
+  settingsMap[providerId] = {
+    ...prevSettings,
+    ...(settings.baseUrl ? { baseUrl: settings.baseUrl } : {}),
+    ...(settings.apiKey ? { apiKey: settings.apiKey } : {}),
+    ...(settings.keyPool && settings.keyPool.length > 0 ? { keyPool: settings.keyPool } : {}),
+    ...(settings.extra ? { extra: settings.extra } : {}),
+  };
+
+  if (settings.defaultModel) {
+    if (!currentRaw.agent || typeof currentRaw.agent !== 'object') {
+      currentRaw.agent = {};
+    }
+    (currentRaw.agent as Record<string, unknown>).model = settings.defaultModel;
+    (currentRaw.agent as Record<string, unknown>).provider = providerId;
+  }
+
+  fs.writeFileSync(filePath, yaml.dump(currentRaw, { indent: 2 }), 'utf8');
+  cachedConfig = null;
+  cachedRoot = null;
+  return loadZavorthYaml(root);
+}
+

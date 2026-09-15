@@ -126,6 +126,16 @@ export async function executeZavorthCliCommand(params: {
     });
   }
 
+  if (commandName === 'providers' || commandName === 'provider') {
+    const { handleZavorthProvidersCliCommand } = await import('./commands/ZavorthProvidersCliCommand.js');
+    const argv = resolvedInput.args.trim() ? resolvedInput.args.trim().split(/\s+/) : [];
+    return handleZavorthProvidersCliCommand({
+      args: argv,
+      flags: effectiveFlags,
+      writer,
+    });
+  }
+
   const isSlow = commandName && (
     commandName === 'status' ||
     commandName === 'doctor' ||

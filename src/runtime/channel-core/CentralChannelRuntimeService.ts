@@ -24,6 +24,7 @@ import type {
 import { defaultChannelGatewayRegistry } from '../../gateways/ChannelGatewayRegistry.js';
 import { ChannelLiveTransportRegistry, resolveLiveHttpSteps } from '../../gateways/ChannelLiveTransportRegistry.js';
 import { defaultChannelDeliveryLedgerService } from '../../channels/ledger/ChannelDeliveryLedgerService.js';
+import { ProviderInterviewService } from '../../services/providers/interview/ProviderInterviewService.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
 export interface CentralAgentOrchestratorPort {
@@ -241,6 +242,60 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     session: ChannelSessionContext,
     message: CanonicalChannelMessage,
   ): Promise<CanonicalAgentResponse> {
+    const text = String(message.text || '').trim();
+    if (text.startsWith('/interview') || text.startsWith('/provider ') || text.startsWith('/providers ')) {
+      const interviewService = new ProviderInterviewService();
+
+      const projectRoot = (session as { projectRoot?: string }).projectRoot;
+
+      if (text.startsWith('/interview')) {
+        const parts = text.split(/\s+/);
+        const sessionId = parts[1] || '';
+        const choiceId = parts[2] || '';
+        const inputValue = parts.slice(3).join(' ') || undefined;
+        try {
+          const res = await interviewService.processAnswer(sessionId, choiceId, inputValue, { projectRoot });
+          const responseId = uuidv4();
+          const renderTarget = this.mapChannelToRenderTarget(session.channelId);
+          const rendered = renderSurfaceResponseForTarget(renderTarget, res.surfaceResponse);
+          return {
+            responseId,
+            text: res.surfaceResponse.title + '\n' + (res.surfaceResponse.summary || ''),
+            surfaceResponse: res.surfaceResponse,
+            rendered,
+            requiresConfirmation: false,
+          };
+        } catch (err: unknown) {
+          const responseId = uuidv4();
+          const msg = err instanceof Error ? err.message : String(err);
+          return {
+            responseId,
+            text: `Interview Error: ${msg}`,
+            requiresConfirmation: false,
+          };
+        }
+      }
+
+      if (text.startsWith('/provider add ') || text.startsWith('/providers add ')) {
+        const parts = text.replace(/^\/providers?\s+add\s+/, '').split(/\s+/);
+        const providerId = parts[0] || '';
+        const baseUrl = parts[1] || '';
+        if (providerId && baseUrl) {
+          const started = await interviewService.startInterview({ providerId, baseUrl, projectRoot });
+          const responseId = uuidv4();
+          const renderTarget = this.mapChannelToRenderTarget(session.channelId);
+          const rendered = renderSurfaceResponseForTarget(renderTarget, started.surfaceResponse);
+          return {
+            responseId,
+            text: started.surfaceResponse.title + '\n' + (started.surfaceResponse.summary || ''),
+            surfaceResponse: started.surfaceResponse,
+            rendered,
+            requiresConfirmation: false,
+          };
+        }
+      }
+    }
+
     if (!this.orchestrator) {
       return {
         responseId: uuidv4(),
