@@ -39,6 +39,48 @@ type BuildInput = {
   cfg?: typeof config;
 };
 
+export type LiveHttpStep = {
+  url: string;
+  method: 'POST' | 'PUT';
+  headers: Record<string, string>;
+  body: string;
+};
+
+/**
+ * Extract the concrete HTTP steps a plan requires. Plans whose transport is
+ * not HTTP (smtp bridges, signal rpc envelopes) or that are unavailable
+ * return null, so callers must fall back to honest pending states.
+ */
+export function resolveLiveHttpSteps(plan: ChannelLiveTransportPlan): LiveHttpStep[] | null {
+  if (!plan.url || plan.reasonIfUnavailable) return null;
+  if (!/^https?:\/\//u.test(plan.url)) return null;
+  const httpHeaders = Object.fromEntries(
+    Object.entries(plan.headers).filter(([name]) => !/^content-type$/iu.test(name)),
+  );
+  if (plan.kind === 'signal-jsonrpc') {
+    const params = (plan.body as { params?: { recipient?: string[]; message?: string } } | null)?.params;
+    const recipients = Array.isArray(params?.recipient) ? params.recipient : [];
+    if (!params || recipients.length === 0) return null;
+    return recipients.map((recipient) => ({
+      url: plan.url as string,
+      method: plan.method,
+      headers: httpHeaders,
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        method: 'send',
+        id: `zav-${Date.now()}`,
+        params: {
+          ...(params as Record<string, unknown>),
+          recipient: [recipient],
+          message: params.message || '',
+        },
+      }),
+    }));
+  }
+  if (plan.body === null) return null;
+  return [{ url: plan.url, method: plan.method, headers: httpHeaders, body: JSON.stringify(plan.body) }];
+}
+
 function cfgOf(input: BuildInput): typeof config {
   return input.cfg || config;
 }

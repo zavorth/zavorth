@@ -22,6 +22,7 @@ import type {
   ApprovalResolutionResult,
 } from './CentralChannelRuntimeContract.js';
 import { defaultChannelGatewayRegistry } from '../../gateways/ChannelGatewayRegistry.js';
+import { ChannelLiveTransportRegistry, resolveLiveHttpSteps } from '../../gateways/ChannelLiveTransportRegistry.js';
 import { defaultChannelDeliveryLedgerService } from '../../channels/ledger/ChannelDeliveryLedgerService.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 
@@ -531,6 +532,71 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           error: err.message,
           timestamp,
         };
+      }
+    }
+
+    if (!input.attachments || input.attachments.length === 0) {
+      const livePlan = ChannelLiveTransportRegistry.plan({
+        channelId: normalizedChannel,
+        message: input.message,
+        target: String(input.target || ''),
+      });
+      const liveHttpSteps = resolveLiveHttpSteps(livePlan);
+      if (liveHttpSteps) {
+        const liveMessageId = uuidv4();
+        const liveTransport = descriptor?.transportType || 'bridge-http';
+        try {
+          for (const step of liveHttpSteps) {
+            const response = await fetch(step.url, {
+              method: step.method,
+              headers: { 'content-type': 'application/json', ...step.headers },
+              body: step.body,
+            });
+            if (!response.ok) {
+              throw new Error(`Live transport '${livePlan.kind}' responded with HTTP ${response.status}.`);
+            }
+          }
+          defaultChannelDeliveryLedgerService.record({
+            messageId: liveMessageId,
+            channel: normalizedChannel,
+            target: input.target,
+            status: 'sent',
+            transport: liveTransport,
+            confirmedDelivery: true,
+            timestamp,
+          });
+          return {
+            ok: true,
+            channelId: normalizedChannel,
+            messageId: liveMessageId,
+            status: 'delivered',
+            transport: liveTransport,
+            confirmedDelivery: true,
+            timestamp,
+          };
+        } catch (error: unknown) {
+          const err = asErrorLike(error);
+          defaultChannelDeliveryLedgerService.record({
+            messageId: liveMessageId,
+            channel: normalizedChannel,
+            target: input.target,
+            status: 'failed',
+            reason: err.message,
+            transport: liveTransport,
+            confirmedDelivery: false,
+            timestamp,
+          });
+          return {
+            ok: false,
+            channelId: normalizedChannel,
+            messageId: liveMessageId,
+            status: 'failed',
+            error: err.message,
+            transport: liveTransport,
+            confirmedDelivery: false,
+            timestamp,
+          };
+        }
       }
     }
 

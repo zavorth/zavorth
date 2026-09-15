@@ -16,7 +16,8 @@ export type ProviderProtocol =
   | 'local_openai_compatible'
   | 'gateway'
   | 'bespoke'
-  | 'custom';
+  | 'custom'
+  | 'stdio';
 
 /** Parse and normalize an arbitrary protocol string into `ProviderProtocol`. */
 export function toProviderProtocol(value: string | null | undefined): ProviderProtocol | null {
@@ -36,6 +37,7 @@ export function toProviderProtocol(value: string | null | undefined): ProviderPr
     'gateway',
     'bespoke',
     'custom',
+    'stdio',
   ];
   return (protocols as string[]).includes(normalized)
     ? normalized as ProviderProtocol

@@ -15,6 +15,7 @@ import { ProviderFactory } from '../../../providers/ProviderFactory.js';
 import { ZavorthUniversalDynamicAdapter } from '../../../providers/ZavorthUniversalDynamicAdapter.js';
 import { ProviderPluginSeam } from '../../../providers/plugin/ProviderPluginSeam.js';
 import { logger } from '../../../logger.js';
+import { type ProviderProtocol, toProviderProtocol } from '../../../contracts/runtime/model/index.js';
 
 export interface ProviderAuthoringInput {
   providerId: string;
@@ -23,7 +24,7 @@ export interface ProviderAuthoringInput {
   apiKey?: string;
   apiKeyEnv?: string;
   defaultModel: string;
-  protocol?: 'openai_compatible' | 'gemini_native' | 'claude_native' | 'ollama_native' | 'stdio' | (string & {});
+  protocol?: ProviderProtocol;
   targetDir?: string;
   skipHarness?: boolean;
 }
@@ -132,7 +133,7 @@ export default defineProviderPlugin({
       metadata: {
         id: providerId,
         label,
-        protocol: protocol as any,
+        protocol: toProviderProtocol(protocol) ?? 'openai_compatible',
         baseUrl,
         credentialEnv: apiKeyEnv,
         defaultModel,

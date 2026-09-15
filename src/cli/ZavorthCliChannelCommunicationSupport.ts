@@ -27,6 +27,8 @@ import {
 import * as providerInference from './ZavorthCliProviderInferenceHelpers.js';
 import { getDefaultChannelTarget } from '../config/zavorthYaml.js';
 import { CentralChannelRuntimeService } from '../runtime/channel-core/CentralChannelRuntimeService.js';
+import { defaultChannelGatewayRegistry } from '../gateways/ChannelGatewayRegistry.js';
+import { ChannelLiveTransportRegistry, resolveLiveHttpSteps } from '../gateways/ChannelLiveTransportRegistry.js';
 export type ChannelAdapterMode =
   | 'telegram-bot'
   | 'webhook'
@@ -194,8 +196,10 @@ export async function deliverMessage(
   const normalized = adapter.id;
   const text = message.trim() || `[${(meta.attachments || []).length} attachment(s)]`;
   try {
-    if (normalized === 'telegram') {
-      const targetChatId = target || readFlag(args, 'chat-id') || getDefaultChannelTarget('telegram') || process.env.TELEGRAM_DEFAULT_CHAT_ID;
+    const platform = defaultChannelGatewayRegistry.resolvePlatformDescriptor(normalized);
+    const liveTarget = target || readFlag(args, 'chat-id') || readFlag(args, 'room-id') || getDefaultChannelTarget(normalized) || '';
+    const livePlan = ChannelLiveTransportRegistry.plan({ channelId: normalized, message: text, target: liveTarget });
+    if (platform || resolveLiveHttpSteps(livePlan)) {
       const centralRuntime = new CentralChannelRuntimeService();
       const mediaAttachments = (meta.attachments || []).map((att) => ({
         mimeType: 'application/octet-stream',
@@ -203,8 +207,8 @@ export async function deliverMessage(
         fileName: att.file,
       }));
       const receipt = await centralRuntime.deliverOutbound({
-        channelId: 'telegram',
-        target: targetChatId,
+        channelId: normalized,
+        target: liveTarget || providerInference.getFirstEnv(adapter.targetEnv || []) || null,
         message: text,
         attachments: mediaAttachments,
         threadId: meta.threadId || null,
@@ -213,33 +217,9 @@ export async function deliverMessage(
         mentions: meta.mentions || [],
       });
       if (receipt.ok) {
-        return { ok: true, channel: 'telegram', status: receipt.status, messageId: receipt.messageId };
+        return { ok: true, channel: normalized, status: receipt.status, messageId: receipt.messageId };
       }
-      return { ok: false, channel: 'telegram', reason: receipt.error || 'telegram-delivery-failed' };
-    }
-    if (normalized === 'matrix') {
-      const baseUrl = getEnv('MATRIX_BASE_URL')?.replace(/\/$/u, '');
-      const token = getEnv('MATRIX_ACCESS_TOKEN');
-      const roomId = target || readFlag(args, 'room-id') || getEnv('MATRIX_DEFAULT_ROOM_ID');
-      if (!baseUrl || !token || !roomId) return { ok: false, reason: 'missing-matrix-base-url-token-or-room-id' };
-      const txnId = idWithTime('zavorth');
-      const response = await fetch(`${baseUrl}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/send/m.room.message/${txnId}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-        body: JSON.stringify({ msgtype: 'm.text', body: text, 'm.relates_to': meta.replyTo ? { 'm.in_reply_to': { event_id: meta.replyTo } } : undefined }),
-      });
-      return { ok: response.ok, status: response.status, channel: normalized };
-    }
-    if (normalized === 'line') {
-      const token = getEnv('LINE_CHANNEL_ACCESS_TOKEN');
-      const recipient = target || readFlag(args, 'to') || getEnv('LINE_DEFAULT_TARGET_ID');
-      if (!token || !recipient) return { ok: false, reason: 'missing-line-token-or-target' };
-      const response = await fetch('https://api.line.me/v2/bot/message/push', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-        body: JSON.stringify({ to: recipient, messages: [{ type: 'text', text }] }),
-      });
-      return { ok: response.ok, status: response.status, channel: normalized };
+      return { ok: false, channel: normalized, status: receipt.status, reason: receipt.error || receipt.reason || `${normalized}-delivery-failed` };
     }
     const webhook = readFlag(args, 'webhook-url') || providerInference.getFirstEnv(adapter.webhookEnv || []);
     if (webhook) {
@@ -489,31 +469,23 @@ export function resolveChannelAdapter(channel: string): ChannelAdapter {
   };
 }
 
+function envListSatisfied(names: string[]): boolean {
+  return names.length > 0 && names.every((entry) => entry.split(' or ').some((name) => Boolean(getEnv(name.trim()))));
+}
+
 export function channelStatus(channel: string): { id: string; configured: boolean; mode: ChannelAdapterMode | 'outbox-ready'; required: string[] } {
   const adapter = resolveChannelAdapter(channel);
-  if (adapter.id === 'telegram') {
-    return { id: adapter.id, configured: Boolean(getEnv('TELEGRAM_BOT_TOKEN')), mode: adapter.mode, required: adapter.env };
+  const platform = defaultChannelGatewayRegistry.resolvePlatformDescriptor(adapter.id);
+  if (platform) {
+    const probed = platform.probeReadiness();
+    const configured = probed instanceof Promise ? envListSatisfied(adapter.env) : probed.ready;
+    return { id: adapter.id, configured, mode: adapter.mode, required: adapter.env };
   }
-  if (adapter.id === 'matrix') {
-    return { id: adapter.id, configured: Boolean(getEnv('MATRIX_BASE_URL') && getEnv('MATRIX_ACCESS_TOKEN')), mode: adapter.mode, required: adapter.env };
-  }
-  if (adapter.id === 'line') {
-    return { id: adapter.id, configured: Boolean(getEnv('LINE_CHANNEL_ACCESS_TOKEN')), mode: adapter.mode, required: adapter.env };
-  }
-  if (adapter.id === 'signal') {
-    return {
-      id: adapter.id,
-      configured: Boolean((getEnv('SIGNAL_JSONRPC_URL') || getEnv('SIGNAL_CLI_PATH')) && getEnv('SIGNAL_ACCOUNT_NUMBER') && getEnv('SIGNAL_ALLOWED_RECIPIENTS')),
-      mode: adapter.mode,
-      required: adapter.env,
-    };
-  }
-  const configured = Boolean(
-    providerInference.getFirstEnv(adapter.webhookEnv || [])
-    || providerInference.getFirstEnv(adapter.endpointEnv || [])
-    || providerInference.getFirstEnv(adapter.scriptEnv || [])
-    || getEnv(adapter.outboxEnv || ''),
-  );
+  const configured = envListSatisfied(adapter.env)
+    || Boolean(providerInference.getFirstEnv(adapter.webhookEnv || []))
+    || Boolean(providerInference.getFirstEnv(adapter.endpointEnv || []))
+    || Boolean(providerInference.getFirstEnv(adapter.scriptEnv || []))
+    || Boolean(getEnv(adapter.outboxEnv || ''));
   return { id: adapter.id, configured, mode: configured ? adapter.mode : 'outbox-ready', required: adapter.env };
 }
 

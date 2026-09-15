@@ -9,13 +9,14 @@ import type {
   ToolDefinition,
 } from './ILlmProvider.js';
 import { applyProviderTransforms } from './transform/ProviderTransform.js';
+import type { ProviderProtocol } from '../contracts/runtime/model/index.js';
 
 export interface DynamicAdapterConfig {
   providerId: string;
   baseUrl: string;
   apiKey: string;
   defaultModel: string;
-  protocol: 'openai_compatible' | 'gemini_native' | 'claude_native' | 'ollama_native' | 'stdio' | (string & {});
+  protocol: ProviderProtocol;
   /** Injectable transport for tests; defaults to the sanitized provider fetch. */
   fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
   /** Optional custom command or arguments for stdio protocol (defaults to baseUrl as command) */

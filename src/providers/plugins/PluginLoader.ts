@@ -2,10 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { logger } from '../../logger.js';
+
+const nodeRequire = createRequire(path.join(process.cwd(), 'package.json'));
 import { ProviderRegistry } from '../ProviderRegistry.js';
 import type { ProviderPlugin } from './ProviderPluginManifest.js';
 import { ProviderPluginSeam } from '../plugin/ProviderPluginSeam.js';
+import { toProviderProtocol } from '../../contracts/runtime/model/index.js';
+import type { ILlmProvider } from '../ILlmProvider.js';
 
 const loaded = new Set<string>();
 
@@ -119,13 +124,7 @@ async function loadDiskProviderPlugins(
             imported = await import(pathToFileURL(entrypoint).href) as Record<string, unknown>;
           } catch (importErr: unknown) {
             try {
-              if (typeof require === 'function') {
-                imported = require(entrypoint) as Record<string, unknown>;
-              } else {
-                const { createRequire } = await import('node:module');
-                const requireFn = createRequire(process.cwd());
-                imported = requireFn(entrypoint) as Record<string, unknown>;
-              }
+              imported = nodeRequire(entrypoint) as Record<string, unknown>;
             } catch {
               throw importErr;
             }
@@ -149,27 +148,29 @@ async function loadDiskProviderPlugins(
         const defaultModel = String(metadata.defaultModel || manifestRaw.defaultModel || 'default');
         const baseUrl = (metadata.baseUrl || manifestRaw.baseUrl) ? String(metadata.baseUrl || manifestRaw.baseUrl) : null;
         const credentialEnv = (metadata.credentialEnv || manifestRaw.credentialEnv) ? String(metadata.credentialEnv || manifestRaw.credentialEnv) : null;
+        const rawProtocol = String(metadata.protocol || manifestRaw.protocol || 'openai_compatible');
+        const protocol = toProviderProtocol(rawProtocol) ?? 'openai_compatible';
 
         // Register into ProviderPluginSeam
         ProviderPluginSeam.register({
           metadata: {
             id: providerId,
             label,
-            protocol: (metadata.protocol || manifestRaw.protocol || 'openai_compatible') as any,
+            protocol,
             baseUrl,
             credentialEnv,
             defaultModel,
           },
           createProvider: (ctx) => {
             if (pluginInstance.createProvider) {
-              return pluginInstance.createProvider(ctx) as any;
+              return (pluginInstance.createProvider(ctx) as unknown) as ILlmProvider;
             }
-            return (pluginInstance.create as any)({
+            return ((pluginInstance.create as (arg: unknown) => unknown)({
               providerName: providerId,
               baseUrl: ctx.baseUrl || '',
               apiKeyEnv: ctx.credentialEnv || '',
               defaultModel,
-            });
+            }) as unknown) as ILlmProvider;
           },
         });
 

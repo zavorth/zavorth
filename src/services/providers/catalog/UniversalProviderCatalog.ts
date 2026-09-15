@@ -16,6 +16,7 @@
 import { config } from '../../../config/index.js';
 import { DynamicModelCatalogService } from './DynamicModelCatalogService.js';
 import { createClaudeAgentSdkRuntimeFromEnv } from '../../../adapters/claude/ClaudeAgentSdkRuntimeAdapter.js';
+import type { ProviderProtocol } from '../../../contracts/runtime/model/index.js';
 
 export interface ProviderCatalogEntry {
   id: string;
@@ -24,7 +25,7 @@ export interface ProviderCatalogEntry {
   envKey: string;
   envKeys?: string[];
   defaultModel?: string;
-  protocol: 'openai_compatible' | 'anthropic' | 'gemini_native' | 'claude_native' | 'ollama_native' | 'stdio' | (string & {});
+  protocol: ProviderProtocol;
   runtimeSupported: boolean;
 }
 
