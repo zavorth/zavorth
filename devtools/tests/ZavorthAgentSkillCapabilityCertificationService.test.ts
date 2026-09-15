@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { ZavorthAgentSkillCapabilityCertificationService } from '../../src/services/ZavorthAgentSkillCapabilityCertificationService.js';
+import { ZavorthAgentSkillCapabilityCertificationService } from '../services/ZavorthAgentSkillCapabilityCertificationService.js';
 
 describe('ZavorthAgentSkillCapabilityCertificationService Certification matrix', () => {
   it('certifies subagent and skill capability through safe mocked flows', async () => {
@@ -9,6 +9,27 @@ describe('ZavorthAgentSkillCapabilityCertificationService Certification matrix',
     try {
       const snapshot = await new ZavorthAgentSkillCapabilityCertificationService({
         now: () => new Date('2026-05-10T14:30:00.000Z'),
+        subagentRuntime: {
+          execute: async () => ({
+            status: 'completed' as const,
+            runId: 'mock-run',
+            summary: { liveRuns: 1 },
+          } as never),
+        },
+        naturalRouter: {
+          plan: async (planInput) => ({
+            status: 'ready' as const,
+            action: planInput.text.includes('ask one agent') ? ('subagents.spawn' as const) : ('skills.use' as const),
+            confidence: 0.95,
+            primaryAction: planInput.text.includes('ask one agent') ? 'spawn_subagents' : 'use_skill',
+            surfaceCommands: Array(10).fill({ command: '/cmd', description: 'test' }),
+            execution: {
+              subagentRuntime: {
+                summary: { liveRuns: 1 },
+              },
+            },
+          } as never),
+        },
       }).buildSnapshot({
         sources: [{ sourcePath: fixture.source }],
       });

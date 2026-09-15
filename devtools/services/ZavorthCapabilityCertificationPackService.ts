@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ProviderIntegrationRegistry } from './providers/catalog/ProviderIntegrationRegistry.js';
+import { ProviderIntegrationRegistry } from '../../src/services/providers/catalog/ProviderIntegrationRegistry.js';
 
 import {
   ZAVORTH_CAPABILITY_CERTIFICATION_PACK_CONTRACT_VERSION,
@@ -10,13 +10,13 @@ import {
   type ZavorthCapabilityCertificationStage,
   type ZavorthCapabilityCertificationSnapshot,
   type ZavorthCapabilityCertificationStatus,
-} from '../contracts/ZavorthCapabilityCertificationPackContract.js';
+} from '../../src/contracts/ZavorthCapabilityCertificationPackContract.js';
 
-import { ZavorthCliTuiPolishService } from './ZavorthCliTuiPolishService.js';
-import { ZavorthControlVisualQaService } from './ZavorthControlVisualQaService.js';
-import { ZavorthSkillCuratorLiveLoopService } from './ZavorthSkillCuratorLiveLoopService.js';
-import { ZavorthSkillEcosystemPackService } from './ZavorthSkillEcosystemPackService.js';
-import { ZavorthMaturityService } from './ZavorthMaturityService.js';
+import { ZavorthCliTuiPolishService } from '../../src/services/ZavorthCliTuiPolishService.js';
+import { ZavorthControlVisualQaService } from '../../src/services/ZavorthControlVisualQaService.js';
+import { ZavorthSkillCuratorLiveLoopService } from '../../src/services/ZavorthSkillCuratorLiveLoopService.js';
+import { ZavorthSkillEcosystemPackService } from '../../src/services/ZavorthSkillEcosystemPackService.js';
+import { ZavorthMaturityService } from '../../src/services/ZavorthMaturityService.js';
 
 const REQUIRED_PROVIDER_CERTIFICATION_ROUTES = [
   'alibaba-coding-plan',

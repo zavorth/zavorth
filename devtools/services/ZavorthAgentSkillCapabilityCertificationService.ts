@@ -1,10 +1,10 @@
 import {
   type ZavorthLargeSkillAbsorptionSourceInput,
-} from '../contracts/native/ZavorthLargeSkillAbsorptionContract.js';
-import type { SkillMetadata } from '../skills/SkillLoader.js';
-import { ZavorthSubagentRuntimeService } from '../agents/ZavorthSubagentRuntimeService.js';
-import { ZavorthNaturalInvocationRouter } from './ZavorthNaturalInvocationRouter.js';
-import { ZavorthSkillAbsorptionMaterializationService } from './ZavorthSkillAbsorptionMaterializationService.js';
+} from '../../src/contracts/native/ZavorthLargeSkillAbsorptionContract.js';
+import type { SkillMetadata } from '../../src/skills/SkillLoader.js';
+import { ZavorthSubagentRuntimeService } from '../../src/agents/ZavorthSubagentRuntimeService.js';
+import { ZavorthNaturalInvocationRouter } from '../../src/services/ZavorthNaturalInvocationRouter.js';
+import { ZavorthSkillAbsorptionMaterializationService } from '../../src/services/ZavorthSkillAbsorptionMaterializationService.js';
 
 export const ZAVORTH_AGENT_SKILL_CAPABILITY_CERTIFICATION_VERSION =
   '2026-05-10.agent-skill-capability-certification-gate-9' as const;

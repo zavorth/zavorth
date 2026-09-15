@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZavorthCapabilityCertificationPackService } from '../../src/services/ZavorthCapabilityCertificationPackService.js';
+import { ZavorthCapabilityCertificationPackService } from '../services/ZavorthCapabilityCertificationPackService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -40,7 +40,7 @@ describe('ZavorthCapabilityCertificationPackService', () => {
       noLiveProviderClaimWithoutProof: true,
       noSkillMutationWithoutApproval: true,
       noExternalBackendLiveWithoutExplicitConfig: true,
-      noDashboardStyleFork: true,
+      noZavorthControlStyleFork: true,
     }));
   });
 
@@ -89,7 +89,7 @@ describe('ZavorthCapabilityCertificationPackService', () => {
 
     expect(snapshot.summary.conceptualExternalReferenceLeaks).toBe(1);
     expect(snapshot.safety.noConceptualExternalReferences).toBe(false);
-    expect(snapshot.phases.find((phase) => phase.id === 'freeze-baseline')?.status).toBe('blocked');
+    expect(snapshot.stages.find((stage) => stage.id === 'freeze-baseline')?.status).toBe('blocked');
   });
 });
 
