@@ -11,6 +11,15 @@ import type { ProviderPlugin } from './ProviderPluginManifest.js';
 import { ProviderPluginSeam } from '../plugin/ProviderPluginSeam.js';
 import { toProviderProtocol } from '../../contracts/runtime/model/index.js';
 import type { ILlmProvider } from '../ILlmProvider.js';
+import {
+  ChannelGatewayRegistry,
+  defaultChannelGatewayRegistry,
+  type SurfacePlatformDescriptor,
+} from '../../gateways/ChannelGatewayRegistry.js';
+import {
+  ChannelDeliveryLedgerService,
+  defaultChannelDeliveryLedgerService,
+} from '../../channels/ledger/ChannelDeliveryLedgerService.js';
 
 const loaded = new Set<string>();
 
@@ -204,5 +213,149 @@ async function loadDiskProviderPlugins(
   return result;
 }
 
-export { registerPlugin, registerBatch, loadDiskProviderPlugins };
+export interface DiskChannelPluginLoadOptions {
+  customDir?: string;
+  importModule?: (filePath: string) => Promise<Record<string, unknown>>;
+  registry?: ChannelGatewayRegistry;
+  ledgerService?: ChannelDeliveryLedgerService;
+}
+
+export interface DiskChannelPluginLoadResult {
+  loaded: string[];
+  failed: Array<{ dir: string; error: string }>;
+}
+
+/**
+ * Discovers and loads channel plugins from disk directories (ZAVORTH_HOME/plugins/channels/ and ./plugins/channels/).
+ * Registers loaded plugins directly into ChannelGatewayRegistry and records into ledger.
+ */
+async function loadDiskChannelPlugins(
+  options?: string | DiskChannelPluginLoadOptions,
+): Promise<DiskChannelPluginLoadResult> {
+  const customDir = typeof options === 'string' ? options : options?.customDir;
+  const customImportModule = typeof options === 'object' ? options?.importModule : undefined;
+  const registry = (typeof options === 'object' ? options?.registry : undefined) ?? defaultChannelGatewayRegistry;
+  const ledger = (typeof options === 'object' ? options?.ledgerService : undefined) ?? defaultChannelDeliveryLedgerService;
+
+  const roots: string[] = [];
+  if (customDir) {
+    roots.push(path.resolve(customDir));
+  } else {
+    const userRoot = path.join(process.env.ZAVORTH_HOME || os.homedir(), '.zavorth', 'plugins', 'channels');
+    const workspaceRoot = path.resolve('plugins', 'channels');
+    roots.push(userRoot, workspaceRoot);
+  }
+
+  const result: DiskChannelPluginLoadResult = { loaded: [], failed: [] };
+
+  for (const root of roots) {
+    if (!fs.existsSync(root)) {
+      continue;
+    }
+    let entries: fs.Dirent[] = [];
+    try {
+      entries = fs.readdirSync(root, { withFileTypes: true });
+    } catch (err: unknown) {
+      logger.warn(`[PluginLoader] Failed to read channel plugins directory "${root}":`, err);
+      continue;
+    }
+
+    for (const entry of entries) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      const pluginDir = path.join(root, entry.name);
+      const manifestPath = path.join(pluginDir, 'manifest.json');
+      if (!fs.existsSync(manifestPath)) {
+        continue;
+      }
+
+      try {
+        const manifestRaw = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+        if (manifestRaw.type && manifestRaw.type !== 'channel') {
+          continue;
+        }
+
+        const channelId = String(manifestRaw.id || manifestRaw.name || entry.name).trim().toLowerCase();
+        if (!channelId) {
+          throw new Error('Manifest missing "id" or "name"');
+        }
+
+        const candidateFiles = [
+          String(manifestRaw.main || ''),
+          'index.js',
+          'channel.js',
+          'plugin.js',
+          'dist/index.js',
+          'index.mjs',
+        ].filter(Boolean);
+
+        let entrypoint: string | null = null;
+        for (const candidate of candidateFiles) {
+          const fullPath = path.join(pluginDir, candidate);
+          if (fs.existsSync(fullPath)) {
+            entrypoint = fullPath;
+            break;
+          }
+        }
+
+        if (!entrypoint) {
+          throw new Error(`No entrypoint module found in "${pluginDir}" (tried ${candidateFiles.join(', ')})`);
+        }
+
+        let imported: Record<string, unknown>;
+        if (customImportModule) {
+          imported = await customImportModule(entrypoint);
+        } else {
+          try {
+            imported = (await import(pathToFileURL(entrypoint).href)) as Record<string, unknown>;
+          } catch (importErr: unknown) {
+            try {
+              imported = nodeRequire(entrypoint) as Record<string, unknown>;
+            } catch {
+              throw importErr;
+            }
+          }
+        }
+
+        const channelPlugin = (imported.default || imported.channel || imported.plugin || imported) as Record<string, unknown>;
+        const descriptor: SurfacePlatformDescriptor = (channelPlugin.descriptor as SurfacePlatformDescriptor) || {
+          id: channelId,
+          label: String(channelPlugin.label || manifestRaw.label || channelId),
+          isPublicSurface: Boolean(channelPlugin.isPublicSurface ?? manifestRaw.isPublicSurface ?? false),
+          maxMessageLength: Number(channelPlugin.maxMessageLength || manifestRaw.maxMessageLength || 4000),
+          supportsMedia: Boolean(channelPlugin.supportsMedia ?? manifestRaw.supportsMedia ?? false),
+          supportsInteractiveApprovals: Boolean(
+            channelPlugin.supportsInteractiveApprovals ?? manifestRaw.supportsInteractiveApprovals ?? false,
+          ),
+          probeReadiness:
+            typeof channelPlugin.probeReadiness === 'function'
+              ? (channelPlugin.probeReadiness as SurfacePlatformDescriptor['probeReadiness']).bind(channelPlugin)
+              : async () => ({ ready: true, status: 'pass', mode: 'live' }),
+        };
+
+        registry.registerPlatformDescriptor(descriptor);
+        ledger.record({
+          channel: channelId,
+          status: 'sent',
+          reason: `Channel plugin "${channelId}" registered via Door 2`,
+          transport: 'native-api',
+          confirmedDelivery: true,
+        });
+
+        result.loaded.push(channelId);
+        logger.info(`[PluginLoader] Successfully loaded disk channel plugin "${channelId}" from "${pluginDir}".`);
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : String(error);
+        logger.warn(`[PluginLoader] Failed to load channel plugin from "${pluginDir}": ${message}`);
+        result.failed.push({ dir: pluginDir, error: message });
+      }
+    }
+  }
+
+  return result;
+}
+
+export { registerPlugin, registerBatch, loadDiskProviderPlugins, loadDiskChannelPlugins };
+
 

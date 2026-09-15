@@ -17,3 +17,27 @@ export interface ProviderPlugin {
   manifest: ProviderPluginManifest;
   create: ProviderPluginFactory;
 }
+
+export interface ChannelPluginManifest {
+  name: string;
+  type: 'channel';
+  id?: string;
+  label?: string;
+  description?: string;
+  main?: string;
+  maxMessageLength?: number;
+  supportsMedia?: boolean;
+  supportsInteractiveApprovals?: boolean;
+  isPublicSurface?: boolean;
+}
+
+export interface ChannelPlugin {
+  manifest: ChannelPluginManifest;
+  descriptor: unknown;
+  send?: (
+    target: string,
+    content: string | Record<string, unknown>,
+    options?: Record<string, unknown>,
+  ) => Promise<unknown>;
+}
+

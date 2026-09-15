@@ -16,3 +16,5 @@ export {
   listChannelIdAliases,
   normalizeChannelId,
 } from './normalizeChannelId.js';
+export * from './plugins/defineChannel.js';
+
