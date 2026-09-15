@@ -183,4 +183,35 @@ describe('ProviderInterviewService', () => {
     expect(rendered).toContain('Model Discovery Failed (No Models Listed)');
     expect(rendered).toContain('Enter model ID(s) manually');
   });
+
+  it('preserves localized interview presentation across multiple interactions in non-EN locale', () => {
+    const renderer = new TerminalInterviewRenderer();
+    const session = {
+      id: 'session-i18n-pt-1',
+      providerId: 'ollama-local',
+      baseUrl: 'http://localhost:11434',
+      status: 'interviewing' as const,
+      currentObservation: 'noModelListing' as const,
+      diagnosticLedger: [],
+      resumeToken: 'tok-pt-123',
+      startedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    getI18nService().setLocale('pt');
+    const question = PROVIDER_INTERVIEW_QUESTIONS.noModelListing;
+
+    // First call: renders in Portuguese
+    const renderedFirst = renderer.renderQuestion(session, question);
+    expect(renderedFirst).toContain('Descoberta de Modelos Falhou');
+    expect(renderedFirst).toContain('Inserir ID(s) de modelos manualmente');
+    expect(renderedFirst).toContain('Ações Disponíveis');
+
+    // Second call: persists in Portuguese without missing keys
+    const renderedSecond = renderer.renderQuestion(session, question);
+    expect(renderedSecond).toContain('Descoberta de Modelos Falhou');
+    expect(renderedSecond).toContain('Inserir ID(s) de modelos manualmente');
+    expect(renderedSecond).toContain('Ações Disponíveis');
+    expect(renderedSecond).not.toContain('undefined');
+  });
 });

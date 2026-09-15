@@ -61,7 +61,7 @@ export class ZavorthI18nService {
       options.locale ? normalizeLocale(options.locale) : this.locale,
     );
     const legacyPath = `legacy.${key}`;
-    const value = this.lookupLegacy(legacyPath, requestedTag);
+    const value = this.lookupLegacy(legacyPath, requestedTag) ?? this.lookupLegacy(key, requestedTag);
     const resolved = value ?? options.fallback ?? key;
     return options.vars ? interpolate(resolved, options.vars) : resolved;
   }
@@ -83,7 +83,10 @@ export class ZavorthI18nService {
     const dotIndex = key.indexOf('.');
     if (dotIndex === -1) return false;
     const requestedTag = this.toResolutionTag(this.locale);
-    return this.lookupLegacy(`legacy.${key}`, requestedTag) !== undefined;
+    return (
+      this.lookupLegacy(`legacy.${key}`, requestedTag) !== undefined ||
+      this.lookupLegacy(key, requestedTag) !== undefined
+    );
   }
 
   getAvailableLocales(): SupportedLocale[] {

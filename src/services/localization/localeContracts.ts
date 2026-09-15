@@ -202,6 +202,25 @@ export interface ChannelTranslations {
   disconnected: string;
 }
 
+export interface ProviderInterviewObservationTranslations {
+  title: string;
+  desc: string;
+  choice: Record<string, string>;
+}
+
+export interface ProviderInterviewSection {
+  choices: {
+    title: string;
+  };
+  unreachable: ProviderInterviewObservationTranslations;
+  tlsFailure: ProviderInterviewObservationTranslations;
+  authRejected: ProviderInterviewObservationTranslations;
+  forbidden: ProviderInterviewObservationTranslations;
+  nonJson: ProviderInterviewObservationTranslations;
+  noModelListing: ProviderInterviewObservationTranslations;
+  unexpectedEnvelope: ProviderInterviewObservationTranslations;
+}
+
 export interface ProviderTranslations {
   title: string;
   description: string;
@@ -212,6 +231,7 @@ export interface ProviderTranslations {
   saveRoute: string;
   savedSuccessfully: string;
   saveFailed: string;
+  interview?: ProviderInterviewSection;
 }
 
 export interface MnemosTranslations {

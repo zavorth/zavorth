@@ -103,7 +103,16 @@ export class ZavorthLocalizationService {
       }
     }
 
-    return typeof current === 'string' ? current : null;
+    if (typeof current === 'string') return current;
+    if (
+      current &&
+      typeof current === 'object' &&
+      'title' in current &&
+      typeof (current as Record<string, unknown>).title === 'string'
+    ) {
+      return (current as Record<string, unknown>).title as string;
+    }
+    return null;
   }
 
   private interpolateParams(template: string, params: Record<string, string | number>): string {

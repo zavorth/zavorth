@@ -1,4 +1,5 @@
 import type { LocalizationCatalog } from '../localeContracts.js';
+import { getProviderInterviewCatalog } from './providerInterviewCatalogs.js';
 
 export const en: LocalizationCatalog = {
   common: {
@@ -73,6 +74,7 @@ export const en: LocalizationCatalog = {
     saveRoute: 'Save Route',
     savedSuccessfully: 'AI route saved successfully.',
     saveFailed: 'Failed to save AI route configuration.',
+    interview: getProviderInterviewCatalog('en'),
   },
   mnemos: {
     title: 'Mnemos Persistent Memory',
