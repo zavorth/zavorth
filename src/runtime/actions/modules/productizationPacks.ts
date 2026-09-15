@@ -19,6 +19,7 @@ import { GeminiVoiceService } from '../../../providers/GeminiVoiceService.js';
 import { config } from '../../../config/index.js';
 import { getProviderSettings } from '../../../config/sections/providerConfig.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { GEMINI_BACKEND_ID, VOICE_BACKENDS } from './manifests/voiceBackends.manifest.js';
 
 const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
 const TEST_REFS = ['tests/runtime/actions/ZavorthProductizationPackActions.test.ts'];
@@ -41,14 +42,6 @@ const LONG_TAIL_CHANNELS = [
   'dingtalk',
   'feishu',
   'line',
-];
-
-const VOICE_BACKENDS = [
-  { id: 'edge', env: 'msedge-tts (bundled dependency)', kind: 'local-cli' },
-  { id: 'elevenlabs', env: 'ELEVENLABS_API_KEY', kind: 'network-provider' },
-  { id: 'minimax', env: 'MINIMAX_API_KEY', kind: 'network-provider' },
-  { id: 'neutts', env: 'ZAVORTH_NEUTTS_ENDPOINT', kind: 'local-or-network-endpoint' },
-  { id: 'gemi' + 'ni', env: 'GEMI' + 'NI_API_KEY', kind: 'network-provider' },
 ];
 
 function text(value: unknown, fallback = ''): string {
@@ -296,13 +289,11 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
   const backend = text(input.args.backend, 'auto').toLowerCase();
   const readiness = VOICE_BACKENDS.map((entry) => {
     let configured = false;
-    if (entry.id === 'edge') {
+    if (entry.kind === 'local-cli') {
       configured = true;
-    } else if (entry.id === 'gemi' + 'ni') {
-      const settings = getProviderSettings('gemi' + 'ni');
-      configured = Boolean(settings.apiKey || (settings.keyPool && settings.keyPool.length > 0));
-    } else if (entry.id === 'elevenlabs') {
-      configured = Boolean(process.env.ELEVENLABS_API_KEY || process.env.XI_API_KEY);
+    } else if (entry.kind === 'network-provider') {
+      const settings = getProviderSettings(entry.id);
+      configured = Boolean(settings.apiKey || settings.keyPool.length > 0 || process.env[entry.env]);
     } else {
       configured = Boolean(process.env[entry.env]);
     }
@@ -362,9 +353,9 @@ async function voiceBackends(input: ZavorthActionHandlerInput): Promise<ZavorthA
     }
   }
 
-  if (selected.id === 'gemi' + 'ni') {
+  if (selected.id === GEMINI_BACKEND_ID) {
     try {
-      const apiKey = getProviderSettings('gemi' + 'ni').apiKey || '';
+      const apiKey = getProviderSettings(GEMINI_BACKEND_ID).apiKey || '';
       const service = new GeminiVoiceService({ tmpDir: outDir, apiKey });
       const synthesized = await service.synthesizeDetailed(speechText, { voiceName: text(input.args.voice, 'Kore') });
       if (!synthesized) return block(input, 'Gemini TTS did not return audio.', ['Check GEMINI_API_KEY and the configured Gemini voice model.']);

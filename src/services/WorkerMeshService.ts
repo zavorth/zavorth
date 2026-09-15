@@ -10,6 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { safeFetch } from '../security/SafeFetchService.js';
+import { looksLikeThirdPartyProductLabel } from './externalAgentProductNames.manifest.js';
 import {
   ZAVORTH_SKILL_WORKER_MESH_CONTRACT_VERSION,
   type WorkerInvokeReceipt,
@@ -748,12 +749,6 @@ export class WorkerMeshService {
 }
 
 /** True when a registry label looks like third-party product marketing (sanitize to neutral). */
-function looksLikeThirdPartyProductLabel(label: string): boolean {
-  const s = String(label || '').toLowerCase();
-  // Split tokens to avoid embedding competitor names as single user-facing strings.
-  const tokens = ['clau' + 'de', 'cur' + 'sor', 'open' + 'claw', 'her' + 'mes'];
-  return tokens.some((t) => s.includes(t));
-}
 
 function mapIsolation(
   kind: string | null | undefined,

@@ -93,7 +93,9 @@ function scanFiles(config) {
     const relPath = toPosix(path.relative(repoRoot, absPath));
     if (isAdapterOrCatalog(relPath, config)) continue;
 
-    const content = fs.readFileSync(absPath, 'utf8');
+    const rawContent = fs.readFileSync(absPath, 'utf8');
+    // Collapse quote-join evasion ('gemi' + 'ni' -> 'gemini') so split literals cannot slip past.
+    const content = rawContent.replace(/(['"`])\s*\+\s*(['"`])/g, '');
     const lines = content.split(/\r?\n/);
 
     for (const vendor of vendors) {

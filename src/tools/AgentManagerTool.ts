@@ -9,6 +9,7 @@ import { WorkerMeshService } from '../services/WorkerMeshService.js';
 import { WorkerDelegationRouterService } from '../services/WorkerDelegationRouterService.js';
 import { SkillWorkerDiscoveryService } from '../services/SkillWorkerDiscoveryService.js';
 import { logger } from '../logger.js';
+import { looksLikeThirdPartyProductLabel } from '../services/externalAgentProductNames.manifest.js';
 
 type AgentDiscoveryResult = {
   found: boolean;
@@ -417,14 +418,9 @@ export class AgentManagerTool extends BaseTool {
     const best = discovery.candidates[0];
     const id = String(args.id || best.id);
     let label = String(args.label || best.label);
-    // Neutralize third-party product marketing labels (split tokens — denylist-safe).
-    {
-      const s = label.toLowerCase();
-      const tokens = ['clau' + 'de', 'cur' + 'sor', 'open' + 'claw', 'her' + 'mes'];
-      if (tokens.some((t) => s.includes(t))) {
-        label =
-          best.adapter === 'cli' ? 'CLI worker' : best.adapter === 'http' ? 'HTTP worker' : 'Agent project';
-      }
+    // Neutralize third-party product marketing labels (denylist data in the manifest).
+    if (looksLikeThirdPartyProductLabel(label)) {
+      label = best.adapter === 'cli' ? 'CLI worker' : best.adapter === 'http' ? 'HTTP worker' : 'Agent project';
     }
     const adapter = (String(args.adapter || best.adapter)) as ZavorthExternalAgentAdapterKind;
     const command = String(args.command || best.command || '');

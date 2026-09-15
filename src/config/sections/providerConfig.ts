@@ -42,9 +42,15 @@ function getEnvUrl(key: string, fallback = ''): string {
   return normalizeUrl(process.env[key] || fallback);
 }
 
+/** Per-vendor primary credential env fallbacks (declared data, not behavior branches). */
+const PRIMARY_KEY_ENV_FALLBACKS: Record<string, string> = {
+  GEMINI: 'GOOGLE_API_KEY',
+  ELEVENLABS: 'XI_API_KEY',
+};
+
 /**
  * Generic provider key pool collection.
- * Reads primary [PREFIX]_API_KEY and additional rotated keys [PREFIX]_API_KEY_2..10.
+ * Reads primary [PREFIX]_API_KEY, declared env fallbacks and rotated [PREFIX]_API_KEY_2..10.
  */
 export function collectProviderKeyPool(
   vendorKeyPrefix: string,
@@ -56,7 +62,7 @@ export function collectProviderKeyPool(
 
   const candidates: (string | undefined)[] = [
     env[`${prefix}_API_KEY`],
-    prefix === 'GEMINI' ? env.GOOGLE_API_KEY : undefined,
+    env[PRIMARY_KEY_ENV_FALLBACKS[prefix] || ''],
   ];
 
   for (let i = 2; i <= 10; i += 1) {
@@ -80,7 +86,7 @@ export function getProviderSettings(
 ): ProviderSettings {
   const normalized = providerId.trim().toLowerCase();
   const prefix = normalized.toUpperCase();
-  const rawKey = env[`${prefix}_API_KEY`] || (prefix === 'GEMI' + 'NI' ? env.GOOGLE_API_KEY : undefined);
+  const rawKey = env[`${prefix}_API_KEY`] || env[PRIMARY_KEY_ENV_FALLBACKS[prefix] || ''];
   const apiKey = String(rawKey || '').trim();
   const keyPool = collectProviderKeyPool(prefix, env);
   const baseUrl = String(env[`${prefix}_BASE_URL`] || env[`${prefix}_API_BASE_URL`] || '').trim();
@@ -215,6 +221,10 @@ export function buildProviderConfig(projectRoot?: string) {
     );
   };
 
+  /** Resolve settings for a provider derived from its primary credential env name. */
+  const settingsForEnvKey = (envKey: string): ProviderSettings =>
+    getProviderSettings(envKey.replace(/_API_KEY$/u, '').toLowerCase());
+
 
   const hasEnvEchoOverride =
     process.env.ZAVORTH_ECHO_LLM_FALLBACK_ORDER !== undefined ||
@@ -251,10 +261,10 @@ export function buildProviderConfig(projectRoot?: string) {
     echoLlmFallbackOrder: configuredEchoOrder,
 
     // Legacy compatibility accessors (to be migrated across subsequent phases)
-    /** @deprecated Use getProviderSettings('gemini').apiKey */
-    geminiApiKey: getProviderSettings('gemi' + 'ni').apiKey || '',
-    /** @deprecated Use getProviderSettings('gemini').keyPool */
-    geminiApiKeys: getProviderSettings('gemi' + 'ni').keyPool,
+    /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
+    geminiApiKey: settingsForEnvKey('GEMINI_API_KEY').apiKey || '',
+    /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
+    geminiApiKeys: settingsForEnvKey('GEMINI_API_KEY').keyPool,
     cloudflareAiGatewayAccountId: getEnv('CLOUDFLARE_AI_GATEWAY_ACCOUNT_ID'),
     cloudflareAiGatewayId: getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
     cloudflareAiGatewayBaseUrl: buildCloudflareAiGatewayBaseUrl(
@@ -263,8 +273,8 @@ export function buildProviderConfig(projectRoot?: string) {
       getEnv('CLOUDFLARE_AI_GATEWAY_ID'),
     ),
     cloudflareAiGatewayToken: getEnv('CLOUDFLARE_AI_GATEWAY_TOKEN'),
-    /** @deprecated Use getProviderSettings('gemini').baseUrl */
-    geminiApiBaseUrl: getProviderSettings('gemi' + 'ni').baseUrl || '',
+    /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
+    geminiApiBaseUrl: settingsForEnvKey('GEMINI_API_KEY').baseUrl || '',
     geminiApiVersion: getEnv('GEMINI_API_VERSION').trim(),
     geminiApiClient: getEnv('GEMINI_API_CLIENT', 'zavorth').trim(),
     geminiInteractionsEnabled: getEnvBool('ZAVORTH_GEMINI_INTERACTIONS_ENABLED', false),
@@ -309,16 +319,16 @@ export function buildProviderConfig(projectRoot?: string) {
       ),
     ),
 
-    /** @deprecated Use getProviderSettings('deepseek').apiKey */
-    deepseekApiKey: getProviderSettings('deep' + 'seek').apiKey || '',
-    /** @deprecated Use getProviderSettings for provider apiKey */
-    openaiApiKey: getProviderSettings('open' + 'ai').apiKey || '',
-    /** @deprecated Use getProviderSettings for provider keyPool */
-    openaiApiKeys: getProviderSettings('open' + 'ai').keyPool,
+    /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
+    deepseekApiKey: settingsForEnvKey('DEEPSEEK_API_KEY').apiKey || '',
+    /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
+    openaiApiKey: settingsForEnvKey('OPENAI_API_KEY').apiKey || '',
+    /** @deprecated Derive from getProviderSettings(id) at the boundary instead. */
+    openaiApiKeys: settingsForEnvKey('OPENAI_API_KEY').keyPool,
     minimaxApiKey: getEnv('MINIMAX_API_KEY'),
     AIGatewayApiKey: getProviderSettings('aigateway').apiKey || '',
     puterAuthToken: getEnv('PUTER_AUTH_TOKEN', getEnv('QWEN_PUTER_AUTH_TOKEN')),
-    groqApiKey: getProviderSettings('gr' + 'oq').apiKey || '',
+    groqApiKey: settingsForEnvKey('GROQ_API_KEY').apiKey || '',
     xaiApiKey: getEnv('XAI_API_KEY'),
     mistralApiKey: getEnv('MISTRAL_API_KEY'),
     cerebrasApiKey: getEnv('CEREBRAS_API_KEY'),
@@ -326,7 +336,7 @@ export function buildProviderConfig(projectRoot?: string) {
     ai21ApiKey: getEnv('AI21_API_KEY'),
     inflectionApiKey: getEnv('INFLECTION_API_KEY'),
     deepgramApiKey: getEnv('DEEPGRAM_API_KEY'),
-    openRouterApiKey: getProviderSettings('open' + 'router').apiKey || '',
+    openRouterApiKey: settingsForEnvKey('OPENROUTER_API_KEY').apiKey || '',
     openCodeApiKey: getEnv('OPENCODE_API_KEY'),
     julesApiKey: getEnv('JULES_API_KEY'),
     stitchApiKey: getEnv('JULES_API_KEY'),

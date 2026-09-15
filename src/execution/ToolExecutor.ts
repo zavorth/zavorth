@@ -657,7 +657,7 @@ ${safeError}
 Please repair the TypeScript code to resolve the error while maintaining the tool's original functionality and import structure.
 Return only the corrected TypeScript file content.`;
 
-                let repairProvider = 'open' + 'ai';
+                let repairProvider = '';
                 try {
                   repairProvider = new ProviderResolutionLadderService().resolveProvider({
                     skipCredentialCheck: false,
@@ -668,8 +668,12 @@ Return only the corrected TypeScript file content.`;
                       skipCredentialCheck: true,
                     }).providerId;
                   } catch {
-                    repairProvider = 'open' + 'ai';
+                    repairProvider = '';
                   }
+                }
+                if (!repairProvider) {
+                  this.logRepo.log('error', 'ToolExecutor', 'Auto-Debugger: no configured provider resolved by the resolution ladder; repair skipped.');
+                  throw new Error('Auto-Debugger: no configured provider is available for repair. Configure a provider first (zavorth providers).');
                 }
 
                 const relayResult = await relayService.execute({

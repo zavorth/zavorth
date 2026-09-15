@@ -67,7 +67,7 @@ ${transcriptSummary}
 Please extract any new project rules, code guidelines, tool usage constraints, or workspace behaviors resolved in this session.
 Return only the markdown list items.`;
 
-      let distillationProvider = 'open' + 'ai';
+      let distillationProvider = '';
       try {
         distillationProvider = new ProviderResolutionLadderService().resolveProvider({
           skipCredentialCheck: false,
@@ -78,8 +78,11 @@ Return only the markdown list items.`;
             skipCredentialCheck: true,
           }).providerId;
         } catch {
-          distillationProvider = 'open' + 'ai';
+          logger.warn('[Knowledge Distiller] Provider resolution failed; skipping distillation.');
         }
+      }
+      if (!distillationProvider) {
+        return false;
       }
 
       const result = await relayService.execute({
