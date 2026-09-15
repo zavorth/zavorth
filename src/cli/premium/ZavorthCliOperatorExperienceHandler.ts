@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
-import { runPromotedScript } from './ZavorthCliPremiumPart2.js';
+import { runPromotedScript } from './ZavorthCliCapabilitiesMeshHandler.js';
 import type { ZavorthCliApprovalCard } from '../approval-diff/ZavorthCliApprovalDiffTypes.js';
 // Shared infrastructure imports
 import {

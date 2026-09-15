@@ -20,7 +20,7 @@ export {
   runAiFirstOwnerControlledDefault,
   writeZavorthHomeEnvSelection,
   resolveDailyHudArgs
-} from './premium/ZavorthCliPremiumPart1.js';
+} from './premium/ZavorthCliOperatorExperienceHandler.js';
 
 export {
   runPromotedScript,
@@ -69,7 +69,7 @@ export {
   runExecutionBackends,
   runSkillEcosystem,
   buildQuickSandboxHostReadiness
-} from './premium/ZavorthCliPremiumPart2.js';
+} from './premium/ZavorthCliCapabilitiesMeshHandler.js';
 
 export {
   runAcp,
@@ -89,4 +89,4 @@ export {
   collectEffortControlPositionals,
   normalizeMeshActivationArgs,
   resolveProductizationView
-} from './premium/ZavorthCliPremiumPart3.js';
+} from './premium/ZavorthCliRuntimeReadinessHandler.js';

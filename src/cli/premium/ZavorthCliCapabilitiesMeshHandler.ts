@@ -1,6 +1,6 @@
 import { existsSync } from 'fs';
 import path from 'path';
-import { runRuntimeGuidedFixes, runRuntimeReadinessFix } from './ZavorthCliPremiumPart3.js';
+import { runRuntimeGuidedFixes, runRuntimeReadinessFix } from './ZavorthCliRuntimeReadinessHandler.js';
 
 // Shared infrastructure imports
 import {
