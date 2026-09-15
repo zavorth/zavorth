@@ -37,6 +37,10 @@ describe('ProductEvidenceScorecardService', () => {
     const source = fs.readFileSync(path.join(__dirname, 'config', 'product-evidence-claims.json'), 'utf8');
     // Check for common UTF-8 mojibake patterns (e.g., ã as \u00c3, \u00c2) and replacement char
     expect(source).not.toMatch(/[\u00c3\u00c2\uFFFD]/);
-    expect(JSON.parse(source).claims.every((item: unknown) => item.claim['pt-BR'] && item.claim['en-US'])).toBe(true);
+    expect(
+      (JSON.parse(source).claims as ProductEvidenceClaimManifest[]).every(
+        (item) => item.claim['pt-BR'] && item.claim['en-US'],
+      ),
+    ).toBe(true);
   });
 });
