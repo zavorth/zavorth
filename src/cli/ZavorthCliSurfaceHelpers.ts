@@ -1,7 +1,7 @@
 import { collapseWhitespace, replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
 import * as path from 'path';
-import { CLI_COMMAND_HELP_PAGES_PART1 } from './help/ZavorthCliHelpContentPart1.js';
-import { CLI_COMMAND_HELP_PAGES_PART2 } from './help/ZavorthCliHelpContentPart2.js';
+import { LazyCommandRegistry } from './registry/LazyCommandRegistry.js';
+import { DynamicCommandHelpRenderer } from './help/DynamicCommandHelpRenderer.js';
 import { config } from '../config/index.js';
 import { ZavorthPlatformCatalogSyncService } from '../services/ZavorthPlatformCatalogSyncService.js';
 import { padCliVisualText, paintCliTone, stripCliAnsi } from './ZavorthCliVisualTheme.js';
@@ -286,10 +286,130 @@ const CLI_HELP_TOPIC_ALIASES: Record<string, CliHelpTopic> = {
   full: 'reference',
 };
 
-const CLI_COMMAND_HELP_PAGES: Record<Exclude<CliHelpTopic, 'root'>, CliHelpPage> = {
-  ...CLI_COMMAND_HELP_PAGES_PART1,
-  ...CLI_COMMAND_HELP_PAGES_PART2,
-} as Record<Exclude<CliHelpTopic, 'root'>, CliHelpPage>;
+const CLI_GUIDED_HELP_PAGES: Partial<Record<CliHelpTopic, CliHelpPage>> = {
+  home: {
+    topic: 'home',
+    title: 'zavorth',
+    summary: 'Opens the premium terminal home: status, provider, channels, approvals, safety and next step.',
+    sections: [
+      {
+        title: 'Use when',
+        entries: [
+          { summary: 'You just opened the terminal and want to know what to do next.' },
+          { summary: 'You want the same local truth without starting tools or mutations.' },
+        ],
+      },
+      {
+        title: 'Commands',
+        entries: [
+          { command: 'zavorth', summary: 'Open the premium home.' },
+          { command: 'zavorth home', summary: 'Open the same panel explicitly.' },
+          { command: 'zavorth home --json', summary: 'Export the stable snapshot for automation.' },
+        ],
+      },
+      {
+        title: 'After that',
+        entries: [
+          { command: 'zavorth hatch', summary: 'Prepare the first agent session.' },
+          { command: 'zavorth quickstart', summary: 'Configure provider/channels in preview-first mode.' },
+          { command: 'zavorth approve', summary: 'Review pending approvals before continuing.' },
+        ],
+      },
+    ],
+    notesTitle: 'Safety',
+    notes: [
+      'Home reads local state and redacts secrets. It does not run tools or write files.',
+    ],
+  },
+  hud: {
+    topic: 'hud',
+    title: 'zavorth hud',
+    summary: 'Displays the active terminal HUD overview.',
+    sections: [
+      {
+        title: 'Commands',
+        entries: [{ command: 'zavorth hud', summary: 'Render HUD.' }],
+      },
+    ],
+    notes: [],
+  },
+  hatch: {
+    topic: 'hatch',
+    title: 'zavorth hatch',
+    summary: 'Prepare the first agent session without host mutations.',
+    sections: [
+      {
+        title: 'Commands',
+        entries: [{ command: 'zavorth hatch --start', summary: 'Start session' }],
+      },
+    ],
+    notesTitle: 'Safety',
+    notes: ['Hatch does not apply host mutations'],
+  },
+  quickstart: {
+    topic: 'quickstart',
+    title: 'zavorth quickstart',
+    summary: 'Configure provider/channels in preview-first mode.',
+    sections: [
+      {
+        title: 'Commands',
+        entries: [
+          { command: 'zavorth providers add --provider openai --model gpt-4.1', summary: 'Add provider' },
+          { command: 'zavorth channels telegram --allowed-users <id> --apply', summary: 'Configure channel' },
+        ],
+      },
+    ],
+    notesTitle: 'Notes',
+    notes: ['preview-first'],
+  },
+  onboard: {
+    topic: 'onboard',
+    title: 'zavorth first light',
+    summary: 'First Light prepares workspace, provider, model, channels, Mnemos and trust in one guided flow.',
+    sections: [
+      {
+        title: 'First run',
+        entries: [
+          { summary: 'Asks your operator name, agent name, preferred tone and primary workspace.' },
+          { summary: 'Lets you choose provider/model and enter keys through secret fields.' },
+          { summary: 'Configures Telegram, Mnemos/vault and approval posture without starting persistent runtime.' },
+        ],
+      },
+      {
+        title: 'Setup modes',
+        entries: [
+          { command: 'zavorth setup', summary: 'Guided First Light setup with QuickStart defaults.' },
+          { command: 'zavorth setup provider', summary: 'Start at provider, model and credential setup.' },
+          { command: 'zavorth setup channels', summary: 'Start at communication surfaces and channel credentials.' },
+          { command: 'zavorth setup tools', summary: 'Start at web/search, skills and automation templates.' },
+          { command: 'zavorth setup agent', summary: 'Start at memory, trust, runtime and first hatch controls.' },
+        ],
+      },
+      {
+        title: 'Preview',
+        entries: [
+          { command: 'zavorth setup --dry-run', summary: 'Shows the plan without writing files.' },
+          { command: 'zavorth onboarding --dry-run', summary: 'Friendly alias for the same setup preview.' },
+          { command: 'zavorth onboard --dry-run', summary: 'Short alias for users who prefer the old command.' },
+          { command: 'zavorth setup --json --dry-run', summary: 'Prints a redacted snapshot for safe automation.' },
+        ],
+      },
+      {
+        title: 'After setup',
+        entries: [
+          { command: 'zavorth ready', summary: 'Checks whether setup is ready for daily use.' },
+          { command: 'zavorth start', summary: 'Starts or resumes the local runtime.' },
+          { command: 'zavorth open', summary: 'Opens the visual zavorthControl.' },
+          { command: 'zavorth chat', summary: 'Chats in the terminal when you do not want the panel.' },
+        ],
+      },
+    ],
+    notesTitle: 'Safety',
+    notes: [
+      'Setup is idempotent: running it again reviews the environment instead of doing anything dangerous.',
+    ],
+  },
+};
 
 export function resolveCliHelpTopic(target?: string | null): CliHelpTopic {
   const normalized = String(target || '').trim().toLowerCase();
@@ -314,9 +434,43 @@ function applyZavorthPublicBranding(output: string): string {
 export function buildCliHelpSnapshot(target?: string | null): CliHelpSnapshot {
   const topic = resolveCliHelpTopic(target);
   if (topic !== 'root') {
+    if (CLI_GUIDED_HELP_PAGES[topic]) {
+      const guided = CLI_GUIDED_HELP_PAGES[topic]!;
+      return {
+        surface: 'zavorth-cli',
+        ...guided,
+        notes: guided.notes || [],
+      };
+    }
+
+    const reg = LazyCommandRegistry.getInstance();
+    const descriptor = reg.findDescriptor(topic);
+    if (descriptor) {
+      return {
+        surface: 'zavorth-cli',
+        topic,
+        title: `zavorth ${descriptor.id}`,
+        summary: descriptor.summary,
+        sections: [
+          {
+            title: 'Commands',
+            entries: [
+              { command: `zavorth ${descriptor.id}`, summary: descriptor.summary },
+            ],
+          },
+        ],
+        notesTitle: 'Options',
+        notes: (descriptor.flags || []).map((f) => `--${f.name}: ${f.description}`),
+      };
+    }
+
     return {
       surface: 'zavorth-cli',
-      ...CLI_COMMAND_HELP_PAGES[topic],
+      topic,
+      title: `zavorth ${topic}`,
+      summary: `Help topic for ${topic}`,
+      sections: [],
+      notes: [],
     };
   }
 
