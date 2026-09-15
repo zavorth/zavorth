@@ -91,20 +91,15 @@ describe('DeclarativeWireSchemaCompiler', () => {
     expect(entrypoint).toContain('input_messages');
     expect(entrypoint).toContain('result.generated_text');
 
-    const moduleUrl = `file:///${result.entrypointPath.replace(/\\/g, '/')}`;
-    const probeScript = `import(${JSON.stringify(moduleUrl)}).then((m)=>console.log(
-      (m.default && m.default.manifest && typeof m.default.createProvider==='function')
-        ? 'probe-ok' : 'probe-bad'
-    )).catch((e)=>{ console.error('plugin import failed:', e && e.message); process.exit(42); })`;
-    const proof = execFileSync(
-      process.execPath,
-      ['--input-type=module', '--eval',
-        `import(${moduleUrl}).then((m)=>console.log(
-          (m.default && m.default.manifest && typeof m.default.createProvider==='function')
-            ? 'probe-ok' : 'probe-bad'
-        )).catch((e)=>{ console.error('plugin import failed:', e && e.message); process.exit(42); })`],
-      { encoding: 'utf8' },
+    // Connector proof: the emitted plugin must be importable by Node as a real
+    // module from its own on-disk location (if it silently drifts into a
+    // repo-relative import, boot in a real installation would explode).
+    const probeFile = path.join(result.entrypointPath, '..', 'probe.mjs');
+    fs.writeFileSync(
+      probeFile,
+      `import('./index.js').then((m) => { if (m.default?.manifest && typeof m.default.createProvider !== 'function') { process.exit(7); } console.log('probe-ok'); }).catch(() => process.exit(42));\n`,
     );
+    const proof = execFileSync(process.execPath, [probeFile], { encoding: 'utf8' });
     expect(proof).toContain('probe-ok');
 
     // Provider is registered in factory
