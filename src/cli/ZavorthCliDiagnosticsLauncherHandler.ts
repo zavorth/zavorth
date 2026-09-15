@@ -11,7 +11,7 @@ import {
   runProductizationProtectedRuntime, runRuntimeReadiness, runProviderConsistency, runProviderCapabilityCatalog, runProviderCapabilityMatrix, runNativeIntegrations, runProviderChannelWizard, runZavorthConvergenceDoctor, runZavorthProductHardeningDoctor, runGatewayMatrix, runSkillEcosystem, runCliExperienceConsistency, runExperienceLayerDailyUseCertification, runGatewaySpine, runSensitiveActionFlow, runProviderReadiness, runProviderLongTailActivation, normalizeMeshActivationArgs
 } from './ZavorthCliPremiumHandlers.js';
 
-export async function runBuiltinLauncherPart2(command: string, restArgs: string[], _rawArgs: string[]): Promise<number | null> {
+export async function runBuiltinDiagnosticsLauncher(command: string, restArgs: string[], _rawArgs: string[]): Promise<number | null> {
   if (command === 'skill-ecosystem' || command === 'skills-ecosystem') {
     return runSkillEcosystem(restArgs);
   }

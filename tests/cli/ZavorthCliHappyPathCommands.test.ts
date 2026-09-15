@@ -8,6 +8,7 @@ describe('Zavorth CLI happy path commands', () => {
   it('routes start/open to ops-go and keeps connect/learn/tools as read-only live surfaces', () => {
     const cli = readFileSync(join(root, 'src/zavorth-cli.ts'), 'utf8');
     const live = readFileSync(join(root, 'src/cli/ZavorthCliLiveNamespaces.ts'), 'utf8');
+    const liveServices = readFileSync(join(root, 'src/cli/live/ZavorthCliSatelliteAndServicesNamespace.ts'), 'utf8');
     const launcher = readFileSync(join(root, 'src/cli/ZavorthCliBuiltinLauncher.ts'), 'utf8');
 
     // Daily open surface: start/open are live (ops-go), not guide-only.
@@ -21,11 +22,11 @@ describe('Zavorth CLI happy path commands', () => {
       expect(live).toContain(`case '${command}'`);
     }
     expect(live).toContain('runDailySurface');
-    expect(live).toContain("sideEffects: 'read-only'");
+    expect(liveServices).toContain("sideEffects: 'read-only'");
 
-    const dailySurfaceBlock = live.slice(
-      live.indexOf('async function runDailySurface'),
-      live.indexOf('export async function runBackground'),
+    const dailySurfaceBlock = liveServices.slice(
+      liveServices.indexOf('export async function runDailySurface'),
+      liveServices.indexOf('export async function runSatellite'),
     );
     expect(dailySurfaceBlock).not.toMatch(/transaction plane|policy broker|quarantine/i);
   });

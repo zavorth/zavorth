@@ -10,8 +10,8 @@ import { runDiskMutationGateCommand } from './disk/ZavorthCliDiskMutationNamespa
 
 
 import { runProjectConstitutionCommand } from './constitution/ZavorthCliConstitutionNamespace.js';
-import { runBuiltinLauncherPart2 } from './ZavorthCliBuiltinLauncherPart2.js';
-import { runBuiltinLauncherPart3 } from './ZavorthCliBuiltinLauncherPart3.js';
+import { runBuiltinDiagnosticsLauncher } from './ZavorthCliDiagnosticsLauncherHandler.js';
+import { runBuiltinGovernanceLauncher } from './ZavorthCliGovernanceLauncherHandler.js';
 import { runMigrationUX } from './MigrationCli.js';
 import { runCapabilitySubsystemCli } from './CapabilitySubsystemCli.js';
 // LearnSkillCli is dynamically imported on the learn-skill path to keep launcher light.
@@ -1012,16 +1012,16 @@ export async function runBuiltinLauncher(rawArgs: string[]): Promise<number | nu
     return runExecutionBackends(restArgs);
   }
 
-  // Chain to Part 2
-  const part2Result = await runBuiltinLauncherPart2(command, restArgs, effectiveArgs);
-  if (part2Result !== null) {
-    return part2Result;
+  // Chain to diagnostics launcher
+  const diagnosticsResult = await runBuiltinDiagnosticsLauncher(command, restArgs, effectiveArgs);
+  if (diagnosticsResult !== null) {
+    return diagnosticsResult;
   }
 
-  // Chain to Part 3
-  const part3Result = await runBuiltinLauncherPart3(command, restArgs, effectiveArgs);
-  if (part3Result !== null) {
-    return part3Result;
+  // Chain to governance launcher
+  const governanceResult = await runBuiltinGovernanceLauncher(command, restArgs, effectiveArgs);
+  if (governanceResult !== null) {
+    return governanceResult;
   }
 
   return null;
