@@ -86,6 +86,19 @@ function createRenderer() {
   const renderer = new marked.Renderer();
 
   renderer.code = function ({ text, lang }: { text: string; lang?: string; escaped?: boolean }) {
+    if (lang === 'mermaid') {
+      const escapedSource = escapeHtml(text);
+      return `<div class="zvd-mermaid-block" data-mermaid-source="${escapedSource}">
+        <div class="zvd-code-block__header">
+          <span class="zvd-code-block__lang">mermaid</span>
+          <button class="zvd-code-block__copy" data-copy-mermaid type="button">${t('markdown.copy')}</button>
+        </div>
+        <div class="zvd-mermaid-svg-container" style="display:flex;justify-content:center;padding:12px 8px;overflow-x:auto;">
+          <span style="font-size:12px;color:#8b949e;">Rendering diagram...</span>
+        </div>
+      </div>`;
+    }
+
     const language = lang && hljs.getLanguage(lang) ? lang : undefined;
     let highlighted: string;
     try {
@@ -135,11 +148,11 @@ function escapeHtml(str: string): string {
  * Wire up copy buttons inside the rendered container.
  */
 function attachCopyHandlers(container: HTMLElement) {
-  const buttons = container.querySelectorAll<HTMLButtonElement>('[data-copy-code]');
+  const buttons = container.querySelectorAll<HTMLButtonElement>('[data-copy-code], [data-copy-mermaid]');
   buttons.forEach(btn => {
     btn.addEventListener('click', () => {
-      const block = btn.closest('.zvd-code-block');
-      const code = block?.querySelector('code')?.textContent || '';
+      const block = btn.closest('.zvd-code-block, .zvd-mermaid-block');
+      const code = block?.getAttribute('data-mermaid-source') || block?.querySelector('code')?.textContent || '';
       navigator.clipboard.writeText(code).then(() => {
         btn.textContent = '✓ Copied';
         btn.classList.add('zvd-code-block__copy--copied');
@@ -150,6 +163,46 @@ function attachCopyHandlers(container: HTMLElement) {
       });
     });
   });
+}
+
+/**
+ * Lazily render Mermaid diagrams inside the container.
+ */
+async function renderMermaidBlocks(container: HTMLElement) {
+  const mermaidBlocks = container.querySelectorAll<HTMLElement>('.zvd-mermaid-block');
+  if (mermaidBlocks.length === 0) return;
+
+  try {
+    const mermaidModule = await import('mermaid');
+    const mermaid = mermaidModule.default || mermaidModule;
+    const isDark = typeof document !== 'undefined' && (
+      document.documentElement.classList.contains('dark') ||
+      document.body.classList.contains('dark')
+    );
+
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: isDark ? 'dark' : 'default',
+      securityLevel: 'loose',
+    });
+
+    let counter = 0;
+    for (const block of Array.from(mermaidBlocks)) {
+      const source = block.getAttribute('data-mermaid-source');
+      const targetContainer = block.querySelector<HTMLElement>('.zvd-mermaid-svg-container');
+      if (!source || !targetContainer) continue;
+
+      try {
+        const id = `mermaid-svg-${Date.now()}-${counter++}`;
+        const { svg } = await mermaid.render(id, source);
+        targetContainer.innerHTML = svg;
+      } catch {
+        targetContainer.innerHTML = `<pre class="zvd-mermaid-fallback"><code style="color:#8b949e;font-size:12px;">${escapeHtml(source)}</code></pre>`;
+      }
+    }
+  } catch {
+    // Fallback gracefully if mermaid cannot be loaded
+  }
 }
 
 /**
@@ -174,7 +227,7 @@ function attachLinkHandlers(container: HTMLElement) {
 
 /**
  * MarkdownContent — renders rich markdown with syntax highlighting,
- * KaTeX math, and interactive code blocks.
+ * KaTeX math, interactive code blocks, and native Mermaid diagrams.
  */
 export const MarkdownContent = memo(function MarkdownContent({ content, className }: MarkdownContentProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -198,6 +251,9 @@ export const MarkdownContent = memo(function MarkdownContent({ content, classNam
     if (placeholders.length > 0) {
       renderMathPlaceholders(containerRef.current, placeholders);
     }
+
+    // Post-process: render native Mermaid diagrams
+    void renderMermaidBlocks(containerRef.current);
 
     // Attach interactive handlers
     attachCopyHandlers(containerRef.current);

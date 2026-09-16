@@ -144,6 +144,30 @@ export function InThreadApprovalCard(props: InThreadApprovalCardProps) {
     [busy, props.id, props.onDecide],
   );
 
+  const expiresAt = projection?.expiresAt || null;
+  const timeoutSeconds = projection?.timeoutSeconds || 30;
+
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(() => {
+    if (!expiresAt) return null;
+    return Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
+  });
+
+  useEffect(() => {
+    if (!expiresAt || busy) return;
+
+    const timer = setInterval(() => {
+      const diff = Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
+      setRemainingSeconds(diff);
+      if (diff <= 0) {
+        clearInterval(timer);
+        // Fail-closed auto-deny on timer expiration
+        handleDecide('deny');
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [expiresAt, busy, handleDecide]);
+
   const handleDecideOther = useCallback(() => {
     const answer = otherAnswer.trim();
     if (busy || !answer || !props.onDecideOther) return;
@@ -221,6 +245,36 @@ export function InThreadApprovalCard(props: InThreadApprovalCardProps) {
           </Badge>
         ) : null}
       </div>
+
+      {remainingSeconds !== null ? (
+        <div
+          className="zvd-approval-countdown"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            marginBottom: '10px',
+            padding: '4px 8px',
+            backgroundColor: 'rgba(210, 153, 34, 0.08)',
+            border: '1px solid rgba(210, 153, 34, 0.25)',
+            borderRadius: '6px',
+          }}
+        >
+          <div style={{ flex: 1, height: '4px', backgroundColor: '#21262d', borderRadius: '2px', overflow: 'hidden' }}>
+            <div
+              style={{
+                height: '100%',
+                width: `${Math.min(100, Math.max(0, (remainingSeconds / timeoutSeconds) * 100))}%`,
+                backgroundColor: remainingSeconds <= 5 ? '#f85149' : '#d29922',
+                transition: 'width 1s linear',
+              }}
+            />
+          </div>
+          <span style={{ fontSize: '11px', color: remainingSeconds <= 5 ? '#f85149' : '#d29922', fontFamily: 'monospace', fontWeight: 600 }}>
+            {remainingSeconds}s {t('thread.untilAutoDeny')}
+          </span>
+        </div>
+      ) : null}
 
       {props.diffText ? (
         <div className="zvd-approval-card__diff">

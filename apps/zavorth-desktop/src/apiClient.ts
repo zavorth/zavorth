@@ -57,6 +57,8 @@ export type ApprovalSurfaceProjection = {
   openReceipt?: { label?: string; href?: string; approvalId?: string } | null;
   surfaceActions?: unknown[];
   keyboardShortcuts?: boolean;
+  expiresAt?: string | null;
+  timeoutSeconds?: number | null;
 };
 
 export type ApprovalItem = {
