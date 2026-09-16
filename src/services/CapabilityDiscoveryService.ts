@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../logger.js';
+import { ResidentDeploymentService } from './resident/ResidentDeploymentService.js';
+import { ZavorthTransactionConnectorRegistryService } from './ZavorthTransactionConnectorRegistryService.js';
 
 export type CapabilityCategory =
   | 'tool'
@@ -19,12 +21,15 @@ export type CapabilityCategory =
 
 export type CapabilityStatus = 'available' | 'configured' | 'unconfigured' | 'disabled';
 
+export type CapabilityReadinessBadge = 'live' | 'paper' | 'demo' | 'unconfigured' | 'configured';
+
 export type CapabilityEntry = {
   id: string;
   name: string;
   category: CapabilityCategory;
   description: string;
   status: CapabilityStatus;
+  readinessBadge?: CapabilityReadinessBadge;
   source: string;
   surfaces: string[];
   tags: string[];
@@ -44,6 +49,8 @@ export type CapabilityManifest = {
 export type CapabilityDiscoveryRuntime = {
   projectRoot?: string;
   now?: () => Date;
+  registryService?: ZavorthTransactionConnectorRegistryService;
+  residentService?: ResidentDeploymentService;
 };
 
 const CAPABILITY_INDICATORS: Array<{
@@ -105,10 +112,14 @@ const CAPABILITY_INDICATORS: Array<{
 export class CapabilityDiscoveryService {
   private readonly projectRoot: string;
   private readonly now: () => Date;
+  private readonly registryService?: ZavorthTransactionConnectorRegistryService;
+  private readonly residentService?: ResidentDeploymentService;
 
   constructor(runtime: CapabilityDiscoveryRuntime = {}) {
     this.projectRoot = runtime.projectRoot || process.cwd();
     this.now = runtime.now || (() => new Date());
+    this.registryService = runtime.registryService;
+    this.residentService = runtime.residentService;
   }
 
   public discover(): CapabilityManifest {
@@ -176,12 +187,17 @@ export class CapabilityDiscoveryService {
               const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
               if (!capabilities.find((c) => c.id === id)) {
+                const status = this.determineStatus(content, indicator.category);
+                const readinessBadge: CapabilityReadinessBadge =
+                  content.includes('demo') ? 'demo' : status === 'unconfigured' ? 'unconfigured' : 'live';
+
                 capabilities.push({
                   id,
                   name,
                   category: indicator.category,
                   description: indicator.descriptionExtractor(singleMatch, filePath),
-                  status: this.determineStatus(content, indicator.category),
+                  status,
+                  readinessBadge,
                   source: relativePath,
                   surfaces: this.detectSurfaces(content),
                   tags: this.detectTags(content, indicator.category),
@@ -238,6 +254,41 @@ export class CapabilityDiscoveryService {
   }
 
   private addManualCapabilities(capabilities: CapabilityEntry[]): void {
+    let transactionBadge: CapabilityReadinessBadge = 'paper';
+    let transactionDesc =
+      'Governed financial value movement & payment rail [paper: simulation-only | CTA: Connect live PSP via /connect stripe]';
+    try {
+      const registry = this.registryService ?? new ZavorthTransactionConnectorRegistryService();
+      if (registry.hasPaymentConnector()) {
+        const conn = registry.getPaymentConnector();
+        if (conn.mode === 'live') {
+          transactionBadge = 'live';
+          transactionDesc =
+            'Governed financial value movement & payment rail [live: certified live payment connector active]';
+        }
+      }
+    } catch {
+      // falls back to honest paper mode
+    }
+
+    let residentBadge: CapabilityReadinessBadge = 'unconfigured';
+    let residentDesc =
+      '24/7 background resident execution host for continuous channels and routines [status: not-installed, provider: none, heartbeat: unverified]';
+    try {
+      const residentService = this.residentService ?? new ResidentDeploymentService();
+      const resStatus = residentService.getResidentStatus();
+      if (resStatus.status === 'live-resident' || resStatus.status === 'local') {
+        residentBadge = 'live';
+      } else if (resStatus.status === 'hibernated') {
+        residentBadge = 'paper';
+      } else {
+        residentBadge = 'unconfigured';
+      }
+      residentDesc = `24/7 background resident execution host [status: ${resStatus.status}, provider: ${resStatus.provider ?? 'none'}, heartbeat: ${resStatus.verifiedHeartbeat ? 'verified' : 'unverified'}]`;
+    } catch {
+      // falls back to unconfigured
+    }
+
     const manual: Array<Omit<CapabilityEntry, 'discoveredAt'>> = [
       {
         id: 'agent-orchestration',
@@ -514,11 +565,50 @@ export class CapabilityDiscoveryService {
         tags: ['skill', 'marketplace', 'curated'],
         configRequired: [],
       },
+      {
+        id: 'sales-pack',
+        name: 'Commercial Sales Pack',
+        category: 'agent',
+        description:
+          'Commercial sales & customer support desk with presets for sales, support, recovery, CRM, and supervisor roles [live: local-engine | cloud-api]',
+        status: 'configured',
+        readinessBadge: 'live',
+        source: 'src/domain/platform-ecosystem/application/sales-pack/SalesPackMvpService.ts',
+        surfaces: ['cli', 'channel', 'zavorthControl'],
+        tags: ['sales', 'commerce', 'crm', 'support', 'live'],
+        configRequired: [],
+      },
+      {
+        id: 'transaction-plane',
+        name: 'Transaction Plane',
+        category: 'integration',
+        description: transactionDesc,
+        status: 'available',
+        readinessBadge: transactionBadge,
+        source: 'src/services/transaction/ZavorthPaperPaymentConnector.ts',
+        surfaces: ['cli', 'api', 'zavorthControl'],
+        tags: ['transaction', 'payment', 'ledger', 'paper'],
+        configRequired: [],
+      },
+      {
+        id: 'resident-mode',
+        name: '24/7 Resident Host Execution',
+        category: 'automation',
+        description: residentDesc,
+        status: residentBadge === 'live' ? 'configured' : 'available',
+        readinessBadge: residentBadge,
+        source: 'src/services/resident/ResidentDeploymentService.ts',
+        surfaces: ['cli', 'zavorthControl'],
+        tags: ['resident', 'daemon', '24-7', 'automation'],
+        configRequired: [],
+      },
     ];
 
     for (const cap of manual) {
       if (!capabilities.find((c) => c.id === cap.id)) {
-        capabilities.push({ ...cap, discoveredAt: this.now().toISOString() });
+        const readinessBadge: CapabilityReadinessBadge =
+          cap.readinessBadge ?? (cap.status === 'unconfigured' ? 'unconfigured' : 'live');
+        capabilities.push({ ...cap, readinessBadge, discoveredAt: this.now().toISOString() });
       }
     }
   }
@@ -540,7 +630,8 @@ export class CapabilityDiscoveryService {
       lines.push(`${category.toUpperCase()} (${caps.length}):`);
       lines.push(`${'─'.repeat(60)}`);
       for (const cap of caps) {
-        lines.push(`  ${cap.name}`);
+        const badge = cap.readinessBadge ? ` [${cap.readinessBadge}]` : '';
+        lines.push(`  ${cap.name}${badge}`);
         lines.push(`    ${cap.description}`);
       }
       lines.push('');
@@ -555,7 +646,8 @@ export class CapabilityDiscoveryService {
     lines.push('');
 
     for (const cap of manifest.capabilities) {
-      lines.push(`- **${cap.name}** [${cap.category}]: ${cap.description}`);
+      const badge = cap.readinessBadge ? ` [${cap.readinessBadge}]` : '';
+      lines.push(`- **${cap.name}** [${cap.category}]${badge}: ${cap.description}`);
     }
 
     return lines.join('\n');
@@ -563,7 +655,10 @@ export class CapabilityDiscoveryService {
 
   public formatCompact(manifest: CapabilityManifest): string {
     return manifest.capabilities
-      .map((c) => `${c.name} (${c.category}): ${c.description}`)
+      .map((c) => {
+        const badge = c.readinessBadge ? ` [${c.readinessBadge}]` : '';
+        return `${c.name}${badge} (${c.category}): ${c.description}`;
+      })
       .join('\n');
   }
 }

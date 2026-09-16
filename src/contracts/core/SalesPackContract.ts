@@ -1,4 +1,4 @@
-export const SALES_PACK_MODES = ['demo', 'local', 'cloud-api'] as const;
+export const SALES_PACK_MODES = ['local', 'cloud-api', 'demo'] as const;
 export type SalesPackMode = typeof SALES_PACK_MODES[number];
 
 export const SALES_AGENT_ROLES = ['sales', 'support', 'recovery', 'crm', 'supervisor', 'custom'] as const;

@@ -52,7 +52,7 @@ export class SalesPackMvpService {
   private pendingApprovals = 0;
 
   constructor(runtime: SalesPackMvpRuntime = {}) {
-    this.mode = runtime.mode || 'demo';
+    this.mode = runtime.mode || 'local';
     this.now = runtime.now || (() => new Date());
     this.idFactory = runtime.idFactory || defaultIdFactory;
     this.ledger = runtime.ledger || new SalesPackEventLedgerService({

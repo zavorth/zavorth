@@ -135,6 +135,7 @@ export class ZavorthTransactionConnectorRegistryService {
   private readonly connectors: readonly ZavorthTransactionTypedConnectorDefinition[];
   private readonly now: () => Date;
   private readonly paymentConnectors = new Map<string, ZavorthPaymentConnector>();
+  private static readonly globalPaymentConnectors = new Map<string, ZavorthPaymentConnector>();
 
   public constructor(runtime: ConnectorRuntime = {}) {
     this.connectors = runtime.connectors ?? DEFAULT_CONNECTORS;
@@ -143,21 +144,26 @@ export class ZavorthTransactionConnectorRegistryService {
 
   public registerPaymentConnector(connector: ZavorthPaymentConnector): void {
     this.paymentConnectors.set(connector.id, connector);
+    ZavorthTransactionConnectorRegistryService.globalPaymentConnectors.set(connector.id, connector);
   }
 
   public hasPaymentConnector(): boolean {
-    return this.paymentConnectors.size > 0;
+    return this.paymentConnectors.size > 0 || ZavorthTransactionConnectorRegistryService.globalPaymentConnectors.size > 0;
   }
 
   public getPaymentConnector(id?: string): ZavorthPaymentConnector {
     if (id) {
-      const connector = this.paymentConnectors.get(id);
+      const connector =
+        this.paymentConnectors.get(id) ??
+        ZavorthTransactionConnectorRegistryService.globalPaymentConnectors.get(id);
       if (!connector) {
         throw new NeedsConnectorError(`Payment connector with ID "${id}" is not configured`);
       }
       return connector;
     }
-    const first = this.paymentConnectors.values().next().value;
+    const first =
+      this.paymentConnectors.values().next().value ??
+      ZavorthTransactionConnectorRegistryService.globalPaymentConnectors.values().next().value;
     if (!first) {
       throw new NeedsConnectorError('No payment connector is currently configured or registered');
     }
