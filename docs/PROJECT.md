@@ -58,11 +58,15 @@ This project establishes the definitive architectural evolution of Zavorth's 4 c
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|-------------|--------|
 | M1 | Neutral Approval, Anti-TOCTOU & Semantic Decision | Pillar 1: PendingSurfaceApprovalIndex, parseSurfaceInteraction, SemanticApprovalClassifier, InterjectionQueue, AgentPermissionApprovalPresentation, localeContracts, channelApprovalStrings, catalogs | none | DONE |
-| M2 | Living Persona Engine & OmniMentionRouter | Pillar 2: PersonaContract, LivingPersonaEntity, DynamicPersonaCompilerService, OmniMentionRouter, SharedSurfaceBotCommandPack, catalogs | none | IN_PROGRESS |
+| M2 | Living Persona Engine & OmniMentionRouter | Pillar 2: PersonaContract, LivingPersonaEntity, DynamicPersonaCompilerService, OmniMentionRouter, SharedSurfaceBotCommandPack, catalogs | none | DONE |
 | M3 | Polyglot Dynamic Code Mode & Sandbox | Pillar 3: ToolRuntimeCodeModeEngine, PolyglotSandboxAdapter, SemanticCodeModePolicy | none | DONE |
 | M4 | Universal Decoupled Background Task Plane | Pillar 4: UniversalBackgroundTaskPlane, TaskManager | none | DONE |
-| M5 | Automated Verification Test Suites | 8 unit test suites in `tests/unit/` + `TEST_READY.md` | M1, M2, M3, M4 | PLANNED |
-| M6 | Gate Verification (Reviewers, Challengers, Auditor) | 2 Reviewers, 2 Challengers, 1 Forensic Auditor gate verification | M5 | PLANNED |
+| M5 | Automated Verification Test Suites | 8 unit test suites in `tests/unit/` + `TEST_READY.md` | M1, M2, M3, M4 | DONE |
+| M6 | Gate Verification (Reviewers, Challengers, Auditor) | 2 Reviewers, 2 Challengers, 1 Forensic Auditor gate verification | M5 | DONE |
+| F12 | Bot Mode Real Wiring (§17) | LivingPersonaEntity with physical IMemoryProvider, deterministic review evaluator, mention routing, pipeline receipts, scheduler bridge, 9 /bot subcommands | M2 | DONE |
+| F13 | Whole-Agent Sentinel & Universal Personal Ops 2.0 (§18) | Isolated Sentinel IPC daemon, context taint tracker, local egress proxy, surrogate token swap, universal mailbox/calendar, inbox zero intelligence | F12 | DONE |
+| F14 | 24/7 Resident & Certified Transaction Plane (§19) | zavorth deploy resident, webhook wake-on-demand, typed PaymentConnector (paper->live), Sentinel disposable virtual card | F13 | DONE |
+| F15 | Discovery, Vitrine & Capability Label Ratchet (§20) | SalesPack installable skill, transaction plane & resident 24/7 vitrines, mandatory capability readiness label ratchet | F14 | DONE |
 
 ## Interface Contracts
 
