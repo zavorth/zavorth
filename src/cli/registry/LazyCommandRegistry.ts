@@ -222,6 +222,28 @@ export class LazyCommandRegistry {
       },
     });
 
+    // Connect namespace
+    this.register({
+      id: 'connect',
+      summary: 'Connect external mailboxes, calendars, channels, and payment rails.',
+      category: 'channels',
+      jsonCapable: true,
+      flags: [
+        { name: 'json', description: 'Machine-readable output', valueType: 'boolean' },
+        { name: 'host', description: 'Host address', valueType: 'string' },
+        { name: 'user', description: 'Username or account ID', valueType: 'string' },
+        { name: 'test', description: 'Test connection immediately', valueType: 'boolean' },
+      ],
+      load: async () => {
+        const { handleZavorthConnectCliCommand } = await import('../commands/ZavorthConnectCliCommand.js');
+        return async (params) => handleZavorthConnectCliCommand({
+          args: params.args,
+          flags: params.flags,
+          writer: params.writer,
+        });
+      },
+    });
+
     // Locale namespace
     this.register({
       id: 'locale',
@@ -378,7 +400,6 @@ export class LazyCommandRegistry {
       { id: 'message', summary: 'Send direct messages across registered channel gateways', category: 'channels' },
       { id: 'mnemos', summary: 'Query and maintain persistent memory indexes', category: 'runtime' },
       { id: 'workflows', aliases: ['workflow'], summary: 'Manage and trigger automated workflows and tasks', category: 'operations' },
-      { id: 'connect', summary: 'Guided channel connection workflow', category: 'channels' },
       { id: 'learn', summary: 'Guided knowledge learning workflow', category: 'ai' },
       { id: 'tools', summary: 'Inspect available runtime tools and capabilities', category: 'tools' },
       { id: 'gateway', summary: 'Control gateway server and listener processes', category: 'channels' },

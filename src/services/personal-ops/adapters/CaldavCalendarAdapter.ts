@@ -71,3 +71,5 @@ export class CaldavCalendarAdapter implements UniversalCalendarAdapter {
     return true;
   }
 }
+
+export { CaldavCalendarAdapter as InMemoryCalendarAdapter };

@@ -94,3 +94,5 @@ export class ImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
     return touched;
   }
 }
+
+export { ImapSmtpMailboxAdapter as InMemoryMailboxAdapter };
