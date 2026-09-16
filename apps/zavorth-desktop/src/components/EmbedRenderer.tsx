@@ -274,9 +274,11 @@ let mermaidLoading: Promise<typeof mermaidInstance> | null = null;
 async function loadMermaid(): Promise<typeof mermaidInstance> {
   if (mermaidInstance) return mermaidInstance;
   if (mermaidLoading) return mermaidLoading;
-  mermaidLoading = import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs' as string)
+  // Local-first: resolve mermaid from the bundled dependency only.
+  // No CDN fallback — remote fetches would leak diagram content and break offline use.
+  mermaidLoading = import('mermaid')
     .then((mod) => {
-      mermaidInstance = mod as typeof mermaidInstance;
+      mermaidInstance = (mod as typeof mermaidInstance);
       return mermaidInstance;
     })
     .catch(() => null);
