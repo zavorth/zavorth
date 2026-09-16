@@ -29,6 +29,10 @@ import { ChannelLiveTransportRegistry, resolveLiveHttpSteps } from '../../gatewa
 import { defaultChannelDeliveryLedgerService } from '../../channels/ledger/ChannelDeliveryLedgerService.js';
 import { ProviderInterviewService } from '../../services/providers/interview/ProviderInterviewService.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import type { PersonaRegistryService } from '../agent/roster/PersonaRegistryService.js';
+import type { PersonaTaskRunner } from '../agent/roster/PersonaTaskRunnerContract.js';
+import { PersonaPipelineExecutor } from '../agent/roster/PersonaPipelineExecutor.js';
+import { parsePipelineChainWithPrompts } from '../../domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
 
 export interface CentralAgentOrchestratorPort {
   processMessage(context: {
@@ -63,6 +67,9 @@ export interface CentralChannelRuntimeOptions {
   readonly actorAccessService?: ActorAccessService | null;
   readonly triggerPolicyService?: TriggerPolicyService | null;
   readonly actorCommandDispatcher?: ActorCommandDispatcher | null;
+  readonly personaRegistry?: PersonaRegistryService | null;
+  readonly personaRunner?: PersonaTaskRunner | null;
+  readonly pipelineExecutor?: PersonaPipelineExecutor | null;
 }
 
 export class CentralChannelRuntimeService implements CentralChannelRuntimeContract {
@@ -74,6 +81,9 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly actorAccessService: ActorAccessService | null;
   private readonly triggerPolicyService: TriggerPolicyService | null;
   private readonly actorCommandDispatcher: ActorCommandDispatcher | null;
+  private readonly personaRegistry: PersonaRegistryService | null;
+  private readonly personaRunner: PersonaTaskRunner | null;
+  private readonly pipelineExecutor: PersonaPipelineExecutor | null;
   private readonly pendingApprovals = new Map<string, CanonicalApprovalIntent>();
 
   constructor(options: CentralChannelRuntimeOptions = {}) {
@@ -84,6 +94,9 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.actorAccessService = options.actorAccessService || null;
     this.triggerPolicyService = options.triggerPolicyService || null;
     this.actorCommandDispatcher = options.actorCommandDispatcher || null;
+    this.personaRegistry = options.personaRegistry || null;
+    this.personaRunner = options.personaRunner || null;
+    this.pipelineExecutor = options.pipelineExecutor || null;
   }
 
   public registerChannelAdapter(adapter: IChannelGatewayAdapter): void {
@@ -234,6 +247,65 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           status: 'skipped',
           error: 'Empty canonical message content.',
         };
+      }
+
+      // Ingress persona mention and pipeline routing (C4)
+      if (this.personaRegistry && trimmedText) {
+        const validPersonaIds = new Set(this.personaRegistry.listPersonas().map((p) => p.id.toLowerCase()));
+        const pipelineStages = parsePipelineChainWithPrompts(trimmedText, validPersonaIds);
+        if (pipelineStages && pipelineStages.length >= 2) {
+          const executor =
+            this.pipelineExecutor ||
+            (this.personaRunner ? new PersonaPipelineExecutor(this.personaRegistry, this.personaRunner) : null);
+          if (executor) {
+            const pipelineResult = await executor.executePipeline({
+              chain: pipelineStages,
+              sessionId,
+            });
+            const formattedChain = pipelineStages.map((s) => `@${s.personaId}`).join(' -> ');
+            const responseText = pipelineResult.ok
+              ? `[Pipeline completed: ${formattedChain}]\n\n${pipelineResult.finalOutput}`
+              : `[Pipeline failed: ${formattedChain}]\n\n${pipelineResult.error || 'Execution failed'}`;
+            const agentResponse: CanonicalAgentResponse = {
+              responseId: `pipeline_resp_${Date.now()}`,
+              text: responseText,
+              requiresConfirmation: false,
+            };
+            const receipt = await this.sendReply(session, agentResponse);
+            return {
+              handled: true,
+              status: pipelineResult.ok ? 'success' : 'error',
+              receipt,
+              response: agentResponse,
+            };
+          }
+        }
+
+        if (trimmedText.startsWith('@')) {
+          const mention = this.personaRegistry.resolveMention(trimmedText);
+          if (mention && this.personaRunner) {
+            const runResult = await this.personaRunner.runPersonaTask({
+              persona: mention.persona,
+              prompt: mention.strippedPrompt,
+              sessionId,
+            });
+            const responseText = runResult.ok
+              ? runResult.output
+              : `[Persona @${mention.persona.id} error: ${runResult.error || 'Execution failed'}]`;
+            const agentResponse: CanonicalAgentResponse = {
+              responseId: `persona_resp_${Date.now()}`,
+              text: responseText,
+              requiresConfirmation: false,
+            };
+            const receipt = await this.sendReply(session, agentResponse);
+            return {
+              handled: true,
+              status: runResult.ok ? 'success' : 'error',
+              receipt,
+              response: agentResponse,
+            };
+          }
+        }
       }
 
       try {

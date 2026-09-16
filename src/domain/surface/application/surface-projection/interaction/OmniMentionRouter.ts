@@ -56,6 +56,45 @@ export function parsePipelineCommand(
   return parsed.data.chain;
 }
 
+export interface ParsedPipelineStage {
+  personaId: string;
+  stagePrompt: string;
+}
+
+/**
+ * Parses a pipeline string into structured stages with persona IDs and stage prompts.
+ * Example: "@researcher find auth bugs -> @executor fix them"
+ * Returns null if syntax is invalid or if validPersonaIds is provided and any segment ID is unknown.
+ */
+export function parsePipelineChainWithPrompts(
+  input: string,
+  validPersonaIds?: Set<string>,
+): ParsedPipelineStage[] | null {
+  const normalized = normalizePipelineSeparators(input);
+  const parts = normalized.split(' -> ').map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2) {
+    return null;
+  }
+
+  const stages: ParsedPipelineStage[] = [];
+  for (const part of parts) {
+    const match = part.match(/^@?([a-zA-Z0-9_-]+)(?:\s+([\s\S]*))?$/);
+    if (!match || !match[1]) {
+      return null;
+    }
+    const personaId = match[1].toLowerCase();
+    const stagePrompt = match[2]?.trim() || '';
+
+    if (validPersonaIds && !validPersonaIds.has(personaId)) {
+      return null;
+    }
+
+    stages.push({ personaId, stagePrompt });
+  }
+
+  return stages;
+}
+
 /**
  * Extracts unique persona @mentions from a text message and returns them
  * alongside the stripped text content.

@@ -404,6 +404,68 @@ describe('SharedSurfaceBotCommandPack', () => {
         expect(handled).toBe(true);
         expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('[deterministic framework]'));
       });
+
+      it('should execute pipeline stages sequentially and emit completion message', async () => {
+        const mockRunner: PersonaTaskRunner = {
+          runPersonaTask: jest.fn().mockImplementation(async (input) => ({
+            ok: true,
+            output: `Step executed for @${input.persona.id}: ${input.prompt}`,
+          })),
+        };
+        const packWithRunner = new SharedSurfaceBotCommandPack({
+          personaRegistryService: registry,
+          personaRunner: mockRunner,
+        });
+
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await packWithRunner.maybeHandle(ctx, '/bot', 'pipeline @executor -> @researcher audit code');
+        expect(handled).toBe(true);
+        expect(mockRunner.runPersonaTask).toHaveBeenCalledTimes(2);
+        expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Pipeline Completed'));
+      });
+
+      it('should route natural ingress @persona <prompt> to the task runner and reply', async () => {
+        const mockRunner: PersonaTaskRunner = {
+          runPersonaTask: jest.fn().mockResolvedValue({
+            ok: true,
+            output: 'Executed task directly from mention',
+          }),
+        };
+        const packWithRunner = new SharedSurfaceBotCommandPack({
+          personaRegistryService: registry,
+          personaRunner: mockRunner,
+        });
+
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await packWithRunner.maybeHandle(ctx, '@executor', 'run migration scripts');
+        expect(handled).toBe(true);
+        expect(mockRunner.runPersonaTask).toHaveBeenCalledWith(
+          expect.objectContaining({
+            persona: expect.objectContaining({ id: 'executor' }),
+            prompt: 'run migration scripts',
+          }),
+        );
+        expect(ctx.reply).toHaveBeenCalledWith('Executed task directly from mention');
+      });
+
+      it('should route natural ingress pipeline @stage1 -> @stage2 to the pipeline executor', async () => {
+        const mockRunner: PersonaTaskRunner = {
+          runPersonaTask: jest.fn().mockImplementation(async (input) => ({
+            ok: true,
+            output: `Done by @${input.persona.id}`,
+          })),
+        };
+        const packWithRunner = new SharedSurfaceBotCommandPack({
+          personaRegistryService: registry,
+          personaRunner: mockRunner,
+        });
+
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await packWithRunner.maybeHandle(ctx, '@researcher', 'find bugs -> @executor fix bugs');
+        expect(handled).toBe(true);
+        expect(mockRunner.runPersonaTask).toHaveBeenCalledTimes(2);
+        expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('Pipeline Completed'));
+      });
     });
   });
 });

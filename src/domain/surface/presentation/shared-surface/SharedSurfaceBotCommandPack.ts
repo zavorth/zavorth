@@ -6,7 +6,11 @@ import type { PersonaTaskRunner } from '../../../../runtime/agent/roster/Persona
 import { LivingPersonaEntity } from '../../../../runtime/agent/roster/LivingPersonaEntity.js';
 import { PersonaDiskMemoryProvider } from '../../../../runtime/agent/roster/PersonaMemoryProvider.js';
 import type { Persona } from '../../../../runtime/agent/roster/PersonaContract.js';
-import { parsePipelineCommand } from '../../application/surface-projection/interaction/OmniMentionRouter.js';
+import {
+  parsePipelineCommand,
+  parsePipelineChainWithPrompts,
+} from '../../application/surface-projection/interaction/OmniMentionRouter.js';
+import { PersonaPipelineExecutor } from '../../../../runtime/agent/roster/PersonaPipelineExecutor.js';
 import { createLegacyAwareLocalizationService } from '../../../../services/localization/legacySupport.js';
 import type { ZavorthLocalizationService } from '../../../../services/localization/ZavorthLocalizationService.js';
 
@@ -15,6 +19,7 @@ export interface SharedSurfaceBotCommandPackDeps {
   dynamicCompilerService?: DynamicPersonaCompilerService;
   peerReviewService?: PeerReviewAdvisoryService;
   personaRunner?: PersonaTaskRunner | null;
+  pipelineExecutor?: PersonaPipelineExecutor | null;
   livingPersonaEntities?: Map<string, LivingPersonaEntity>;
   livingPersonaRegistry?: Map<string, LivingPersonaEntity>;
   localizationService?: ZavorthLocalizationService;
@@ -25,6 +30,7 @@ export class SharedSurfaceBotCommandPack {
   private readonly compiler: DynamicPersonaCompilerService;
   private readonly peerReviewService: PeerReviewAdvisoryService;
   private readonly personaRunner: PersonaTaskRunner | null;
+  private readonly pipelineExecutor: PersonaPipelineExecutor | null;
   private readonly livingEntities: Map<string, LivingPersonaEntity>;
   private readonly localizationService: ZavorthLocalizationService;
 
@@ -33,6 +39,12 @@ export class SharedSurfaceBotCommandPack {
     this.compiler = deps.dynamicCompilerService || new DynamicPersonaCompilerService();
     this.peerReviewService = deps.peerReviewService || new PeerReviewAdvisoryService();
     this.personaRunner = deps.personaRunner || null;
+    this.pipelineExecutor =
+      deps.pipelineExecutor !== undefined
+        ? deps.pipelineExecutor
+        : deps.personaRunner
+          ? new PersonaPipelineExecutor(this.registry, deps.personaRunner)
+          : null;
     this.livingEntities = deps.livingPersonaEntities || deps.livingPersonaRegistry || new Map();
     this.localizationService = deps.localizationService || createLegacyAwareLocalizationService();
   }
@@ -75,6 +87,11 @@ export class SharedSurfaceBotCommandPack {
     if (commandType === '/review') {
       await this.handleReview(ctx, String(args || '').trim());
       return true;
+    }
+
+    if (commandType.startsWith('@')) {
+      const fullText = `${commandType} ${args}`.trim();
+      return this.handleNaturalMentionOrPipeline(ctx, fullText);
     }
 
     if (commandType !== '/bot') {
@@ -420,15 +437,58 @@ export class SharedSurfaceBotCommandPack {
     await ctx.reply(this.t('bot.memoryInspected', { id: rawId, count: memories.length }, ctx.locale));
   }
 
+  private async handleNaturalMentionOrPipeline(ctx: IMessageContext, fullText: string): Promise<boolean> {
+    await this.registry.initialize();
+    const validPersonaIds = new Set<string>();
+    for (const p of this.registry.listPersonas()) {
+      validPersonaIds.add(p.id.toLowerCase());
+    }
+    for (const key of this.livingEntities.keys()) {
+      validPersonaIds.add(key.toLowerCase());
+    }
+
+    // 1. Pipeline check (@stage1 -> @stage2)
+    const pipelineStages = parsePipelineChainWithPrompts(fullText, validPersonaIds);
+    if (pipelineStages && pipelineStages.length >= 2) {
+      const formattedChain = pipelineStages.map((s) => `@${s.personaId}`).join(' -> ');
+      await ctx.reply(this.t('bot.pipelineStarted', { chain: formattedChain }, ctx.locale));
+
+      if (this.pipelineExecutor) {
+        const result = await this.pipelineExecutor.executePipeline({ chain: pipelineStages });
+        if (result.ok) {
+          await ctx.reply(`✅ **Pipeline Completed** (${formattedChain})\n\n${result.finalOutput}`);
+        } else {
+          await ctx.reply(`❌ **Pipeline Failed** (${formattedChain})\n\n${result.error || 'Execution failed'}`);
+        }
+      }
+      return true;
+    }
+
+    // 2. Single persona mention (@persona <prompt>)
+    const mention = this.registry.resolveMention(fullText);
+    if (mention) {
+      if (!this.personaRunner) {
+        await ctx.reply(this.t('bot.backendNotConfigured', {}, ctx.locale));
+        return true;
+      }
+      const result = await this.personaRunner.runPersonaTask({
+        persona: mention.persona,
+        prompt: mention.strippedPrompt,
+      });
+      if (result.ok) {
+        await ctx.reply(result.output);
+      } else {
+        await ctx.reply(`❌ [Persona @${mention.persona.id}] ${result.error || 'Execution failed'}`);
+      }
+      return true;
+    }
+
+    return false;
+  }
+
   private async handlePipeline(ctx: IMessageContext, subArgs: string): Promise<void> {
     const trimmed = subArgs.trim();
     if (!trimmed) {
-      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
-      return;
-    }
-
-    const rawChain = parsePipelineCommand(trimmed);
-    if (!rawChain) {
       await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
       return;
     }
@@ -442,6 +502,13 @@ export class SharedSurfaceBotCommandPack {
       validPersonaIds.add(key.toLowerCase());
     }
 
+    const parsedStages = parsePipelineChainWithPrompts(trimmed);
+    const rawChain = parsedStages ? parsedStages.map((s) => s.personaId) : parsePipelineCommand(trimmed);
+    if (!rawChain || rawChain.length < 2) {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return;
+    }
+
     for (const segment of rawChain) {
       if (!validPersonaIds.has(segment.toLowerCase())) {
         await ctx.reply(this.t('bot.personaNotFound', { id: segment }, ctx.locale));
@@ -451,6 +518,19 @@ export class SharedSurfaceBotCommandPack {
 
     const formattedChain = rawChain.join(' -> ');
     await ctx.reply(this.t('bot.pipelineStarted', { chain: formattedChain }, ctx.locale));
+
+    if (this.pipelineExecutor) {
+      const pipelineInput = parsedStages && parsedStages.some((s) => Boolean(s.stagePrompt))
+        ? { chain: parsedStages }
+        : { chain: rawChain, initialPrompt: 'Execute pipeline sequence' };
+
+      const result = await this.pipelineExecutor.executePipeline(pipelineInput);
+      if (result.ok) {
+        await ctx.reply(`✅ **Pipeline Completed** (${formattedChain})\n\n${result.finalOutput}`);
+      } else {
+        await ctx.reply(`❌ **Pipeline Failed** (${formattedChain})\n\n${result.error || 'Execution failed'}`);
+      }
+    }
   }
 
   private async handleHelp(ctx: IMessageContext): Promise<void> {

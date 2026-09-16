@@ -418,4 +418,109 @@ describe('CentralChannelRuntimeService', () => {
       expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
     });
   });
+
+  describe('Ingress Persona Mentions and Pipelines', () => {
+    const mockPersona = {
+      id: 'executor',
+      name: 'Executor',
+      role: 'Worker',
+      avatar: 'hammer',
+      systemPrompt: 'Execute tasks directly.',
+      isolationMode: 'direct' as const,
+      passiveInspectionEnabled: false,
+      scheduleRoutines: [],
+      createdAt: '2026-05-17T00:00:00.000Z',
+      updatedAt: '2026-05-17T00:00:00.000Z',
+    };
+
+    const mockResearcher = {
+      id: 'researcher',
+      name: 'Researcher',
+      role: 'Auditor',
+      avatar: 'microscope',
+      systemPrompt: 'Audit code thoroughly.',
+      isolationMode: 'direct' as const,
+      passiveInspectionEnabled: false,
+      scheduleRoutines: [],
+      createdAt: '2026-05-17T00:00:00.000Z',
+      updatedAt: '2026-05-17T00:00:00.000Z',
+    };
+
+    it('routes natural ingress @persona <prompt> to the persona task runner', async () => {
+      const mockRegistry = {
+        listPersonas: jest.fn(() => [mockPersona]),
+        resolveMention: jest.fn((text: string) => ({
+          persona: mockPersona,
+          strippedPrompt: text.replace(/^@executor\s*/, ''),
+        })),
+        getPersona: jest.fn((id: string) => (id === 'executor' ? mockPersona : null)),
+      };
+      const mockRunner = {
+        runPersonaTask: jest.fn().mockResolvedValue({
+          ok: true,
+          output: 'Persona @executor completed migration.',
+        }),
+      };
+      const mockOrchestrator: CentralAgentOrchestratorPort = {
+        processMessage: jest.fn(),
+      };
+
+      const runtime = new CentralChannelRuntimeService({
+        orchestrator: mockOrchestrator,
+        personaRegistry: mockRegistry as any,
+        personaRunner: mockRunner as any,
+      });
+
+      const event = buildCanonicalEvent('@executor run database migration', 'chat-persona-1');
+      const result = await runtime.receiveCanonicalEvent(event);
+
+      expect(result.handled).toBe(true);
+      expect(result.status).toBe('success');
+      expect(result.response?.text).toBe('Persona @executor completed migration.');
+      expect(mockRunner.runPersonaTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          persona: mockPersona,
+          prompt: 'run database migration',
+        }),
+      );
+      expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
+    });
+
+    it('routes natural ingress pipeline @researcher find bugs -> @executor fix to pipeline executor', async () => {
+      const mockRegistry = {
+        listPersonas: jest.fn(() => [mockResearcher, mockPersona]),
+        resolveMention: jest.fn(),
+        getPersona: jest.fn((id: string) => {
+          if (id === 'researcher') return mockResearcher;
+          if (id === 'executor') return mockPersona;
+          return null;
+        }),
+      };
+      const mockRunner = {
+        runPersonaTask: jest.fn().mockImplementation(async (input: { persona: { id: string }; prompt: string }) => ({
+          ok: true,
+          output: `Handled by @${input.persona.id}`,
+        })),
+      };
+      const mockOrchestrator: CentralAgentOrchestratorPort = {
+        processMessage: jest.fn(),
+      };
+
+      const runtime = new CentralChannelRuntimeService({
+        orchestrator: mockOrchestrator,
+        personaRegistry: mockRegistry as any,
+        personaRunner: mockRunner as any,
+      });
+
+      const event = buildCanonicalEvent('@researcher audit auth -> @executor apply fix', 'chat-pipeline-1');
+      const result = await runtime.receiveCanonicalEvent(event);
+
+      expect(result.handled).toBe(true);
+      expect(result.status).toBe('success');
+      expect(result.response?.text).toContain('[Pipeline completed: @researcher -> @executor]');
+      expect(result.response?.text).toContain('Handled by @executor');
+      expect(mockRunner.runPersonaTask).toHaveBeenCalledTimes(2);
+      expect(mockOrchestrator.processMessage).not.toHaveBeenCalled();
+    });
+  });
 });
