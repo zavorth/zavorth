@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { AgentContextTaintTracker, TaintViolationError } from '../../security/sentinel/AgentContextTaintTracker.js';
+import { AgentContextTaintTracker, globalAgentContextTaintTracker, TaintViolationError } from '../../security/sentinel/AgentContextTaintTracker.js';
 import { LocalEgressProxy } from '../../security/sentinel/LocalEgressProxy.js';
 import { ZavorthTransactionApprovalLedgerService } from '../ZavorthTransactionApprovalLedgerService.js';
 
@@ -83,7 +83,7 @@ export class DisposableVirtualCardService {
   private readonly grants = new Map<string, VirtualCardGrant>();
 
   public constructor(options: DisposableVirtualCardServiceOptions = {}) {
-    this.taintTracker = options.taintTracker ?? new AgentContextTaintTracker();
+    this.taintTracker = options.taintTracker ?? globalAgentContextTaintTracker;
     this.egressProxy = options.egressProxy;
     this.ledgerService = options.ledgerService ?? new ZavorthTransactionApprovalLedgerService();
     this.now = options.now ?? (() => new Date());

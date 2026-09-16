@@ -17,6 +17,7 @@ import type { ZavorthTransactionCredentialValidationResult } from '../contracts/
 import { ZavorthTransactionConnectorRegistryService } from './ZavorthTransactionConnectorRegistryService.js';
 import { ZavorthTransactionCredentialRefService } from './ZavorthTransactionCredentialRefService.js';
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
+import { ZavorthPaperPaymentConnector } from './transaction/ZavorthPaperPaymentConnector.js';
 
 type RuntimeDeps = {
   now?: () => Date;
@@ -39,6 +40,12 @@ export class ZavorthTransactionRuntimeOrchestratorService {
     this.approvalLedger = deps.approvalLedger ?? new ZavorthTransactionApprovalLedgerService();
     this.credentialRefs = deps.credentialRefs ?? new ZavorthTransactionCredentialRefService();
     this.connectorRegistry = deps.connectorRegistry ?? new ZavorthTransactionConnectorRegistryService();
+    if (!deps.connectorRegistry) {
+      // F14.3: default composition registers the certified paper connector
+      // synchronously so CapabilityDiscovery and getPaymentConnector see it
+      // without a silent async race.
+      this.connectorRegistry.registerPaymentConnector(new ZavorthPaperPaymentConnector());
+    }
   }
 
   public buildSnapshot(): ZavorthTransactionRuntimeContractSnapshot {

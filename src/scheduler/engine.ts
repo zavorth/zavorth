@@ -24,6 +24,8 @@ export interface SchedulerEngineConfig {
   enableStagger?: boolean;
 }
 
+type TickListener = (now: Date) => Promise<void> | void;
+
 export class ZavorthSchedulerEngine {
   private readonly store: PersistentJobStore;
   private readonly tickIntervalMs: number;
@@ -33,6 +35,7 @@ export class ZavorthSchedulerEngine {
   private isRunning = false;
   private tickTimer: NodeJS.Timeout | null = null;
   private lastTickAt?: string;
+  private readonly tickListeners: TickListener[] = [];
 
   constructor(config: SchedulerEngineConfig = {}) {
     this.store = config.store || new PersistentJobStore();
@@ -70,8 +73,29 @@ export class ZavorthSchedulerEngine {
     logger.info('[SchedulerEngine] Stopped Zavorth Scheduler Engine.');
   }
 
+  /**
+   * Registers a listener called once per tick with the tick timestamp.
+   * Persona routines and other cron-like consumers plug in here — one tick
+   * loop per process, never parallel schedulers (extend, don't duplicate).
+   */
+  public registerTickListener(listener: TickListener): void {
+    this.tickListeners.push(listener);
+  }
+
   public async tick(now: Date = new Date()): Promise<void> {
     this.lastTickAt = now.toISOString();
+
+    // F12.2: persona routines share the central tick loop (never a parallel engine)
+    for (const listener of this.tickListeners) {
+      try {
+        await listener(now);
+      } catch (error: unknown) {
+        logger.warn('[SchedulerEngine] Tick listener failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
     const jobs = this.store.listJobs({ enabledOnly: true });
 
     for (const job of jobs) {

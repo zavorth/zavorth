@@ -33,6 +33,10 @@ import type { PersonaRegistryService } from '../agent/roster/PersonaRegistryServ
 import type { PersonaTaskRunner } from '../agent/roster/PersonaTaskRunnerContract.js';
 import { PersonaPipelineExecutor } from '../agent/roster/PersonaPipelineExecutor.js';
 import { parsePipelineChainWithPrompts } from '../../domain/surface/application/surface-projection/interaction/OmniMentionRouter.js';
+import { ChannelWakeOnDemandService } from './ChannelWakeOnDemandService.js';
+import { getSentinelHarness, type SentinelHarnessComposition } from '../../security/sentinel/SentinelHarnessComposition.js';
+import { PersonaRoutineScheduler } from '../../services/automation/PersonaRoutineScheduler.js';
+import { ZavorthSchedulerTool } from '../../tools/ZavorthSchedulerTool.js';
 
 export interface CentralAgentOrchestratorPort {
   processMessage(context: {
@@ -84,6 +88,10 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly personaRegistry: PersonaRegistryService | null;
   private readonly personaRunner: PersonaTaskRunner | null;
   private readonly pipelineExecutor: PersonaPipelineExecutor | null;
+  private readonly wakeService: ChannelWakeOnDemandService;
+  private readonly sentinelHarness: SentinelHarnessComposition;
+  private personaRoutineScheduler: PersonaRoutineScheduler | null = null;
+  private wakeUnpackFailures = 0;
   private readonly pendingApprovals = new Map<string, CanonicalApprovalIntent>();
 
   constructor(options: CentralChannelRuntimeOptions = {}) {
@@ -97,6 +105,34 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     this.personaRegistry = options.personaRegistry || null;
     this.personaRunner = options.personaRunner || null;
     this.pipelineExecutor = options.pipelineExecutor || null;
+    // Sentinel harness is composed on this runtime spine (F13.8): it owns the daemon
+    // and IPC lifecycle; the wake service shares its on-demand-resume contract (F14.2).
+    this.sentinelHarness = getSentinelHarness();
+    this.wakeService = new ChannelWakeOnDemandService();
+    this.attachPersonaRoutineSandbox();
+  }
+
+  /**
+   * Registers the persona routine scheduler with the shared scheduler engine tick.
+   * Persona memory remains local, and the hook only handles tool-permissible agents.
+   */
+  private attachPersonaRoutineSandbox(): void {
+    if (!this.personaRegistry || !this.personaRunner) {
+      return;
+    }
+    this.personaRoutineScheduler = new PersonaRoutineScheduler({
+      personaRegistry: this.personaRegistry,
+      personaRunner: this.personaRunner,
+      pipelineExecutor: this.pipelineExecutor,
+      centralChannelRuntime: this,
+    });
+    const registry = this.personaRegistry as unknown as { initialize?: () => Promise<void> };
+    if (typeof registry.initialize === 'function') {
+      void registry.initialize.call(this.personaRegistry).catch(() => undefined);
+    }
+    ZavorthSchedulerTool.getEngine().registerTickListener(() => {
+      void this.personaRoutineScheduler?.evaluateCronTick().catch(() => undefined);
+    });
   }
 
   public registerChannelAdapter(adapter: IChannelGatewayAdapter): void {
@@ -174,6 +210,33 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     }
 
     const sessionId = this.buildSessionKey(event.channelId, event.chatId, event.threadId);
+
+    // F14.2 wake-on-demand: every external channel ingress consults the wake service.
+    // If the resident agent is hibernated, a proof-backed fast-resume happens; on
+    // failure the payload is queued durably and the ingress proceeds degraded-not-lost.
+    try {
+      await this.wakeService.handleChannelIngress({
+        channel: event.channelId,
+        senderId: event.actor.channelUserId || event.actor.actorId,
+        messageId: event.eventId,
+        content: event.message.text ?? '',
+        sessionId,
+      });
+    } catch {
+      // Wake-service failures never block a real ingress packet.
+    }
+
+    // F13.2 wiring: external channel ingress marks the session as untrusted so the
+    // Sentinel taint guard can block mutating tools until a human lease clears it.
+    const ingressText = event.message.text;
+    if (ingressText && ingressText.trim().length > 0) {
+      this.sentinelHarness.getBridge().ingestUntrustedContent({
+        sessionId,
+        source: 'channel_message',
+        origin: `${event.channelId}:${event.actor.channelUserId || event.actor.actorId}`,
+        content: ingressText,
+      });
+    }
 
     const rawMode = event.metadata?.interactionMode;
     const interactionMode: SessionInteractionMode =

@@ -31,7 +31,7 @@ export class SentinelHarnessComposition {
   private static instance: SentinelHarnessComposition | null = null;
 
   private readonly daemon: ZavorthSentinelDaemon;
-  private readonly bridge: SentinelPersonaBridge;
+  private bridge: SentinelPersonaBridge;
   private ipcClient: SentinelIpcClient | null = null;
   private state: SentinelHarnessState = 'not-started';
   private startedAt: string | null = null;
@@ -43,6 +43,15 @@ export class SentinelHarnessComposition {
     this.bridge = new SentinelPersonaBridge({
       taintTracker: globalAgentContextTaintTracker,
       surrogateService: globalSurrogateTokenService,
+    });
+  }
+
+  private attachIpcClient(client: SentinelIpcClient): void {
+    this.ipcClient = client;
+    this.bridge = new SentinelPersonaBridge({
+      taintTracker: globalAgentContextTaintTracker,
+      surrogateService: globalSurrogateTokenService,
+      sentinelClient: client,
     });
   }
 
@@ -103,6 +112,12 @@ export class SentinelHarnessComposition {
       this.ipcClient = null;
     }
     await this.daemon.stop();
+    // Rebuild the bridge without the stale IPC client so post-stop use is
+    // explicit local-only (taint + surrogate), never a dangling socket handle.
+    this.bridge = new SentinelPersonaBridge({
+      taintTracker: globalAgentContextTaintTracker,
+      surrogateService: globalSurrogateTokenService,
+    });
     this.state = 'stopped';
     return this.getStatus();
   }
@@ -128,7 +143,7 @@ export class SentinelHarnessComposition {
         authToken: this.daemon.getAuthToken(),
       });
       await client.connect();
-      this.ipcClient = client;
+      this.attachIpcClient(client);
       this.state = 'listening';
       this.startedAt = new Date().toISOString();
       logger.info('[SentinelHarness] Daemon listening', { socketPath: this.daemon.getSocketPath() });
