@@ -8,6 +8,7 @@ import { ProviderResolutionLadderService } from '../../../services/ProviderResol
 import { EgressNetPolicyGuard } from '../../../security/EgressNetPolicyGuard.js';
 import { ZavorthTerminalBackendsService } from '../../../services/ZavorthTerminalBackendsService.js';
 import { createGovernedToolProxy } from '../../../domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
+import { getSentinelHarness } from '../../../security/sentinel/SentinelHarnessComposition.js';
 
 const ISOLATED_MODES = new Set<PersonaIsolationMode>([
   'docker',
@@ -197,6 +198,7 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
 
     // 3. Materialize allowedTools via ToolRegistry and createGovernedToolProxy gate (C5)
     let tools: ToolDefinition[] = [];
+    const sessionId = input.sessionId ?? '';
     if (Array.isArray(input.persona.allowedTools) && input.persona.allowedTools.length > 0) {
       const allowedSet = new Set(input.persona.allowedTools.map((t) => t.toLowerCase().trim()));
       if (this.toolRegistry) {
@@ -212,6 +214,20 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
             new Set(input.persona.allowedTools),
           );
         }
+      }
+    }
+
+    // F13.8 Sentinel taint governance: every persona tool that the shared bridge
+    // blocks (mutating action under active taint, or tool outside allowedTools)
+    // fails the dispatch closed instead of silently dropping the capability.
+    for (const tool of tools) {
+      const guard = getSentinelHarness().getBridge().evaluateActionGuards(input.persona, sessionId, tool.name);
+      if (!guard.ok) {
+        return {
+          ok: false,
+          output: '',
+          error: `Persona @${input.persona.id} tool "${tool.name}" blocked by Sentinel guard: ${guard.reason}`,
+        };
       }
     }
 
