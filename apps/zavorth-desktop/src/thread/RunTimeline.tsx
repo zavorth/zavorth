@@ -16,6 +16,8 @@ export type RunTimelineProps = {
   /** When provided, skip rebuild and use these items. */
   items?: TimelineItem[];
   compactLimit?: number;
+  /** Optional external step selection callback */
+  onSelectStep?: (item: TimelineItem, index: number) => void;
 };
 
 function statusLabel(item: TimelineItem): string {
@@ -66,6 +68,19 @@ export function RunTimeline(props: RunTimelineProps) {
   const limit = props.compactLimit ?? 8;
   const compact = useMemo(() => compactRunTimeline(built, limit), [built, limit]);
   const [expanded, setExpanded] = useState(false);
+  const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+
+  const activeIndex = scrubIndex !== null ? Math.min(Math.max(0, scrubIndex), built.length - 1) : null;
+  const activeItem = activeIndex !== null ? built[activeIndex] : null;
+
+  const handleStepChange = (newIndex: number) => {
+    const clamped = Math.max(0, Math.min(built.length - 1, newIndex));
+    setScrubIndex(clamped);
+    if (props.onSelectStep && built[clamped]) {
+      props.onSelectStep(built[clamped], clamped);
+    }
+  };
+
   const visible = expanded ? built : compact.visible;
 
   if (!built.length) return null;
@@ -90,28 +105,121 @@ export function RunTimeline(props: RunTimelineProps) {
           </button>
         ) : null}
       </div>
+
+      {/* Trajectory Scrubber (16.1.5) */}
+      {built.length > 1 ? (
+        <div
+          className="zvd-run-timeline__scrubber flex flex-col gap-1.5 p-2 mb-2.5 bg-[#161b22] border border-[#30363d] rounded-lg"
+          aria-label={t('thread.timeline.scrubber')}
+        >
+          <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+            <span>{t('thread.timeline.scrubber')}</span>
+            <span>
+              {t('thread.timeline.step')
+                .replace('{current}', String((activeIndex !== null ? activeIndex : built.length - 1) + 1))
+                .replace('{total}', String(built.length))}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleStepChange(0)}
+              disabled={activeIndex === 0}
+              title={t('thread.timeline.firstStep')}
+              className="px-1.5 py-0.5 text-xs bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 rounded text-slate-300 transition-colors"
+            >
+              |◀
+            </button>
+            <button
+              type="button"
+              onClick={() => handleStepChange((activeIndex !== null ? activeIndex : built.length - 1) - 1)}
+              disabled={activeIndex === 0}
+              title={t('thread.timeline.prevStep')}
+              className="px-2 py-0.5 text-xs bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 rounded text-slate-300 transition-colors"
+            >
+              ◀
+            </button>
+
+            <input
+              type="range"
+              min={0}
+              max={built.length - 1}
+              value={activeIndex !== null ? activeIndex : built.length - 1}
+              onChange={(e) => handleStepChange(Number(e.target.value))}
+              className="flex-1 accent-[#238636] cursor-pointer h-1.5 bg-[#21262d] rounded-lg appearance-none"
+            />
+
+            <button
+              type="button"
+              onClick={() => handleStepChange((activeIndex !== null ? activeIndex : 0) + 1)}
+              disabled={activeIndex === built.length - 1}
+              title={t('thread.timeline.nextStep')}
+              className="px-2 py-0.5 text-xs bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 rounded text-slate-300 transition-colors"
+            >
+              ▶
+            </button>
+            <button
+              type="button"
+              onClick={() => handleStepChange(built.length - 1)}
+              disabled={activeIndex === built.length - 1}
+              title={t('thread.timeline.latestStep')}
+              className="px-1.5 py-0.5 text-xs bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 rounded text-slate-300 transition-colors"
+            >
+              ▶|
+            </button>
+          </div>
+
+          {activeItem ? (
+            <div
+              className="mt-1 p-1.5 text-xs rounded bg-[#0d1117] border border-[#21262d] flex items-center justify-between gap-2"
+              style={{ borderLeft: '2px solid #3fb950' }}
+            >
+              <span className="font-semibold text-slate-200 truncate">{activeItem.title}</span>
+              <span className="text-[10px] text-slate-500 font-mono shrink-0">
+                {new Date(activeItem.at).toLocaleTimeString()}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <ol className="zvd-run-timeline__list">
-        {visible.map(item => (
-          <li
-            key={item.id}
-            className={`zvd-run-timeline__item is-${item.kind} is-${item.status || 'info'}`}
-            data-timeline-id={item.id}
-          >
-            <span className="zvd-run-timeline__dot" aria-hidden="true" />
-            <div className="zvd-run-timeline__body">
-              <div className="zvd-run-timeline__row">
-                <span className="zvd-run-timeline__kind">{kindLabel(item)}</span>
-                <strong className="zvd-run-timeline__item-title">{item.title}</strong>
-                {item.status ? (
-                  <span className="zvd-run-timeline__status">{statusLabel(item)}</span>
+        {visible.map((item, idx) => {
+          const isSelected = activeIndex !== null && built[activeIndex]?.id === item.id;
+          return (
+            <li
+              key={item.id}
+              className={`zvd-run-timeline__item is-${item.kind} is-${item.status || 'info'}${isSelected ? ' is-scrubbed-active' : ''}`}
+              data-timeline-id={item.id}
+              onClick={() => handleStepChange(idx)}
+              style={
+                isSelected
+                  ? {
+                      backgroundColor: 'rgba(63, 185, 80, 0.08)',
+                      borderLeft: '3px solid #3fb950',
+                      borderRadius: '4px',
+                      paddingLeft: '4px',
+                    }
+                  : { cursor: 'pointer' }
+              }
+            >
+              <span className="zvd-run-timeline__dot" aria-hidden="true" />
+              <div className="zvd-run-timeline__body">
+                <div className="zvd-run-timeline__row">
+                  <span className="zvd-run-timeline__kind">{kindLabel(item)}</span>
+                  <strong className="zvd-run-timeline__item-title">{item.title}</strong>
+                  {item.status ? (
+                    <span className="zvd-run-timeline__status">{statusLabel(item)}</span>
+                  ) : null}
+                </div>
+                {item.detail ? (
+                  <p className="zvd-run-timeline__detail">{item.detail}</p>
                 ) : null}
               </div>
-              {item.detail ? (
-                <p className="zvd-run-timeline__detail">{item.detail}</p>
-              ) : null}
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
