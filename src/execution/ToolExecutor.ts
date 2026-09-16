@@ -29,6 +29,7 @@ import { HandoffAuditor } from '../policy/handoffAuditor.js';
 import { SecuritySessionBreaker } from '../policy/securitySessionBreaker.js';
 import { UnifiedPolicyKernel } from '../policy/unifiedPolicyKernel.js';
 import { InnerLoopGate } from '../loop/innerLoopGate.js';
+import { ToolExecutionCircuitBreaker } from '../runtime/agent/ToolExecutionCircuitBreaker.js';
 import {
   detectSensitiveData,
   redactSensitiveText,
@@ -67,6 +68,7 @@ type ToolExecutorRuntime = {
   proceduralBridgeService?: Pick<UserModelMnemosProceduralBridgeService, 'getScopedGuidanceForTool'>;
   autoClassifier?: AutoClassifier | null;
   innerLoopGate?: InnerLoopGate | null;
+  toolCircuitBreaker?: ToolExecutionCircuitBreaker | null;
   metrics?: GovernanceMetricsLedger | null;
 };
 
@@ -129,6 +131,7 @@ export class ToolExecutor {
   private proceduralBridge: Pick<UserModelMnemosProceduralBridgeService, 'getScopedGuidanceForTool'> | null;
   private readonly unifiedAuditor: HandoffAuditor;
   private readonly unifiedBreaker: SecuritySessionBreaker;
+  private readonly toolCircuitBreaker: ToolExecutionCircuitBreaker;
   private readonly autoClassifier: AutoClassifier;
   private readonly innerLoopGate: InnerLoopGate;
   private lastContinuityEnvelope: OperatorContinuityEnvelope | null = null;
@@ -149,10 +152,15 @@ export class ToolExecutor {
     this.proceduralBridge = runtime.proceduralBridgeService || null;
     this.unifiedAuditor = new HandoffAuditor();
     this.unifiedBreaker = new SecuritySessionBreaker();
+    this.toolCircuitBreaker = runtime.toolCircuitBreaker || new ToolExecutionCircuitBreaker();
     this.autoClassifier = runtime.autoClassifier || new AutoClassifier({
       kernel: new UnifiedPolicyKernel({ auditor: this.unifiedAuditor, breaker: this.unifiedBreaker, metrics: runtime.metrics }),
     });
     this.innerLoopGate = runtime.innerLoopGate || new InnerLoopGate({ metrics: runtime.metrics });
+  }
+
+  public getToolCircuitBreaker(): ToolExecutionCircuitBreaker {
+    return this.toolCircuitBreaker;
   }
 
   public getLastContinuityEnvelope(): OperatorContinuityEnvelope | null {
@@ -270,6 +278,33 @@ export class ToolExecutor {
         },
       });
       throw new Error(`Tool "${toolName}" not found in the registry.`);
+    }
+
+    const circuitBreakerStatus = this.toolCircuitBreaker.check(toolName);
+    if (circuitBreakerStatus.tripped) {
+      continuity = this.finalizeBlockedContinuity(continuity, {
+        action: 'deny',
+        allowed: false,
+        rule: 'TOOL_CIRCUIT_BREAKER_TRIPPED',
+        reasons: [circuitBreakerStatus.reason || `Tool "${toolName}" is paused due to repeated identical errors.`],
+        summary: circuitBreakerStatus.reason || `Tool "${toolName}" is paused due to repeated identical errors.`,
+      });
+      await this.recordTelemetry(traceId, 'tool.failed', 'circuit_breaker_tripped', {
+        toolName,
+        argKeys,
+        operatorContinuity: this.continuityKernel.toPublicView(continuity),
+      });
+      await this.hookPipeline.run({
+        event: 'runtime.exec_failed',
+        workspace,
+        context: {
+          traceId,
+          toolName,
+          reason: 'circuit_breaker_tripped',
+          argKeys,
+        },
+      });
+      throw new Error(circuitBreakerStatus.reason || `Tool "${toolName}" circuit breaker tripped.`);
     }
 
     const fastReject = this.innerLoopGate.fastReject(toolName, input);
@@ -597,6 +632,7 @@ export class ToolExecutor {
           resultLength: String(finalResult || '').length,
         },
       });
+      this.toolCircuitBreaker.recordSuccess(toolName);
       return finalResult;
     } catch (error: unknown) {
       const err = asErrorLike(error);
@@ -762,6 +798,7 @@ Return only the corrected TypeScript file content.`;
                         },
                       });
 
+                      this.toolCircuitBreaker.recordSuccess(toolName);
                       return healedResult;
                     }
                   }
@@ -775,13 +812,20 @@ Return only the corrected TypeScript file content.`;
         this.logRepo.log('error', 'ToolExecutor', `Auto-Debugger self-healing failed: ${healErr.stack || healErr.message}`);
       }
 
-      const message = redactSensitiveText(err.message || String(error));
+      const failureRecord = this.toolCircuitBreaker.recordFailure(toolName, error);
+      const rawErrorMessage = redactSensitiveText(err.message || String(error));
+      const message = failureRecord.tripped
+        ? `[CIRCUIT BREAKER TRIPPED] Tool "${toolName}" failed ${failureRecord.consecutiveCount} consecutive times with identical error: "${rawErrorMessage}". Task paused to prevent token burn.`
+        : rawErrorMessage;
+
       continuity = this.continuityKernel.attachResult(continuity, resultFromToolOutcome({
         ok: false,
         status: 'failed',
         summary: message,
         data: {
           policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
+          consecutiveToolFailures: failureRecord.consecutiveCount,
+          circuitBreakerTripped: failureRecord.tripped,
         },
       }));
       continuity = this.continuityKernel.finalizeReceipt(continuity, {
@@ -789,9 +833,11 @@ Return only the corrected TypeScript file content.`;
       });
       this.lastContinuityEnvelope = continuity;
       this.logRepo.log('error', 'ToolExecutor', `Tool ${toolName} failed: ${message}`);
-      await this.recordTelemetry(traceId, 'tool.failed', 'failed', {
+      await this.recordTelemetry(traceId, 'tool.failed', failureRecord.tripped ? 'circuit_breaker_tripped' : 'failed', {
         toolName,
         errorMessage: message,
+        consecutiveToolFailures: failureRecord.consecutiveCount,
+        circuitBreakerTripped: failureRecord.tripped,
         policyBrokerReceiptId: securityBrokerDecision.receipt.receiptId,
         operatorContinuity: this.continuityKernel.toPublicView(continuity),
       });
@@ -801,10 +847,13 @@ Return only the corrected TypeScript file content.`;
         context: {
           traceId,
           toolName,
-          reason: 'tool_execution_failed',
+          reason: failureRecord.tripped ? 'circuit_breaker_tripped' : 'tool_execution_failed',
           errorMessage: message,
         },
       });
+      if (failureRecord.tripped) {
+        throw new Error(message);
+      }
       throw error;
     }
   }
