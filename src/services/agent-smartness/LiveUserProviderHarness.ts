@@ -24,6 +24,7 @@ import {
   extractOpenAiToolCall,
   multiStepTextPasses,
 } from '../../providers/adapters/LiveProviderResponseParsers.js';
+import { assertProviderRequestTargetAllowed } from '../../ai-gateway/lib/security/egressGuard.js';
 
 export {
   resolveLiveCredentials,
@@ -194,6 +195,22 @@ function exactProbeToken(text: string): boolean {
   return String(text || '').trim() === LIVE_PROBE_TOKEN;
 }
 
+/**
+ * Explicit live-validation missions (echo probe + multi-step tool plan).
+ *
+ * Ownership map (do not duplicate — extend the owner instead):
+ * - Smartness missions (this file): exact-token echo + marker tool round, explicit-only.
+ * - Provider registration gate: `UniversalProviderContractHarness` (8 generic checks).
+ * - Setup-time validation: `ZavorthProviderLiveValidationService` (consent + proof).
+ *
+ * The per-vendor probe paths below (gemini/openai/anthropic) are frozen legacy:
+ * no new families may be added here — unknown providers resolve through the
+ * production runtime path (`runRuntimeProbe`/`runRuntimeMultiStep`), which is
+ * provider-agnostic by construction. All raw HTTP in this file funnels through
+ * `requestWithRateLimitRetry`, which enforces the single shared SSRF egress
+ * boundary owned by `ai-gateway/lib/security/egressGuard` (same as the
+ * universal harness).
+  */
 export class LiveUserProviderHarness {
   private readonly i18n: ZavorthI18nService;
 
@@ -238,6 +255,9 @@ export class LiveUserProviderHarness {
   private async requestWithRateLimitRetry(
     req: LiveHttpRequest,
   ): Promise<LiveHttpResponse & { rateLimitRetries: number }> {
+    // Shared egress boundary: reject disallowed targets before any byte leaves
+    // the host. Violations throw and surface as honest `fail`, never success.
+    await assertProviderRequestTargetAllowed(req.url);
     const max = this.maxRateLimitRetries();
     let last: LiveHttpResponse = { status: 0, body: 'no response' };
     let rateLimitRetries = 0;
