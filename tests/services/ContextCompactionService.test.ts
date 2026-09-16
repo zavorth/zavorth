@@ -192,4 +192,46 @@ describe('ContextCompactionService', () => {
     expect(result.compactedMessages[0].id).toBe('zavorth-session-summary');
     expect(result.compactedMessages[1].role).toBe('user');
   });
+
+  it('preserves head instructions and recent tail verbatim while compacting middle turns (16.2.2)', () => {
+    const service = new ContextCompactionService();
+    const messages: ContextCompactionMessage[] = [
+      { role: 'system', content: 'You are Zavorth, an elite autonomous engineering agent.' },
+      { role: 'user', content: 'Initial primary mission: refactor the authentication subsystem.' },
+      { role: 'assistant', content: 'Step 1: Inspecting files.' },
+      { role: 'tool', toolName: 'read_file', status: 'ok', content: 'legacy auth code lines 1 to 500' },
+      { role: 'assistant', content: 'Step 2: Found vulnerabilities.' },
+      { role: 'tool', toolName: 'scan', status: 'ok', content: 'scan results: 3 warnings' },
+      { role: 'assistant', content: 'Recent turn 1: fixing auth now.' },
+      { role: 'user', content: 'Recent turn 2: please proceed with tests.' },
+    ];
+
+    const result = service.compact({
+      messages,
+      now: new Date('2026-05-18T12:00:00.000Z'),
+      usableContextTokens: 30,
+      reservedTokenBuffer: 1,
+      recentVerbatimTurns: 2,
+      preserveHeadTurns: 2, // Retain system prompt + initial user prompt
+    });
+
+    expect(result.mode).toBe('incremental-anchored-compaction');
+    expect(result.preservedHeadTurns).toBe(2);
+    expect(result.preservedRecentTurns).toBe(2);
+
+    // Verify Head preservation:
+    expect(result.compactedMessages[0].role).toBe('system');
+    expect(result.compactedMessages[0].content).toBe('You are Zavorth, an elite autonomous engineering agent.');
+    expect(result.compactedMessages[1].role).toBe('user');
+    expect(result.compactedMessages[1].content).toBe('Initial primary mission: refactor the authentication subsystem.');
+
+    // Verify Middle is compacted:
+    expect(result.compactedMessages[2].id).toBe('zavorth-session-summary');
+    expect(result.compactedMessages[2].content).toContain('<zavorth-session-summary>');
+
+    // Verify Tail preservation:
+    expect(result.compactedMessages[3].content).toBe('Recent turn 1: fixing auth now.');
+    expect(result.compactedMessages[4].content).toBe('Recent turn 2: please proceed with tests.');
+    expect(result.compactedMessages).toHaveLength(5);
+  });
 });

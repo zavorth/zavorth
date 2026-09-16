@@ -37,6 +37,7 @@ export type ContextCompactionInput = {
   reservedTokenBuffer?: number;
   idleMicrocompactMs?: number;
   recentVerbatimTurns?: number;
+  preserveHeadTurns?: number;
   existingAnchorSummary?: string | null;
 };
 
@@ -60,6 +61,7 @@ export type ContextCompactionDecision = {
   estimatedAfterTokens: number;
   reductionTokens: number;
   preservedRecentTurns: number;
+  preservedHeadTurns?: number;
   clearedToolOutputs: number;
   compactedOlderMessages: number;
   anchorSummary: ContextCompactionAnchorSummary | null;
@@ -136,6 +138,7 @@ export class ContextCompactionService {
     const estimatedBeforeTokens = this.estimateTokensForMessages(messages);
     const usableContextTokens = Math.max(1, Number(input.usableContextTokens || 128000));
     const reservedTokenBuffer = Math.max(0, Number(input.reservedTokenBuffer ?? ZAVORTH_MNEMOS_RESERVED_TOKEN_BUFFER));
+    const preserveHeadTurns = Math.max(0, Number(input.preserveHeadTurns || 0));
     const recentVerbatimTurns = Math.max(1, Math.min(Number(input.recentVerbatimTurns || ZAVORTH_MNEMOS_RECENT_VERBATIM_TURNS), 12));
     const idleThreshold = Math.max(1, Number(input.idleMicrocompactMs || ZAVORTH_MNEMOS_IDLE_MICROCOMPACT_MS));
     const lastActivity = normalizeDate(input.lastActivityAt);
@@ -161,7 +164,7 @@ export class ContextCompactionService {
     if (shouldAnchor) {
       mode = 'incremental-anchored-compaction';
       reason = `Estimated context exceeds usable budget (${estimatedBeforeTokens} > ${usableContextTokens - reservedTokenBuffer}). Older turns were anchored.`;
-      const anchor = this.anchorCompact(compactedMessages, recentVerbatimTurns, input.existingAnchorSummary || null);
+      const anchor = this.anchorCompact(compactedMessages, recentVerbatimTurns, input.existingAnchorSummary || null, preserveHeadTurns);
       compactedMessages = anchor.messages;
       compactedOlderMessages = anchor.compactedOlderMessages;
       anchorSummary = anchor.anchorSummary;
@@ -181,6 +184,7 @@ export class ContextCompactionService {
       estimatedAfterTokens,
       reductionTokens: Math.max(0, estimatedBeforeTokens - estimatedAfterTokens),
       preservedRecentTurns: Math.min(recentVerbatimTurns, messages.length),
+      preservedHeadTurns: preserveHeadTurns > 0 ? Math.min(preserveHeadTurns, messages.length) : 0,
       clearedToolOutputs,
       compactedOlderMessages,
       anchorSummary,
@@ -240,28 +244,48 @@ export class ContextCompactionService {
     return { messages: compacted, clearedToolOutputs };
   }
 
-  private anchorCompact(messages: ContextCompactionMessage[], recentVerbatimTurns: number, existingAnchorSummary: string | null): {
+  private anchorCompact(
+    messages: ContextCompactionMessage[],
+    recentVerbatimTurns: number,
+    existingAnchorSummary: string | null,
+    preserveHeadTurns = 0,
+  ): {
     messages: ContextCompactionMessage[];
     compactedOlderMessages: number;
     anchorSummary: ContextCompactionAnchorSummary;
   } {
-    const splitIndex = Math.max(0, messages.length - recentVerbatimTurns);
-    const older = messages.slice(0, splitIndex);
+    const headCount = Math.max(0, preserveHeadTurns);
+    const splitIndex = Math.max(headCount, messages.length - recentVerbatimTurns);
+    const head = messages.slice(0, headCount);
+    const middle = messages.slice(headCount, splitIndex);
     const recent = messages.slice(splitIndex);
-    const anchorSummary = this.buildAnchorSummary(older, existingAnchorSummary);
+
+    const anchorSummary = this.buildAnchorSummary(
+      middle.length > 0 ? middle : (headCount === 0 ? messages.slice(0, splitIndex) : head),
+      existingAnchorSummary,
+    );
     const anchorMessage: ContextCompactionMessage = {
       id: 'zavorth-session-summary',
       role: 'system',
       content: this.renderAnchorSummary(anchorSummary),
       metadata: {
         generatedBy: 'ContextCompactionService',
-        compactedOlderMessages: older.length,
+        compactedOlderMessages: middle.length || (headCount === 0 ? messages.length - recent.length : 0),
       },
     };
 
+    let resultMessages: ContextCompactionMessage[];
+    if (middle.length > 0) {
+      resultMessages = [...head, anchorMessage, ...recent];
+    } else if (headCount === 0 && messages.length > recentVerbatimTurns) {
+      resultMessages = [anchorMessage, ...recent];
+    } else {
+      resultMessages = messages;
+    }
+
     return {
-      messages: older.length ? [anchorMessage, ...recent] : messages,
-      compactedOlderMessages: older.length,
+      messages: resultMessages,
+      compactedOlderMessages: middle.length || (headCount === 0 ? messages.length - recent.length : 0),
       anchorSummary,
     };
   }
