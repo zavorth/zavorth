@@ -149,7 +149,6 @@ export class AgentRunLlmRequestBuilder {
       projectRoot: resolvePluginOsProjectRoot(run.metadata),
       recordTelemetry: false,
     });
-    // P1: clear credential readiness (presence only — never secret values).
     try {
       systemPrompt = `${systemPrompt}\n\n${formatCredentialReadinessBlock()}`;
     } catch (err: unknown) {
@@ -157,7 +156,6 @@ export class AgentRunLlmRequestBuilder {
         error: asErrorLike(err).message,
       });
     }
-    // P2: unify direct tools vs zavorth_action mental model.
     try {
       systemPrompt = `${systemPrompt}\n\n${formatAgentToolModelGuidance()}`;
     } catch (err: unknown) {
@@ -165,8 +163,8 @@ export class AgentRunLlmRequestBuilder {
         error: asErrorLike(err).message,
       });
     }
-    // P3: when the active model has no native tool calling, teach it the
-    // emulated invocation format so it can still request governed tools.
+    // When the active model has no native tool calling, teach it the emulated
+    // invocation format so governed tools remain reachable.
     try {
       const emulationSpec = this.buildEmulatedToolSpecification(run, request);
       if (emulationSpec) {
@@ -177,9 +175,6 @@ export class AgentRunLlmRequestBuilder {
         error: asErrorLike(err).message,
       });
     }
-    // P4: inject live surface capability hints (F10.2) resolved from real
-    // channel evidence (observed > probed > declared), so degraded affordances
-    // translate into graceful text fallbacks on the next turn.
     try {
       systemPrompt = `${systemPrompt}${buildSurfaceCapabilitiesBlock(capabilityContext)}`;
     } catch (err: unknown) {

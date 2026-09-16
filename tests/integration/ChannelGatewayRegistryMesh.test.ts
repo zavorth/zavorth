@@ -37,7 +37,7 @@ describe('ChannelGatewayRegistryMesh Integration', () => {
     }
   });
 
-  describe('Hot-Reload & Cached Readiness Probing (Phase 10 / F10.4)', () => {
+  describe('Hot-Reload & Cached Readiness Probing', () => {
     it('supports dynamic unregistration and hot-reload of platform descriptors with ledger tracking', () => {
       const ledgerService = new ChannelDeliveryLedgerService({ autoPersist: false });
       const registry = new ChannelGatewayRegistry({ ledgerService });

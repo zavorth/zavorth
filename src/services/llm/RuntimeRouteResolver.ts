@@ -62,7 +62,7 @@ export type RuntimeRouteResolverDeps = {
   observedToolCalling?: (providerId: string, modelId: string) => ToolCallingTrack;
   observedToolCallingEvidence?: (providerId: string, modelId: string) => ObservedToolCallingEvidence | null;
   capabilityPolicy?: ToolCallingCapabilityPolicy;
-  /** Provider plugin seam (Phase 10): metadata governs route for plugin ids. */
+  /** Plugin metadata governs the route for plugin provider ids. */
   pluginMetadataLookup?: (providerId: string) => ProviderPluginMetadata | null;
   /** Live-probe evidence (source 'probe') overriding adapter/catalog guesses. */
   probeEvidence?: (providerId: string, modelId: string, protocol: string) => CapabilityEvidence[];
@@ -179,7 +179,7 @@ export class RuntimeRouteResolver {
         'not_found',
         providerId,
         '',
-        `${reason} This provider cannot be described as a canonical route yet; bespoke transports land with the provider seams (Phase 10).`,
+        `${reason} This provider cannot be described as a canonical route yet; bespoke transports land with the provider seams.`,
       );
     }
   }
@@ -234,7 +234,7 @@ export class RuntimeRouteResolver {
     return toProviderProtocol(target.adapterKind) ?? 'custom';
   }
 
-  /** Plugin seam metadata (Phase 10) for a provider id, when registered. */
+  /** Plugin seam metadata for a provider id, when registered. */
   private pluginMetadata(providerId: string): ProviderPluginMetadata | null {
     try {
       return (this.deps.pluginMetadataLookup ?? ((id) => getProviderPlugin(id)?.metadata ?? null))(providerId);
@@ -407,10 +407,10 @@ export class RuntimeRouteResolver {
   }
 
   /**
-   * Plugin-declared capabilities (Phase 10 seam): what a plugin claims it can
-   * do is taken verbatim — including capability rejections ("sem tools",
-   * "somente streaming", "rejeita capabilities"). Evidence source 'adapter'
-   * records the plugin itself as the authority.
+   * Plugin-declared capabilities: what a plugin claims it can do is taken
+   * verbatim — including capability rejections ("no tools", "streaming only",
+   * "capability rejected"). Evidence source 'adapter' records the plugin
+   * itself as the authority.
    */
   private describePluginCapabilities(
     pluginMeta: ProviderPluginMetadata,

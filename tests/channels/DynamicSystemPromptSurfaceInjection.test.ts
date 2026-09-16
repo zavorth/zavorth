@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
-describe('DynamicSystemPromptService Surface Capability Injection (Phase 10 / F10.2)', () => {
+describe('DynamicSystemPromptService Surface Capability Injection', () => {
   const FULL_PROMPT = 'Base system prompt instructions for tests.';
   let tempDir: string;
   let testStore: ChannelCapabilityEvidenceStore;

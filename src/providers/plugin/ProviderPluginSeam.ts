@@ -1,5 +1,5 @@
 /**
- * Public provider plugin seam (Phase 10 of the runtime unification plan).
+ * Public provider plugin seam.
  *
  * A future provider plugs in by registering metadata + an implementation
  * factory — it never edits surfaces, catalogs or the core. The canonical

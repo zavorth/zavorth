@@ -160,7 +160,6 @@ export async function replyWithDiscordSurfaceResponse(
       : null;
 
   if (ctx.reply) {
-    // F10.3 outbound pipeline: adapt tables, redact secrets/PII, chunk safely.
     const outboundText = ChannelPiiRedactionService.redactForChannel(
       adaptMarkdownTables(projected.text, 'discord'),
     );

@@ -5,7 +5,7 @@ import { ActorSqliteStore } from '../../src/infrastructure/actors/ActorSqliteSto
 import { defaultChannelDeliveryLedgerService } from '../../src/channels/ledger/ChannelDeliveryLedgerService.js';
 import { defaultChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
 
-describe('Cross-Surface Approval Continuity & Transport Truth (F10.6)', () => {
+describe('Cross-Surface Approval Continuity & Transport Truth', () => {
   let actorStore: ActorSqliteStore;
   let actorRegistry: ActorRegistryService;
   let runtime: CentralChannelRuntimeService;

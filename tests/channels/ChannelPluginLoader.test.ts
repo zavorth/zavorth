@@ -7,7 +7,7 @@ import { ChannelCapabilityEvidenceStore } from '../../src/channels/capabilities/
 import { ChannelGatewayRegistry } from '../../src/gateways/ChannelGatewayRegistry.js';
 import { loadDiskChannelPlugins } from '../../src/providers/plugins/PluginLoader.js';
 
-describe('Door 2 Channel Plugins & defineChannel (F10.5)', () => {
+describe('Door 2 Channel Plugins & defineChannel', () => {
   let tempDir: string;
 
   beforeEach(() => {

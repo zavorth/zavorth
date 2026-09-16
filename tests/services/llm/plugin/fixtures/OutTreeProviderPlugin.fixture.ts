@@ -1,8 +1,7 @@
 /**
- * Out-of-tree plugin fixture (Phase 10): this file simulates a third-party
- * plugin package. It imports only the public seam surface and the provider
- * interface — never internal modules — proving a future provider plugs in
- * without touching the core or any surface.
+ * Out-of-tree plugin fixture: simulates a third-party plugin package that
+ * imports only the public seam surface and the provider interface, proving a
+ * provider plugs in without touching the core or any surface.
  */
 
 import { ProviderPluginSeam, type ProviderPlugin } from '../../../../../src/providers/plugin/ProviderPluginSeam.js';

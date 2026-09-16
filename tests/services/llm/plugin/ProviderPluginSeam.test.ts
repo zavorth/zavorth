@@ -18,7 +18,7 @@ function plainClient(reply: string): ILlmProvider {
   return fakeClient(async () => ({ content: reply, toolCalls: [], finishReason: 'stop' }));
 }
 
-describe('Provider plugin seam (Phase 10)', () => {
+describe('Provider plugin seam', () => {
   const envBackup = { ...process.env };
 
   afterEach(() => {

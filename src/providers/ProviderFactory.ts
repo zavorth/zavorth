@@ -200,9 +200,6 @@ export class ProviderFactory {
     const plugin = getProviderPlugin(target.providerName);
     let provider: ILlmProvider;
     if (plugin) {
-      // Plugin seam (Phase 10): the plugin owns its client/protocol entirely —
-      // the runtime only wraps it with the same guarantees as built-ins. The
-      // plugin resolves its own credential value from the env-var NAME.
       provider = plugin.createProvider({
         baseUrl: target.baseUrl || plugin.metadata.baseUrl || null,
         credentialEnv: plugin.metadata.credentialEnv,

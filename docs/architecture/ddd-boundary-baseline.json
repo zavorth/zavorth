@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-15T21:21:14.469Z",
+  "generatedAt": "2026-09-16T05:06:21.372Z",
   "intent": "Legacy DDD boundary exceptions. New domain/application/facade imports into concrete runtime/services/config/api roots must not be added.",
   "bannedRoots": [
     "src/services",

@@ -74,8 +74,6 @@ export async function replyWithTelegramSurfaceResponse(
     : [];
   const voiceReplyEnabled = Boolean(rawReplyOpts.voiceReplyEnabled);
 
-  // F10.3 outbound pipeline: adapt tables for chat surfaces, redact secrets/PII,
-  // then split into semantic chunks that respect the platform text limit.
   const outboundText = ChannelPiiRedactionService.redactForChannel(
     adaptMarkdownTables(output.text, 'telegram'),
   );

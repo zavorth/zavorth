@@ -2,7 +2,7 @@ import { splitIntoSemanticChunks } from '../../src/channels/format/ChannelSemant
 import { adaptMarkdownTables } from '../../src/channels/format/ChannelTableFormatAdapter';
 import { ChannelPiiRedactionService } from '../../src/channels/security/ChannelPiiRedactionService';
 
-describe('Channel Formatting & Redaction (Phase 10 / F10.3)', () => {
+describe('Channel Formatting & Redaction', () => {
   describe('ChannelSemanticChunker', () => {
     it('returns single chunk when text fits within maxChunkLength', () => {
       const text = 'Hello world, this is a short message.';

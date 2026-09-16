@@ -30,7 +30,6 @@ export async function handleZavorthChannelsCliCommand(params: {
     const rows: ChannelStatusRow[] = [];
 
     for (const descriptor of descriptors) {
-      // F10.4: cached, non-blocking readiness probing to avoid probe storms.
       const readiness = await defaultChannelGatewayRegistry.probeReadinessCached(descriptor.id, 10000);
       const lastDelivery = defaultChannelDeliveryLedgerService.getLastConfirmedDelivery(descriptor.id);
 
@@ -131,8 +130,6 @@ export async function handleZavorthChannelsCliCommand(params: {
   }
 
   if (subCommand === 'reload' || subCommand === 'plugins') {
-    // F10.4/F10.5: hot-reload Door 2 channel plugins from disk without restarting
-    // the agent process, registered straight into the central channel registry.
     const loadResult = await loadDiskChannelPlugins();
     const payload = {
       loaded: loadResult.loaded,

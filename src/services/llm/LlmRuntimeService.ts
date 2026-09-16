@@ -923,8 +923,8 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
     const normalized = this.normalizeProviderName(name);
     const plugin = getProviderPlugin(normalized);
     if (plugin) {
-      // Plugin seam (Phase 10): plugins own their client and self-declare
-      // availability; the runtime still owns policy and receipts.
+      // Plugins own their client and self-declare availability; the runtime
+      // still owns policy and receipts.
       return plugin.isAvailable ? plugin.isAvailable() : true;
     }
     if (normalized === 'aigateway') {

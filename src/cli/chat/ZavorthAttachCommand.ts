@@ -19,8 +19,6 @@ export async function handleZavorthAttachCommand(
 
   const runtime = getOrCreateCentralRuntime();
 
-  // F10.6: cross-surface approval continuity — resolve a pending approval from
-  // another channel directly in the terminal without re-asking.
   if (approveId || rejectId) {
     const intentId = String(approveId || rejectId);
     const resolution = await runtime.resolvePendingApproval(intentId, {
