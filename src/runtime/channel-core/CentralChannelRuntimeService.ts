@@ -20,7 +20,10 @@ import type {
   CanonicalActorIdentity,
   CanonicalApprovalIntent,
   ApprovalResolutionResult,
+  SessionInteractionMode,
+  SessionLineageMeta,
 } from './CentralChannelRuntimeContract.js';
+import { redactStructuredAuth } from './CentralChannelRuntimeContract.js';
 import { defaultChannelGatewayRegistry } from '../../gateways/ChannelGatewayRegistry.js';
 import { ChannelLiveTransportRegistry, resolveLiveHttpSteps } from '../../gateways/ChannelLiveTransportRegistry.js';
 import { defaultChannelDeliveryLedgerService } from '../../channels/ledger/ChannelDeliveryLedgerService.js';
@@ -159,6 +162,26 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
 
     const sessionId = this.buildSessionKey(event.channelId, event.chatId, event.threadId);
 
+    const rawMode = event.metadata?.interactionMode;
+    const interactionMode: SessionInteractionMode =
+      typeof rawMode === 'string' &&
+      ['interactive', 'autonomous', 'supervised', 'read_only', 'paired_companion'].includes(rawMode)
+        ? (rawMode as SessionInteractionMode)
+        : 'interactive';
+
+    const rawLineage = event.metadata?.lineage as Record<string, unknown> | undefined;
+    const lineage: SessionLineageMeta | null =
+      rawLineage && typeof rawLineage === 'object'
+        ? {
+            rootSessionId: String(rawLineage.rootSessionId || sessionId),
+            parentSessionId: rawLineage.parentSessionId ? String(rawLineage.parentSessionId) : null,
+            lineageDepth: Number(rawLineage.lineageDepth || 0),
+            forkTurnIndex: typeof rawLineage.forkTurnIndex === 'number' ? rawLineage.forkTurnIndex : null,
+            branchReason: rawLineage.branchReason ? String(rawLineage.branchReason) : null,
+            spawnedAt: String(rawLineage.spawnedAt || new Date().toISOString()),
+          }
+        : null;
+
     const session: ChannelSessionContext = {
       sessionId,
       channelId: event.channelId,
@@ -166,6 +189,8 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       actor,
       chatId: event.chatId,
       threadId: event.threadId ?? null,
+      interactionMode,
+      lineage,
     };
 
     // 3. Conversational Actor Commands Interception (/menu, /redeem, /actors, etc.)
@@ -946,5 +971,19 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       ],
       actions: actionBlocks,
     });
+  }
+
+  /**
+   * Deep-redacts authorization secrets from session context before exposing to remote clients (16.2.3 ACP).
+   */
+  public redactSessionForClient(session: ChannelSessionContext): ChannelSessionContext {
+    return redactStructuredAuth(session);
+  }
+
+  /**
+   * Deep-redacts authorization secrets from dispatch result before returning to remote callers (16.2.3 ACP).
+   */
+  public redactDispatchResultForClient(result: CanonicalEventDispatchResult): CanonicalEventDispatchResult {
+    return redactStructuredAuth(result);
   }
 }

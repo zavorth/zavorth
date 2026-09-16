@@ -1,5 +1,6 @@
 export * from './AcpGenericChannelAdapterContract.js';
 export * from './AcpLiveBridgeContract.js';
+export * from './AcpSessionContract.js';
 export * from './AiFirstFinalActivationGateContract.js';
 export * from './AiFirstHistoricalReplayGateContract.js';
 export * from './AiFirstLimitedCanarySwitchboardContract.js';

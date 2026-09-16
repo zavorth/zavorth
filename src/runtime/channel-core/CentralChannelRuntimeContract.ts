@@ -55,6 +55,17 @@ export interface ApprovalResolutionResult {
   readonly resolvedAt: string;
 }
 
+import type {
+  SessionInteractionMode,
+  SessionLineageMeta,
+} from '../../contracts/core/AcpSessionContract.js';
+export {
+  type SessionInteractionMode,
+  type SessionLineageMeta,
+  redactStructuredAuth,
+  redactAuthString,
+} from '../../contracts/core/AcpSessionContract.js';
+
 export interface ChannelSessionContext {
   readonly sessionId: string;
   readonly channelId: string;
@@ -62,6 +73,8 @@ export interface ChannelSessionContext {
   readonly actor: CanonicalActorIdentity;
   readonly chatId: string;
   readonly threadId?: string | null;
+  readonly interactionMode?: SessionInteractionMode;
+  readonly lineage?: SessionLineageMeta | null;
 }
 
 export interface CanonicalAgentResponse {
