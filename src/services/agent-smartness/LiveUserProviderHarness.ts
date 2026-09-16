@@ -31,6 +31,16 @@ export {
   type ResolvedLiveCredentials,
 } from './LiveProviderCredentials.js';
 
+/**
+ * Explicit live-validation probe tokens.
+ *
+ * These are NOT simulated results: every probe performs a real API call with the
+ * user's own credentials and only passes on an exact echo of the token.
+ * Probes run solely on explicit request (`--live` / `ZAVORTH_LIVE_SMARTNESS=1`
+ * via `AgentSmartnessLiveService` or `scripts/agent-smartness-live-run.ts`) and
+ * are never triggered by normal agent turns. Without that flag the service
+ * reports `blocked` with an honest note instead of probing.
+ */
 export const LIVE_PROBE_TOKEN = 'ZAVORTH_LIVE_OK';
 export const LIVE_MULTI_STEP_TOKEN = 'ZAVORTH_LIVE_MS_OK';
 
