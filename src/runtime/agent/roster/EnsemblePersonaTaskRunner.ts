@@ -174,6 +174,7 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
       }
     }
 
+    let executedVia = 'cloud-provider';
     if (personaModelPref || input.providerName || input.modelName) {
       try {
         const ladder = new ProviderResolutionLadderService();
@@ -187,11 +188,31 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
         providerName = providerName || resolved.providerId;
         modelName = modelName || resolved.modelId;
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
+        const localProbe = await this.probeLocalIntelligence();
+        if (localProbe) {
+          providerName = localProbe.providerName;
+          modelName = localProbe.modelName;
+          executedVia = localProbe.executedVia;
+        } else {
+          const message = err instanceof Error ? err.message : String(err);
+          return {
+            ok: false,
+            output: '',
+            error: `no-intelligence-available: Persona @${input.persona.id} provider resolution failed and no local runtime reachable (${message})`,
+          };
+        }
+      }
+    } else {
+      const localProbe = await this.probeLocalIntelligence();
+      if (localProbe) {
+        providerName = localProbe.providerName;
+        modelName = localProbe.modelName;
+        executedVia = localProbe.executedVia;
+      } else {
         return {
           ok: false,
           output: '',
-          error: `Persona @${input.persona.id} provider resolution failed: ${message}`,
+          error: `no-intelligence-available: No cloud provider configured and no local runtime reachable for @${input.persona.id}`,
         };
       }
     }
@@ -292,5 +313,41 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
 
   private resolveIsolationMode(mode: PersonaIsolationMode): 'direct' | 'temp-worktree' | 'docker' | 'wsl' | 'external-sandbox' {
     return ISOLATED_MODES.has(mode) ? mode : 'direct';
+  }
+
+  private async probeLocalIntelligence(): Promise<{ providerName: string; modelName: string; executedVia: string } | null> {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 350);
+      const res = await fetch('http://localhost:11434/api/tags', { signal: controller.signal });
+      clearTimeout(timeout);
+      if (res.ok) {
+        return {
+          providerName: 'ollama',
+          modelName: 'llama3.2',
+          executedVia: 'local-ollama',
+        };
+      }
+    } catch {
+      // Ollama not reachable
+    }
+
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 350);
+      const res = await fetch('http://localhost:1234/v1/models', { signal: controller.signal });
+      clearTimeout(timeout);
+      if (res.ok) {
+        return {
+          providerName: 'lmstudio',
+          modelName: 'local-model',
+          executedVia: 'local-lmstudio',
+        };
+      }
+    } catch {
+      // LM Studio not reachable
+    }
+
+    return null;
   }
 }

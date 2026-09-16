@@ -32,6 +32,7 @@ export * from './GovernanceRecipeContract.js';
 export * from './HostedSiteOperationsContract.js';
 export * from './IExecutor.js';
 export * from './IMessageBroker.js';
+export * from './ISalesIntelligenceEngine.js';
 export * from './IntegrationConnectorMeshContract.js';
 export * from './IntegrationHubContract.js';
 export * from './IntegrationShowcaseContract.js';

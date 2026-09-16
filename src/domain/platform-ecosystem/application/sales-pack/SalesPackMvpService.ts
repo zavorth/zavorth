@@ -21,6 +21,7 @@ import {
   SalesPackProfileRegistryService,
 } from './SalesPackProfilePolicyService.js';
 import { SalesPackScopedMemoryService } from './SalesPackScopedMemoryService.js';
+import type { ISalesIntelligenceEngine } from '../../../../contracts/core/ISalesIntelligenceEngine.js';
 
 type SalesPackMvpRuntime = {
   mode?: SalesPackMode;
@@ -31,6 +32,7 @@ type SalesPackMvpRuntime = {
   policyEngine?: SalesPackPolicyEngineService;
   memory?: SalesPackScopedMemoryService;
   channelAccount?: ChannelAccount;
+  engine?: ISalesIntelligenceEngine;
 };
 
 type LeadRecord = CommercialSignal & {
@@ -38,6 +40,7 @@ type LeadRecord = CommercialSignal & {
 };
 
 export class SalesPackMvpService {
+  private readonly engine?: ISalesIntelligenceEngine;
   private readonly mode: SalesPackMode;
   private readonly now: () => Date;
   private readonly idFactory: (prefix: string) => string;
@@ -52,6 +55,7 @@ export class SalesPackMvpService {
   private pendingApprovals = 0;
 
   constructor(runtime: SalesPackMvpRuntime = {}) {
+    this.engine = runtime.engine;
     this.mode = runtime.mode || 'local';
     this.now = runtime.now || (() => new Date());
     this.idFactory = runtime.idFactory || defaultIdFactory;
@@ -241,6 +245,206 @@ export class SalesPackMvpService {
       deliveryReceipt,
       events: this.ledger.list({ traceId }).slice(eventsBefore),
     };
+  }
+
+  public async processInboundMessageAsync(input: SalesPackInboundMessageInput): Promise<SalesPackConversationResult> {
+    if (!this.engine) {
+      return this.processInboundMessage(input);
+    }
+
+    const tenantId = clean(input.tenantId, 'tenant-demo');
+    const customerId = clean(input.customerId, 'customer-demo');
+    const channelAccountId = clean(input.channelAccountId, this.channelAccount.id);
+    const conversationId = clean(input.conversationId, `${channelAccountId}:${customerId}`);
+    const traceId = clean(input.traceId, this.idFactory('sales-trace'));
+    const actorId = clean(input.actorId, customerId);
+    const surface = clean(input.surface, 'sales-pack');
+    const runId = cleanNullable(input.runId);
+    const text = clean(input.text);
+
+    const eventsBefore = this.ledger.list({ traceId }).length;
+    const conversation = this.upsertConversation({
+      id: conversationId,
+      tenantId,
+      channelAccountId,
+      customerId,
+      lastIntent: 'unknown',
+      lastMessageAt: clean(input.receivedAt, this.now().toISOString()),
+      summary: '',
+      status: 'open',
+      metadata: { source: surface },
+    });
+
+    this.appendEvent('message.received', {
+      traceId,
+      runId,
+      sessionId: conversationId,
+      tenantId,
+      channelAccountId,
+      actorId,
+      payload: {
+        text,
+        receivedAt: clean(input.receivedAt, this.now().toISOString()),
+        metadata: input.metadata || {},
+      },
+    });
+
+    const classification = await this.engine.classifyIntent(text, {
+      conversationId,
+      customerId,
+      tenantId,
+      channelAccountId,
+    });
+    const intent = classification.intent;
+    this.appendEvent('intent.classified', {
+      traceId,
+      runId,
+      sessionId: conversationId,
+      tenantId,
+      channelAccountId,
+      actorId,
+      payload: {
+        intent,
+        confidence: classification.confidence,
+        reasoning: classification.reasoning,
+        executedVia: classification.executedVia,
+      },
+    });
+
+    const selectedAgent = this.routeAgent(intent);
+    this.appendEvent('agent.routed', {
+      traceId,
+      runId,
+      sessionId: conversationId,
+      tenantId,
+      channelAccountId,
+      actorId,
+      payload: {
+        profileId: selectedAgent.id,
+        role: selectedAgent.role,
+      },
+    });
+
+    const memories = this.memory.listRelevant({
+      query: text,
+      scopes: selectedAgent.memoryScopes,
+      ownerIds: [tenantId, customerId, conversationId, 'sales-pack'],
+      redacted: true,
+      limit: 6,
+    });
+    this.appendEvent('memory.retrieved', {
+      traceId,
+      runId,
+      sessionId: conversationId,
+      tenantId,
+      channelAccountId,
+      actorId,
+      payload: {
+        count: memories.length,
+        scopes: selectedAgent.memoryScopes,
+      },
+    });
+
+    const signal = await this.engine.evaluateSignal({
+      tenantId,
+      customerId,
+      conversationId,
+      intent,
+      text,
+    });
+    this.leads.set(signal.leadId, { ...signal, updatedAt: this.now().toISOString() });
+    this.appendEvent('lead.updated', {
+      traceId,
+      runId,
+      sessionId: conversationId,
+      tenantId,
+      channelAccountId,
+      actorId,
+      payload: signal,
+    });
+
+    const replyResult = await this.engine.generateReply({
+      intent,
+      signal,
+      text,
+      agentRole: selectedAgent.role,
+      voiceTone: selectedAgent.voiceTone,
+      memories: memories.map((entry) => entry.value),
+      maxDiscountPercent: selectedAgent.commercialLimits.maxDiscountPercent,
+    });
+    const replyText = replyResult.replyText;
+
+    const policy = this.registry.resolvePolicyForProfile(selectedAgent);
+    const supervisorReview = this.policyEngine.reviewAssistantMessage({ policy, text: replyText });
+    const preview = this.policyEngine.evaluateAction({
+      profile: selectedAgent,
+      policy,
+      actionKind: signal.handoffRequired ? 'create_handoff' : 'send_message',
+      requestedBy: actorId,
+      surface,
+      traceId,
+      messageText: replyText,
+      metadata: { supervisorReview },
+    });
+
+    this.appendPreviewEvents({
+      preview,
+      traceId,
+      runId,
+      sessionId: conversationId,
+      tenantId,
+      channelAccountId,
+      actorId,
+    });
+
+    const deliveryReceipt = this.maybeDeliver({
+      preview,
+      conversationId,
+      channelAccountId,
+      traceId,
+      runId,
+      tenantId,
+      actorId,
+      replyText,
+    });
+
+    if (signal.handoffRequired) {
+      conversation.status = 'waiting_human';
+      this.appendEvent('handoff.created', {
+        traceId,
+        runId,
+        sessionId: conversationId,
+        tenantId,
+        channelAccountId,
+        actorId,
+        payload: {
+          leadId: signal.leadId,
+          reason: signal.explanation,
+        },
+      });
+    }
+
+    conversation.lastIntent = intent;
+    conversation.lastMessageAt = this.now().toISOString();
+    conversation.summary = summarizeConversation(text, replyText, signal);
+    this.conversations.set(conversation.id, { ...conversation, metadata: { ...conversation.metadata } });
+
+    return {
+      ok: preview.decision !== 'blocked',
+      mode: this.mode,
+      traceId,
+      conversation: cloneConversation(conversation),
+      selectedAgent,
+      signal,
+      preview,
+      replyText,
+      deliveryReceipt,
+      events: this.ledger.list({ traceId }).slice(eventsBefore),
+    };
+  }
+
+  public getEngine(): ISalesIntelligenceEngine | undefined {
+    return this.engine;
   }
 
   public buildSnapshot(): SalesPackControlPlaneSnapshot {

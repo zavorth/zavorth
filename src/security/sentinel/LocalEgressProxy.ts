@@ -127,10 +127,43 @@ export class LocalEgressProxy {
       }
     }
 
+    const xApiKey = headers.get('x-api-key') || headers.get('X-Api-Key');
+    if (xApiKey && xApiKey.startsWith('zavorth-surrogate:')) {
+      const swapResult = this.surrogateService.performEdgeSwap(xApiKey);
+      if (!swapResult.ok || !swapResult.realToken) {
+        throw new Error(`Surrogate edge swap failed: ${swapResult.error || 'unknown error'}`);
+      }
+      headers.set('x-api-key', swapResult.realToken);
+    }
+
+    const apiKey = headers.get('api-key') || headers.get('Api-Key');
+    if (apiKey && apiKey.startsWith('zavorth-surrogate:')) {
+      const swapResult = this.surrogateService.performEdgeSwap(apiKey);
+      if (!swapResult.ok || !swapResult.realToken) {
+        throw new Error(`Surrogate edge swap failed: ${swapResult.error || 'unknown error'}`);
+      }
+      headers.set('api-key', swapResult.realToken);
+    }
+
     // 3. Dispatch outbound request with swapped credentials
-    return this.fetchImpl(url, {
+    const response = await this.fetchImpl(url, {
       ...init,
       headers,
     });
+
+    if (this.sentinelClient) {
+      try {
+        await this.sentinelClient.send('recordViolation', {
+          source: `egress-proxy:@${this.personaId}`,
+          reason: 'egress.dispatched',
+          details: { targetHost, url: urlString, status: response.status },
+          target: targetHost,
+        });
+      } catch {
+        // Non-blocking telemetry
+      }
+    }
+
+    return response;
   }
 }
