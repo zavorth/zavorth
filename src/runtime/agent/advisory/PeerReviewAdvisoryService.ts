@@ -132,10 +132,11 @@ export class PeerReviewAdvisoryService {
 
     return {
       topic: topicClean,
+      mode: 'deterministic_framework',
       thesis: {
         personaId: thesisPersona.id,
         name: thesisPersona.name,
-        position: `Prioritize direct velocity, simplicity, and immediate working implementation for: "${topicClean}".`,
+        position: `[deterministic framework] Prioritize direct velocity, simplicity, and immediate working implementation for: "${topicClean}".`,
         arguments: [
           'Direct implementation minimizes architectural bloat and indirection.',
           'Enables rapid feedback loops and test-driven validation in the local workspace.',
@@ -145,7 +146,7 @@ export class PeerReviewAdvisoryService {
       antithesis: {
         personaId: antithesisPersona.id,
         name: antithesisPersona.name,
-        position: `Identify systemic risks, strict boundary violations, and regression potentials in: "${topicClean}".`,
+        position: `[deterministic framework] Identify systemic risks, strict boundary violations, and regression potentials in: "${topicClean}".`,
         counterArguments: [
           'Unconstrained execution may bypass isolation boundaries and compromise credentials.',
           'Quick implementations often introduce untyped dynamic casts and technical debt.',
@@ -162,7 +163,7 @@ export class PeerReviewAdvisoryService {
           'Ensure test coverage covers edge cases and network timeouts.',
           'Verify that ephemeral directories are shredded on exit.',
         ],
-        actionableRecommendation: `Proceed with implementation under direct mode with automated unit test gates and strict type checking. If untrusted network access is required, isolate in container.`,
+        actionableRecommendation: `[deterministic framework] Proceed with implementation under direct mode with automated unit test gates and strict type checking. If untrusted network access is required, isolate in container.`,
       },
     };
   }

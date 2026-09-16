@@ -33,6 +33,9 @@ import { DynamicPersonaCompilerService } from '../../../../../runtime/agent/rost
 import { EnsemblePersonaTaskRunner } from '../../../../../runtime/agent/roster/EnsemblePersonaTaskRunner.js';
 import { getRuntimeCompositionRoot } from '../../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { PeerReviewAdvisoryService } from '../../../../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
+import { LlmSemanticReviewEvaluator } from '../../../../../runtime/agent/advisory/LlmSemanticReviewEvaluator.js';
+import { LivingPersonaEntity } from '../../../../../runtime/agent/roster/LivingPersonaEntity.js';
+import { PersonaDiskMemoryProvider } from '../../../../../runtime/agent/roster/PersonaMemoryProvider.js';
 import type { IMessageContext } from '../../../../../contracts/IMessageBroker.js';
 import type { SurfaceControllerContext } from '../../../../../orchestrator/SurfaceRuntime.js';
 import type { SharedSurfaceCommandServiceDeps } from './SharedSurfaceCommandServiceDeps.js';
@@ -324,11 +327,39 @@ export function buildSharedSurfaceCommandServiceAssembly(
   const decisionCommandPack = new SharedSurfaceDecisionCommandPack({
     decisionSpine: deps.surfaceDecisionSpine || null,
   });
+  const personaRegistry = deps.personaRegistryService || new PersonaRegistryService();
+  const compiler = deps.dynamicPersonaCompilerService || new DynamicPersonaCompilerService();
+  const memoryProvider = new PersonaDiskMemoryProvider();
+  const livingEntitiesMap = new Map<string, LivingPersonaEntity>();
+
+  for (const persona of personaRegistry.listPersonas()) {
+    const entity = new LivingPersonaEntity(
+      {
+        id: persona.id,
+        name: persona.name,
+        posture: persona.posture || { caution: 0.5, directness: 0.8 },
+        memoryNamespace: `persona:${persona.id}`,
+        isolationMode: persona.isolationMode || 'direct',
+        allowedTools: persona.allowedTools || [],
+      },
+      memoryProvider,
+      compiler,
+    );
+    livingEntitiesMap.set(persona.id.toLowerCase(), entity);
+  }
+
+  const llmRuntime = getRuntimeCompositionRoot('shared-surface').getLlmRuntimeService();
+  const semanticEvaluator = new LlmSemanticReviewEvaluator(llmRuntime);
+  const peerReviewService = new PeerReviewAdvisoryService({
+    semanticEvaluator,
+  });
+
   const botCommandPack = new SharedSurfaceBotCommandPack({
-    personaRegistryService: deps.personaRegistryService || new PersonaRegistryService(),
-    dynamicCompilerService: deps.dynamicPersonaCompilerService || new DynamicPersonaCompilerService(),
-    peerReviewService: new PeerReviewAdvisoryService(),
-    personaRunner: new EnsemblePersonaTaskRunner(null, getRuntimeCompositionRoot('shared-surface').getLlmRuntimeService()),
+    personaRegistryService: personaRegistry,
+    dynamicCompilerService: compiler,
+    peerReviewService,
+    personaRunner: new EnsemblePersonaTaskRunner(null, llmRuntime),
+    livingPersonaEntities: livingEntitiesMap,
   });
   const resolver = new ConnectionTargetResolver({
     pluginRegistry: {

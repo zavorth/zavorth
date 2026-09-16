@@ -5,6 +5,7 @@ import type {
 } from './PersonaContract.js';
 import { PersonaPostureSchema } from './PersonaContract.js';
 import { DynamicPersonaCompilerService } from './DynamicPersonaCompilerService.js';
+import { PersonaDiskMemoryProvider } from './PersonaMemoryProvider.js';
 
 export { type IMemoryProvider } from './PersonaContract.js';
 
@@ -21,11 +22,11 @@ export class LivingPersonaEntity {
 
   constructor(
     contract: LivingPersonaContract,
-    memoryProvider: IMemoryProvider,
+    memoryProvider?: IMemoryProvider,
     compiler?: DynamicPersonaCompilerService,
   ) {
     this.contract = { ...contract, posture: { ...contract.posture } };
-    this.memoryProvider = memoryProvider;
+    this.memoryProvider = memoryProvider || new PersonaDiskMemoryProvider();
     this.compiler = compiler || new DynamicPersonaCompilerService();
 
     if (!this.contract.compiledPosturePrompt) {

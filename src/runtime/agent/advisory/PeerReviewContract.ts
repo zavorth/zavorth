@@ -13,6 +13,7 @@ export interface DissentingOpinion {
 
 export interface DialecticDebate {
   topic: string;
+  mode?: 'llm_semantic' | 'deterministic_framework';
   thesis: {
     personaId: string;
     name: string;

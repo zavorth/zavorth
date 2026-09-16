@@ -7,6 +7,7 @@ import { DynamicPersonaCompilerService } from '../../../src/runtime/agent/roster
 import type { PersonaTaskRunner } from '../../../src/runtime/agent/roster/PersonaTaskRunnerContract.js';
 import type { IMessageContext } from '../../../src/contracts/IMessageBroker.js';
 import { LivingPersonaEntity } from '../../../src/runtime/agent/roster/LivingPersonaEntity.js';
+import { PersonaDiskMemoryProvider } from '../../../src/runtime/agent/roster/PersonaMemoryProvider.js';
 import type { IMemoryProvider } from '../../../src/runtime/agent/roster/PersonaContract.js';
 
 describe('SharedSurfaceBotCommandPack', () => {
@@ -354,6 +355,54 @@ describe('SharedSurfaceBotCommandPack', () => {
         const handledEmpty = await pack.maybeHandle(ctx, '/bot', 'pipeline');
         expect(handledEmpty).toBe(true);
         expect(ctx.reply).toHaveBeenCalledWith('Invalid syntax. Expected format: /bot pipeline <bot1> -> <bot2>');
+      });
+    });
+
+    describe('Physical Effect Verification (Anti-Façade & Disk Proof)', () => {
+      it('should physically persist posture changes to persona.json on disk', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'posture executor caution 0.85');
+        expect(handled).toBe(true);
+
+        // Physical assertion: read persona.json directly from disk
+        const personaJsonPath = path.join(testStorageDir, 'executor', 'persona.json');
+        expect(fs.existsSync(personaJsonPath)).toBe(true);
+        const diskContent = JSON.parse(fs.readFileSync(personaJsonPath, 'utf8'));
+        expect(diskContent.posture).toBeDefined();
+        expect(diskContent.posture.caution).toBe(0.85);
+      });
+
+      it('should physically store memory entries to memories.json and return in queries', async () => {
+        const diskEntity = new LivingPersonaEntity(
+          {
+            id: 'disk-bot',
+            name: 'Disk Bot',
+            posture: { rigor: 0.8 },
+            memoryNamespace: 'persona:disk-bot',
+            isolationMode: 'direct',
+            allowedTools: [],
+          },
+          new PersonaDiskMemoryProvider(testStorageDir),
+        );
+        pack.registerLivingPersona(diskEntity);
+
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/bot', 'memory disk-bot Postgres queries must use covering indexes');
+        expect(handled).toBe(true);
+
+        // Physical assertion: verify memories.json on disk
+        const memoriesJsonPath = path.join(testStorageDir, 'disk-bot', 'memories.json');
+        expect(fs.existsSync(memoriesJsonPath)).toBe(true);
+        const diskMemories = JSON.parse(fs.readFileSync(memoriesJsonPath, 'utf8'));
+        expect(Array.isArray(diskMemories)).toBe(true);
+        expect(diskMemories.some((m: { text?: string }) => m.text?.includes('covering indexes'))).toBe(true);
+      });
+
+      it('should visibly label dialectic review with deterministic framework when no LLM evaluator is active', async () => {
+        const ctx = createMockMessageContext('', 'en');
+        const handled = await pack.maybeHandle(ctx, '/review', 'Authentication security');
+        expect(handled).toBe(true);
+        expect(ctx.reply).toHaveBeenCalledWith(expect.stringContaining('[deterministic framework]'));
       });
     });
   });

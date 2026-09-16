@@ -48,6 +48,7 @@ export interface Persona {
   isolationMode: PersonaIsolationMode;
   passiveInspectionEnabled: boolean;
   scheduleRoutines?: PersonaRoutine[];
+  posture?: PersonaPosture;
   metadata?: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -65,6 +66,7 @@ export interface CreatePersonaInput {
   isolationMode?: PersonaIsolationMode;
   passiveInspectionEnabled?: boolean;
   scheduleRoutines?: PersonaRoutine[];
+  posture?: PersonaPosture;
   metadata?: Record<string, unknown>;
 }
 
@@ -79,6 +81,7 @@ export interface UpdatePersonaInput {
   isolationMode?: PersonaIsolationMode;
   passiveInspectionEnabled?: boolean;
   scheduleRoutines?: PersonaRoutine[];
+  posture?: PersonaPosture;
   metadata?: Record<string, unknown>;
 }
 

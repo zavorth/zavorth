@@ -4,6 +4,8 @@ import { DynamicPersonaCompilerService } from '../../../../runtime/agent/roster/
 import { PeerReviewAdvisoryService } from '../../../../runtime/agent/advisory/PeerReviewAdvisoryService.js';
 import type { PersonaTaskRunner } from '../../../../runtime/agent/roster/PersonaTaskRunnerContract.js';
 import { LivingPersonaEntity } from '../../../../runtime/agent/roster/LivingPersonaEntity.js';
+import { PersonaDiskMemoryProvider } from '../../../../runtime/agent/roster/PersonaMemoryProvider.js';
+import type { Persona } from '../../../../runtime/agent/roster/PersonaContract.js';
 import { parsePipelineCommand } from '../../application/surface-projection/interaction/OmniMentionRouter.js';
 import { createLegacyAwareLocalizationService } from '../../../../services/localization/legacySupport.js';
 import type { ZavorthLocalizationService } from '../../../../services/localization/ZavorthLocalizationService.js';
@@ -41,6 +43,28 @@ export class SharedSurfaceBotCommandPack {
 
   public getLivingPersona(id: string): LivingPersonaEntity | undefined {
     return this.livingEntities.get(id.toLowerCase());
+  }
+
+  public getOrCreateLivingEntity(persona: Persona): LivingPersonaEntity {
+    const id = persona.id.toLowerCase();
+    const existing = this.livingEntities.get(id);
+    if (existing) {
+      return existing;
+    }
+    const entity = new LivingPersonaEntity(
+      {
+        id: persona.id,
+        name: persona.name,
+        posture: persona.posture || { caution: 0.5, directness: 0.8 },
+        memoryNamespace: `persona:${persona.id}`,
+        isolationMode: persona.isolationMode || 'direct',
+        allowedTools: persona.allowedTools || [],
+      },
+      new PersonaDiskMemoryProvider(),
+      this.compiler,
+    );
+    this.registerLivingPersona(entity);
+    return entity;
   }
 
   private t(key: string, params: Record<string, string | number> = {}, locale?: string | null): string {
@@ -138,6 +162,7 @@ export class SharedSurfaceBotCommandPack {
       });
 
       const persona = await this.registry.registerPersona(compiled);
+      this.getOrCreateLivingEntity(persona);
 
       const lines = [
         `✨ **Persona Created: @${persona.id}**`,
@@ -248,8 +273,9 @@ export class SharedSurfaceBotCommandPack {
     }
 
     const debate = await this.peerReviewService.conductDialecticDebate(topic);
+    const modeBadge = debate.mode === 'deterministic_framework' ? ' [deterministic framework]' : '';
     const lines = [
-      `🏛️ **Peer Review Dialectic Deliberation: "${debate.topic}"**`,
+      `🏛️ **Peer Review Dialectic Deliberation: "${debate.topic}"${modeBadge}**`,
       '',
       `### 💡 Thesis: ${debate.thesis.name}`,
       `> **Position**: ${debate.thesis.position}`,
@@ -283,12 +309,16 @@ export class SharedSurfaceBotCommandPack {
     const rest = parts.slice(1).join(' ').trim();
 
     await this.registry.initialize();
-    const entity = this.livingEntities.get(id);
+    let entity = this.livingEntities.get(id);
     const basePersona = this.registry.getPersona(id);
 
     if (!entity && !basePersona) {
       await ctx.reply(this.t('bot.personaNotFound', { id: rawId }, ctx.locale));
       return;
+    }
+
+    if (!entity && basePersona) {
+      entity = this.getOrCreateLivingEntity(basePersona);
     }
 
     if (!rest) {
@@ -328,13 +358,14 @@ export class SharedSurfaceBotCommandPack {
       delta[trait] = numVal;
     }
 
-    if (entity) {
-      try {
-        entity.updatePosture(delta);
-      } catch {
-        await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
-        return;
-      }
+    try {
+      entity!.updatePosture(delta);
+      await this.registry.updatePersona(id, {
+        posture: entity!.getPosture(),
+      });
+    } catch {
+      await ctx.reply(this.t('bot.invalidSyntax', {}, ctx.locale));
+      return;
     }
 
     await ctx.reply(this.t('bot.toneUpdated', { id: rawId }, ctx.locale));
@@ -353,7 +384,7 @@ export class SharedSurfaceBotCommandPack {
     const actionOrQuery = parts.slice(1).join(' ').trim();
 
     await this.registry.initialize();
-    const entity = this.livingEntities.get(id);
+    let entity = this.livingEntities.get(id);
     const basePersona = this.registry.getPersona(id);
 
     if (!entity && !basePersona) {
@@ -361,15 +392,31 @@ export class SharedSurfaceBotCommandPack {
       return;
     }
 
+    if (!entity && basePersona) {
+      entity = this.getOrCreateLivingEntity(basePersona);
+    }
+
     if (actionOrQuery.toLowerCase() === 'clear') {
-      if (entity) {
-        await entity.clearMemories();
-      }
+      await entity!.clearMemories();
       await ctx.reply(this.t('bot.memoryCleared', { id: rawId }, ctx.locale));
       return;
     }
 
-    const memories = entity ? await entity.queryMemories(actionOrQuery, 10) : [];
+    if (!actionOrQuery || actionOrQuery.toLowerCase() === 'list' || actionOrQuery.toLowerCase() === 'inspect') {
+      const memories = await entity!.queryMemories('', 10);
+      await ctx.reply(this.t('bot.memoryInspected', { id: rawId, count: memories.length }, ctx.locale));
+      return;
+    }
+
+    if (actionOrQuery.toLowerCase().startsWith('query ') || actionOrQuery.toLowerCase().startsWith('search ')) {
+      const searchTerm = actionOrQuery.replace(/^(?:query|search)\s+/i, '').trim();
+      const memories = await entity!.queryMemories(searchTerm, 10);
+      await ctx.reply(this.t('bot.memoryInspected', { id: rawId, count: memories.length }, ctx.locale));
+      return;
+    }
+
+    await entity!.storeMemory(actionOrQuery);
+    const memories = await entity!.queryMemories(actionOrQuery, 10);
     await ctx.reply(this.t('bot.memoryInspected', { id: rawId, count: memories.length }, ctx.locale));
   }
 

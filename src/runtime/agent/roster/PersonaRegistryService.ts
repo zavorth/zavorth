@@ -88,6 +88,7 @@ export class PersonaRegistryService {
       isolationMode: input.isolationMode || 'direct',
       passiveInspectionEnabled: input.passiveInspectionEnabled ?? false,
       scheduleRoutines: input.scheduleRoutines || [],
+      posture: input.posture || { caution: 0.5, directness: 0.8 },
       metadata: input.metadata || {},
       createdAt: now,
       updatedAt: now,
@@ -119,6 +120,7 @@ export class PersonaRegistryService {
         ? updates.passiveInspectionEnabled
         : existing.passiveInspectionEnabled,
       scheduleRoutines: updates.scheduleRoutines !== undefined ? updates.scheduleRoutines : existing.scheduleRoutines,
+      posture: updates.posture !== undefined ? updates.posture : existing.posture,
       metadata: updates.metadata ? { ...existing.metadata, ...updates.metadata } : existing.metadata,
       updatedAt: new Date().toISOString(),
     };
