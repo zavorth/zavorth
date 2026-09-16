@@ -40,4 +40,31 @@ describe('CreateFileTool', () => {
     expect(response.error).toContain('output/');
     expect(fs.existsSync(path.join(tempDir, 'output-evil', 'pwned.txt'))).toBe(false);
   });
+
+  it('rejects overwriting an existing binary file with text', async () => {
+    const tool = new CreateFileTool();
+    const outputDir = path.join(tempDir, 'output');
+    fs.mkdirSync(outputDir, { recursive: true });
+    const binaryFilePath = path.join(outputDir, 'sample.bin');
+
+    // Create a binary file containing null bytes and non-printable bytes
+    const binaryData = Buffer.from([0x00, 0x01, 0x02, 0xff, 0xfe, 0x00, 0x10]);
+    fs.writeFileSync(binaryFilePath, binaryData);
+
+    const response = JSON.parse(await tool.execute({ filepath: 'sample.bin', content: 'new text content' }));
+    expect(response.error).toContain('Cannot overwrite binary file');
+    // Verify file was NOT overwritten
+    const currentBytes = fs.readFileSync(binaryFilePath);
+    expect(currentBytes.equals(binaryData)).toBe(true);
+  });
+
+  it('verifies byte integrity on valid UTF-8 writes', async () => {
+    const tool = new CreateFileTool();
+    const response = JSON.parse(await tool.execute({ filepath: 'utf8-test.txt', content: 'Hello 🚀 World \u00A9 2026' }));
+    expect(response.success).toBe(true);
+    expect(response.size).toContain('bytes');
+
+    const written = fs.readFileSync(path.join(tempDir, 'output', 'utf8-test.txt'), 'utf-8');
+    expect(written).toBe('Hello 🚀 World \u00A9 2026');
+  });
 });

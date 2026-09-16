@@ -235,7 +235,12 @@ export class Database {
   }
 
   private createTables(): void {
-    this.run(`
+    const isInsideTransaction = Boolean((this.db as { inTransaction?: boolean }).inTransaction);
+    if (!isInsideTransaction) {
+      this.db.exec('BEGIN IMMEDIATE;');
+    }
+    try {
+      this.run(`
       CREATE TABLE IF NOT EXISTS system_tasks (
         task_id TEXT PRIMARY KEY,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -557,6 +562,49 @@ export class Database {
     `);
     // Legacy DBs created the table without TTL support; CREATE IF NOT EXISTS will not alter them.
     this.ensureColumn('git_file_locks', 'expires_at', 'INTEGER');
+
+      if (!isInsideTransaction) {
+        this.db.exec('COMMIT;');
+      }
+    } catch (error: unknown) {
+      if (!isInsideTransaction) {
+        try {
+          this.db.exec('ROLLBACK;');
+        } catch {
+          /* rollback safety */
+        }
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Executes a database migration inside an atomic BEGIN IMMEDIATE transaction,
+   * guaranteeing headless and non-interactive safety in automation and SSH environments.
+   */
+  public executeHeadlessMigration(migrationName: string, migrationFn: (db: SQLiteDatabase) => void): void {
+    const isInsideTransaction = Boolean((this.db as { inTransaction?: boolean }).inTransaction);
+    if (!isInsideTransaction) {
+      this.db.exec('BEGIN IMMEDIATE;');
+    }
+    try {
+      migrationFn(this.db);
+      if (!isInsideTransaction) {
+        this.db.exec('COMMIT;');
+      }
+      logger.info(`[Database] Headless migration '${migrationName}' completed successfully.`);
+    } catch (error: unknown) {
+      if (!isInsideTransaction) {
+        try {
+          this.db.exec('ROLLBACK;');
+        } catch {
+          /* rollback safety */
+        }
+      }
+      const err = asErrorLike(error);
+      logger.error(`[Database] Headless migration '${migrationName}' failed:`, err);
+      throw error;
+    }
   }
 
   private ensureColumn(tableName: string, columnName: string, definition: string): void {
