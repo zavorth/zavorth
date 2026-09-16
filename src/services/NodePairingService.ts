@@ -10,9 +10,9 @@ import type {
   NodeMeshTransport,
 } from '../contracts/NodeMeshContract.js';
 import { NodeCapabilityService } from './NodeCapabilityService.js';
-
 import { NodeDeviceProfileService } from './NodeDeviceProfileService.js';
 import { NodeRegistryService } from './NodeRegistryService.js';
+import { NodePairingManager } from '../nodes/pairing/NodePairingManager.js';
 
 type NodePairingRuntime = {
   now?: () => Date;
@@ -194,11 +194,22 @@ export class NodePairingService {
     this.registryService.storeSecret(entry.id, 'pairingCode', pairingCode);
     this.registryService.storeSecret(entry.id, 'sharedSecret', sharedSecret);
 
+    const baseUrl = String(
+      process.env.ZAVORTH_NODE_MESH_BASE_URL || process.env.ZAVORTH_WEB_BASE_URL || 'http://127.0.0.1:33333',
+    ).trim();
+    const pairingUri = NodePairingManager.generatePairingUri({
+      nodeId: entry.id,
+      pairingCode,
+      baseUrl,
+      label,
+    });
+
     return {
       generatedAt,
       entry,
       profile,
       pairingCode,
+      pairingUri,
       actionHint: `Give code ${pairingCode} to ${profile.label} to complete initial pairing.`,
       instructions: [
         `Register the companion using the ${profile.label} profile and the same nodeId shown in the gateway.`,

@@ -121,6 +121,7 @@ export type NodeMeshPairingDraft = {
   pairingCode: string;
   actionHint: string;
   instructions: string[];
+  pairingUri?: string | null;
   bootstrap?: {
     packageScript: string | null;
     command: string;

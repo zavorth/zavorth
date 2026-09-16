@@ -4,6 +4,10 @@ import * as path from 'path';
 import { resolveZavorthLocalStateDir } from '../../config/localStatePaths.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
 import { DeviceCapabilityPolicy } from '../policy/DeviceCapabilityPolicy.js';
+import type {
+  SurfacePlatformDescriptor,
+  SurfaceReadinessResult,
+} from '../../gateways/ChannelGatewayRegistry.js';
 export interface NodeCredentials {
   nodeId: string;
   sharedSecret: string;
@@ -88,8 +92,8 @@ async function defaultFetch(url: string, init: {
 export class NodePairingManager {
   private readonly configDir: string;
   private readonly configPath: string;
-  private readonly baseUrl: string;
-  private readonly token: string | null;
+  private baseUrl: string;
+  private token: string | null;
   private readonly configuredNodeId: string | null;
   private readonly label: string | null;
   private readonly profileId: string | null;
@@ -239,10 +243,108 @@ export class NodePairingManager {
     return credentials;
   }
 
+  public static generatePairingUri(options: {
+    nodeId: string;
+    pairingCode: string;
+    baseUrl?: string | null;
+    token?: string | null;
+    label?: string | null;
+  }): string {
+    const normalizedNodeId = normalizeNodeId(options.nodeId);
+    const code = String(options.pairingCode || '').trim();
+    if (!normalizedNodeId || !code) {
+      throw new Error('generatePairingUri requires both nodeId and pairingCode.');
+    }
+    const params = new URLSearchParams();
+    params.set('nodeId', normalizedNodeId);
+    params.set('code', code);
+    if (options.baseUrl) {
+      params.set('baseUrl', normalizeBaseUrl(options.baseUrl));
+    }
+    if (options.token) {
+      params.set('token', options.token.trim());
+    }
+    if (options.label) {
+      params.set('label', options.label.trim());
+    }
+    return `zavorth://pair?${params.toString()}`;
+  }
+
+  public static parsePairingUri(uri: string): {
+    nodeId: string;
+    pairingCode: string;
+    baseUrl?: string | null;
+    token?: string | null;
+    label?: string | null;
+  } {
+    const raw = String(uri || '').trim();
+    let url: URL;
+    if (raw.startsWith('zavorth://pair') || raw.startsWith('zavorth://')) {
+      url = new URL(raw.replace(/^zavorth:\/\/(?:pair)?\??/, 'http://localhost/pair?'));
+    } else {
+      url = new URL(raw);
+    }
+    const nodeId = normalizeNodeId(url.searchParams.get('nodeId') || url.searchParams.get('node_id') || '');
+    const pairingCode = String(url.searchParams.get('code') || url.searchParams.get('pairingCode') || '').trim();
+    if (!nodeId || !pairingCode) {
+      throw new Error('Invalid pairing URI: missing required "nodeId" or "code" parameters.');
+    }
+    const baseUrl = url.searchParams.get('baseUrl') || url.searchParams.get('base_url') || null;
+    const token = url.searchParams.get('token') || null;
+    const label = url.searchParams.get('label') || null;
+    return {
+      nodeId,
+      pairingCode,
+      baseUrl: baseUrl ? normalizeBaseUrl(baseUrl) : null,
+      token: token ? token.trim() : null,
+      label: label ? label.trim() : null,
+    };
+  }
+
+  public async verifyPairingHandshake(credentials?: NodeCredentials | null): Promise<boolean> {
+    const target = credentials || (await this.readCredentials());
+    if (!target || !target.sharedSecret) {
+      return false;
+    }
+    const targetUrl = `${normalizeBaseUrl(target.baseUrl || this.baseUrl)}/api/node-mesh/heartbeat`;
+    try {
+      const response = await this.fetchImpl(targetUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Node-Mesh-Shared-Secret': target.sharedSecret,
+          ...(target.token ? { Authorization: `Bearer ${target.token}` } : {}),
+        },
+        body: JSON.stringify({
+          nodeId: target.nodeId,
+          timestamp: this.now().toISOString(),
+          probe: true,
+        }),
+      });
+      return response.ok;
+    } catch (_error: unknown) {
+      return false;
+    }
+  }
+
   private resolvePairingInput(passcode: string): ResolvedPairingInput {
     const raw = String(passcode || '').trim();
     if (!raw) {
       throw new Error('Please provide the Node Mesh pairing passcode.');
+    }
+
+    if (raw.startsWith('zavorth://') || raw.startsWith('http://') || raw.startsWith('https://')) {
+      const parsed = NodePairingManager.parsePairingUri(raw);
+      if (parsed.baseUrl) {
+        this.baseUrl = parsed.baseUrl;
+      }
+      if (parsed.token) {
+        this.token = parsed.token;
+      }
+      return {
+        nodeId: parsed.nodeId,
+        pairingCode: parsed.pairingCode,
+      };
     }
 
     const separators = [':', '|', '#'];
@@ -304,4 +406,67 @@ export class NodePairingManager {
       ...this.hostHints,
     };
   }
+}
+
+/**
+ * Creates a SurfacePlatformDescriptor for a paired companion or satellite node,
+ * capable of live readiness probing and registration with ChannelGatewayRegistry (16.3.1).
+ */
+export function createCompanionSurfaceDescriptor(options: {
+  nodeId: string;
+  label?: string | null;
+  baseUrl?: string | null;
+  token?: string | null;
+  manager?: NodePairingManager;
+}): SurfacePlatformDescriptor {
+  const normalizedId = normalizeNodeId(options.nodeId) || 'companion-device';
+  const rawLabel = options.label ? String(options.label).trim() : '';
+  const label = rawLabel
+    ? (rawLabel.toLowerCase().startsWith('companion') ? rawLabel : `Companion (${rawLabel})`)
+    : `Companion (${normalizedId})`;
+
+  return {
+    id: `companion-${normalizedId}`,
+    label,
+    isPublicSurface: false,
+    maxMessageLength: 16384,
+    supportsMedia: true,
+    supportsInteractiveApprovals: true,
+    transportType: 'bridge-http',
+    probeReadiness: async (): Promise<SurfaceReadinessResult> => {
+      const mgr =
+        options.manager ||
+        new NodePairingManager({
+          nodeId: normalizedId,
+          baseUrl: options.baseUrl || undefined,
+          token: options.token || null,
+        });
+      const creds = await mgr.readCredentials();
+      if (!creds || !creds.sharedSecret) {
+        return {
+          ready: false,
+          reason: `Companion ${normalizedId} credentials not found or unverified. Scan pairing QR to initialize.`,
+          missingConfig: ['node_credentials.json'],
+          fixCommand: `npm run companion:start -- --node-id ${normalizedId}`,
+        };
+      }
+      const handshakeOk = await mgr.verifyPairingHandshake(creds);
+      if (!handshakeOk) {
+        return {
+          ready: false,
+          reason: `Companion ${normalizedId} handshake probe failed against ${creds.baseUrl}. Ensure host daemon is reachable.`,
+          missingConfig: [],
+          fixCommand: `npm run nodes:host -- --node-id ${normalizedId}`,
+        };
+      }
+      return {
+        ready: true,
+      };
+    },
+    metadata: {
+      nodeId: normalizedId,
+      baseUrl: options.baseUrl || null,
+      surfaceKind: 'companion',
+    },
+  };
 }
