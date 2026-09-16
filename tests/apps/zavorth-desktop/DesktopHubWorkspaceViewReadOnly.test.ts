@@ -237,6 +237,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { execSync } from 'child_process';
 import { HubWorkspaceView } from '../../../apps/zavorth-desktop/src/hub-skin/HubWorkspaceView';
+import { setActiveLocale } from '../../../apps/zavorth-desktop/src/i18n';
 
 // Mock icons
 const iconsPath = path.resolve('apps/zavorth-desktop/src/icons');
@@ -254,6 +255,7 @@ describe('HubWorkspaceView Safe Integration', () => {
   let root: Root | null = null;
 
   beforeEach(() => {
+    setActiveLocale('en');
     container = mockDocument.createElement('div') as unknown as MockElement;
     mockDocument.body.appendChild(container);
     root = createRoot(container as unknown as Element);

@@ -251,6 +251,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { SettingsPanel } from '../../../apps/zavorth-desktop/src/views/panels/SettingsPanel';
 import { MemoryPanel } from '../../../apps/zavorth-desktop/src/views/panels/MemoryPanel';
+import { setActiveLocale } from '../../../apps/zavorth-desktop/src/i18n';
 
 // Mock icons
 const iconsPath = path.resolve('apps/zavorth-desktop/src/icons');
@@ -268,6 +269,7 @@ describe('SettingsPanel and MemoryPanel Read-Only Rewrite', () => {
   let root: Root | null = null;
 
   beforeEach(() => {
+    setActiveLocale('en');
     container = mockDocument.createElement('div') as unknown as MockElement;
     mockDocument.body.appendChild(container);
     root = createRoot(container as unknown as Element);

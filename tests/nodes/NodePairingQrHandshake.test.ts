@@ -153,7 +153,8 @@ describe('16.3.1 Companion Device Pairing QR & Handshake Protocol', () => {
 
       const unconfiguredProbe = await descriptor.probeReadiness();
       expect(unconfiguredProbe.ready).toBe(false);
-      expect(unconfiguredProbe.missingConfig).toContain('node_credentials.json');
+      expect(unconfiguredProbe.status).toBe('fail');
+      expect(unconfiguredProbe.evidence?.[0]).toContain('node_credentials.json');
 
       // After storing credentials -> probe succeeds
       await manager.storeCredentials({

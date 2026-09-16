@@ -445,8 +445,10 @@ export function createCompanionSurfaceDescriptor(options: {
       if (!creds || !creds.sharedSecret) {
         return {
           ready: false,
+          status: 'fail',
+          mode: 'unavailable',
           reason: `Companion ${normalizedId} credentials not found or unverified. Scan pairing QR to initialize.`,
-          missingConfig: ['node_credentials.json'],
+          evidence: ['node_credentials.json missing'],
           fixCommand: `npm run companion:start -- --node-id ${normalizedId}`,
         };
       }
@@ -454,13 +456,18 @@ export function createCompanionSurfaceDescriptor(options: {
       if (!handshakeOk) {
         return {
           ready: false,
+          status: 'warn',
+          mode: 'degraded',
           reason: `Companion ${normalizedId} handshake probe failed against ${creds.baseUrl}. Ensure host daemon is reachable.`,
-          missingConfig: [],
+          evidence: [`unreachable: ${creds.baseUrl}`],
           fixCommand: `npm run nodes:host -- --node-id ${normalizedId}`,
         };
       }
       return {
         ready: true,
+        status: 'pass',
+        mode: 'live',
+        evidence: [`pairedAt: ${creds.pairedAt}`, `baseUrl: ${creds.baseUrl}`],
       };
     },
     metadata: {
