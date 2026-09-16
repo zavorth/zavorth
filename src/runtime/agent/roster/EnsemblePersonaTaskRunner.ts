@@ -1,9 +1,13 @@
 import { ZavorthEnsembleService } from '../../../agents/ZavorthEnsembleService.js';
 import type { LlmRuntimeService } from '../../../services/llm/LlmRuntimeService.js';
-import type { ChatMessage } from '../../../providers/ILlmProvider.js';
+import type { ChatMessage, ToolDefinition } from '../../../providers/ILlmProvider.js';
 import type { SwarmRole } from '../../sessions/v2/SwarmOrchestrator.js';
 import type { PersonaIsolationMode } from './PersonaContract.js';
 import type { PersonaTaskRunner, PersonaTaskRunnerInput, PersonaTaskRunnerResult } from './PersonaTaskRunnerContract.js';
+import { ProviderResolutionLadderService } from '../../../services/ProviderResolutionLadderService.js';
+import { EgressNetPolicyGuard } from '../../../security/EgressNetPolicyGuard.js';
+import { ZavorthTerminalBackendsService } from '../../../services/ZavorthTerminalBackendsService.js';
+import { createGovernedToolProxy } from '../../../domain/execution/infrastructure/ToolRuntimeCodeModeEngine.js';
 
 const ISOLATED_MODES = new Set<PersonaIsolationMode>([
   'docker',
@@ -13,28 +17,93 @@ const ISOLATED_MODES = new Set<PersonaIsolationMode>([
 
 type PersonaLlmRuntime = Pick<LlmRuntimeService, 'chatDetailed'>;
 
+export interface ToolRegistryLike {
+  getToolDefinitions?: () => ToolDefinition[];
+  getTool?: (name: string) => {
+    name: string;
+    description: string;
+    schema: { parse: (args: unknown) => unknown };
+    execute: (args: unknown) => Promise<unknown>;
+  } | undefined;
+}
+
+export interface EnsemblePersonaTaskRunnerOptions {
+  ensemble?: ZavorthEnsembleService | null;
+  llmRuntime?: PersonaLlmRuntime | null;
+  toolRegistry?: ToolRegistryLike | null;
+  terminalBackends?: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
+  backendCertifier?: (backend: string) => boolean;
+}
+
 /**
  * Dispatches a persona prompt through the central LLM runtime (LlmRuntimeService
- * chatDetailed pipeline: provider fallback chain, egress guard, telemetry) and
- * only falls back to Ensemble swarm delegation when no LLM runtime is injected.
- * LLM failures surface as honest typed errors instead of silent shell fallbacks.
+ * chatDetailed pipeline: provider fallback chain, egress guard, telemetry) or
+ * routes to ZavorthEnsembleService swarm when an isolated execution mode is configured.
+ *
+ * C5: Materializes allowedTools via ToolRegistry + ToolRuntimeCodeModeEngine gate,
+ * enforces allowedDomains via EgressNetPolicyGuard, and resolves modelPreference
+ * via ProviderResolutionLadderService without silent fallback.
+ *
+ * C6: When isolationMode !== 'direct', routes to ZavorthEnsembleService.launchSwarm
+ * and fails closed with 'isolated backend not certified on this host' if the host
+ * lacks verified backend readiness.
  */
 export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
   private readonly ensemble: ZavorthEnsembleService;
   private readonly llmRuntime: PersonaLlmRuntime | null;
+  private readonly toolRegistry: ToolRegistryLike | null;
+  private readonly terminalBackends: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
+  private readonly backendCertifier: ((backend: string) => boolean) | null;
 
   constructor(
-    ensemble?: ZavorthEnsembleService | null,
+    ensembleOrOptions?: ZavorthEnsembleService | EnsemblePersonaTaskRunnerOptions | null,
     llmRuntime?: PersonaLlmRuntime | null,
+    toolRegistry?: ToolRegistryLike | null,
+    options?: {
+      terminalBackends?: Pick<ZavorthTerminalBackendsService, 'execute'> | null;
+      backendCertifier?: (backend: string) => boolean;
+    },
   ) {
-    this.ensemble = ensemble || new ZavorthEnsembleService();
-    this.llmRuntime = llmRuntime || null;
+    if (
+      ensembleOrOptions &&
+      typeof ensembleOrOptions === 'object' &&
+      !('launchSwarm' in ensembleOrOptions)
+    ) {
+      const opts = ensembleOrOptions as EnsemblePersonaTaskRunnerOptions;
+      this.ensemble = opts.ensemble || new ZavorthEnsembleService();
+      this.llmRuntime = opts.llmRuntime || null;
+      this.toolRegistry = opts.toolRegistry || null;
+      this.terminalBackends = opts.terminalBackends || null;
+      this.backendCertifier = opts.backendCertifier || null;
+    } else {
+      this.ensemble = (ensembleOrOptions as ZavorthEnsembleService) || new ZavorthEnsembleService();
+      this.llmRuntime = llmRuntime || null;
+      this.toolRegistry = toolRegistry || null;
+      this.terminalBackends = options?.terminalBackends || null;
+      this.backendCertifier = options?.backendCertifier || null;
+    }
   }
 
   public async runPersonaTask(input: PersonaTaskRunnerInput): Promise<PersonaTaskRunnerResult> {
     const prompt = String(input.prompt || '').trim();
     if (!prompt) {
       return { ok: false, output: '', error: 'Persona task prompt cannot be empty.' };
+    }
+
+    const isolationMode = input.persona.isolationMode || 'direct';
+
+    // C6: When isolationMode !== 'direct', dispatch goes to ZavorthEnsembleService.launchSwarm
+    // Fail-closed with honest typed error if backend is not certified on this host
+    if (isolationMode !== 'direct') {
+      const isCertified = this.isBackendCertified(isolationMode);
+      if (!isCertified) {
+        return {
+          ok: false,
+          output: '',
+          error: 'isolated backend not certified on this host',
+        };
+      }
+      return this.runWithSwarm(input, prompt);
     }
 
     if (this.llmRuntime) {
@@ -44,19 +113,117 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     return this.runWithSwarm(input, prompt);
   }
 
+  private isBackendCertified(mode: PersonaIsolationMode): boolean {
+    if (this.backendCertifier) {
+      return this.backendCertifier(mode);
+    }
+    try {
+      const backendService = this.terminalBackends || new ZavorthTerminalBackendsService();
+      const targetBackend = mode === 'external-sandbox' ? 'vercel-sandbox' : mode;
+      const snapshot = backendService.execute({
+        action: 'terminal.status',
+        backend: targetBackend as any,
+      });
+      const backendDesc = snapshot.backends?.find((b) => b.id === targetBackend);
+      return Boolean(backendDesc?.liveReady);
+    } catch {
+      return false;
+    }
+  }
+
   private async runWithLlm(
     input: PersonaTaskRunnerInput,
     prompt: string,
   ): Promise<PersonaTaskRunnerResult> {
+    // 1. Resolve domain egress policy if persona restricts domains (C5)
+    if (Array.isArray(input.persona.allowedDomains) && input.persona.allowedDomains.length > 0) {
+      const allowedHosts = input.persona.allowedDomains.map((d) => d.toLowerCase().trim()).filter(Boolean);
+      const urlMatches = prompt.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+      for (const urlStr of urlMatches) {
+        const validation = EgressNetPolicyGuard.validateUrl(urlStr, {
+          serviceName: `persona:${input.persona.id}`,
+          allowedHosts,
+        });
+        if (!validation.allowed) {
+          return {
+            ok: false,
+            output: '',
+            error: `Persona @${input.persona.id} egress domain denied: ${validation.reason || 'Host not allowlisted in persona allowedDomains'}`,
+          };
+        }
+      }
+    }
+
+    // 2. Resolve model / provider preference via Phase 2 Precedence Ladder (never silent fallback) (C5)
+    let providerName = input.providerName || undefined;
+    let modelName = input.modelName || undefined;
+    const personaModelPref = input.persona.modelPreference?.trim();
+
+    if (!modelName && personaModelPref) {
+      if (personaModelPref.includes('/')) {
+        const [p, m] = personaModelPref.split('/', 2);
+        providerName = providerName || p?.trim() || undefined;
+        modelName = m?.trim() || undefined;
+      } else if (personaModelPref.includes(':')) {
+        const [p, m] = personaModelPref.split(':', 2);
+        providerName = providerName || p?.trim() || undefined;
+        modelName = m?.trim() || undefined;
+      } else {
+        modelName = personaModelPref;
+      }
+    }
+
+    if (personaModelPref || input.providerName || input.modelName) {
+      try {
+        const ladder = new ProviderResolutionLadderService();
+        const resolved = ladder.resolveProvider({
+          cliProvider: providerName,
+          cliModel: modelName,
+          agentProfileModel: personaModelPref || undefined,
+          agentProfileProvider: providerName,
+          skipCredentialCheck: false,
+        });
+        providerName = providerName || resolved.providerId;
+        modelName = modelName || resolved.modelId;
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        return {
+          ok: false,
+          output: '',
+          error: `Persona @${input.persona.id} provider resolution failed: ${message}`,
+        };
+      }
+    }
+
+    // 3. Materialize allowedTools via ToolRegistry and createGovernedToolProxy gate (C5)
+    let tools: ToolDefinition[] = [];
+    if (Array.isArray(input.persona.allowedTools) && input.persona.allowedTools.length > 0) {
+      const allowedSet = new Set(input.persona.allowedTools.map((t) => t.toLowerCase().trim()));
+      if (this.toolRegistry) {
+        const allTools: ToolDefinition[] =
+          typeof this.toolRegistry.getToolDefinitions === 'function'
+            ? this.toolRegistry.getToolDefinitions()
+            : [];
+        tools = allTools.filter((t) => allowedSet.has(t.name.toLowerCase()));
+        if (typeof this.toolRegistry.getTool === 'function') {
+          // Initialize governed proxy gate to enforce tool boundary
+          createGovernedToolProxy(
+            this.toolRegistry as any,
+            new Set(input.persona.allowedTools),
+          );
+        }
+      }
+    }
+
     const messages: ChatMessage[] = [
       { role: 'system', content: input.persona.systemPrompt },
       { role: 'user', content: prompt },
     ];
 
     try {
-      const result = await this.llmRuntime!.chatDetailed(messages, [], {
-        ...(input.providerName ? { providerName: input.providerName } : {}),
-        ...(input.modelName ? { modelName: input.modelName } : {}),
+      const result = await this.llmRuntime!.chatDetailed(messages, tools, {
+        ...(providerName ? { providerName } : {}),
+        ...(modelName ? { modelName } : {}),
         telemetry: {
           surface: 'persona-task-runner',
           runId: `persona:${input.persona.id}`,

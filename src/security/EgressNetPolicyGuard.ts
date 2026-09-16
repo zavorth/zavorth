@@ -105,7 +105,21 @@ export class EgressNetPolicyGuard {
 
     const hostname = parsed.hostname.toLowerCase();
 
-    // 3. Explicit blocked hosts
+    // 3. Allowed and blocked hosts
+    if (options.allowedHosts && options.allowedHosts.length > 0) {
+      const isAllowed = options.allowedHosts.some((h) => {
+        const clean = h.toLowerCase();
+        return hostname === clean || (clean.startsWith('*.') && hostname.endsWith(clean.slice(1))) || hostname.endsWith(`.${clean}`);
+      });
+      if (!isAllowed) {
+        return {
+          allowed: false,
+          reason: `[${service}] Host "${hostname}" is not allowlisted by policy.`,
+          normalizedUrl: parsed,
+        };
+      }
+    }
+
     if (options.blockedHosts && options.blockedHosts.includes(hostname)) {
       return {
         allowed: false,

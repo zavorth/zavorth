@@ -48,9 +48,11 @@ describe('EnsemblePersonaTaskRunner', () => {
     expect(launch.roles[0].systemPrompt).toContain('SQL GURU');
   });
 
-  it('honors isolated persona modes by forwarding isolation to the swarm role', async () => {
+  it('honors isolated persona modes by forwarding isolation to the swarm role when certified', async () => {
     const ensemble = createMockEnsemble();
-    const runner = new EnsemblePersonaTaskRunner(ensemble);
+    const runner = new EnsemblePersonaTaskRunner(ensemble, null, null, {
+      backendCertifier: () => true,
+    });
     await runner.runPersonaTask({
       persona: { ...basePersona, isolationMode: 'docker' },
       prompt: 'Scrape pricing pages',
@@ -59,6 +61,21 @@ describe('EnsemblePersonaTaskRunner', () => {
     const launch = (ensemble.launchSwarm as jest.Mock).mock.calls[0][0];
     expect(launch.isolationMode).toBe('docker');
     expect(launch.roles[0].isolation.mode).toBe('docker');
+  });
+
+  it('honestly refuses execution when isolated backend is not certified on this host', async () => {
+    const ensemble = createMockEnsemble();
+    const runner = new EnsemblePersonaTaskRunner(ensemble, null, null, {
+      backendCertifier: () => false,
+    });
+    const result = await runner.runPersonaTask({
+      persona: { ...basePersona, isolationMode: 'docker' },
+      prompt: 'Scrape pricing pages',
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe('isolated backend not certified on this host');
+    expect(ensemble.launchSwarm).not.toHaveBeenCalled();
   });
 
   it('falls back to direct isolation for trusted persona modes', async () => {
@@ -135,6 +152,90 @@ describe('EnsemblePersonaTaskRunner', () => {
         runId: 'persona:sql-guru',
         sessionId: 'session-1',
       });
+    });
+
+    it('materializes persona.allowedTools via ToolRegistry when provided', async () => {
+      const llmRuntime = createMockLlmRuntime();
+      const mockToolRegistry = {
+        getToolDefinitions: jest.fn(() => [
+          { name: 'read_file', description: 'Read a file', parameters: {} },
+          { name: 'write_file', description: 'Write a file', parameters: {} },
+          { name: 'search', description: 'Search the web', parameters: {} },
+        ]),
+      };
+      const runner = new EnsemblePersonaTaskRunner({
+        llmRuntime,
+        toolRegistry: mockToolRegistry,
+      });
+
+      const result = await runner.runPersonaTask({
+        persona: {
+          ...basePersona,
+          allowedTools: ['read_file', 'search'],
+        },
+        prompt: 'Search the codebase',
+      });
+
+      expect(result.ok).toBe(true);
+      const [, tools] = (llmRuntime.chatDetailed as jest.Mock).mock.calls[0];
+      expect(tools).toHaveLength(2);
+      expect(tools.map((t: { name: string }) => t.name)).toEqual(['read_file', 'search']);
+    });
+
+    it('blocks egress when prompt targets a domain outside persona.allowedDomains', async () => {
+      const llmRuntime = createMockLlmRuntime();
+      const runner = new EnsemblePersonaTaskRunner({
+        llmRuntime,
+      });
+
+      const result = await runner.runPersonaTask({
+        persona: {
+          ...basePersona,
+          allowedDomains: ['github.com'],
+        },
+        prompt: 'Check the release on https://malicious-site.com/payload',
+      });
+
+      expect(result.ok).toBe(false);
+      expect(result.error).toContain('egress domain denied');
+      expect(llmRuntime.chatDetailed).not.toHaveBeenCalled();
+    });
+
+    it('permits egress when prompt targets an allowlisted domain', async () => {
+      const llmRuntime = createMockLlmRuntime();
+      const runner = new EnsemblePersonaTaskRunner({
+        llmRuntime,
+      });
+
+      const result = await runner.runPersonaTask({
+        persona: {
+          ...basePersona,
+          allowedDomains: ['github.com'],
+        },
+        prompt: 'Check the repository at https://github.com/org/repo',
+      });
+
+      expect(result.ok).toBe(true);
+      expect(llmRuntime.chatDetailed).toHaveBeenCalled();
+    });
+
+    it('returns honest error when persona modelPreference cannot be resolved without credentials', async () => {
+      const llmRuntime = createMockLlmRuntime();
+      const runner = new EnsemblePersonaTaskRunner({
+        llmRuntime,
+      });
+
+      const result = await runner.runPersonaTask({
+        persona: {
+          ...basePersona,
+          modelPreference: 'nonexistent-exotic-provider/model-x',
+        },
+        prompt: 'Translate query',
+      });
+
+      expect(result.ok).toBe(false);
+      expect(result.error).toContain('provider resolution failed');
+      expect(llmRuntime.chatDetailed).not.toHaveBeenCalled();
     });
 
     it('returns an honest typed error when the LLM dispatch fails without falling back to the swarm', async () => {
