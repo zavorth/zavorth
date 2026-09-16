@@ -14,6 +14,9 @@ import {
 } from '../channels/capabilities/SurfaceCapabilityGate.js';
 import { resolveSurfaceProfileForChannel } from '../domain/surface/application/surface-affordance/index.js';
 import type { ChannelCapabilityEvidenceStore } from '../channels/capabilities/ChannelCapabilityEvidenceStore.js';
+import { softInjectPluginOsPrompt } from './PluginOsPromptInjectionService.js';
+import { logger } from '../logger.js';
+import { asErrorLike } from '../utils/errorLike.js';
 
 export type PromptTier = 'minimal' | 'standard' | 'full';
 
@@ -94,7 +97,7 @@ const DEFAULT_FULL_PROMPT = `You are Zavorth, a helpful AI assistant with compre
 - Include file paths and line numbers when referencing code.
 - Summarize complex operations before executing them.`;
 
-function buildSurfaceCapabilitiesBlock(ctx: SurfaceCapabilityContext): string {
+export function buildSurfaceCapabilitiesBlock(ctx: SurfaceCapabilityContext): string {
   const profile = resolveSurfaceProfileForChannel(ctx.platform);
   const lines: string[] = [
     '',
@@ -167,13 +170,11 @@ export class DynamicSystemPromptService {
     // Soft-inject Plugin OS surface on standard/full tiers (not minimal greetings).
     if (tier !== 'minimal') {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const { softInjectPluginOsPrompt } = require('./PluginOsPromptInjectionService.js') as {
-          softInjectPluginOsPrompt: (systemPrompt: string) => string;
-        };
         prompt = softInjectPluginOsPrompt(prompt);
-      } catch {
-        /* soft-fail */
+      } catch (error: unknown) {
+        logger.warn('[DynamicSystemPromptService] Plugin OS prompt injection degraded', {
+          error: asErrorLike(error).message,
+        });
       }
 
       // Inject live surface capability hints if channel or surface context is provided.
@@ -188,8 +189,10 @@ export class DynamicSystemPromptService {
             });
 
           prompt += buildSurfaceCapabilitiesBlock(surfaceCtx);
-        } catch {
-          /* soft-fail graceful degradation */
+        } catch (error: unknown) {
+          logger.warn('[DynamicSystemPromptService] Surface capability hint injection degraded', {
+            error: asErrorLike(error).message,
+          });
         }
       }
     }

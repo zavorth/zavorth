@@ -16,6 +16,9 @@ import {
 import { TelegramSurfaceReactionAdapter } from '../../../infrastructure/channels/telegram/TelegramSurfaceReactionAdapter.js';
 import { ChannelCapabilityEvidenceStore } from '../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import { TaskLifecycleAffordanceService } from '../../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
+import { ChannelPiiRedactionService } from '../../../channels/security/ChannelPiiRedactionService.js';
+import { adaptMarkdownTables } from '../../../channels/format/ChannelTableFormatAdapter.js';
+import { splitIntoSemanticChunks } from '../../../channels/format/ChannelSemanticChunker.js';
 
 export type TelegramSurfaceReplyOptions = SurfaceRenderOptions & {
   /** When set, register message for reaction/voice resolution. */
@@ -71,16 +74,31 @@ export async function replyWithTelegramSurfaceResponse(
     : [];
   const voiceReplyEnabled = Boolean(rawReplyOpts.voiceReplyEnabled);
 
+  // F10.3 outbound pipeline: adapt tables for chat surfaces, redact secrets/PII,
+  // then split into semantic chunks that respect the platform text limit.
+  const outboundText = ChannelPiiRedactionService.redactForChannel(
+    adaptMarkdownTables(output.text, 'telegram'),
+  );
+  const maxChunkLength = profile.limits?.maxTextLength ?? 4000;
+  const textChunks = splitIntoSemanticChunks(outboundText, { maxChunkLength });
+
   let sent: { message_id?: number } | null = null;
-  if (output.replyOptions && Object.keys(output.replyOptions).length > 0) {
-    // Only pass Telegram-native keys to grammy; keep metadata client-side via track index.
-    const { reply_markup } = output.replyOptions as { reply_markup?: unknown };
-    const replyOpts = reply_markup ? { reply_markup } : undefined;
-    sent = replyOpts
-      ? ((await ctx.reply(output.text, replyOpts as never)) as { message_id?: number })
-      : ((await ctx.reply(output.text)) as { message_id?: number });
-  } else {
-    sent = (await ctx.reply(output.text)) as { message_id?: number };
+  for (let index = 0; index < textChunks.length; index++) {
+    const chunk = textChunks[index];
+    const isFirstChunk = index === 0;
+    if (isFirstChunk && output.replyOptions && Object.keys(output.replyOptions).length > 0) {
+      // Only pass Telegram-native keys to grammy; keep metadata client-side via track index.
+      const { reply_markup } = output.replyOptions as { reply_markup?: unknown };
+      const replyOpts = reply_markup ? { reply_markup } : undefined;
+      sent = replyOpts
+        ? ((await ctx.reply(chunk, replyOpts as never)) as { message_id?: number })
+        : ((await ctx.reply(chunk)) as { message_id?: number });
+    } else {
+      const chunkSent = (await ctx.reply(chunk)) as { message_id?: number };
+      if (!sent) {
+        sent = chunkSent;
+      }
+    }
   }
 
   const chatId = ctx.chat?.id != null ? String(ctx.chat.id) : null;
@@ -205,7 +223,7 @@ export async function replyWithTelegramSurfaceResponse(
   return {
     messageId,
     chatId,
-    text: output.text,
+    text: outboundText,
     usedNativeButtons: output.usedNativeButtons,
     suggestedReactions,
     voiceReplyEnabled,

@@ -22,6 +22,7 @@ import { getProductSurfaceRuntime } from '../../services/ZavorthProductSurfaceRu
 import { ZavorthUniversalToolCallingAdapterService } from '../../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 import { ModelToolCallingCapabilityTracker } from '../../services/llm/ModelToolCallingCapabilityTracker.js';
 import { resolveSurfaceCapabilityContext } from '../../channels/capabilities/SurfaceCapabilityGate.js';
+import { buildSurfaceCapabilitiesBlock } from '../../services/DynamicSystemPromptService.js';
 import { filterToolsByCapabilityContext } from './tools/ToolExposureProfile.js';
 import { readExplicitProviderSelection } from '../../config/sections/providerConfig.js';
 import { logger } from '../../logger.js';
@@ -173,6 +174,16 @@ export class AgentRunLlmRequestBuilder {
       }
     } catch (err: unknown) {
       logger.warn('[AgentRunLlmRequestBuilder] Emulated tool spec build degraded', {
+        error: asErrorLike(err).message,
+      });
+    }
+    // P4: inject live surface capability hints (F10.2) resolved from real
+    // channel evidence (observed > probed > declared), so degraded affordances
+    // translate into graceful text fallbacks on the next turn.
+    try {
+      systemPrompt = `${systemPrompt}${buildSurfaceCapabilitiesBlock(capabilityContext)}`;
+    } catch (err: unknown) {
+      logger.warn('[AgentRunLlmRequestBuilder] Surface capability hints injection degraded', {
         error: asErrorLike(err).message,
       });
     }

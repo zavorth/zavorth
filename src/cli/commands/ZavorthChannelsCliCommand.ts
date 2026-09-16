@@ -1,5 +1,6 @@
 import { defaultChannelGatewayRegistry } from '../../gateways/ChannelGatewayRegistry.js';
 import { defaultChannelDeliveryLedgerService } from '../../channels/ledger/ChannelDeliveryLedgerService.js';
+import { loadDiskChannelPlugins } from '../../providers/plugins/PluginLoader.js';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 
 export interface ChannelStatusRow {
@@ -29,7 +30,8 @@ export async function handleZavorthChannelsCliCommand(params: {
     const rows: ChannelStatusRow[] = [];
 
     for (const descriptor of descriptors) {
-      const readiness = await descriptor.probeReadiness();
+      // F10.4: cached, non-blocking readiness probing to avoid probe storms.
+      const readiness = await defaultChannelGatewayRegistry.probeReadinessCached(descriptor.id, 10000);
       const lastDelivery = defaultChannelDeliveryLedgerService.getLastConfirmedDelivery(descriptor.id);
 
       const isLive = readiness.ready && readiness.mode === 'live';
@@ -128,12 +130,44 @@ export async function handleZavorthChannelsCliCommand(params: {
     return { ok: true, handled: true, output: lines, error: null };
   }
 
+  if (subCommand === 'reload' || subCommand === 'plugins') {
+    // F10.4/F10.5: hot-reload Door 2 channel plugins from disk without restarting
+    // the agent process, registered straight into the central channel registry.
+    const loadResult = await loadDiskChannelPlugins();
+    const payload = {
+      loaded: loadResult.loaded,
+      failed: loadResult.failed,
+      total: loadResult.loaded.length + loadResult.failed.length,
+    };
+
+    if (flags.json) {
+      const jsonOutput = JSON.stringify(payload, null, 2);
+      writer.line(jsonOutput);
+      return { ok: loadResult.failed.length === 0, handled: true, output: [jsonOutput], error: null };
+    }
+
+    const lines: string[] = ['Channel Plugin Hot-Reload (Door 2):'];
+    if (loadResult.loaded.length === 0 && loadResult.failed.length === 0) {
+      lines.push('No channel plugins found in plugins/channels/ or ZAVORTH_HOME/plugins/channels/.');
+    }
+    for (const loadedId of loadResult.loaded) {
+      lines.push(`  [loaded] ${loadedId}`);
+    }
+    for (const failure of loadResult.failed) {
+      lines.push(`  [failed] ${failure.dir}: ${failure.error}`);
+    }
+    const outputText = lines.join('\n');
+    writer.line(outputText);
+    return { ok: loadResult.failed.length === 0, handled: true, output: lines, error: null };
+  }
+
   const helpText = [
     'Usage: zavorth channels <command> [options]',
     '',
     'Commands:',
     '  status             Display readiness, real transports, and delivery status for all channels (default)',
     '  ledger [limit]     Display recent message delivery ledger records',
+    '  reload             Hot-reload channel plugins from disk (Door 2) without restarting',
     '',
     'Options:',
     '  --json             Output results as formatted JSON',

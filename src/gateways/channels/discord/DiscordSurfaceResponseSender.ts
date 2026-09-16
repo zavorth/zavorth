@@ -21,6 +21,9 @@ import {
 import { DiscordSurfaceReactionAdapter } from '../../../infrastructure/channels/discord/DiscordSurfaceReactionAdapter.js';
 import { ChannelCapabilityEvidenceStore } from '../../../channels/capabilities/ChannelCapabilityEvidenceStore.js';
 import { TaskLifecycleAffordanceService } from '../../../domain/surface/application/surface-affordance/TaskLifecycleAffordanceService.js';
+import { ChannelPiiRedactionService } from '../../../channels/security/ChannelPiiRedactionService.js';
+import { adaptMarkdownTables } from '../../../channels/format/ChannelTableFormatAdapter.js';
+import { splitIntoSemanticChunks } from '../../../channels/format/ChannelSemanticChunker.js';
 
 /** Discord API-safe reply keys only (no suggestedReactions / selectMenu flags). */
 export type DiscordSurfaceApiReplyOptions = {
@@ -157,12 +160,24 @@ export async function replyWithDiscordSurfaceResponse(
       : null;
 
   if (ctx.reply) {
-    const sent = await ctx.reply(
-      projected.text,
-      projected.replyOptions || undefined,
+    // F10.3 outbound pipeline: adapt tables, redact secrets/PII, chunk safely.
+    const outboundText = ChannelPiiRedactionService.redactForChannel(
+      adaptMarkdownTables(projected.text, 'discord'),
     );
-    if (sent && typeof sent === 'object' && sent.messageId != null) {
-      messageId = String(sent.messageId).trim() || messageId;
+    const profile = resolveSurfaceProfileForChannel('discord');
+    const maxChunkLength = profile.limits?.maxTextLength ?? 2000;
+    const textChunks = splitIntoSemanticChunks(outboundText, { maxChunkLength });
+
+    for (let index = 0; index < textChunks.length; index++) {
+      const chunk = textChunks[index];
+      const isFirstChunk = index === 0;
+      const sent = await ctx.reply(
+        chunk,
+        isFirstChunk ? projected.replyOptions || undefined : undefined,
+      );
+      if (sent && typeof sent === 'object' && sent.messageId != null) {
+        messageId = String(sent.messageId).trim() || messageId;
+      }
     }
   }
 

@@ -34,6 +34,7 @@ export const TerminalTheme = {
     success: resolveColor('success', ZAVORTH_SUCCESS),
     error: resolveColor('error', ZAVORTH_ERROR),
     warning: resolveColor('warning', ZAVORTH_WARNING),
+    warn: resolveColor('warning', ZAVORTH_WARNING),
     info: resolveColor('info', ZAVORTH_INFO),
     dim: (text: string) => pc.dim(text),
     muted: (text: string) => pc.gray(text),
