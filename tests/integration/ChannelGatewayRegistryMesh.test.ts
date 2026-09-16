@@ -78,8 +78,8 @@ describe('ChannelGatewayRegistryMesh Integration', () => {
 
       // 5. Verify ledger entries recorded
       const recent = ledgerService.getRecentDeliveries(10);
-      expect(recent.some((e) => e.channel === 'matrix-custom' && e.status === 'delivered')).toBe(true);
-      expect(recent.some((e) => e.channel === 'matrix-custom' && e.status === 'not_handled')).toBe(true);
+      expect(recent.some((e) => e.channel === 'matrix-custom' && e.status === 'sent')).toBe(true);
+      expect(recent.some((e) => e.channel === 'matrix-custom' && e.status === 'failed')).toBe(true);
     });
 
     it('caches probeReadiness results within TTL and prevents redundant probe calls', async () => {

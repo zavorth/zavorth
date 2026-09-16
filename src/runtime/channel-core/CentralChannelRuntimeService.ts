@@ -71,6 +71,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly actorAccessService: ActorAccessService | null;
   private readonly triggerPolicyService: TriggerPolicyService | null;
   private readonly actorCommandDispatcher: ActorCommandDispatcher | null;
+  private readonly pendingApprovals = new Map<string, CanonicalApprovalIntent>();
 
   constructor(options: CentralChannelRuntimeOptions = {}) {
     this.queue = options.queueService || new ChannelSessionQueueService();
@@ -763,15 +764,6 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   public async resolveApproval(intent: CanonicalApprovalIntent): Promise<ApprovalResolutionResult> {
     const timestamp = new Date().toISOString();
 
-    if (this.decisionSpine) {
-      const decision = await this.decisionSpine.resolveApproval(intent);
-      return {
-        approved: decision.approved,
-        reason: decision.reason,
-        resolvedAt: timestamp,
-      };
-    }
-
     if (!intent.requiresApproval) {
       return {
         approved: true,
@@ -780,9 +772,106 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       };
     }
 
+    if (this.decisionSpine) {
+      const decision = await this.decisionSpine.resolveApproval(intent);
+      defaultChannelDeliveryLedgerService.record({
+        id: intent.intentId,
+        messageId: intent.intentId,
+        channel: intent.requestedBy.surface || 'central',
+        target: intent.requestedBy.channelUserId || intent.requestedBy.actorId,
+        status: decision.approved ? 'sent' : 'failed',
+        reason: decision.reason,
+        transport: 'local-outbox',
+        confirmedDelivery: decision.approved,
+        timestamp,
+      });
+      return {
+        approved: decision.approved,
+        reason: decision.reason,
+        resolvedAt: timestamp,
+      };
+    }
+
+    if (this.actorRegistry) {
+      const actor =
+        this.actorRegistry.getActorByPlatformRef(intent.requestedBy.surface, intent.requestedBy.channelUserId) ||
+        this.actorRegistry.getActorById(intent.requestedBy.actorId);
+      if (actor?.kind === 'owner' && intent.riskLevel < 5) {
+        defaultChannelDeliveryLedgerService.record({
+          id: intent.intentId,
+          messageId: intent.intentId,
+          channel: intent.requestedBy.surface || 'central',
+          target: intent.requestedBy.channelUserId || intent.requestedBy.actorId,
+          status: 'sent',
+          reason: `Auto-approved for owner (${actor.displayName})`,
+          transport: 'local-outbox',
+          confirmedDelivery: true,
+          timestamp,
+        });
+        return {
+          approved: true,
+          reason: `Auto-approved for owner: ${actor.displayName}`,
+          resolvedBy: actor.actorId,
+          resolvedAt: timestamp,
+        };
+      }
+    }
+
+    // Register canonical pending approval across surfaces with ledger entry
+    this.pendingApprovals.set(intent.intentId, intent);
+    defaultChannelDeliveryLedgerService.record({
+      id: intent.intentId,
+      messageId: intent.intentId,
+      channel: intent.requestedBy.surface || 'central',
+      target: intent.requestedBy.channelUserId || intent.requestedBy.actorId,
+      status: 'pending',
+      reason: `Approval pending across surfaces: ${intent.actionName} (risk level ${intent.riskLevel})`,
+      transport: 'local-outbox',
+      confirmedDelivery: false,
+      timestamp,
+      payload: {
+        intentId: intent.intentId,
+        actionName: intent.actionName,
+        summary: intent.summary,
+        requestedBy: intent.requestedBy,
+        riskLevel: intent.riskLevel,
+      },
+    });
+
     return {
       approved: false,
-      reason: 'Approval required: no decision spine attached.',
+      reason: `Approval pending across surfaces: ${intent.actionName} (risk level ${intent.riskLevel})`,
+      resolvedAt: timestamp,
+    };
+  }
+
+  public getPendingApprovals(): readonly CanonicalApprovalIntent[] {
+    return Array.from(this.pendingApprovals.values());
+  }
+
+  public async resolvePendingApproval(
+    intentId: string,
+    decision: { approved: boolean; resolvedBy?: string | null; reason?: string | null },
+  ): Promise<ApprovalResolutionResult | null> {
+    const intent = this.pendingApprovals.get(intentId);
+    if (!intent) {
+      return null;
+    }
+    this.pendingApprovals.delete(intentId);
+
+    const timestamp = new Date().toISOString();
+    const resolvedReason =
+      decision.reason || (decision.approved ? 'Approved cross-surface' : 'Denied cross-surface');
+
+    defaultChannelDeliveryLedgerService.updateStatus(intentId, decision.approved ? 'sent' : 'failed', {
+      reason: resolvedReason,
+      confirmedDelivery: decision.approved,
+    });
+
+    return {
+      approved: decision.approved,
+      reason: resolvedReason,
+      resolvedBy: decision.resolvedBy || 'cross-surface-operator',
       resolvedAt: timestamp,
     };
   }

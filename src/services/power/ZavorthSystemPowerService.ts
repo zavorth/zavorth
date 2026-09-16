@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { execSync } from 'child_process';
 
 export type PowerSourceKind = 'AC_POWER' | 'BATTERY' | 'UNKNOWN';

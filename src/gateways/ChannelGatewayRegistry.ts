@@ -27,6 +27,7 @@ export interface SurfacePlatformDescriptor {
   readonly probeReadiness: (
     env?: Record<string, string | undefined>,
   ) => Promise<SurfaceReadinessResult> | SurfaceReadinessResult;
+  readonly metadata?: Record<string, unknown>;
 }
 
 export interface ChannelGatewayRegistryOptions {
@@ -63,7 +64,7 @@ export class ChannelGatewayRegistry {
     const ledger = this.ledgerService ?? defaultChannelDeliveryLedgerService;
     ledger.record({
       channel: normalized,
-      status: 'not_handled',
+      status: 'failed',
       reason: `Platform descriptor "${normalized}" unregistered (hot-reload)`,
       transport: 'local-outbox',
       confirmedDelivery: false,
@@ -79,7 +80,7 @@ export class ChannelGatewayRegistry {
     const ledger = this.ledgerService ?? defaultChannelDeliveryLedgerService;
     ledger.record({
       channel: normalized,
-      status: 'delivered',
+      status: 'sent',
       reason: `Platform descriptor "${normalized}" reloaded (hot-reload)`,
       transport: 'local-outbox',
       confirmedDelivery: true,

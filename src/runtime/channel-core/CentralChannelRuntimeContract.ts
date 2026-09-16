@@ -124,4 +124,10 @@ export interface CentralChannelRuntimeContract {
   registerChannelAdapter?(adapter: IChannelGatewayAdapter): void;
   getChannelAdapter?(platform: string): IChannelGatewayAdapter | null;
   listChannelAdapters?(): IChannelGatewayAdapter[];
+  getPendingApprovals?(): readonly CanonicalApprovalIntent[];
+  resolvePendingApproval?(
+    intentId: string,
+    decision: { approved: boolean; resolvedBy?: string | null; reason?: string | null },
+  ): Promise<ApprovalResolutionResult | null>;
 }
+
