@@ -70,7 +70,8 @@
             "pages": [
               "docs/product/concepts/features",
               "docs/product/concepts/approvals",
-              "docs/product/concepts/memory"
+              "docs/product/concepts/memory",
+              "docs/product/bots"
             ]
           }
         ]

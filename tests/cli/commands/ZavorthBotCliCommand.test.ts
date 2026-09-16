@@ -353,6 +353,321 @@ describe('ZavorthBotCliCommand', () => {
     expect(body).toContain('zavorth bot list');
     expect(body).toContain('zavorth bot create <intent>');
     expect(body).toContain('zavorth bot inspect <id>');
+    expect(body).toContain('zavorth bot delete <id>');
     expect(body).toContain('zavorth bot chat <id> <prompt>');
+    expect(body).toContain('zavorth bot review <topic>');
+    expect(body).toContain('zavorth bot posture <id>');
+    expect(body).toContain('zavorth bot memory <id>');
+    expect(body).toContain('zavorth bot pipeline <bot1> -> <bot2>');
+  });
+
+  describe('delete subcommand', () => {
+    it('deletes a persona from the roster and purges its folder on disk', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      const created = await registry.registerPersona(compiledFixture);
+
+      const personaDir = path.join((registry as any).storageDir, created.id);
+      expect(fs.existsSync(personaDir)).toBe(true);
+
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'delete sql-guru',
+        flags: createFlags(),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      expect(lines.join('\n')).toContain('Persona @sql-guru successfully deleted.');
+      expect(registry.hasPersona('sql-guru')).toBe(false);
+      expect(fs.existsSync(personaDir)).toBe(false);
+    });
+
+    it('supports delete with --json output', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      await registry.registerPersona(compiledFixture);
+
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'delete sql-guru',
+        flags: createFlags({ json: true }),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      const parsed = JSON.parse(lines.join('\n'));
+      expect(parsed).toEqual(expect.objectContaining({ ok: true, deleted: true, id: 'sql-guru' }));
+    });
+  });
+
+  describe('review subcommand', () => {
+    it('conducts a peer review deliberation with deterministic framework label when offline', async () => {
+      const registry = makeRegistry(false);
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'review Migrate session storage to Redis cluster',
+        flags: createFlags(),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      const body = lines.join('\n');
+      expect(body).toContain('Peer Review Dialectic Deliberation: "Migrate session storage to Redis cluster"');
+      expect(body).toContain('Thesis');
+      expect(body).toContain('Antithesis');
+      expect(body).toContain('Council Synthesis & Recommendation');
+      expect(body).toContain('Actionable Recommendation:');
+      expect(body).toContain('[deterministic framework]');
+    });
+
+    it('supports review with --json output', async () => {
+      const registry = makeRegistry(false);
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'review Migrate session storage to Redis cluster',
+        flags: createFlags({ json: true }),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      const parsed = JSON.parse(lines.join('\n'));
+      expect(parsed).toHaveProperty('topic', 'Migrate session storage to Redis cluster');
+      expect(parsed).toHaveProperty('thesis');
+      expect(parsed).toHaveProperty('antithesis');
+      expect(parsed).toHaveProperty('synthesis');
+    });
+  });
+
+  describe('posture subcommand', () => {
+    it('updates persona posture and persists change physically to persona.json on disk', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      const created = await registry.registerPersona(compiledFixture);
+
+      const personaJsonPath = path.join((registry as any).storageDir, created.id, 'persona.json');
+      expect(fs.existsSync(personaJsonPath)).toBe(true);
+
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'posture sql-guru caution 0.95',
+        flags: createFlags(),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      expect(lines.join('\n')).toContain('Updated posture for @sql-guru: caution=0.95');
+
+      // Verify physical effect on disk
+      const rawOnDisk = fs.readFileSync(personaJsonPath, 'utf8');
+      const parsedOnDisk = JSON.parse(rawOnDisk);
+      expect(parsedOnDisk.posture.caution).toBe(0.95);
+    });
+
+    it('supports posture inspect and update with --json output', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      await registry.registerPersona(compiledFixture);
+
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'posture sql-guru directness 0.88',
+        flags: createFlags({ json: true }),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      const parsed = JSON.parse(lines.join('\n'));
+      expect(parsed).toEqual(expect.objectContaining({
+        ok: true,
+        personaId: 'sql-guru',
+        posture: expect.objectContaining({ directness: 0.88 }),
+      }));
+    });
+  });
+
+  describe('memory subcommand', () => {
+    it('stores, queries, and clears memories for a persona with physical ledger effect', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      await registry.registerPersona(compiledFixture);
+
+      // Store memory
+      const storeResult = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'memory sql-guru B-tree indexes are mandatory for high selectivity filters',
+        flags: createFlags(),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+      expect(storeResult).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      expect(lines.join('\n')).toContain('Stored memory for persona @sql-guru');
+
+      lines.length = 0;
+
+      // Query memory
+      const queryResult = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'memory sql-guru query selectivity',
+        flags: createFlags(),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+      expect(queryResult).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      expect(lines.join('\n')).toContain('Persona @sql-guru retrieved 1 relevant memory item');
+
+      lines.length = 0;
+
+      // Clear memory
+      const clearResult = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'memory sql-guru clear',
+        flags: createFlags(),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+      expect(clearResult).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      expect(lines.join('\n')).toContain('Memories cleared for persona @sql-guru');
+    });
+
+    it('supports memory operations with --json output', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      await registry.registerPersona(compiledFixture);
+
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'memory sql-guru list',
+        flags: createFlags({ json: true }),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      const parsed = JSON.parse(lines.join('\n'));
+      expect(parsed).toEqual(expect.objectContaining({
+        ok: true,
+        personaId: 'sql-guru',
+        count: 0,
+      }));
+    });
+  });
+
+  describe('pipeline subcommand', () => {
+    it('executes a chained multi-stage persona pipeline with receipts', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      await registry.registerPersona(compiledFixture);
+      await registry.registerPersona({
+        id: 'auditor',
+        name: 'Auditor',
+        role: 'Security Reviewer',
+        systemPrompt: 'Review code.',
+      });
+
+      const mockPipelineExecutor = {
+        executePipeline: jest.fn().mockResolvedValue({
+          ok: true,
+          finalOutput: 'Query plan optimized and audited for SQL injection vulnerability.',
+          stageReceipts: [
+            { stageIndex: 0, personaId: 'sql-guru', output: 'Indexed applied', durationMs: 12 },
+            { stageIndex: 1, personaId: 'auditor', output: 'Audit clean', durationMs: 15 },
+          ],
+        }),
+      } as any;
+
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'pipeline @sql-guru optimize query -> @auditor verify security',
+        flags: createFlags(),
+        writer,
+        deps: { personaRegistryService: registry, pipelineExecutor: mockPipelineExecutor },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      expect(mockPipelineExecutor.executePipeline).toHaveBeenCalled();
+      const body = lines.join('\n');
+      expect(body).toContain('Pipeline started: @sql-guru -> @auditor');
+      expect(body).toContain('Pipeline Completed (@sql-guru -> @auditor)');
+      expect(body).toContain('Query plan optimized and audited');
+    });
+
+    it('supports pipeline with --json output', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      await registry.registerPersona(compiledFixture);
+      await registry.registerPersona({
+        id: 'auditor',
+        name: 'Auditor',
+        role: 'Security Reviewer',
+        systemPrompt: 'Review code.',
+      });
+
+      const mockPipelineExecutor = {
+        executePipeline: jest.fn().mockResolvedValue({
+          ok: true,
+          finalOutput: 'Success',
+          stageReceipts: [],
+        }),
+      } as any;
+
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'pipeline @sql-guru -> @auditor',
+        flags: createFlags({ json: true }),
+        writer,
+        deps: { personaRegistryService: registry, pipelineExecutor: mockPipelineExecutor },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      const parsed = JSON.parse(lines.filter((l) => l.startsWith('{')).join('\n'));
+      expect(parsed).toEqual(expect.objectContaining({ ok: true, finalOutput: 'Success' }));
+    });
+  });
+
+  describe('--json flag across subcommands', () => {
+    it('outputs list as structured JSON array', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      await registry.registerPersona(compiledFixture);
+
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'list',
+        flags: createFlags({ json: true }),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      const parsed = JSON.parse(lines.join('\n'));
+      expect(Array.isArray(parsed)).toBe(true);
+      expect(parsed[0]?.id).toBe('sql-guru');
+    });
+
+    it('outputs inspect as structured JSON object', async () => {
+      const registry = makeRegistry(false);
+      await registry.initialize();
+      await registry.registerPersona(compiledFixture);
+
+      const result = await handleZavorthBotCliCommand({
+        commandName: 'bot',
+        args: 'inspect sql-guru',
+        flags: createFlags({ json: true }),
+        writer,
+        deps: { personaRegistryService: registry },
+      });
+
+      expect(result).toEqual(expect.objectContaining({ ok: true, handled: true }));
+      const parsed = JSON.parse(lines.join('\n'));
+      expect(parsed.id).toBe('sql-guru');
+      expect(parsed.name).toBe('SQL Performance Guru');
+    });
   });
 });
