@@ -1,0 +1,10 @@
+{
+  "id": "local-echo",
+  "type": "channel",
+  "label": "Local Echo Channel (Door 2 example)",
+  "isPublicSurface": false,
+  "maxMessageLength": 4000,
+  "supportsMedia": false,
+  "supportsInteractiveApprovals": false,
+  "main": "channel.js"
+}
