@@ -75,4 +75,36 @@ Hope this helps!
     expect(res.data?.a).toBe('tab\there');
     expect(res.data?.b).toBe('C:\\x');
   });
+
+  it('should repair single-quoted keys and values from Python/local models (16.2.1)', () => {
+    const pythonJson = "{'tool': 'web_search', 'arguments': {'query': 'openclaw 2.0 release'}}";
+    const res = service.parseSafe<{ tool: string; arguments: { query: string } }>(pythonJson);
+
+    expect(res.success).toBe(true);
+    expect(res.repaired).toBe(true);
+    expect(res.data?.tool).toBe('web_search');
+    expect(res.data?.arguments.query).toBe('openclaw 2.0 release');
+  });
+
+  it('should convert unquoted Python literals True, False, None to JSON equivalents (16.2.1)', () => {
+    const raw = '{"enabled": True, "dryRun": False, "metadata": None}';
+    const res = service.parseSafe<{ enabled: boolean; dryRun: boolean; metadata: unknown }>(raw);
+
+    expect(res.success).toBe(true);
+    expect(res.repaired).toBe(true);
+    expect(res.data?.enabled).toBe(true);
+    expect(res.data?.dryRun).toBe(false);
+    expect(res.data?.metadata).toBeNull();
+  });
+
+  it('should insert missing commas between adjacent object properties (16.2.1)', () => {
+    const raw = '{"action": "create" "target": "file.txt" "overwrite": true}';
+    const res = service.parseSafe<{ action: string; target: string; overwrite: boolean }>(raw);
+
+    expect(res.success).toBe(true);
+    expect(res.repaired).toBe(true);
+    expect(res.data?.action).toBe('create');
+    expect(res.data?.target).toBe('file.txt');
+    expect(res.data?.overwrite).toBe(true);
+  });
 });

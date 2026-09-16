@@ -124,8 +124,24 @@ export class ZavorthJsonSchemaRepairService {
 
     const openBraces: string[] = [];
     let inString = false;
+    let stringQuoteChar: '"' | '\'' = '"';
     let isEscaped = false;
     const outputChars: string[] = [];
+
+    const getLastNonWhitespaceChar = (): string | null => {
+      for (let j = outputChars.length - 1; j >= 0; j--) {
+        const c = outputChars[j];
+        if (c !== ' ' && c !== '\t' && c !== '\n' && c !== '\r') {
+          return c;
+        }
+      }
+      return null;
+    };
+
+    const needsCommaBeforeValue = (): boolean => {
+      const last = getLastNonWhitespaceChar();
+      return last !== null && last !== '{' && last !== '[' && last !== ':' && last !== ',';
+    };
 
     for (let i = 0; i < text.length; i++) {
       const char = text[i];
@@ -142,21 +158,59 @@ export class ZavorthJsonSchemaRepairService {
           outputChars.push(char);
           isEscaped = true;
         } else {
-          // Lone backslash (e.g. Windows paths C:\Users\... in model output):
-          // escape it so the string stays valid JSON.
+          // Lone backslash (e.g. Windows paths C:\Users\... in model output)
           outputChars.push('\\\\');
         }
         continue;
       }
 
-      if (char === '"') {
-        inString = !inString;
-        outputChars.push(char);
-        continue;
-      }
-
       if (!inString) {
+        // Check for Python / JS literal keywords outside string
+        if (text.startsWith('True', i) && !/[a-zA-Z0-9_]/.test(text[i + 4] ?? '')) {
+          if (needsCommaBeforeValue()) {
+            outputChars.push(',');
+            outputChars.push(' ');
+          }
+          outputChars.push('true');
+          i += 3;
+          continue;
+        }
+        if (text.startsWith('False', i) && !/[a-zA-Z0-9_]/.test(text[i + 5] ?? '')) {
+          if (needsCommaBeforeValue()) {
+            outputChars.push(',');
+            outputChars.push(' ');
+          }
+          outputChars.push('false');
+          i += 4;
+          continue;
+        }
+        if (text.startsWith('None', i) && !/[a-zA-Z0-9_]/.test(text[i + 4] ?? '')) {
+          if (needsCommaBeforeValue()) {
+            outputChars.push(',');
+            outputChars.push(' ');
+          }
+          outputChars.push('null');
+          i += 3;
+          continue;
+        }
+
+        // Entering a string (supports both " and ')
+        if (char === '"' || char === '\'') {
+          if (needsCommaBeforeValue()) {
+            outputChars.push(',');
+            outputChars.push(' ');
+          }
+          inString = true;
+          stringQuoteChar = char;
+          outputChars.push('"');
+          continue;
+        }
+
         if (char === '{' || char === '[') {
+          if (needsCommaBeforeValue()) {
+            outputChars.push(',');
+            outputChars.push(' ');
+          }
           openBraces.push(char);
           outputChars.push(char);
         } else if (char === '}') {
@@ -175,6 +229,18 @@ export class ZavorthJsonSchemaRepairService {
           outputChars.push(char);
         }
       } else {
+        // Inside string
+        if (char === stringQuoteChar) {
+          inString = false;
+          outputChars.push('"');
+          continue;
+        }
+
+        if (stringQuoteChar === '\'' && char === '"') {
+          outputChars.push('\\"');
+          continue;
+        }
+
         outputChars.push(char);
       }
     }
