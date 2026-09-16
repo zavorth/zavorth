@@ -1,5 +1,6 @@
 import { logger } from '../logger.js';
 import { SecureStorageService } from './SecureStorageService.js';
+import { globalSurrogateTokenService } from '../security/sentinel/SurrogateTokenService.js';
 import {
   ZavorthPersonalOpsOAuthService,
   type ZavorthPersonalOpsOAuthProvider,
@@ -52,7 +53,10 @@ abstract class PersonalOpsRestAdapter {
     url: string,
     options: RequestOptions = {},
   ): Promise<Record<string, unknown>> {
-    const token = this.readAccessToken(input);
+    const rawOrSurrogate = this.readAccessToken(input);
+    const swap = globalSurrogateTokenService.performEdgeSwap(rawOrSurrogate);
+    const token = swap.ok && swap.realToken ? swap.realToken : rawOrSurrogate;
+
     let response = await this.fetchImpl(url, {
       method: options.method || (options.body ? 'POST' : 'GET'),
       headers: {
@@ -88,6 +92,9 @@ abstract class PersonalOpsRestAdapter {
   }
 
   private readAccessToken(input: ZavorthPersonalOpsAdapterInput): string {
+    if (typeof input.payload?.surrogateToken === 'string') {
+      return input.payload.surrogateToken;
+    }
     const accessRef = input.credentialRefs.find((ref) => /\.accessToken$/i.test(ref))
       || input.credentialRefs.find((ref) => /\.oauthToken$/i.test(ref));
     const token = accessRef ? this.secureStorage.readSecret(accessRef) : null;
