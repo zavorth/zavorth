@@ -83,6 +83,46 @@ export function PtyTerminalPanel({
     activeSessionRef.current = activeSession;
   }, [activeSession]);
 
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
+
+  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDraggingOver) {
+      setIsDraggingOver(true);
+    }
+  }, [isDraggingOver]);
+
+  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingOver(false);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDraggingOver(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length === 0) return;
+
+    const formattedPaths = files
+      .map((file) => {
+        const hostPath = (file as unknown as { path?: string }).path || file.name;
+        return hostPath.includes(' ') ? `"${hostPath}"` : hostPath;
+      })
+      .join(' ');
+
+    const current = activeSessionRef.current;
+    if (current && formattedPaths) {
+      sendPtyInput(workspaceId, current.sessionId, formattedPaths).catch((err) => {
+        logger.warn('[pty] drop send input failed', err);
+      });
+      termRef.current?.focus();
+    }
+  }, [workspaceId]);
+
   // Resolve an attachable session from the runtime registry when opened.
   useEffect(() => {
     if (!effectiveOpen || !workspaceId) return;
@@ -272,7 +312,36 @@ export function PtyTerminalPanel({
         data-session-key={sessionIdentity}
       >
         {renderSessionMeta()}
-        <div ref={containerRef} className="zvd-pty-embedded__term" />
+        <div
+          ref={containerRef}
+          className="zvd-pty-embedded__term relative"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          {isDraggingOver ? (
+            <div
+              className="zvd-pty-drop-indicator"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                backgroundColor: 'rgba(63, 185, 80, 0.12)',
+                border: '2px dashed #3fb950',
+                borderRadius: '4px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#56d364',
+                fontSize: '13px',
+                fontWeight: 600,
+                zIndex: 10,
+                pointerEvents: 'none',
+              }}
+            >
+              📥 {t('shell.dropFilesHint')}
+            </div>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -325,7 +394,36 @@ export function PtyTerminalPanel({
           </button>
         </div>
       </div>
-      <div ref={containerRef} className="flex-1 overflow-hidden" />
+      <div
+        ref={containerRef}
+        className="flex-1 overflow-hidden relative"
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {isDraggingOver ? (
+          <div
+            className="zvd-pty-drop-indicator"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundColor: 'rgba(63, 185, 80, 0.12)',
+              border: '2px dashed #3fb950',
+              borderRadius: '4px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#56d364',
+              fontSize: '13px',
+              fontWeight: 600,
+              zIndex: 10,
+              pointerEvents: 'none',
+            }}
+          >
+            📥 {t('shell.dropFilesHint')}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
