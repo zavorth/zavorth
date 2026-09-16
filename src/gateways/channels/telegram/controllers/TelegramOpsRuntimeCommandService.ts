@@ -23,6 +23,8 @@ import {
   type SurfaceReceiptStatus,
 } from '@zavorth/domain/surface/application/surface-response/index.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
+import { EphemeralWebAccessTokenService } from '../../../../security/EphemeralWebAccessTokenService.js';
+import { OperatorPresenceService } from '../../../../services/presence/OperatorPresenceService.js';
 
 export type TelegramOpsRuntimeMaintenanceCommand = {
   action: 'changes' | 'reload' | 'autorepair';
@@ -454,10 +456,33 @@ export class TelegramOpsRuntimeCommandService {
       await this.deps.zavorthControlService.start();
       const url = this.deps.zavorthControlService.getUrl();
       const publicUrl = this.deps.zavorthControlService.getPublicBaseUrl();
+      const targetBase = publicUrl || url;
+
+      const operatorId = ctx.from?.id ? String(ctx.from.id) : 'telegram-operator';
+      const operatorName = ctx.from?.first_name
+        ? [ctx.from.first_name, ctx.from.last_name].filter(Boolean).join(' ')
+        : 'Telegram Operator';
+
+      OperatorPresenceService.getInstance().recordOperatorPresence({
+        id: operatorId,
+        name: operatorName,
+        surface: 'telegram',
+        sessionId: ctx.chat?.id ? String(ctx.chat.id) : undefined,
+      });
+
+      const tokenRecord = EphemeralWebAccessTokenService.getInstance().createToken({
+        userId: operatorId,
+        surface: 'telegram',
+        ttlSeconds: 300,
+        scope: 'dashboard_mini_app',
+      });
+
+      const dashboardUrl = `${targetBase}/zavorthControl?auth_token=${tokenRecord.token}`;
+
       const lines = [
-        '**Zavorth ZavorthControl Online**',
+        '**Zavorth Dashboard Online**',
         '',
-        'Main web gateway on the host machine:',
+        'Web gateway on the host machine:',
         `${url}/zavorthControl`,
       ];
 
@@ -480,7 +505,21 @@ export class TelegramOpsRuntimeCommandService {
         );
       }
 
-      await ctx.reply(lines.join('\n'), { parse_mode: 'Markdown' });
+      const isHttps = dashboardUrl.startsWith('https://');
+      const inlineKeyboard = [
+        [
+          isHttps
+            ? { text: '📱 Open Dashboard (Mini App)', web_app: { url: dashboardUrl } }
+            : { text: '🌐 Open Dashboard (Web)', url: dashboardUrl },
+        ],
+      ];
+
+      await ctx.reply(lines.join('\n'), {
+        parse_mode: 'Markdown',
+        reply_markup: {
+          inline_keyboard: inlineKeyboard,
+        },
+      });
     } catch (error: unknown) {
       const err = asErrorLike(error);
       await ctx.reply(`Failed to start ZavorthControl: ${error instanceof Error ? err.message : String(error)}`);
