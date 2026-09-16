@@ -5,6 +5,7 @@ import { useLocalization } from '../../i18n';
 import { t } from '../../i18n';
 import type { SupportedLocale } from '../../../../src/services/localization/localeContracts.js';
 import { DetailRows, PageFrame, TextTabs, type DetailRow } from './panelPrimitives';
+import { SecretMaskField } from './SecretMaskField';
 
 type RuntimeMode = 'overview' | 'permissions' | 'providers' | 'workspace' | 'mcp' | 'skills' | 'personal';
 
@@ -52,6 +53,7 @@ export function SettingsPanel(props: {
   status: RuntimeStatus;
 }) {
   const [runtimeMode, setRuntimeMode] = useState<RuntimeMode>('overview');
+  const [tier, setTier] = useState<'general' | 'advanced'>('general');
   const { locale, setLocale, availableLocales } = useLocalization();
   const capabilities = props.runtimeCapabilities;
   const providers = capabilities?.providers;
@@ -275,31 +277,84 @@ export function SettingsPanel(props: {
       title={t('settingsPanel.title')}
     >
       <div className="zavorth-settings-panel">
-        <label className="zvd-language-picker">
-          <span>{t('settings.language')}</span>
-          <select
-            value={locale}
-            onChange={(event) => setLocale(event.target.value as SupportedLocale)}
+        {/* Tier Switcher (16.1.3) */}
+        <div
+          className="zvd-settings-tier-bar flex items-center gap-1 p-1 bg-[#161b22] border border-[#30363d] rounded-lg mb-4"
+          style={{ width: 'fit-content' }}
+        >
+          <button
+            type="button"
+            onClick={() => setTier('general')}
+            className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
+              tier === 'general'
+                ? 'bg-[#238636] text-white shadow'
+                : 'text-slate-400 hover:text-white hover:bg-[#21262d]'
+            }`}
           >
-            {availableLocales.map((item) => (
-              <option key={item.code} value={item.code}>{item.name}</option>
-            ))}
-          </select>
-        </label>
-        <TextTabs<RuntimeMode>
-          value={runtimeMode}
-          onChange={setRuntimeMode}
-          items={[
-            { value: 'overview', label: t('settingsView.tabOverview') },
-            { value: 'permissions', label: t('settingsView.tabPermissions'), count: permissionRows.length },
-            { value: 'providers', label: t('settingsView.tabProviders'), count: providerRows.length },
-            { value: 'workspace', label: t('settingsView.tabWorkspace'), count: workspaceRows.length },
-            { value: 'mcp', label: t('settingsView.tabMcp'), count: mcpRows.length },
-            { value: 'skills', label: t('settingsView.tabSkills'), count: skillRows.length },
-            { value: 'personal', label: t('settingsView.tabPersonal'), count: personalRows.length },
-          ]}
-        />
-        <DetailRows rows={rowsByMode[runtimeMode]} empty={t('settingsPanel.empty')} />
+            ⚙️ {t('settings.tierGeneral')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTier('advanced')}
+            className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
+              tier === 'advanced'
+                ? 'bg-[#238636] text-white shadow'
+                : 'text-slate-400 hover:text-white hover:bg-[#21262d]'
+            }`}
+          >
+            🔧 {t('settings.tierAdvanced')}
+          </button>
+        </div>
+
+        {tier === 'general' ? (
+          <div className="zvd-settings-general-grid flex flex-col gap-4">
+            <div className="flex items-center justify-between p-3 bg-[#161b22] border border-[#30363d] rounded-lg">
+              <div>
+                <strong className="text-xs text-white block">{t('settings.language')}</strong>
+                <span className="text-[11px] text-slate-400">Select interface language</span>
+              </div>
+              <select
+                value={locale}
+                onChange={(event) => setLocale(event.target.value as SupportedLocale)}
+                className="bg-[#0d1117] text-slate-200 text-xs px-2.5 py-1.5 rounded border border-[#30363d] focus:outline-none focus:border-[#3fb950]"
+              >
+                {availableLocales.map((item) => (
+                  <option key={item.code} value={item.code}>{item.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="p-3 bg-[#161b22] border border-[#30363d] rounded-lg flex flex-col gap-3">
+              <strong className="text-xs text-white block">Credentials & Secret Protection</strong>
+              <div className="flex flex-col gap-2">
+                <SecretMaskField
+                  label="Runtime Auth Token"
+                  value={capabilities?.contractVersion ? `zvd_${props.status.baseUrl.replace(/[^a-zA-Z0-9]/g, '')}_token` : ''}
+                  placeholder="No active token required in local loopback mode"
+                />
+              </div>
+            </div>
+
+            <DetailRows rows={runtimeRows.slice(0, 4)} empty={t('settingsPanel.empty')} />
+          </div>
+        ) : (
+          <>
+            <TextTabs<RuntimeMode>
+              value={runtimeMode}
+              onChange={setRuntimeMode}
+              items={[
+                { value: 'overview', label: t('settingsView.tabOverview') },
+                { value: 'permissions', label: t('settingsView.tabPermissions'), count: permissionRows.length },
+                { value: 'providers', label: t('settingsView.tabProviders'), count: providerRows.length },
+                { value: 'workspace', label: t('settingsView.tabWorkspace'), count: workspaceRows.length },
+                { value: 'mcp', label: t('settingsView.tabMcp'), count: mcpRows.length },
+                { value: 'skills', label: t('settingsView.tabSkills'), count: skillRows.length },
+                { value: 'personal', label: t('settingsView.tabPersonal'), count: personalRows.length },
+              ]}
+            />
+            <DetailRows rows={rowsByMode[runtimeMode]} empty={t('settingsPanel.empty')} />
+          </>
+        )}
       </div>
     </PageFrame>
   );
