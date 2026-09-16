@@ -71,7 +71,20 @@ export class ZavorthTransactionIntentService {
     const target = hasStructuredKind
       ? extractTarget(redaction.text, normalized, structuredTargetKind)
       : { kind: 'unknown' as const, label: 'unknown', vendorHints: [] as string[] };
-    const limits = hasStructuredKind ? extractLimits(redaction.text) : [];
+    const extractedLimits = hasStructuredKind ? extractLimits(redaction.text) : [];
+    const limits: ZavorthTransactionIntentLimit[] =
+      input.limits && input.limits.length > 0
+        ? input.limits
+        : input.amount !== undefined
+          ? [
+              {
+                amount: input.amount,
+                currency: input.currency ?? 'USD',
+                scope: 'per-transaction',
+                rawText: `${input.amount} ${input.currency ?? 'USD'}`,
+              },
+            ]
+          : extractedLimits;
     const conditions = hasStructuredKind
       ? extractConditions(redaction.text, limits)
       : [{ kind: 'always' as const, rawText: 'no explicit condition detected' }];
@@ -271,8 +284,39 @@ function extractCurrencyCodes(_text: string): string[] {
   return [];
 }
 
-function extractLimits(_text: string): ZavorthTransactionIntentLimit[] {
-  return [];
+function extractLimits(text: string): ZavorthTransactionIntentLimit[] {
+  const limits: ZavorthTransactionIntentLimit[] = [];
+  const codeAfter = text.match(/\b([0-9]+(?:[.,][0-9]+)?)\s*([A-Za-z]{3})\b/);
+  if (codeAfter && codeAfter[1] && codeAfter[2]) {
+    const amount = Number(codeAfter[1].replace(',', '.'));
+    const currency = codeAfter[2].toUpperCase();
+    if (!Number.isNaN(amount)) {
+      limits.push({
+        amount,
+        currency,
+        scope: 'per-transaction',
+        rawText: codeAfter[0],
+      });
+    }
+  }
+
+  const symbolBefore = text.match(/(R\$|\$|€|£)\s*([0-9]+(?:[.,][0-9]+)?)/);
+  if (symbolBefore && symbolBefore[1] && symbolBefore[2] && limits.length === 0) {
+    const symbol = symbolBefore[1];
+    const amount = Number(symbolBefore[2].replace(',', '.'));
+    const currency =
+      symbol === '$' ? 'USD' : symbol === '€' ? 'EUR' : symbol === '£' ? 'GBP' : 'BRL';
+    if (!Number.isNaN(amount)) {
+      limits.push({
+        amount,
+        currency,
+        scope: 'per-transaction',
+        rawText: symbolBefore[0],
+      });
+    }
+  }
+
+  return limits;
 }
 
 function extractConditions(_text: string, _limits: ZavorthTransactionIntentLimit[]): ZavorthTransactionIntentCondition[] {

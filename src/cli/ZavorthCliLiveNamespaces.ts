@@ -82,7 +82,7 @@ function normalizeCommandResult(value: unknown): { exitCode: number; output: str
 
 const LIVE_COMMANDS = new Set([
   'actions', 'atlas', 'autonomy', 'background', 'backup', 'board', 'certify',
-  'commitments', 'config', 'cron', 'daily', 'daemon', 'devices', 'directory',
+  'commitments', 'config', 'cron', 'daily', 'daemon', 'deploy', 'devices', 'directory',
   'dns', 'docs', 'exec-policy', 'health', 'goals', 'hooks', 'host', 'infer',
   'logs', 'mcp', 'message', 'mnemos', 'connect', 'learn', 'tools', 'gateway',
   'node', 'nodes', 'pairing', 'plugin', 'plugins', 'proxy', 'qr', 'reset',
@@ -118,6 +118,36 @@ export async function runZavorthLiveNamespaceCommand(input: {
     case 'cron': return runCronNamespace(input.projectRoot, args);
     case 'daily': return runDailyProduct(input.projectRoot, args);
     case 'daemon': return runServiceCommand(input.projectRoot, 'daemon', args);
+    case 'deploy': {
+      const { handleZavorthDeployResidentCommand } = await import('./commands/ZavorthDeployResidentCommand.js');
+      let out = '';
+      const writer = {
+        line: (t: string) => { out += `${t}\n`; },
+        error: (e: string) => { out += `${e}\n`; },
+      };
+      const res = await handleZavorthDeployResidentCommand({
+        rawInput: `deploy ${args.join(' ')}`,
+        commandName: 'deploy',
+        args,
+        flags: {
+          command: 'deploy',
+          repl: false,
+          json: args.includes('--json'),
+          live: false,
+          userId: 'cli',
+          platform: 'web',
+          chatId: 'cli',
+          sessionId: 'cli',
+          workspaceHint: null,
+          commandText: null,
+          headless: false,
+          approvalMode: null,
+        },
+        writer,
+        resolveRuntime: async () => ({} as never),
+      });
+      return { exitCode: res.ok ? 0 : 1, output: out.trimEnd() };
+    }
     case 'devices': return runCollection(input.projectRoot, 'devices', args, 'device');
     case 'directory': return runDirectory(input.projectRoot, args);
     case 'dns': return runStatusLike(input.projectRoot, command, args, ['status', 'doctor']);

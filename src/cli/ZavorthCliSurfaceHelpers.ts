@@ -203,6 +203,13 @@ export type CliStatusSnapshot = {
     active: number;
     awaitingPermission: number;
   } | null;
+  resident?: {
+    status: 'live-resident' | 'local' | 'hibernated' | 'not-installed';
+    provider: string | null;
+    pid: number | null;
+    verifiedHeartbeat: boolean;
+    details: string;
+  } | null;
 };
 
 const CLI_HELP_TOPIC_ALIASES: Record<string, CliHelpTopic> = {

@@ -127,6 +127,9 @@ export type ZavorthTransactionIntentParseInput = {
   channel?: string;
   sessionId?: string;
   now?: Date;
+  limits?: ZavorthTransactionIntentLimit[];
+  amount?: number;
+  currency?: string;
 };
 
 export type ZavorthTransactionIntentParseResult = {

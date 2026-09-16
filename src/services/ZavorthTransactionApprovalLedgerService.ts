@@ -101,17 +101,19 @@ export class ZavorthTransactionApprovalLedgerService {
       return entry;
     }
 
-    const blockedReason = approvalBlocker(input.preview);
-    if (blockedReason) {
-      const entry = this.buildEntry({
-        preview: input.preview,
-        kind: 'approval-blocked',
-        actor: input.actor ?? 'owner',
-        decision: 'rejected',
-        reason: blockedReason,
-      });
-      this.appendEntry(entry);
-      return entry;
+    if (input.decision === 'approved') {
+      const blockedReason = approvalBlocker(input.preview);
+      if (blockedReason) {
+        const entry = this.buildEntry({
+          preview: input.preview,
+          kind: 'approval-blocked',
+          actor: input.actor ?? 'owner',
+          decision: 'rejected',
+          reason: blockedReason,
+        });
+        this.appendEntry(entry);
+        return entry;
+      }
     }
 
     const kind: ZavorthTransactionApprovalLedgerEntryKind =

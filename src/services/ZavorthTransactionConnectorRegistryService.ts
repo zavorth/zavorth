@@ -26,6 +26,10 @@ import type {
 import type {
   ZavorthTransactionPreview,
 } from '../contracts/ZavorthTransactionPreviewContract.js';
+import {
+  type ZavorthPaymentConnector,
+  NeedsConnectorError,
+} from '../contracts/transaction/ZavorthPaymentConnectorContract.js';
 
 
 const DEFAULT_CONNECTORS: readonly ZavorthTransactionTypedConnectorDefinition[] = [
@@ -130,10 +134,34 @@ type ConnectorRuntime = {
 export class ZavorthTransactionConnectorRegistryService {
   private readonly connectors: readonly ZavorthTransactionTypedConnectorDefinition[];
   private readonly now: () => Date;
+  private readonly paymentConnectors = new Map<string, ZavorthPaymentConnector>();
 
   public constructor(runtime: ConnectorRuntime = {}) {
     this.connectors = runtime.connectors ?? DEFAULT_CONNECTORS;
     this.now = runtime.now ?? (() => new Date());
+  }
+
+  public registerPaymentConnector(connector: ZavorthPaymentConnector): void {
+    this.paymentConnectors.set(connector.id, connector);
+  }
+
+  public hasPaymentConnector(): boolean {
+    return this.paymentConnectors.size > 0;
+  }
+
+  public getPaymentConnector(id?: string): ZavorthPaymentConnector {
+    if (id) {
+      const connector = this.paymentConnectors.get(id);
+      if (!connector) {
+        throw new NeedsConnectorError(`Payment connector with ID "${id}" is not configured`);
+      }
+      return connector;
+    }
+    const first = this.paymentConnectors.values().next().value;
+    if (!first) {
+      throw new NeedsConnectorError('No payment connector is currently configured or registered');
+    }
+    return first;
   }
 
   public buildSnapshot(): ZavorthTransactionConnectorContractSnapshot {

@@ -9,6 +9,7 @@ import { config, getModelForProvider } from '../config/index.js';
 import { getDefaultModelForProvider } from './quickstart/ProviderAutoDetector.js';
 import { getI18nService } from '../i18n/ZavorthI18nService.js';
 import { replaceAllCaseInsensitive } from '../i18n/caseInsensitiveReplace.js';
+import { ResidentDeploymentService } from '../services/resident/ResidentDeploymentService.js';
 
 function buildCliDomainsSnapshot(
   runtime: ZavorthCliRuntime,
@@ -346,6 +347,8 @@ async function buildCliStatusSnapshot(
       })
     : null;
 
+  const residentSnap = new ResidentDeploymentService().getResidentStatus();
+
   return {
     generatedAt: new Date().toISOString(),
     headline:
@@ -446,6 +449,13 @@ async function buildCliStatusSnapshot(
           awaitingPermission: taskOsRaw.summary.awaitingPermission,
         }
       : null,
+    resident: {
+      status: residentSnap.status,
+      provider: residentSnap.provider,
+      pid: residentSnap.pid,
+      verifiedHeartbeat: residentSnap.verifiedHeartbeat,
+      details: residentSnap.details,
+    },
   };
 }
 
@@ -468,6 +478,9 @@ function formatCliStatusSnapshot(snapshot: CliStatusSnapshot): string {
       vars: { provider: 'not configured', model: 'none' }
     }));
   }
+
+  const residentStatus = snapshot.resident ? snapshot.resident.status : 'not-installed';
+  generalLines.push(`- Resident mode: ${residentStatus}${snapshot.resident?.provider ? ` (via ${snapshot.resident.provider})` : ''}`);
 
   const readinessLabel = attentionItems.length === 0
     ? i18n.t('cli.status.state_ready', { fallback: 'Ready to use' })

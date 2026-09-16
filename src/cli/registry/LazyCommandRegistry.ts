@@ -362,6 +362,7 @@ export class LazyCommandRegistry {
       { id: 'cron', summary: 'Manage scheduled cron tasks and recurrence rules', category: 'operations' },
       { id: 'daily', summary: 'Daily operational summary and agent telemetry', category: 'operations' },
       { id: 'daemon', summary: 'Control background daemon processes and services', category: 'system' },
+      { id: 'deploy', summary: 'Deploy 24/7 resident daemon on cloud or VPS hosts', category: 'operations' },
       { id: 'devices', summary: 'List and verify registered companion devices', category: 'system' },
       { id: 'directory', summary: 'Inspect workspace directory structures and manifests', category: 'runtime' },
       { id: 'dns', summary: 'Inspect network discovery and proxy status', category: 'system' },
