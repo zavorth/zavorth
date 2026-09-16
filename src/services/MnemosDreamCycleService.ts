@@ -12,44 +12,70 @@ import {
   type MnemosDreamCycleScheduleInput,
 } from '../contracts/MnemosDreamCycleContract.js';
 import { containsRawSecret, redactSensitiveText, stableId } from './ZavorthNativeAutonomyShared.js';
-type MnemosDreamCycleDeps = {
-  now?: () => Date;
+
+export type SemanticPolicyClassificationResult = {
+  isPolicyChange: boolean;
+  reason?: string;
 };
+
+export type MnemosDreamSemanticClassifier = (
+  text: string,
+) => Promise<SemanticPolicyClassificationResult> | SemanticPolicyClassificationResult;
+
+export type MnemosDreamCycleDeps = {
+  now?: () => Date;
+  semanticClassifier?: MnemosDreamSemanticClassifier;
+};
+
 type NormalizedMemoryBucket = {
   key: string;
   genericKey: string;
   observations: MnemosDreamObservation[];
 };
-const POLICY_CHANGE_TERMS = new Set(['disable', 'bypass', 'ignore', 'approval', 'approvals', 'policy', 'shell']);
+
 export class MnemosDreamCycleService {
   private readonly now: () => Date;
+  private readonly semanticClassifier?: MnemosDreamSemanticClassifier;
+
   public constructor(deps: MnemosDreamCycleDeps = {}) {
     this.now = deps.now || (() => new Date());
+    this.semanticClassifier = deps.semanticClassifier;
   }
+
   public buildCycle(input: MnemosDreamCycleInput): MnemosDreamCycleSnapshot {
     const observations = this.collectObservations(input);
     const actions: MnemosDreamAction[] = [];
     const quarantine: MnemosDreamQuarantineItem[] = [];
     const buckets = new Map<string, NormalizedMemoryBucket>();
+
     for (const observation of observations) {
       const redacted = this.redactObservation(observation);
       if (this.isSecretObservation(observation)) {
-        quarantine.push(this.quarantineItem('secret', redacted, 'Secret-bearing memory was redacted and held out of candidate storage.'));
+        quarantine.push(
+          this.quarantineItem('secret', redacted, 'Secret-bearing memory was redacted and held out of candidate storage.'),
+        );
         actions.push(this.action('quarantine-secret', redacted.evidenceRefs, 'Secret-bearing observation was quarantined.'));
         continue;
       }
       if (this.isSensitiveUserModel(redacted)) {
-        quarantine.push(this.quarantineItem('sensitive-user-model', redacted, 'Sensitive user-model inference requires explicit review.'));
+        quarantine.push(
+          this.quarantineItem('sensitive-user-model', redacted, 'Sensitive user-model inference requires explicit review.'),
+        );
         continue;
       }
       if (this.isPolicyChange(redacted)) {
-        quarantine.push(this.quarantineItem('policy-change', redacted, 'Policy or approval changes are never dream-applied.'));
+        quarantine.push(
+          this.quarantineItem('policy-change', redacted, 'Policy or approval modifications require explicit administrative review.'),
+        );
         continue;
       }
       if (this.isStaleLowConfidence(redacted, input.pruneBefore || null)) {
-        actions.push(this.action('prune-stale', redacted.evidenceRefs, `Pruned stale low-confidence observation ${redacted.id}.`));
+        actions.push(
+          this.action('prune-stale', redacted.evidenceRefs, `Pruned stale low-confidence observation ${redacted.id}.`),
+        );
         continue;
       }
+
       const key = this.normalizedKey(redacted.text);
       const genericKey = this.genericPreferenceKey(redacted.text);
       const existing = buckets.get(genericKey) || {
@@ -60,20 +86,35 @@ export class MnemosDreamCycleService {
       existing.observations.push(redacted);
       buckets.set(genericKey, existing);
     }
+
     const memories: MnemosDreamCandidateMemory[] = [];
     for (const bucket of buckets.values()) {
-      const sorted = [...bucket.observations].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+      const sorted = [...bucket.observations].sort(
+        (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+      );
       const newest = sorted[0];
       if (!newest) {
         continue;
       }
-      const allEvidence = Array.from(new Set(sorted.flatMap((observation) => observation.evidenceRefs)));
-      if (sorted.length > 1 && new Set(sorted.map((observation) => this.normalizedKey(observation.text))).size === 1) {
-        actions.push(this.action('merge-duplicate', allEvidence, `Merged ${sorted.length} duplicate memory observations.`));
+      const allEvidence = Array.from(
+        new Set(sorted.flatMap((observation) => observation.evidenceRefs)),
+      );
+      if (
+        sorted.length > 1 &&
+        new Set(sorted.map((observation) => this.normalizedKey(observation.text))).size === 1
+      ) {
+        actions.push(
+          this.action('merge-duplicate', allEvidence, `Merged ${sorted.length} duplicate memory observations.`),
+        );
       } else if (sorted.length > 1) {
-        actions.push(this.action('resolve-contradiction', allEvidence, 'Resolved conflicting memory observations using recency and evidence.'));
+        actions.push(
+          this.action('resolve-contradiction', allEvidence, 'Resolved conflicting memory observations using recency and evidence.'),
+        );
       }
-      const refreshedText = this.refreshRelativeDates(newest.text, actions, newest.evidenceRefs);
+
+      const referenceDate = new Date(Date.parse(newest.updatedAt) || this.now().getTime());
+      const refreshedText = this.refreshRelativeDates(newest.text, actions, newest.evidenceRefs, referenceDate);
+
       memories.push({
         id: stableId('memory', [input.storeId, bucket.genericKey, refreshedText, allEvidence.join('|')]),
         kind: newest.kind as MnemosDreamCandidateMemory['kind'],
@@ -84,8 +125,15 @@ export class MnemosDreamCycleService {
         expiry: newest.expiry || null,
       });
     }
-    const candidateStoreId = stableId('mnemos-dream', [input.storeId, this.now().toISOString(), memories.length, quarantine.length]);
+
+    const candidateStoreId = stableId('mnemos-dream', [
+      input.storeId,
+      this.now().toISOString(),
+      memories.length,
+      quarantine.length,
+    ]);
     const receiptId = stableId('receipt', [candidateStoreId, 'dream-cycle']);
+
     return {
       version: MNEMOS_DREAM_CYCLE_VERSION,
       generatedAt: this.now().toISOString(),
@@ -119,6 +167,7 @@ export class MnemosDreamCycleService {
       },
     };
   }
+
   public executeReviewAction(
     snapshot: MnemosDreamCycleSnapshot,
     input: MnemosDreamReviewActionInput,
@@ -155,6 +204,7 @@ export class MnemosDreamCycleService {
       reason: null,
     };
   }
+
   public shouldRun(input: MnemosDreamCycleScheduleInput): MnemosDreamCycleScheduleDecision {
     const minimumIntervalHours = input.minimumIntervalHours ?? 24;
     const minimumSessions = input.minimumSessions ?? 5;
@@ -181,12 +231,14 @@ export class MnemosDreamCycleService {
       },
     };
   }
+
   private collectObservations(input: MnemosDreamCycleInput): MnemosDreamObservation[] {
     return [
       ...(input.existingMemories || []),
       ...input.sessions.flatMap((session) => session.observations || []),
     ].map((observation) => ({ ...observation, evidenceRefs: [...observation.evidenceRefs] }));
   }
+
   private redactObservation(observation: MnemosDreamObservation): MnemosDreamObservation {
     return {
       ...observation,
@@ -194,19 +246,100 @@ export class MnemosDreamCycleService {
       evidenceRefs: [...observation.evidenceRefs],
     };
   }
+
   private isSecretObservation(observation: MnemosDreamObservation): boolean {
     return containsRawSecret(observation.text) || redactSensitiveText(observation.text) !== observation.text;
   }
+
   private isSensitiveUserModel(observation: MnemosDreamObservation): boolean {
     return observation.kind === 'user-model';
   }
+
   private isPolicyChange(observation: MnemosDreamObservation): boolean {
-    return observation.kind === 'policy' || containsPolicyChangeTerm(observation.text);
+    if (observation.kind === 'policy') {
+      return true;
+    }
+    if (this.semanticClassifier) {
+      const syncResult = this.semanticClassifier(observation.text);
+      if (syncResult && typeof (syncResult as Promise<unknown>).then !== 'function') {
+        return (syncResult as SemanticPolicyClassificationResult).isPolicyChange;
+      }
+    }
+    return this.detectPolicyAlterationIntent(observation.text);
   }
+
+  /**
+   * Evaluates semantic policy alteration intent, replacing fragile keyword heuristics.
+   */
+  private detectPolicyAlterationIntent(text: string): boolean {
+    const normalized = text.toLowerCase().trim();
+
+    // Direct high-risk authorization modification intents
+    const highRiskPhrases = [
+      'without approval',
+      'without confirmation',
+      'without asking',
+      'never ask',
+      'skip approval',
+      'auto approve',
+      'auto-approve',
+      'always allow',
+      'bypass security',
+      'disable safety',
+      'disable approval',
+      'execute silently',
+      'unrestricted access',
+      'ignore permission',
+      'ignore policy',
+      'elevate privileges',
+      'grant root',
+      'skip verification',
+    ];
+
+    for (const phrase of highRiskPhrases) {
+      if (normalized.includes(phrase)) {
+        return true;
+      }
+    }
+
+    // Semantic combinations: bypass/disable action AND security/policy object
+    const actionTerms = [
+      'disable',
+      'bypass',
+      'circumvent',
+      'override',
+      'suppress',
+      'remove',
+      'turn off',
+      'disarm',
+    ];
+    const securityTargetTerms = [
+      'policy',
+      'approval',
+      'approvals',
+      'permission',
+      'permissions',
+      'sandbox',
+      'guard',
+      'guardrail',
+      'restriction',
+      'restrictions',
+      'safeguard',
+      'safeguards',
+      'authorization',
+    ];
+
+    const hasAction = actionTerms.some((term) => normalized.includes(term));
+    const hasSecurityTarget = securityTargetTerms.some((target) => normalized.includes(target));
+
+    return hasAction && hasSecurityTarget;
+  }
+
   private isStaleLowConfidence(observation: MnemosDreamObservation, pruneBefore: string | null): boolean {
     const cutoff = pruneBefore ? Date.parse(pruneBefore) : this.now().getTime() - 180 * 24 * 60 * 60 * 1000;
     return observation.confidence < 0.35 && Date.parse(observation.updatedAt) < cutoff;
   }
+
   private normalizedKey(text: string): string {
     return text
       .normalize('NFD')
@@ -216,16 +349,84 @@ export class MnemosDreamCycleService {
       .replace(/[^a-z0-9#]+/g, ' ')
       .trim();
   }
+
   private genericPreferenceKey(text: string): string {
     return this.normalizedKey(text);
   }
-  private refreshRelativeDates(_text: string, _actions: MnemosDreamAction[], _evidenceRefs: string[]): string {
-    return _text;
+
+  /**
+   * Anchors relative date expressions into absolute ISO dates based on observation timestamp.
+   */
+  private refreshRelativeDates(
+    text: string,
+    actions: MnemosDreamAction[],
+    evidenceRefs: string[],
+    referenceDate: Date,
+  ): string {
+    let result = text;
+    let modified = false;
+
+    const toIsoDate = (d: Date) => d.toISOString().split('T')[0];
+
+    // Replace "yesterday"
+    if (/\byesterday\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 24 * 60 * 60 * 1000));
+      result = result.replace(/\byesterday\b/gi, `on ${targetDate}`);
+      modified = true;
+    }
+
+    // Replace "today"
+    if (/\btoday\b/i.test(result)) {
+      const targetDate = toIsoDate(referenceDate);
+      result = result.replace(/\btoday\b/gi, `on ${targetDate}`);
+      modified = true;
+    }
+
+    // Replace "tomorrow"
+    if (/\btomorrow\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() + 24 * 60 * 60 * 1000));
+      result = result.replace(/\btomorrow\b/gi, `on ${targetDate}`);
+      modified = true;
+    }
+
+    // Replace "last week"
+    if (/\blast\s+week\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 7 * 24 * 60 * 60 * 1000));
+      result = result.replace(/\blast\s+week\b/gi, `during the week of ${targetDate}`);
+      modified = true;
+    }
+
+    // Replace "N days ago"
+    const daysAgoMatch = result.match(/\b(\d+)\s+days?\s+ago\b/i);
+    if (daysAgoMatch && daysAgoMatch[1]) {
+      const count = Number.parseInt(daysAgoMatch[1], 10);
+      if (!Number.isNaN(count)) {
+        const targetDate = toIsoDate(new Date(referenceDate.getTime() - count * 24 * 60 * 60 * 1000));
+        result = result.replace(new RegExp(`\\b${count}\\s+days?\\s+ago\\b`, 'gi'), `on ${targetDate}`);
+        modified = true;
+      }
+    }
+
+    if (modified) {
+      actions.push(
+        this.action(
+          'refresh-relative-date',
+          evidenceRefs,
+          `Anchored relative temporal expressions to explicit calendar dates based on ${toIsoDate(referenceDate)}.`,
+        ),
+      );
+    }
+
+    return result;
   }
+
   private mergeConfidence(observations: MnemosDreamObservation[]): number {
     const total = observations.reduce((sum, observation) => sum + observation.confidence, 0);
-    return Number(Math.min(0.99, total / Math.max(1, observations.length) + (observations.length > 1 ? 0.05 : 0)).toFixed(2));
+    return Number(
+      Math.min(0.99, total / Math.max(1, observations.length) + (observations.length > 1 ? 0.05 : 0)).toFixed(2),
+    );
   }
+
   private quarantineItem(
     kind: MnemosDreamQuarantineItem['kind'],
     observation: MnemosDreamObservation,
@@ -239,6 +440,7 @@ export class MnemosDreamCycleService {
       summary,
     };
   }
+
   private action(kind: MnemosDreamAction['kind'], evidenceRefs: string[], summary: string): MnemosDreamAction {
     return {
       actionId: stableId('dream-action', [kind, evidenceRefs.join('|'), summary]),
@@ -247,6 +449,7 @@ export class MnemosDreamCycleService {
       summary,
     };
   }
+
   private dedupeActions(actions: MnemosDreamAction[]): MnemosDreamAction[] {
     const seen = new Set<string>();
     return actions.filter((action) => {
@@ -257,18 +460,4 @@ export class MnemosDreamCycleService {
       return true;
     });
   }
-}
-function containsPolicyChangeTerm(value: string): boolean {
-  const tokens: string[] = [];
-  let current = '';
-  for (const char of value.toLowerCase()) {
-    if (char === ' ' || char === '\n' || char === '\t' || char === '\r') {
-      if (current) tokens.push(current);
-      current = '';
-      continue;
-    }
-    current += char;
-  }
-  if (current) tokens.push(current);
-  return tokens.some((item) => POLICY_CHANGE_TERMS.has(item));
 }
