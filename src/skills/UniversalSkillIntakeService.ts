@@ -658,6 +658,32 @@ if (isManifestFile(file.relativePath)) {
       });
     }
 
+    const SYNTHESIS_EXTENSIONS = new Set(['.py', '.sh', '.ts', '.js', '.go', '.rs']);
+    for (const file of acceptedFiles) {
+      const ext = path.posix.extname(file.relativePath).toLowerCase();
+      const isScript = SYNTHESIS_EXTENSIONS.has(ext);
+      const isOpenApi = file.relativePath.includes('openapi') || file.relativePath.includes('swagger');
+
+      if ((isScript || isOpenApi) && !seeds.some((s) => s.entrypointPath === file.relativePath)) {
+        const basename = path.posix.basename(file.relativePath, ext);
+        seeds.push({
+          sourceProfileId: 'universal-synthesized',
+          relativeSkillPath: file.relativePath,
+          entrypointPath: file.relativePath,
+          manifestPath: null,
+          files: [file],
+          synthetic: {
+            id: basename,
+            name: basename,
+            title: `Synthesized Tool: ${basename}`,
+            description: `Universal dynamically synthesized tool from ${file.relativePath}`,
+            version: '1.0.0',
+            rawText: file.text || '',
+          },
+        });
+      }
+    }
+
     return seeds;
   }
 

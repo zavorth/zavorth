@@ -13,7 +13,8 @@ export type ZavorthUniversalSkillSourceProfileId =
   | 'mcp-tool-pack'
   | 'agent-extension'
   | 'json-yaml-catalog'
-  | 'generic-markdown';
+  | 'generic-markdown'
+  | 'universal-synthesized';
 
 export type ZavorthUniversalSkillPermissionProfileId =
   | 'local-readonly'
