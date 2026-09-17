@@ -9,6 +9,7 @@ import {
   OpenBankingPaymentConnector,
 } from '../../services/transaction/adapters/index.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../services/ZavorthTransactionConnectorRegistryService.js';
+import { PhysicalAdapterRegistry } from '../../services/personal-ops/PhysicalAdapterRegistry.js';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 
 export interface ConnectTargetStatus {
@@ -89,6 +90,18 @@ export async function handleZavorthConnectCliCommand(params: {
       lines.push(`  Diagnostic: ${result.error}`);
     }
 
+    if (result.imapOk && result.smtpOk) {
+      PhysicalAdapterRegistry.getInstance().register('primary-email', 'email', {
+        imapHost,
+        imapPort,
+        smtpHost,
+        smtpPort,
+        username,
+        password,
+      });
+      lines.push('  Persisted: credentials encrypted and registered for 24/7 daemon auto-start');
+    }
+
     const output = lines.join('\n');
     writer.line(output);
     return { ok: result.imapOk && result.smtpOk, handled: true, output: lines, error: result.error || null };
@@ -127,10 +140,17 @@ export async function handleZavorthConnectCliCommand(params: {
     const oneWeekLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const events = await adapter.listEvents({ from: now, to: oneWeekLater });
 
+    PhysicalAdapterRegistry.getInstance().register('primary-calendar', 'calendar', {
+      caldavUrl,
+      username,
+      password,
+    });
+
     const lines = [
       'Calendar Probe Results:',
       `  Endpoint: ${caldavUrl}`,
       `  Status: CONNECTED (Found ${events.length} synchronized events in next 7 days)`,
+      '  Persisted: credentials encrypted and registered for 24/7 daemon auto-start',
     ];
     const output = lines.join('\n');
     writer.line(output);
@@ -159,10 +179,15 @@ export async function handleZavorthConnectCliCommand(params: {
     await adapter.initialize();
 
     const status = adapter.getStatus();
+    PhysicalAdapterRegistry.getInstance().register('primary-whatsapp', 'whatsapp', {
+      authDir: 'data/baileys-auth',
+      printQrInTerminal: false,
+    });
     const lines = [
       'WhatsApp Native Pairing Status:',
-      `  Engine: Baileys in-process`,
+      '  Engine: Baileys in-process',
       `  Status: ${status.toUpperCase()}`,
+      '  Persisted: registered for 24/7 daemon auto-start with session persistence',
     ];
 
     if (status === 'qr_ready') {
@@ -346,10 +371,16 @@ export async function handleZavorthConnectCliCommand(params: {
   }
 
   // 7. Default: Overview of all physical & transactional connectors
+  const physicalStatus = PhysicalAdapterRegistry.getInstance().status();
+  const physicalByType = (type: string) => {
+    const entry = physicalStatus.find((s) => s.type === type);
+    if (!entry) return null;
+    return entry.live ? 'connected' : 'configured';
+  };
   const targets: ConnectTargetStatus[] = [
-    { target: 'email', status: process.env.EMAIL_IMAP_HOST ? 'configured' : 'stand-by', description: 'Real IMAP/SMTP mailboxes with push IDLE' },
-    { target: 'calendar', status: process.env.CALDAV_URL ? 'configured' : 'stand-by', description: 'CalDAV / RFC 4791 calendars' },
-    { target: 'whatsapp', status: 'stand-by', description: 'Native Baileys WhatsApp client / Meta Cloud API' },
+    { target: 'email', status: physicalByType('email') ?? (process.env.EMAIL_IMAP_HOST ? 'configured' : 'stand-by'), description: 'Real IMAP/SMTP mailboxes with push IDLE' },
+    { target: 'calendar', status: physicalByType('calendar') ?? (process.env.CALDAV_URL ? 'configured' : 'stand-by'), description: 'CalDAV / RFC 4791 calendars' },
+    { target: 'whatsapp', status: physicalByType('whatsapp') ?? 'stand-by', description: 'Native Baileys WhatsApp client / Meta Cloud API' },
     { target: 'stripe', status: process.env.STRIPE_SECRET_KEY ? 'configured' : 'stand-by', description: 'Stripe transaction plane connector' },
     { target: 'pix', status: process.env.PIX_API_KEY ? 'configured' : 'stand-by', description: 'BACEN / BaaS PIX instant payment connector' },
     { target: 'openbanking', status: process.env.OPEN_BANKING_KEY ? 'configured' : 'stand-by', description: 'Open Banking / Open Finance data and payment initiation' },

@@ -3,7 +3,10 @@ import path from 'node:path';
 import { ResidentDeploymentService } from './ResidentDeploymentService.js';
 import { ZavorthSentinelDaemon } from '../../security/sentinel/ZavorthSentinelDaemon.js';
 import { logger } from '../../logger.js';
-import { PhysicalAdapterRegistry } from '../personal-ops/PhysicalAdapterRegistry.js';
+import {
+  PhysicalAdapterRegistry,
+  type PhysicalAdapterRuntimeStatus,
+} from '../personal-ops/PhysicalAdapterRegistry.js';
 
 export interface ResidentDaemonSubsystemStatus {
   sentinel: 'running' | 'disabled' | 'failed' | 'stopped';
@@ -22,6 +25,7 @@ export interface ResidentDaemonSnapshot {
   heartbeatFile: string;
   daemonStateFile: string;
   subsystems: ResidentDaemonSubsystemStatus;
+  physicalAdapters: PhysicalAdapterRuntimeStatus[];
   publicWebhookUrl?: string | null;
 }
 
@@ -105,6 +109,17 @@ export class ZavorthResidentDaemon {
     fs.mkdirSync(this.stateDir, { recursive: true });
 
     logger.info(`[ResidentDaemon] Starting Zavorth 24/7 Resident Daemon (PID ${process.pid})...`);
+
+    const registry = PhysicalAdapterRegistry.getInstance(this.projectRoot);
+    const adapters = registry.list();
+    if (adapters.length > 0) {
+      logger.info(`[ResidentDaemon] Physical adapters registered: ${adapters.map((a) => `${a.type}:${a.id}`).join(', ')}`);
+      const started = await registry.startAll();
+      if (started.length > 0) {
+        logger.info(`[ResidentDaemon] Physical adapters auto-started: ${started.join(', ')}`);
+      }
+    }
+
     if (this.publicWebhookUrl) {
       logger.info(`[ResidentDaemon] Public webhook tunnel configured: ${this.publicWebhookUrl}`);
       logger.info(`[ResidentDaemon] Active webhook endpoints: POST ${this.publicWebhookUrl}/api/webhooks/payments/stripe | POST ${this.publicWebhookUrl}/api/webhooks/payments/pix`);
@@ -190,6 +205,8 @@ export class ZavorthResidentDaemon {
       this.heartbeatTimer = null;
     }
 
+    await PhysicalAdapterRegistry.getInstance(this.projectRoot).stopAll();
+
     if (this.sentinelDaemon) {
       try {
         await this.sentinelDaemon.stop();
@@ -244,6 +261,7 @@ export class ZavorthResidentDaemon {
       heartbeatFile,
       daemonStateFile,
       subsystems: { ...this.subsystems },
+      physicalAdapters: PhysicalAdapterRegistry.getInstance(this.projectRoot).status(),
       publicWebhookUrl: this.publicWebhookUrl,
     };
   }
