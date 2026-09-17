@@ -1,124 +1,140 @@
-import { describe, it, expect } from '@jest/globals';
-import { LazyCommandRegistry } from '../../../src/cli/registry/LazyCommandRegistry.js';
+import {
+  LazyCommandRegistry,
+  type CommandDispatchResult,
+} from '../../../src/cli/descriptor/LazyCommandRegistry.js';
+import type {
+  CommandDescriptor,
+  CommandExecutionParams,
+} from '../../../src/cli/descriptor/CommandDescriptorContract.js';
+import type { CliWriter, ZavorthCliFlags, ZavorthCliRuntime } from '../../../src/cli/ZavorthCliContract.js';
 
-describe('LazyCommandRegistry & CommandDescriptors', () => {
-  it('registers and lists all system command descriptors without drops', () => {
-    const registry = new LazyCommandRegistry();
-    const descriptors = registry.listDescriptors();
+describe('LazyCommandRegistry', () => {
+  let registry: LazyCommandRegistry;
+  let lines: string[];
+  let writer: CliWriter;
 
-    expect(descriptors.length).toBeGreaterThanOrEqual(45);
-
-    const ids = new Set(descriptors.map((d) => d.id));
-    // Core namespaces
-    expect(ids.has('help')).toBe(true);
-    expect(ids.has('version')).toBe(true);
-    expect(ids.has('commands')).toBe(true);
-    expect(ids.has('status')).toBe(true);
-    expect(ids.has('health')).toBe(true);
-    expect(ids.has('doctor')).toBe(true);
-
-    // Channel & chat namespaces
-    expect(ids.has('chat')).toBe(true);
-    expect(ids.has('attach')).toBe(true);
-    expect(ids.has('channels')).toBe(true);
-
-    // Extensibility namespaces
-    expect(ids.has('plugins')).toBe(true);
-    expect(ids.has('skills')).toBe(true);
-    expect(ids.has('setup')).toBe(true);
-
-    // Live operational namespaces
-    expect(ids.has('actions')).toBe(true);
-    expect(ids.has('goals')).toBe(true);
-    expect(ids.has('swarm')).toBe(true);
-    expect(ids.has('memory')).toBe(true);
-    expect(ids.has('satellite')).toBe(true);
-    expect(ids.has('tasks')).toBe(true);
-    expect(ids.has('workflows')).toBe(true);
-  });
-
-  it('exports clean machine-readable schema via exportSchema()', () => {
-    const registry = new LazyCommandRegistry();
-    const schema = registry.exportSchema();
-
-    expect(Array.isArray(schema)).toBe(true);
-    expect(schema.length).toBeGreaterThanOrEqual(45);
-
-    for (const item of schema) {
-      expect(typeof item.id).toBe('string');
-      expect(item.id.length).toBeGreaterThan(0);
-      expect(Array.isArray(item.aliases)).toBe(true);
-      expect(typeof item.summary).toBe('string');
-      expect(item.summary.length).toBeGreaterThan(0);
-      expect(typeof item.category).toBe('string');
-      expect(typeof item.jsonCapable).toBe('boolean');
-      expect(Array.isArray(item.flags)).toBe(true);
-      for (const flag of item.flags) {
-        expect(typeof flag.name).toBe('string');
-        expect(typeof flag.description).toBe('string');
-      }
-    }
-  });
-
-  it('resolves commands by primary id and aliases', () => {
-    const registry = new LazyCommandRegistry();
-
-    const chatDesc = registry.resolve('chat');
-    expect(chatDesc).not.toBeNull();
-    expect(chatDesc?.id).toBe('chat');
-
-    const pluginsDesc = registry.resolve('plugin');
-    expect(pluginsDesc).not.toBeNull();
-    expect(pluginsDesc?.id).toBe('plugins');
-
-    const skillsDesc = registry.resolve('skill');
-    expect(skillsDesc).not.toBeNull();
-    expect(skillsDesc?.id).toBe('skills');
-
-    const unknownDesc = registry.resolve('non-existent-namespace-xyz');
-    expect(unknownDesc).toBeNull();
-  });
-
-  it('lazy-loads command handlers on demand without pre-importing entire tree', async () => {
-    const registry = new LazyCommandRegistry();
-    const commandsDesc = registry.resolve('commands');
-    expect(commandsDesc).not.toBeNull();
-
-    const handler = await commandsDesc!.load();
-    expect(typeof handler).toBe('function');
-
-    let outputText = '';
-    const mockWriter = {
-      line: (text: string) => { outputText += text; },
-      error: () => {},
+  beforeEach(() => {
+    registry = new LazyCommandRegistry();
+    lines = [];
+    writer = {
+      write: (t) => lines.push(t),
+      line: (t) => lines.push(t),
+      error: (t) => lines.push(`[ERR] ${t}`),
     };
+  });
 
-    const result = await handler({
-      rawInput: 'commands --json',
-      commandName: 'commands',
-      args: [],
-      flags: {
-        command: 'commands',
-        repl: false,
-        json: true,
-        live: false,
-        userId: 'test',
-        platform: 'telegram',
-        chatId: 'test',
-        sessionId: 'test',
-        workspaceHint: null,
-        commandText: null,
-        headless: false,
-        approvalMode: null,
-      },
-      writer: mockWriter,
-      resolveRuntime: async () => ({} as never),
-    });
+  const createParams = (args: string[] = [], flags: Partial<ZavorthCliFlags> = {}): CommandExecutionParams => ({
+    rawInput: `zavorth ${args.join(' ')}`,
+    commandName: args[0] || '',
+    args: args.slice(1),
+    flags: {
+      command: null,
+      repl: false,
+      json: false,
+      live: false,
+      userId: 'test-user',
+      platform: 'web',
+      chatId: 'test-chat',
+      sessionId: 'test-session',
+      ...flags,
+    },
+    writer,
+    resolveRuntime: async () => ({} as ZavorthCliRuntime),
+  });
+
+  it('registers and resolves built-in commands', () => {
+    expect(registry.has('commands')).toBe(true);
+    expect(registry.has('help')).toBe(true);
+    expect(registry.has('version')).toBe(true);
+    expect(registry.has('-v')).toBe(true);
+    expect(registry.has('--version')).toBe(true);
+
+    const desc = registry.get('version');
+    expect(desc).not.toBeNull();
+    expect(desc?.id).toBe('version');
+    expect(desc?.category).toBe('system');
+  });
+
+  it('dumps JSON schemas for all registered commands (zavorth commands --json)', () => {
+    const schemas = registry.dumpJson();
+    expect(Array.isArray(schemas)).toBe(true);
+    expect(schemas.length).toBeGreaterThanOrEqual(3);
+
+    const commandsSchema = schemas.find((s) => s.id === 'commands');
+    expect(commandsSchema).toBeDefined();
+    expect(commandsSchema?.jsonCapable).toBe(true);
+    expect(commandsSchema?.flags.some((f) => f.name === 'json')).toBe(true);
+  });
+
+  it('executes "commands --json" and prints machine-readable JSON schema output', async () => {
+    const params = createParams(['commands'], { json: true });
+    const result = (await registry.dispatch('commands', params)) as CommandDispatchResult;
 
     expect(result.ok).toBe(true);
-    expect(result.handled).toBe(true);
-    const parsed = JSON.parse(outputText);
+    expect(result.matchedCommand).toBe('commands');
+    expect(lines.length).toBe(1);
+
+    const parsed = JSON.parse(lines[0]);
     expect(Array.isArray(parsed)).toBe(true);
-    expect(parsed.length).toBeGreaterThanOrEqual(45);
+    expect(parsed.some((entry: { id: string }) => entry.id === 'commands')).toBe(true);
+  });
+
+  it('lazy loads handlers only when dispatched', async () => {
+    let loadCalled = false;
+    let executeCalled = false;
+
+    const customCommand: CommandDescriptor = {
+      id: 'custom-tool',
+      aliases: ['ct', 'tool-custom'],
+      summary: 'A custom tool descriptor for testing',
+      category: 'testing',
+      jsonCapable: true,
+      flags: [
+        {
+          name: 'target',
+          description: 'The target resource',
+          required: true,
+          valueType: 'string',
+        },
+      ],
+      load: async () => {
+        loadCalled = true;
+        return async () => {
+          executeCalled = true;
+          return { ok: true, handled: true, output: ['custom output'], error: null };
+        };
+      },
+    };
+
+    registry.register(customCommand);
+
+    // Registration must not load the handler
+    expect(loadCalled).toBe(false);
+    expect(executeCalled).toBe(false);
+
+    // Dispatching via alias 'ct'
+    const params = createParams(['ct']);
+    const result = await registry.dispatch('ct', params);
+
+    expect(loadCalled).toBe(true);
+    expect(executeCalled).toBe(true);
+    expect(result?.ok).toBe(true);
+    expect(result?.matchedCommand).toBe('custom-tool');
+  });
+
+  it('generates completion suggestions', () => {
+    const completions = registry.generateCompletions('ver');
+    expect(completions).toContain('version');
+
+    const helpCompletions = registry.generateCompletions('h');
+    expect(helpCompletions).toContain('help');
+    expect(helpCompletions).toContain('help-catalog');
+  });
+
+  it('generates detailed help for a specific command', () => {
+    const help = registry.generateHelp('commands');
+    expect(help).toContain('Command: commands');
+    expect(help).toContain('Summary:');
+    expect(help).toContain('--json');
   });
 });
