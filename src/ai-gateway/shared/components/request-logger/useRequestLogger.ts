@@ -12,7 +12,7 @@ ProviderNode,
   RequestLoggerVisibleColumns,
 } from "./requestLoggerTypes";type RequestLoggerDetailState = Record<string, unknown> | null;
 
-export function useRequestLoggerV2() {
+export function useRequestLogger() {
   const [logs, setLogs] = useState<RequestLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [recording, setRecording] = useState(true);

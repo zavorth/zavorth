@@ -5,7 +5,7 @@
  *
  * Configurable data table with sticky header, row click,
  * and optional loading/empty states. Extracts the shared
- * table rendering pattern from RequestLoggerV2 and ProxyLogger.
+ * table rendering pattern from RequestLogger and ProxyLogger.
  *
  * Usage:
  *   <DataTable

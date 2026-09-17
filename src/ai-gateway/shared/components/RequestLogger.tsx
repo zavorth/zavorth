@@ -2,13 +2,13 @@
 
 import RequestLoggerDetail from "./RequestLoggerDetail";
 import { copyToClipboard } from "@/shared/utils/clipboard";
-import { RequestLoggerToolbar } from "./request-logger-v2/RequestLoggerToolbar";
-import { RequestLoggerQuickFilters } from "./request-logger-v2/RequestLoggerQuickFilters";
-import { RequestLoggerTable } from "./request-logger-v2/RequestLoggerTable";
-import { useRequestLoggerV2 } from "./request-logger-v2/useRequestLoggerV2";
+import { RequestLoggerToolbar } from "./request-logger/RequestLoggerToolbar";
+import { RequestLoggerQuickFilters } from "./request-logger/RequestLoggerQuickFilters";
+import { RequestLoggerTable } from "./request-logger/RequestLoggerTable";
+import { useRequestLogger } from "./request-logger/useRequestLogger";
 
-export default function RequestLoggerV2() {
-  const logger = useRequestLoggerV2();
+export default function RequestLogger() {
+  const logger = useRequestLogger();
 
   return (
     <div className="flex flex-col gap-4">

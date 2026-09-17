@@ -2,7 +2,7 @@
  * Shared UI constants — Single source of truth for provider, protocol, and status colors.
  *
  * Previously duplicated in:
- * - RequestLoggerV2.js (PROTOCOL_COLORS, PROVIDER_COLORS, getStatusStyle)
+ * - RequestLogger.js (PROTOCOL_COLORS, PROVIDER_COLORS, getStatusStyle)
  * - ProxyLogger.js (PROVIDER_COLORS, TYPE_COLORS, LEVEL_COLORS, getStatusStyle)
  * - UsageAnalytics.js (MODEL_COLORS, getModelColor)
  */
@@ -26,7 +26,7 @@ export const PROVIDER_COLORS = {
 };
 
 // ═══════════════════════════════════════════
-// Protocol Colors (RequestLoggerV2)
+// Protocol Colors (RequestLogger)
 // ═══════════════════════════════════════════
 
 export const PROTOCOL_COLORS = {
@@ -96,7 +96,7 @@ export function getModelColor(index) {
 // ═══════════════════════════════════════════
 
 /**
- * Get badge style for HTTP status codes (RequestLoggerV2).
+ * Get badge style for HTTP status codes (RequestLogger).
  * @param {number} status - HTTP status code
  * @returns {{ bg: string, text: string }}
  */

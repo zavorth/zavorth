@@ -4,7 +4,7 @@
  * ColumnToggle — Shared UI primitive (T-29)
  *
  * Dropdown menu for toggling table column visibility.
- * Used by RequestLoggerV2, ProxyLogger, etc.
+ * Used by RequestLogger, ProxyLogger, etc.
  *
  * Usage:
  *   <ColumnToggle

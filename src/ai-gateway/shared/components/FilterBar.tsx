@@ -4,7 +4,7 @@
  * FilterBar — Shared UI primitive (T-29)
  *
  * Reusable filter bar with search input and optional filter chips.
- * Used by RequestLoggerV2, ProxyLogger, and similar data tables.
+ * Used by RequestLogger, ProxyLogger, and similar data tables.
  *
  * Usage:
  *   <FilterBar
