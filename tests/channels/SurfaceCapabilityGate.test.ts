@@ -87,7 +87,7 @@ describe('SurfaceCapabilityGate', () => {
       expect(prompt).toBe(
         [
           '[danger] Run shell command — ref approval-1',
-          'Reply 1 (or the ref) to allow once, approve / approve session / approve always, reject (or deny) to refuse, or reply other to type your answer.',
+          'Use the interactive controls, reply with the option number, or describe your decision in your own words.',
         ].join('\n'),
       );
     });
