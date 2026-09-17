@@ -44,6 +44,35 @@ function matchesQuery(haystackstack: string, query: string): boolean {
   return haystackstack.toLowerCase().includes(q);
 }
 
+export const PALETTE_INPUT_KEY = 'zvd:palette-input';
+
+export function loadPaletteInput(
+  storage: Pick<Storage, 'getItem'> | null = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
+): string {
+  if (!storage) return '';
+  try {
+    return storage.getItem(PALETTE_INPUT_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function savePaletteInput(
+  value: string,
+  storage: Pick<Storage, 'setItem' | 'removeItem'> | null = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
+): void {
+  if (!storage) return;
+  try {
+    if (value) {
+      storage.setItem(PALETTE_INPUT_KEY, value);
+    } else {
+      storage.removeItem(PALETTE_INPUT_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export function CommandPalette(props: {
   activePanel: DesktopPanel;
   open: boolean;
@@ -57,14 +86,13 @@ export function CommandPalette(props: {
   onOpenSettings?(): void;
   onOpenCommandCenter?(): void;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => loadPaletteInput());
   const [sessions, setSessions] = useState<SessionEntry[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [loadingSessions, setLoadingSessions] = useState(false);
 
   useEffect(() => {
     if (!props.open) {
-      setQuery('');
       setSelectedIndex(0);
       return;
     }
@@ -192,6 +220,8 @@ export function CommandPalette(props: {
 
   const runItem = useCallback(
     (item: PaletteItem) => {
+      savePaletteInput('');
+      setQuery('');
       props.onClose();
       if (item.kind === 'session') {
         props.onSwitchSession?.(item.sessionId);
@@ -311,7 +341,11 @@ export function CommandPalette(props: {
         <input
           autoFocus
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            const nextVal = event.target.value;
+            setQuery(nextVal);
+            savePaletteInput(nextVal);
+          }}
           placeholder={t('palette.placeholder')}
           aria-label={t('palette.placeholder')}
         />

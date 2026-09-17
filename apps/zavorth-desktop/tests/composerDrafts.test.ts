@@ -150,4 +150,35 @@ describe('clearDraft', () => {
     clearDraft(storage, 'missing');
     expect(loadDrafts(storage)).toEqual({ a: 'A' });
   });
+
+  it('supports pane ownership and preserves drafts across pane switches', () => {
+    const storage = createMemoryStorage();
+    // Pane 1 drafts on session A
+    saveDraft(storage, 'sess-1', 'Pane 1 Draft', { paneId: 'pane-left', focused: true });
+    // Pane 2 drafts on session A independently
+    saveDraft(storage, 'sess-1', 'Pane 2 Draft', { paneId: 'pane-right', focused: false });
+
+    expect(getDraft(storage, 'sess-1', { paneId: 'pane-left' })).toBe('Pane 1 Draft');
+    expect(getDraft(storage, 'sess-1', { paneId: 'pane-right' })).toBe('Pane 2 Draft');
+    // Global draft is distinct
+    expect(getDraft(storage, 'sess-1')).toBe('');
+  });
+
+  it('enforces incognito drafts remain strictly ephemeral without touching storage', () => {
+    const storage = createMemoryStorage();
+    // Incognito draft
+    saveDraft(storage, 'incog-1', 'Secret instructions', { isIncognito: true });
+
+    // Readable through getDraft
+    expect(getDraft(storage, 'incog-1', { isIncognito: true })).toBe('Secret instructions');
+
+    // Storage is completely clean — zero trace in storage
+    expect(loadDrafts(storage)).toEqual({});
+    expect(storage.getItem(DRAFT_STORAGE_KEY)).toBeNull();
+
+    // Discard incognito session leaves zero traces
+    clearDraft(storage, 'incog-1', { isIncognito: true });
+    expect(getDraft(storage, 'incog-1', { isIncognito: true })).toBe('');
+    expect(storage._map.size).toBe(0);
+  });
 });

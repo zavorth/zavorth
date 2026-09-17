@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Button } from '../primitives/ui';
 import { t } from '../i18n';
 import type {
@@ -71,6 +71,34 @@ export function DurableProgressCard({
     const cached = loadDurableProgressState(initialModel.taskId);
     return cached && cached.updatedAt >= initialModel.updatedAt ? cached : initialModel;
   });
+
+  const stepsListRef = useRef<HTMLUListElement | null>(null);
+  const [isDraggingSteps, setIsDraggingSteps] = useState(false);
+  const dragStartYRef = useRef(0);
+  const dragScrollTopRef = useRef(0);
+
+  const handlePointerDown = useCallback((e: React.PointerEvent<HTMLUListElement>) => {
+    if (!stepsListRef.current) return;
+    setIsDraggingSteps(true);
+    dragStartYRef.current = e.clientY;
+    dragScrollTopRef.current = stepsListRef.current.scrollTop;
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+  }, []);
+
+  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLUListElement>) => {
+    if (!isDraggingSteps || !stepsListRef.current) return;
+    const deltaY = e.clientY - dragStartYRef.current;
+    stepsListRef.current.scrollTop = dragScrollTopRef.current - deltaY;
+  }, [isDraggingSteps]);
+
+  const handlePointerUp = useCallback((e: React.PointerEvent<HTMLUListElement>) => {
+    setIsDraggingSteps(false);
+    try {
+      (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
     setModel(initialModel);
@@ -166,7 +194,26 @@ export function DurableProgressCard({
           <div style={{ fontSize: '11px', textTransform: 'uppercase', color: '#8b949e', marginBottom: '6px' }}>
             {t('thread.stepsProgress')} ({model.steps.filter((s) => s.status === 'done').length}/{model.steps.length})
           </div>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <ul
+            ref={stepsListRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            style={{
+              listStyle: 'none',
+              margin: 0,
+              padding: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+              maxHeight: '160px',
+              overflowY: 'auto',
+              cursor: isDraggingSteps ? 'grabbing' : 'grab',
+              userSelect: 'none',
+              touchAction: 'none',
+            }}
+          >
             {model.steps.map((step) => (
               <li
                 key={step.id}

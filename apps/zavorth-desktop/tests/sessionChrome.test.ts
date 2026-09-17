@@ -1,8 +1,14 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import {
   SESSION_CHROME_KEY,
+  SESSION_LIST_CACHE_KEY,
+  SIDEBAR_SCROLL_KEY,
   loadSessionChrome,
   saveSessionChrome,
+  loadCachedSessionList,
+  saveCachedSessionList,
+  loadCachedSidebarScroll,
+  saveCachedSidebarScroll,
   renameSession,
   pinSession,
   archiveSession,
@@ -210,5 +216,64 @@ describe('sortSessionsForSidebar', () => {
     const copy = sessions.slice();
     sortSessionsForSidebar(sessions, { a: { pinned: true } });
     expect(sessions).toEqual(copy);
+  });
+});
+
+describe('sidebar stability & caching (F17.3)', () => {
+  it('loads empty array when storage is null or empty', () => {
+    expect(loadCachedSessionList(null)).toEqual([]);
+    expect(loadCachedSessionList(memoryStorage())).toEqual([]);
+  });
+
+  it('round-trips cached session list', () => {
+    const storage = memoryStorage();
+    const sample = [
+      { id: 'sess-1', label: 'Session One', createdAt: '2026-09-17T00:00:00.000Z' },
+      { id: 'sess-2', label: 'Session Two', createdAt: '2026-09-17T01:00:00.000Z' },
+    ];
+    saveCachedSessionList(storage, sample);
+    expect(loadCachedSessionList(storage)).toEqual(sample);
+  });
+
+  it('persists and restores sidebar scroll offset', () => {
+    const storage = memoryStorage();
+    expect(loadCachedSidebarScroll(storage)).toBe(0);
+
+    saveCachedSidebarScroll(storage, 342.7);
+    expect(loadCachedSidebarScroll(storage)).toBe(343);
+
+    saveCachedSidebarScroll(storage, -50);
+    expect(loadCachedSidebarScroll(storage)).toBe(0);
+  });
+
+  it('guarantees identical session order across multiple simulated reloads (zero layout shifts)', () => {
+    const storage = memoryStorage();
+    const chrome: SessionChromeMap = {
+      'sess-pinned': { pinned: true, label: 'Important Project' },
+      'sess-archived': { archived: true },
+    };
+    saveSessionChrome(storage, chrome);
+
+    const liveSessions = [
+      { id: 'sess-alpha', createdAt: '2026-09-10T10:00:00.000Z' },
+      { id: 'sess-pinned', createdAt: '2026-09-08T10:00:00.000Z' },
+      { id: 'sess-archived', createdAt: '2026-09-12T10:00:00.000Z' },
+      { id: 'sess-beta', createdAt: '2026-09-15T10:00:00.000Z' },
+    ];
+
+    // Initial save to cache
+    saveCachedSessionList(storage, liveSessions);
+
+    // Simulated Reload 1: Synchronous hydration from cache
+    const cachedMount1 = loadCachedSessionList<typeof liveSessions[0]>(storage);
+    const sorted1 = sortSessionsForSidebar(cachedMount1, loadSessionChrome(storage));
+
+    // Simulated Reload 2: Another fresh reload from cache
+    const cachedMount2 = loadCachedSessionList<typeof liveSessions[0]>(storage);
+    const sorted2 = sortSessionsForSidebar(cachedMount2, loadSessionChrome(storage));
+
+    expect(sorted1.map(s => s.id)).toEqual(['sess-pinned', 'sess-beta', 'sess-alpha']);
+    expect(sorted2.map(s => s.id)).toEqual(sorted1.map(s => s.id));
+    expect(sorted2).toEqual(sorted1);
   });
 });

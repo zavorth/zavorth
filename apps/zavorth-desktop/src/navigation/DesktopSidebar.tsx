@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { createLogger } from '../logger';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isSecondaryPanel, PRIMARY_PANELS, SECONDARY_PANELS } from './navConfig';
 
 const logger = createLogger('shell');
@@ -35,6 +35,10 @@ import {
   archiveSession,
   getSessionLabel,
   loadSessionChrome,
+  loadCachedSessionList,
+  saveCachedSessionList,
+  loadCachedSidebarScroll,
+  saveCachedSidebarScroll,
   pinSession,
   renameSession,
   saveSessionChrome,
@@ -102,7 +106,11 @@ export function DesktopSidebar(props: {
   onResizeMouseDown?: (e: React.MouseEvent) => void;
   isDragging?: boolean;
 }) {
-  const [sessions, setSessions] = useState<SessionEntry[]>([]);
+  const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+  const [sessions, setSessions] = useState<SessionEntry[]>(() => {
+    const storage = typeof localStorage !== 'undefined' ? localStorage : null;
+    return loadCachedSessionList<SessionEntry>(storage);
+  });
   const [moreOpen, setMoreOpen] = useState(() => isSecondaryPanel(props.activePanel));
   const [sessionChrome, setSessionChrome] = useState<SessionChromeMap>({});
   const [showArchived, setShowArchived] = useState(false);
@@ -117,6 +125,17 @@ export function DesktopSidebar(props: {
   useEffect(() => {
     const storage = typeof localStorage !== 'undefined' ? localStorage : null;
     setSessionChrome(loadSessionChrome(storage));
+    const pos = loadCachedSidebarScroll(storage);
+    if (scrollAreaRef.current && pos > 0) {
+      scrollAreaRef.current.scrollTop = pos;
+    }
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    if (scrollAreaRef.current) {
+      const storage = typeof localStorage !== 'undefined' ? localStorage : null;
+      saveCachedSidebarScroll(storage, scrollAreaRef.current.scrollTop);
+    }
   }, []);
 
   useEffect(() => {
@@ -177,6 +196,8 @@ export function DesktopSidebar(props: {
         if (Array.isArray(data)) {
           const filtered = data.filter((s) => !s.id?.startsWith('cron_'));
           setSessions(filtered);
+          const storage = typeof localStorage !== 'undefined' ? localStorage : null;
+          saveCachedSessionList(storage, filtered);
         }
       }
     } catch (error: unknown) {
@@ -441,7 +462,7 @@ export function DesktopSidebar(props: {
         </div>
       </nav>
 
-      <div className="zvd-sidebar-scroll-area">
+      <div className="zvd-sidebar-scroll-area" ref={scrollAreaRef} onScroll={handleScroll}>
         <section className="zvd-sidebar-projects" aria-label={t('nav.projects')}>
           <div className="zvd-sidebar-section-header">
             <p>{t('nav.projects')}</p>

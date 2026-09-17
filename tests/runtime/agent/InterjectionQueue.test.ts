@@ -81,5 +81,32 @@ describe('InterjectionQueue (Mid-Turn Live Steering)', () => {
     expect(dequeued.length).toBe(2);
     expect(InterjectionQueue.hasPending()).toBe(false);
   });
+
+  describe('Non-blaming steering skips (F17.3)', () => {
+    it('records skipped notes with polite non-blaming notices when runs conclude', () => {
+      InterjectionQueue.clearSkipped();
+      const item = InterjectionQueue.enqueue('Refactor cache layer', 'desktop-composer');
+      const skipped = InterjectionQueue.recordSkipped(item, 'run_concluded');
+
+      expect(skipped.reason).toBe('run_concluded');
+      expect(skipped.politeNotice).toBe(
+        'Steering note deferred cleanly: run concluded before directive application.',
+      );
+      expect(InterjectionQueue.getSkipped()).toHaveLength(1);
+      expect(InterjectionQueue.getSkipped()[0].item.text).toBe('Refactor cache layer');
+    });
+
+    it('records clean deduplication notices without blaming the operator', () => {
+      InterjectionQueue.clearSkipped();
+      const item = InterjectionQueue.enqueue('Pause on warning', 'cli');
+      const skipped = InterjectionQueue.recordSkipped(item, 'deduplicated');
+
+      expect(skipped.reason).toBe('deduplicated');
+      expect(skipped.politeNotice).toBe(
+        'Steering note deferred cleanly: an identical directive is already queued for processing.',
+      );
+      expect(InterjectionQueue.getSkipped()).toHaveLength(1);
+    });
+  });
 });
 

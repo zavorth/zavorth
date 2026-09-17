@@ -13,6 +13,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { v4 as randomUUID } from 'uuid';
 import type { Database as BetterSqliteDatabase } from 'better-sqlite3';
 
 export interface SessionState {
@@ -26,6 +27,52 @@ export interface SessionState {
   messageCount: number;
   tokenUsage: { input: number; output: number };
   metadata: Record<string, unknown>;
+}
+
+export interface TranscriptEntry {
+  entryId: string;
+  sessionId: string;
+  branchId: string;
+  parentEntryId?: string | null;
+  ownerRef: string;
+  tileId: string;
+  role: string;
+  content: string;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface TranscriptBranch {
+  branchId: string;
+  sessionId: string;
+  name: string;
+  baseBranchId?: string | null;
+  forkEntryId?: string | null;
+  ownerRef: string;
+  tileId: string;
+  createdAt: string;
+}
+
+export interface ForkBranchReceipt {
+  receiptId: string;
+  sessionId: string;
+  sourceBranchId: string;
+  newBranchId: string;
+  forkEntryId?: string | null;
+  ownerRef: string;
+  tileId: string;
+  createdAt: string;
+}
+
+export interface RewindBranchReceipt {
+  receiptId: string;
+  sessionId: string;
+  branchId: string;
+  rewindToEntryId: string;
+  entriesPruned: number;
+  ownerRef: string;
+  tileId: string;
+  createdAt: string;
 }
 
 export interface CompressedMemoryChunk {
@@ -47,7 +94,7 @@ export interface SessionPersistenceOptions {
   maxMemoryChunks?: number;
 }
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 type SqliteConstructor = new (
   filename: string,
@@ -298,6 +345,195 @@ export class SessionPersistenceStore {
     return this.dbFilePath;
   }
 
+  /**
+   * Append a single transcript entry linked to a session, branch, and owner.
+   */
+  async appendTranscriptEntry(entry: TranscriptEntry): Promise<void> {
+    const db = await this.requireDb();
+    const metadataJson = JSON.stringify(entry.metadata || {});
+    db.prepare(`
+      INSERT INTO transcript_entries (
+        entry_id, session_id, branch_id, parent_entry_id, owner_ref, tile_id, role, content, metadata_json, created_at
+      ) VALUES (
+        @entryId, @sessionId, @branchId, @parentEntryId, @ownerRef, @tileId, @role, @content, @metadataJson, @createdAt
+      )
+      ON CONFLICT(entry_id) DO UPDATE SET
+        content = excluded.content,
+        metadata_json = excluded.metadata_json
+    `).run({
+      entryId: entry.entryId,
+      sessionId: entry.sessionId,
+      branchId: entry.branchId || 'main',
+      parentEntryId: entry.parentEntryId ?? null,
+      ownerRef: entry.ownerRef || 'default',
+      tileId: entry.tileId || 'default',
+      role: entry.role,
+      content: entry.content || '',
+      metadataJson,
+      createdAt: entry.createdAt || new Date().toISOString(),
+    });
+  }
+
+  /**
+   * Load transcript entries for a given session and branch.
+   */
+  async loadTranscript(sessionId: string, branchId = 'main'): Promise<TranscriptEntry[]> {
+    const db = await this.requireDb();
+    const rows = db.prepare(`
+      SELECT * FROM transcript_entries
+      WHERE session_id = ? AND branch_id = ?
+      ORDER BY datetime(created_at) ASC, rowid ASC
+    `).all(sessionId, branchId) as TranscriptRow[];
+
+    return rows.map((r) => ({
+      entryId: r.entry_id,
+      sessionId: r.session_id,
+      branchId: r.branch_id,
+      parentEntryId: r.parent_entry_id,
+      ownerRef: r.owner_ref,
+      tileId: r.tile_id,
+      role: r.role,
+      content: r.content,
+      metadata: safeParseJson(r.metadata_json),
+      createdAt: r.created_at,
+    }));
+  }
+
+  /**
+   * List all branches created for a given session.
+   */
+  async listBranches(sessionId: string): Promise<TranscriptBranch[]> {
+    const db = await this.requireDb();
+    const rows = db.prepare(`
+      SELECT * FROM transcript_branches
+      WHERE session_id = ?
+      ORDER BY datetime(created_at) ASC
+    `).all(sessionId) as BranchRow[];
+
+    return rows.map((r) => ({
+      branchId: r.branch_id,
+      sessionId: r.session_id,
+      name: r.name,
+      baseBranchId: r.base_branch_id,
+      forkEntryId: r.fork_entry_id,
+      ownerRef: r.owner_ref,
+      tileId: r.tile_id,
+      createdAt: r.created_at,
+    }));
+  }
+
+  /**
+   * Fork a session transcript branch from a specific entry, preserving owner per tile and returning a verifiable receipt.
+   */
+  async forkBranch(
+    sessionId: string,
+    sourceBranchId: string,
+    newBranchName: string,
+    options: { forkEntryId?: string; ownerRef: string; tileId?: string },
+  ): Promise<ForkBranchReceipt> {
+    const db = await this.requireDb();
+    const newBranchId = `branch-${randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    const ownerRef = options.ownerRef || 'default';
+    const tileId = options.tileId || 'default';
+
+    const sourceEntries = await this.loadTranscript(sessionId, sourceBranchId);
+    let entriesToCopy = sourceEntries;
+    if (options.forkEntryId) {
+      const idx = sourceEntries.findIndex((e) => e.entryId === options.forkEntryId);
+      if (idx >= 0) {
+        entriesToCopy = sourceEntries.slice(0, idx + 1);
+      }
+    }
+
+    const tx = db.transaction(() => {
+      // Record new branch
+      db.prepare(`
+        INSERT INTO transcript_branches (branch_id, session_id, name, base_branch_id, fork_entry_id, owner_ref, tile_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(newBranchId, sessionId, newBranchName, sourceBranchId, options.forkEntryId ?? null, ownerRef, tileId, nowIso);
+
+      // Copy entries with new IDs and branch pointer, retaining lineage and assigned tile/owner
+      const insertEntry = db.prepare(`
+        INSERT INTO transcript_entries (
+          entry_id, session_id, branch_id, parent_entry_id, owner_ref, tile_id, role, content, metadata_json, created_at
+        ) VALUES (
+          ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        )
+      `);
+
+      for (const entry of entriesToCopy) {
+        const forkedEntryId = `entry-${randomUUID()}`;
+        insertEntry.run(
+          forkedEntryId,
+          sessionId,
+          newBranchId,
+          entry.entryId,
+          ownerRef,
+          tileId,
+          entry.role,
+          entry.content,
+          JSON.stringify(entry.metadata || {}),
+          entry.createdAt,
+        );
+      }
+    });
+    tx();
+
+    return {
+      receiptId: `rcpt-fork-${randomUUID()}`,
+      sessionId,
+      sourceBranchId,
+      newBranchId,
+      forkEntryId: options.forkEntryId ?? null,
+      ownerRef,
+      tileId,
+      createdAt: nowIso,
+    };
+  }
+
+  /**
+   * Rewind a transcript branch back to a specific entry, pruning downstream entries and returning a verifiable receipt.
+   */
+  async rewindBranch(
+    sessionId: string,
+    branchId: string,
+    rewindToEntryId: string,
+    options: { ownerRef: string; tileId?: string },
+  ): Promise<RewindBranchReceipt> {
+    const db = await this.requireDb();
+    const nowIso = new Date().toISOString();
+    const ownerRef = options.ownerRef || 'default';
+    const tileId = options.tileId || 'default';
+
+    const entries = await this.loadTranscript(sessionId, branchId);
+    const targetIdx = entries.findIndex((e) => e.entryId === rewindToEntryId);
+
+    let entriesPruned = 0;
+    if (targetIdx >= 0 && targetIdx < entries.length - 1) {
+      const toPrune = entries.slice(targetIdx + 1);
+      entriesPruned = toPrune.length;
+      const tx = db.transaction(() => {
+        const pruneStmt = db.prepare(`DELETE FROM transcript_entries WHERE entry_id = ?`);
+        for (const p of toPrune) {
+          pruneStmt.run(p.entryId);
+        }
+      });
+      tx();
+    }
+
+    return {
+      receiptId: `rcpt-rewind-${randomUUID()}`,
+      sessionId,
+      branchId,
+      rewindToEntryId,
+      entriesPruned,
+      ownerRef,
+      tileId,
+      createdAt: nowIso,
+    };
+  }
+
   private async pruneOldSessions(): Promise<void> {
     const db = await this.requireDb();
     const countRow = db.prepare(`SELECT COUNT(*) AS c FROM sessions`).get() as { c: number };
@@ -352,6 +588,36 @@ export class SessionPersistenceStore {
 
       CREATE INDEX IF NOT EXISTS idx_memory_session
         ON memory_chunks(session_id);
+
+      CREATE TABLE IF NOT EXISTS transcript_entries (
+        entry_id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        branch_id TEXT NOT NULL DEFAULT 'main',
+        parent_entry_id TEXT,
+        owner_ref TEXT NOT NULL DEFAULT 'default',
+        tile_id TEXT NOT NULL DEFAULT 'default',
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        metadata_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_transcript_session_branch
+        ON transcript_entries(session_id, branch_id, created_at);
+
+      CREATE TABLE IF NOT EXISTS transcript_branches (
+        branch_id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        base_branch_id TEXT,
+        fork_entry_id TEXT,
+        owner_ref TEXT NOT NULL,
+        tile_id TEXT NOT NULL DEFAULT 'default',
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_branches_session
+        ON transcript_branches(session_id);
     `);
 
     // FTS5 for content search (optional if unavailable)
@@ -577,6 +843,43 @@ function rowToChunk(row: MemoryRow): CompressedMemoryChunk {
     timestamp: row.timestamp,
     tokenCount: Number(row.token_count || 0),
   };
+}
+
+type TranscriptRow = {
+  entry_id: string;
+  session_id: string;
+  branch_id: string;
+  parent_entry_id: string | null;
+  owner_ref: string;
+  tile_id: string;
+  role: string;
+  content: string;
+  metadata_json: string;
+  created_at: string;
+};
+
+type BranchRow = {
+  branch_id: string;
+  session_id: string;
+  name: string;
+  base_branch_id: string | null;
+  fork_entry_id: string | null;
+  owner_ref: string;
+  tile_id: string;
+  created_at: string;
+};
+
+function safeParseJson(raw: string | null | undefined): Record<string, unknown> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+    return {};
+  } catch {
+    return {};
+  }
 }
 
 function loadBetterSqlite3(): SqliteConstructor {

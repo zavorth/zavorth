@@ -103,7 +103,7 @@ export function buildSettingsModules(input: SettingsModuleInput = {}): SettingsM
     {
       title: personal ? 'You' : 'Personal',
       items: [
-        moduleDef('general', 'General', personal ? 'You' : 'Personal', personal ? 'Theme, accent, and simple preferences.' : 'Appearance, reasoning effort, theme, accent and local backup.', ['theme', 'appearance', 'effort', 'backup'], 'ready', 'Configured'),
+        moduleDef('general', 'General', personal ? 'You' : 'Personal', personal ? 'Theme, font, accent, and simple preferences.' : 'Appearance, typography, reasoning effort, theme, accent and local backup.', ['theme', 'appearance', 'typography', 'font', 'font size', 'effort', 'backup'], 'ready', 'Configured'),
         moduleDef('identity', personal ? 'Your profile' : 'Identity Studio', personal ? 'You' : 'Personal', personal ? 'How Zavorth talks with you and what it should remember about your preferences.' : 'Agent identity, voice, user profile, rules, memory and session presets.', ['voice', 'user', 'rules', 'identity', 'profile', 'presets', 'session'], 'ready', 'Profile ready'),
         moduleDef('profiles', 'Profiles', personal ? 'You' : 'Personal', personal ? 'Reusable ways of working (optional).' : 'Reusable experience profiles and personas.', ['persona', 'profile', 'custom', 'voice'], customProfileCount > 0 ? 'ready' : 'idle', customProfileCount > 0 ? `${customProfileCount} profile(s)` : 'No custom profiles'),
         moduleDef('pets', 'Pets', personal ? 'You' : 'Personal', 'Mascot scale, event behavior, discreet mode, notifications and reduced motion.', ['mascot', 'pet', 'size', 'animation', 'discreet', 'notifications', 'pixel'], 'ready', 'Customizable'),

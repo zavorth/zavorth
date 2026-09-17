@@ -150,3 +150,50 @@ function sanitizeReceipt(value: Partial<DesktopReceipt> | null | undefined): Des
     metadata: value.metadata,
   };
 }
+
+export type ActivitySnapshot = {
+  generatedAt: string;
+  totalEvents: number;
+  recentReceipts: DesktopReceipt[];
+  activeSessions: string[];
+  countsByKind: Record<DesktopReceiptKind, number>;
+  latestReceiptAt: string | null;
+};
+
+export function deriveActivityCatchUpSnapshot(
+  receipts: DesktopReceipt[],
+  clock: () => string = () => new Date().toISOString(),
+): ActivitySnapshot {
+  const countsByKind: Record<DesktopReceiptKind, number> = {
+    chat: 0,
+    approval: 0,
+    memory: 0,
+    channel: 0,
+    marketplace: 0,
+    workboard: 0,
+    runtime: 0,
+    system: 0,
+  };
+  const sessions = new Set<string>();
+
+  for (const r of receipts) {
+    if (countsByKind[r.kind] !== undefined) {
+      countsByKind[r.kind]++;
+    }
+    if (r.sessionId) {
+      sessions.add(r.sessionId);
+    }
+  }
+
+  const sorted = receipts.slice().sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+
+  return {
+    generatedAt: clock(),
+    totalEvents: receipts.length,
+    recentReceipts: sorted.slice(0, 20),
+    activeSessions: Array.from(sessions),
+    countsByKind,
+    latestReceiptAt: sorted[0]?.at ?? null,
+  };
+}
+

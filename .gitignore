@@ -58,6 +58,7 @@ SECURITY_AUDIT_REPORT*.md
 security-audit*.json
 tracking.json
 tsc-*.out
+tsc-out.txt
 
 # === Temp Files ===
 tmp/

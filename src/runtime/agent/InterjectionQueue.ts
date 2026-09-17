@@ -98,5 +98,40 @@ export class InterjectionQueue {
       content,
     };
   }
+
+  private static skipped: SkippedInterjectionRecord[] = [];
+
+  /**
+   * Records a steering note that was deferred or skipped without blaming the message or operator.
+   */
+  static recordSkipped(item: InterjectionItem, reason = 'run_concluded'): SkippedInterjectionRecord {
+    const politeNotice =
+      reason === 'deduplicated'
+        ? 'Steering note deferred cleanly: an identical directive is already queued for processing.'
+        : 'Steering note deferred cleanly: run concluded before directive application.';
+    const record: SkippedInterjectionRecord = {
+      item,
+      reason,
+      politeNotice,
+      timestamp: new Date().toISOString(),
+    };
+    this.skipped.push(record);
+    return record;
+  }
+
+  static getSkipped(): SkippedInterjectionRecord[] {
+    return [...this.skipped];
+  }
+
+  static clearSkipped(): void {
+    this.skipped = [];
+  }
+}
+
+export interface SkippedInterjectionRecord {
+  item: InterjectionItem;
+  reason: string;
+  politeNotice: string;
+  timestamp: string;
 }
 

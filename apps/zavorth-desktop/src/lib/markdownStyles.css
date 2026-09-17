@@ -145,6 +145,15 @@
   color: var(--zvd-muted);
 }
 
+.zvd-markdown blockquote blockquote {
+  margin: 0.5em 0 0.5em 8px;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--zvd-border, rgba(255, 255, 255, 0.2));
+  opacity: 0.9;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 0 4px 4px 0;
+}
+
 .zvd-markdown blockquote p {
   margin: 0.4em 0;
 }

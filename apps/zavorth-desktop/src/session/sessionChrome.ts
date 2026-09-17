@@ -195,3 +195,54 @@ export function sortSessionsForSidebar<T extends { id: string; createdAt?: strin
     return String(a.id).localeCompare(String(b.id));
   });
 }
+
+export const SESSION_LIST_CACHE_KEY = 'zvd:session-list-cache';
+export const SIDEBAR_SCROLL_KEY = 'zvd:sidebar-scroll-pos';
+
+export function loadCachedSessionList<T = unknown>(storage: Pick<Storage, 'getItem'> | null): T[] {
+  if (!storage) return [];
+  try {
+    const raw = storage.getItem(SESSION_LIST_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCachedSessionList<T = unknown>(
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null,
+  list: T[],
+): void {
+  if (!storage) return;
+  try {
+    storage.setItem(SESSION_LIST_CACHE_KEY, JSON.stringify(list || []));
+  } catch {
+    // ignore quota
+  }
+}
+
+export function loadCachedSidebarScroll(storage: Pick<Storage, 'getItem'> | null): number {
+  if (!storage) return 0;
+  try {
+    const raw = storage.getItem(SIDEBAR_SCROLL_KEY);
+    if (!raw) return 0;
+    const val = Number(raw);
+    return Number.isFinite(val) && val >= 0 ? val : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveCachedSidebarScroll(
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null,
+  pos: number,
+): void {
+  if (!storage) return;
+  try {
+    storage.setItem(SIDEBAR_SCROLL_KEY, String(Math.max(0, Math.round(pos))));
+  } catch {
+    // ignore quota
+  }
+}
