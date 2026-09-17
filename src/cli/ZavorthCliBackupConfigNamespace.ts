@@ -422,6 +422,46 @@ export async function runConfig(root: string, args: string[]) {
     await writeJson(file, next);
     return render(args, 'Zavorth config import', ['Imported config.', ...preview.lines], { config: redactConfigSecrets(next), preview });
   }
+  if (action === 'show') {
+    const normalized = normalizeConfig(cfg as JsonObject, profile);
+    const validation = validateConfigSchema(normalized);
+    const requirements = enforceRequirements(normalizeRequirements((normalized.requirements || []) as unknown[]));
+
+    const trust = (normalized.trust || {}) as Record<string, unknown>;
+    const provider = (normalized.provider || {}) as Record<string, unknown>;
+    const profileMeta = (normalized.profile || {}) as Record<string, unknown>;
+
+    const lines = [
+      `=== Scoped Configuration: Profile '${profile}' ===`,
+      `File: ${file}`,
+      `Profile ID: ${profileMeta.id || profile}`,
+      `Profile Mode: ${profileMeta.mode || 'balanced'}`,
+      `Provider: ${provider.name || 'default'} (${provider.model || 'auto'})`,
+      `Approval Mode: ${trust.approvalMode || 'balanced'}`,
+      `Sandbox Default: ${trust.sandboxDefault || 'local'}`,
+      `Redact Secrets: ${trust.redactSecrets !== false ? 'true' : 'false'}`,
+      `Tool Exposure: mode=${trust.toolExposureMode || 'governed'}, tier=${trust.capabilityTier || 'core'}`,
+      `Schema: ${validation.ok ? 'valid' : 'invalid'}`,
+      `Requirements: ${requirements.ok ? 'satisfied' : 'missing'} (${requirements.lines.length} evaluated)`,
+    ];
+
+    const scopedView = {
+      profile,
+      file,
+      exists: existsSync(file),
+      schemaValid: validation.ok,
+      requirementsSatisfied: requirements.ok,
+      config: redactConfigSecrets(normalized),
+    };
+
+    const rendered = render(args, `Zavorth config show [${profile}]`, lines, scopedView);
+    return {
+      ...rendered,
+      ok: true,
+      ...scopedView,
+      lines,
+    };
+  }
   if (action === 'requirements') {
     const requirements = normalizeRequirements(((cfg as JsonObject).requirements || []) as unknown[]);
     const result = enforceRequirements(requirements);

@@ -34,6 +34,47 @@ export interface ZavorthUpdateExecutionResult {
   health?: ZavorthHealthCheckResult;
 }
 
+export interface ZavorthPluginRehearsalEntry {
+  pluginId: string;
+  name?: string;
+  currentVersion: string;
+  targetVersion: string;
+  minCoreVersion?: string;
+  maxCoreVersion?: string;
+  dependencies?: Record<string, string>;
+  compatible: boolean;
+  issues: string[];
+}
+
+export interface ZavorthMigrationRehearsalEntry {
+  migrationId: string;
+  sourceVersion: string;
+  targetVersion: string;
+  status: 'ok' | 'conflict';
+  notes?: string;
+}
+
+export interface ZavorthUpdateRehearsalPlan {
+  targetCoreVersion: string;
+  plugins?: ZavorthPluginRehearsalEntry[];
+  migrations?: ZavorthMigrationRehearsalEntry[];
+  dryStagingDir?: string;
+}
+
+export interface ZavorthUpdateRehearsalReceipt {
+  rehearsalId: string;
+  currentCoreVersion: string;
+  targetCoreVersion: string;
+  plugins: ZavorthPluginRehearsalEntry[];
+  migrations: ZavorthMigrationRehearsalEntry[];
+  passed: boolean;
+  readyToApply: boolean;
+  issues: string[];
+  rehearsedAt: string;
+  receiptArtifactKind: 'update.rehearsal.receipt';
+  durationMs: number;
+}
+
 export interface ZavorthDaemonHandoffBuffer {
   queueMessage(sessionId: string, payload: unknown): void;
   drainMessages(): Array<{ sessionId: string; payload: unknown }>;
@@ -276,4 +317,77 @@ export class ZavorthResilientUpdateSupervisor {
       }
     }
   }
+
+  /**
+   * Performs an isolated, versioned pre-flight rehearsal of a core and plugin update plan,
+   * verifying version matrix compatibility and migration hooks before applying changes.
+   */
+  public async rehearseUpdate(plan: ZavorthUpdateRehearsalPlan): Promise<ZavorthUpdateRehearsalReceipt> {
+    const start = Date.now();
+    const rehearsalId = `rehearsal_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const rehearsedAt = new Date().toISOString();
+    const issues: string[] = [];
+
+    const targetCore = String(plan.targetCoreVersion || '').trim();
+    if (!targetCore) {
+      issues.push('Target core version is empty.');
+    }
+
+    const pluginsRehearsed: ZavorthPluginRehearsalEntry[] = (plan.plugins || []).map((plugin) => {
+      const pluginIssues: string[] = [];
+      let compatible = true;
+
+      if (plugin.minCoreVersion && semverCompare(targetCore, plugin.minCoreVersion) < 0) {
+        compatible = false;
+        pluginIssues.push(`Plugin '${plugin.pluginId}' requires core >= ${plugin.minCoreVersion}, but target is ${targetCore}.`);
+      }
+      if (plugin.maxCoreVersion && semverCompare(targetCore, plugin.maxCoreVersion) > 0) {
+        compatible = false;
+        pluginIssues.push(`Plugin '${plugin.pluginId}' requires core <= ${plugin.maxCoreVersion}, but target is ${targetCore}.`);
+      }
+
+      if (!compatible) {
+        issues.push(...pluginIssues);
+      }
+
+      return {
+        ...plugin,
+        compatible,
+        issues: pluginIssues,
+      };
+    });
+
+    const migrationsRehearsed: ZavorthMigrationRehearsalEntry[] = (plan.migrations || []).map((migration) => {
+      if (migration.status === 'conflict') {
+        issues.push(`Migration conflict in '${migration.migrationId}': ${migration.notes || 'Incompatible migration step'}.`);
+      }
+      return migration;
+    });
+
+    const passed = issues.length === 0;
+
+    return {
+      rehearsalId,
+      currentCoreVersion: this.currentVersion,
+      targetCoreVersion: targetCore,
+      plugins: pluginsRehearsed,
+      migrations: migrationsRehearsed,
+      passed,
+      readyToApply: passed,
+      issues,
+      rehearsedAt,
+      receiptArtifactKind: 'update.rehearsal.receipt',
+      durationMs: Date.now() - start,
+    };
+  }
 }
+
+function semverCompare(v1: string, v2: string): number {
+  const parse = (v: string) => v.replace(/^v/i, '').split('.').map((p) => parseInt(p, 10) || 0);
+  const [maj1 = 0, min1 = 0, pat1 = 0] = parse(v1);
+  const [maj2 = 0, min2 = 0, pat2 = 0] = parse(v2);
+  if (maj1 !== maj2) return maj1 - maj2;
+  if (min1 !== min2) return min1 - min2;
+  return pat1 - pat2;
+}
+

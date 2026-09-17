@@ -6,6 +6,8 @@ import type {
   NodeMeshSnapshotEntry,
   NodeMeshSuggestedAction,
   NodeInvocationRecord,
+  NodeCertificationReceipt,
+  FleetCertificationReceipt,
 } from '../contracts/NodeMeshContract.js';
 import { NodeCapabilityService } from './NodeCapabilityService.js';
 
@@ -493,4 +495,98 @@ export class ZavorthNodeMeshService {
       || entries[0]
       || null;
   }
+
+  public async certifyNode(nodeId: string): Promise<NodeCertificationReceipt> {
+    const start = Date.now();
+    const entry = this.getNodeEntry(nodeId);
+    const certifiedAt = this.now().toISOString();
+
+    if (!entry) {
+      return {
+        nodeId,
+        label: nodeId,
+        certified: false,
+        status: 'offline',
+        latencyMs: Date.now() - start,
+        certifiedAt,
+        receiptArtifactKind: 'node.certification.receipt',
+        issues: [`Node '${nodeId}' not found in Node Mesh registry.`],
+      };
+    }
+
+    const issues: string[] = [];
+    let certified = false;
+
+    if (!entry.paired || entry.pairingStatus !== 'paired') {
+      issues.push(`Node '${entry.label || entry.id}' is not in paired status (current: ${entry.pairingStatus}).`);
+    } else if (entry.status === 'blocked') {
+      issues.push(`Node '${entry.label || entry.id}' is administratively blocked.`);
+    } else if (entry.status === 'offline') {
+      issues.push(`Node '${entry.label || entry.id}' is offline or heartbeat is stale.`);
+    } else if (entry.capabilities.length === 0) {
+      issues.push(`Node '${entry.label || entry.id}' has declared zero capabilities.`);
+    } else {
+      certified = true;
+    }
+
+    return {
+      nodeId: entry.id,
+      label: entry.label || entry.id,
+      certified,
+      status: entry.status,
+      latencyMs: Date.now() - start,
+      certifiedAt,
+      receiptArtifactKind: 'node.certification.receipt',
+      issues,
+    };
+  }
+
+  public async certifyFleetConcurrent(options?: { concurrencyLimit?: number }): Promise<FleetCertificationReceipt> {
+    const startTime = Date.now();
+    const certifiedAt = this.now().toISOString();
+    const limit = Math.max(1, options?.concurrencyLimit || 5);
+    const nodes = this.registryService.listNodes();
+
+    if (nodes.length === 0) {
+      return {
+        fleetSize: 0,
+        certifiedCount: 0,
+        failedCount: 0,
+        concurrencyLimit: limit,
+        durationMs: Date.now() - startTime,
+        nodeReceipts: [],
+        certifiedAt,
+        receiptArtifactKind: 'fleet.certification.receipt',
+      };
+    }
+
+    const nodeReceipts: NodeCertificationReceipt[] = new Array(nodes.length);
+    let nextIndex = 0;
+
+    const worker = async (): Promise<void> => {
+      while (nextIndex < nodes.length) {
+        const currentIdx = nextIndex++;
+        nodeReceipts[currentIdx] = await this.certifyNode(nodes[currentIdx].id);
+      }
+    };
+
+    const workerCount = Math.min(limit, nodes.length);
+    const workers = Array.from({ length: workerCount }, () => worker());
+    await Promise.all(workers);
+
+    const certifiedCount = nodeReceipts.filter((receipt) => receipt.certified).length;
+    const failedCount = nodeReceipts.length - certifiedCount;
+
+    return {
+      fleetSize: nodes.length,
+      certifiedCount,
+      failedCount,
+      concurrencyLimit: limit,
+      durationMs: Date.now() - startTime,
+      nodeReceipts,
+      certifiedAt,
+      receiptArtifactKind: 'fleet.certification.receipt',
+    };
+  }
 }
+

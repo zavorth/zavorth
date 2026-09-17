@@ -18,7 +18,9 @@ import type {
   ZavorthMarketplaceSkillEntry,
   ZavorthMarketplaceSortMode,
   ZavorthMarketplaceStats,
+  CuratedFirstTask,
 } from '../contracts/ZavorthSkillMarketplaceContract.js';
+import type { EnvironmentReadinessReport } from './onboarding/EnvironmentDiscoveryService.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
 type NativeSkillManifest = {
@@ -541,4 +543,133 @@ export class ZavorthSkillMarketplaceService {
       lastUpdated,
     };
   }
+
+  /**
+   * Evaluates an EnvironmentReadinessReport from EnvironmentDiscoveryService
+   * and generates curated, prioritized first-tasks based on detected integrations.
+   */
+  public suggestCuratedFirstTasks(report: Partial<EnvironmentReadinessReport>): CuratedFirstTask[] {
+    const tasks: CuratedFirstTask[] = [];
+    const providers = report.providers || [];
+    const channels = report.channels || [];
+    const runtimes = report.runtimes || [];
+    const vault = report.vault;
+
+    // 1. Local LLM Providers (High Sovereign Priority)
+    const lmStudio = providers.find((p) => (p.id === 'lm_studio' || p.id === 'lmstudio') && p.configured);
+    if (lmStudio) {
+      tasks.push({
+        id: 'first-task-lmstudio',
+        title: 'Activate Zero-Cost Sovereign Routing with LM Studio',
+        description: 'Route non-critical and local reasoning tasks to your active LM Studio daemon without incurring API billing.',
+        category: 'provider',
+        triggerIntegration: 'lm_studio',
+        recommendedCommand: 'zavorth models set-local --provider lmstudio',
+        skillId: 'local-inference-optimizer',
+        priority: 1,
+        actionHint: 'Connects the sovereign runtime to http://127.0.0.1:1234.',
+      });
+    }
+
+    const ollama = providers.find((p) => p.id === 'ollama' && p.configured);
+    if (ollama) {
+      tasks.push({
+        id: 'first-task-ollama',
+        title: 'Establish Deep-Thinking Local Fallback via Ollama',
+        description: 'Utilize your local Ollama runtime as an air-gapped fallback for offline operations and private reasoning.',
+        category: 'provider',
+        triggerIntegration: 'ollama',
+        recommendedCommand: 'zavorth models set-local --provider ollama',
+        skillId: 'ollama-orchestration',
+        priority: 1,
+        actionHint: 'Connects the sovereign runtime to http://127.0.0.1:11434.',
+      });
+    }
+
+    // 2. Cloud Providers
+    const hasCloudLlm = providers.some(
+      (p) => p.configured && (p.source === 'env' || (p.source !== 'local_daemon' && p.source !== 'none'))
+    );
+    if (hasCloudLlm) {
+      tasks.push({
+        id: 'first-task-cloud-llm',
+        title: 'Configure Tiered Multi-Provider Smartness Ladder',
+        description: 'Establish automated failover between commercial frontier models and local inference adapters.',
+        category: 'provider',
+        triggerIntegration: 'cloud_llm',
+        recommendedCommand: 'zavorth models ladder',
+        skillId: null,
+        priority: 2,
+        actionHint: 'Sets up multi-provider resilience and thinking budgets.',
+      });
+    }
+
+    // 3. Channels (Agnostic dynamic detection from configured channels)
+    for (const channel of channels) {
+      if (!channel.configured) continue;
+      const slug = channel.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const displayName = channel.name || channel.id;
+      tasks.push({
+        id: `first-task-${slug}`,
+        title: `Pair ${displayName} Channel with Notification Outbox`,
+        description: `Enable two-way conversational dispatch and push approvals through your configured ${displayName} surface.`,
+        category: 'channel',
+        triggerIntegration: channel.id,
+        recommendedCommand: `zavorth channels test --channel ${slug}`,
+        skillId: `${slug}-concierge`,
+        priority: 2,
+        actionHint: `Audits credentials and connectivity for ${displayName}.`,
+      });
+    }
+
+    // 4. Runtimes
+    const docker = runtimes.find((r) => r.id === 'docker' && r.available);
+    if (docker) {
+      tasks.push({
+        id: 'first-task-docker',
+        title: 'Enforce Containerized MicroVM Sandbox for Code Tools',
+        description: 'Execute untrusted tool scripts, git patches, and shell commands inside ephemeral Docker containers.',
+        category: 'runtime',
+        triggerIntegration: 'docker',
+        recommendedCommand: 'zavorth config set trust.sandboxDefault docker',
+        skillId: 'containerized-sandbox',
+        priority: 3,
+        actionHint: 'Isolates execution from host workspace files.',
+      });
+    }
+
+    const python = runtimes.find((r) => r.id === 'python' && r.available);
+    if (python) {
+      tasks.push({
+        id: 'first-task-python',
+        title: 'Enable Python Data Science Interpreter Tools',
+        description: 'Provide agent workers with computational scratchpads and pandas/numpy analysis.',
+        category: 'runtime',
+        triggerIntegration: 'python',
+        recommendedCommand: 'zavorth tools enable python_interpreter',
+        skillId: 'python-data-interpreter',
+        priority: 3,
+        actionHint: 'Registers Python REPL tool under governed policy.',
+      });
+    }
+
+    // 5. Vault / Storage
+    if (vault?.exists || vault?.autoUnlockEnvPresent) {
+      tasks.push({
+        id: 'first-task-vault',
+        title: 'Verify Encrypted Secret Store Integrity',
+        description: 'Audit credentials, API keys, and channel tokens secured under the local master cipher.',
+        category: 'security',
+        triggerIntegration: 'vault',
+        recommendedCommand: 'zavorth secrets audit',
+        skillId: null,
+        priority: 4,
+        actionHint: 'Verifies zero unredacted plaintext credentials.',
+      });
+    }
+
+    // Sort by priority ascending
+    return tasks.sort((a, b) => a.priority - b.priority || a.title.localeCompare(b.title, 'en-US'));
+  }
 }
+

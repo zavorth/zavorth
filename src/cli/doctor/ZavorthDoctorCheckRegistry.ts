@@ -18,6 +18,7 @@ import { WhatsAppBridgeSupervisorService } from '../../services/WhatsAppBridgeSu
 import { ZavorthProductReadinessService } from '../../services/ZavorthProductReadinessService.js';
 import { defaultChannelGatewayRegistry, type SurfaceReadinessResult } from '../../gateways/ChannelGatewayRegistry.js';
 import BetterSqlite3 from 'better-sqlite3';
+import { Database } from '../../storage/Database.js';
 
 export type BuildZavorthDoctorPremiumInput = {
   projectRoot: string;
@@ -197,20 +198,110 @@ function checkGatewayConnectivity(env: Record<string, string>): ZavorthDoctorPre
 
 function checkSqliteIntegrity(projectRoot: string): ZavorthDoctorPremiumCheck {
   const dataRoot = path.join(projectRoot, 'data');
-  const databases = fs.existsSync(dataRoot) ? fs.readdirSync(dataRoot, { recursive: true })
-    .filter((entry): entry is string => typeof entry === 'string' && /\.(?:db|sqlite)$/i.test(entry))
-    .map((entry) => path.join(dataRoot, entry)) : [];
-  if (databases.length === 0) return { id: 'sqlite-integrity', title: 'SQLite integrity', status: 'pass', summary: 'No local SQLite database exists yet.', impact: 'The database integrity check will run automatically after a local database is created.', fixCommand: null, canAutoFix: false, evidence: ['databases=0'] };
+  if (!fs.existsSync(dataRoot)) {
+    return {
+      id: 'sqlite-integrity',
+      title: 'SQLite integrity',
+      status: 'pass',
+      summary: 'No local SQLite data directory exists yet.',
+      impact: 'The database integrity check will run automatically after a local database is created.',
+      fixCommand: null,
+      canAutoFix: false,
+      evidence: ['databases=0'],
+    };
+  }
+
   try {
-    const failures = databases.flatMap((databasePath) => {
-      const db = new BetterSqlite3(databasePath, { readonly: true });
-      try { const row = db.prepare('PRAGMA integrity_check').get() as { integrity_check?: string }; return row.integrity_check === 'ok' ? [] : [path.basename(databasePath)]; } finally { db.close(); }
+    const batchReports = Database.inspectHealthBatch({ dataDir: dataRoot });
+    if (batchReports.length === 0) {
+      return {
+        id: 'sqlite-integrity',
+        title: 'SQLite integrity',
+        status: 'pass',
+        summary: 'No local SQLite database exists yet.',
+        impact: 'The database integrity check will run automatically after a local database is created.',
+        fixCommand: null,
+        canAutoFix: false,
+        evidence: ['databases=0'],
+      };
+    }
+
+    const corruptFailures = batchReports.filter((r) => r.integrity === 'corrupt');
+    const orphanedFailures = batchReports.filter((r) => r.walState === 'orphaned');
+    const staleLargeWal = batchReports.filter((r) => r.walState === 'stale_large');
+    const normalActiveWal = batchReports.filter((r) => r.walState === 'normal_active');
+
+    const evidence = batchReports.map((r) => {
+      const walInfo = r.walSizeBytes > 0 ? ` [WAL: ${Math.round(r.walSizeBytes / 1024)}KB]` : '';
+      return `${r.databaseName}=${r.integrity}${walInfo}`;
     });
-    return { id: 'sqlite-integrity', title: 'SQLite integrity', status: failures.length ? 'fail' : 'pass', summary: failures.length ? `Integrity check failed: ${failures.join(', ')}.` : `${databases.length} SQLite database(s) passed integrity_check.`, impact: failures.length ? 'local state may be corrupted and should be restored from a known-good backup.' : 'local agent state is structurally readable.', fixCommand: failures.length ? 'Restore the affected database from backup before using governed writes.' : null, canAutoFix: false, evidence: databases.map((databasePath) => `database=${path.basename(databasePath)}`) };
+
+    if (corruptFailures.length > 0) {
+      return {
+        id: 'sqlite-integrity',
+        title: 'SQLite integrity',
+        status: 'fail',
+        summary: `Integrity check failed: ${corruptFailures.map((f) => f.databaseName).join(', ')}.`,
+        impact: 'Local state may be corrupted and should be restored from a known-good backup.',
+        fixCommand: 'Restore the affected database from backup before using governed writes.',
+        canAutoFix: false,
+        evidence,
+      };
+    }
+
+    if (orphanedFailures.length > 0) {
+      return {
+        id: 'sqlite-integrity',
+        title: 'SQLite integrity',
+        status: 'warn',
+        summary: `Detected orphaned WAL/SHM file(s) without base database: ${orphanedFailures.flatMap((f) => f.orphanedFiles.map((p) => path.basename(p))).join(', ')}.`,
+        impact: 'Orphaned SQLite journal fragments consume disk space and indicate unclean state deletion.',
+        fixCommand: 'Remove orphaned .db-wal files whose parent database has been deleted.',
+        canAutoFix: false,
+        evidence,
+      };
+    }
+
+    if (staleLargeWal.length > 0) {
+      return {
+        id: 'sqlite-integrity',
+        title: 'SQLite integrity',
+        status: 'warn',
+        summary: `Large WAL file detected (>64MB): ${staleLargeWal.map((f) => `${f.databaseName} (${Math.round(f.walSizeBytes / (1024 * 1024))}MB)`).join(', ')}.`,
+        impact: 'Write-ahead log has grown large; checkpointing will reclaim disk space and improve query latency.',
+        fixCommand: 'Run PRAGMA wal_checkpoint(PASSIVE) or zavorth db checkpoint to truncate WAL.',
+        canAutoFix: false,
+        evidence,
+      };
+    }
+
+    const activeWalNote = normalActiveWal.length > 0
+      ? ` (${normalActiveWal.length} with normal active WAL under 32MB)`
+      : '';
+
+    return {
+      id: 'sqlite-integrity',
+      title: 'SQLite integrity',
+      status: 'pass',
+      summary: `${batchReports.length} SQLite database(s) passed integrity check${activeWalNote}.`,
+      impact: 'Local agent state is structurally readable and WAL operating normally.',
+      fixCommand: null,
+      canAutoFix: false,
+      evidence,
+    };
   } catch (error: unknown) {
     const err = asErrorLike(error);
     logger.warn('[Zavorth Doctor Check Registry] filesystem check failed', error);
-    return { id: 'sqlite-integrity', title: 'SQLite integrity', status: 'warn', summary: 'SQLite integrity check could not run.', impact: 'Database health is not verified until the SQLite driver is available.', fixCommand: 'npm install, then rerun zavorth doctor.', canAutoFix: false, evidence: [`reason=${error instanceof Error ? err.message.slice(0, 96) : 'unknown'}`] };
+    return {
+      id: 'sqlite-integrity',
+      title: 'SQLite integrity',
+      status: 'warn',
+      summary: 'SQLite integrity check could not run.',
+      impact: 'Database health is not verified until the SQLite driver is available.',
+      fixCommand: 'npm install, then rerun zavorth doctor.',
+      canAutoFix: false,
+      evidence: [`reason=${error instanceof Error ? err.message.slice(0, 96) : 'unknown'}`],
+    };
   }
 }
 

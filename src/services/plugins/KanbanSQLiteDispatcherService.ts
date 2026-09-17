@@ -66,6 +66,25 @@ export interface KanbanComment {
   timestamp: string;
 }
 
+export interface KanbanCallerContext {
+  callerSubagentId?: string | null;
+  callerDepth?: number | null;
+  parentSubagentId?: string | null;
+}
+
+export class KanbanChildIsolationError extends Error {
+  public readonly code = 'KANBAN_CHILD_ISOLATION_VIOLATION';
+  constructor(
+    public readonly cardId: string,
+    public readonly callerSubagentId: string,
+    public readonly targetOwnerId: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'KanbanChildIsolationError';
+  }
+}
+
 export class KanbanSQLiteDispatcherService {
   private db: SQLiteDatabase;
   private readonly dbPath: string;
@@ -215,12 +234,36 @@ export class KanbanSQLiteDispatcherService {
     return card || null;
   }
 
-  public moveCard(boardId: string, cardId: string, targetColumn: string, reason?: string): string {
+  private assertChildIsolation(card: KanbanCard, context?: KanbanCallerContext): void {
+    if (!context?.callerSubagentId) {
+      return;
+    }
+
+    const callerId = String(context.callerSubagentId).trim();
+    const parentId = String(context.parentSubagentId || '').trim();
+    const cardOwnerId = String(card.subagent_id || card.assignee || '').trim();
+    const depth = Number(context.callerDepth || 0);
+
+    if (depth > 0 || parentId) {
+      if (cardOwnerId && cardOwnerId !== callerId && (cardOwnerId === parentId || cardOwnerId === 'root' || cardOwnerId === 'supervisor')) {
+        throw new KanbanChildIsolationError(
+          card.id,
+          callerId,
+          cardOwnerId,
+          `Child subagent '${callerId}' cannot modify or resolve parent card '${card.id}' owned by '${cardOwnerId}'.`,
+        );
+      }
+    }
+  }
+
+  public moveCard(boardId: string, cardId: string, targetColumn: string, reason?: string, context?: KanbanCallerContext): string {
     const board = this.getBoardData(boardId);
     if (!board) return `Error: board "${boardId}" not found.`;
 
     const card = this.db.prepare('SELECT * FROM cards WHERE id = ? AND board_id = ?').get(cardId, boardId) as KanbanCard | undefined;
     if (!card) return `Error: card "${cardId}" not found on board "${boardId}".`;
+
+    this.assertChildIsolation(card, context);
 
     if (card.blocked_by) {
       const blocker = this.db.prepare('SELECT id, column_name, title FROM cards WHERE id = ?').get(card.blocked_by) as { id: string; column_name: string; title: string } | undefined;
@@ -251,9 +294,11 @@ export class KanbanSQLiteDispatcherService {
     return `Card "${card.title}" moved from "${oldColumn}" to "${targetColumn}".`;
   }
 
-  public blockCard(boardId: string, cardId: string, blockedBy: string, reason?: string): string {
-    const card = this.db.prepare('SELECT id, title FROM cards WHERE id = ? AND board_id = ?').get(cardId, boardId) as { id: string; title: string } | undefined;
+  public blockCard(boardId: string, cardId: string, blockedBy: string, reason?: string, context?: KanbanCallerContext): string {
+    const card = this.db.prepare('SELECT * FROM cards WHERE id = ? AND board_id = ?').get(cardId, boardId) as KanbanCard | undefined;
     if (!card) return `Error: card "${cardId}" not found.`;
+
+    this.assertChildIsolation(card, context);
 
     const now = new Date().toISOString();
     this.db.prepare('UPDATE cards SET blocked_by = ?, blocked_reason = ?, auto_blocked = 1, updated_at = ? WHERE id = ?')
@@ -263,9 +308,11 @@ export class KanbanSQLiteDispatcherService {
     return `Card "${card.title}" blocked by "${blockedBy}".`;
   }
 
-  public unblockCard(boardId: string, cardId: string): string {
-    const card = this.db.prepare('SELECT id, title FROM cards WHERE id = ? AND board_id = ?').get(cardId, boardId) as { id: string; title: string } | undefined;
+  public unblockCard(boardId: string, cardId: string, context?: KanbanCallerContext): string {
+    const card = this.db.prepare('SELECT * FROM cards WHERE id = ? AND board_id = ?').get(cardId, boardId) as KanbanCard | undefined;
     if (!card) return `Error: card "${cardId}" not found.`;
+
+    this.assertChildIsolation(card, context);
 
     const now = new Date().toISOString();
     this.db.prepare('UPDATE cards SET blocked_by = NULL, blocked_reason = NULL, auto_blocked = 0, updated_at = ? WHERE id = ?')

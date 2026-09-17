@@ -382,3 +382,26 @@ export type NodeMeshRecoveryAction = {
   kind: 'regenerate-pairing-draft' | 'release-stale-claims' | 'queue-node-host-maintenance';
   summary: string;
 };
+
+export type NodeCertificationReceipt = {
+  nodeId: string;
+  label: string;
+  certified: boolean;
+  status: NodeMeshStatus;
+  latencyMs: number;
+  certifiedAt: string;
+  receiptArtifactKind: 'node.certification.receipt';
+  issues: string[];
+};
+
+export type FleetCertificationReceipt = {
+  fleetSize: number;
+  certifiedCount: number;
+  failedCount: number;
+  concurrencyLimit: number;
+  durationMs: number;
+  nodeReceipts: NodeCertificationReceipt[];
+  certifiedAt: string;
+  receiptArtifactKind: 'fleet.certification.receipt';
+};
+

@@ -104,3 +104,16 @@ export type ZavorthMarketplaceRemoteRegistryVerification = {
     message: string;
   }>;
 };
+
+export type CuratedFirstTask = {
+  id: string;
+  title: string;
+  description: string;
+  category: 'provider' | 'channel' | 'runtime' | 'skills' | 'security';
+  triggerIntegration: string;
+  recommendedCommand: string;
+  skillId: string | null;
+  priority: number;
+  actionHint: string;
+};
+

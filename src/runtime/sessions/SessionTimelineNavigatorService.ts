@@ -1,5 +1,6 @@
 import * as crypto from 'node:crypto';
 import { SessionPersistenceService, type StoredSession, type StoredMessage } from '../../storage/SessionPersistenceService.js';
+import { ShadowCheckpointStoreService } from '../../services/snapshot/ShadowCheckpointStoreService.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
 export interface SessionTurnSummary {
@@ -26,6 +27,7 @@ export interface ForkFromTurnResult {
   readonly forkedAtTurnIndex: number;
   readonly retainedTurns: number;
   readonly error?: string;
+  readonly checkpointLedgerKey?: string | null;
 }
 
 export class SessionTimelineNavigatorService {
@@ -67,8 +69,15 @@ export class SessionTimelineNavigatorService {
   public forkFromTurn(
     sessionId: string,
     targetTurnIndex: number,
-    customTitle?: string
+    customTitleOrOptions?: string | { customTitle?: string; checkpointFiles?: readonly string[] }
   ): ForkFromTurnResult {
+    const customTitle = typeof customTitleOrOptions === 'string'
+      ? customTitleOrOptions
+      : customTitleOrOptions?.customTitle;
+    const checkpointFiles = typeof customTitleOrOptions === 'object'
+      ? customTitleOrOptions.checkpointFiles
+      : undefined;
+
     const session = SessionPersistenceService.getSession(sessionId);
     if (!session) {
       return {
@@ -99,6 +108,21 @@ export class SessionTimelineNavigatorService {
     const newSessionId = `ses_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const newTitle = customTitle || `${session.title || 'Session'} (fork @ turn ${targetTurnIndex})`;
 
+    let checkpointLedgerKey: string | null = null;
+    if (checkpointFiles && checkpointFiles.length > 0) {
+      try {
+        const checkpointStore = new ShadowCheckpointStoreService();
+        checkpointLedgerKey = `session:${session.id}:turn:${targetTurnIndex}`;
+        checkpointStore.createCheckpointWithLedgerKey(
+          checkpointFiles,
+          checkpointLedgerKey,
+          `Fork checkpoint for session '${session.id}' at turn ${targetTurnIndex}`,
+        );
+      } catch {
+        // checkpoint creation gracefully skipped
+      }
+    }
+
     const forkedSession: StoredSession = {
       ...session,
       id: newSessionId,
@@ -118,6 +142,7 @@ export class SessionTimelineNavigatorService {
       parentSessionId: session.id,
       forkedAtTurnIndex: targetTurnIndex,
       retainedTurns: truncatedMessages.length,
+      checkpointLedgerKey,
     };
   }
 

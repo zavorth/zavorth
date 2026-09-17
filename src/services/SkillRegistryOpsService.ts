@@ -25,12 +25,23 @@ export type SkillRegistryIndexEntry = {
   name: string;
   version: string | null;
   description: string | null;
+  author: string | null;
+  authorGroup: string | null;
   relativePath: string;
   signed: boolean;
   signatureMode: string;
   riskLevel: string;
   checksumSha256: string | null;
 };
+
+export type SkillAuthorGroupOverview = {
+  authorGroup: string;
+  author: string;
+  skillCount: number;
+  signedCount: number;
+  skills: Array<{ id: string; name: string; version: string | null; signed: boolean; riskLevel: string }>;
+};
+
 
 export type SkillRegistryIndex = {
   schemaVersion: typeof ZAVORTH_SKILL_REGISTRY_INDEX_SCHEMA;
@@ -145,11 +156,17 @@ export class SkillRegistryOpsService {
           checksum = null;
         }
 
+        const manifestObj = (validation.manifest || {}) as Record<string, unknown>;
+        const author = typeof manifestObj.author === 'string' ? manifestObj.author : null;
+        const authorGroup = typeof manifestObj.authorGroup === 'string' ? manifestObj.authorGroup : (author || 'community');
+
         skills.push({
           id: ent.name,
           name: validation.manifest?.name || ent.name,
           version: validation.manifest?.version || null,
           description: validation.manifest?.description || null,
+          author,
+          authorGroup,
           relativePath: ent.name,
           signed: signature.ok,
           signatureMode: signature.mode,
@@ -169,6 +186,43 @@ export class SkillRegistryOpsService {
       skills,
     };
   }
+
+  public listAuthorGroupOverviews(options: { registryBaseUrl?: string | null; env?: NodeJS.ProcessEnv } = {}): SkillAuthorGroupOverview[] {
+    const index = this.exportIndex(options);
+    const groupMap = new Map<string, SkillAuthorGroupOverview>();
+
+    for (const skill of index.skills) {
+      const groupName = skill.authorGroup || skill.author || 'community';
+      const authorName = skill.author || 'community';
+
+      let group = groupMap.get(groupName);
+      if (!group) {
+        group = {
+          authorGroup: groupName,
+          author: authorName,
+          skillCount: 0,
+          signedCount: 0,
+          skills: [],
+        };
+        groupMap.set(groupName, group);
+      }
+
+      group.skillCount++;
+      if (skill.signed) {
+        group.signedCount++;
+      }
+      group.skills.push({
+        id: skill.id,
+        name: skill.name,
+        version: skill.version,
+        signed: skill.signed,
+        riskLevel: skill.riskLevel,
+      });
+    }
+
+    return Array.from(groupMap.values()).sort((a, b) => a.authorGroup.localeCompare(b.authorGroup));
+  }
+
 
   public writeIndex(
     outputPath: string,

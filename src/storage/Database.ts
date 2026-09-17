@@ -91,6 +91,22 @@ function applySqlCipherPragmas(db: SQLiteDatabase, key: Buffer): void {
   `);
 }
 
+export interface DatabaseHealthBatchReport {
+  databasePath: string;
+  databaseName: string;
+  exists: boolean;
+  pageCount: number;
+  pageSize: number;
+  journalMode: string;
+  walSizeBytes: number;
+  walState: 'none' | 'normal_active' | 'stale_large' | 'orphaned';
+  orphanedFiles: string[];
+  integrity: 'ok' | 'corrupt' | 'unreadable';
+  tablesCount: number;
+  reparable: boolean;
+  notes: string[];
+}
+
 export class Database {
   private static instance: Database | null = null;
   private static initPromise: Promise<Database> | null = null;
@@ -681,6 +697,150 @@ export class Database {
         logger.error(`Warning: Key rotated in database but failed to write to dbEncryptionKeyFile: ${getErrorMessage(fileError)}`);
       }
     }
+  }
+
+  public static inspectHealthBatch(options?: { dataDir?: string }): DatabaseHealthBatchReport[] {
+    const targetDir = options?.dataDir || path.dirname(config.dbPath) || path.join(process.cwd(), 'data');
+    if (!fs.existsSync(targetDir)) {
+      return [];
+    }
+
+    const reports: DatabaseHealthBatchReport[] = [];
+    const allFiles: string[] = [];
+    const scanDir = (dir: string): void => {
+      try {
+        const entries = fs.readdirSync(dir, { withFileTypes: true });
+        for (const entry of entries) {
+          const fullPath = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            scanDir(fullPath);
+          } else if (entry.isFile()) {
+            allFiles.push(fullPath);
+          }
+        }
+      } catch {
+        // graceful directory scan failure
+      }
+    };
+    scanDir(targetDir);
+
+    const dbFiles = allFiles.filter((file) => /\.(?:db|sqlite)$/i.test(file));
+    const walFiles = allFiles.filter((file) => /\.(?:db|sqlite)-wal$/i.test(file));
+    const shmFiles = allFiles.filter((file) => /\.(?:db|sqlite)-shm$/i.test(file));
+
+    // Check for orphaned WAL/SHM files
+    const orphanedWal = walFiles.filter((wal) => {
+      const baseDb = wal.slice(0, -4);
+      return !fs.existsSync(baseDb);
+    });
+    const orphanedShm = shmFiles.filter((shm) => {
+      const baseDb = shm.slice(0, -4);
+      return !fs.existsSync(baseDb);
+    });
+
+    for (const dbPath of dbFiles) {
+      const baseName = path.basename(dbPath);
+      const walPath = `${dbPath}-wal`;
+      let walSizeBytes = 0;
+      if (fs.existsSync(walPath)) {
+        try {
+          walSizeBytes = fs.statSync(walPath).size;
+        } catch {
+          walSizeBytes = 0;
+        }
+      }
+
+      let pageCount = 0;
+      let pageSize = 4096;
+      let journalMode = 'unknown';
+      let integrity: 'ok' | 'corrupt' | 'unreadable' = 'unreadable';
+      let tablesCount = 0;
+      const notes: string[] = [];
+
+      try {
+        const dbHandle = new DatabaseLib(dbPath, { readonly: true, timeout: 2000 });
+        try {
+          const pageCountRow = dbHandle.pragma('page_count', { simple: true });
+          pageCount = typeof pageCountRow === 'number' ? pageCountRow : Number(pageCountRow) || 0;
+
+          const pageSizeRow = dbHandle.pragma('page_size', { simple: true });
+          pageSize = typeof pageSizeRow === 'number' ? pageSizeRow : Number(pageSizeRow) || 4096;
+
+          const journalRow = dbHandle.pragma('journal_mode', { simple: true });
+          journalMode = String(journalRow || 'unknown').toLowerCase();
+
+          const integrityRow = dbHandle.prepare('PRAGMA integrity_check').get() as { integrity_check?: string } | undefined;
+          integrity = integrityRow?.integrity_check === 'ok' ? 'ok' : 'corrupt';
+
+          const tableCountRow = dbHandle.prepare("SELECT count(*) as count FROM sqlite_master WHERE type='table'").get() as { count?: number } | undefined;
+          tablesCount = Number(tableCountRow?.count) || 0;
+        } finally {
+          dbHandle.close();
+        }
+      } catch (err: unknown) {
+        integrity = 'unreadable';
+        notes.push(`Inspection failed: ${getErrorMessage(err)}`);
+      }
+
+      let walState: DatabaseHealthBatchReport['walState'] = 'none';
+      let reparable = false;
+
+      if (walSizeBytes > 0) {
+        if (walSizeBytes <= 32 * 1024 * 1024) {
+          walState = 'normal_active';
+          notes.push(`WAL size ${Math.round(walSizeBytes / 1024)} KB is within normal active bounds (under 32MB).`);
+        } else if (walSizeBytes > 64 * 1024 * 1024) {
+          walState = 'stale_large';
+          reparable = true;
+          notes.push(`WAL size ${Math.round(walSizeBytes / (1024 * 1024))} MB exceeded 64MB; WAL checkpoint recommended.`);
+        } else {
+          walState = 'normal_active';
+          notes.push(`WAL size ${Math.round(walSizeBytes / (1024 * 1024))} MB active.`);
+        }
+      }
+
+      if (integrity === 'corrupt') {
+        reparable = true;
+        notes.push('PRAGMA integrity_check reported corruption.');
+      }
+
+      reports.push({
+        databasePath: dbPath,
+        databaseName: baseName,
+        exists: true,
+        pageCount,
+        pageSize,
+        journalMode,
+        walSizeBytes,
+        walState,
+        orphanedFiles: [],
+        integrity,
+        tablesCount,
+        reparable,
+        notes,
+      });
+    }
+
+    if (orphanedWal.length > 0 || orphanedShm.length > 0) {
+      const allOrphans = [...orphanedWal, ...orphanedShm];
+      reports.push({
+        databasePath: allOrphans[0],
+        databaseName: path.basename(allOrphans[0]),
+        exists: true,
+        pageCount: 0,
+        pageSize: 0,
+        journalMode: 'unknown',
+        walSizeBytes: 0,
+        walState: 'orphaned',
+        orphanedFiles: allOrphans,
+        integrity: 'unreadable',
+        tablesCount: 0,
+        reparable: true,
+        notes: [`Detected ${allOrphans.length} orphaned WAL/SHM file(s) without base database.`],
+      });
+    }
+
+    return reports;
   }
 
   public close(): void {

@@ -16,6 +16,8 @@ export interface CheckpointManifest {
   readonly description: string;
   readonly createdAt: number;
   readonly entries: readonly FileBlobRecord[];
+  readonly ledgerKey?: string | null;
+  readonly receiptArtifactKind?: 'checkpoint.ledger.receipt';
 }
 
 export interface CheckpointSummary {
@@ -101,6 +103,67 @@ export class ShadowCheckpointStoreService {
 
     this.writeManifest(manifest);
     return manifest;
+  }
+
+  public createCheckpointWithLedgerKey(
+    filePaths: readonly string[],
+    ledgerKey: string,
+    description = 'Ledger-anchored shadow checkpoint',
+  ): CheckpointManifest & { ledgerKey: string; receiptArtifactKind: 'checkpoint.ledger.receipt' } {
+    const cleanKey = String(ledgerKey || '').trim();
+    if (!cleanKey) {
+      throw new Error('A non-empty ledger key is required for ledger-anchored checkpoints.');
+    }
+    const manifest = this.createCheckpoint(filePaths, description);
+    const enrichedManifest: CheckpointManifest & { ledgerKey: string; receiptArtifactKind: 'checkpoint.ledger.receipt' } = {
+      ...manifest,
+      ledgerKey: cleanKey,
+      receiptArtifactKind: 'checkpoint.ledger.receipt',
+    };
+
+    const manifestPath = path.join(this.storeRoot, 'manifests', `${manifest.checkpointId}.json`);
+    fs.writeFileSync(manifestPath, JSON.stringify(enrichedManifest, null, 2), 'utf8');
+
+    const ledgerDir = path.join(this.storeRoot, 'ledger-keys');
+    if (!fs.existsSync(ledgerDir)) {
+      fs.mkdirSync(ledgerDir, { recursive: true });
+    }
+    const safeKey = crypto.createHash('sha256').update(cleanKey).digest('hex');
+    const ledgerKeyPath = path.join(ledgerDir, `${safeKey}.json`);
+    fs.writeFileSync(ledgerKeyPath, JSON.stringify({ ledgerKey: cleanKey, checkpointId: manifest.checkpointId }), 'utf8');
+
+    return enrichedManifest;
+  }
+
+  public getCheckpointByLedgerKey(ledgerKey: string): CheckpointManifest | null {
+    const cleanKey = String(ledgerKey || '').trim();
+    if (!cleanKey) return null;
+    const safeKey = crypto.createHash('sha256').update(cleanKey).digest('hex');
+    const ledgerKeyPath = path.join(this.storeRoot, 'ledger-keys', `${safeKey}.json`);
+    if (!fs.existsSync(ledgerKeyPath)) {
+      return null;
+    }
+    try {
+      const parsed = JSON.parse(fs.readFileSync(ledgerKeyPath, 'utf8')) as { checkpointId?: string };
+      if (!parsed.checkpointId) return null;
+      return this.readManifest(parsed.checkpointId);
+    } catch {
+      return null;
+    }
+  }
+
+  public restoreFromLedgerKey(ledgerKey: string): CheckpointRollbackResult {
+    const manifest = this.getCheckpointByLedgerKey(ledgerKey);
+    if (!manifest) {
+      return {
+        success: false,
+        checkpointId: 'unknown',
+        restoredFiles: [],
+        skippedFiles: [],
+        errors: [`No checkpoint found matching ledger key '${ledgerKey}'.`],
+      };
+    }
+    return this.rollbackCheckpoint(manifest.checkpointId);
   }
 
   public rollbackCheckpoint(

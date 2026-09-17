@@ -18,6 +18,7 @@ import {
   ZAVORTH_SKILL_PUBLISH_PLAN_SCHEMA,
   type SkillRegistryIndex,
   type SkillPublishPlan,
+  type SkillAuthorGroupOverview,
 } from './SkillRegistryOpsService.js';
 import { getTrustedSkillGitDomains } from '../skills/marketplace/SkillGitRegistry.js';
 
@@ -29,7 +30,9 @@ export type SkillRegistryHttpAction =
   | 'registry_export'
   | 'publish_plan'
   | 'publish-plan'
-  | 'trusted_hosts';
+  | 'trusted_hosts'
+  | 'author_groups'
+  | 'author-groups';
 
 export type SkillRegistryHttpActionBody = {
   action?: string;
@@ -53,6 +56,8 @@ export type SkillRegistryHttpSkillRow = {
   name: string;
   version: string | null;
   description: string | null;
+  author?: string | null;
+  authorGroup?: string | null;
   relativePath: string;
   signed: boolean;
   signatureMode: string;
@@ -67,6 +72,7 @@ export type SkillRegistryHttpSnapshot = {
   generatedAt: string;
   skillsDir: string;
   skills: SkillRegistryHttpSkillRow[];
+  authorGroups: SkillAuthorGroupOverview[];
   trustedGitDomains: string[];
   registryBaseUrl: string | null;
   index: SkillRegistryIndex;
@@ -93,6 +99,7 @@ export type SkillRegistryHttpActionResult = {
   planPath?: string;
   indexPath?: string;
   count?: number;
+  authorGroups?: SkillAuthorGroupOverview[];
   verify?: ReturnType<SkillRegistryOpsService['verify']>;
   sign?: { ok: boolean; message: string; sigPath?: string };
   trustedGitDomains?: string[];
@@ -164,6 +171,8 @@ export class SkillRegistryOpsHttpApiService {
           name: fromIndex?.name || ent.name,
           version: fromIndex?.version || null,
           description: fromIndex?.description || null,
+          author: fromIndex?.author || null,
+          authorGroup: fromIndex?.authorGroup || null,
           relativePath: ent.name,
           signed: report.signature.ok,
           signatureMode: report.signature.mode,
@@ -182,6 +191,7 @@ export class SkillRegistryOpsHttpApiService {
       generatedAt: new Date().toISOString(),
       skillsDir,
       skills,
+      authorGroups: ops.listAuthorGroupOverviews({ registryBaseUrl: baseUrl, env }),
       trustedGitDomains: getTrustedSkillGitDomains(env),
       registryBaseUrl: baseUrl,
       index,
@@ -231,6 +241,24 @@ export class SkillRegistryOpsHttpApiService {
             action: 'trusted_hosts',
             trustedGitDomains: domains,
             message: `${domains.length} trusted host(s)`,
+          },
+        };
+      }
+
+      if (action === 'author_groups' || action === 'author-groups') {
+        const baseUrl =
+          String(body.baseUrl || body.base_url || env.ZAVORTH_SKILL_REGISTRY_URL || '').trim() ||
+          null;
+        const authorGroups = ops.listAuthorGroupOverviews({ registryBaseUrl: baseUrl, env });
+        return {
+          ok: true,
+          snapshot: this.buildSnapshot(workspaceRoot, env),
+          result: {
+            ok: true,
+            action: 'author_groups',
+            authorGroups,
+            count: authorGroups.length,
+            message: `${authorGroups.length} author group(s)`,
           },
         };
       }
