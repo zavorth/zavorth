@@ -349,7 +349,8 @@ export async function runNodesCommand(root: string, args: string[]) {
 }
 
 export function defaultServiceState(serviceName: string): JsonObject {
-  return { serviceName, installed: false, status: 'not-installed', command: '', pid: null };
+  const defaultCommand = serviceName === 'daemon' ? 'node bin/zavorth-daemon.js' : '';
+  return { serviceName, installed: false, status: 'not-installed', command: defaultCommand, pid: null };
 }
 
 export async function appendServiceLog(root: string, serviceName: string, action: string, status: string, metadata: JsonObject): Promise<void> {
