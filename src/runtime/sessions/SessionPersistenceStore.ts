@@ -17,6 +17,7 @@ import type { Database as BetterSqliteDatabase } from 'better-sqlite3';
 
 export interface SessionState {
   id: string;
+  profileId?: string;
   status: 'active' | 'idle' | 'completed' | 'error';
   createdAt: string;
   updatedAt: string;
@@ -46,7 +47,7 @@ export interface SessionPersistenceOptions {
   maxMemoryChunks?: number;
 }
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 type SqliteConstructor = new (
   filename: string,
@@ -125,16 +126,18 @@ export class SessionPersistenceStore {
     const tokenIn = Number(state.tokenUsage?.input || 0) || 0;
     const tokenOut = Number(state.tokenUsage?.output || 0) || 0;
     const metadataJson = JSON.stringify(state.metadata || {});
+    const profileId = state.profileId ? String(state.profileId).trim().toLowerCase() : 'default';
 
     db.prepare(`
       INSERT INTO sessions (
-        id, status, created_at, updated_at, workspace, model,
+        id, profile_id, status, created_at, updated_at, workspace, model,
         message_count, token_input, token_output, metadata_json
       ) VALUES (
-        @id, @status, @created_at, @updated_at, @workspace, @model,
+        @id, @profile_id, @status, @created_at, @updated_at, @workspace, @model,
         @message_count, @token_input, @token_output, @metadata_json
       )
       ON CONFLICT(id) DO UPDATE SET
+        profile_id = excluded.profile_id,
         status = excluded.status,
         updated_at = excluded.updated_at,
         workspace = excluded.workspace,
@@ -145,6 +148,7 @@ export class SessionPersistenceStore {
         metadata_json = excluded.metadata_json
     `).run({
       id: state.id,
+      profile_id: profileId,
       status: state.status,
       created_at: state.createdAt || updatedAt,
       updated_at: updatedAt,
@@ -185,6 +189,15 @@ export class SessionPersistenceStore {
     const rows = db.prepare(`
       SELECT * FROM sessions ORDER BY datetime(updated_at) DESC
     `).all() as SessionRow[];
+    return rows.map(rowToSession);
+  }
+
+  async listSessionsByProfile(profileId: string): Promise<SessionState[]> {
+    const db = await this.requireDb();
+    const normalized = String(profileId || 'default').trim().toLowerCase();
+    const rows = db.prepare(`
+      SELECT * FROM sessions WHERE LOWER(profile_id) = ? ORDER BY datetime(updated_at) DESC
+    `).all(normalized) as SessionRow[];
     return rows.map(rowToSession);
   }
 
@@ -310,6 +323,7 @@ export class SessionPersistenceStore {
 
       CREATE TABLE IF NOT EXISTS sessions (
         id TEXT PRIMARY KEY,
+        profile_id TEXT NOT NULL DEFAULT 'default',
         status TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
@@ -323,6 +337,9 @@ export class SessionPersistenceStore {
 
       CREATE INDEX IF NOT EXISTS idx_sessions_updated
         ON sessions(updated_at);
+
+      CREATE INDEX IF NOT EXISTS idx_sessions_profile
+        ON sessions(profile_id);
 
       CREATE TABLE IF NOT EXISTS memory_chunks (
         id TEXT PRIMARY KEY,
@@ -369,11 +386,20 @@ export class SessionPersistenceStore {
       // FTS5 may be unavailable on some builds; LIKE fallback remains.
     }
 
+    try {
+      const cols = db.prepare(`PRAGMA table_info(sessions)`).all() as Array<{ name: string }>;
+      if (!cols.some((c) => c.name === 'profile_id')) {
+        db.exec(`ALTER TABLE sessions ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'default'`);
+        db.exec(`CREATE INDEX IF NOT EXISTS idx_sessions_profile ON sessions(profile_id)`);
+      }
+    } catch {
+      // Table might not exist yet or ALTER already performed
+    }
+
     const ver = db.prepare(`SELECT version FROM schema_version LIMIT 1`).get() as { version: number } | undefined;
     if (!ver) {
       db.prepare(`INSERT INTO schema_version (version) VALUES (?)`).run(SCHEMA_VERSION);
     } else if (ver.version < SCHEMA_VERSION) {
-      // Future migrations go here
       db.prepare(`UPDATE schema_version SET version = ?`).run(SCHEMA_VERSION);
     }
   }
@@ -490,6 +516,7 @@ export class SessionPersistenceStore {
 
 type SessionRow = {
   id: string;
+  profile_id?: string;
   status: string;
   created_at: string;
   updated_at: string;
@@ -519,6 +546,7 @@ function rowToSession(row: SessionRow): SessionState {
   }
   return {
     id: row.id,
+    profileId: row.profile_id || 'default',
     status: (row.status as SessionState['status']) || 'idle',
     createdAt: row.created_at,
     updatedAt: row.updated_at,

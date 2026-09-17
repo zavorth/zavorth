@@ -28,6 +28,7 @@ export interface CanonicalActorIdentity {
 export interface CanonicalChannelEvent {
   readonly eventId: string;
   readonly channelId: string;
+  readonly profileId?: string | null;
   readonly connectionId?: string | null;
   readonly surface: string;
   readonly chatId: string;
@@ -40,6 +41,7 @@ export interface CanonicalChannelEvent {
 
 export interface CanonicalApprovalIntent {
   readonly intentId: string;
+  readonly profileId?: string | null;
   readonly actionName: string;
   readonly summary: string;
   readonly requestedBy: CanonicalActorIdentity;
@@ -69,6 +71,7 @@ export {
 export interface ChannelSessionContext {
   readonly sessionId: string;
   readonly channelId: string;
+  readonly profileId?: string | null;
   readonly connectionId?: string | null;
   readonly actor: CanonicalActorIdentity;
   readonly chatId: string;
@@ -104,6 +107,7 @@ export interface ChannelDeliveryReceipt {
 
 export interface CentralChannelDeliveryInput {
   readonly channelId: string;
+  readonly profileId?: string | null;
   readonly target?: string | null;
   readonly message: string;
   readonly attachments?: readonly CanonicalChannelMediaAttachment[];
@@ -137,10 +141,11 @@ export interface CentralChannelRuntimeContract {
   registerChannelAdapter?(adapter: IChannelGatewayAdapter): void;
   getChannelAdapter?(platform: string): IChannelGatewayAdapter | null;
   listChannelAdapters?(): IChannelGatewayAdapter[];
-  getPendingApprovals?(): readonly CanonicalApprovalIntent[];
+  getPendingApprovals?(profileId?: string): readonly CanonicalApprovalIntent[];
   resolvePendingApproval?(
     intentId: string,
     decision: { approved: boolean; resolvedBy?: string | null; reason?: string | null },
+    profileId?: string,
   ): Promise<ApprovalResolutionResult | null>;
 }
 

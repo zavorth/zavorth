@@ -4,6 +4,9 @@ import { loadDiskChannelPlugins } from '../../providers/plugins/PluginLoader.js'
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 
 export interface ChannelStatusRow {
+  readonly profileId: string;
+  readonly profileLabel: string;
+  readonly rbacRole: string;
   readonly id: string;
   readonly label: string;
   readonly configured: boolean;
@@ -27,31 +30,37 @@ export async function handleZavorthChannelsCliCommand(params: {
 
   if (subCommand === 'status' || subCommand === 'list') {
     const descriptors = defaultChannelGatewayRegistry.listPlatformDescriptors();
+    const profiles = defaultChannelGatewayRegistry.listServedProfiles();
     const rows: ChannelStatusRow[] = [];
 
-    for (const descriptor of descriptors) {
-      const readiness = await defaultChannelGatewayRegistry.probeReadinessCached(descriptor.id, 10000);
-      const lastDelivery = defaultChannelDeliveryLedgerService.getLastConfirmedDelivery(descriptor.id);
+    for (const profile of profiles) {
+      for (const descriptor of descriptors) {
+        const readiness = await defaultChannelGatewayRegistry.probeProfileReadiness(profile.id, descriptor.id);
+        const lastDelivery = defaultChannelDeliveryLedgerService.getLastConfirmedDelivery(descriptor.id, profile.id);
 
-      const isLive = readiness.ready && readiness.mode === 'live';
-      const isDegraded = readiness.mode === 'degraded' || (!readiness.ready && (readiness.reason?.includes('file-outbox') || descriptor.transportType === 'bridge-http' || descriptor.transportType === 'local-outbox'));
-      const status: 'Live' | 'Degraded' | 'Unavailable' = isLive
-        ? 'Live'
-        : isDegraded
-          ? 'Degraded'
-          : 'Unavailable';
+        const isLive = readiness.ready && readiness.mode === 'live';
+        const isDegraded = readiness.mode === 'degraded' || (!readiness.ready && (readiness.reason?.includes('file-outbox') || descriptor.transportType === 'bridge-http' || descriptor.transportType === 'local-outbox'));
+        const status: 'Live' | 'Degraded' | 'Unavailable' = isLive
+          ? 'Live'
+          : isDegraded
+            ? 'Degraded'
+            : 'Unavailable';
 
-      const transport = descriptor.transportType || (isLive ? 'native-api' : 'local-outbox');
+        const transport = descriptor.transportType || (isLive ? 'native-api' : 'local-outbox');
 
-      rows.push({
-        id: descriptor.id,
-        label: descriptor.label || descriptor.id,
-        configured: readiness.ready,
-        transport,
-        status,
-        lastConfirmedDelivery: lastDelivery?.timestamp || null,
-        reason: readiness.reason || '',
-      });
+        rows.push({
+          profileId: profile.id,
+          profileLabel: profile.label,
+          rbacRole: profile.rbacRole,
+          id: descriptor.id,
+          label: descriptor.label || descriptor.id,
+          configured: readiness.ready,
+          transport,
+          status,
+          lastConfirmedDelivery: lastDelivery?.timestamp || null,
+          reason: readiness.reason || '',
+        });
+      }
     }
 
     if (flags.json) {
@@ -61,16 +70,18 @@ export async function handleZavorthChannelsCliCommand(params: {
     }
 
     const header = [
-      padEnd('Channel', 16),
+      padEnd('Profile', 14),
+      padEnd('Channel', 14),
+      padEnd('Role', 10),
       padEnd('Configured', 12),
       padEnd('Transport', 14),
       padEnd('Status', 14),
-      'Last Confirmed Delivery',
+      'Last Delivery',
     ].join(' | ');
 
     const separator = '-'.repeat(header.length + 10);
     const lines: string[] = [
-      'Zavorth Communication Channels & Transport Ledger',
+      'Zavorth Served Profile × Channel Matrix & Transport Ledger',
       separator,
       header,
       separator,
@@ -82,7 +93,9 @@ export async function handleZavorthChannelsCliCommand(params: {
         : 'Never';
 
       const line = [
-        padEnd(row.label, 16),
+        padEnd(row.profileId, 14),
+        padEnd(row.label, 14),
+        padEnd(row.rbacRole, 10),
         padEnd(row.configured ? 'Yes' : 'No', 12),
         padEnd(row.transport, 14),
         padEnd(row.status, 14),
@@ -93,7 +106,7 @@ export async function handleZavorthChannelsCliCommand(params: {
     }
 
     lines.push(separator);
-    lines.push(`Total channels: ${rows.length} | Live: ${rows.filter((r) => r.status === 'Live').length} | Degraded: ${rows.filter((r) => r.status === 'Degraded').length}`);
+    lines.push(`Matrix cells: ${rows.length} | Profiles: ${profiles.length} | Channels: ${descriptors.length} | Live: ${rows.filter((r) => r.status === 'Live').length}`);
 
     const outputText = lines.join('\n');
     writer.line(outputText);

@@ -340,7 +340,9 @@ function checkZavorthControl(projectRoot: string): ZavorthDoctorPremiumCheck {
 
 function checkChannelPlatforms(env: Record<string, string>): ZavorthDoctorPremiumCheck[] {
   const descriptors = defaultChannelGatewayRegistry.listPlatformDescriptors();
+  const profiles = defaultChannelGatewayRegistry.listServedProfiles();
   const checks: ZavorthDoctorPremiumCheck[] = [];
+
   for (const descriptor of descriptors) {
     if (descriptor.id === 'cli' || descriptor.id === 'web') {
       continue;
@@ -356,6 +358,36 @@ function checkChannelPlatforms(env: Record<string, string>): ZavorthDoctorPremiu
       canAutoFix: false,
       evidence: readiness.evidence || [`status=${readiness.status}`],
     });
+
+    // Certify readiness per served profile (F17.1)
+    if (profiles.length > 1) {
+      for (const profile of profiles) {
+        if (profile.id === 'default') {
+          continue;
+        }
+        const isPermitted = !profile.allowedChannels || profile.allowedChannels.length === 0 ||
+          profile.allowedChannels.map((c) => c.toLowerCase()).includes(descriptor.id.toLowerCase());
+
+        const profileStatus = !isPermitted ? 'warn' : readiness.status;
+        const profileSummary = !isPermitted
+          ? `Channel "${descriptor.id}" is not permitted for profile "${profile.id}" by RBAC policy.`
+          : (readiness.reason || `${descriptor.label} is ${readiness.status} for profile ${profile.id}.`);
+        const profileImpact = isPermitted && readiness.ready
+          ? `${descriptor.label} is ready for profile ${profile.id}.`
+          : `Profile ${profile.id} cannot message over ${descriptor.label}.`;
+
+        checks.push({
+          id: `${descriptor.id}:${profile.id}`,
+          title: `${descriptor.label} channel [profile: ${profile.label}]`,
+          status: profileStatus,
+          summary: profileSummary,
+          impact: profileImpact,
+          fixCommand: readiness.fixCommand ?? `zavorth channels ${descriptor.id}`,
+          canAutoFix: false,
+          evidence: [`profile=${profile.id}`, `status=${profileStatus}`, `role=${profile.rbacRole}`],
+        });
+      }
+    }
   }
   return checks;
 }

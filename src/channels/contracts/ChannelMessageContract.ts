@@ -59,6 +59,7 @@ export interface ChannelDeliveryLedgerEntry {
   readonly id: string;
   readonly messageId: string;
   readonly channel: string;
+  readonly profileId?: string | null;
   readonly target?: string | null;
   readonly status: ChannelDeliveryStatus;
   readonly reason?: string | null;
@@ -72,6 +73,7 @@ export function createDeliveryLedgerEntry(input: {
   id?: string;
   messageId?: string;
   channel: string;
+  profileId?: string | null;
   target?: string | null;
   status: ChannelDeliveryStatus;
   reason?: string | null;
@@ -84,6 +86,7 @@ export function createDeliveryLedgerEntry(input: {
     id: input.id || randomUUID(),
     messageId: input.messageId || randomUUID(),
     channel: String(input.channel || '').trim().toLowerCase(),
+    profileId: input.profileId ? String(input.profileId).trim().toLowerCase() : 'default',
     target: input.target ? String(input.target).trim() : null,
     status: input.status,
     reason: input.reason ?? null,

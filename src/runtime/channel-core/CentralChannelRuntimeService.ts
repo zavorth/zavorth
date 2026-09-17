@@ -92,7 +92,17 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   private readonly sentinelHarness: SentinelHarnessComposition;
   private personaRoutineScheduler: PersonaRoutineScheduler | null = null;
   private wakeUnpackFailures = 0;
-  private readonly pendingApprovals = new Map<string, CanonicalApprovalIntent>();
+  private readonly pendingApprovalsByProfile = new Map<string, Map<string, CanonicalApprovalIntent>>();
+
+  private getProfileApprovalMap(profileId?: string | null): Map<string, CanonicalApprovalIntent> {
+    const normalized = String(profileId || 'default').trim().toLowerCase();
+    let map = this.pendingApprovalsByProfile.get(normalized);
+    if (!map) {
+      map = new Map<string, CanonicalApprovalIntent>();
+      this.pendingApprovalsByProfile.set(normalized, map);
+    }
+    return map;
+  }
 
   constructor(options: CentralChannelRuntimeOptions = {}) {
     this.queue = options.queueService || new ChannelSessionQueueService();
@@ -209,7 +219,28 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       }
     }
 
-    const sessionId = this.buildSessionKey(event.channelId, event.chatId, event.threadId);
+    const profileId = event.profileId ? String(event.profileId).trim().toLowerCase() : 'default';
+    const profile = defaultChannelGatewayRegistry.resolveServedProfile(profileId);
+    if (!profile) {
+      return {
+        handled: false,
+        status: 'skipped',
+        error: `Served profile "${profileId}" is not registered in gateway registry.`,
+      };
+    }
+
+    if (profile.allowedChannels && profile.allowedChannels.length > 0) {
+      const allowed = profile.allowedChannels.map((c) => String(c).trim().toLowerCase());
+      if (!allowed.includes(String(event.channelId || '').trim().toLowerCase())) {
+        return {
+          handled: false,
+          status: 'skipped',
+          error: `Channel "${event.channelId}" is not permitted for profile "${profile.id}" by RBAC policy.`,
+        };
+      }
+    }
+
+    const sessionId = this.buildSessionKey(event.channelId, event.chatId, event.threadId, profileId);
 
     // F14.2 wake-on-demand: every external channel ingress consults the wake service.
     // If the resident agent is hibernated, a proof-backed fast-resume happens; on
@@ -261,6 +292,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     const session: ChannelSessionContext = {
       sessionId,
       channelId: event.channelId,
+      profileId,
       connectionId: event.connectionId ?? null,
       actor,
       chatId: event.chatId,
@@ -503,6 +535,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     defaultChannelDeliveryLedgerService.record({
       messageId: response.responseId,
       channel: normalizedChannel,
+      profileId: session.profileId || 'default',
       target: session.chatId,
       status: isLive ? 'sent' : 'pending',
       reason: isLive ? null : 'bridge-missing',
@@ -526,6 +559,35 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
   public async deliverOutbound(input: CentralChannelDeliveryInput): Promise<ChannelDeliveryReceipt> {
     const timestamp = new Date().toISOString();
     const normalizedChannel = String(input.channelId || '').trim().toLowerCase();
+    const profileId = input.profileId ? String(input.profileId).trim().toLowerCase() : 'default';
+    const profile = defaultChannelGatewayRegistry.resolveServedProfile(profileId);
+    if (!profile) {
+      return {
+        ok: false,
+        channelId: normalizedChannel,
+        status: 'failed',
+        error: `Served profile "${profileId}" is not registered in gateway registry.`,
+        reason: 'unknown-profile',
+        confirmedDelivery: false,
+        timestamp,
+      };
+    }
+
+    if (profile.allowedChannels && profile.allowedChannels.length > 0) {
+      const allowed = profile.allowedChannels.map((c) => String(c).trim().toLowerCase());
+      if (!allowed.includes(normalizedChannel)) {
+        return {
+          ok: false,
+          channelId: normalizedChannel,
+          status: 'failed',
+          error: `Channel "${normalizedChannel}" is not permitted for profile "${profile.id}" by RBAC policy.`,
+          reason: 'rbac-denied',
+          confirmedDelivery: false,
+          timestamp,
+        };
+      }
+    }
+
     const adapter = this.getChannelAdapter(normalizedChannel);
     const descriptor = defaultChannelGatewayRegistry.resolvePlatformDescriptor(normalizedChannel);
     const readiness = descriptor ? await descriptor.probeReadiness() : null;
@@ -542,6 +604,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
             defaultChannelDeliveryLedgerService.record({
               messageId,
               channel: normalizedChannel,
+              profileId,
               target: input.target,
               status: 'pending',
               reason: 'bridge-missing',
@@ -565,6 +628,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           defaultChannelDeliveryLedgerService.record({
             messageId,
             channel: normalizedChannel,
+            profileId,
             target: input.target,
             status: 'sent',
             transport,
@@ -585,6 +649,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           defaultChannelDeliveryLedgerService.record({
             messageId: uuidv4(),
             channel: normalizedChannel,
+            profileId,
             target: input.target,
             status: 'failed',
             reason: err.message,
@@ -616,6 +681,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
             defaultChannelDeliveryLedgerService.record({
               messageId,
               channel: normalizedChannel,
+              profileId,
               target: input.target,
               status: 'pending',
               reason: 'bridge-missing',
@@ -639,6 +705,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           defaultChannelDeliveryLedgerService.record({
             messageId,
             channel: normalizedChannel,
+            profileId,
             target: input.target,
             status: 'sent',
             transport,
@@ -659,6 +726,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           defaultChannelDeliveryLedgerService.record({
             messageId: uuidv4(),
             channel: normalizedChannel,
+            profileId,
             target: input.target,
             status: 'failed',
             reason: err.message,
@@ -691,6 +759,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           defaultChannelDeliveryLedgerService.record({
             messageId,
             channel: normalizedChannel,
+            profileId,
             target: input.target,
             status: 'pending',
             reason: 'bridge-missing',
@@ -714,6 +783,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         defaultChannelDeliveryLedgerService.record({
           messageId,
           channel: normalizedChannel,
+          profileId,
           target: input.target,
           status: 'sent',
           transport,
@@ -734,6 +804,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         defaultChannelDeliveryLedgerService.record({
           messageId: uuidv4(),
           channel: normalizedChannel,
+          profileId,
           target: input.target,
           status: 'failed',
           reason: err.message,
@@ -775,6 +846,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           defaultChannelDeliveryLedgerService.record({
             messageId: liveMessageId,
             channel: normalizedChannel,
+            profileId,
             target: input.target,
             status: 'sent',
             transport: liveTransport,
@@ -795,6 +867,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           defaultChannelDeliveryLedgerService.record({
             messageId: liveMessageId,
             channel: normalizedChannel,
+            profileId,
             target: input.target,
             status: 'failed',
             reason: err.message,
@@ -826,6 +899,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         defaultChannelDeliveryLedgerService.record({
           messageId,
           channel: normalizedChannel,
+          profileId,
           target: input.target,
           status,
           reason,
@@ -851,6 +925,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       defaultChannelDeliveryLedgerService.record({
         messageId,
         channel: normalizedChannel,
+        profileId,
         target: input.target,
         status: 'queued',
         transport,
@@ -871,6 +946,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     defaultChannelDeliveryLedgerService.record({
       messageId: uuidv4(),
       channel: normalizedChannel,
+      profileId,
       target: input.target,
       status: 'failed',
       reason: `Unknown channel adapter: ${normalizedChannel}`,
@@ -923,6 +999,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
 
   public async resolveApproval(intent: CanonicalApprovalIntent): Promise<ApprovalResolutionResult> {
     const timestamp = new Date().toISOString();
+    const profileId = intent.profileId ? String(intent.profileId).trim().toLowerCase() : 'default';
 
     if (!intent.requiresApproval) {
       return {
@@ -938,6 +1015,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
         id: intent.intentId,
         messageId: intent.intentId,
         channel: intent.requestedBy.surface || 'central',
+        profileId,
         target: intent.requestedBy.channelUserId || intent.requestedBy.actorId,
         status: decision.approved ? 'sent' : 'failed',
         reason: decision.reason,
@@ -961,6 +1039,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
           id: intent.intentId,
           messageId: intent.intentId,
           channel: intent.requestedBy.surface || 'central',
+          profileId,
           target: intent.requestedBy.channelUserId || intent.requestedBy.actorId,
           status: 'sent',
           reason: `Auto-approved for owner (${actor.displayName})`,
@@ -977,12 +1056,13 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       }
     }
 
-    // Register canonical pending approval across surfaces with ledger entry
-    this.pendingApprovals.set(intent.intentId, intent);
+    // Register canonical pending approval across surfaces with ledger entry partitioned by profile
+    this.getProfileApprovalMap(profileId).set(intent.intentId, intent);
     defaultChannelDeliveryLedgerService.record({
       id: intent.intentId,
       messageId: intent.intentId,
       channel: intent.requestedBy.surface || 'central',
+      profileId,
       target: intent.requestedBy.channelUserId || intent.requestedBy.actorId,
       status: 'pending',
       reason: `Approval pending across surfaces: ${intent.actionName} (risk level ${intent.riskLevel})`,
@@ -991,6 +1071,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       timestamp,
       payload: {
         intentId: intent.intentId,
+        profileId,
         actionName: intent.actionName,
         summary: intent.summary,
         requestedBy: intent.requestedBy,
@@ -1005,19 +1086,48 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     };
   }
 
-  public getPendingApprovals(): readonly CanonicalApprovalIntent[] {
-    return Array.from(this.pendingApprovals.values());
+  public getPendingApprovals(profileId?: string): readonly CanonicalApprovalIntent[] {
+    if (profileId !== undefined) {
+      const normalized = String(profileId || 'default').trim().toLowerCase();
+      const map = this.pendingApprovalsByProfile.get(normalized);
+      return map ? Array.from(map.values()) : [];
+    }
+    const all: CanonicalApprovalIntent[] = [];
+    for (const map of this.pendingApprovalsByProfile.values()) {
+      all.push(...map.values());
+    }
+    return all;
   }
 
   public async resolvePendingApproval(
     intentId: string,
     decision: { approved: boolean; resolvedBy?: string | null; reason?: string | null },
+    profileId?: string,
   ): Promise<ApprovalResolutionResult | null> {
-    const intent = this.pendingApprovals.get(intentId);
-    if (!intent) {
+    let targetMap: Map<string, CanonicalApprovalIntent> | null = null;
+    let intent: CanonicalApprovalIntent | null = null;
+
+    if (profileId !== undefined) {
+      const normalized = String(profileId || 'default').trim().toLowerCase();
+      const map = this.pendingApprovalsByProfile.get(normalized);
+      if (map && map.has(intentId)) {
+        targetMap = map;
+        intent = map.get(intentId) || null;
+      }
+    } else {
+      for (const map of this.pendingApprovalsByProfile.values()) {
+        if (map.has(intentId)) {
+          targetMap = map;
+          intent = map.get(intentId) || null;
+          break;
+        }
+      }
+    }
+
+    if (!intent || !targetMap) {
       return null;
     }
-    this.pendingApprovals.delete(intentId);
+    targetMap.delete(intentId);
 
     const timestamp = new Date().toISOString();
     const resolvedReason =
@@ -1036,14 +1146,24 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
     };
   }
 
-  private buildSessionKey(channelId: string, chatId: string, threadId?: string | null): string {
+  private buildSessionKey(
+    channelId: string,
+    chatId: string,
+    threadId?: string | null,
+    profileId?: string | null,
+  ): string {
+    const normalizedProfile = String(profileId || 'default').trim().toLowerCase();
     const normalizedChannel = String(channelId || '').trim().toLowerCase();
     const normalizedChat = String(chatId || '').trim();
     const normalizedThread = threadId ? String(threadId).trim() : null;
 
-    return normalizedThread
+    const base = normalizedThread
       ? `${normalizedChannel}:${normalizedChat}:${normalizedThread}`
       : `${normalizedChannel}:${normalizedChat}`;
+
+    return normalizedProfile && normalizedProfile !== 'default'
+      ? `${normalizedProfile}:${base}`
+      : base;
   }
 
   private mapChannelToRenderTarget(channelId: string): SurfaceRenderTarget {

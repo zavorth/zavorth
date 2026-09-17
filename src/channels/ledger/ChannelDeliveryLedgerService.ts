@@ -60,6 +60,7 @@ export class ChannelDeliveryLedgerService {
     id?: string;
     messageId?: string;
     channel: string;
+    profileId?: string | null;
     target?: string | null;
     status: ChannelDeliveryStatus;
     reason?: string | null;
@@ -126,23 +127,42 @@ export class ChannelDeliveryLedgerService {
   }
 
   /**
-   * Get delivery records for a specific channel.
+   * Get delivery records filtered by served profile.
    */
-  public getChannelDeliveries(channel: string, limit = 50): readonly ChannelDeliveryLedgerEntry[] {
-    const normalized = String(channel || '').trim().toLowerCase();
+  public getDeliveriesByProfile(profileId: string, limit = 50): readonly ChannelDeliveryLedgerEntry[] {
+    const normalized = String(profileId || 'default').trim().toLowerCase();
     return this.entries
-      .filter((e) => e.channel === normalized)
+      .filter((e) => (e.profileId || 'default').toLowerCase() === normalized)
       .slice(0, Math.max(1, limit));
   }
 
   /**
-   * Get the last confirmed delivery record for a channel.
+   * Get delivery records for a specific channel and optional profile.
    */
-  public getLastConfirmedDelivery(channel: string): ChannelDeliveryLedgerEntry | null {
-    const normalized = String(channel || '').trim().toLowerCase();
-    const found = this.entries.find(
-      (e) => e.channel === normalized && e.confirmedDelivery && e.status === 'sent',
-    );
+  public getChannelDeliveries(channel: string, limit = 50, profileId?: string): readonly ChannelDeliveryLedgerEntry[] {
+    const normalizedChannel = String(channel || '').trim().toLowerCase();
+    const normalizedProfile = profileId ? String(profileId).trim().toLowerCase() : null;
+    return this.entries
+      .filter((e) => {
+        if (e.channel !== normalizedChannel) return false;
+        if (normalizedProfile && (e.profileId || 'default').toLowerCase() !== normalizedProfile) return false;
+        return true;
+      })
+      .slice(0, Math.max(1, limit));
+  }
+
+  /**
+   * Get the last confirmed delivery record for a channel and optional profile.
+   */
+  public getLastConfirmedDelivery(channel: string, profileId?: string): ChannelDeliveryLedgerEntry | null {
+    const normalizedChannel = String(channel || '').trim().toLowerCase();
+    const normalizedProfile = profileId ? String(profileId).trim().toLowerCase() : null;
+    const found = this.entries.find((e) => {
+      if (e.channel !== normalizedChannel) return false;
+      if (!e.confirmedDelivery || e.status !== 'sent') return false;
+      if (normalizedProfile && (e.profileId || 'default').toLowerCase() !== normalizedProfile) return false;
+      return true;
+    });
     return found || null;
   }
 

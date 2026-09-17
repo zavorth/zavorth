@@ -30,6 +30,18 @@ export interface SurfacePlatformDescriptor {
   readonly metadata?: Record<string, unknown>;
 }
 
+export type ServedProfileRole = 'owner' | 'admin' | 'operator' | 'observer';
+
+export interface ServedProfileDescriptor {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string;
+  readonly rbacRole: ServedProfileRole;
+  readonly allowedChannels?: readonly string[];
+  readonly token?: string;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+}
+
 export interface ChannelGatewayRegistryOptions {
   readonly ledgerService?: ChannelDeliveryLedgerService | null;
 }
@@ -38,11 +50,18 @@ export class ChannelGatewayRegistry {
   private readonly gateways = new Map<string, WebhookGateway>();
   private readonly connections = new Map<string, ChannelConnectionInstance>();
   private readonly platformDescriptors = new Map<string, SurfacePlatformDescriptor>();
+  private readonly servedProfiles = new Map<string, ServedProfileDescriptor>();
   private readonly readinessCache = new Map<string, { result: SurfaceReadinessResult; expiresAt: number }>();
   private readonly ledgerService?: ChannelDeliveryLedgerService | null;
 
   constructor(options?: ChannelGatewayRegistryOptions) {
     this.ledgerService = options?.ledgerService ?? null;
+    this.registerServedProfile({
+      id: 'default',
+      label: 'Default Profile',
+      description: 'Default sovereign operator profile',
+      rbacRole: 'owner',
+    });
     registerBuiltinChannelDescriptors(this);
   }
 
@@ -216,6 +235,66 @@ export class ChannelGatewayRegistry {
 
   get connectionCount(): number {
     return this.connections.size;
+  }
+
+  registerServedProfile(profile: ServedProfileDescriptor): void {
+    const normalized = this.normalizeId(profile.id);
+    this.servedProfiles.set(normalized, {
+      ...profile,
+      id: normalized,
+    });
+  }
+
+  unregisterServedProfile(profileId: string): boolean {
+    const normalized = this.normalizeId(profileId);
+    if (normalized === 'default') {
+      return false;
+    }
+    return this.servedProfiles.delete(normalized);
+  }
+
+  resolveServedProfile(profileId: string): ServedProfileDescriptor | null {
+    const normalized = this.normalizeId(profileId);
+    return this.servedProfiles.get(normalized) || null;
+  }
+
+  listServedProfiles(): ServedProfileDescriptor[] {
+    return Array.from(this.servedProfiles.values());
+  }
+
+  hasServedProfile(profileId: string): boolean {
+    return this.servedProfiles.has(this.normalizeId(profileId));
+  }
+
+  async probeProfileReadiness(
+    profileId: string,
+    channelId: string,
+    env?: Record<string, string | undefined>,
+  ): Promise<SurfaceReadinessResult> {
+    const profile = this.resolveServedProfile(profileId);
+    if (!profile) {
+      return {
+        ready: false,
+        status: 'fail',
+        mode: 'unavailable',
+        reason: `Served profile "${profileId}" is not registered in gateway registry`,
+      };
+    }
+
+    const normChannel = this.normalizeId(channelId);
+    if (profile.allowedChannels && profile.allowedChannels.length > 0) {
+      const allowed = profile.allowedChannels.map((c) => this.normalizeId(c));
+      if (!allowed.includes(normChannel)) {
+        return {
+          ready: false,
+          status: 'warn',
+          mode: 'unavailable',
+          reason: `Channel "${channelId}" is not permitted for profile "${profile.id}" by RBAC policy`,
+        };
+      }
+    }
+
+    return this.probeReadinessCached(normChannel, 10000, env);
   }
 
   private normalizeId(value: string): string {
