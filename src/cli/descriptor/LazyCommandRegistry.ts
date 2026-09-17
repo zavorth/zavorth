@@ -244,6 +244,191 @@ export class LazyCommandRegistry {
         };
       },
     });
+
+    // 4. cards & asset settlement (F18.2)
+    this.register({
+      id: 'cards',
+      aliases: ['card-list', 'virtual-cards'],
+      summary: 'Manage N-cards and declarative spending policies (F18.2)',
+      category: 'finance',
+      jsonCapable: true,
+      flags: [
+        { name: 'json', description: 'Output cards in JSON format', valueType: 'boolean' },
+      ],
+      load: async () => {
+        const { UniversalAssetSettlementEngine } = await import('../../services/transaction/UniversalAssetSettlementEngine.js');
+        const engine = new UniversalAssetSettlementEngine();
+        return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
+          const cards = engine.getCardService().listCards();
+          const summary = engine.getBalanceSummary();
+          const payload = { cards, summary };
+
+          if (params.flags.json) {
+            const out = JSON.stringify(payload, null, 2);
+            params.writer.line(out);
+            return { ok: true, handled: true, output: [out], error: null };
+          }
+
+          const lines = [
+            '=== Zavorth Universal Card & Asset Settlement Plane ===',
+            `Active Cards: ${summary.activeCardsCount} | Total Transactions: ${summary.totalTransactionsCount}`,
+          ];
+          for (const card of cards) {
+            lines.push(`- Card ${card.cardId} (${card.mode}): Limit ${card.spendLimit} ${card.currency} [Status: ${card.status}]`);
+          }
+          const text = lines.join('\n');
+          params.writer.line(text);
+          return { ok: true, handled: true, output: lines, error: null };
+        };
+      },
+    });
+
+    // 5. memory-graph (F18.3)
+    this.register({
+      id: 'memory-graph',
+      aliases: ['graph-memory', 'mnemos-graph'],
+      summary: 'Inspect and traverse Mnemos 4.0 hierarchical knowledge graph (F18.3)',
+      category: 'memory',
+      jsonCapable: true,
+      flags: [
+        { name: 'query', description: 'Search query for hybrid graph retrieval', valueType: 'string' },
+        { name: 'json', description: 'Output graph in JSON format', valueType: 'boolean' },
+      ],
+      load: async () => {
+        const { KnowledgeGraphMemoryService } = await import('../../services/memory/KnowledgeGraphMemoryService.js');
+        const memory = new KnowledgeGraphMemoryService();
+        return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
+          const query = params.args[0] || 'project';
+          const searchResult = memory.hybridSearch(query);
+
+          if (params.flags.json) {
+            const out = JSON.stringify(searchResult, null, 2);
+            params.writer.line(out);
+            return { ok: true, handled: true, output: [out], error: null };
+          }
+
+          const lines = [
+            `=== Mnemos 4.0 Knowledge Graph (Query: "${query}") ===`,
+            `Matched Entities: ${searchResult.matchedEntities.length} | Latency: ${searchResult.latencyMs}ms`,
+          ];
+          for (const entity of searchResult.matchedEntities) {
+            lines.push(`- [${entity.type}] ${entity.label} (${entity.tier})`);
+          }
+          const text = lines.join('\n');
+          params.writer.line(text);
+          return { ok: true, handled: true, output: lines, error: null };
+        };
+      },
+    });
+
+    // 6. swarm (F18.4)
+    this.register({
+      id: 'swarm',
+      aliases: ['agents-swarm', 'a2a-mesh'],
+      summary: 'Inspect A2A agent swarm peers and marketplace tasks (F18.4)',
+      category: 'swarm',
+      jsonCapable: true,
+      flags: [
+        { name: 'json', description: 'Output swarm fleet in JSON format', valueType: 'boolean' },
+      ],
+      load: async () => {
+        const { AgentSwarmMeshService } = await import('../../runtime/external-agents/AgentSwarmMeshService.js');
+        const swarm = new AgentSwarmMeshService();
+        return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
+          const peers = swarm.listPeers();
+          if (params.flags.json) {
+            const out = JSON.stringify({ peers }, null, 2);
+            params.writer.line(out);
+            return { ok: true, handled: true, output: [out], error: null };
+          }
+
+          const lines = [
+            '=== Autonomous Agent Swarm & A2A Task Marketplace ===',
+            `Registered Peers: ${peers.length}`,
+          ];
+          for (const peer of peers) {
+            lines.push(`- ${peer.name} (${peer.agentId}): Rep: ${peer.reputationScore} | Price: ${peer.pricePerTaskSatoshis} sats | Status: ${peer.status}`);
+          }
+          const text = lines.join('\n');
+          params.writer.line(text);
+          return { ok: true, handled: true, output: lines, error: null };
+        };
+      },
+    });
+
+    // 7. mcts-plan (F18.5)
+    this.register({
+      id: 'mcts-plan',
+      aliases: ['plan-mcts', 'mcts'],
+      summary: 'Run Monte Carlo Tree Search trajectory simulations for mission planning (F18.5)',
+      category: 'planning',
+      jsonCapable: true,
+      flags: [
+        { name: 'objective', description: 'Mission objective for trajectory simulation', valueType: 'string' },
+        { name: 'json', description: 'Output simulation in JSON format', valueType: 'boolean' },
+      ],
+      load: async () => {
+        const { AdaptiveMctsMissionHarness } = await import('../../services/mission/AdaptiveMctsMissionHarness.js');
+        const harness = new AdaptiveMctsMissionHarness();
+        return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
+          const objective = params.args[0] || 'Execute safe operational task';
+          const simulation = harness.planMission(`mission_${Date.now()}`, objective, [
+            { actionName: 'safe_path', actionParams: {}, baseSuccessProbability: 0.85, riskScore: 0.1, estimatedTokens: 300 },
+            { actionName: 'fast_path', actionParams: {}, baseSuccessProbability: 0.70, riskScore: 0.4, estimatedTokens: 150 },
+          ]);
+
+          if (params.flags.json) {
+            const out = JSON.stringify(simulation, null, 2);
+            params.writer.line(out);
+            return { ok: true, handled: true, output: [out], error: null };
+          }
+
+          const lines = [
+            `=== MCTS Trajectory Simulation: "${objective}" ===`,
+            `Recommended Topology: ${simulation.recommendedTopology} | Selected Action: ${simulation.selectedNode.actionName}`,
+            `Projected Success Probability: ${Math.round(simulation.projectedSuccessProbability * 100)}%`,
+          ];
+          const text = lines.join('\n');
+          params.writer.line(text);
+          return { ok: true, handled: true, output: lines, error: null };
+        };
+      },
+    });
+
+    // 8. evolve (F18.6)
+    this.register({
+      id: 'evolve',
+      aliases: ['self-refine', 'auto-evolve'],
+      summary: 'Inspect self-refining evolution proposals and tool repair receipts (F18.6)',
+      category: 'evolution',
+      jsonCapable: true,
+      flags: [
+        { name: 'json', description: 'Output proposals in JSON format', valueType: 'boolean' },
+      ],
+      load: async () => {
+        const { SelfRefiningExecutionLoopService } = await import('../../services/evolution/SelfRefiningExecutionLoopService.js');
+        const evolutionService = new SelfRefiningExecutionLoopService();
+        return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
+          const proposals = evolutionService.listProposals();
+          if (params.flags.json) {
+            const out = JSON.stringify({ proposals }, null, 2);
+            params.writer.line(out);
+            return { ok: true, handled: true, output: [out], error: null };
+          }
+
+          const lines = [
+            '=== Self-Refining Execution Loop & Continuous Evolution ===',
+            `Pending Evolution Proposals: ${proposals.length}`,
+          ];
+          for (const prop of proposals) {
+            lines.push(`- [${prop.status}] ${prop.toolId}: ${prop.rationale} (Rollback: ${prop.rollbackKey})`);
+          }
+          const text = lines.join('\n');
+          params.writer.line(text);
+          return { ok: true, handled: true, output: lines, error: null };
+        };
+      },
+    });
   }
 
   private normalizeToken(token: string): string {

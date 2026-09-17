@@ -47,6 +47,7 @@ export class UniversalAssetSettlementEngine {
       const receipt = this.buildReceipt({
         transactionId,
         rail: candidate.rail,
+        settlementMode: candidate.settlementMode ?? 'paper',
         amount: candidate.amount,
         currency,
         sender: candidate.sender,
@@ -122,6 +123,7 @@ export class UniversalAssetSettlementEngine {
     const receipt = this.buildReceipt({
       transactionId,
       rail: 'card_network',
+      settlementMode: tx.settlementMode ?? 'paper',
       amount: tx.amount,
       currency,
       sender: tx.sender,
@@ -149,6 +151,7 @@ export class UniversalAssetSettlementEngine {
     const receipt = this.buildReceipt({
       transactionId,
       rail: 'lightning_l402',
+      settlementMode: tx.settlementMode ?? 'paper',
       amount: tx.amount,
       currency: 'SAT',
       sender: tx.sender,
@@ -177,6 +180,7 @@ export class UniversalAssetSettlementEngine {
     const receipt = this.buildReceipt({
       transactionId,
       rail: tx.rail,
+      settlementMode: transfer.settlementMode,
       amount: tx.amount,
       currency: token,
       sender: tx.sender,
@@ -206,6 +210,7 @@ export class UniversalAssetSettlementEngine {
     const receipt = this.buildReceipt({
       transactionId,
       rail: 'conditional_escrow',
+      settlementMode: tx.settlementMode ?? 'paper',
       amount: tx.amount,
       currency,
       sender: tx.sender,
@@ -230,6 +235,7 @@ export class UniversalAssetSettlementEngine {
     const receipt = this.buildReceipt({
       transactionId,
       rail: 'fiat_bank',
+      settlementMode: tx.settlementMode ?? 'paper',
       amount: tx.amount,
       currency,
       sender: tx.sender,
@@ -252,6 +258,7 @@ export class UniversalAssetSettlementEngine {
     const receipt = this.buildReceipt({
       transactionId,
       rail: tx.rail,
+      settlementMode: tx.settlementMode ?? 'paper',
       amount: tx.amount,
       currency,
       sender: tx.sender,
@@ -277,6 +284,7 @@ export class UniversalAssetSettlementEngine {
     const rawPayload = JSON.stringify({
       transactionId: data.transactionId,
       rail: data.rail,
+      settlementMode: data.settlementMode,
       amount: data.amount,
       currency: data.currency,
       status: data.status,

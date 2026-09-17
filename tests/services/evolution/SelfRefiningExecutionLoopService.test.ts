@@ -9,6 +9,11 @@ describe('SelfRefiningExecutionLoopService (F18.6 - Self-Refining Loop & Continu
     evolutionService = new SelfRefiningExecutionLoopService({
       failureThreshold: 3,
       clock: fixedClock,
+      testHarnessRunner: async (code) => ({
+        passed: code.includes('try {'),
+        passedTests: code.includes('try {') ? 3 : 0,
+        totalTests: 3,
+      }),
     });
     evolutionService.registerToolBaselineCode(
       'tool_weather_fetcher',
@@ -101,5 +106,35 @@ describe('SelfRefiningExecutionLoopService (F18.6 - Self-Refining Loop & Continu
     expect(cycle?.sandboxVerificationPassed).toBe(false);
     expect(cycle?.proposal).toBeUndefined();
     expect(cycle?.error).toContain('Refined variant failed sandbox test suite');
+  });
+
+  it('refuses to certify mutation if no sandbox test harness is configured (zero theatre)', async () => {
+    const unconfiguredService = new SelfRefiningExecutionLoopService({
+      failureThreshold: 1,
+      clock: fixedClock,
+    });
+    unconfiguredService.registerToolBaselineCode('untested_tool', 'function run() {}');
+
+    const cycle = await unconfiguredService.recordToolFailure({
+      toolId: 'untested_tool',
+      errorType: 'Error',
+      errorMessage: 'Unhandled crash',
+      parametersGiven: {},
+      timestamp: fixedClock().toISOString(),
+    });
+
+    expect(cycle?.resolved).toBe(false);
+    expect(cycle?.sandboxVerificationPassed).toBe(false);
+    expect(cycle?.proposal).toBeUndefined();
+    expect(cycle?.error).toContain('No ephemeral sandbox test runner configured');
+  });
+
+  it('integrates cleanly into SelfModificationService', () => {
+    const { SelfModificationService } = require('../../../src/services/SelfModificationService.js');
+    const modService = new SelfModificationService({
+      selfRefiningLoop: evolutionService,
+    });
+
+    expect(modService.getSelfRefiningLoop()).toBe(evolutionService);
   });
 });

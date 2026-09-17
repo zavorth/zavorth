@@ -16,6 +16,7 @@ export interface StablecoinTransferResult {
   readonly amount: number;
   readonly recipient: string;
   readonly status: 'confirmed';
+  readonly settlementMode: 'paper' | 'live';
 }
 
 export interface EscrowContractRecord {
@@ -80,9 +81,9 @@ export class Web3SettlementAdapter {
       throw new Error('Recipient address is required.');
     }
 
-    // Sovereign non-custodial transfer simulator with deterministic cryptographic hash
+    // Sovereign non-custodial transfer simulator with deterministic cryptographic hash and explicit paper tag
     const rawPayload = `${network}:${token}:${amount}:${recipient}:${Date.now()}`;
-    const txHash = `0x${crypto.createHash('sha256').update(rawPayload).digest('hex')}`;
+    const txHash = `0x${crypto.createHash('sha256').update(rawPayload).digest('hex')}:paper_simulated`;
 
     return {
       txHash,
@@ -91,6 +92,7 @@ export class Web3SettlementAdapter {
       amount,
       recipient,
       status: 'confirmed',
+      settlementMode: 'paper',
     };
   }
 

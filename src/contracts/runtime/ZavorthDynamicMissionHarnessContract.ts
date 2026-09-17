@@ -55,6 +55,7 @@ export type ZavorthDynamicMissionHarnessSnapshot = {
     execution: 'preview-only';
     patterns: ZavorthMissionPattern[];
     tasks: ZavorthMissionTask[];
+    mctsSimulation?: import('../mission/MctsTrajectoryPlannerContract.js').MctsSimulationResult | null;
   };
   budgets: ZavorthDepthModeBudgets;
   approval: {

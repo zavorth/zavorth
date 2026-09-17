@@ -16,12 +16,21 @@ type MemoryServiceLike =
   Pick<MemoryService, 'listAll' | 'listRelevant'>
   & Partial<Pick<MemoryService, 'listHistoricalRelevant'>>;
 type WorkspaceOperationalMemoryLike = Pick<WorkspaceOperationalMemoryService, 'getMemory'>;
+export type KnowledgeGraphMemoryLike = {
+  hybridSearch(queryText: string, options?: { maxEntities?: number; maxHops?: number }): {
+    entities: readonly { entityId: string; label: string; type: string; tier: string; confidence: number }[];
+    subgraphs: readonly unknown[];
+  };
+  listEntities(): readonly unknown[];
+  listRelations(): readonly unknown[];
+};
 
 type ZavorthMemoryPlaneRuntime = {
   now?: () => Date;
   gatewaySessionReadModelService?: GatewaySessionReadModelLike | null;
   memoryService?: MemoryServiceLike | null;
   workspaceOperationalMemoryService?: WorkspaceOperationalMemoryLike | null;
+  knowledgeGraphMemoryService?: KnowledgeGraphMemoryLike | null;
 };
 
 type ZavorthMemoryPlaneInput = {
@@ -72,6 +81,8 @@ export type ZavorthMemoryPlaneSnapshot = {
     timelineEvents: number;
     historicalEvents: number;
     changedFacts: number;
+    graphEntities?: number;
+    graphRelations?: number;
   };
   memory: {
     recent: ZavorthMemoryPlaneEntry[];
@@ -134,12 +145,18 @@ export class ZavorthMemoryPlaneService {
   private readonly sessionReadModel: GatewaySessionReadModelLike | null;
   private readonly memoryService: MemoryServiceLike | null;
   private readonly workspaceOperationalMemory: WorkspaceOperationalMemoryLike | null;
+  private readonly knowledgeGraphMemory: KnowledgeGraphMemoryLike | null;
 
   constructor(runtime: ZavorthMemoryPlaneRuntime = {}) {
     this.now = runtime.now || (() => new Date());
     this.sessionReadModel = runtime.gatewaySessionReadModelService || null;
     this.memoryService = runtime.memoryService || null;
     this.workspaceOperationalMemory = runtime.workspaceOperationalMemoryService || null;
+    this.knowledgeGraphMemory = runtime.knowledgeGraphMemoryService || null;
+  }
+
+  public getKnowledgeGraph(): KnowledgeGraphMemoryLike | null {
+    return this.knowledgeGraphMemory;
   }
 
   public buildSnapshotFast(input: ZavorthMemoryPlaneInput = {}): ZavorthMemoryPlaneSnapshot {
@@ -265,6 +282,8 @@ export class ZavorthMemoryPlaneService {
         timelineEvents: timeline.recent.length,
         historicalEvents: timeline.recent.filter((entry) => entry.status === 'historical').length,
         changedFacts: timeline.conflicts.length,
+        graphEntities: this.knowledgeGraphMemory ? this.knowledgeGraphMemory.listEntities().length : 0,
+        graphRelations: this.knowledgeGraphMemory ? this.knowledgeGraphMemory.listRelations().length : 0,
       },
       memory: {
         recent: input.recentMemories.slice(0, 5).map((entry) => this.serializeMemoryEntry(entry)),
@@ -654,15 +673,41 @@ export class ZavorthMemoryPlaneService {
   }
 
   private async readRelevantMemories(userId: string | null, query: string): Promise<MemoryEntry[]> {
-    if (!userId || !this.memoryService || !String(query || '').trim()) {
+    if (!userId || !String(query || '').trim()) {
       return [];
     }
 
-    try {
-      return await this.memoryService.listRelevant(userId, query, 5);
-    } catch (error: unknown) {logger.warn('[MemoryPlane] Failed to list relevant memories:', error);
-      return [];
+    const items: MemoryEntry[] = [];
+    if (this.memoryService) {
+      try {
+        const memoryItems = await this.memoryService.listRelevant(userId, query, 5);
+        items.push(...memoryItems);
+      } catch (error: unknown) {
+        logger.warn('[MemoryPlane] Failed to list relevant memories:', error);
+      }
     }
+
+    if (this.knowledgeGraphMemory) {
+      try {
+        const graphMatches = this.knowledgeGraphMemory.hybridSearch(query, { maxEntities: 3 });
+        let index = 1;
+        for (const match of graphMatches.entities) {
+          items.push({
+            id: index++,
+            user_id: userId,
+            key: `kg:${match.label}`,
+            value: `[${match.type.toUpperCase()}] ${match.label} (${match.tier})`,
+            category: 'knowledge_graph',
+            created_at: this.now().toISOString(),
+            updated_at: this.now().toISOString(),
+          });
+        }
+      } catch (error: unknown) {
+        logger.warn('[MemoryPlane] Failed to search knowledge graph:', error);
+      }
+    }
+
+    return items;
   }
 
   private async readHistoricalRelevantMemories(userId: string | null, query: string): Promise<MemoryEntry[]> {

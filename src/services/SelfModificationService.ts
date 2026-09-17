@@ -5,6 +5,7 @@ import { config } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import { ChatMessage, ILlmProvider } from '../providers/ILlmProvider.js';
 import { ModificationResult, SafeModificationService } from './SafeModificationService.js';
+import { SelfRefiningExecutionLoopService } from './evolution/SelfRefiningExecutionLoopService.js';
 import { logger } from '../logger.js';
 
 export interface SelfModificationRequest {
@@ -44,6 +45,7 @@ export interface SelfModificationServiceOptions {
   provider?: ILlmProvider;
   safeModificationService?: SafeModificationService;
   maxPromptCharacters?: number;
+  selfRefiningLoop?: SelfRefiningExecutionLoopService;
 }
 
 type ModelProposal = {
@@ -61,12 +63,18 @@ export class SelfModificationService {
   private provider?: ILlmProvider;
   private readonly safeModificationService: SafeModificationService;
   private readonly maxPromptCharacters: number;
+  private readonly selfRefiningLoop: SelfRefiningExecutionLoopService;
 
   constructor(options: SelfModificationServiceOptions = {}) {
     this.projectRoot = options.projectRoot || this.findProjectRoot();
     this.provider = options.provider;
     this.safeModificationService = options.safeModificationService || new SafeModificationService(this.projectRoot);
     this.maxPromptCharacters = options.maxPromptCharacters || 30_000;
+    this.selfRefiningLoop = options.selfRefiningLoop || new SelfRefiningExecutionLoopService();
+  }
+
+  public getSelfRefiningLoop(): SelfRefiningExecutionLoopService {
+    return this.selfRefiningLoop;
   }
 
   public async previewModification(request: SelfModificationRequest): Promise<SelfModificationPreviewResult> {

@@ -322,4 +322,37 @@ describe('ZavorthMemoryPlaneService', () => {
     );
     expect(snapshot.timeline.latestHistoricalAt).toBe('2026-04-02T11:31:00.000Z');
   });
+
+  it('integrates knowledgeGraphMemoryService into memory plane snapshot and hybrid recall', async () => {
+    const service = new ZavorthMemoryPlaneService({
+      now: () => new Date('2026-04-02T12:00:00.000Z'),
+      knowledgeGraphMemoryService: asPartial({
+        listEntities: () => [{ entityId: 'ent-1', label: 'Alpha', type: 'concept', tier: 'semantic', confidence: 0.9 }],
+        listRelations: () => [{ sourceId: 'ent-1', targetId: 'ent-2', predicate: 'depends_on', weight: 0.8 }],
+        hybridSearch: () => ({
+          entities: [{ entityId: 'ent-1', label: 'Alpha', type: 'concept', tier: 'semantic', confidence: 0.9 }],
+          subgraphs: [],
+        }),
+      }),
+    });
+
+    const snapshot = await service.buildSnapshot({
+      userId: 'user-1',
+      workspaceHint: 'Alpha architecture and models',
+    });
+
+    expect(service.getKnowledgeGraph()).not.toBeNull();
+    expect(snapshot.summary.graphEntities).toBe(1);
+    expect(snapshot.summary.graphRelations).toBe(1);
+    expect(snapshot.summary.relevantMemories).toBe(1);
+    expect(snapshot.memory.relevant).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: 'kg:Alpha',
+          category: 'knowledge_graph',
+          value: '[CONCEPT] Alpha (semantic)',
+        }),
+      ]),
+    );
+  });
 });

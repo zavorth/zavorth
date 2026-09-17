@@ -18,6 +18,11 @@ import { ZavorthTransactionConnectorRegistryService } from './ZavorthTransaction
 import { ZavorthTransactionCredentialRefService } from './ZavorthTransactionCredentialRefService.js';
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
 import { ZavorthPaperPaymentConnector } from './transaction/ZavorthPaperPaymentConnector.js';
+import { UniversalAssetSettlementEngine } from './transaction/UniversalAssetSettlementEngine.js';
+import type {
+  SettlementTransactionCandidate,
+  SettlementTransactionReceipt,
+} from '../contracts/transaction/UniversalAssetSettlementContract.js';
 
 type RuntimeDeps = {
   now?: () => Date;
@@ -25,6 +30,7 @@ type RuntimeDeps = {
   approvalLedger?: ZavorthTransactionApprovalLedgerService;
   credentialRefs?: ZavorthTransactionCredentialRefService;
   connectorRegistry?: ZavorthTransactionConnectorRegistryService;
+  settlementEngine?: UniversalAssetSettlementEngine;
 };
 
 export class ZavorthTransactionRuntimeOrchestratorService {
@@ -33,6 +39,7 @@ export class ZavorthTransactionRuntimeOrchestratorService {
   private readonly approvalLedger: ZavorthTransactionApprovalLedgerService;
   private readonly credentialRefs: ZavorthTransactionCredentialRefService;
   private readonly connectorRegistry: ZavorthTransactionConnectorRegistryService;
+  private readonly settlementEngine: UniversalAssetSettlementEngine;
 
   public constructor(deps: RuntimeDeps = {}) {
     this.now = deps.now ?? (() => new Date());
@@ -40,12 +47,21 @@ export class ZavorthTransactionRuntimeOrchestratorService {
     this.approvalLedger = deps.approvalLedger ?? new ZavorthTransactionApprovalLedgerService();
     this.credentialRefs = deps.credentialRefs ?? new ZavorthTransactionCredentialRefService();
     this.connectorRegistry = deps.connectorRegistry ?? new ZavorthTransactionConnectorRegistryService();
+    this.settlementEngine = deps.settlementEngine ?? new UniversalAssetSettlementEngine({ clock: this.now });
     if (!deps.connectorRegistry) {
       // F14.3: default composition registers the certified paper connector
       // synchronously so CapabilityDiscovery and getPaymentConnector see it
       // without a silent async race.
       this.connectorRegistry.registerPaymentConnector(new ZavorthPaperPaymentConnector());
     }
+  }
+
+  public getSettlementEngine(): UniversalAssetSettlementEngine {
+    return this.settlementEngine;
+  }
+
+  public async executeSettlement(candidate: SettlementTransactionCandidate): Promise<SettlementTransactionReceipt> {
+    return this.settlementEngine.processSettlement(candidate);
   }
 
   public buildSnapshot(): ZavorthTransactionRuntimeContractSnapshot {

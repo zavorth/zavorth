@@ -1,4 +1,5 @@
 import { UniversalAssetSettlementEngine } from '../../../src/services/transaction/UniversalAssetSettlementEngine.js';
+import { ZavorthTransactionRuntimeOrchestratorService } from '../../../src/services/ZavorthTransactionRuntimeOrchestratorService.js';
 import {
   CardIssuanceProviderRegistry,
   type CardIssuanceProvider,
@@ -191,7 +192,8 @@ describe('UniversalAssetSettlementEngine (F18.2)', () => {
 
     expect(receipt.status).toBe('settled');
     expect(receipt.currency).toBe('USDC');
-    expect(receipt.txHash).toMatch(/^0x[a-f0-9]{64}$/);
+    expect(receipt.settlementMode).toBe('paper');
+    expect(receipt.txHash).toContain(':paper_simulated');
   });
 
   it('manages conditional escrow releasing funds only on proof validation', async () => {
@@ -254,5 +256,26 @@ describe('UniversalAssetSettlementEngine (F18.2)', () => {
     expect(summary.totalTransactionsCount).toBe(2);
     expect(summary.balances['USD']).toBe(-100);
     expect(summary.balances['USDT']).toBe(-250);
+  });
+
+  it('is accessible and executable from ZavorthTransactionRuntimeOrchestratorService', async () => {
+    const orchestrator = new ZavorthTransactionRuntimeOrchestratorService({
+      settlementEngine: engine,
+    });
+
+    expect(orchestrator.getSettlementEngine()).toBe(engine);
+
+    const receipt = await orchestrator.executeSettlement({
+      rail: 'fiat_bank',
+      amount: 42,
+      currency: 'USD',
+      sender: 'user-acc',
+      recipient: 'merchant-acc',
+      settlementMode: 'paper',
+    });
+
+    expect(receipt.status).toBe('settled');
+    expect(receipt.settlementMode).toBe('paper');
+    expect(receipt.amount).toBe(42);
   });
 });

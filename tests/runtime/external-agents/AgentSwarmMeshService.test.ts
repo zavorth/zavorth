@@ -138,4 +138,14 @@ describe('AgentSwarmMeshService (F18.4 - A2A Mesh & Marketplace)', () => {
     expect(receipt.taskResults[0].wasReplaced).toBe(true);
     expect(receipt.replacedAgentsCount).toBe(1);
   });
+
+  it('is accessible and integrated with WorkerMeshService', () => {
+    const { WorkerMeshService } = require('../../../src/services/WorkerMeshService.js');
+    const workerMesh = new WorkerMeshService({
+      swarmMesh: swarm,
+    });
+
+    expect(workerMesh.getSwarmMesh()).toBe(swarm);
+    expect(workerMesh.getSwarmMesh().listPeers().length).toBe(3);
+  });
 });

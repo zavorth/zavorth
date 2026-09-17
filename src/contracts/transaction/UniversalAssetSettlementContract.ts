@@ -75,12 +75,14 @@ export interface SettlementTransactionCandidate {
   readonly invoiceL402?: string;
   readonly escrowCondition?: string;
   readonly contextTainted?: boolean;
+  readonly settlementMode?: 'live' | 'paper';
 }
 
 export interface SettlementTransactionReceipt {
   readonly receiptId: string;
   readonly transactionId: string;
   readonly rail: SettlementRail;
+  readonly settlementMode: 'live' | 'paper';
   readonly amount: number;
   readonly currency: string;
   readonly sender: string;

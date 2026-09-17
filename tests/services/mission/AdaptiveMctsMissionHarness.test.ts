@@ -1,4 +1,5 @@
 import { AdaptiveMctsMissionHarness } from '../../../src/services/mission/AdaptiveMctsMissionHarness.js';
+import { ZavorthDynamicMissionHarnessService } from '../../../src/services/ZavorthDynamicMissionHarnessService.js';
 import type { MctsActionCandidate } from '../../../src/contracts/mission/MctsTrajectoryPlannerContract.js';
 
 describe('AdaptiveMctsMissionHarness (F18.5 - MCTS Trajectory & Dynamic Topology)', () => {
@@ -88,5 +89,24 @@ describe('AdaptiveMctsMissionHarness (F18.5 - MCTS Trajectory & Dynamic Topology
     expect(stateAfter.currentTopology).toBe('adversarial');
     expect(stateAfter.anomalyDetected).toBe(true);
     expect(stateAfter.consecutiveErrors).toBe(1);
+  });
+
+  it('integrates cleanly into ZavorthDynamicMissionHarnessService preview workflow', () => {
+    const service = new ZavorthDynamicMissionHarnessService({
+      adaptiveMctsHarness: harness,
+    });
+
+    expect(service.getAdaptiveMctsHarness()).toBe(harness);
+
+    const snapshot = service.buildPreview({
+      objective: 'Optimize database indexes and run safe query analysis',
+      mode: 'normal',
+      requestedEffects: ['read'],
+    });
+
+    expect(snapshot.workflow.mctsSimulation).toBeDefined();
+    expect(snapshot.workflow.mctsSimulation?.totalSimulations).toBe(50);
+    expect(snapshot.workflow.mctsSimulation?.planId).toMatch(/^plan_mcts_[a-f0-9]{12}$/);
+    expect(snapshot.workflow.mctsSimulation?.selectedNode).toBeDefined();
   });
 });

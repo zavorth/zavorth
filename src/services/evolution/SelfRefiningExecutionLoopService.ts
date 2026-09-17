@@ -74,10 +74,18 @@ export class SelfRefiningExecutionLoopService {
     }
 
     // Run test validation in ephemeral sandbox
-    let testReport = { passed: true, passedTests: 3, totalTests: 3 };
-    if (this.testHarnessRunner) {
-      testReport = await this.testHarnessRunner(refinedCode, toolId);
+    if (!this.testHarnessRunner) {
+      return {
+        cycleId,
+        toolId,
+        resolved: false,
+        iterationsRun: 1,
+        sandboxVerificationPassed: false,
+        error: 'No ephemeral sandbox test runner configured. Mutation cannot be certified without physical verification execution.',
+      };
     }
+
+    const testReport = await this.testHarnessRunner(refinedCode, toolId);
 
     if (!testReport.passed) {
       return {

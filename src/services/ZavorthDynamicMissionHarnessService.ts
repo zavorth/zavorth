@@ -14,10 +14,12 @@ import {
 import type { WorkflowRunService, WorkflowRunSnapshot, WorkflowStageDefinition } from './WorkflowRunService.js';
 import { redactSensitiveText, stableId } from './ZavorthNativeAutonomyShared.js';
 import { ZavorthDepthModeService } from './ZavorthDepthModeService.js';
+import { AdaptiveMctsMissionHarness } from './mission/AdaptiveMctsMissionHarness.js';
 
 type ZavorthDynamicMissionHarnessDeps = {
   now?: () => Date;
   depthModes?: ZavorthDepthModeService;
+  adaptiveMctsHarness?: AdaptiveMctsMissionHarness;
 };
 
 type MissionMaterializationInput = {
@@ -154,10 +156,16 @@ new Set<ZavorthMissionEffect>(['network', 'external-send']);
 export class ZavorthDynamicMissionHarnessService {
   private readonly now: () => Date;
   private readonly depthModes: ZavorthDepthModeService;
+  private readonly adaptiveMctsHarness: AdaptiveMctsMissionHarness;
 
   public constructor(deps: ZavorthDynamicMissionHarnessDeps = {}) {
     this.now = deps.now || (() => new Date());
     this.depthModes = deps.depthModes || new ZavorthDepthModeService({ now: this.now });
+    this.adaptiveMctsHarness = deps.adaptiveMctsHarness || new AdaptiveMctsMissionHarness();
+  }
+
+  public getAdaptiveMctsHarness(): AdaptiveMctsMissionHarness {
+    return this.adaptiveMctsHarness;
   }
 
   public buildPreview(input: ZavorthDynamicMissionHarnessInput): ZavorthDynamicMissionHarnessSnapshot {
@@ -184,6 +192,17 @@ export class ZavorthDynamicMissionHarnessService {
           maxAgents: mode.budgets.maxAgents,
         });
 
+    const actionCandidates = tasks.map((task) => ({
+      actionName: task.title,
+      actionParams: { role: task.role, taskId: task.taskId },
+      baseSuccessProbability: task.modelPreference === 'strong' ? 0.95 : 0.8,
+      riskScore: task.evidenceRequired ? 0.05 : 0.25,
+      estimatedTokens: task.modelPreference === 'fast' ? 500 : 1800,
+    }));
+    const mctsSimulation = actionCandidates.length > 0
+      ? this.adaptiveMctsHarness.planMission(missionId, objectivePreview, actionCandidates)
+      : null;
+
     return {
       version: ZAVORTH_DYNAMIC_MISSION_HARNESS_VERSION,
       generatedAt: this.now().toISOString(),
@@ -196,6 +215,7 @@ export class ZavorthDynamicMissionHarnessService {
         execution: 'preview-only',
         patterns,
         tasks,
+        mctsSimulation,
       },
       budgets: { ...mode.budgets },
       approval: {

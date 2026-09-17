@@ -22,6 +22,7 @@ import {
   type ZavorthExternalAgentRegisterInput,
 } from './ZavorthExternalAgentGatewayService.js';
 import type { ZavorthExternalAgentProfile } from '../contracts/ZavorthExternalAgentGatewayContract.js';
+import { AgentSwarmMeshService } from '../runtime/external-agents/AgentSwarmMeshService.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -40,6 +41,7 @@ export type WorkerMeshServiceRuntime = {
   gateway?: ZavorthExternalAgentGatewayService;
   fetchImpl?: typeof fetch;
   execFileSyncImpl?: typeof execFileSync;
+  swarmMesh?: AgentSwarmMeshService;
 };
 
 export type WorkerHealthResult = {
@@ -67,6 +69,7 @@ export class WorkerMeshService {
   private readonly gateway: ZavorthExternalAgentGatewayService;
   private readonly fetchImpl: typeof fetch | null;
   private readonly execFileSyncImpl: typeof execFileSync;
+  private readonly swarmMesh: AgentSwarmMeshService;
 
   constructor(runtime: WorkerMeshServiceRuntime = {}) {
     this.projectRoot = runtime.projectRoot || process.cwd();
@@ -79,10 +82,15 @@ export class WorkerMeshService {
       new ZavorthExternalAgentGatewayService({ projectRoot: this.projectRoot });
     this.fetchImpl = runtime.fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
     this.execFileSyncImpl = runtime.execFileSyncImpl || execFileSync;
+    this.swarmMesh = runtime.swarmMesh || new AgentSwarmMeshService();
   }
 
   public getGateway(): ZavorthExternalAgentGatewayService {
     return this.gateway;
+  }
+
+  public getSwarmMesh(): AgentSwarmMeshService {
+    return this.swarmMesh;
   }
 
   /** Unified list: external profiles + internal:* workers. */
