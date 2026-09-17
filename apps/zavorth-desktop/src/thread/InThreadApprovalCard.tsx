@@ -54,6 +54,14 @@ export type InThreadApprovalCardProps = {
   onOpenReview(): void;
   /** Called when openReceipt has no href but has approvalId. */
   onOpenReceipt?(approvalId: string): void;
+  /** Stack index if part of an ordered approval queue. */
+  stackIndex?: number;
+  /** Total count of pending approvals in the stack. */
+  stackTotal?: number;
+  /** Number of pending approvals queued beyond visible stack limit. */
+  queuedCount?: number;
+  /** Receipt info if item was resolved. */
+  receiptId?: string | null;
 };
 
 function riskTone(risk?: string): 'ready' | 'warning' | 'danger' | 'muted' {
@@ -119,7 +127,6 @@ export function InThreadApprovalCard(props: InThreadApprovalCardProps) {
   }, [projection?.shortcuts]);
 
   const shortcutsEnabled =
-    Boolean(projection?.shortcuts?.length) &&
     projection?.keyboardShortcuts !== false &&
     !busy;
 
@@ -184,9 +191,25 @@ export function InThreadApprovalCard(props: InThreadApprovalCardProps) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isEditableTarget(event.target)) return;
 
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        handleDecide('once');
+        return;
+      }
+
       const match = (projection?.shortcuts || []).find((s) => s.key === event.key);
-      if (!match) return;
-      const choice = resolveChoiceFromShortcut(match);
+      let choice: ApprovalChoice | null = null;
+      if (match) {
+        choice = resolveChoiceFromShortcut(match);
+      } else if (event.key === '1') {
+        choice = 'once';
+      } else if (event.key === '2') {
+        choice = 'session';
+      } else if (event.key === '3') {
+        choice = 'always';
+      } else if (event.key === '4') {
+        choice = 'deny';
+      }
       if (!choice) return;
 
       event.preventDefault();
@@ -233,7 +256,22 @@ export function InThreadApprovalCard(props: InThreadApprovalCardProps) {
     >
       <div className="zvd-approval-card__head">
         <div className="zvd-approval-card__titles">
-          <span className="zvd-approval-card__eyebrow">{t('thread.approvalTitle')}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span className="zvd-approval-card__eyebrow">{t('thread.approvalTitle')}</span>
+            {props.stackTotal && props.stackTotal > 1 ? (
+              <Badge tone="muted" className="zvd-approval-card__stack">
+                {t('thread.stackIndicator')
+                  .replace('{current}', String((props.stackIndex ?? 0) + 1))
+                  .replace('{total}', String(props.stackTotal))}
+                {props.queuedCount ? ` ${t('thread.queuedCount').replace('{count}', String(props.queuedCount))}` : ''}
+              </Badge>
+            ) : null}
+            {props.receiptId ? (
+              <Badge tone="ready" className="zvd-approval-card__receipt" title={props.receiptId}>
+                {t('thread.receiptLabel')}: {props.receiptId.length > 12 ? `${props.receiptId.slice(0, 12)}…` : props.receiptId}
+              </Badge>
+            ) : null}
+          </div>
           <strong className="zvd-approval-card__title">{title}</strong>
           {props.summary ? (
             <p className="zvd-approval-card__summary">{props.summary}</p>

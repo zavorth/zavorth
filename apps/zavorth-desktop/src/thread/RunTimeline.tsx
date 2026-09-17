@@ -81,6 +81,22 @@ export function RunTimeline(props: RunTimelineProps) {
     }
   };
 
+  const handleScrubberKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      handleStepChange((activeIndex !== null ? activeIndex : built.length - 1) - 1);
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      handleStepChange((activeIndex !== null ? activeIndex : 0) + 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      handleStepChange(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      handleStepChange(built.length - 1);
+    }
+  };
+
   const visible = expanded ? built : compact.visible;
 
   if (!built.length) return null;
@@ -109,8 +125,10 @@ export function RunTimeline(props: RunTimelineProps) {
       {/* Trajectory Scrubber (16.1.5) */}
       {built.length > 1 ? (
         <div
-          className="zvd-run-timeline__scrubber flex flex-col gap-1.5 p-2 mb-2.5 bg-[#161b22] border border-[#30363d] rounded-lg"
+          className="zvd-run-timeline__scrubber flex flex-col gap-1.5 p-2 mb-2.5 bg-[#161b22] border border-[#30363d] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#3fb950]"
           aria-label={t('thread.timeline.scrubber')}
+          tabIndex={0}
+          onKeyDown={handleScrubberKeyDown}
         >
           <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
             <span>{t('thread.timeline.scrubber')}</span>

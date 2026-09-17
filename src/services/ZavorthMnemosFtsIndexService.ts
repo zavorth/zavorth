@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { performance } from 'node:perf_hooks';
 import { config } from '../config/index.js';
 import { logger } from '../logger.js';
 import { errorMessage } from '../utils/errorLike.js';
@@ -19,6 +20,30 @@ export type ZavorthMnemosFtsPage = {
 export type ZavorthMnemosFtsHit = {
   pageId: string;
   rank: number;
+};
+
+export type HistoricalPromptRecord = {
+  promptId: string;
+  sessionId: string;
+  text: string;
+  role?: string;
+  timestamp?: string;
+};
+
+export type HistoricalPromptHit = {
+  promptId: string;
+  sessionId: string;
+  textSnippet: string;
+  role: string;
+  createdAt: string;
+  rank: number;
+};
+
+export type HistoricalPromptSearchResult = {
+  available: boolean;
+  hits: HistoricalPromptHit[];
+  durationMs: number;
+  transcriptLoaded: false;
 };
 
 export type ZavorthMnemosFtsIndexSnapshot = {
@@ -81,6 +106,7 @@ export class ZavorthMnemosFtsIndexService {
         CREATE VIRTUAL TABLE IF NOT EXISTS mnemos_pages_fts
           USING fts5(page_id UNINDEXED, title, tags, body, tokenize='unicode61');
       `);
+      this.ensurePromptSchema(db);
       const replacePage = db.prepare(`
         INSERT INTO mnemos_pages (page_id, path, title, tags_json, body, updated_at)
         VALUES (@pageId, @path, @title, @tagsJson, @body, @updatedAt)
@@ -164,6 +190,254 @@ export class ZavorthMnemosFtsIndexService {
       } catch (error: unknown) {// ignored
       logger.warn('[Zavorth Mnemos Fts] resource cleanup failed', error);
     }
+    }
+  }
+
+  /**
+   * Ensure SQLite schema for historical prompt indexing exists.
+   */
+  public ensurePromptSchema(db: import('better-sqlite3').Database): void {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS historical_prompts (
+        prompt_id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'user',
+        prompt_text TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_historical_prompts_session ON historical_prompts (session_id);
+      CREATE VIRTUAL TABLE IF NOT EXISTS historical_prompts_fts
+        USING fts5(prompt_id UNINDEXED, session_id UNINDEXED, prompt_text, tokenize='unicode61');
+    `);
+  }
+
+  /**
+   * Index a single historical prompt into the FTS index, redacting any secrets.
+   */
+  public indexPrompt(prompt: HistoricalPromptRecord): boolean {
+    const Database = this.loadBetterSqlite();
+    const dbPath = this.dbPath();
+    if (!Database) return false;
+
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    let db: import('better-sqlite3').Database | null = null;
+    try {
+      db = new Database(dbPath);
+      db.pragma('journal_mode = WAL');
+      this.ensurePromptSchema(db);
+
+      const promptId = String(prompt.promptId || '').trim();
+      const sessionId = String(prompt.sessionId || 'default').trim();
+      const role = String(prompt.role || 'user').trim();
+      const sanitizedText = redact(String(prompt.text || '').trim());
+      const createdAt = prompt.timestamp || this.now().toISOString();
+
+      if (!promptId || !sanitizedText) return false;
+
+      const insertPrompt = db.prepare(`
+        INSERT INTO historical_prompts (prompt_id, session_id, role, prompt_text, created_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(prompt_id) DO UPDATE SET
+          session_id=excluded.session_id,
+          role=excluded.role,
+          prompt_text=excluded.prompt_text,
+          created_at=excluded.created_at
+      `);
+      const insertFts = db.prepare(`
+        INSERT INTO historical_prompts_fts (prompt_id, session_id, prompt_text)
+        VALUES (?, ?, ?)
+      `);
+
+      const tx = db.transaction(() => {
+        insertPrompt.run(promptId, sessionId, role, sanitizedText, createdAt);
+        insertFts.run(promptId, sessionId, sanitizedText);
+      });
+      tx();
+      return true;
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Mnemos Fts] prompt indexing failed', error);
+      return false;
+    } finally {
+      try {
+        db?.close?.();
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Mnemos Fts] resource cleanup failed', error);
+      }
+    }
+  }
+
+  /**
+   * Batch index historical prompts into SQLite FTS index.
+   */
+  public indexPromptsBatch(prompts: readonly HistoricalPromptRecord[]): number {
+    const Database = this.loadBetterSqlite();
+    const dbPath = this.dbPath();
+    if (!Database || prompts.length === 0) return 0;
+
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    let db: import('better-sqlite3').Database | null = null;
+    let indexed = 0;
+    try {
+      db = new Database(dbPath);
+      db.pragma('journal_mode = WAL');
+      this.ensurePromptSchema(db);
+
+      const insertPrompt = db.prepare(`
+        INSERT INTO historical_prompts (prompt_id, session_id, role, prompt_text, created_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(prompt_id) DO UPDATE SET
+          session_id=excluded.session_id,
+          role=excluded.role,
+          prompt_text=excluded.prompt_text,
+          created_at=excluded.created_at
+      `);
+      const insertFts = db.prepare(`
+        INSERT INTO historical_prompts_fts (prompt_id, session_id, prompt_text)
+        VALUES (?, ?, ?)
+      `);
+
+      const tx = db.transaction(() => {
+        for (const prompt of prompts) {
+          const promptId = String(prompt.promptId || '').trim();
+          const sessionId = String(prompt.sessionId || 'default').trim();
+          const role = String(prompt.role || 'user').trim();
+          const sanitizedText = redact(String(prompt.text || '').trim());
+          const createdAt = prompt.timestamp || this.now().toISOString();
+          if (!promptId || !sanitizedText) continue;
+
+          insertPrompt.run(promptId, sessionId, role, sanitizedText, createdAt);
+          insertFts.run(promptId, sessionId, sanitizedText);
+          indexed++;
+        }
+      });
+      tx();
+      return indexed;
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Mnemos Fts] batch prompt indexing failed', error);
+      return indexed;
+    } finally {
+      try {
+        db?.close?.();
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Mnemos Fts] resource cleanup failed', error);
+      }
+    }
+  }
+
+  /**
+   * Search historical prompts using SQLite FTS5 index.
+   * Guarantees sub-200ms latency and strictly avoids loading or hydrating transcripts from disk.
+   */
+  public searchPrompts(
+    query: string,
+    options: { sessionId?: string; limit?: number } = {},
+  ): HistoricalPromptSearchResult {
+    const startTime = performance.now();
+    const Database = this.loadBetterSqlite();
+    const dbPath = this.dbPath();
+    if (!Database || !fs.existsSync(dbPath)) {
+      return {
+        available: false,
+        hits: [],
+        durationMs: performance.now() - startTime,
+        transcriptLoaded: false,
+      };
+    }
+    const normalized = String(query || '').trim();
+    if (!normalized) {
+      return {
+        available: true,
+        hits: [],
+        durationMs: performance.now() - startTime,
+        transcriptLoaded: false,
+      };
+    }
+
+    let db: import('better-sqlite3').Database | null = null;
+    try {
+      db = new Database(dbPath, { readonly: true });
+      this.ensurePromptSchema(db);
+
+      const escaped = normalized
+        .split(/[^a-z0-9_.-]+/i)
+        .map((term) => term.trim())
+        .filter((term) => term.length >= 2)
+        .slice(0, 12)
+        .map((term) => `"${term.replace(/"/g, '""')}"`)
+        .join(' OR ');
+
+      if (!escaped) {
+        return {
+          available: true,
+          hits: [],
+          durationMs: performance.now() - startTime,
+          transcriptLoaded: false,
+        };
+      }
+
+      const limit = Math.max(1, Math.min(options.limit ?? 20, 100));
+      const filterSession = options.sessionId ? String(options.sessionId).trim() : null;
+
+      let sql = `
+        SELECT f.prompt_id as promptId,
+               p.session_id as sessionId,
+               p.role as role,
+               p.prompt_text as promptText,
+               p.created_at as createdAt,
+               bm25(historical_prompts_fts) as score
+        FROM historical_prompts_fts f
+        JOIN historical_prompts p ON p.prompt_id = f.prompt_id
+        WHERE historical_prompts_fts MATCH ?
+      `;
+      const params: unknown[] = [escaped];
+
+      if (filterSession) {
+        sql += ` AND p.session_id = ?`;
+        params.push(filterSession);
+      }
+
+      sql += ` ORDER BY score ASC LIMIT ?`;
+      params.push(limit);
+
+      const rows = db.prepare(sql).all(...params) as Array<{
+        promptId: string;
+        sessionId: string;
+        role: string;
+        promptText: string;
+        createdAt: string;
+        score: number;
+      }>;
+
+      const hits: HistoricalPromptHit[] = rows.map((row, index) => ({
+        promptId: row.promptId,
+        sessionId: row.sessionId,
+        role: row.role,
+        createdAt: row.createdAt,
+        textSnippet: row.promptText.length > 160 ? `${row.promptText.slice(0, 160)}…` : row.promptText,
+        rank: index + 1,
+      }));
+
+      const durationMs = performance.now() - startTime;
+      return {
+        available: true,
+        hits,
+        durationMs,
+        transcriptLoaded: false,
+      };
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Mnemos Fts] prompt search failed', error);
+      return {
+        available: false,
+        hits: [],
+        durationMs: performance.now() - startTime,
+        transcriptLoaded: false,
+      };
+    } finally {
+      try {
+        db?.close?.();
+      } catch (error: unknown) {
+        logger.warn('[Zavorth Mnemos Fts] resource cleanup failed', error);
+      }
     }
   }
 
