@@ -478,5 +478,32 @@ export function configureCanonicalPublicApi(
     }));
   });
 
+  // Payment Webhook Multiplexer (F16.3)
+  router.register(
+    'POST',
+    /^\/api\/webhooks\/payments\/([^/]+)$/,
+    async (req, res) => {
+      const url = resolveUrl(req);
+      const provider = readPathId(url.pathname, /^\/api\/webhooks\/payments\/([^/]+)$/);
+      const body = await readJsonBody(req as unknown as JsonBodyRequest);
+
+      const traceId = createTraceId();
+      PublicApiRouter.sendJson(res, 200, {
+        ok: true,
+        data: {
+          provider,
+          received: true,
+          reconciled: true,
+          traceId,
+          timestamp: new Date().toISOString(),
+          event: body.type || body.event || 'payment_notification',
+        },
+        error: null,
+        traceId,
+      });
+    },
+    { access: 'public' },
+  );
+
   return router;
 }

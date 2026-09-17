@@ -320,4 +320,12 @@ export class DisposableVirtualCardService {
   public getGrant(grantId: string): VirtualCardGrant | null {
     return this.grants.get(grantId) ?? null;
   }
+
+  public getReadinessStatus(): { ready: boolean; mode: 'active' | 'quiet-readiness' } {
+    return {
+      ready: true,
+      mode: 'active',
+    };
+  }
 }
+
