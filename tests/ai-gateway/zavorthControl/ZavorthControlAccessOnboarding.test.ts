@@ -24,10 +24,10 @@ describe('ZavorthControl access and onboarding', () => {
   it('ships first-run guidance in the official /zavorthControl shell', () => {
     const page = readFileSync(join(controlDir, 'page.tsx'), 'utf8');
     const assets = readFileSync(join(controlDir, 'ControlPageAssets.tsx'), 'utf8');
-    const shell = readFileSync(join(controlDir, 'LegacyZavorthControlShell.tsx'), 'utf8');
+    const shell = readFileSync(join(controlDir, 'ZavorthControlShell.tsx'), 'utf8');
     const inbox = readFileSync(join(controlDir, 'TerminalInboxSector.tsx'), 'utf8');
 
-    expect(page).toContain('LegacyZavorthControlShell');
+    expect(page).toContain('ZavorthControlShell');
     expect(assets).toContain('readViteModuleScriptSrc');
     expect(shell).toContain('TerminalInboxSector');
     expect(inbox).toContain('Provider');

@@ -30,7 +30,7 @@ describe('Zavorth Control local asset boundary', () => {
 
   it('renders the Next shell with explicit HTML injection surfaces for legacy overlays', () => {
     const shell = readFileSync(
-      resolve(__dirname, '../../../src', 'ai-gateway', 'app', '(zavorthControl)', 'control', 'LegacyZavorthControlShell.tsx'),
+      resolve(__dirname, '../../../src', 'ai-gateway', 'app', '(zavorthControl)', 'control', 'ZavorthControlShell.tsx'),
       'utf8',
     );
     const assets = readFileSync(

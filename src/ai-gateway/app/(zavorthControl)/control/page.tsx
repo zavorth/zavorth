@@ -1,5 +1,5 @@
 import { ControlPageAssets, ControlPageScripts } from "./ControlPageAssets";
-import { LegacyZavorthControlShell } from "./LegacyZavorthControlShell";
+import { ZavorthControlShell } from "./ZavorthControlShell";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -10,7 +10,7 @@ export default function ControlPage() {
   return (
     <>
       <ControlPageAssets />
-      <LegacyZavorthControlShell />
+      <ZavorthControlShell />
       <ControlPageScripts />
     </>
   );

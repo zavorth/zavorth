@@ -32,7 +32,7 @@ const requiredFiles = [
     path: 'src/ai-gateway/app/(zavorthControl)/control/page.tsx',
     includes: [
       'ControlPageClient',
-      'LegacyZavorthControlShell',
+      'ZavorthControlShell',
       'ControlPageAssets',
     ],
   },

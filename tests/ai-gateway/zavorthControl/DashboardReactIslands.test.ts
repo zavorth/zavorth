@@ -120,7 +120,7 @@ describe('Dashboard React islands', () => {
   });
 
   it('expands Next control shell inactive sectors to React surfaces', () => {
-    const shell = read('src/ai-gateway/app/(zavorthControl)/control/LegacyZavorthControlShell.tsx');
+    const shell = read('src/ai-gateway/app/(zavorthControl)/control/ZavorthControlShell.tsx');
     const surfaces = read('src/ai-gateway/app/(zavorthControl)/control/ZavorthControlSurfaces.tsx');
 
     for (const name of [

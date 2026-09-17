@@ -1,4 +1,4 @@
-import { readLegacyZavorthControlSegments } from "./legacyZavorthControlSource";
+import { readZavorthControlSegments } from "./zavorthControlSource";
 import { TerminalInboxSector } from "./TerminalInboxSector";
 import { ZavorthControlBridge } from "./ZavorthControlBridge";
 import { ZavorthControlDock } from "./ZavorthControlDock";
@@ -36,7 +36,7 @@ function HtmlFragment({ markup }: { markup: string }) {
  * Overlays still come from the built Vite shell HTML for event-bridge compatibility.
  */
 function ZavorthControlInactiveSectors(_props: {
-  sectors: ReturnType<typeof readLegacyZavorthControlSegments>["inactiveSectors"];
+  sectors: ReturnType<typeof readZavorthControlSegments>["inactiveSectors"];
 }) {
   return (
     <>
@@ -61,7 +61,7 @@ function ZavorthControlInactiveSectors(_props: {
 function ZavorthControlOverlays({
   overlays,
 }: {
-  overlays: ReturnType<typeof readLegacyZavorthControlSegments>["overlays"];
+  overlays: ReturnType<typeof readZavorthControlSegments>["overlays"];
 }) {
   return (
     <>
@@ -77,8 +77,8 @@ function ZavorthControlOverlays({
   );
 }
 
-export function LegacyZavorthControlShell() {
-  const segments = readLegacyZavorthControlSegments();
+export function ZavorthControlShell() {
+  const segments = readZavorthControlSegments();
 
   return (
     <>

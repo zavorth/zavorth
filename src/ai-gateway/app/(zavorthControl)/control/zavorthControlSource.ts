@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const LEGACY_ZAVORTH_CONTROL_CANDIDATES = [
+const ZAVORTH_CONTROL_CANDIDATES = [
   // Built shell (canonical runtime output)
   path.join(process.cwd(), "src", "zavorth-control", "public", "zavorth-control-vite-shell", "index.html"),
   path.join(process.cwd(), "public", "zavorth-control-vite-shell", "index.html"),
@@ -11,8 +11,8 @@ const LEGACY_ZAVORTH_CONTROL_CANDIDATES = [
   path.join(process.cwd(), "..", "..", "apps", "zavorth-control-vite-shell", "index.html"),
 ];
 
-function readLegacyZavorthControlHtml(): string {
-  const filePath = LEGACY_ZAVORTH_CONTROL_CANDIDATES.find((candidate) => fs.existsSync(candidate));
+function readZavorthControlHtml(): string {
+  const filePath = ZAVORTH_CONTROL_CANDIDATES.find((candidate) => fs.existsSync(candidate));
   if (!filePath) {
     throw new Error("Zavorth Control HTML source was not found.");
   }
@@ -20,8 +20,8 @@ function readLegacyZavorthControlHtml(): string {
   return fs.readFileSync(filePath, "utf8");
 }
 
-function readLegacyZavorthControlBody(): string {
-  const html = readLegacyZavorthControlHtml();
+function readZavorthControlBody(): string {
+  const html = readZavorthControlHtml();
   const bodyMatch = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
   if (!bodyMatch?.[1]) {
     throw new Error("Zavorth Control HTML source does not contain a body.");
@@ -30,7 +30,7 @@ function readLegacyZavorthControlBody(): string {
   return bodyMatch[1].replace(/<script[\s\S]*?<\/script>/gi, "").trim();
 }
 
-export type LegacyZavorthControlSegments = {
+export type ZavorthControlSegments = {
   inactiveSectors: Record<string, string>;
   overlays: Record<string, string>;
 };
@@ -71,8 +71,8 @@ function extractElementById(source: string, id: string): string {
   throw new Error(`Zavorth Control HTML source has an unterminated element: #${id}`);
 }
 
-export function readLegacyZavorthControlSegments(): LegacyZavorthControlSegments {
-  const body = readLegacyZavorthControlBody();
+export function readZavorthControlSegments(): ZavorthControlSegments {
+  const body = readZavorthControlBody();
   return {
     inactiveSectors: {
       overview: extractElementById(body, "sector-overview"),
