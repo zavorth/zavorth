@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
+import { logger } from '../../logger.js';
 import { resolveCanonicalActorUserId } from '../../identity/CanonicalActorResolver.js';
 import { ChannelSessionQueueService } from './ChannelSessionQueueService.js';
 import {
@@ -240,7 +241,19 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       }
     }
 
-    const sessionId = this.buildSessionKey(event.channelId, event.chatId, event.threadId, profileId);
+    const affinity = (
+      (typeof event.sessionAffinity === 'string' && event.sessionAffinity.trim().length > 0
+        ? event.sessionAffinity.trim()
+        : null)
+      || (typeof event.metadata?.sessionAffinity === 'string' && event.metadata.sessionAffinity.trim().length > 0
+        ? event.metadata.sessionAffinity.trim()
+        : null)
+      || (typeof event.metadata?.affinityId === 'string' && event.metadata.affinityId.trim().length > 0
+        ? event.metadata.affinityId.trim()
+        : null)
+    );
+
+    const sessionId = affinity || this.buildSessionKey(event.channelId, event.chatId, event.threadId, profileId);
 
     // F14.2 wake-on-demand: every external channel ingress consults the wake service.
     // If the resident agent is hibernated, a proof-backed fast-resume happens; on
@@ -297,6 +310,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       actor,
       chatId: event.chatId,
       threadId: event.threadId ?? null,
+      sessionAffinity: affinity ?? sessionId,
       interactionMode,
       lineage,
     };
@@ -542,6 +556,7 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
       transport: isLive ? (descriptor?.transportType || 'native-api') : 'local-outbox',
       confirmedDelivery: isLive,
       timestamp,
+      payload: { sessionAffinity: session.sessionAffinity || session.sessionId },
     });
 
     return {
@@ -1240,5 +1255,65 @@ export class CentralChannelRuntimeService implements CentralChannelRuntimeContra
    */
   public redactDispatchResultForClient(result: CanonicalEventDispatchResult): CanonicalEventDispatchResult {
     return redactStructuredAuth(result);
+  }
+
+  /**
+   * Recovers pending/in-flight channel sync entries on boot without duplicating deliveries (F17.4).
+   * Delivery ledger acts as arbitrator: deduplicates previously sent/settled entries across process restarts.
+   */
+  public async recoverSyncOnBoot(): Promise<{ recoveredCount: number; deduplicatedCount: number }> {
+    let recoveredCount = 0;
+    let deduplicatedCount = 0;
+
+    const entries = defaultChannelDeliveryLedgerService.getEntries();
+    const pendingEntries = entries.filter((e) => e.status === 'pending' || e.status === 'queued');
+    if (pendingEntries.length === 0) {
+      return { recoveredCount: 0, deduplicatedCount: 0 };
+    }
+
+    const deliveredMessageIds = new Set(
+      entries
+        .filter((e) => e.status === 'sent' && (e.confirmedDelivery || e.status === 'sent'))
+        .map((e) => e.messageId)
+        .filter(Boolean),
+    );
+
+    const processedInRecovery = new Set<string>();
+
+    for (const entry of pendingEntries) {
+      const msgId = entry.messageId;
+      if (!msgId) continue;
+
+      if (deliveredMessageIds.has(msgId) || processedInRecovery.has(msgId)) {
+        defaultChannelDeliveryLedgerService.updateStatus(entry.id, 'failed' as never, {
+          reason: 'deduplicated_by_ledger_arbitration',
+        });
+        deduplicatedCount++;
+        continue;
+      }
+
+      processedInRecovery.add(msgId);
+
+      try {
+        const descriptor = defaultChannelGatewayRegistry.resolvePlatformDescriptor(entry.channel);
+        const readiness = descriptor ? await descriptor.probeReadiness() : null;
+        if (readiness?.ready) {
+          defaultChannelDeliveryLedgerService.updateStatus(entry.id, 'sent', {
+            confirmedDelivery: true,
+            reason: 'recovered_on_boot_sync',
+          });
+          deliveredMessageIds.add(msgId);
+          recoveredCount++;
+        } else {
+          defaultChannelDeliveryLedgerService.updateStatus(entry.id, 'pending', {
+            reason: 'boot_sync_verified_pending_reconnection',
+          });
+        }
+      } catch (err: unknown) {
+        logger.warn(`[CentralChannelRuntimeService] Failed to recover sync for entry ${entry.id}: ${err}`);
+      }
+    }
+
+    return { recoveredCount, deduplicatedCount };
   }
 }

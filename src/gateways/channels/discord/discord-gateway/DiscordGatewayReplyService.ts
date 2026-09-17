@@ -1,9 +1,10 @@
-import { chunkDiscordMessage } from '../DiscordGatewayMessageHelpers.js';
+import { chunkDiscordMessage, validateDiscordSnowflakeId } from '../DiscordGatewayMessageHelpers.js';
 import type {
   DiscordGatewayInteractionLike,
   DiscordGatewayMessageLike,
 } from '../DiscordGatewayTypes.js';
 import { DiscordGatewayPersistence } from './DiscordGatewayPersistence.js';
+import { logger } from '../../../../logger.js';
 
 type DiscordGatewayReplyServiceOptions = {
   persistence: DiscordGatewayPersistence;
@@ -32,6 +33,17 @@ export class DiscordGatewayReplyService {
     text: string,
     options: DiscordGatewayReplyOptions = {},
   ): Promise<void> {
+    const channel = message.channel;
+    if (channel?.isThread?.() && channel.archived) {
+      if (typeof channel.setArchived === 'function') {
+        try {
+          await channel.setArchived(false, 'Auto-reopening archived thread to deliver Zavorth reply');
+        } catch (error: unknown) {
+          logger.warn(`[DiscordGatewayReplyService] Failed to auto-reopen archived thread: ${error}`);
+        }
+      }
+    }
+
     const chunks = chunkDiscordMessage(text);
     for (const [index, chunk] of chunks.entries()) {
       const payload = this.buildReplyPayload(chunk, options, index);
@@ -50,12 +62,15 @@ export class DiscordGatewayReplyService {
     messageId: string,
     text: string,
   ): Promise<void> {
+    const trimmedId = String(messageId || '').trim();
+    validateDiscordSnowflakeId(trimmedId, 'message');
+
     const editor = message.channel?.messages?.fetch;
     if (!editor) {
       return;
     }
 
-    const target = await editor(String(messageId || '').trim());
+    const target = await editor(trimmedId);
     if (!target?.edit) {
       return;
     }
@@ -72,6 +87,17 @@ export class DiscordGatewayReplyService {
     text: string,
     options: DiscordGatewayReplyOptions = {},
   ): Promise<void> {
+    const channel = interaction.channel;
+    if (channel?.isThread?.() && channel.archived) {
+      if (typeof channel.setArchived === 'function') {
+        try {
+          await channel.setArchived(false, 'Auto-reopening archived thread to deliver Zavorth interaction reply');
+        } catch (error: unknown) {
+          logger.warn(`[DiscordGatewayReplyService] Failed to auto-reopen archived thread: ${error}`);
+        }
+      }
+    }
+
     const chunks = chunkDiscordMessage(text);
     for (const [index, chunk] of chunks.entries()) {
       const payload = this.buildReplyPayload(chunk, options, index);

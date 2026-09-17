@@ -33,6 +33,7 @@ export interface CanonicalChannelEvent {
   readonly surface: string;
   readonly chatId: string;
   readonly threadId?: string | null;
+  readonly sessionAffinity?: string | null;
   readonly actor: CanonicalActorIdentity;
   readonly message: CanonicalChannelMessage;
   readonly timestamp: string;
@@ -76,6 +77,7 @@ export interface ChannelSessionContext {
   readonly actor: CanonicalActorIdentity;
   readonly chatId: string;
   readonly threadId?: string | null;
+  readonly sessionAffinity?: string | null;
   readonly interactionMode?: SessionInteractionMode;
   readonly lineage?: SessionLineageMeta | null;
 }
@@ -147,5 +149,6 @@ export interface CentralChannelRuntimeContract {
     decision: { approved: boolean; resolvedBy?: string | null; reason?: string | null },
     profileId?: string,
   ): Promise<ApprovalResolutionResult | null>;
+  recoverSyncOnBoot?(): Promise<{ recoveredCount: number; deduplicatedCount: number }>;
 }
 

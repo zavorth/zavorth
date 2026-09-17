@@ -2,7 +2,7 @@ import { CodexAppServerRpcAdapter } from '../../src/adapters/codex/CodexAppServe
 import { CodexModelCatalogAdapter } from '../../src/adapters/codex/CodexModelCatalogAdapter.js';
 import { CodexStdioTransportAdapter } from '../../src/adapters/codex/CodexStdioTransportAdapter.js';
 import { CodexWebSocketTransportAdapter } from '../../src/adapters/codex/CodexWebSocketTransportAdapter.js';
-import type { CodexRuntimeRpcRequest } from '../../src/contracts/CodexRuntimeContract.js';
+import type { CodexResumeStepRecord, CodexRuntimeRpcRequest } from '../../src/contracts/CodexRuntimeContract.js';
 import { CapabilityNormalizationService } from '../../src/services/CapabilityNormalizationService.js';
 import { CodexRuntimePlaneService } from '../../src/services/CodexRuntimePlaneService.js';
 
@@ -260,5 +260,76 @@ describe('CodexRuntimePlaneService Worker 2', () => {
         secretValuesSerialized: false,
       }),
     );
+  });
+
+  describe('Resilient Thread Resume (F17.4)', () => {
+    it('resumes thread on fresh client after simulated kill -9 without re-executing settled steps', () => {
+      const service = new CodexRuntimePlaneService({
+        now: () => new Date('2026-09-17T12:00:00.000Z'),
+      });
+
+      const settledSteps: CodexResumeStepRecord[] = [
+        {
+          stepId: 'step_init_01',
+          status: 'settled',
+          outputArtifactKind: 'agent.session',
+          settledAt: '2026-09-17T11:58:00.000Z',
+        },
+        {
+          stepId: 'step_tool_read_02',
+          status: 'settled',
+          outputArtifactKind: 'agent.tool-call',
+          settledAt: '2026-09-17T11:59:00.000Z',
+        },
+        {
+          stepId: 'step_apply_diff_03',
+          status: 'interrupted',
+          outputArtifactKind: 'agent.runtime.receipt',
+        },
+      ];
+
+      const receipt = service.resumeThread({
+        threadId: 'th_crash_recovery_001',
+        lastStepId: 'step_tool_read_02',
+        freshClient: true,
+        settledSteps,
+        workspaceRoot: '/workspace/zavorth',
+      });
+
+      expect(receipt.threadId).toBe('th_crash_recovery_001');
+      expect(receipt.freshClient).toBe(true);
+      expect(receipt.skippedSettledStepCount).toBe(2);
+      expect(receipt.skippedStepIds).toEqual(['step_init_01', 'step_tool_read_02']);
+      expect(receipt.resumeFromStepId).toBe('step_apply_diff_03');
+      expect(receipt.status).toBe('resumed');
+      expect(receipt.receiptArtifactKind).toBe('agent.runtime.receipt');
+    });
+
+    it('reports already_complete when all thread steps are settled prior to resume', () => {
+      const service = new CodexRuntimePlaneService({
+        now: () => new Date('2026-09-17T12:05:00.000Z'),
+      });
+
+      const settledSteps: CodexResumeStepRecord[] = [
+        {
+          stepId: 'step_01',
+          status: 'settled',
+        },
+        {
+          stepId: 'step_02',
+          status: 'settled',
+        },
+      ];
+
+      const receipt = service.resumeThread({
+        threadId: 'th_completed_002',
+        freshClient: true,
+        settledSteps,
+      });
+
+      expect(receipt.skippedSettledStepCount).toBe(2);
+      expect(receipt.resumeFromStepId).toBeNull();
+      expect(receipt.status).toBe('already_complete');
+    });
   });
 });

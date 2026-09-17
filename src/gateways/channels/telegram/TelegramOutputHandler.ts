@@ -28,6 +28,23 @@ interface TelegramApiError {
   message?: string;
 }
 
+export interface TelegramStreamingOptions {
+  replyToMessageId?: number;
+  photo?: string | InputFile;
+  caption?: string;
+  throttleIntervalMs?: number;
+}
+
+export interface TelegramStreamingResult {
+  messageId: number | null;
+  chatId: string | null;
+  text: string;
+  firstPaintLatencyMs: number;
+  totalLatencyMs: number;
+  replyToMessageId?: number;
+  hasPhoto?: boolean;
+}
+
 /**
  * TelegramOutputHandler - Gerencia as estrategias de output do bot.
  */
@@ -63,6 +80,101 @@ export class TelegramOutputHandler {
       await this.safeSend(ctx, chunk);
       await this.sleep(300);
     }
+  }
+
+  public async streamProgressiveText(
+    ctx: Context,
+    stream: AsyncIterable<string>,
+    options: TelegramStreamingOptions = {},
+  ): Promise<TelegramStreamingResult> {
+    const startTime = Date.now();
+    let firstPaintLatencyMs = 0;
+    let accumulatedText = '';
+    let messageId: number | null = null;
+    const chatId = ctx.chat?.id != null ? String(ctx.chat.id) : null;
+    const throttleMs = Math.max(100, options.throttleIntervalMs ?? 400);
+    let lastEditTime = 0;
+    let pendingEdit = false;
+
+    const performEdit = async (text: string) => {
+      if (messageId === null || !ctx.chat) return;
+      try {
+        const hasPhotoMethod = typeof (ctx as unknown as { replyWithPhoto?: unknown }).replyWithPhoto === 'function';
+        if (options.photo && hasPhotoMethod && ctx.api && typeof ctx.api.editMessageCaption === 'function') {
+          const caption = text.slice(0, 1024);
+          await ctx.api.editMessageCaption(ctx.chat.id, messageId, { caption });
+        } else if (ctx.api && typeof ctx.api.editMessageText === 'function') {
+          await ctx.api.editMessageText(ctx.chat.id, messageId, text.slice(0, TELEGRAM_MAX_LENGTH));
+        }
+      } catch (err: unknown) {
+        const errStr = String(err);
+        if (!errStr.includes('message is not modified') && !errStr.includes('MESSAGE_NOT_MODIFIED')) {
+          logger.warn(`[OutputHandler] Failed to edit progressive stream chunk: ${err}`);
+        }
+      }
+    };
+
+    for await (const chunk of stream) {
+      if (!chunk) continue;
+      accumulatedText += chunk;
+
+      if (messageId === null) {
+        firstPaintLatencyMs = Date.now() - startTime;
+        const hasPhotoMethod = typeof (ctx as unknown as { replyWithPhoto?: (photo: unknown, opts?: unknown) => Promise<{ message_id?: number }> }).replyWithPhoto === 'function';
+        if (options.photo && hasPhotoMethod) {
+          const photoOpts: Record<string, unknown> = {
+            caption: (options.caption ? `${options.caption}\n\n` : '') + accumulatedText.slice(0, 1024),
+          };
+          if (options.replyToMessageId) {
+            photoOpts.reply_parameters = { message_id: options.replyToMessageId };
+            photoOpts.reply_to_message_id = options.replyToMessageId;
+          }
+          const sent = await (ctx as unknown as { replyWithPhoto: (photo: unknown, opts?: unknown) => Promise<{ message_id?: number }> }).replyWithPhoto(options.photo, photoOpts);
+          messageId = sent?.message_id != null ? Number(sent.message_id) : null;
+        } else {
+          const replyOpts: Record<string, unknown> = {};
+          if (options.replyToMessageId) {
+            replyOpts.reply_parameters = { message_id: options.replyToMessageId };
+            replyOpts.reply_to_message_id = options.replyToMessageId;
+          }
+          const sent = await ctx.reply(
+            accumulatedText.slice(0, TELEGRAM_MAX_LENGTH),
+            Object.keys(replyOpts).length > 0 ? (replyOpts as never) : undefined,
+          );
+          messageId = sent?.message_id != null ? Number(sent.message_id) : null;
+        }
+        lastEditTime = Date.now();
+      } else {
+        const now = Date.now();
+        if (now - lastEditTime >= throttleMs) {
+          await performEdit(accumulatedText);
+          lastEditTime = Date.now();
+          pendingEdit = false;
+        } else {
+          pendingEdit = true;
+        }
+      }
+    }
+
+    if (messageId === null) {
+      firstPaintLatencyMs = Date.now() - startTime;
+      const sent = await ctx.reply('');
+      messageId = sent?.message_id != null ? Number(sent.message_id) : null;
+    } else if (pendingEdit) {
+      await performEdit(accumulatedText);
+    }
+
+    const totalLatencyMs = Date.now() - startTime;
+
+    return {
+      messageId,
+      chatId,
+      text: accumulatedText,
+      firstPaintLatencyMs,
+      totalLatencyMs,
+      replyToMessageId: options.replyToMessageId,
+      hasPhoto: Boolean(options.photo),
+    };
   }
 
   public async sendFile(ctx: Context, content: string, fileName: string): Promise<void> {

@@ -245,3 +245,31 @@ export type CodexRuntimeSnapshot = {
     nextWorker: 'Worker 3 - OpenShell Sandbox Plane consistency';
   };
 };
+
+export interface CodexResumeStepRecord {
+  stepId: string;
+  status: 'settled' | 'interrupted' | 'pending';
+  outputArtifactKind?: CodexRuntimeArtifactKind;
+  payloadHash?: string;
+  settledAt?: string;
+}
+
+export interface CodexResumeThreadInput {
+  threadId: string;
+  lastStepId?: string | null;
+  freshClient?: boolean;
+  settledSteps?: CodexResumeStepRecord[];
+  workspaceRoot?: string | null;
+}
+
+export interface CodexResumeReceipt {
+  receiptId: string;
+  threadId: string;
+  resumedAt: string;
+  freshClient: boolean;
+  skippedSettledStepCount: number;
+  skippedStepIds: string[];
+  resumeFromStepId: string | null;
+  status: 'resumed' | 'already_complete';
+  receiptArtifactKind: 'agent.runtime.receipt';
+}

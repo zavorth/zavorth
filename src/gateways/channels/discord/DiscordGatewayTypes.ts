@@ -62,6 +62,10 @@ export type DiscordGatewayMessageLike = {
     id?: string;
     parentId?: string | null;
     type?: ChannelType | number | string;
+    isThread?: () => boolean;
+    archived?: boolean;
+    locked?: boolean;
+    setArchived?: (archived: boolean, reason?: string) => Promise<unknown>;
     send?: (payload: { content: string; allowedMentions?: { parse: string[] }; components?: unknown[] }) => Promise<unknown>;
     messages?: {
       fetch?: (messageId: string) => Promise<{

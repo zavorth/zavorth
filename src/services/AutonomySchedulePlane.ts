@@ -650,7 +650,16 @@ export class AutonomySchedulePlane {
       scopeTags: input.scopeTags ? uniqueTags(input.scopeTags) : routine.scopeTags,
       updatedAt: this.timestamp(),
     };
-    next.nextRunAt = this.computeNextRun(next);
+
+    const scheduleChanged = Boolean(
+      (input.schedule && input.schedule.trim() !== routine.schedule) ||
+      (input.scheduleType && input.scheduleType !== routine.scheduleType) ||
+      (typeof input.intervalMs === 'number' && input.intervalMs !== routine.intervalMs),
+    );
+    // Cron schedule authority preservation (F17.4):
+    // When only taskDescription (payload) or metadata changes without changing schedule timing,
+    // preserve the authoritative nextRunAt and cycle timing instead of resetting the schedule.
+    next.nextRunAt = scheduleChanged ? this.computeNextRun(next) : routine.nextRunAt;
     this.saveRoutine(next);
     return this.finalizeMutation({
       operation: 'autonomy.routine.update',

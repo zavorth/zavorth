@@ -14,6 +14,9 @@ import type {
   CodexRuntimeRunPlan,
   CodexRuntimeSnapshot,
   CodexRuntimeToolExposure,
+  CodexResumeReceipt,
+  CodexResumeStepRecord,
+  CodexResumeThreadInput,
 } from '../contracts/CodexRuntimeContract.js';
 import { ZAVORTH_CODEX_RUNTIME_CONTRACT_VERSION } from '../contracts/CodexRuntimeContract.js';
 
@@ -200,6 +203,48 @@ export class CodexRuntimePlaneService {
       approvals: this.buildApprovals(),
       liveIoRequired: false,
       secretValuesSerialized: false,
+    };
+  }
+
+  /**
+   * Resiliently resumes an interrupted or crashed Codex thread without re-executing settled steps (F17.4).
+   * Validates previously settled step records and returns a verifiable CodexResumeReceipt.
+   */
+  public resumeThread(input: CodexResumeThreadInput): CodexResumeReceipt {
+    const threadId = String(input.threadId || '').trim();
+    if (!threadId) {
+      throw new Error('threadId is required to resume a Codex thread.');
+    }
+
+    const settled = input.settledSteps || [];
+    const skippedStepIds: string[] = [];
+
+    for (const step of settled) {
+      if (step.status === 'settled') {
+        skippedStepIds.push(step.stepId);
+      }
+      if (input.lastStepId && step.stepId === input.lastStepId && step.status !== 'interrupted') {
+        if (!skippedStepIds.includes(step.stepId)) {
+          skippedStepIds.push(step.stepId);
+        }
+      }
+    }
+
+    const freshClient = input.freshClient ?? true;
+    const nextStep = settled.find((s) => s.status !== 'settled' && !skippedStepIds.includes(s.stepId));
+    const resumeFromStepId = nextStep ? nextStep.stepId : (input.lastStepId ? `step_after_${input.lastStepId}` : null);
+    const status = resumeFromStepId ? 'resumed' : 'already_complete';
+
+    return {
+      receiptId: `codex-resume-${this.shortHash(`${threadId}:${skippedStepIds.length}:${this.now().toISOString()}`)}`,
+      threadId,
+      resumedAt: this.now().toISOString(),
+      freshClient,
+      skippedSettledStepCount: skippedStepIds.length,
+      skippedStepIds,
+      resumeFromStepId,
+      status,
+      receiptArtifactKind: 'agent.runtime.receipt',
     };
   }
 

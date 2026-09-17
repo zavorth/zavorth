@@ -352,8 +352,15 @@ export class OpenAICompatibleAdapter implements LLMAdapter {
       if (options.toolChoice) payload.tool_choice = options.toolChoice;
     }
 
-    if (options.thinking?.effort) {
-      payload.reasoning_effort = options.thinking.effort;
+    if (options.thinking?.effort || options.thinking?.budgetTokens || options.thinking?.enabled) {
+      const effort =
+        options.thinking?.effort ||
+        (options.thinking?.budgetTokens && options.thinking.budgetTokens > 8192
+          ? 'high'
+          : options.thinking?.budgetTokens && options.thinking.budgetTokens <= 2048
+            ? 'low'
+            : 'medium');
+      payload.reasoning_effort = effort;
     }
 
     return payload;

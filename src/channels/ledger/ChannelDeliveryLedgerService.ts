@@ -127,6 +127,13 @@ export class ChannelDeliveryLedgerService {
   }
 
   /**
+   * Get all in-memory delivery entries across channels.
+   */
+  public getEntries(): readonly ChannelDeliveryLedgerEntry[] {
+    return [...this.entries];
+  }
+
+  /**
    * Get delivery records filtered by served profile.
    */
   public getDeliveriesByProfile(profileId: string, limit = 50): readonly ChannelDeliveryLedgerEntry[] {

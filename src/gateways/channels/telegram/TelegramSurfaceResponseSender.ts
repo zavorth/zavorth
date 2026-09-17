@@ -30,6 +30,8 @@ export type TelegramSurfaceReplyOptions = SurfaceRenderOptions & {
   autoReact?: boolean;
   /** Explicit list of emoji to apply after sending. */
   applyReactions?: string[];
+  streamingOptions?: import('./TelegramOutputHandler.js').TelegramStreamingOptions;
+  measureLatency?: boolean;
 };
 
 export type TelegramSurfaceReplyResult = {
@@ -44,6 +46,8 @@ export type TelegramSurfaceReplyResult = {
   degradationReason?: string;
   capabilityEvidence?: string;
   capabilityDecision?: string;
+  firstPaintLatencyMs?: number;
+  totalLatencyMs?: number;
 };
 
 export async function replyWithTelegramSurfaceResponse(
@@ -80,6 +84,8 @@ export async function replyWithTelegramSurfaceResponse(
   const maxChunkLength = profile.limits?.maxTextLength ?? 4000;
   const textChunks = splitIntoSemanticChunks(outboundText, { maxChunkLength });
 
+  const sendStartTime = Date.now();
+  let firstPaintLatencyMs = 0;
   let sent: { message_id?: number } | null = null;
   for (let index = 0; index < textChunks.length; index++) {
     const chunk = textChunks[index];
@@ -91,10 +97,12 @@ export async function replyWithTelegramSurfaceResponse(
       sent = replyOpts
         ? ((await ctx.reply(chunk, replyOpts as never)) as { message_id?: number })
         : ((await ctx.reply(chunk)) as { message_id?: number });
+      firstPaintLatencyMs = Date.now() - sendStartTime;
     } else {
       const chunkSent = (await ctx.reply(chunk)) as { message_id?: number };
       if (!sent) {
         sent = chunkSent;
+        firstPaintLatencyMs = Date.now() - sendStartTime;
       }
     }
   }
@@ -218,6 +226,8 @@ export async function replyWithTelegramSurfaceResponse(
     });
   }
 
+  const totalLatencyMs = Date.now() - sendStartTime;
+
   return {
     messageId,
     chatId,
@@ -230,5 +240,7 @@ export async function replyWithTelegramSurfaceResponse(
     degradationReason,
     capabilityEvidence,
     capabilityDecision,
+    firstPaintLatencyMs,
+    totalLatencyMs,
   };
 }

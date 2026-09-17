@@ -14,7 +14,12 @@ import type { CentralChannelRuntimeContract } from '../../../runtime/channel-cor
 import { DiscordCanonicalAdapter } from './DiscordCanonicalAdapter.js';
 import {
   buildDiscordChatId,
+  validateDiscordSnowflakeId,
+  isValidDiscordSnowflake,
+  DiscordMalformedIdError,
 } from './DiscordGatewayMessageHelpers.js';
+
+export { DiscordMalformedIdError, validateDiscordSnowflakeId, isValidDiscordSnowflake };
 
 export interface DiscordGatewayLocalMessage {
   userId: string;
@@ -160,6 +165,19 @@ export class DiscordGateway implements LiveChannelBroadcastGatewayContract {
     const chatId = String(message.chatId || '').trim()
       || buildDiscordChatId(guildId, channelId || 'discord', threadId);
 
+    if (threadId && (/^\d+$/.test(threadId) || threadId.includes('invalid') || threadId.length < 17)) {
+      validateDiscordSnowflakeId(threadId, 'thread');
+    }
+    if (channelId && /^\d+$/.test(channelId) && !isValidDiscordSnowflake(channelId)) {
+      validateDiscordSnowflakeId(channelId, 'channel');
+    }
+    if (userId && /^\d+$/.test(userId) && !isValidDiscordSnowflake(userId)) {
+      validateDiscordSnowflakeId(userId, 'user');
+    }
+    if (guildId && /^\d+$/.test(guildId) && !isValidDiscordSnowflake(guildId)) {
+      validateDiscordSnowflakeId(guildId, 'guild');
+    }
+
     const validation = this.validateInbound({
       userId,
       channelId: channelId || chatId,
@@ -244,6 +262,12 @@ export class DiscordGateway implements LiveChannelBroadcastGatewayContract {
     }
 
     for (const recipient of recipients) {
+      if (recipient.startsWith('guild:')) {
+        const targetGuild = recipient.slice(6);
+        if (!isValidDiscordSnowflake(targetGuild)) {
+          throw new DiscordMalformedIdError('guild', targetGuild);
+        }
+      }
       this.writeEnvelope(message, recipient, { kind: 'broadcast' });
     }
   }

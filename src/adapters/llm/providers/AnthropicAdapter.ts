@@ -345,10 +345,17 @@ export class AnthropicAdapter implements LLMAdapter {
       }));
     }
 
-    if (options.thinking?.enabled || options.thinking?.effort) {
+    if (options.thinking?.enabled || options.thinking?.effort || options.thinking?.budgetTokens) {
+      const budget =
+        options.thinking.budgetTokens ||
+        (options.thinking.effort === 'high'
+          ? 16384
+          : options.thinking.effort === 'medium'
+            ? 4096
+            : 2048);
       payload.thinking = {
         type: 'enabled',
-        budget_tokens: options.thinking.budgetTokens || 2048,
+        budget_tokens: budget,
       };
       // Anthropic invariant: temperature must be exactly 1.0 when extended thinking is enabled
       payload.temperature = 1.0;

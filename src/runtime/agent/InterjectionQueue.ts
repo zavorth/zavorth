@@ -38,9 +38,22 @@ export class InterjectionQueue {
   private static queue: InterjectionItem[] = [];
 
   static enqueue(text: string, source = 'operator-cli'): InterjectionItem {
+    const trimmed = text.trim();
+    const existing = this.queue.find((item) => item.text.toLowerCase() === trimmed.toLowerCase());
+    if (existing) {
+      const skippedItem: InterjectionItem = {
+        id: `steer_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        text: trimmed,
+        source,
+        timestamp: new Date().toISOString(),
+      };
+      this.recordSkipped(skippedItem, 'deduplicated');
+      return skippedItem;
+    }
+
     const item: InterjectionItem = {
       id: `steer_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      text: text.trim(),
+      text: trimmed,
       source,
       timestamp: new Date().toISOString(),
     };
@@ -53,6 +66,7 @@ export class InterjectionQueue {
     for (const directive of envelope.directives) {
       const trimmed = directive.trim();
       if (!trimmed) continue;
+      const existing = this.queue.find((item) => item.text.toLowerCase() === trimmed.toLowerCase());
       const item: InterjectionItem = {
         id: `steer_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         text: trimmed,
@@ -60,8 +74,12 @@ export class InterjectionQueue {
         timestamp: envelope.timestamp || new Date().toISOString(),
         envelope,
       };
-      this.queue.push(item);
-      created.push(item);
+      if (existing) {
+        this.recordSkipped(item, 'deduplicated');
+      } else {
+        this.queue.push(item);
+        created.push(item);
+      }
     }
     return created;
   }

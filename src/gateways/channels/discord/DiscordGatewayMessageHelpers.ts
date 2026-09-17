@@ -9,6 +9,39 @@ MAX_DISCORD_MESSAGE_LENGTH,
   type DiscordGatewayRecentChannel,
 } from './DiscordGatewayTypes.js';
 
+export type DiscordIdTargetType = 'user' | 'channel' | 'guild' | 'thread' | 'message';
+
+export class DiscordMalformedIdError extends Error {
+  public readonly code = 'MALFORMED_DISCORD_ID' as const;
+  public readonly targetType: DiscordIdTargetType;
+  public readonly providedId: string;
+  public readonly actionableGuidance: string;
+
+  constructor(targetType: DiscordIdTargetType, providedId: string) {
+    super(
+      `Malformed Discord ID for ${targetType}: "${providedId}". Discord IDs (Snowflakes) must be 17-20 digit strings.`,
+    );
+    this.name = 'DiscordMalformedIdError';
+    this.targetType = targetType;
+    this.providedId = providedId;
+    this.actionableGuidance = `Please provide a valid 17-20 digit Snowflake ID for ${targetType}. Received: "${providedId}".`;
+  }
+}
+
+const DISCORD_SNOWFLAKE_REGEX = /^\d{17,20}$/;
+
+export function isValidDiscordSnowflake(id: string | null | undefined): boolean {
+  if (!id) return false;
+  return DISCORD_SNOWFLAKE_REGEX.test(String(id).trim());
+}
+
+export function validateDiscordSnowflakeId(id: string | null | undefined, targetType: DiscordIdTargetType): void {
+  const trimmed = String(id || '').trim();
+  if (!DISCORD_SNOWFLAKE_REGEX.test(trimmed)) {
+    throw new DiscordMalformedIdError(targetType, String(id ?? ''));
+  }
+}
+
 
 export function buildDiscordChatId(
   guildId: string | null,

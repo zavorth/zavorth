@@ -16,6 +16,58 @@ export class AgentRunSteeringFlows {
     const now = this.service.now().toISOString();
     const backoffMs = Math.max(0, Number(input.backoffMs || 0));
     const maxAttempts = Math.max(1, Number(input.maxAttempts || 1));
+
+    const existingActive = (run.steering || []).find(
+      (s) => s.status === 'accepted' && s.text.trim().toLowerCase() === text.trim().toLowerCase(),
+    );
+    if (existingActive) {
+      const duplicateEntry: UniversalAgentSteeringEntry = {
+        id: this.service.idFactory('agent-steer'),
+        runId: run.id,
+        sessionId: normalizeText(input.sessionId, run.sessionId),
+        text,
+        source: normalizeText(input.source, 'operator-steering'),
+        status: 'cancelled',
+        createdAt: now,
+        updatedAt: now,
+        ackId: this.service.idFactory('steering-ack'),
+        queueItemId: normalizeText(input.queueItemId) || null,
+        replaceTargetId: null,
+        replacedById: null,
+        cancelledAt: now,
+        cancelReason: 'Steering note deferred cleanly: an identical directive is already queued for processing.',
+        attempts: 0,
+        maxAttempts,
+        backoffMs,
+        nextRetryAt: null,
+        metadata: {
+          ...(input.metadata || {}),
+          deduplicated: true,
+          skippedReason: 'deduplicated',
+          duplicateOfId: existingActive.id,
+          nativeAgentRunSteering: true,
+        },
+      };
+      run.steering = [...(run.steering || []), duplicateEntry];
+      run.events.push({
+        id: `${duplicateEntry.id}:deduplicated`,
+        runId: run.id,
+        kind: 'steering',
+        title: 'Steering deduplicated',
+        detail: duplicateEntry.cancelReason ?? undefined,
+        status: 'done',
+        createdAt: now,
+        metadata: {
+          steeringId: duplicateEntry.id,
+          duplicateOfId: existingActive.id,
+          deduplicated: true,
+          nativeAgentRunSteering: true,
+        },
+      });
+      this.syncRunSteeringMetadata(run);
+      this.publishSteeringFrame(run, duplicateEntry, 'cancelled');
+      return duplicateEntry;
+    }
     const entry: UniversalAgentSteeringEntry = {
       id: this.service.idFactory('agent-steer'),
       runId: run.id,
