@@ -126,6 +126,19 @@ export class MnemosDreamCycleService {
       });
     }
 
+    // Anchor relative dates found in session summaries (transient context, not stored
+    // memories). The refreshed text is intentionally not persisted: summaries are source
+    // context by design (see collectObservations), but the anchoring evaluation still
+    // runs so temporal expressions in session context are resolved against real dates
+    // and documented as auditable actions.
+    for (const session of input.sessions) {
+      if (!session.summary) {
+        continue;
+      }
+      const sessionReferenceDate = new Date(Date.parse(session.createdAt) || this.now().getTime());
+      this.refreshRelativeDates(session.summary, actions, [`${session.sessionId}:summary`], sessionReferenceDate);
+    }
+
     const candidateStoreId = stableId('mnemos-dream', [
       input.storeId,
       this.now().toISOString(),
@@ -356,6 +369,9 @@ export class MnemosDreamCycleService {
 
   /**
    * Anchors relative date expressions into absolute ISO dates based on observation timestamp.
+   * Multilingual by design (EN/PT/ES): users write memories in their own language and
+   * frequently omit diacritics, so Portuguese/Spanish patterns match accented and
+   * unaccented variants and replacements reuse the matched language.
    */
   private refreshRelativeDates(
     text: string,
@@ -403,6 +419,85 @@ export class MnemosDreamCycleService {
       if (!Number.isNaN(count)) {
         const targetDate = toIsoDate(new Date(referenceDate.getTime() - count * 24 * 60 * 60 * 1000));
         result = result.replace(new RegExp(`\\b${count}\\s+days?\\s+ago\\b`, 'gi'), `on ${targetDate}`);
+        modified = true;
+      }
+    }
+
+    // Portuguese relative dates (amanhã/amanha both match: users often omit diacritics)
+    if (/\bontem\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 24 * 60 * 60 * 1000));
+      result = result.replace(/\bontem\b/gi, `em ${targetDate}`);
+      modified = true;
+    }
+
+    if (/\bhoje\b/i.test(result)) {
+      const targetDate = toIsoDate(referenceDate);
+      result = result.replace(/\bhoje\b/gi, `em ${targetDate}`);
+      modified = true;
+    }
+
+    if (/\bamanh[ãa]\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() + 24 * 60 * 60 * 1000));
+      result = result.replace(/\bamanh[ãa]\b/gi, `em ${targetDate}`);
+      modified = true;
+    }
+
+    if (/\bante-?ontem\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 2 * 24 * 60 * 60 * 1000));
+      result = result.replace(/\bante-?ontem\b/gi, `em ${targetDate}`);
+      modified = true;
+    }
+
+    if (/\bsemana\s+passada\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 7 * 24 * 60 * 60 * 1000));
+      result = result.replace(/\bsemana\s+passada\b/gi, `na semana de ${targetDate}`);
+      modified = true;
+    }
+
+    const ptDaysAgoMatch = result.match(/\bh[áa]\s+(\d+)\s+dias?\b/i)
+      || result.match(/\b(\d+)\s+dias?\s+atr[áa]s\b/i);
+    if (ptDaysAgoMatch && ptDaysAgoMatch[1]) {
+      const count = Number.parseInt(ptDaysAgoMatch[1], 10);
+      if (!Number.isNaN(count)) {
+        const targetDate = toIsoDate(new Date(referenceDate.getTime() - count * 24 * 60 * 60 * 1000));
+        result = result
+          .replace(new RegExp(`\\bh[áa]\\s+${count}\\s+dias?\\b`, 'gi'), `em ${targetDate}`)
+          .replace(new RegExp(`\\b${count}\\s+dias?\\s+atr[áa]s\\b`, 'gi'), `em ${targetDate}`);
+        modified = true;
+      }
+    }
+
+    // Spanish relative dates (mañana/manana both match)
+    if (/\bayer\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 24 * 60 * 60 * 1000));
+      result = result.replace(/\bayer\b/gi, `el ${targetDate}`);
+      modified = true;
+    }
+
+    if (/\bhoy\b/i.test(result)) {
+      const targetDate = toIsoDate(referenceDate);
+      result = result.replace(/\bhoy\b/gi, `el ${targetDate}`);
+      modified = true;
+    }
+
+    if (/\bma[ñn]ana\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() + 24 * 60 * 60 * 1000));
+      result = result.replace(/\bma[ñn]ana\b/gi, `el ${targetDate}`);
+      modified = true;
+    }
+
+    if (/\bsemana\s+pasada\b/i.test(result)) {
+      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 7 * 24 * 60 * 60 * 1000));
+      result = result.replace(/\bsemana\s+pasada\b/gi, `en la semana de ${targetDate}`);
+      modified = true;
+    }
+
+    const esDaysAgoMatch = result.match(/\bhace\s+(\d+)\s+d[íi]as\b/i);
+    if (esDaysAgoMatch && esDaysAgoMatch[1]) {
+      const count = Number.parseInt(esDaysAgoMatch[1], 10);
+      if (!Number.isNaN(count)) {
+        const targetDate = toIsoDate(new Date(referenceDate.getTime() - count * 24 * 60 * 60 * 1000));
+        result = result.replace(new RegExp(`\\bhace\\s+${count}\\s+d[íi]as\\b`, 'gi'), `el ${targetDate}`);
         modified = true;
       }
     }
