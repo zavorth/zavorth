@@ -3,6 +3,7 @@ import path from 'node:path';
 import { ResidentDeploymentService } from './ResidentDeploymentService.js';
 import { ZavorthSentinelDaemon } from '../../security/sentinel/ZavorthSentinelDaemon.js';
 import { logger } from '../../logger.js';
+import { PhysicalAdapterRegistry } from '../personal-ops/PhysicalAdapterRegistry.js';
 
 export interface ResidentDaemonSubsystemStatus {
   sentinel: 'running' | 'disabled' | 'failed' | 'stopped';
