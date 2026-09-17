@@ -107,6 +107,10 @@ export class OpenBankingPaymentConnector implements ZavorthPaymentConnector {
     };
   }
 
+  public getStoredIntent(intentId: string): StoredOpenBankingIntent | undefined {
+    return this.intents.get(intentId);
+  }
+
   public async preview(intentId: string): Promise<PaymentPreviewResult> {
     const intent = this.intents.get(intentId);
     if (!intent) {

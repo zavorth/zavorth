@@ -108,6 +108,10 @@ export class PixPaymentConnector implements ZavorthPaymentConnector {
     };
   }
 
+  public getStoredIntent(intentId: string): StoredPixIntent | undefined {
+    return this.intents.get(intentId);
+  }
+
   public async preview(intentId: string): Promise<PaymentPreviewResult> {
     const intent = this.intents.get(intentId);
     if (!intent) {

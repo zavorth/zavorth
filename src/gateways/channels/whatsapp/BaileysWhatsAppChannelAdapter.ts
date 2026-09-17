@@ -50,6 +50,8 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
   private readonly printQr: boolean;
   private readonly auditLogger: SecurityAuditLogger;
   private socketInstance: unknown = null;
+  private reconnectAttempts = 0;
+  private readonly maxReconnectAttempts = 5;
 
   constructor(
     private readonly eventBus: GatewayEventBus,
@@ -69,6 +71,15 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
 
   public getLatestQr(): QrCodePayload | null {
     return this.latestQr;
+  }
+
+  public hasSavedSession(): boolean {
+    try {
+      const credsPath = path.join(this.authDir, 'creds.json');
+      return fs.existsSync(credsPath) && fs.statSync(credsPath).size > 10;
+    } catch {
+      return false;
+    }
   }
 
   private readonly outboundReplyHandler = (event: unknown): void => {
@@ -133,12 +144,18 @@ export class BaileysWhatsAppChannelAdapter implements GatewayChannelAdapter {
           const shouldReconnect = statusCode !== DisconnectReason?.loggedOut;
           this.status = 'disconnected';
           logger.warn(`[BaileysAdapter] Connection closed (code: ${statusCode}), shouldReconnect: ${shouldReconnect}`);
-          if (shouldReconnect) {
-            void this.initialize();
+          if (shouldReconnect && this.reconnectAttempts < this.maxReconnectAttempts) {
+            const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
+            this.reconnectAttempts++;
+            logger.info(`[BaileysAdapter] Scheduling reconnect attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${delay}ms...`);
+            setTimeout(() => {
+              void this.initialize();
+            }, delay);
           }
         } else if (connection === 'open') {
           this.status = 'connected';
           this.latestQr = null;
+          this.reconnectAttempts = 0;
           logger.info('[BaileysAdapter] WhatsApp native client successfully connected!');
         }
       });

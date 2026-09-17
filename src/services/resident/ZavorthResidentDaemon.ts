@@ -21,6 +21,7 @@ export interface ResidentDaemonSnapshot {
   heartbeatFile: string;
   daemonStateFile: string;
   subsystems: ResidentDaemonSubsystemStatus;
+  publicWebhookUrl?: string | null;
 }
 
 export interface ZavorthResidentDaemonOptions {
@@ -33,6 +34,7 @@ export interface ZavorthResidentDaemonOptions {
   enableScheduler?: boolean;
   port?: number;
   host?: string;
+  publicWebhookUrl?: string;
   now?: () => Date;
 }
 
@@ -55,6 +57,7 @@ export class ZavorthResidentDaemon {
   private readonly enableScheduler: boolean;
   private readonly port: number;
   private readonly host: string;
+  private readonly publicWebhookUrl: string | null;
   private readonly now: () => Date;
 
   private isRunning = false;
@@ -80,6 +83,7 @@ export class ZavorthResidentDaemon {
     this.enableScheduler = options.enableScheduler ?? true;
     this.port = options.port ?? 3000;
     this.host = options.host ?? '127.0.0.1';
+    this.publicWebhookUrl = options.publicWebhookUrl ?? process.env.WEBHOOK_PUBLIC_URL ?? null;
     this.now = options.now ?? (() => new Date());
 
     this.deploymentService = new ResidentDeploymentService({
@@ -100,6 +104,10 @@ export class ZavorthResidentDaemon {
     fs.mkdirSync(this.stateDir, { recursive: true });
 
     logger.info(`[ResidentDaemon] Starting Zavorth 24/7 Resident Daemon (PID ${process.pid})...`);
+    if (this.publicWebhookUrl) {
+      logger.info(`[ResidentDaemon] Public webhook tunnel configured: ${this.publicWebhookUrl}`);
+      logger.info(`[ResidentDaemon] Active webhook endpoints: POST ${this.publicWebhookUrl}/api/webhooks/payments/stripe | POST ${this.publicWebhookUrl}/api/webhooks/payments/pix`);
+    }
 
     // 1. Initialize and start Sentinel Security Supervisor
     if (this.enableSentinel) {
@@ -235,6 +243,7 @@ export class ZavorthResidentDaemon {
       heartbeatFile,
       daemonStateFile,
       subsystems: { ...this.subsystems },
+      publicWebhookUrl: this.publicWebhookUrl,
     };
   }
 
@@ -249,6 +258,7 @@ export class ZavorthResidentDaemon {
         command: 'node bin/zavorth-daemon.js',
         pid: status === 'running' ? process.pid : null,
         port: this.port,
+        publicWebhookUrl: this.publicWebhookUrl,
         startedAt: this.startedAt ? this.startedAt.toISOString() : null,
         updatedAt: this.now().toISOString(),
       };

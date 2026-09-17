@@ -44,6 +44,49 @@ describe('Physical External Connections & Live Adapters (F16.2)', () => {
       expect(typeof result.messageId).toBe('string');
       expect(result.messageId).toContain('smtp-');
     });
+    it('parses historical IMAP fetch envelope output into typed unified messages', () => {
+      const sampleImapOutput = [
+        '* 1 FETCH (FLAGS (\\Seen) RFC822.SIZE 1024 BODY[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES)] {180}',
+        'From: "John Doe" <john.doe@example.com>',
+        'To: tester@example.com',
+        'Subject: Welcome to Zavorth Ecosystem',
+        'Date: Mon, 15 Sep 2026 12:00:00 +0000',
+        'Message-ID: <msg-old-001@example.com>',
+        '',
+        'BODY[TEXT] {45}',
+        'This is an existing email already in your inbox.',
+        ')',
+        '* 2 FETCH (FLAGS () RFC822.SIZE 2048 BODY[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES)] {210}',
+        'From: Security Alert <security@example.com>',
+        'To: tester@example.com',
+        'Subject: Action Required: Review Login',
+        'Date: Tue, 16 Sep 2026 14:30:00 +0000',
+        'Message-ID: <msg-old-002@example.com>',
+        'In-Reply-To: <msg-old-001@example.com>',
+        '',
+        'BODY[TEXT] {52}',
+        'Please confirm your recent login attempt from macOS.',
+        ')',
+        'A003 OK Fetch completed.',
+      ].join('\r\n');
+
+      const messages = adapter.parseImapFetchOutput(sampleImapOutput, 'inbox');
+      expect(messages.length).toBe(2);
+
+      // Message 1 (Seen -> unread: false)
+      expect(messages[0].id).toBe('msg-old-001@example.com');
+      expect(messages[0].subject).toBe('Welcome to Zavorth Ecosystem');
+      expect(messages[0].from.name).toBe('John Doe');
+      expect(messages[0].from.address).toBe('john.doe@example.com');
+      expect(messages[0].unread).toBe(false);
+      expect(messages[0].bodyText).toContain('This is an existing email already in your inbox.');
+
+      // Message 2 (Unseen -> unread: true, thread connected via In-Reply-To)
+      expect(messages[1].id).toBe('msg-old-002@example.com');
+      expect(messages[1].subject).toBe('Action Required: Review Login');
+      expect(messages[1].unread).toBe(true);
+      expect(messages[1].threadId).toBe('thread-msg-old-001@example.com');
+    });
   });
 
   describe('LiveCaldavCalendarAdapter', () => {
@@ -94,6 +137,7 @@ describe('Physical External Connections & Live Adapters (F16.2)', () => {
       expect(adapter.id).toBe('whatsapp-baileys');
       expect(adapter.type).toBe('duplex');
       expect(adapter.messageCharLimit).toBe(4096);
+      expect(typeof adapter.hasSavedSession()).toBe('boolean');
 
       await adapter.initialize();
       const status = adapter.getStatus();
@@ -132,6 +176,64 @@ describe('Physical External Connections & Live Adapters (F16.2)', () => {
       expect(parsed.some((p: { target: string }) => p.target === 'calendar')).toBe(true);
       expect(parsed.some((p: { target: string }) => p.target === 'whatsapp')).toBe(true);
       expect(parsed.some((p: { target: string }) => p.target === 'stripe')).toBe(true);
+      expect(parsed.some((p: { target: string }) => p.target === 'pix')).toBe(true);
+      expect(parsed.some((p: { target: string }) => p.target === 'openbanking')).toBe(true);
+    });
+
+    it('handles stripe connector wizard in test mode', async () => {
+      const outputLines: string[] = [];
+      const writer = {
+        line: (s: string) => outputLines.push(s),
+        write: (s: string) => outputLines.push(s),
+      };
+
+      const result = await handleZavorthConnectCliCommand({
+        args: ['stripe', '--test'],
+        flags: {},
+        writer,
+      });
+
+      expect(result.ok).toBe(true);
+      expect(outputLines.join('\n')).toContain('Stripe Payment Rail Connection Status:');
+      expect(outputLines.join('\n')).toContain('CONNECTED');
+    });
+
+    it('handles pix connector wizard and validates BACEN payload in test mode', async () => {
+      const outputLines: string[] = [];
+      const writer = {
+        line: (s: string) => outputLines.push(s),
+        write: (s: string) => outputLines.push(s),
+      };
+
+      const result = await handleZavorthConnectCliCommand({
+        args: ['pix', '--key', 'pix@zavorth.internal', '--test'],
+        flags: {},
+        writer,
+      });
+
+      expect(result.ok).toBe(true);
+      expect(outputLines.join('\n')).toContain('PIX Payment Rail Connection Status:');
+      expect(outputLines.join('\n')).toContain('CONNECTED (BACEN EMV QR Payload Verified)');
+      expect(outputLines.join('\n')).toContain('pix@zavorth.internal');
+    });
+
+    it('handles open banking connector wizard in test mode', async () => {
+      const outputLines: string[] = [];
+      const writer = {
+        line: (s: string) => outputLines.push(s),
+        write: (s: string) => outputLines.push(s),
+      };
+
+      const result = await handleZavorthConnectCliCommand({
+        args: ['openbanking', '--client-id', 'client-demo-123', '--test'],
+        flags: {},
+        writer,
+      });
+
+      expect(result.ok).toBe(true);
+      expect(outputLines.join('\n')).toContain('Open Banking Rail Connection Status:');
+      expect(outputLines.join('\n')).toContain('CONNECTED (PISP Consent Flow Verified)');
+      expect(outputLines.join('\n')).toContain('client-demo-123');
     });
 
     it('provides email guidance when parameters are missing', async () => {

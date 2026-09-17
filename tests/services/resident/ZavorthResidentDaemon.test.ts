@@ -24,6 +24,7 @@ describe('24/7 Sovereign Resident Daemon Process (F16.4)', () => {
       heartbeatIntervalSeconds: 1,
       enableSentinel: false, // In unit tests, avoid binding named pipes
       port: 3888,
+      publicWebhookUrl: 'https://tunnel.zavorth.internal',
     });
 
     const initialSnapshot = daemon.getSnapshot();
@@ -37,6 +38,7 @@ describe('24/7 Sovereign Resident Daemon Process (F16.4)', () => {
     expect(runningSnapshot.running).toBe(true);
     expect(runningSnapshot.pid).toBe(process.pid);
     expect(runningSnapshot.startedAt).toBeDefined();
+    expect(runningSnapshot.publicWebhookUrl).toBe('https://tunnel.zavorth.internal');
     expect(runningSnapshot.subsystems.gateway).toBe('running');
     expect(runningSnapshot.subsystems.watcher).toBe('running');
     expect(runningSnapshot.subsystems.scheduler).toBe('running');
@@ -51,6 +53,7 @@ describe('24/7 Sovereign Resident Daemon Process (F16.4)', () => {
     const daemonJson = JSON.parse(fs.readFileSync(daemonFile, 'utf8'));
     expect(daemonJson.status).toBe('running');
     expect(daemonJson.pid).toBe(process.pid);
+    expect(daemonJson.publicWebhookUrl).toBe('https://tunnel.zavorth.internal');
     expect(daemonJson.command).toContain('bin/zavorth-daemon.js');
 
     // 3. Verify ResidentDeploymentService detects active daemon

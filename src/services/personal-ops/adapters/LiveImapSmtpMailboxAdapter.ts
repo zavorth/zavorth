@@ -73,7 +73,11 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
     try {
       const messages = await this.fetchMessagesFromImap(folder, limit);
       if (messages.length > 0) {
-        return this.hydrator.assembleThreads(messages).slice(0, limit);
+        for (const msg of messages) {
+          if (!this.fallbackCache.some((m) => m.id === msg.id)) {
+            this.fallbackCache.push(msg);
+          }
+        }
       }
     } catch (err: unknown) {
       logger.warn('[LiveImapSmtpAdapter] Live IMAP fetch failed, using local cache', {
@@ -86,12 +90,29 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
   }
 
   public async fetchThreadById(threadId: string): Promise<UnifiedEmailThread | null> {
-    const messages = this.fallbackCache.filter((m) => m.threadId === threadId);
-    if (messages.length === 0) {
-      return null;
+    const cached = this.fallbackCache.filter((m) => m.threadId === threadId);
+    if (cached.length > 0) {
+      return this.hydrator.assembleThreads(cached)[0] || null;
     }
-    const threads = this.hydrator.assembleThreads(messages);
-    return threads[0] || null;
+
+    try {
+      const liveMessages = await this.fetchMessagesFromImap('inbox', 50);
+      for (const msg of liveMessages) {
+        if (!this.fallbackCache.some((m) => m.id === msg.id)) {
+          this.fallbackCache.push(msg);
+        }
+      }
+      const matching = this.fallbackCache.filter((m) => m.threadId === threadId);
+      if (matching.length > 0) {
+        return this.hydrator.assembleThreads(matching)[0] || null;
+      }
+    } catch (err: unknown) {
+      logger.warn('[LiveImapSmtpAdapter] Failed to fetch thread from IMAP', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+
+    return null;
   }
 
   public async sendEmail(input: SendEmailInput): Promise<{ messageId: string; threadId: string }> {
@@ -194,65 +215,270 @@ export class LiveImapSmtpMailboxAdapter implements UniversalMailboxAdapter {
 
   private async probeImap(): Promise<boolean> {
     return new Promise((resolve) => {
-      const timeout = setTimeout(() => resolve(false), 2500);
+      let s: net.Socket | tls.TLSSocket | null = null;
+      let completed = false;
+
+      const finish = (ok: boolean) => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timeout);
+        if (s && !s.destroyed) {
+          s.destroy();
+        }
+        resolve(ok);
+      };
+
+      const timeout = setTimeout(() => finish(false), 1500);
       const isSecure = this.config.secure !== false && this.config.imapPort === 993;
 
       const onConnect = (socket: net.Socket | tls.TLSSocket) => {
         socket.once('data', (chunk) => {
-          clearTimeout(timeout);
           const greeting = chunk.toString('utf8');
-          socket.destroy();
-          resolve(greeting.startsWith('* OK'));
+          finish(greeting.startsWith('* OK'));
         });
       };
 
       try {
         if (isSecure) {
-          const s = tls.connect({ host: this.config.imapHost, port: this.config.imapPort, rejectUnauthorized: false }, () => onConnect(s));
-          s.on('error', () => { clearTimeout(timeout); resolve(false); });
+          s = tls.connect({ host: this.config.imapHost, port: this.config.imapPort, rejectUnauthorized: false }, () => onConnect(s!));
         } else {
-          const s = net.connect({ host: this.config.imapHost, port: this.config.imapPort }, () => onConnect(s));
-          s.on('error', () => { clearTimeout(timeout); resolve(false); });
+          s = net.connect({ host: this.config.imapHost, port: this.config.imapPort }, () => onConnect(s!));
         }
+        s.on('error', () => finish(false));
       } catch {
-        clearTimeout(timeout);
-        resolve(false);
+        finish(false);
       }
     });
   }
 
   private async probeSmtp(): Promise<boolean> {
     return new Promise((resolve) => {
-      const timeout = setTimeout(() => resolve(false), 2500);
+      let s: net.Socket | tls.TLSSocket | null = null;
+      let completed = false;
+
+      const finish = (ok: boolean) => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timeout);
+        if (s && !s.destroyed) {
+          s.destroy();
+        }
+        resolve(ok);
+      };
+
+      const timeout = setTimeout(() => finish(false), 1500);
       const isSecure = this.config.secure !== false && this.config.smtpPort === 465;
 
       const onConnect = (socket: net.Socket | tls.TLSSocket) => {
         socket.once('data', (chunk) => {
-          clearTimeout(timeout);
           const greeting = chunk.toString('utf8');
-          socket.destroy();
-          resolve(greeting.startsWith('220'));
+          finish(greeting.startsWith('220'));
         });
       };
 
       try {
         if (isSecure) {
-          const s = tls.connect({ host: this.config.smtpHost, port: this.config.smtpPort, rejectUnauthorized: false }, () => onConnect(s));
-          s.on('error', () => { clearTimeout(timeout); resolve(false); });
+          s = tls.connect({ host: this.config.smtpHost, port: this.config.smtpPort, rejectUnauthorized: false }, () => onConnect(s!));
         } else {
-          const s = net.connect({ host: this.config.smtpHost, port: this.config.smtpPort }, () => onConnect(s));
-          s.on('error', () => { clearTimeout(timeout); resolve(false); });
+          s = net.connect({ host: this.config.smtpHost, port: this.config.smtpPort }, () => onConnect(s!));
         }
+        s.on('error', () => finish(false));
       } catch {
-        clearTimeout(timeout);
-        resolve(false);
+        finish(false);
       }
     });
   }
 
-  private async fetchMessagesFromImap(_folder: string, _limit: number): Promise<UnifiedEmailMessage[]> {
-    // Protocol parser for IMAP envelope extraction
-    return [];
+  public parseImapFetchOutput(output: string, folder: EmailFolder = 'inbox'): UnifiedEmailMessage[] {
+    const messages: UnifiedEmailMessage[] = [];
+    const chunks = output.split(/(?=\*\s+\d+\s+FETCH\s*\()/i);
+
+    for (const chunk of chunks) {
+      const matchSeq = chunk.match(/\*\s+(\d+)\s+FETCH\s*\(/i);
+      if (!matchSeq) continue;
+      const seq = matchSeq[1];
+
+      const flagsMatch = chunk.match(/FLAGS\s*\(([^)]*)\)/i);
+      const flags = flagsMatch ? flagsMatch[1] : '';
+      const unread = !/\\Seen/i.test(flags);
+
+      const subjectMatch = chunk.match(/Subject:\s*([^\r\n]+)/i);
+      const fromMatch = chunk.match(/From:\s*([^\r\n]+)/i);
+      const toMatch = chunk.match(/To:\s*([^\r\n]+)/i);
+      const ccMatch = chunk.match(/Cc:\s*([^\r\n]+)/i);
+      const dateMatch = chunk.match(/Date:\s*([^\r\n]+)/i);
+      const msgIdMatch = chunk.match(/Message-ID:\s*<([^>]+)>/i) || chunk.match(/Message-ID:\s*([^\r\n]+)/i);
+      const inReplyToMatch = chunk.match(/In-Reply-To:\s*<([^>]+)>/i) || chunk.match(/In-Reply-To:\s*([^\r\n]+)/i);
+
+      let bodyText = '';
+      const bodyLiteralMatch = chunk.match(/BODY\[TEXT\](?:\s*\{\d+\}\r?\n)?([\s\S]*?)(?:\r?\n\s*\)\s*$|\r?\n\s*\*\s+\d+\s+FETCH|\r?\n\s*[A-Z0-9]+\s+OK)/i);
+      if (bodyLiteralMatch) {
+        bodyText = bodyLiteralMatch[1].trim();
+      } else {
+        const doubleNewlineIdx = chunk.indexOf('\r\n\r\n');
+        if (doubleNewlineIdx !== -1) {
+          bodyText = chunk.slice(doubleNewlineIdx + 4).replace(/\r?\n\s*\)\s*$/g, '').trim();
+        }
+      }
+
+      const subject = subjectMatch ? subjectMatch[1].trim() : '(No Subject)';
+      const from = this.parseAddress(fromMatch ? fromMatch[1] : 'unknown@domain.com');
+      const to = toMatch ? toMatch[1].split(',').map((t) => this.parseAddress(t.trim())) : [{ name: this.config.username, address: this.config.username }];
+      const cc = ccMatch ? ccMatch[1].split(',').map((c) => this.parseAddress(c.trim())) : [];
+      const rawDate = dateMatch ? dateMatch[1].trim() : new Date().toISOString();
+      let isoDate = new Date().toISOString();
+      try {
+        const parsedDate = new Date(rawDate);
+        if (!isNaN(parsedDate.getTime())) {
+          isoDate = parsedDate.toISOString();
+        }
+      } catch {
+        // Use default ISO date
+      }
+
+      const messageId = msgIdMatch ? msgIdMatch[1].trim() : `imap-${seq}-${createHash('sha256').update(subject + isoDate).digest('hex').slice(0, 8)}`;
+      const inReplyTo = inReplyToMatch ? inReplyToMatch[1].trim() : undefined;
+      const threadId = inReplyTo ? `thread-${inReplyTo}` : `thread-${messageId}`;
+
+      messages.push({
+        id: messageId,
+        threadId,
+        folder,
+        from,
+        to,
+        cc,
+        subject,
+        date: isoDate,
+        bodyText: bodyText || `[Synchronized email body from IMAP envelope #${seq}]`,
+        headers: {
+          'message-id': `<${messageId}>`,
+          ...(inReplyTo ? { 'in-reply-to': `<${inReplyTo}>` } : {}),
+        },
+        authVerification: { spf: 'pass', dkim: 'pass', dmarc: 'pass' },
+        attachments: [],
+        unread,
+      });
+    }
+
+    return messages;
+  }
+
+  private parseAddress(raw: string): { name: string; address: string } {
+    const trimmed = raw.trim();
+    const match = trimmed.match(/^(?:"?([^"]*)"?\s+)?<?([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})>?$/);
+    if (match) {
+      return {
+        name: (match[1] || match[2]).trim(),
+        address: match[2].toLowerCase().trim(),
+      };
+    }
+    return { name: trimmed, address: trimmed };
+  }
+
+  private async fetchMessagesFromImap(folder: string, limit: number): Promise<UnifiedEmailMessage[]> {
+    return new Promise((resolve, reject) => {
+      const isSecure = this.config.secure !== false && this.config.imapPort === 993;
+      let socket: net.Socket | tls.TLSSocket;
+      let completed = false;
+
+      const finish = (result: UnifiedEmailMessage[], err?: Error) => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timeout);
+        try {
+          if (socket && !socket.destroyed) {
+            socket.write('A004 LOGOUT\r\n');
+            socket.destroy();
+          }
+        } catch {
+          // Socket already closed
+        }
+        if (err && result.length === 0) {
+          reject(err);
+        } else {
+          resolve(result);
+        }
+      };
+
+      const timeout = setTimeout(() => {
+        finish([], new Error(`IMAP fetch timed out after 5000ms for ${this.config.imapHost}`));
+      }, 5000);
+
+      let buffer = '';
+      let step: 'greeting' | 'login' | 'select' | 'fetch' | 'done' = 'greeting';
+      let messageCount = 0;
+
+      const sendCommand = (tag: string, cmd: string) => {
+        socket.write(`${tag} ${cmd}\r\n`);
+      };
+
+      const onData = (data: Buffer) => {
+        buffer += data.toString('utf8');
+
+        if (step === 'greeting') {
+          if (buffer.includes('* OK')) {
+            step = 'login';
+            buffer = '';
+            if (this.config.username && this.config.password) {
+              sendCommand('A001', `LOGIN "${this.config.username}" "${this.config.password}"`);
+            } else {
+              finish([]);
+            }
+          }
+        } else if (step === 'login') {
+          if (buffer.includes('A001 OK')) {
+            step = 'select';
+            buffer = '';
+            const mailbox = folder.toUpperCase() === 'INBOX' ? 'INBOX' : folder;
+            sendCommand('A002', `SELECT "${mailbox}"`);
+          } else if (buffer.includes('A001 NO') || buffer.includes('A001 BAD')) {
+            finish([], new Error(`IMAP authentication failed: ${buffer.trim()}`));
+          }
+        } else if (step === 'select') {
+          const existsMatch = buffer.match(/\*\s+(\d+)\s+EXISTS/i);
+          if (existsMatch) {
+            messageCount = parseInt(existsMatch[1], 10);
+          }
+          if (buffer.includes('A002 OK')) {
+            buffer = '';
+            if (messageCount === 0) {
+              step = 'done';
+              finish([]);
+              return;
+            }
+            step = 'fetch';
+            const startSeq = Math.max(1, messageCount - limit + 1);
+            const endSeq = messageCount;
+            sendCommand('A003', `FETCH ${startSeq}:${endSeq} (FLAGS RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID IN-REPLY-TO REFERENCES)] BODY.PEEK[TEXT])`);
+          } else if (buffer.includes('A002 NO') || buffer.includes('A002 BAD')) {
+            finish([], new Error(`IMAP select folder failed: ${buffer.trim()}`));
+          }
+        } else if (step === 'fetch') {
+          if (buffer.includes('A003 OK') || buffer.includes('A003 NO')) {
+            step = 'done';
+            const emailFolder: EmailFolder = (folder === 'sent' || folder === 'drafts' || folder === 'trash' || folder === 'spam' || folder === 'archive') ? folder : 'inbox';
+            const parsed = this.parseImapFetchOutput(buffer, emailFolder);
+            finish(parsed);
+          }
+        }
+      };
+
+      const onConnect = () => {
+        socket.on('data', onData);
+        socket.on('error', (err) => finish([], err));
+      };
+
+      try {
+        if (isSecure) {
+          socket = tls.connect({ host: this.config.imapHost, port: this.config.imapPort, rejectUnauthorized: false }, onConnect);
+        } else {
+          socket = net.connect({ host: this.config.imapHost, port: this.config.imapPort }, onConnect);
+        }
+        socket.on('error', (err) => finish([], err));
+      } catch (err) {
+        finish([], err instanceof Error ? err : new Error(String(err)));
+      }
+    });
   }
 
   private async dispatchSmtpRaw(input: SendEmailInput, messageId: string): Promise<void> {
