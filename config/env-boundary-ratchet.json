@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "description": "Architectural CI Ratchet (the freeze): counts files outside src/config/** with direct process.env reads, split by category. Only src/config/** may read the process environment.",
+  "intent": "The environment is a config-layer concern — services, CLI, tools, channels and surfaces receive resolved values, never raw process.env. Secrets stay in .env and travel as SecretRef; behavior lives in zavorth.yml. New direct env reads outside src/config/** fail CI.",
+  "ignoredPaths": [
+    "node_modules",
+    ".git",
+    ".agents",
+    "dist",
+    "dist-ops",
+    "build",
+    "coverage",
+    ".next",
+    ".turbo",
+    "tests",
+    "__tests__"
+  ],
+  "ceilings": {
+    "behavioral": 341,
+    "secret": 114,
+    "runtime": 63,
+    "dynamic": 73
+  },
+  "metric": "files",
+  "updatedAt": "2026-09-18T10:25:59.957Z"
+}
