@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "commit": "d5b3cad7b98b3bcd157ea8b585759b0bb4fb8a6d",
-  "branch": "main",
-  "builtAt": "2026-09-18T03:39:41.792Z",
+  "commit": "b50d0996c0faa3d4de08d83ab67f3ee4d23d6e69",
+  "branch": "feature/desktop-v2-hermes-ddd",
+  "builtAt": "2026-09-18T05:56:24.596Z",
   "dirty": true,
   "source": "local"
 }
