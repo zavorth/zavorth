@@ -518,21 +518,33 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
             </div>
           ) : null}
 
-          <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-black/35 px-4 py-2.5 text-xs">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="shrink-0 font-medium text-zinc-400">{copy.installTo}</span>
-              <code className="font-mono text-zinc-200 text-xs break-all select-all leading-normal" title={activeRoot || ''}>
-                {activeRoot}
-              </code>
+          <div className="mt-5 rounded-xl border border-white/[0.06] bg-black/35 p-3.5 text-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-zinc-400">{copy.installTo}</span>
+                {/onedrive|camera roll|screenshots|google drive|dropbox/i.test(activeRoot || '') ? (
+                  <span className="text-[10px] text-amber-400 bg-amber-400/10 border border-amber-400/20 px-1.5 py-0.5 rounded-md font-medium">
+                    Cloud Sync Warning
+                  </span>
+                ) : null}
+              </div>
+              <button
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-zinc-300 transition-all duration-150 hover:border-white/18 hover:bg-white/[0.08] hover:text-white active:scale-95 focus:outline-none focus:ring-1 focus:ring-zinc-500"
+                onClick={handleSelectWorkspace}
+                type="button"
+              >
+                <FolderOpen className="size-3.5 text-zinc-400" />
+                <span>{copy.changeFolder || 'Browse'}</span>
+              </button>
             </div>
-            <button
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition-all duration-150 hover:border-white/18 hover:bg-white/[0.08] hover:text-white active:scale-95 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-              onClick={handleSelectWorkspace}
-              type="button"
-            >
-              <FolderOpen className="size-3.5 text-zinc-400" />
-              <span>{copy.changeFolder || 'Browse'}</span>
-            </button>
+            <div className="rounded-lg border border-white/[0.04] bg-black/50 px-3 py-2 font-mono text-zinc-200 text-[11px] select-all break-words leading-relaxed" title={activeRoot || ''}>
+              {activeRoot}
+            </div>
+            {/onedrive|camera roll|screenshots|google drive|dropbox/i.test(activeRoot || '') ? (
+              <p className="mt-2 text-[11px] text-amber-400/85 leading-normal">
+                Cloud-synced or personal folders may lock active database files. We recommend keeping the default dedicated folder (%LOCALAPPDATA%\Zavorth\agent).
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

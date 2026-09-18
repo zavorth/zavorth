@@ -3,6 +3,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import { type ComponentProps, lazy, type ReactNode, Suspense, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { BrandMark } from '@/components/brand-mark'
 import { DialogPortalContainerContext } from '@/components/ui/dialog-portal-context'
 import { Loader } from '@/components/ui/loader'
 import { LogView } from '@/components/ui/log-view'
@@ -405,12 +406,18 @@ export function BootFailureOverlay() {
 
   return (
     <BootFailureModal>
-      <div className="w-full max-w-[42rem] overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#121418]/95 shadow-[0_25px_70px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-2xl">
-        <div className="flex items-start gap-3 px-6 py-5">
-          <AlertCircle className="mt-0.5 size-4 text-rose-400 shrink-0" />
-          <div>
+      <div className="w-full max-w-[44rem] overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#121418]/95 shadow-[0_25px_70px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-2xl">
+        <div className="flex items-start gap-4 px-7 py-6">
+          <BrandMark className="size-11 shrink-0 select-none" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-300">
+                <span className="size-1.5 rounded-full bg-rose-400 animate-pulse" />
+                Service Offline
+              </span>
+            </div>
             <DialogPrimitive.Title asChild>
-              <h2 className="text-base font-semibold tracking-tight text-zinc-100">
+              <h2 className="mt-1 text-base font-semibold tracking-tight text-zinc-100">
                 {remoteReauth ? copy.remoteTitle : cloudDown ? copy.cloudDownTitle : copy.title}
               </h2>
             </DialogPrimitive.Title>
@@ -420,24 +427,26 @@ export function BootFailureOverlay() {
           </div>
         </div>
 
-        <div className="grid gap-4 p-6 pt-0">
-          <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.06] px-4 py-3 text-xs text-rose-300">
-            <div className="font-medium text-rose-200">{failureCopy.headline}</div>
+        <div className="grid gap-4 px-7 pb-7">
+          <div className="rounded-xl border border-white/[0.08] bg-black/40 p-4">
+            <div className="flex items-center gap-2 text-xs font-medium text-rose-200">
+              <AlertCircle className="size-3.5 text-rose-400 shrink-0" />
+              <span>{failureCopy.headline}</span>
+            </div>
             {failureCopy.rawDetail ? (
-              <details className="mt-2 text-zinc-400">
-                <summary className="cursor-pointer select-none font-medium hover:text-zinc-200">{copy.details}</summary>
+              <div className="mt-2.5">
                 <pre
-                  className="mt-1.5 max-h-36 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-white/[0.06] bg-black/50 p-2.5 font-mono text-[11px] leading-relaxed text-zinc-300"
+                  className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-white/[0.06] bg-black/60 p-3 font-mono text-[11px] leading-relaxed text-rose-300/90 select-all"
                   data-selectable-text="true"
                 >
                   {failureCopy.rawDetail}
                 </pre>
-              </details>
+              </div>
             ) : null}
           </div>
 
-          <div className="grid gap-2">
-            <div className="flex flex-wrap gap-2.5">
+          <div className="grid gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               {actions.map(action => {
                 const isPrimary = !action.variant || action.variant === 'default'
                 return (
@@ -447,9 +456,9 @@ export function BootFailureOverlay() {
                     onClick={action.onClick}
                     type="button"
                     className={cn(
-                      'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-95 focus:outline-none focus:ring-1 disabled:pointer-events-none disabled:opacity-50',
+                      'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-all duration-150 active:scale-95 focus:outline-none focus:ring-1 disabled:pointer-events-none disabled:opacity-50',
                       isPrimary
-                        ? 'bg-zinc-100 text-zinc-950 hover:bg-white focus:ring-zinc-400 shadow-sm'
+                        ? 'bg-zinc-100 text-zinc-950 hover:bg-white focus:ring-zinc-400 shadow-[0_2px_10px_rgba(255,255,255,0.08)]'
                         : action.variant === 'ghost'
                           ? 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] focus:ring-zinc-600'
                           : 'border border-white/[0.08] bg-white/[0.04] text-zinc-200 hover:border-white/18 hover:bg-white/[0.08] hover:text-white focus:ring-zinc-500'
@@ -467,27 +476,30 @@ export function BootFailureOverlay() {
               <button
                 onClick={openLogs}
                 type="button"
-                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-xs font-medium text-zinc-400 hover:border-white/18 hover:bg-white/[0.06] hover:text-zinc-100 transition-all duration-150 active:scale-95 focus:outline-none focus:ring-1 focus:ring-zinc-600"
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2 text-xs font-medium text-zinc-400 hover:border-white/18 hover:bg-white/[0.06] hover:text-zinc-100 transition-all duration-150 active:scale-95 focus:outline-none focus:ring-1 focus:ring-zinc-600"
               >
                 <FileText className="size-3.5" />
                 <span>{copy.openLogs}</span>
               </button>
             </div>
-            <p className="text-xs text-zinc-500 mt-0.5">{hint}</p>
+            {hint ? <p className="text-[11px] text-zinc-400 leading-relaxed mt-0.5">{hint}</p> : null}
           </div>
 
           {logs.length > 0 ? (
-            <div className="grid gap-2 pt-1">
+            <div className="grid gap-2 pt-2 border-t border-white/[0.06]">
               <button
-                className="-ml-1 inline-flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors"
+                className="-ml-1 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors"
                 onClick={() => setShowLogs(v => !v)}
                 type="button"
               >
-                {showLogs ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+                {showLogs ? <ChevronDown className="size-3.5 text-zinc-400" /> : <ChevronRight className="size-3.5 text-zinc-400" />}
                 <span>{showLogs ? copy.hideRecentLogs : copy.showRecentLogs}</span>
+                <span className="text-[10px] rounded px-1.5 py-0.5 bg-white/[0.06] text-zinc-400 tabular-nums">
+                  {logs.length}
+                </span>
               </button>
               {showLogs ? (
-                <LogView className="max-h-48 rounded-xl border border-white/[0.06] bg-black/60 font-mono text-[11px] text-zinc-300">
+                <LogView className="max-h-48 rounded-xl border border-white/[0.06] bg-black/60 font-mono text-[11px] text-zinc-300 p-2.5">
                   {logs.slice(-40).join('')}
                 </LogView>
               ) : null}
