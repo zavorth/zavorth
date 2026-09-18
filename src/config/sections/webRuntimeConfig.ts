@@ -2,12 +2,14 @@ import path from 'path';
 
 import { parseList } from '../configHelpers';
 import { parseEnvInt } from '../envParsers';
+import { loadCompanionYaml } from '../companionGate.js';
+import { yamlFirst } from '../yamlPrecedence.js';
 
 export function buildWebRuntimeConfig(projectRoot: string) {
   return {
     zavorthWebHost: process.env.ZAVORTH_WEB_HOST || '127.0.0.1',
     zavorthWebPort: parseEnvInt(process.env.ZAVORTH_WEB_PORT || process.env.PORT, 3000),
-    zavorthWebAuthToken: process.env.ZAVORTH_WEB_AUTH_TOKEN || '',
+    zavorthWebAuthToken: process.env.ZAVORTH_WEB_AUTH_TOKEN || process.env.HERMES_DASHBOARD_SESSION_TOKEN || '',
     zavorthWebAuthTokenFile:
       process.env.ZAVORTH_WEB_AUTH_TOKEN_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'web-api-token.txt'),
@@ -22,7 +24,7 @@ export function buildWebRuntimeConfig(projectRoot: string) {
       (process.env.ZAVORTH_ECHO_EDGE_ALLOW_LOOPBACK_AUTH_BYPASS || 'false').toLowerCase() === 'true',
     zavorthEchoEdgeTrustProxyHeaders:
       (process.env.ZAVORTH_ECHO_EDGE_TRUST_PROXY_HEADERS || 'false').toLowerCase() === 'true',
-    zavorthEchoEdgeRateLimitWindowMs: parseEnvInt(process.env.ZAVORTH_ECHO_EDGE_RATE_LIMIT_WINDOW_MS, 30000),
+    zavorthEchoEdgeRateLimitWindowMs: yamlFirst(loadCompanionYaml().echoEdgeRateLimitWindowMs ?? null, process.env.ZAVORTH_ECHO_EDGE_RATE_LIMIT_WINDOW_MS, 'ZAVORTH_ECHO_EDGE_RATE_LIMIT_WINDOW_MS', 'companion.echoEdgeRateLimitWindowMs', (raw) => parseEnvInt(raw, 30000), 30000),
     zavorthEchoEdgeReadRateLimitMaxRequests: parseEnvInt(process.env.ZAVORTH_ECHO_EDGE_READ_RATE_LIMIT_MAX_REQUESTS, 90),
     zavorthEchoEdgeExecuteRateLimitMaxRequests: parseEnvInt(process.env.ZAVORTH_ECHO_EDGE_EXECUTE_RATE_LIMIT_MAX_REQUESTS, 12),
     zavorthEchoEdgeResolveRateLimitMaxRequests: parseEnvInt(process.env.ZAVORTH_ECHO_EDGE_RESOLVE_RATE_LIMIT_MAX_REQUESTS, 30),

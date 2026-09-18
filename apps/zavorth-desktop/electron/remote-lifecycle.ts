@@ -210,6 +210,16 @@ async function locateHermes(ssh, remoteHermesPath) {
   const candidates: string[] = []
 
   try {
+    const foundZavorth = (await ssh.exec(`bash -lc ${shq('command -v zavorth')}`)).trim()
+
+    if (foundZavorth) {
+      candidates.push(foundZavorth.split('\n').pop().trim())
+    }
+  } catch {
+    // ignore
+  }
+
+  try {
     const found = (await ssh.exec(`bash -lc ${shq('command -v hermes')}`)).trim()
 
     if (found) {
@@ -219,8 +229,10 @@ async function locateHermes(ssh, remoteHermesPath) {
     // ignore
   }
 
-  // Fallback candidates when the login-shell probe misses: the installer's
-  // command locations (scripts/install.sh) — per-user, root/FHS, legacy venv.
+  // Fallback candidates when the login-shell probe misses
+  candidates.push('~/.local/bin/zavorth')
+  candidates.push('/usr/local/bin/zavorth')
+  candidates.push('~/.zavorth/bin/zavorth')
   candidates.push('~/.local/bin/hermes')
   candidates.push('/usr/local/bin/hermes')
   candidates.push('~/.hermes/hermes-agent/venv/bin/hermes')
@@ -1102,7 +1114,7 @@ function buildSpawnCommand(hermesPath, profile, opts: any = {}) {
 
   const dashCmd =
     `ulimit -n ${REMOTE_NOFILE_SOFT_LIMIT} 2>/dev/null || true; ` +
-    `exec env HERMES_DESKTOP=1${opts.guestOnboarding === true ? ' HERMES_GUEST_ONBOARDING=1' : ''} ${hermes} ${profileArgs}${subCmd}`
+    `exec env HERMES_DESKTOP=1 ZAVORTH_DESKTOP=1${opts.guestOnboarding === true ? ' HERMES_GUEST_ONBOARDING=1' : ''} ${hermes} ${profileArgs}${subCmd}`
 
   const detachedShell = `eval "exec $1>&-"; ${dashCmd} </dev/null >> ${logPath} 2>&1 & echo $!`
   const detachedSpawn = `child=$("$(command -v setsid || echo nohup)" sh -c ${shq(detachedShell)} hermes-update-child "$1" & echo $!)`

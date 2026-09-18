@@ -35,7 +35,7 @@ export class ZavorthGatewayControlSocketService {
     const pathname = deps.path || this.defaultPath;
     const origin = req.headers.host || '127.0.0.1';
     const url = new URL(req.url || '/', `ws://${origin}`);
-    if (url.pathname !== pathname) {
+    if (url.pathname !== pathname && url.pathname !== '/api/ws' && url.pathname !== '/ws') {
       return false;
     }
 

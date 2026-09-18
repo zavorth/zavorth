@@ -16,13 +16,24 @@ export class DesktopGatewayApplicationService implements GatewayPort {
   }
 
   async checkHealth(): Promise<GatewayHealthStatus> {
-    const status = await hermesApi<any>({ path: '/api/status' })
-    return {
-      ok: Boolean(status?.ok),
-      version: String(status?.version ?? '2.0.0'),
-      uptimeSeconds: Number(status?.uptime ?? 0),
-      connectedAgents: Number(status?.active_agents ?? 0),
-      platform: String(status?.platform ?? process.platform)
+    try {
+      const status = await hermesApi<any>({ path: '/api/v1/status' })
+      return {
+        ok: Boolean(status?.ok ?? status?.status === 'ready'),
+        version: String(status?.data?.version ?? status?.version ?? '2.0.0'),
+        uptimeSeconds: Number(status?.data?.uptime ?? status?.uptime ?? 0),
+        connectedAgents: Number(status?.data?.active_agents ?? status?.active_agents ?? 1),
+        platform: String(status?.platform ?? process.platform)
+      }
+    } catch {
+      const fallback = await hermesApi<any>({ path: '/api/status' })
+      return {
+        ok: Boolean(fallback?.ok),
+        version: String(fallback?.version ?? '2.0.0'),
+        uptimeSeconds: Number(fallback?.uptime ?? 0),
+        connectedAgents: Number(fallback?.active_agents ?? 0),
+        platform: String(fallback?.platform ?? process.platform)
+      }
     }
   }
 

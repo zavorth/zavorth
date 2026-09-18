@@ -1,4 +1,5 @@
 import * as http from 'http';
+import * as fs from 'fs';
 import type { Socket } from 'net';
 import type { PublicApiRouter } from '../../api/public/PublicApiRouter.js';
 import type { GatewayRuntime } from './GatewayRuntime.js';
@@ -60,6 +61,16 @@ export class GatewayHostService {
         const address = this.server?.address();
         if (address && typeof address === 'object') {
           this.listeningPort = address.port;
+        }
+        process.stdout.write(`ZAVORTH_BACKEND_READY port=${this.listeningPort}\n`);
+        process.stdout.write(`HERMES_BACKEND_READY port=${this.listeningPort}\n`);
+        const readyFile = process.env.ZAVORTH_DESKTOP_READY_FILE || process.env.HERMES_DESKTOP_READY_FILE;
+        if (readyFile) {
+          try {
+            fs.writeFileSync(readyFile, JSON.stringify({ port: this.listeningPort }), 'utf8');
+          } catch {
+            // ignore
+          }
         }
         resolve();
       });

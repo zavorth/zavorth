@@ -1,15 +1,23 @@
 import fs from 'node:fs'
 
-// `hermes serve` announces HERMES_BACKEND_READY; the legacy `hermes dashboard`
-// backend announces HERMES_DASHBOARD_READY. Accept either so the desktop spawn
-// works against both the headless backend and old/dashboard runtimes.
-const _READY_RE = /^HERMES_(?:BACKEND|DASHBOARD)_READY port=(\d+)/m
+// Recognizes Hermes backend/dashboard ready lines as well as Zavorth Native
+// readiness sentinels (ZAVORTH_BACKEND_READY, ZavorthControl web online, Gateway Host listening).
+const _READY_RE = /(?:(?:HERMES|ZAVORTH)_(?:BACKEND|DASHBOARD)_READY port=(\d+)|ZavorthControl web online at http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+)|Gateway Host listening on http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+))/m
 
-// Same sentinel inside a MERGED stdout+stderr buffer (the spawn-time output tail, a remote
-// `>> log 2>&1` file): uvicorn's stderr chunks end without a newline, so the sentinel can be
-// spliced onto them (`...process [4711]HERMES_BACKEND_READY port=65238`) and `^` never lines up
-// (#103792). Match on a token boundary instead; `port=<digits>` keeps prose mentions out.
-export const READY_IN_MERGED_OUTPUT_RE = /(?<!\w)HERMES_(?:BACKEND|DASHBOARD)_READY port=(\d+)/
+export const READY_IN_MERGED_OUTPUT_RE = /(?:(?<!\w)(?:HERMES|ZAVORTH)_(?:BACKEND|DASHBOARD)_READY port=(\d+)|(?<!\w)ZavorthControl web online at http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+)|(?<!\w)Gateway Host listening on http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+))/
+
+function parseAnnouncedPort(m: RegExpMatchArray | null): number | null {
+  if (!m) return null
+  for (let i = 1; i < m.length; i++) {
+    if (m[i]) {
+      const port = parseInt(m[i], 10)
+      if (Number.isFinite(port) && port > 0) {
+        return port
+      }
+    }
+  }
+  return null
+}
 
 // The announcement clock starts the instant the backend process is spawned —
 // before uvicorn binds its socket. On a cold install the child must first
@@ -97,10 +105,12 @@ function waitForDashboardPort(
         const m = line.match(_READY_RE)
 
         if (m) {
-          cleanup()
-          resolve(parseInt(m[1], 10))
-
-          return
+          const port = parseAnnouncedPort(m)
+          if (port !== null) {
+            cleanup()
+            resolve(port)
+            return
+          }
         }
       }
     }
@@ -135,8 +145,11 @@ function waitForDashboardPort(
       const m = alreadyBuffered ? alreadyBuffered.match(READY_IN_MERGED_OUTPUT_RE) : null
 
       if (m) {
-        cleanup()
-        resolve(parseInt(m[1], 10))
+        const port = parseAnnouncedPort(m)
+        if (port !== null) {
+          cleanup()
+          resolve(port)
+        }
       }
     }
   })

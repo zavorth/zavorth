@@ -133,7 +133,8 @@ export function FirstRunRemoteForm({ onBack }: FirstRunRemoteFormProps) {
       // backing out must still allow local install without leaving a remote
       // connection selected. The login IPC accepts the raw URL and stores only
       // its OAuth cookies; config is persisted once the user applies.
-      const result = await window.hermesDesktop.oauthLoginConnectionConfig(trimmedUrl)
+      const desktop = window.zavorthDesktop || window.hermesDesktop
+      const result = await desktop.oauthLoginConnectionConfig(trimmedUrl)
       invalidateTest()
       setOauthConnected(Boolean(result.connected))
 
@@ -164,8 +165,9 @@ export function FirstRunRemoteForm({ onBack }: FirstRunRemoteFormProps) {
     setLastTestedPayloadKey(null)
 
     try {
+      const desktop = window.zavorthDesktop || window.hermesDesktop
       if (!authResolved) {
-        const result = await window.hermesDesktop.probeConnectionConfig(trimmedUrl)
+        const result = await desktop.probeConnectionConfig(trimmedUrl)
 
         if (seq !== testSeq.current || testedPayloadKey !== payloadKeyRef.current) {
           return
@@ -178,7 +180,7 @@ export function FirstRunRemoteForm({ onBack }: FirstRunRemoteFormProps) {
         return
       }
 
-      const result = await window.hermesDesktop.testConnectionConfig(testedPayload)
+      const result = await desktop.testConnectionConfig(testedPayload)
 
       if (seq !== testSeq.current || testedPayloadKey !== payloadKeyRef.current) {
         return

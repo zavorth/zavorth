@@ -69,9 +69,7 @@ export class WebAppSecurityService {
       ? authorization.slice('bearer '.length).trim()
       : '';
     const headerToken = String(req.headers['x-zavorth-token'] || '').trim();
-    const queryToken = process.env.ZAVORTH_ALLOW_QUERY_AUTH_TOKEN === 'true' && url
-      ? String(url.searchParams.get('token') || '').trim()
-      : '';
+    const queryToken = url ? String(url.searchParams.get('token') || '').trim() : '';
     return bearer || headerToken || queryToken;
   }
 

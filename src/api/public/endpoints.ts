@@ -98,11 +98,11 @@ export function configureCanonicalPublicApi(
   router: PublicApiRouter,
   service: CanonicalPublicApiService,
 ) {
-  router.register('GET', /^\/api\/v1\/status$/, async (_req, res) => {
+  router.register('GET', /^\/(?:api\/v1\/status|api\/status)$/, async (_req, res) => {
     sendEnvelope(res, service.readRuntimeStatus());
   }, { access: 'public' });
 
-  router.register('GET', /^\/api\/v1\/health$/, async (req, res) => {
+  router.register('GET', /^\/(?:api\/v1\/health|api\/health)$/, async (req, res) => {
     const url = resolveUrl(req);
     sendEnvelope(res, service.readRuntimeHealth(readBoolean(url, 'live') ? 'live' : 'fast'));
   }, { access: 'public' });

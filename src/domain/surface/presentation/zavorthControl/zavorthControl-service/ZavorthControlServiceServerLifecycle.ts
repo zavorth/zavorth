@@ -1,4 +1,5 @@
 import * as http from 'http';
+import * as fs from 'fs';
 import type { Socket } from 'net';
 import type { ZavorthControlFacadeCompat } from './ZavorthControlServiceHelpers.js';
 
@@ -57,6 +58,10 @@ export async function startZavorthControlService(service: ZavorthControlServerSe
 
     service.server.listen(service.port, service.host, () => {
       service.isRunning = true;
+      const address = service.server?.address();
+      if (address && typeof address === 'object') {
+        service.port = address.port;
+      }
       service.runtimeState.write({
         filePath: service.runtimeStateFile,
         host: service.host,
@@ -64,6 +69,16 @@ export async function startZavorthControlService(service: ZavorthControlServerSe
         url: service.getUrl(),
         pid: process.pid,
       });
+      const readyFile = process.env.HERMES_DESKTOP_READY_FILE || process.env.ZAVORTH_DESKTOP_READY_FILE;
+      if (readyFile) {
+        try {
+          fs.writeFileSync(readyFile, JSON.stringify({ port: service.port }), 'utf8');
+        } catch {
+          // ignore
+        }
+      }
+      process.stdout.write(`ZAVORTH_BACKEND_READY port=${service.port}\n`);
+      process.stdout.write(`HERMES_BACKEND_READY port=${service.port}\n`);
       service.webApp.start();
       resolve(service.getUrl());
     });

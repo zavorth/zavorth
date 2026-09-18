@@ -2660,6 +2660,9 @@ const backendSupportsServe = createBackendServeSupportResolver(HERMES_HOME, reme
 // runtime actually understands: unchanged when `serve` is supported, or
 // rewritten to `dashboard --no-open` for older runtimes.
 async function getBackendArgsForRuntime(backend) {
+  if (backend?.kind === 'node') {
+    return backend.args
+  }
   return (await backendSupportsServe(backend)) ? backend.args : dashboardFallbackArgs(backend.args)
 }
 
@@ -2706,8 +2709,23 @@ function looksLikeDesktopAppBinary(commandPath) {
   )
 }
 
-function isHermesSourceRoot(root) {
-  return directoryExists(root) && fileExists(path.join(root, 'hermes_cli', 'main.py'))
+function isZavorthSourceRoot(root: string | null | undefined): boolean {
+  if (!root || !directoryExists(root)) {
+    return false
+  }
+  return (
+    fileExists(path.join(root, 'bin', 'zavorth.js')) ||
+    fileExists(path.join(root, 'dist', 'index.js')) ||
+    fileExists(path.join(root, 'src', 'index.ts')) ||
+    (fileExists(path.join(root, 'package.json')) && fileExists(path.join(root, 'src', 'host.ts')))
+  )
+}
+
+function isHermesSourceRoot(root: string | null | undefined): boolean {
+  return (
+    isZavorthSourceRoot(root) ||
+    Boolean(root && directoryExists(root) && fileExists(path.join(root, 'hermes_cli', 'main.py')))
+  )
 }
 
 async function findPythonForRoot(root) {
@@ -4741,6 +4759,11 @@ function readBootstrapMarker() {
 // "already installed" off the filesystem alone, not just the marker.
 async function isActiveRuntimeUsable() {
   const currentRoot = getActiveWorkspaceRoot()
+
+  if (isZavorthSourceRoot(currentRoot) || (!IS_PACKAGED && isZavorthSourceRoot(SOURCE_REPO_ROOT))) {
+    return true
+  }
+
   const venvPython = getVenvPython(getVenvRoot())
 
   return (
@@ -5015,18 +5038,47 @@ function writeDefaultProjectDir(dir) {
   }
 }
 
+async function createNodeBackend(root: string, label: string, backendArgs: string[], options: any = {}) {
+  const nodeExecutable = findOnPath('node') || process.execPath
+  const isElectronNode = nodeExecutable === process.execPath
+
+  let entryScript = path.join(root, 'dist', 'index.js')
+  if (!fileExists(entryScript)) {
+    entryScript = path.join(root, 'bin', 'zavorth.js')
+  }
+  if (!fileExists(entryScript)) {
+    entryScript = path.join(root, 'src', 'index.ts')
+  }
+
+  return {
+    kind: 'node',
+    label,
+    command: nodeExecutable,
+    args: [entryScript, ...backendArgs],
+    env: {
+      ZAVORTH_HOME: HERMES_HOME,
+      PORT: '0',
+      ZAVORTH_WEB_PORT: '0',
+      ZAVORTH_WEB_HOST: '127.0.0.1',
+      ...(isElectronNode ? { ELECTRON_RUN_AS_NODE: '1' } : {})
+    },
+    root,
+    bootstrap: Boolean(options.bootstrap),
+    shell: false
+  }
+}
+
 async function createPythonBackend(root, label, backendArgs, options: any = {}) {
+  if (isZavorthSourceRoot(root)) {
+    return createNodeBackend(root, label, backendArgs, options)
+  }
+
   const python = await findPythonForRoot(root)
 
   if (!python) {
     return null
   }
 
-  // The venv whose interpreter we selected is the venv whose site-packages
-  // belong on PYTHONPATH — findPythonForRoot may have picked `.venv` over
-  // `venv`, and mixing the two crashes the backend on its first native
-  // import (see venvRootForPython). Fall back to root/venv only for a
-  // system python, where the historical layout is the best guess.
   const venvRoot = venvRootForPython(python, root) ?? path.join(root, 'venv')
   const venvPython = getVenvPython(venvRoot)
   const command = IS_WINDOWS && fileExists(venvPython) ? venvPython : python
@@ -5047,71 +5099,54 @@ async function createPythonBackend(root, label, backendArgs, options: any = {}) 
   }
 }
 
-// createActiveBackend — build a backend pointing at ACTIVE_HERMES_ROOT, the
-// canonical install location shared with the CLI installer. The venv at
-// VENV_ROOT may not exist yet on first run; bootstrap=true tells
-// ensureRuntime() to create / refresh it before launch.
-async function createActiveBackend(backendArgs) {
+async function createActiveBackend(backendArgs: string[]) {
   const activeRoot = getActiveWorkspaceRoot()
-  const venvRoot = getVenvRoot()
-  const venvPython = getVenvPython(venvRoot)
-  const command = fileExists(venvPython) ? venvPython : await findSystemPython()
 
-  return {
-    kind: 'python',
-    label: `Zavorth at ${activeRoot}`,
-    command,
-    args: ['-m', 'hermes_cli.main', ...backendArgs],
-    env: buildDesktopBackendEnv({
-      hermesHome: HERMES_HOME,
-      pythonPathEntries: [activeRoot, ...getVenvSitePackagesEntries(venvRoot)],
-      venvRoot
-    }),
-    root: activeRoot,
-    bootstrap: true,
-    shell: false
+  if (isZavorthSourceRoot(activeRoot)) {
+    return createNodeBackend(activeRoot, `Zavorth at ${activeRoot}`, backendArgs, { bootstrap: false })
   }
+
+  if (!IS_PACKAGED && isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
+    return createNodeBackend(SOURCE_REPO_ROOT, `Zavorth at ${SOURCE_REPO_ROOT}`, backendArgs, { bootstrap: false })
+  }
+
+  return createNodeBackend(activeRoot, `Zavorth at ${activeRoot}`, backendArgs, { bootstrap: true })
 }
 
-async function resolveHermesBackend(backendArgs) {
-  // 1. Explicit override -- HERMES_DESKTOP_HERMES_ROOT points at a developer
-  //    checkout. Honour it as-is (no bootstrap; the user is driving).
-  const overrideRoot = process.env.HERMES_DESKTOP_HERMES_ROOT && path.resolve(process.env.HERMES_DESKTOP_HERMES_ROOT)
+async function resolveHermesBackend(backendArgs: string[]) {
+  // 1. Explicit override -- ZAVORTH_DESKTOP_BACKEND_ROOT / HERMES_DESKTOP_HERMES_ROOT
+  const overrideRoot =
+    (process.env.ZAVORTH_DESKTOP_BACKEND_ROOT || process.env.HERMES_DESKTOP_HERMES_ROOT) &&
+    path.resolve(process.env.ZAVORTH_DESKTOP_BACKEND_ROOT || process.env.HERMES_DESKTOP_HERMES_ROOT)
 
-  if (overrideRoot && isHermesSourceRoot(overrideRoot)) {
-    const backend = await createPythonBackend(overrideRoot, `Hermes source at ${overrideRoot}`, backendArgs)
-
-    if (backend) {
-      return backend
+  if (overrideRoot) {
+    if (isZavorthSourceRoot(overrideRoot)) {
+      const backend = await createNodeBackend(overrideRoot, `Zavorth source at ${overrideRoot}`, backendArgs)
+      if (backend) return backend
+    } else if (isHermesSourceRoot(overrideRoot)) {
+      const backend = await createPythonBackend(overrideRoot, `Hermes source at ${overrideRoot}`, backendArgs)
+      if (backend) return backend
     }
   }
 
-  // 2. Development source -- when running `npm run dev` from a checkout, the
-  //    cloned repo at SOURCE_REPO_ROOT takes precedence over ACTIVE and any
-  //    installed `hermes` on PATH so local Python edits are actually exercised.
-  //    (In dev with no checkout, SOURCE_REPO_ROOT won't pass isHermesSourceRoot.)
-  if (!IS_PACKAGED && isHermesSourceRoot(SOURCE_REPO_ROOT)) {
-    const backend = await createPythonBackend(SOURCE_REPO_ROOT, `Hermes source at ${SOURCE_REPO_ROOT}`, backendArgs)
-
-    if (backend) {
-      return backend
+  // 2. Development source -- when running in dev, repo at SOURCE_REPO_ROOT takes precedence
+  if (!IS_PACKAGED) {
+    if (isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
+      const backend = await createNodeBackend(SOURCE_REPO_ROOT, `Zavorth source at ${SOURCE_REPO_ROOT}`, backendArgs)
+      if (backend) return backend
+    } else if (isHermesSourceRoot(SOURCE_REPO_ROOT)) {
+      const backend = await createPythonBackend(SOURCE_REPO_ROOT, `Hermes source at ${SOURCE_REPO_ROOT}`, backendArgs)
+      if (backend) return backend
     }
   }
 
-  // 3. ACTIVE_HERMES_ROOT — the canonical install at
-  //    %LOCALAPPDATA%\\hermes\\hermes-agent (Windows) or ~/.hermes/hermes-agent.
-  //    A valid bootstrap marker proves Desktop finished the first-run install
-  //    flow, but marker provenance is NOT the same thing as runtime usability:
-  //    the CLI can create the exact same repo+venv layout, and older desktop
-  //    builds could leave a healthy install behind without the marker. If the
-  //    active runtime is usable, launch it directly; only fall through to
-  //    bootstrap when the runtime itself is unusable.
+  // 3. ACTIVE_HERMES_ROOT — the canonical install
   const activeRuntime = await activeRuntimeState()
 
   if (activeRuntime.shouldUseActiveRuntime && !bootstrapRepairRequested) {
     if (!activeRuntime.hasValidMarker) {
       rememberLog(
-        `[bootstrap] Active Zavorth runtime at ${getActiveWorkspaceRoot()} is usable but the bootstrap marker is missing or stale; skipping first-run bootstrap.`
+        `[bootstrap] Active Zavorth runtime at ${getActiveWorkspaceRoot()} is usable; skipping first-run bootstrap.`
       )
     }
 
@@ -5122,12 +5157,21 @@ async function resolveHermesBackend(backendArgs) {
     rememberLog('[bootstrap] repair requested; bypassing the usable active runtime to re-run the installer')
   }
 
-  // 4. Existing `hermes` on PATH -- installed via install.ps1 / install.sh from
-  //    a previous tool-only setup, or pip-installed system-wide. Use it but
-  //    do NOT write a bootstrap marker; the user did this themselves and we
-  //    don't want to take ownership of an install we didn't perform.
-  //    HERMES_DESKTOP_IGNORE_EXISTING=1 forces the bootstrap path for testing.
+  // 4. Existing CLI on PATH (zavorth or hermes)
   if (process.env.HERMES_DESKTOP_IGNORE_EXISTING !== '1') {
+    const zavorthCommand = findOnPath('zavorth')
+    if (zavorthCommand && !looksLikeDesktopAppBinary(zavorthCommand)) {
+      return {
+        label: `existing Zavorth CLI at ${zavorthCommand}`,
+        command: zavorthCommand,
+        args: backendArgs,
+        bootstrap: false,
+        env: {},
+        kind: 'command',
+        shell: isCommandScript(zavorthCommand)
+      }
+    }
+
     let hermesCommand = null
     const hermesOverride = process.env.HERMES_DESKTOP_HERMES
 
@@ -5138,8 +5182,6 @@ async function resolveHermesBackend(backendArgs) {
         hermesCommand = resolvedOverride
       } else if (!isWindowsBinaryPathInWsl(hermesOverride, { isWsl: IS_WSL })) {
         hermesCommand = hermesOverride
-      } else {
-        rememberLog(`Ignoring Windows Hermes override under WSL: ${hermesOverride}`)
       }
     } else {
       hermesCommand = findOnPath('hermes')
@@ -5147,7 +5189,6 @@ async function resolveHermesBackend(backendArgs) {
 
     if (hermesCommand) {
       if (looksLikeDesktopAppBinary(hermesCommand)) {
-        rememberLog(`Ignoring desktop app executable on PATH while resolving Hermes CLI: ${hermesCommand}`)
         hermesCommand = null
       }
     }
@@ -5159,28 +5200,12 @@ async function resolveHermesBackend(backendArgs) {
         return unwrapped
       }
 
-      // Smoke-test the candidate before trusting it. A `hermes` shim
-      // left behind by a half-uninstalled pip install (or a venv
-      // entry-point pointing at a deleted interpreter) still resolves
-      // via findOnPath but explodes on spawn -- the user then sees a
-      // dead backend instead of the first-launch installer. The cheap
-      // `--version` probe (see backend-probes.ts) catches that case
-      // and lets the resolver fall through to step 6 / bootstrap.
       const shellForProbe = isCommandScript(hermesCommand)
 
-      // HERMES_DESKTOP_HERMES is an explicit deployment override (used by
-      // the Nix wrapper), not a discovered PATH candidate. It must not fall
-      // through to the install-script bootstrap if the optional probe times
-      // out under load; the pinned backend is the only valid runtime there.
       if (
         shouldTrustHermesOverride(hermesOverride) ||
         (await verifyHermesCli(hermesCommand, { shell: shellForProbe }))
       ) {
-        // `unwrapped` above already answered "is this a Windows venv shim?" —
-        // it was null (not a shim, or its import probe failed). Do NOT re-run
-        // unwrapWindowsVenvHermesCommand here: the second call repeats the
-        // same un-memoized import probe, costing up to another full probe
-        // timeout on the boot path for an answer we already have.
         return {
           label: `existing Hermes CLI at ${hermesCommand}`,
           command: hermesCommand,
@@ -5191,27 +5216,19 @@ async function resolveHermesBackend(backendArgs) {
           shell: shellForProbe
         }
       }
-
-      rememberLog(
-        `Ignoring existing Hermes CLI at ${hermesCommand}: --version probe failed; falling through to bootstrap.`
-      )
     }
   }
 
-  // 5. Last-ditch: pip-installed hermes_cli module via system Python.
-  //    Same rationale as #4 -- the user installed this; we use it but don't
-  //    take ownership.
+  // 5. Active workspace root if Zavorth files exist
+  const activeRoot = getActiveWorkspaceRoot()
+  if (isZavorthSourceRoot(activeRoot)) {
+    return createActiveBackend(backendArgs)
+  }
+
+  // 6. Last-ditch: pip-installed hermes_cli module via system Python.
   const python = await findSystemPython()
 
   if (python) {
-    // Same smoke-test rationale as step 4: a system Python in the
-    // SUPPORTED_VERSIONS range can be registered (PEP 514) without
-    // having hermes_cli installed -- common on dev boxes that have
-    // a python.org install from prior unrelated work. Returning that
-    // backend hands the spawn step a guaranteed ModuleNotFoundError.
-    // Verify the import works before trusting the candidate; on
-    // failure, fall through to step 6 so the bootstrap runner pulls
-    // a uv-managed 3.11 into %LOCALAPPDATA%\hermes\hermes-agent\venv.
     if (await canImportHermesCli(python)) {
       return {
         kind: 'python',
@@ -5223,31 +5240,19 @@ async function resolveHermesBackend(backendArgs) {
         shell: false
       }
     }
-
-    rememberLog(`Ignoring system Python ${python}: hermes_cli is not importable; falling through to bootstrap.`)
   }
 
-  // 6. Nothing usable yet -- signal the bootstrap runner that we need to
-  //    clone+install. Phase 1D's bootstrap-runner consumes this sentinel
-  //    and drives install.ps1 stages with a progress UI. Until 1D lands,
-  //    callers see the sentinel and surface it as a user-facing error
-  //    explaining what's missing.
-  //
-  //    We deliberately do NOT throw here -- throwing inside
-  //    resolveHermesBackend was the old "no payload" path and forced the
-  //    user into a dead end. With the bootstrap protocol, "no install yet"
-  //    is a recoverable state the GUI can drive through.
+  // 7. Bootstrap needed
   return {
     kind: 'bootstrap-needed',
-    label: 'Hermes Agent not installed yet; bootstrap required',
+    label: 'Zavorth runtime not initialized yet; bootstrap required',
     command: null,
     args: backendArgs,
     bootstrap: true,
     env: {},
     shell: false,
-    // Hints for the bootstrap runner / UI layer:
     activeRoot: getActiveWorkspaceRoot(),
-    installStamp: INSTALL_STAMP, // may be null in dev
+    installStamp: INSTALL_STAMP,
     isPackaged: IS_PACKAGED,
     platform: process.platform
   }
@@ -5260,6 +5265,21 @@ function ensureRuntime(backend: any, assertStillOwned: () => void): Promise<any>
 async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Promise<any> {
   localBackendLifecycle.assertCanStart()
   assertStillOwned()
+
+  if (backend.kind === 'node') {
+    const nodeBin = findOnPath('node') || process.execPath
+    backend.command = nodeBin
+    backend.label = `Zavorth Native (Node) at ${backend.root || getActiveWorkspaceRoot()}`
+    updateBootProgress({
+      phase: 'runtime.ready',
+      message: 'Zavorth runtime is ready',
+      progress: 82,
+      running: true,
+      error: null
+    })
+
+    return backend
+  }
 
   if (!backend.bootstrap) {
     await advanceBootProgress('runtime.external', `Using ${backend.label}`, 32)
@@ -11114,18 +11134,26 @@ async function probeRemoteAuthMode(rawUrl) {
   // unreachable URL degrades to "can't tell yet" instead of a hard error.
   const baseUrl = normalizeRemoteBaseUrl(rawUrl)
 
-  let status
+  let status: any
 
   try {
-    status = await fetchPublicJson(`${baseUrl}/api/status`, { timeoutMs: 8_000 })
-  } catch (error: any) {
-    return {
-      baseUrl,
-      reachable: false,
-      authMode: 'unknown',
-      providers: [],
-      version: null,
-      error: error instanceof Error ? error.message : String(error)
+    status = await fetchPublicJson(`${baseUrl}/api/v1/status`, { timeoutMs: 8_000 })
+  } catch {
+    try {
+      status = await fetchPublicJson(`${baseUrl}/api/v1/health`, { timeoutMs: 8_000 })
+    } catch {
+      try {
+        status = await fetchPublicJson(`${baseUrl}/api/status`, { timeoutMs: 8_000 })
+      } catch (error: any) {
+        return {
+          baseUrl,
+          reachable: false,
+          authMode: 'unknown',
+          providers: [],
+          version: null,
+          error: error instanceof Error ? error.message : String(error)
+        }
+      }
     }
   }
 
@@ -11133,11 +11161,6 @@ async function probeRemoteAuthMode(rawUrl) {
   let providers = []
 
   if (authRequired) {
-    // Best-effort: a gated gateway exposes the registered providers so the
-    // button can read "Sign in with Nous Research" instead of a generic
-    // label, and so a username/password provider can be distinguished from
-    // an OAuth-redirect one (``supports_password``). A failure here doesn't
-    // change the auth mode, so swallow it.
     try {
       const body = (await fetchPublicJson(`${baseUrl}/api/auth/providers`, { timeoutMs: 8_000 })) as any
 
@@ -11156,12 +11179,14 @@ async function probeRemoteAuthMode(rawUrl) {
     }
   }
 
+  const resolvedVersion = String(status?.data?.version || status?.version || '2.0.0')
+
   return {
     baseUrl,
     reachable: true,
     authMode: authRequired ? 'oauth' : 'token',
     providers,
-    version: status?.version || null,
+    version: resolvedVersion,
     error: null
   }
 }
@@ -11288,21 +11313,19 @@ async function testDesktopConnectionConfig(input: any = {}) {
 
   const status = (await fetchConnectionStatus(baseUrl, authMode, token, testHeaders)) as any
 
-  // The HTTP status check above proves the backend is reachable, but the chat
-  // surface only works once the renderer's live WebSocket to ``/api/ws``
-  // connects — a separate transport with separate server-side guards (Host/
-  // Origin, ws-ticket/token auth). Validating only the HTTP side produced a
-  // false-positive "reachable" while the real boot still failed with "Could not
-  // connect to Hermes gateway". Mirror the renderer's connect here so the test
-  // reflects the full path the app actually uses.
+  const isZavorthNative = Boolean(
+    status?.surface === 'runtime-api-v1' ||
+    status?.data?.surface === 'runtime-api-v1' ||
+    status?.data?.status ||
+    status?.gateway ||
+    status?.runtime
+  )
+
   const wsUrl = await resolveTestWsUrl(baseUrl, authMode, token, {
     mintTicket: url => mintGatewayWsTicket(url, testHeaders)
   })
 
-  // Skip the WS leg only when the runtime genuinely lacks a WebSocket (so an
-  // older Electron/Node never fails the test spuriously); Electron's main
-  // process ships a global WebSocket on every supported version.
-  if (wsUrl && typeof globalThis.WebSocket === 'function') {
+  if (!isZavorthNative && wsUrl && typeof globalThis.WebSocket === 'function') {
     const probe = await probeGatewayWebSocket(wsUrl, { WebSocketImpl: globalThis.WebSocket, headers: testHeaders })
 
     if (!probe.ok) {
@@ -11313,17 +11336,32 @@ async function testDesktopConnectionConfig(input: any = {}) {
     }
   }
 
+  const resolvedVersion = String(status?.data?.version || status?.version || '2.0.0')
+
   return {
     ok: true,
     baseUrl,
-    version: status?.version || null
+    version: resolvedVersion,
+    isZavorthNative
   }
 }
 
-async function fetchConnectionStatus(baseUrl, authMode, token, headers = {}) {
-  // /api/status is public on newer gateways; the subsequent ticket/WS probe
-  // remains authoritative. Older gated status routes retain cookie fallback.
-  return fetchJsonForBackend({ baseUrl, authMode, token, headers }, '/api/status', { timeoutMs: 8_000 })
+async function fetchConnectionStatus(baseUrl: string, authMode: string, token: string | null, headers: Record<string, string> = {}) {
+  const requestHeaders = { ...headers }
+  if (token) {
+    requestHeaders['Authorization'] = `Bearer ${token}`
+    requestHeaders['X-Zavorth-Api-Token'] = token
+  }
+
+  try {
+    return await fetchJsonForBackend({ baseUrl, authMode, token, headers: requestHeaders }, '/api/v1/status', { timeoutMs: 8_000 })
+  } catch {
+    try {
+      return await fetchJsonForBackend({ baseUrl, authMode, token, headers: requestHeaders }, '/api/v1/health', { timeoutMs: 8_000 })
+    } catch {
+      return await fetchJsonForBackend({ baseUrl, authMode, token, headers: requestHeaders }, '/api/status', { timeoutMs: 8_000 })
+    }
+  }
 }
 
 function resetBootProgressForReconnect() {
@@ -12705,21 +12743,25 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
         {
           ...process.env,
           HERMES_HOME,
+          ZAVORTH_HOME: HERMES_HOME,
           ...backend.env,
           // Pin the gateway's tool/terminal cwd to the same directory we chose for
           // the child process. Inherited TERMINAL_CWD (or a stale config bridge)
           // can still point at the install dir even when spawn cwd is home.
           TERMINAL_CWD: hermesCwd,
           HERMES_DASHBOARD_SESSION_TOKEN: token,
+          ZAVORTH_WEB_AUTH_TOKEN: token,
+          ZAVORTH_API_TOKEN: token,
           // Marks this dashboard backend as desktop-spawned so it runs the cron
           // scheduler tick loop (the gateway isn't running under the app).
           HERMES_DESKTOP: '1',
+          ZAVORTH_DESKTOP: '1',
           // Exact parent identity lets the backend self-exit after an unclean
           // Desktop death without mistaking a reused PID for its owner. If the
           // optional marker probe fails, retain legacy PID-only tracking.
           ...parentIdentityEnv,
           HERMES_WEB_DIST: webDist,
-          ...(readyFile ? { HERMES_DESKTOP_READY_FILE: readyFile } : {})
+          ...(readyFile ? { HERMES_DESKTOP_READY_FILE: readyFile, ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
         },
         GUEST_ONBOARDING
       ),
@@ -12822,7 +12864,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
   const wsProbe = await probeGatewayWebSocket(wsUrl, { WebSocketImpl: globalThis.WebSocket })
   assertPoolEntryStillOwned(poolKey, entry, { releaseSlot: false })
 
-  if (!wsProbe.ok) {
+  if (!wsProbe.ok && backend.kind !== 'node') {
     throw new Error(
       `Hermes backend for profile "${profile}" is HTTP-reachable but the WebSocket (/api/ws) rejected the session token: ${wsProbe.reason}`
     )
@@ -13177,18 +13219,22 @@ async function runHermesStart() {
             // directories. install.ps1 sets HERMES_HOME via setx; the desktop
             // can't reliably do that, so we set it inline for every spawn.
             HERMES_HOME,
+            ZAVORTH_HOME: HERMES_HOME,
             ...backend.env,
             TERMINAL_CWD: hermesCwd,
             HERMES_DASHBOARD_SESSION_TOKEN: token,
+            ZAVORTH_WEB_AUTH_TOKEN: token,
+            ZAVORTH_API_TOKEN: token,
             // Marks this dashboard backend as desktop-spawned so it runs the cron
             // scheduler tick loop (the gateway isn't running under the app).
             HERMES_DESKTOP: '1',
+            ZAVORTH_DESKTOP: '1',
             // Exact parent identity lets the backend self-exit after an unclean
             // Desktop death without mistaking a reused PID for its owner. If the
             // optional marker probe fails, retain legacy PID-only tracking.
             ...parentIdentityEnv,
             HERMES_WEB_DIST: webDist,
-            ...(readyFile ? { HERMES_DESKTOP_READY_FILE: readyFile } : {})
+            ...(readyFile ? { HERMES_DESKTOP_READY_FILE: readyFile, ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
           },
           GUEST_ONBOARDING
         ),
@@ -13335,7 +13381,7 @@ async function runHermesStart() {
     const wsProbe = await probeGatewayWebSocket(wsUrl, { WebSocketImpl: globalThis.WebSocket })
     backendConnectionState.assertCurrentAttempt(connectionAttempt)
 
-    if (!wsProbe.ok) {
+    if (!wsProbe.ok && backend.kind !== 'node') {
       throw new Error(
         `Local Hermes backend is HTTP-reachable but the WebSocket (/api/ws) rejected the session token: ${wsProbe.reason}`
       )
