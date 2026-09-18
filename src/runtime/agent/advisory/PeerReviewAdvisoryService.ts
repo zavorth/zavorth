@@ -1,9 +1,14 @@
+import crypto from 'node:crypto';
 import type {
   DialecticDebate,
   DissentingOpinion,
   PeerReviewActionInput,
   PeerReviewAssessment,
 } from './PeerReviewContract.js';
+import type {
+  IMemoryDialecticDebater,
+  MemoryDialecticVerdict,
+} from '../../../contracts/memory/MemoryCausalLineageContract.js';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 
@@ -22,7 +27,7 @@ export interface PeerReviewAdvisoryOptions {
   customCleanCodeRules?: Array<(input: PeerReviewActionInput) => DissentingOpinion | null>;
 }
 
-export class PeerReviewAdvisoryService {
+export class PeerReviewAdvisoryService implements IMemoryDialecticDebater {
   private readonly semanticEvaluator?: SemanticReviewEvaluator | null;
   private readonly customSecurityRules: Array<(input: PeerReviewActionInput) => DissentingOpinion | null>;
   private readonly customCleanCodeRules: Array<(input: PeerReviewActionInput) => DissentingOpinion | null>;
@@ -290,5 +295,105 @@ export class PeerReviewAdvisoryService {
     }
 
     return tokens;
+  }
+
+  public async conductCandidateDebate(candidate: {
+    key: string;
+    value: string;
+    confidence: number;
+    category?: string | null;
+  }): Promise<MemoryDialecticVerdict> {
+    const timestamp = new Date().toISOString();
+
+    if (this.semanticEvaluator?.conductDialecticDebate) {
+      try {
+        const topic = `Should candidate memory '${candidate.key}' be promoted to long-term memory? Stated value: "${candidate.value}" (confidence: ${candidate.confidence})`;
+        const debate = await this.semanticEvaluator.conductDialecticDebate(
+          topic,
+          'Advocate (pro-retention)',
+          'Skeptic (counter-adversary)',
+        );
+        if (debate) {
+          const recLower = (debate.synthesis?.actionableRecommendation || '').toLowerCase();
+          const consensusText = (debate.synthesis?.consensusPoints || []).join(' ').toLowerCase();
+          const fullSynthesis = `${debate.synthesis?.actionableRecommendation || ''} [Consensus: ${(debate.synthesis?.consensusPoints || []).join('; ')}]`;
+
+          let outcome: 'adopt' | 'reject' | 'refine' = 'adopt';
+          if (recLower.includes('reject') || consensusText.includes('reject')) {
+            outcome = 'reject';
+          } else if ((recLower.includes('refine') || consensusText.includes('refine')) && !recLower.includes('adopt')) {
+            outcome = 'refine';
+          } else {
+            outcome = 'adopt';
+          }
+
+          const thesisText = `${debate.thesis?.position || ''}: ${(debate.thesis?.arguments || []).join('; ')}`;
+          const antithesisText = `${debate.antithesis?.position || ''}: ${(debate.antithesis?.counterArguments || []).join('; ')}`;
+          const finalConfidence = outcome === 'adopt' ? Math.max(candidate.confidence, 0.85) : outcome === 'refine' ? 0.5 : 0.1;
+
+          const payload = `${candidate.key}:${outcome}:${finalConfidence.toFixed(2)}:${timestamp}`;
+          const signature = crypto.createHash('sha256').update(payload).digest('hex');
+
+          return {
+            candidateKey: candidate.key,
+            outcome,
+            advocateArgument: thesisText,
+            skepticArgument: antithesisText,
+            arbiterSynthesis: fullSynthesis,
+            finalConfidence,
+            timestamp,
+            signature,
+          };
+        }
+      } catch (err: unknown) {
+        logger.debug(`Semantic debate failed, falling back to structural heuristics: ${asErrorLike(err).message}`);
+      }
+    }
+
+    const valLower = candidate.value.toLowerCase();
+    const hasSensitiveTokens =
+      valLower.includes('password') ||
+      valLower.includes('secret') ||
+      valLower.includes('token') ||
+      valLower.includes('key=');
+    const isVague = candidate.value.length < 15;
+    const isHighConfidence = candidate.confidence >= 0.8;
+
+    let outcome: 'adopt' | 'reject' | 'refine' = 'adopt';
+    let advocateArgument = `Candidate represents useful observed knowledge for category '${candidate.category || 'general'}' with confidence ${candidate.confidence.toFixed(2)}.`;
+    let skepticArgument = 'No critical contradictions or fragility detected.';
+    let arbiterSynthesis = 'Approved for promotion into candidate/long-term memory.';
+    let finalConfidence = candidate.confidence;
+
+    if (hasSensitiveTokens) {
+      outcome = 'reject';
+      skepticArgument = 'Candidate contains potential secrets or security-sensitive credentials.';
+      arbiterSynthesis = 'Rejected to prevent credential leakage into long-term memory store.';
+      finalConfidence = 0.1;
+    } else if (isVague) {
+      outcome = 'refine';
+      skepticArgument = 'Information is overly concise or vague, risking ambiguous recalls.';
+      arbiterSynthesis = 'Recommend refining with richer context before long-term consolidation.';
+      finalConfidence = Math.min(candidate.confidence, 0.5);
+    } else if (!isHighConfidence) {
+      outcome = 'refine';
+      skepticArgument = `Initial observation confidence (${candidate.confidence.toFixed(2)}) is below high-certainty bar (0.80).`;
+      arbiterSynthesis = 'Recommend observing additional corroborating signals before promotion.';
+      finalConfidence = candidate.confidence;
+    }
+
+    const payload = `${candidate.key}:${outcome}:${finalConfidence.toFixed(2)}:${timestamp}`;
+    const signature = crypto.createHash('sha256').update(payload).digest('hex');
+
+    return {
+      candidateKey: candidate.key,
+      outcome,
+      advocateArgument,
+      skepticArgument,
+      arbiterSynthesis,
+      finalConfidence,
+      timestamp,
+      signature,
+    };
   }
 }

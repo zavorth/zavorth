@@ -35,6 +35,8 @@ export type MemoryCandidate = {
   readonly contradicted?: boolean;
 };
 
+import type { RecallCausalLineage, RecallCausalTrace } from './MemoryCausalLineageContract.js';
+
 export type DimensionScores = {
   readonly relevance: number;
   readonly trust: number;
@@ -51,6 +53,7 @@ export type ScoredMemoryResult = {
   readonly temporalDecayMultiplier: number;
   readonly spilled: boolean;
   readonly contradictionFlagged: boolean;
+  readonly lineage?: RecallCausalLineage;
 };
 
 export type RecallAuditReceipt = {
@@ -61,6 +64,7 @@ export type RecallAuditReceipt = {
   readonly selectedCount: number;
   readonly timestamp: string;
   readonly signature: string;
+  readonly causalTrace?: RecallCausalTrace;
 };
 
 export interface IMemoryRecallScorer {
@@ -83,5 +87,6 @@ export interface IMemoryRecallScorer {
     skippedTrivial: boolean,
     totalCandidates: number,
     selectedCount: number,
+    causalTrace?: RecallCausalTrace,
   ): RecallAuditReceipt;
 }

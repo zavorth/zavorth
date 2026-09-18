@@ -22,6 +22,8 @@ import type {
   MemoryTrustEntry,
 } from '../contracts/memory/MemoryTrustLedgerContract.js';
 import { MemoryTrustLedger } from './memory/MemoryTrustLedger.js';
+import crypto from 'node:crypto';
+import type { RecallCausalLineage, RecallCausalTrace } from '../contracts/memory/MemoryCausalLineageContract.js';
 import {
   resolveMemoryScoringRuntime,
   type RecallScoringMode,
@@ -165,6 +167,7 @@ export type ZavorthMemoryPlaneSnapshot = {
     operatorSummary: string;
   };
   lastRecallReceipt?: RecallAuditReceipt | null;
+  lastRecallCausalTrace?: RecallCausalTrace | null;
 };
 
 async function withLedgerBatch<T>(ledger: IMemoryTrustLedger | null, work: () => Promise<T>): Promise<T> {
@@ -191,6 +194,7 @@ export class ZavorthMemoryPlaneService {
   private readonly recallScoringSource: RecallScoringSource;
   private readonly enableRecallScorer: boolean;
   private lastRecallReceipt: RecallAuditReceipt | null = null;
+  private lastRecallCausalTrace: RecallCausalTrace | null = null;
 
   constructor(runtime: ZavorthMemoryPlaneRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -274,6 +278,10 @@ export class ZavorthMemoryPlaneService {
 
   public async recordMemoryUnhelpful(memoryKey: string): Promise<MemoryTrustEntry | null> {
     return this.recordMemoryFeedback(memoryKey, 'unhelpful');
+  }
+
+  public async queryRelevantMemories(userId: string | null, query: string): Promise<MemoryEntry[]> {
+    return this.readRelevantMemories(userId, query);
   }
 
   public buildSnapshotFast(input: ZavorthMemoryPlaneInput = {}): ZavorthMemoryPlaneSnapshot {
@@ -431,11 +439,16 @@ export class ZavorthMemoryPlaneService {
         }),
       },
       lastRecallReceipt: this.lastRecallReceipt || null,
+      lastRecallCausalTrace: this.lastRecallCausalTrace || null,
     };
   }
 
   public getLastRecallReceipt(): RecallAuditReceipt | null {
     return this.lastRecallReceipt;
+  }
+
+  public getLastRecallCausalTrace(): RecallCausalTrace | null {
+    return this.lastRecallCausalTrace;
   }
 
   private buildSuggestedActions(input: {
@@ -912,7 +925,26 @@ export class ZavorthMemoryPlaneService {
           }
         });
       }
-      this.lastRecallReceipt = this.recallScorer.createAuditReceipt(trimmedQuery, false, candidates.length, scored.length);
+      const lineages = scored.map((res) => res.lineage).filter((l): l is RecallCausalLineage => Boolean(l));
+      const causalTrace: RecallCausalTrace | undefined =
+        lineages.length > 0
+          ? {
+              traceId: `trace_${crypto.randomBytes(8).toString('hex')}`,
+              query: trimmedQuery,
+              totalCandidatesEvaluated: candidates.length,
+              recalledCount: scored.length,
+              lineage: lineages,
+              timestamp: this.now().toISOString(),
+            }
+          : undefined;
+      this.lastRecallCausalTrace = causalTrace || null;
+      this.lastRecallReceipt = this.recallScorer.createAuditReceipt(
+        trimmedQuery,
+        false,
+        candidates.length,
+        scored.length,
+        causalTrace,
+      );
 
       let syntheticId = 1;
       return scored.map((res) => ({

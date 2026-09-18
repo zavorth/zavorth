@@ -8,6 +8,7 @@ import type {
   RecallAuditReceipt,
   ScoredMemoryResult,
 } from '../../contracts/memory/MemoryRecallScorerContract.js';
+import type { RecallCausalLineage, RecallCausalTrace } from '../../contracts/memory/MemoryCausalLineageContract.js';
 import type { IMemoryTrustLedger } from '../../contracts/memory/MemoryTrustLedgerContract.js';
 import { logger } from '../../logger.js';
 
@@ -231,8 +232,7 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
       });
     }
 
-    scoredList.sort((a, b) => b.compositeScore - a.compositeScore);
-    return scoredList.slice(0, topK);
+    return this.attachLineage(scoredList, query, topK, new Date(now).toISOString());
   }
 
   public async scoreCandidatesAsync(
@@ -346,8 +346,7 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
       });
     }
 
-    scoredList.sort((a, b) => b.compositeScore - a.compositeScore);
-    return scoredList.slice(0, topK);
+    return this.attachLineage(scoredList, query, topK, new Date(now).toISOString());
   }
 
   public createAuditReceipt(
@@ -355,6 +354,7 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
     skippedTrivial: boolean,
     totalCandidates: number,
     selectedCount: number,
+    causalTrace?: RecallCausalTrace,
   ): RecallAuditReceipt {
     const timestamp = this.clock().toISOString();
     const payload = `${query}:${skippedTrivial}:${totalCandidates}:${selectedCount}:${timestamp}`;
@@ -369,7 +369,49 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
       selectedCount,
       timestamp,
       signature,
+      causalTrace,
     };
+  }
+
+  private attachLineage(
+    scoredList: ScoredMemoryResult[],
+    query: string,
+    topK: number,
+    timestamp: string,
+  ): ScoredMemoryResult[] {
+    scoredList.sort((a, b) => b.compositeScore - a.compositeScore);
+    const topResults = scoredList.slice(0, topK);
+
+    return topResults.map((result, idx) => {
+      const rank = idx + 1;
+      const dims = result.dimensionScores;
+      const relContrib = Math.round(this.weights.relevance * dims.relevance * 10000) / 10000;
+      const trustContrib = Math.round(this.weights.trust * dims.trust * 10000) / 10000;
+      const recencyContrib = Math.round(this.weights.recency * dims.recency * 10000) / 10000;
+      const freqContrib = Math.round(this.weights.frequency * dims.frequency * 10000) / 10000;
+      const divContrib = Math.round(this.weights.diversity * dims.diversity * 10000) / 10000;
+      const consolContrib = Math.round(this.weights.consolidation * dims.consolidation * 10000) / 10000;
+
+      const lineage: RecallCausalLineage = {
+        query,
+        memoryKey: result.candidate.key,
+        rank,
+        finalScore: result.compositeScore,
+        relevanceContribution: relContrib,
+        trustContribution: trustContrib,
+        recencyContribution: recencyContrib,
+        frequencyContribution: freqContrib,
+        diversityContribution: divContrib,
+        consolidationContribution: consolContrib,
+        selectedReason: `Ranked #${rank} with composite score ${result.compositeScore.toFixed(4)} (relevance=${relContrib}, trust=${trustContrib}, recency=${recencyContrib}).`,
+        timestamp,
+      };
+
+      return {
+        ...result,
+        lineage,
+      };
+    });
   }
 
   private resolveWeights(options: MemoryRecallScorerOptions): MemoryRecallWeights {
