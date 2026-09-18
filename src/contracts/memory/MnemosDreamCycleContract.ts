@@ -1,3 +1,5 @@
+import type { MemoryBacktestReceipt } from './MemoryBacktestContract.js';
+
 export const MNEMOS_DREAM_CYCLE_VERSION = 'mnemos-dream-cycle/v1' as const;
 
 export type MnemosDreamMemoryKind =
@@ -39,6 +41,8 @@ export type MnemosDreamCycleInput = {
   recalledMemoryKeys?: readonly string[];
   locale?: string;
   promotionThresholds?: MnemosDreamPromotionThresholds;
+  requireBacktestLift?: boolean;
+  minLiftThreshold?: number;
 };
 
 export type MnemosDreamCandidateMemory = {
@@ -49,6 +53,7 @@ export type MnemosDreamCandidateMemory = {
   confidence: number;
   updatedAt: string;
   expiry: string | null;
+  backtestReceipt?: MemoryBacktestReceipt;
 };
 
 export type MnemosDreamActionKind =
@@ -57,7 +62,9 @@ export type MnemosDreamActionKind =
   | 'prune-stale'
   | 'refresh-relative-date'
   | 'resolve-contradiction'
-  | 'quarantine-secret';
+  | 'quarantine-secret'
+  | 'backtest-promoted'
+  | 'quarantine-unproven-lift';
 
 export type MnemosDreamAction = {
   actionId: string;
@@ -68,10 +75,11 @@ export type MnemosDreamAction = {
 
 export type MnemosDreamQuarantineItem = {
   id: string;
-  kind: 'sensitive-user-model' | 'policy-change' | 'secret';
+  kind: 'sensitive-user-model' | 'policy-change' | 'secret' | 'unproven-lift';
   evidenceRefs: string[];
   approvalRequired: true;
   summary: string;
+  lift?: number;
 };
 
 export type MnemosDreamCycleSnapshot = {

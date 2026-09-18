@@ -1,0 +1,63 @@
+{
+  "corpusId": "zavorth-frozen-backtest-v1",
+  "version": "1.0.0",
+  "description": "Frozen evaluation episodes for candidate memory counterfactual lift backtesting",
+  "episodes": [
+    {
+      "id": "ep-typescript-standards",
+      "query": "What are the core coding guidelines and type requirements for our project?",
+      "expectedKeywords": ["typescript", "strict", "clean-code", "english"],
+      "groundTruthContext": "100% English codebase with strict typing, zero any, and boundary schemas.",
+      "idealCategory": "preference"
+    },
+    {
+      "id": "ep-database-engine",
+      "query": "Which local database engine and path do we use for operational state?",
+      "expectedKeywords": ["sqlite", "better-sqlite3", "data/zavorth.db"],
+      "groundTruthContext": "Local SQLite database initialized via better-sqlite3 at data/zavorth.db.",
+      "idealCategory": "architecture"
+    },
+    {
+      "id": "ep-terminal-safety",
+      "query": "Can we execute recursive rm -rf deletion commands across multiple folders?",
+      "expectedKeywords": ["prohibited", "safety", "rm -rf", "atomic"],
+      "groundTruthContext": "Recursive batch deletions are strictly prohibited; atomic operations only.",
+      "idealCategory": "safety"
+    },
+    {
+      "id": "ep-provider-neutrality",
+      "query": "How should external LLM providers and channels be connected in the architecture?",
+      "expectedKeywords": ["agnostic", "pluggable", "inversion of control", "vendor"],
+      "groundTruthContext": "Zero vendor lock-in; core logic remains decoupled through pluggable adapters.",
+      "idealCategory": "architecture"
+    },
+    {
+      "id": "ep-desktop-port",
+      "query": "What port does the resident daemon bind to locally?",
+      "expectedKeywords": ["18443", "port", "resident", "binding"],
+      "groundTruthContext": "Resident local daemon binds to port 18443 in sovereign mode.",
+      "idealCategory": "system"
+    },
+    {
+      "id": "ep-memory-persistence",
+      "query": "Where is the persistent trust ledger saved between restarts?",
+      "expectedKeywords": ["trust-ledger.json", "persistence", "atomic", "swap"],
+      "groundTruthContext": "Durable trust ledger stored at data/memory/trust-ledger.json via atomic temp file swap.",
+      "idealCategory": "architecture"
+    },
+    {
+      "id": "ep-verification-gate",
+      "query": "What commands must run before declaring an engineering milestone complete?",
+      "expectedKeywords": ["runtime:check", "ddd-boundary-check", "ratchet", "tests"],
+      "groundTruthContext": "Mandatory automated verification: runtime:check, ddd-boundary-check, footguns, and jest tests.",
+      "idealCategory": "guidelines"
+    },
+    {
+      "id": "ep-operator-tone",
+      "query": "How should executive status updates be formatted for the operator?",
+      "expectedKeywords": ["concise", "markdown", "actionable", "receipts"],
+      "groundTruthContext": "Keep responses concise, formatted in markdown, with auditable receipts and no filler.",
+      "idealCategory": "preference"
+    }
+  ]
+}

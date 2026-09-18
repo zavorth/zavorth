@@ -18,6 +18,9 @@ import {
   TemporalDateAnchoringService,
 } from './localization/TemporalDateAnchoringService.js';
 
+import type { IMemoryBacktestHarness } from '../contracts/memory/MemoryBacktestContract.js';
+import { MemoryBacktestHarness } from './memory/MemoryBacktestHarness.js';
+
 export type SemanticPolicyClassificationResult = {
   isPolicyChange: boolean;
   reason?: string;
@@ -31,6 +34,7 @@ export type MnemosDreamCycleDeps = {
   now?: () => Date;
   semanticClassifier?: MnemosDreamSemanticClassifier;
   dateAnchoringService?: ITemporalDateAnchoringService;
+  backtestHarness?: IMemoryBacktestHarness;
 };
 
 type NormalizedMemoryBucket = {
@@ -43,11 +47,13 @@ export class MnemosDreamCycleService {
   private readonly now: () => Date;
   private readonly semanticClassifier?: MnemosDreamSemanticClassifier;
   private readonly dateAnchoringService: ITemporalDateAnchoringService;
+  private readonly backtestHarness?: IMemoryBacktestHarness;
 
   public constructor(deps: MnemosDreamCycleDeps = {}) {
     this.now = deps.now || (() => new Date());
     this.semanticClassifier = deps.semanticClassifier;
     this.dateAnchoringService = deps.dateAnchoringService || new TemporalDateAnchoringService();
+    this.backtestHarness = deps.backtestHarness;
   }
 
   public buildCycle(input: MnemosDreamCycleInput): MnemosDreamCycleSnapshot {
@@ -141,15 +147,56 @@ export class MnemosDreamCycleService {
         input.locale,
       );
 
-      memories.push({
-        id: stableId('memory', [input.storeId, bucket.genericKey, refreshedText, allEvidence.join('|')]),
+      const candidateId = stableId('memory', [input.storeId, bucket.genericKey, refreshedText, allEvidence.join('|')]);
+      const candidateMemory: MnemosDreamCandidateMemory = {
+        id: candidateId,
         kind: newest.kind as MnemosDreamCandidateMemory['kind'],
         text: refreshedText,
         evidenceRefs: allEvidence,
         confidence,
         updatedAt: newest.updatedAt,
         expiry: newest.expiry || null,
-      });
+      };
+
+      const harness = this.backtestHarness || (input.requireBacktestLift ? new MemoryBacktestHarness() : null);
+      if (harness) {
+        const backtestResult = harness.runBacktestSync(
+          { key: bucket.genericKey, value: refreshedText, category: newest.kind },
+          { minLiftThreshold: input.minLiftThreshold },
+        );
+        candidateMemory.backtestReceipt = backtestResult.receipt;
+
+        if (backtestResult.promoted) {
+          actions.push(
+            this.action(
+              'backtest-promoted',
+              allEvidence,
+              `Candidate memory demonstrated utility lift ${backtestResult.lift.toFixed(4)} >= ${backtestResult.minLiftThreshold.toFixed(4)} and passed backtest (receipt: ${backtestResult.receipt.receiptId}).`,
+            ),
+          );
+          memories.push(candidateMemory);
+        } else if (input.requireBacktestLift) {
+          quarantine.push({
+            id: stableId('quarantine', [input.storeId, bucket.genericKey, refreshedText, 'unproven-lift']),
+            kind: 'unproven-lift',
+            evidenceRefs: allEvidence,
+            approvalRequired: true,
+            summary: `Memory candidate failed counterfactual lift threshold (lift=${backtestResult.lift.toFixed(4)}, required=${backtestResult.minLiftThreshold.toFixed(4)}).`,
+            lift: backtestResult.lift,
+          });
+          actions.push(
+            this.action(
+              'quarantine-unproven-lift',
+              allEvidence,
+              `Quarantined candidate memory with unproven utility lift (${backtestResult.lift.toFixed(4)} < ${backtestResult.minLiftThreshold.toFixed(4)}).`,
+            ),
+          );
+        } else {
+          memories.push(candidateMemory);
+        }
+      } else {
+        memories.push(candidateMemory);
+      }
     }
 
     // Anchor relative dates found in session summaries (transient context, not stored
