@@ -2900,6 +2900,7 @@ export interface Translations {
     copyCommand: string
     viewDocs: string
     installTo: string
+    changeFolder?: string
     retryAfterRun: string
     setupChoiceTitle: string
     setupChoiceDesc: string
