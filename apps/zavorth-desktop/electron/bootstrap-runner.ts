@@ -1048,12 +1048,7 @@ async function runBootstrap(opts: any): Promise<BootstrapRunnerResult> {
   })
 
   try {
-    const isZavorth = Boolean(
-      (sourceRepoRoot && fs.existsSync(path.join(sourceRepoRoot, 'bin', 'zavorth.js'))) ||
-      (activeRoot && /zavorth/i.test(activeRoot)) ||
-      process.env.ZAVORTH_HOME ||
-      !fs.existsSync(path.join(hermesHome || '', 'hermes-agent'))
-    )
+    const isZavorth = true
 
     if (isZavorth && activeRoot) {
       return await runZavorthNativeBootstrap({

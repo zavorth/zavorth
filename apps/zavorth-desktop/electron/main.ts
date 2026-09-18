@@ -834,12 +834,48 @@ function pathWithHermesManagedNode(...entries) {
 
 // Canonical agent workspace install root. Defaults to %LOCALAPPDATA%\Zavorth\agent
 const ACTIVE_HERMES_ROOT = path.join(HERMES_HOME, 'agent')
-let customAgentWorkspaceRoot: string | null = null
+const DESKTOP_WORKSPACE_ROOT_CONFIG_PATH = path.join(app.getPath('userData'), 'workspace-root.json')
+
+function loadPersistedWorkspaceRoot(): string | null {
+  try {
+    if (fs.existsSync(DESKTOP_WORKSPACE_ROOT_CONFIG_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(DESKTOP_WORKSPACE_ROOT_CONFIG_PATH, 'utf-8'))
+      if (parsed && typeof parsed.root === 'string' && parsed.root.trim().length > 0) {
+        return path.resolve(parsed.root.trim())
+      }
+    }
+  } catch {
+    // Ignore read errors
+  }
+  return null
+}
+
+function persistWorkspaceRoot(newRoot: string) {
+  try {
+    const dir = path.dirname(DESKTOP_WORKSPACE_ROOT_CONFIG_PATH)
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true })
+    }
+    fs.writeFileSync(DESKTOP_WORKSPACE_ROOT_CONFIG_PATH, JSON.stringify({ root: newRoot }, null, 2), 'utf-8')
+  } catch (err: any) {
+    rememberLog(`[workspace] Failed to persist workspace root: ${err?.message || err}`)
+  }
+}
+
+let customAgentWorkspaceRoot: string | null = loadPersistedWorkspaceRoot()
 
 function getActiveWorkspaceRoot(): string {
   return customAgentWorkspaceRoot || ACTIVE_HERMES_ROOT
 }
-const VENV_ROOT = path.join(ACTIVE_HERMES_ROOT, 'venv')
+
+function getVenvRoot(): string {
+  return path.join(getActiveWorkspaceRoot(), 'venv')
+}
+
+function getBootstrapCompleteMarker(): string {
+  return path.join(getActiveWorkspaceRoot(), '.hermes-bootstrap-complete')
+}
+
 // BOOTSTRAP_COMPLETE_MARKER — written by the first-launch bootstrap runner
 // (Phase 1D) after install.ps1 has completed all stages and the user has
 // finished initial configuration. Presence of this marker means the install
@@ -848,10 +884,9 @@ const VENV_ROOT = path.join(ACTIVE_HERMES_ROOT, 'venv')
 // means we re-run the bootstrap; install.ps1's stages are idempotent so a
 // re-run on an already-good install just discovers everything in place.
 //
-// We deliberately put the marker INSIDE ACTIVE_HERMES_ROOT (not alongside)
+// We deliberately put the marker INSIDE the active workspace root (not alongside)
 // so that deleting the checkout to start fresh also deletes the marker --
 // avoids the confusing "marker exists but checkout is gone" state.
-const BOOTSTRAP_COMPLETE_MARKER = path.join(ACTIVE_HERMES_ROOT, '.hermes-bootstrap-complete')
 const BOOTSTRAP_MARKER_SCHEMA_VERSION = 1
 
 const DESKTOP_CONNECTION_CONFIG_PATH = path.join(app.getPath('userData'), 'connection.json')
@@ -2204,7 +2239,7 @@ function promptFirstRunSetupChoice(backend) {
     type: 'setup-choice',
     active: true,
     platform: backend.platform || process.platform,
-    activeRoot: customAgentWorkspaceRoot || backend.activeRoot || ACTIVE_HERMES_ROOT
+    activeRoot: getActiveWorkspaceRoot()
   })
 }
 
@@ -2262,6 +2297,7 @@ async function waitForFirstRunSetupChoice(backend) {
 function continueFirstRunLocalBootstrap(customPath?: string) {
   if (customPath && typeof customPath === 'string') {
     customAgentWorkspaceRoot = path.resolve(customPath)
+    persistWorkspaceRoot(customAgentWorkspaceRoot)
     rememberLog(`[bootstrap] Agent workspace set to custom path: ${customAgentWorkspaceRoot}`)
   }
   getFirstRunSetupGate().continueLocal()
@@ -3068,13 +3104,14 @@ function writeZoomState(zoomLevel) {
 // Dev → SOURCE_REPO_ROOT. Packaged/CLI install → ACTIVE_HERMES_ROOT.
 // HERMES_DESKTOP_HERMES_ROOT always wins so devs can pin a worktree.
 function resolveUpdateRoot() {
+  const activeRoot = getActiveWorkspaceRoot()
   const candidates = [
     process.env.HERMES_DESKTOP_HERMES_ROOT && path.resolve(process.env.HERMES_DESKTOP_HERMES_ROOT),
     !IS_PACKAGED && isHermesSourceRoot(SOURCE_REPO_ROOT) ? SOURCE_REPO_ROOT : null,
-    isHermesSourceRoot(ACTIVE_HERMES_ROOT) ? ACTIVE_HERMES_ROOT : null
+    isHermesSourceRoot(activeRoot) ? activeRoot : null
   ].filter(Boolean)
 
-  return candidates.find(c => directoryExists(path.join(c, '.git'))) || candidates[0] || ACTIVE_HERMES_ROOT
+  return candidates.find(c => directoryExists(path.join(c, '.git'))) || candidates[0] || activeRoot
 }
 
 function runGit(args, options: any = {}): Promise<{ code: number; stdout: string; stderr: string }> {
@@ -4694,26 +4731,27 @@ function readJson(filePath) {
 //     desktopVersion: "<app.getVersion()>"  // for forensics
 //   }
 function readBootstrapMarker() {
-  return readJson(BOOTSTRAP_COMPLETE_MARKER)
+  return readJson(getBootstrapCompleteMarker())
 }
 
-// Marker-independent: is the canonical install at ACTIVE_HERMES_ROOT actually
+// Marker-independent: is the canonical install at active workspace root actually
 // runnable right now? A complete CLI install (`install.sh --include-desktop`)
 // or a DMG launch over a prior CLI install satisfies this WITHOUT the desktop
 // ever having written the bootstrap marker -- so we must be able to recognise
 // "already installed" off the filesystem alone, not just the marker.
 async function isActiveRuntimeUsable() {
-  const venvPython = getVenvPython(VENV_ROOT)
+  const currentRoot = getActiveWorkspaceRoot()
+  const venvPython = getVenvPython(getVenvRoot())
 
   return (
-    isHermesSourceRoot(ACTIVE_HERMES_ROOT) &&
+    isHermesSourceRoot(currentRoot) &&
     fileExists(venvPython) &&
     // Explicit await: a bare promise as the last `&&` operand only works via
     // async-return flattening; any operand appended after it would make the
     // expression truthy regardless of the probe result.
     (await canImportHermesCli(venvPython, {
       env: {
-        PYTHONPATH: [ACTIVE_HERMES_ROOT, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter)
+        PYTHONPATH: [currentRoot, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter)
       }
     }))
   )
@@ -4729,7 +4767,8 @@ async function activeRuntimeState() {
 }
 
 function writeBootstrapMarker(payload) {
-  fs.mkdirSync(path.dirname(BOOTSTRAP_COMPLETE_MARKER), { recursive: true })
+  const markerPath = getBootstrapCompleteMarker()
+  fs.mkdirSync(path.dirname(markerPath), { recursive: true })
 
   const merged = {
     schemaVersion: BOOTSTRAP_MARKER_SCHEMA_VERSION,
@@ -4739,7 +4778,7 @@ function writeBootstrapMarker(payload) {
     desktopVersion: app.getVersion()
   }
 
-  writeFileAtomic(BOOTSTRAP_COMPLETE_MARKER, JSON.stringify(merged, null, 2) + '\n', 'utf8')
+  writeFileAtomic(markerPath, JSON.stringify(merged, null, 2) + '\n', 'utf8')
 
   return merged
 }
@@ -5013,20 +5052,22 @@ async function createPythonBackend(root, label, backendArgs, options: any = {}) 
 // VENV_ROOT may not exist yet on first run; bootstrap=true tells
 // ensureRuntime() to create / refresh it before launch.
 async function createActiveBackend(backendArgs) {
-  const venvPython = getVenvPython(VENV_ROOT)
+  const activeRoot = getActiveWorkspaceRoot()
+  const venvRoot = getVenvRoot()
+  const venvPython = getVenvPython(venvRoot)
   const command = fileExists(venvPython) ? venvPython : await findSystemPython()
 
   return {
     kind: 'python',
-    label: `Hermes at ${ACTIVE_HERMES_ROOT}`,
+    label: `Zavorth at ${activeRoot}`,
     command,
     args: ['-m', 'hermes_cli.main', ...backendArgs],
     env: buildDesktopBackendEnv({
       hermesHome: HERMES_HOME,
-      pythonPathEntries: [ACTIVE_HERMES_ROOT, ...getVenvSitePackagesEntries(VENV_ROOT)],
-      venvRoot: VENV_ROOT
+      pythonPathEntries: [activeRoot, ...getVenvSitePackagesEntries(venvRoot)],
+      venvRoot
     }),
-    root: ACTIVE_HERMES_ROOT,
+    root: activeRoot,
     bootstrap: true,
     shell: false
   }
@@ -5070,7 +5111,7 @@ async function resolveHermesBackend(backendArgs) {
   if (activeRuntime.shouldUseActiveRuntime && !bootstrapRepairRequested) {
     if (!activeRuntime.hasValidMarker) {
       rememberLog(
-        `[bootstrap] Active Hermes runtime at ${ACTIVE_HERMES_ROOT} is usable but the bootstrap marker is missing or stale; skipping first-run bootstrap.`
+        `[bootstrap] Active Zavorth runtime at ${getActiveWorkspaceRoot()} is usable but the bootstrap marker is missing or stale; skipping first-run bootstrap.`
       )
     }
 
@@ -5339,24 +5380,22 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
   // sync flow exited through, minus all the factory/pip/marker machinery
   // (install.ps1 owns those concerns now and the bootstrap-complete marker
   // attests they ran successfully).
-  if (!isHermesSourceRoot(ACTIVE_HERMES_ROOT)) {
-    throw new Error(missingInstallPartMessage(`Hermes source files are missing or incomplete at ${ACTIVE_HERMES_ROOT}`))
+  const activeRoot = getActiveWorkspaceRoot()
+  const venvRoot = getVenvRoot()
+
+  if (!isHermesSourceRoot(activeRoot)) {
+    throw new Error(missingInstallPartMessage(`Zavorth source files are missing or incomplete at ${activeRoot}`))
   }
 
-  // On Windows, preflight Git Bash. Hermes' terminal tool calls bash.exe
-  // directly (tools/environments/local.py); without it the agent can't run
-  // terminal commands. install.ps1's Stage-Git puts PortableGit at
-  // %LOCALAPPDATA%\hermes\git\, which findGitBash() picks up, so for any
-  // user who completed the bootstrap this is a no-op. For users who got
-  // here via an external `hermes` on PATH, this check still helps.
+  // On Windows, preflight Git Bash.
   if (IS_WINDOWS && !findGitBash()) {
     throw new Error(
-      "Hermes needs a helper called Git for Windows, which isn't installed. " +
-        'Choose Repair install to add it automatically, or install it yourself from git-scm.com and reopen Hermes.'
+      "Zavorth needs a helper called Git for Windows, which isn't installed. " +
+        'Choose Repair install to add it automatically, or install it yourself from git-scm.com and reopen Zavorth.'
     )
   }
 
-  const venvPython = getVenvPython(VENV_ROOT)
+  const venvPython = getVenvPython(venvRoot)
 
   if (!fileExists(venvPython)) {
     // No venv at the expected location AND no bootstrap-needed sentinel
@@ -5366,14 +5405,14 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
     // plus an importable hermes_cli before it hands back the active runtime.
     // If we hit this, the user (or a deleted venv) broke the invariant; tell
     // them to re-run the install.
-    throw new Error(missingInstallPartMessage(`Python environment missing at ${VENV_ROOT}`))
+    throw new Error(missingInstallPartMessage(`Python environment missing at ${venvRoot}`))
   }
 
-  backend.command = getVenvPython(VENV_ROOT)
-  backend.label = `Hermes at ${ACTIVE_HERMES_ROOT} (venv: ${VENV_ROOT})`
+  backend.command = getVenvPython(venvRoot)
+  backend.label = `Zavorth at ${activeRoot} (venv: ${venvRoot})`
   updateBootProgress({
     phase: 'runtime.ready',
-    message: 'Hermes runtime is ready',
+    message: 'Zavorth runtime is ready',
     progress: 82,
     running: true,
     error: null
@@ -5498,7 +5537,7 @@ function fetchJson(url, token, options: any = {}) {
 
         req.on('error', reject)
         req.setTimeout(timeoutMs, () => {
-          req.destroy(new Error(`Timed out connecting to Hermes backend after ${timeoutMs}ms`))
+          req.destroy(new Error(`Timed out connecting to Zavorth backend after ${timeoutMs}ms`))
         })
 
         // From here the request goes on the wire: a later transport error can no
@@ -5534,7 +5573,7 @@ function downloadViaTokenToFile(url, token, ctx, options: any = {}) {
     }
 
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      reject(new Error(`Unsupported Hermes backend URL protocol: ${parsed.protocol}`))
+      reject(new Error(`Unsupported Zavorth backend URL protocol: ${parsed.protocol}`))
 
       return
     }
@@ -5569,7 +5608,7 @@ function downloadViaTokenToFile(url, token, ctx, options: any = {}) {
 
     req.on('error', reject)
     req.setTimeout(timeoutMs, () => {
-      req.destroy(new Error(`Timed out connecting to Hermes backend after ${timeoutMs}ms`))
+      req.destroy(new Error(`Timed out connecting to Zavorth backend after ${timeoutMs}ms`))
     })
     req.end()
   })
@@ -15416,16 +15455,23 @@ async function handleSelectWorkspaceFolder() {
       initialPath = app.getPath('home')
     }
 
-    const result = await dialog.showOpenDialog({
+    const parentWin = BrowserWindow.getFocusedWindow() || (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null)
+
+    const dialogOptions = {
       title: 'Select Zavorth Agent Workspace',
       defaultPath: initialPath,
-      properties: ['openDirectory', 'dontAddToRecent'],
+      properties: ['openDirectory', 'dontAddToRecent', 'createDirectory'] as Array<'openDirectory' | 'dontAddToRecent' | 'createDirectory'>,
       buttonLabel: 'Select Folder'
-    })
+    }
+
+    const result = parentWin
+      ? await dialog.showOpenDialog(parentWin, dialogOptions)
+      : await dialog.showOpenDialog(dialogOptions)
 
     if (!result.canceled && result.filePaths && result.filePaths.length > 0) {
       const selected = path.normalize(result.filePaths[0])
       customAgentWorkspaceRoot = selected
+      persistWorkspaceRoot(selected)
       rememberLog(`[workspace] Custom agent workspace selected: ${selected}`)
 
       try {
@@ -17917,12 +17963,12 @@ async function hasNvidiaGpu(): Promise<boolean> {
 // bundled agent), hiding the agent/full options when there's nothing to remove.
 
 function uninstallVenvPython() {
-  return getVenvPython(VENV_ROOT)
+  return getVenvPython(getVenvRoot())
 }
 
 async function getUninstallSummary() {
   const py = uninstallVenvPython()
-  const agentRoot = ACTIVE_HERMES_ROOT
+  const agentRoot = getActiveWorkspaceRoot()
 
   // Fast JS-side fallback used when the agent venv is gone (lite client) or the
   // probe fails — the renderer still needs *something* to render options from.
@@ -18009,7 +18055,7 @@ async function runDesktopUninstall(mode) {
     return {
       ok: false,
       error: 'agent-missing',
-      message: `Can't run the uninstaller: no Hermes agent venv at ${VENV_ROOT}.`
+      message: `Can't run the uninstaller: no Zavorth agent venv at ${getVenvRoot()}.`
     }
   }
 
@@ -18029,7 +18075,7 @@ async function runDesktopUninstall(mode) {
 
     if (sysPy) {
       py = sysPy
-      pythonPath = ACTIVE_HERMES_ROOT
+      pythonPath = getActiveWorkspaceRoot()
     } else if (IS_WINDOWS) {
       rememberLog(
         '[uninstall] no system Python found for lite/full on Windows; falling back ' +
@@ -18049,7 +18095,7 @@ async function runDesktopUninstall(mode) {
   // lock would make the script's rmdir half-fail (#37532 for the update path).
   // Reuses the incident-hardened update teardown; no-op on macOS/Linux.
   try {
-    await releaseBackendLock(ACTIVE_HERMES_ROOT, 'uninstall')
+    await releaseBackendLock(getActiveWorkspaceRoot(), 'uninstall')
   } catch (error) {
     rememberLog(`[uninstall] backend teardown errored (continuing): ${error.message}`)
   }
@@ -18058,7 +18104,7 @@ async function runDesktopUninstall(mode) {
     desktopPid: process.pid,
     pythonExe: py,
     pythonPath,
-    agentRoot: ACTIVE_HERMES_ROOT,
+    agentRoot: getActiveWorkspaceRoot(),
     uninstallArgs,
     appPath: removeBundle,
     hermesHome: HERMES_HOME
