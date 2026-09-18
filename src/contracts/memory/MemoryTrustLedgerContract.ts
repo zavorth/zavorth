@@ -34,4 +34,6 @@ export interface IMemoryTrustLedger {
   recordGrounded(memoryKey: string): Promise<MemoryTrustEntry>;
   recordUnhelpful(memoryKey: string): Promise<MemoryTrustEntry>;
   listAll(): Promise<readonly MemoryTrustEntry[]>;
+  flush?(): Promise<void>;
+  purge?(memoryKey: string): Promise<boolean>;
 }

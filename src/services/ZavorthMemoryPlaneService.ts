@@ -10,12 +10,17 @@ import type {
   SessionReplayArtifactSnapshot,
   SessionReplaySnapshot,
 } from '../runtime/context/SessionReplayService.js';
+import path from 'node:path';
 import {
   type IMemoryRecallScorer,
   type MemoryCandidate,
 } from '../contracts/memory/MemoryRecallScorerContract.js';
 import { MemoryRecallScorer } from './memory/MemoryRecallScorer.js';
-import type { IMemoryTrustLedger } from '../contracts/memory/MemoryTrustLedgerContract.js';
+import type {
+  IMemoryTrustLedger,
+  MemoryTrustEntry,
+} from '../contracts/memory/MemoryTrustLedgerContract.js';
+import { MemoryTrustLedger } from './memory/MemoryTrustLedger.js';
 
 type GatewaySessionReadModelLike = Pick<GatewaySessionReadModelService, 'buildSnapshot' | 'buildSnapshotFast'>;
 type MemoryServiceLike =
@@ -40,6 +45,7 @@ type ZavorthMemoryPlaneRuntime = {
   knowledgeGraphMemoryService?: KnowledgeGraphMemoryLike | null;
   memoryRecallScorer?: IMemoryRecallScorer | null;
   memoryTrustLedger?: IMemoryTrustLedger | null;
+  trustLedgerPersistencePath?: string;
 };
 
 type ZavorthMemoryPlaneInput = {
@@ -166,7 +172,17 @@ export class ZavorthMemoryPlaneService {
     this.memoryService = runtime.memoryService || null;
     this.workspaceOperationalMemory = runtime.workspaceOperationalMemoryService || null;
     this.knowledgeGraphMemory = runtime.knowledgeGraphMemoryService || null;
-    this.trustLedger = runtime.memoryTrustLedger || null;
+    const defaultPersistencePath =
+      runtime.trustLedgerPersistencePath ||
+      path.join(process.cwd(), 'data', 'memory', 'trust-ledger.json');
+    this.trustLedger =
+      runtime.memoryTrustLedger === null
+        ? null
+        : (runtime.memoryTrustLedger ||
+            new MemoryTrustLedger({
+              clock: this.now,
+              persistencePath: defaultPersistencePath,
+            }));
     this.recallScorer =
       runtime.memoryRecallScorer ||
       new MemoryRecallScorer({
@@ -177,6 +193,35 @@ export class ZavorthMemoryPlaneService {
 
   public getKnowledgeGraph(): KnowledgeGraphMemoryLike | null {
     return this.knowledgeGraphMemory;
+  }
+
+  public getTrustLedger(): IMemoryTrustLedger | null {
+    return this.trustLedger;
+  }
+
+  public getRecallScorer(): IMemoryRecallScorer {
+    return this.recallScorer;
+  }
+
+  public async recordMemoryFeedback(
+    memoryKey: string,
+    signal: 'grounded_helpful' | 'unhelpful',
+  ): Promise<MemoryTrustEntry | null> {
+    if (!this.trustLedger) {
+      return null;
+    }
+    if (signal === 'grounded_helpful') {
+      return this.trustLedger.recordGrounded(memoryKey);
+    }
+    return this.trustLedger.recordUnhelpful(memoryKey);
+  }
+
+  public async recordMemoryGrounded(memoryKey: string): Promise<MemoryTrustEntry | null> {
+    return this.recordMemoryFeedback(memoryKey, 'grounded_helpful');
+  }
+
+  public async recordMemoryUnhelpful(memoryKey: string): Promise<MemoryTrustEntry | null> {
+    return this.recordMemoryFeedback(memoryKey, 'unhelpful');
   }
 
   public buildSnapshotFast(input: ZavorthMemoryPlaneInput = {}): ZavorthMemoryPlaneSnapshot {

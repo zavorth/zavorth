@@ -1,7 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   IMemoryTrustLedger,
   MemoryTrustEntry,
 } from '../../contracts/memory/MemoryTrustLedgerContract.js';
+import { logger } from '../../logger.js';
 
 export interface MemoryTrustLedgerOptions {
   readonly clock?: () => Date;
@@ -11,9 +14,53 @@ export interface MemoryTrustLedgerOptions {
 export class MemoryTrustLedger implements IMemoryTrustLedger {
   private readonly entries = new Map<string, MemoryTrustEntry>();
   private readonly clock: () => Date;
+  private readonly persistencePath?: string;
 
   constructor(options: MemoryTrustLedgerOptions = {}) {
     this.clock = options.clock ?? (() => new Date());
+    this.persistencePath = options.persistencePath;
+    this.loadFromDisk();
+  }
+
+  private loadFromDisk(): void {
+    if (!this.persistencePath || !fs.existsSync(this.persistencePath)) {
+      return;
+    }
+    try {
+      const raw = fs.readFileSync(this.persistencePath, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && typeof item.memoryKey === 'string') {
+            this.entries.set(item.memoryKey, item);
+          }
+        }
+      }
+    } catch (error: unknown) {
+      logger.warn('[MemoryTrustLedger] Failed to load existing ledger from disk, continuing with fresh state:', error);
+    }
+  }
+
+  public async flush(): Promise<void> {
+    await this.persistToDisk();
+  }
+
+  private async persistToDisk(): Promise<void> {
+    if (!this.persistencePath) {
+      return;
+    }
+    try {
+      const dir = path.dirname(this.persistencePath);
+      if (!fs.existsSync(dir)) {
+        await fs.promises.mkdir(dir, { recursive: true });
+      }
+      const data = JSON.stringify(Array.from(this.entries.values()), null, 2);
+      const tmpPath = `${this.persistencePath}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+      await fs.promises.writeFile(tmpPath, data, 'utf8');
+      await fs.promises.rename(tmpPath, this.persistencePath);
+    } catch (error: unknown) {
+      logger.warn('[MemoryTrustLedger] Failed to persist ledger to disk:', error);
+    }
   }
 
   public async getTrust(memoryKey: string): Promise<MemoryTrustEntry> {
@@ -57,6 +104,7 @@ export class MemoryTrustLedger implements IMemoryTrustLedger {
     };
 
     this.entries.set(memoryKey, updated);
+    await this.persistToDisk();
     return updated;
   }
 
@@ -73,6 +121,7 @@ export class MemoryTrustLedger implements IMemoryTrustLedger {
     };
 
     this.entries.set(memoryKey, updated);
+    await this.persistToDisk();
     return updated;
   }
 
@@ -89,6 +138,7 @@ export class MemoryTrustLedger implements IMemoryTrustLedger {
     };
 
     this.entries.set(memoryKey, updated);
+    await this.persistToDisk();
     return updated;
   }
 
@@ -97,6 +147,10 @@ export class MemoryTrustLedger implements IMemoryTrustLedger {
   }
 
   public async purge(memoryKey: string): Promise<boolean> {
-    return this.entries.delete(memoryKey);
+    const deleted = this.entries.delete(memoryKey);
+    if (deleted) {
+      await this.persistToDisk();
+    }
+    return deleted;
   }
 }

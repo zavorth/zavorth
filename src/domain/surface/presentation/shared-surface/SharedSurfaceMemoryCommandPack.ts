@@ -4,7 +4,7 @@ import type { ZavorthMemoryPlaneService } from '../../../../services/ZavorthMemo
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';
 type SharedSurfaceMemoryCommandPackDeps = {
-  memoryPlaneService: Pick<ZavorthMemoryPlaneService, 'buildSnapshot'> | null;
+  memoryPlaneService: (Pick<ZavorthMemoryPlaneService, 'buildSnapshot'> & Partial<Pick<ZavorthMemoryPlaneService, 'recordMemoryFeedback'>>) | null;
   layeredMemoryService: Pick<ZavorthLayeredMemoryService, 'buildStatus' | 'readProcedures' | 'search'>;
 };
 
@@ -93,6 +93,29 @@ export class SharedSurfaceMemoryCommandPack {
     };
 
     try {
+      if (mode === 'feedback') {
+        const memoryKey = tokens[1]?.trim();
+        const signal = tokens[2]?.trim().toLowerCase();
+        if (!memoryKey || (signal !== 'helpful' && signal !== 'unhelpful')) {
+          await ctx.reply('Use /memory feedback <memoryKey> <helpful|unhelpful>.');
+          return;
+        }
+        if (!this.deps.memoryPlaneService || typeof this.deps.memoryPlaneService.recordMemoryFeedback !== 'function') {
+          await ctx.reply('Memory trust feedback is unavailable in this runtime.');
+          return;
+        }
+        const updated = await this.deps.memoryPlaneService.recordMemoryFeedback(
+          memoryKey,
+          signal === 'helpful' ? 'grounded_helpful' : 'unhelpful',
+        );
+        if (!updated) {
+          await ctx.reply(`Memory "${memoryKey}" feedback could not be recorded.`);
+          return;
+        }
+        await ctx.reply(`Feedback recorded for "${memoryKey}": ${signal}. Trust score is now ${updated.trustScore.toFixed(2)}.`);
+        return;
+      }
+
       if (mode === 'search') {
         const query = tokens.slice(1).join(' ').trim();
         if (!query) {

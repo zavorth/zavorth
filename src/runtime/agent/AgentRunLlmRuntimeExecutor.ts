@@ -78,6 +78,10 @@ export type AgentRunLlmRuntimeExecutorRuntime = {
     payload?: Record<string, unknown>,
   ) => void | Promise<void>;
   runtimeEventStreamingEnabled?: boolean;
+  memoryPlaneService?: {
+    recordMemoryGrounded(key: string): Promise<unknown>;
+    recordMemoryUnhelpful(key: string): Promise<unknown>;
+  } | null;
 };
 
 type InterruptibleLlmCallResult = {
@@ -132,10 +136,12 @@ export class AgentRunLlmRuntimeExecutor {
   private readonly steeringStream: Pick<AgentRunSteeringStream, 'snapshot' | 'waitForNewerThan'> | null;
   private readonly publishRuntimeEvent: AgentRunLlmRuntimeExecutorRuntime['publishRuntimeEvent'] | null;
   private readonly runtimeEventStreamingEnabled: boolean;
+  private readonly memoryPlane: AgentRunLlmRuntimeExecutorRuntime['memoryPlaneService'];
 
   constructor(runtime: AgentRunLlmRuntimeExecutorRuntime = {}) {
     this.llmRuntime = runtime.llmRuntime || null;
     this.toolRuntime = runtime.toolRuntime || null;
+    this.memoryPlane = runtime.memoryPlaneService || null;
     this.hallucinationMitigation = runtime.hallucinationMitigationService || new ZavorthHallucinationMitigationService();
     this.speculativeAutonomy = runtime.speculativeAutonomyService === null
       ? null
@@ -164,6 +170,32 @@ export class AgentRunLlmRuntimeExecutor {
 
   public isAvailable(): boolean {
     return Boolean(this.llmRuntime);
+  }
+
+  private extractMemoryKeys(run: UniversalAgentRun): string[] {
+    const keys = new Set<string>();
+    const memoryWithReceipts = recordOrNull(run.metadata.memoryWithReceipts);
+    if (memoryWithReceipts && Array.isArray(memoryWithReceipts.receipts)) {
+      for (const receipt of memoryWithReceipts.receipts) {
+        const item = recordOrNull(receipt);
+        if (item && typeof item.memoryId === 'string' && item.memoryId.trim()) {
+          keys.add(item.memoryId.trim());
+        }
+      }
+    }
+    const memoryPlane = recordOrNull(run.metadata.memoryPlane);
+    if (memoryPlane) {
+      const mem = recordOrNull(memoryPlane.memory);
+      if (mem && Array.isArray(mem.relevant)) {
+        for (const entry of mem.relevant) {
+          const item = recordOrNull(entry);
+          if (item && typeof item.key === 'string' && item.key.trim()) {
+            keys.add(item.key.trim());
+          }
+        }
+      }
+    }
+    return Array.from(keys);
   }
 
   /**
@@ -291,6 +323,24 @@ export class AgentRunLlmRuntimeExecutor {
       toolReceiptCount: prepared.toolReceiptCount + toolLoop.toolReceiptCount,
     });
     pipeline.complete('evidence', `groundedness=${hallucinationReview.groundedness}`);
+    if (this.memoryPlane) {
+      const memoryKeys = this.extractMemoryKeys(run);
+      if (memoryKeys.length > 0) {
+        if (hallucinationReview.groundedness === 'grounded' || hallucinationReview.status === 'allow') {
+          for (const key of memoryKeys) {
+            void this.memoryPlane.recordMemoryGrounded(key);
+          }
+        } else if (
+          hallucinationReview.executionClaimWithoutReceipt ||
+          hallucinationReview.status === 'mitigated' ||
+          hallucinationReview.groundedness === 'unsupported'
+        ) {
+          for (const key of memoryKeys) {
+            void this.memoryPlane.recordMemoryUnhelpful(key);
+          }
+        }
+      }
+    }
     const replyText = hallucinationReview.outputText;
     const naturalFirstLlmRuntime = isNaturalFirstLlmReplyRun(run)
       ? buildNaturalFirstLlmRuntimeSnapshot({

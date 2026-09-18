@@ -228,6 +228,10 @@ export type AgentRunServiceRuntime = {
   mutationPlaneService?: Pick<ZavorthMutationPlaneService, 'createPlan' | 'readPlan' | 'approvePlan' | 'markApplied'> | null;
   intelligenceFabricMode?: AgentRunIntelligenceFabricMode | null;
   steeringStream?: AgentRunSteeringStream | null;
+  memoryPlaneService?: {
+    recordMemoryGrounded(key: string): Promise<unknown>;
+    recordMemoryUnhelpful(key: string): Promise<unknown>;
+  } | null;
   onRunCreated?: (run: UniversalAgentRun, request: UniversalAgentRequest) => void;
   onRunCompleted?: (run: UniversalAgentRun, request: UniversalAgentRequest, replyText: string) => void;
 };
@@ -448,6 +452,7 @@ export class AgentRunService {
       steeringStream: this.steeringStream,
       publishRuntimeEvent: (run, type, payload) => this.publishRuntimeEvent(run, type, payload),
       runtimeEventStreamingEnabled: true,
+      memoryPlaneService: runtime.memoryPlaneService || null,
     });
     this.swarmHierarchyService = runtime.swarmHierarchyService || null;
     this.swarmScalePlaneService = runtime.swarmScalePlaneService || new SwarmScalePlaneService({
