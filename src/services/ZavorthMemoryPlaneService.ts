@@ -49,6 +49,7 @@ type ZavorthMemoryPlaneInput = {
   sessionId?: string | null;
   sourceUserId?: string | null;
   workspaceHint?: string | null;
+  query?: string | null;
 };
 
 export type ZavorthMemoryPlaneEntry = {
@@ -209,7 +210,7 @@ export class ZavorthMemoryPlaneService {
       : null;
     const workspace = this.resolveWorkspace(session, String(input.workspaceHint || '').trim() || null);
     const userId = String(input.userId || session?.runtimeUserId || '').trim() || null;
-    const relevantQuery = this.buildRelevantMemoryQuery(session, workspace);
+    const relevantQuery = this.buildRelevantMemoryQuery(session, workspace, input.query);
 
     const [recentMemories, relevantMemories, historicalRelevantMemories, workspaceMemory] = await Promise.all([
       this.readRecentMemories(userId),
@@ -667,7 +668,14 @@ export class ZavorthMemoryPlaneService {
     ).trim() || null;
   }
 
-  private buildRelevantMemoryQuery(session: GatewaySessionSnapshot | null, workspace: string | null): string {
+  private buildRelevantMemoryQuery(
+    session: GatewaySessionSnapshot | null,
+    workspace: string | null,
+    queryHint?: string | null,
+  ): string {
+    if (queryHint && queryHint.trim()) {
+      return queryHint.trim();
+    }
     return [
       workspace,
       session?.replay?.headline,

@@ -25,13 +25,19 @@ const DEFAULT_WEIGHTS: MemoryRecallWeights = {
 const TRIVIAL_PROMPTS = new Set([
   'hi',
   'hello',
+  'hello there',
   'hey',
+  'hey there',
+  'hi there',
   'greetings',
+  'good day',
   'good morning',
   'good afternoon',
   'good evening',
   'thanks',
   'thank you',
+  'thank you very much',
+  'thanks a lot',
   'thx',
   'ok',
   'okay',
@@ -41,6 +47,8 @@ const TRIVIAL_PROMPTS = new Set([
   'no',
   'nope',
   'sure',
+  'bye',
+  'goodbye',
 ]);
 
 export interface MemoryRecallScorerOptions {
@@ -69,7 +77,18 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
       .replace(/[!?,.:;]+$/g, '')
       .trim();
 
-    return TRIVIAL_PROMPTS.has(clean);
+    if (TRIVIAL_PROMPTS.has(clean)) {
+      return true;
+    }
+
+    const greetingWords = new Set(['hi', 'hello', 'hey', 'greetings']);
+    const fillerWords = new Set(['there', 'again', 'all', 'everyone', 'friend', 'bot', 'assistant', 'team']);
+    const parts = clean.split(/\s+/);
+    if (parts.length === 2 && greetingWords.has(parts[0]) && fillerWords.has(parts[1])) {
+      return true;
+    }
+
+    return false;
   }
 
   public scoreCandidates(
@@ -106,7 +125,9 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
       }
 
       let consolidation = 0.7;
-      if (candidate.source === 'knowledge_graph') {
+      if (candidate.contradicted) {
+        consolidation = 0.2;
+      } else if (candidate.source === 'knowledge_graph') {
         consolidation = 1.0;
       } else if (candidate.source === 'historical') {
         consolidation = 0.85;
@@ -128,9 +149,10 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
         this.weights.diversity * diversity +
         this.weights.consolidation * consolidation;
 
+      const contradictionMultiplier = candidate.contradicted ? 0.6 : 1.0;
       const finalCompositeScore = Math.max(
         0,
-        Math.min(1, rawScore * temporalDecayMultiplier),
+        Math.min(1, rawScore * temporalDecayMultiplier * contradictionMultiplier),
       );
 
       let spilled = false;
@@ -218,7 +240,9 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
       }
 
       let consolidation = 0.7;
-      if (candidate.source === 'knowledge_graph') {
+      if (candidate.contradicted) {
+        consolidation = 0.2;
+      } else if (candidate.source === 'knowledge_graph') {
         consolidation = 1.0;
       } else if (candidate.source === 'historical') {
         consolidation = 0.85;
@@ -240,9 +264,10 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
         this.weights.diversity * diversity +
         this.weights.consolidation * consolidation;
 
+      const contradictionMultiplier = candidate.contradicted ? 0.6 : 1.0;
       const finalCompositeScore = Math.max(
         0,
-        Math.min(1, rawScore * temporalDecayMultiplier),
+        Math.min(1, rawScore * temporalDecayMultiplier * contradictionMultiplier),
       );
 
       let spilled = false;
