@@ -1,0 +1,47 @@
+{
+  "locale": "es",
+  "version": "1.0.0",
+  "exactPrompts": [
+    "hola",
+    "buenas",
+    "buenos dias",
+    "buenos días",
+    "buenas tardes",
+    "buenas noches",
+    "saludos",
+    "que tal",
+    "qué tal",
+    "gracias",
+    "muchas gracias",
+    "mil gracias",
+    "te agradezco",
+    "si",
+    "sí",
+    "no",
+    "claro",
+    "vale",
+    "ok",
+    "de acuerdo",
+    "por supuesto",
+    "adios",
+    "adiós",
+    "hasta luego",
+    "hasta pronto",
+    "chao",
+    "nos vemos"
+  ],
+  "greetingRoots": [
+    "hola",
+    "buenas",
+    "saludos"
+  ],
+  "fillers": [
+    "amigo",
+    "amiga",
+    "bot",
+    "asistente",
+    "equipo",
+    "todos",
+    "todas"
+  ]
+}

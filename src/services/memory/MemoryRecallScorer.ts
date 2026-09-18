@@ -9,6 +9,7 @@ import type {
   ScoredMemoryResult,
 } from '../../contracts/memory/MemoryRecallScorerContract.js';
 import type { IMemoryTrustLedger } from '../../contracts/memory/MemoryTrustLedgerContract.js';
+import { logger } from '../../logger.js';
 
 const DEFAULT_WEIGHTS: MemoryRecallWeights = {
   relevance: 0.35,
@@ -22,51 +23,100 @@ const DEFAULT_WEIGHTS: MemoryRecallWeights = {
   maxCharsPerEntry: 500,
 };
 
-const TRIVIAL_PROMPTS = new Set([
-  'hi',
-  'hello',
-  'hello there',
-  'hey',
-  'hey there',
-  'hi there',
-  'greetings',
-  'good day',
-  'good morning',
-  'good afternoon',
-  'good evening',
-  'thanks',
-  'thank you',
-  'thank you very much',
-  'thanks a lot',
-  'thx',
-  'ok',
-  'okay',
-  'k',
-  'yes',
-  'yep',
-  'no',
-  'nope',
-  'sure',
-  'bye',
-  'goodbye',
-]);
+export type TrivialPromptsCatalog = {
+  readonly locale: string;
+  readonly version: string;
+  readonly exactPrompts: readonly string[];
+  readonly greetingRoots: readonly string[];
+  readonly fillers: readonly string[];
+};
 
 export interface MemoryRecallScorerOptions {
   readonly weights?: Partial<MemoryRecallWeights>;
   readonly trustLedger?: IMemoryTrustLedger;
   readonly clock?: () => Date;
   readonly configPath?: string;
+  readonly trivialCatalogsDir?: string;
+  readonly locales?: readonly string[];
 }
 
 export class MemoryRecallScorer implements IMemoryRecallScorer {
   private readonly weights: MemoryRecallWeights;
   private readonly trustLedger: IMemoryTrustLedger | null;
   private readonly clock: () => Date;
+  private readonly trivialExactPrompts: Set<string>;
+  private readonly trivialGreetingRoots: Set<string>;
+  private readonly trivialFillers: Set<string>;
 
   constructor(options: MemoryRecallScorerOptions = {}) {
     this.clock = options.clock ?? (() => new Date());
     this.trustLedger = options.trustLedger ?? null;
     this.weights = this.resolveWeights(options);
+
+    const loadedCatalogs = this.loadTrivialCatalogs(options.trivialCatalogsDir, options.locales);
+    this.trivialExactPrompts = loadedCatalogs.exactPrompts;
+    this.trivialGreetingRoots = loadedCatalogs.greetingRoots;
+    this.trivialFillers = loadedCatalogs.fillers;
+  }
+
+  private loadTrivialCatalogs(
+    customDir?: string,
+    locales?: readonly string[],
+  ): {
+    exactPrompts: Set<string>;
+    greetingRoots: Set<string>;
+    fillers: Set<string>;
+  } {
+    const catalogDir =
+      customDir ||
+      path.join(process.cwd(), 'src', 'services', 'localization', 'catalogs', 'trivial');
+
+    const exactPrompts = new Set<string>();
+    const greetingRoots = new Set<string>();
+    const fillers = new Set<string>();
+
+    const targetLocales = locales && locales.length > 0 ? locales : ['en', 'pt', 'es'];
+
+    for (const loc of targetLocales) {
+      const filePath = path.join(catalogDir, `trivialPrompts.${loc}.json`);
+      if (fs.existsSync(filePath)) {
+        try {
+          const raw = fs.readFileSync(filePath, 'utf8');
+          const parsed: TrivialPromptsCatalog = JSON.parse(raw);
+          if (Array.isArray(parsed.exactPrompts)) {
+            for (const item of parsed.exactPrompts) {
+              if (typeof item === 'string') exactPrompts.add(item.trim().toLowerCase());
+            }
+          }
+          if (Array.isArray(parsed.greetingRoots)) {
+            for (const item of parsed.greetingRoots) {
+              if (typeof item === 'string') greetingRoots.add(item.trim().toLowerCase());
+            }
+          }
+          if (Array.isArray(parsed.fillers)) {
+            for (const item of parsed.fillers) {
+              if (typeof item === 'string') fillers.add(item.trim().toLowerCase());
+            }
+          }
+        } catch (error: unknown) {
+          logger.warn(`[MemoryRecallScorer] Failed reading trivial prompts catalog from ${filePath}:`, error);
+        }
+      }
+    }
+
+    if (exactPrompts.size === 0) {
+      for (const fallback of ['hi', 'hello', 'hey', 'greetings', 'thanks', 'thank you', 'ok', 'okay', 'yes', 'no', 'sure', 'bye', 'goodbye']) {
+        exactPrompts.add(fallback);
+      }
+      for (const root of ['hi', 'hello', 'hey', 'greetings']) {
+        greetingRoots.add(root);
+      }
+      for (const filler of ['there', 'again', 'all', 'everyone', 'friend', 'bot', 'assistant', 'team']) {
+        fillers.add(filler);
+      }
+    }
+
+    return { exactPrompts, greetingRoots, fillers };
   }
 
   public isTrivialPrompt(prompt: string): boolean {
@@ -77,14 +127,12 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
       .replace(/[!?,.:;]+$/g, '')
       .trim();
 
-    if (TRIVIAL_PROMPTS.has(clean)) {
+    if (this.trivialExactPrompts.has(clean)) {
       return true;
     }
 
-    const greetingWords = new Set(['hi', 'hello', 'hey', 'greetings']);
-    const fillerWords = new Set(['there', 'again', 'all', 'everyone', 'friend', 'bot', 'assistant', 'team']);
     const parts = clean.split(/\s+/);
-    if (parts.length === 2 && greetingWords.has(parts[0]) && fillerWords.has(parts[1])) {
+    if (parts.length === 2 && this.trivialGreetingRoots.has(parts[0]) && this.trivialFillers.has(parts[1])) {
       return true;
     }
 
@@ -333,16 +381,36 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
     if (fs.existsSync(configPath)) {
       try {
         const raw = fs.readFileSync(configPath, 'utf8');
-        fileWeights = JSON.parse(raw);
-      } catch {
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          fileWeights = parsed as Partial<MemoryRecallWeights>;
+        }
+      } catch (error: unknown) {
+        logger.warn(`[MemoryRecallScorer] Failed to parse weights config from ${configPath}:`, error);
         fileWeights = {};
       }
     }
 
-    return {
+    const merged = {
       ...DEFAULT_WEIGHTS,
       ...fileWeights,
       ...(options.weights || {}),
     };
+
+    return {
+      relevance: this.validateWeight(merged.relevance, DEFAULT_WEIGHTS.relevance),
+      trust: this.validateWeight(merged.trust, DEFAULT_WEIGHTS.trust),
+      recency: this.validateWeight(merged.recency, DEFAULT_WEIGHTS.recency),
+      frequency: this.validateWeight(merged.frequency, DEFAULT_WEIGHTS.frequency),
+      diversity: this.validateWeight(merged.diversity, DEFAULT_WEIGHTS.diversity),
+      consolidation: this.validateWeight(merged.consolidation, DEFAULT_WEIGHTS.consolidation),
+      halfLifeDays: Math.max(1, this.validateWeight(merged.halfLifeDays, DEFAULT_WEIGHTS.halfLifeDays)),
+      minTrustThreshold: Math.max(0, Math.min(1, this.validateWeight(merged.minTrustThreshold, DEFAULT_WEIGHTS.minTrustThreshold))),
+      maxCharsPerEntry: Math.max(10, Math.floor(this.validateWeight(merged.maxCharsPerEntry, DEFAULT_WEIGHTS.maxCharsPerEntry))),
+    };
+  }
+
+  private validateWeight(value: unknown, fallback: number): number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
   }
 }
