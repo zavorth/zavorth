@@ -1,0 +1,42 @@
+{
+  "locale": "es",
+  "version": "1.0.0",
+  "patterns": [
+    {
+      "id": "yesterday",
+      "regex": "\\bayer\\b",
+      "flags": "gi",
+      "offsetDays": -1,
+      "format": "el {date}"
+    },
+    {
+      "id": "today",
+      "regex": "\\bhoy\\b",
+      "flags": "gi",
+      "offsetDays": 0,
+      "format": "el {date}"
+    },
+    {
+      "id": "tomorrow",
+      "regex": "(?<![a-zA-Z0-9])ma[ñn]ana(?![a-zA-Z0-9])",
+      "flags": "gi",
+      "offsetDays": 1,
+      "format": "el {date}"
+    },
+    {
+      "id": "last_week",
+      "regex": "\\bsemana\\s+pasada\\b",
+      "flags": "gi",
+      "offsetDays": -7,
+      "format": "en la semana de {date}"
+    },
+    {
+      "id": "n_days_ago",
+      "regex": "(?<![a-zA-Z0-9])hace\\s+(\\d+)\\s+d[íi]as(?![a-zA-Z0-9])",
+      "flags": "gi",
+      "type": "dynamic_days_ago",
+      "matchGroup": 1,
+      "format": "el {date}"
+    }
+  ]
+}

@@ -24,11 +24,21 @@ export type MnemosDreamSession = {
   observations: MnemosDreamObservation[];
 };
 
+export type MnemosDreamPromotionThresholds = {
+  readonly minSignals?: number;
+  readonly minRecallCount?: number;
+  readonly minUniqueQueries?: number;
+  readonly minScore?: number;
+};
+
 export type MnemosDreamCycleInput = {
   storeId: string;
   existingMemories?: MnemosDreamObservation[];
   sessions: MnemosDreamSession[];
   pruneBefore?: string | null;
+  recalledMemoryKeys?: readonly string[];
+  locale?: string;
+  promotionThresholds?: MnemosDreamPromotionThresholds;
 };
 
 export type MnemosDreamCandidateMemory = {

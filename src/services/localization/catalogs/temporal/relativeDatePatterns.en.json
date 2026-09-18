@@ -1,0 +1,42 @@
+{
+  "locale": "en",
+  "version": "1.0.0",
+  "patterns": [
+    {
+      "id": "yesterday",
+      "regex": "\\byesterday\\b",
+      "flags": "gi",
+      "offsetDays": -1,
+      "format": "on {date}"
+    },
+    {
+      "id": "today",
+      "regex": "\\btoday\\b",
+      "flags": "gi",
+      "offsetDays": 0,
+      "format": "on {date}"
+    },
+    {
+      "id": "tomorrow",
+      "regex": "\\btomorrow\\b",
+      "flags": "gi",
+      "offsetDays": 1,
+      "format": "on {date}"
+    },
+    {
+      "id": "last_week",
+      "regex": "\\blast\\s+week\\b",
+      "flags": "gi",
+      "offsetDays": -7,
+      "format": "during the week of {date}"
+    },
+    {
+      "id": "n_days_ago",
+      "regex": "\\b(\\d+)\\s+days?\\s+ago\\b",
+      "flags": "gi",
+      "type": "dynamic_days_ago",
+      "matchGroup": 1,
+      "format": "on {date}"
+    }
+  ]
+}

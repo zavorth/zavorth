@@ -13,6 +13,11 @@ import {
 } from '../contracts/MnemosDreamCycleContract.js';
 import { containsRawSecret, redactSensitiveText, stableId } from './ZavorthNativeAutonomyShared.js';
 
+import {
+  type ITemporalDateAnchoringService,
+  TemporalDateAnchoringService,
+} from './localization/TemporalDateAnchoringService.js';
+
 export type SemanticPolicyClassificationResult = {
   isPolicyChange: boolean;
   reason?: string;
@@ -25,6 +30,7 @@ export type MnemosDreamSemanticClassifier = (
 export type MnemosDreamCycleDeps = {
   now?: () => Date;
   semanticClassifier?: MnemosDreamSemanticClassifier;
+  dateAnchoringService?: ITemporalDateAnchoringService;
 };
 
 type NormalizedMemoryBucket = {
@@ -36,10 +42,12 @@ type NormalizedMemoryBucket = {
 export class MnemosDreamCycleService {
   private readonly now: () => Date;
   private readonly semanticClassifier?: MnemosDreamSemanticClassifier;
+  private readonly dateAnchoringService: ITemporalDateAnchoringService;
 
   public constructor(deps: MnemosDreamCycleDeps = {}) {
     this.now = deps.now || (() => new Date());
     this.semanticClassifier = deps.semanticClassifier;
+    this.dateAnchoringService = deps.dateAnchoringService || new TemporalDateAnchoringService();
   }
 
   public buildCycle(input: MnemosDreamCycleInput): MnemosDreamCycleSnapshot {
@@ -88,7 +96,14 @@ export class MnemosDreamCycleService {
     }
 
     const memories: MnemosDreamCandidateMemory[] = [];
+    const minSignals = input.promotionThresholds?.minSignals ?? 1;
+    const minScore = input.promotionThresholds?.minScore ?? 0.75;
+
     for (const bucket of buckets.values()) {
+      if (bucket.observations.length < minSignals) {
+        continue;
+      }
+
       const sorted = [...bucket.observations].sort(
         (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
       );
@@ -112,15 +127,26 @@ export class MnemosDreamCycleService {
         );
       }
 
+      const confidence = this.mergeConfidence(sorted);
+      if (confidence < minScore) {
+        continue;
+      }
+
       const referenceDate = new Date(Date.parse(newest.updatedAt) || this.now().getTime());
-      const refreshedText = this.refreshRelativeDates(newest.text, actions, newest.evidenceRefs, referenceDate);
+      const refreshedText = this.refreshRelativeDates(
+        newest.text,
+        actions,
+        newest.evidenceRefs,
+        referenceDate,
+        input.locale,
+      );
 
       memories.push({
         id: stableId('memory', [input.storeId, bucket.genericKey, refreshedText, allEvidence.join('|')]),
         kind: newest.kind as MnemosDreamCandidateMemory['kind'],
         text: refreshedText,
         evidenceRefs: allEvidence,
-        confidence: this.mergeConfidence(sorted),
+        confidence,
         updatedAt: newest.updatedAt,
         expiry: newest.expiry || null,
       });
@@ -136,7 +162,13 @@ export class MnemosDreamCycleService {
         continue;
       }
       const sessionReferenceDate = new Date(Date.parse(session.createdAt) || this.now().getTime());
-      this.refreshRelativeDates(session.summary, actions, [`${session.sessionId}:summary`], sessionReferenceDate);
+      this.refreshRelativeDates(
+        session.summary,
+        actions,
+        [`${session.sessionId}:summary`],
+        sessionReferenceDate,
+        input.locale,
+      );
     }
 
     const candidateStoreId = stableId('mnemos-dream', [
@@ -246,10 +278,27 @@ export class MnemosDreamCycleService {
   }
 
   private collectObservations(input: MnemosDreamCycleInput): MnemosDreamObservation[] {
+    const recalledKeys = new Set(
+      (input.recalledMemoryKeys || []).map((k) => this.normalizedKey(k)),
+    );
+
     return [
       ...(input.existingMemories || []),
       ...input.sessions.flatMap((session) => session.observations || []),
-    ].map((observation) => ({ ...observation, evidenceRefs: [...observation.evidenceRefs] }));
+    ]
+      .filter((observation) => {
+        if (recalledKeys.size > 0) {
+          const obsKey = this.normalizedKey(observation.text);
+          if (
+            recalledKeys.has(obsKey) ||
+            (observation.id && input.recalledMemoryKeys?.includes(observation.id))
+          ) {
+            return false;
+          }
+        }
+        return true;
+      })
+      .map((observation) => ({ ...observation, evidenceRefs: [...observation.evidenceRefs] }));
   }
 
   private redactObservation(observation: MnemosDreamObservation): MnemosDreamObservation {
@@ -369,140 +418,18 @@ export class MnemosDreamCycleService {
 
   /**
    * Anchors relative date expressions into absolute ISO dates based on observation timestamp.
-   * Multilingual by design (EN/PT/ES): users write memories in their own language and
-   * frequently omit diacritics, so Portuguese/Spanish patterns match accented and
-   * unaccented variants and replacements reuse the matched language.
+   * Leverages TemporalDateAnchoringService and pure data catalogs for clean multi-lingual handling.
    */
   private refreshRelativeDates(
     text: string,
     actions: MnemosDreamAction[],
     evidenceRefs: string[],
     referenceDate: Date,
+    locale?: string,
   ): string {
-    let result = text;
-    let modified = false;
-
-    const toIsoDate = (d: Date) => d.toISOString().split('T')[0];
-
-    // Replace "yesterday"
-    if (/\byesterday\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 24 * 60 * 60 * 1000));
-      result = result.replace(/\byesterday\b/gi, `on ${targetDate}`);
-      modified = true;
-    }
-
-    // Replace "today"
-    if (/\btoday\b/i.test(result)) {
-      const targetDate = toIsoDate(referenceDate);
-      result = result.replace(/\btoday\b/gi, `on ${targetDate}`);
-      modified = true;
-    }
-
-    // Replace "tomorrow"
-    if (/\btomorrow\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() + 24 * 60 * 60 * 1000));
-      result = result.replace(/\btomorrow\b/gi, `on ${targetDate}`);
-      modified = true;
-    }
-
-    // Replace "last week"
-    if (/\blast\s+week\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 7 * 24 * 60 * 60 * 1000));
-      result = result.replace(/\blast\s+week\b/gi, `during the week of ${targetDate}`);
-      modified = true;
-    }
-
-    // Replace "N days ago"
-    const daysAgoMatch = result.match(/\b(\d+)\s+days?\s+ago\b/i);
-    if (daysAgoMatch && daysAgoMatch[1]) {
-      const count = Number.parseInt(daysAgoMatch[1], 10);
-      if (!Number.isNaN(count)) {
-        const targetDate = toIsoDate(new Date(referenceDate.getTime() - count * 24 * 60 * 60 * 1000));
-        result = result.replace(new RegExp(`\\b${count}\\s+days?\\s+ago\\b`, 'gi'), `on ${targetDate}`);
-        modified = true;
-      }
-    }
-
-    // Portuguese relative dates (amanhã/amanha both match: users often omit diacritics)
-    if (/\bontem\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 24 * 60 * 60 * 1000));
-      result = result.replace(/\bontem\b/gi, `em ${targetDate}`);
-      modified = true;
-    }
-
-    if (/\bhoje\b/i.test(result)) {
-      const targetDate = toIsoDate(referenceDate);
-      result = result.replace(/\bhoje\b/gi, `em ${targetDate}`);
-      modified = true;
-    }
-
-    if (/\bamanh[ãa]\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() + 24 * 60 * 60 * 1000));
-      result = result.replace(/\bamanh[ãa]\b/gi, `em ${targetDate}`);
-      modified = true;
-    }
-
-    if (/\bante-?ontem\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 2 * 24 * 60 * 60 * 1000));
-      result = result.replace(/\bante-?ontem\b/gi, `em ${targetDate}`);
-      modified = true;
-    }
-
-    if (/\bsemana\s+passada\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 7 * 24 * 60 * 60 * 1000));
-      result = result.replace(/\bsemana\s+passada\b/gi, `na semana de ${targetDate}`);
-      modified = true;
-    }
-
-    const ptDaysAgoMatch = result.match(/\bh[áa]\s+(\d+)\s+dias?\b/i)
-      || result.match(/\b(\d+)\s+dias?\s+atr[áa]s\b/i);
-    if (ptDaysAgoMatch && ptDaysAgoMatch[1]) {
-      const count = Number.parseInt(ptDaysAgoMatch[1], 10);
-      if (!Number.isNaN(count)) {
-        const targetDate = toIsoDate(new Date(referenceDate.getTime() - count * 24 * 60 * 60 * 1000));
-        result = result
-          .replace(new RegExp(`\\bh[áa]\\s+${count}\\s+dias?\\b`, 'gi'), `em ${targetDate}`)
-          .replace(new RegExp(`\\b${count}\\s+dias?\\s+atr[áa]s\\b`, 'gi'), `em ${targetDate}`);
-        modified = true;
-      }
-    }
-
-    // Spanish relative dates (mañana/manana both match)
-    if (/\bayer\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 24 * 60 * 60 * 1000));
-      result = result.replace(/\bayer\b/gi, `el ${targetDate}`);
-      modified = true;
-    }
-
-    if (/\bhoy\b/i.test(result)) {
-      const targetDate = toIsoDate(referenceDate);
-      result = result.replace(/\bhoy\b/gi, `el ${targetDate}`);
-      modified = true;
-    }
-
-    if (/\bma[ñn]ana\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() + 24 * 60 * 60 * 1000));
-      result = result.replace(/\bma[ñn]ana\b/gi, `el ${targetDate}`);
-      modified = true;
-    }
-
-    if (/\bsemana\s+pasada\b/i.test(result)) {
-      const targetDate = toIsoDate(new Date(referenceDate.getTime() - 7 * 24 * 60 * 60 * 1000));
-      result = result.replace(/\bsemana\s+pasada\b/gi, `en la semana de ${targetDate}`);
-      modified = true;
-    }
-
-    const esDaysAgoMatch = result.match(/\bhace\s+(\d+)\s+d[íi]as\b/i);
-    if (esDaysAgoMatch && esDaysAgoMatch[1]) {
-      const count = Number.parseInt(esDaysAgoMatch[1], 10);
-      if (!Number.isNaN(count)) {
-        const targetDate = toIsoDate(new Date(referenceDate.getTime() - count * 24 * 60 * 60 * 1000));
-        result = result.replace(new RegExp(`\\bhace\\s+${count}\\s+d[íi]as\\b`, 'gi'), `el ${targetDate}`);
-        modified = true;
-      }
-    }
-
-    if (modified) {
+    const anchored = this.dateAnchoringService.anchorDates(text, referenceDate, locale);
+    if (anchored.modified) {
+      const toIsoDate = (d: Date) => d.toISOString().split('T')[0];
       actions.push(
         this.action(
           'refresh-relative-date',
@@ -512,7 +439,7 @@ export class MnemosDreamCycleService {
       );
     }
 
-    return result;
+    return anchored.text;
   }
 
   private mergeConfidence(observations: MnemosDreamObservation[]): number {

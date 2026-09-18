@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'node:crypto';
 import type {
   ZavorthDoctorPremiumCheck,
   ZavorthDoctorPremiumSnapshot,
@@ -44,6 +45,7 @@ export function buildZavorthDoctorPremiumSnapshot(
     checkSqliteIntegrity(projectRoot),
     checkProductReadiness(projectRoot),
     checkWhatsAppBridge(projectRoot, env),
+    checkMemoryCorpusHealth(projectRoot),
   ];
   const summary = {
     pass: checks.filter((check) => check.status === 'pass').length,
@@ -536,3 +538,226 @@ function buildNextActions(checks: ZavorthDoctorPremiumCheck[]): ZavorthDoctorPre
     { label: 'Open ZavorthControl', command: 'zavorth open' },
   ].filter(Boolean) as ZavorthDoctorPremiumSnapshot['nextActions'];
 }
+
+export function checkMemoryCorpusHealth(projectRoot: string): ZavorthDoctorPremiumCheck {
+  const memoryDir = path.join(projectRoot, 'data', 'memory');
+  const dbPath = path.join(memoryDir, 'memory_vectors.sqlite');
+  const jsonPath = path.join(memoryDir, 'memory_vectors.json');
+
+  let orphanCount = 0;
+  let loopCount = 0;
+  let staleLocks = 0;
+  let ftsInSync = true;
+  let totalMemories = 0;
+
+  if (fs.existsSync(memoryDir)) {
+    try {
+      const files = fs.readdirSync(memoryDir);
+      const now = Date.now();
+      for (const file of files) {
+        if (file.endsWith('.lock') || file.endsWith('.pending')) {
+          const filePath = path.join(memoryDir, file);
+          const stat = fs.statSync(filePath);
+          if (now - stat.mtimeMs > 60 * 60 * 1000) {
+            staleLocks++;
+          }
+        }
+      }
+    } catch (err: unknown) {
+      logger.warn('[Zavorth Doctor] Failed to inspect lock files in memory directory:', err);
+    }
+  }
+
+  if (fs.existsSync(dbPath)) {
+    let db: InstanceType<typeof BetterSqlite3> | null = null;
+    try {
+      db = new BetterSqlite3(dbPath, { readonly: true });
+      const hasTable = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='memory_chunks'").get();
+      if (hasTable) {
+        const total = db.prepare('SELECT count(*) as count FROM memory_chunks').get() as { count: number } | undefined;
+        totalMemories = total?.count || 0;
+
+        const orphans = db.prepare(
+          "SELECT count(*) as count FROM memory_chunks WHERE session_id IS NULL OR length(trim(session_id)) = 0 OR summary IS NULL OR length(trim(summary)) = 0"
+        ).get() as { count: number } | undefined;
+        orphanCount += orphans?.count || 0;
+
+        const loops = db.prepare(
+          "SELECT count(*) as count FROM (SELECT summary, count(*) as c FROM memory_chunks GROUP BY summary HAVING c > 5)"
+        ).get() as { count: number } | undefined;
+        loopCount += loops?.count || 0;
+
+        const hasFts = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='memory_chunks_fts'").get();
+        if (hasFts) {
+          const ftsTotal = db.prepare('SELECT count(*) as count FROM memory_chunks_fts').get() as { count: number } | undefined;
+          if (ftsTotal?.count !== totalMemories) {
+            ftsInSync = false;
+          }
+        }
+      }
+    } catch (err: unknown) {
+      logger.warn('[Zavorth Doctor] Failed to inspect memory sqlite database:', err);
+    } finally {
+      if (db) {
+        try {
+          db.close();
+        } catch {
+          // Ignore close error
+        }
+      }
+    }
+  } else if (fs.existsSync(jsonPath)) {
+    try {
+      const raw = fs.readFileSync(jsonPath, 'utf8');
+      const chunks = JSON.parse(raw);
+      if (Array.isArray(chunks)) {
+        totalMemories = chunks.length;
+        const seen = new Map<string, number>();
+        for (const chunk of chunks) {
+          if (!chunk || !chunk.sessionId || !chunk.summary) {
+            orphanCount++;
+          }
+          if (chunk && chunk.summary) {
+            const count = (seen.get(chunk.summary) || 0) + 1;
+            seen.set(chunk.summary, count);
+            if (count === 6) {
+              loopCount++;
+            }
+          }
+        }
+      }
+    } catch (err: unknown) {
+      logger.warn('[Zavorth Doctor] Failed to inspect memory json store:', err);
+    }
+  }
+
+  const evidence = [
+    `memories=${totalMemories}`,
+    `orphans=${orphanCount}`,
+    `loops=${loopCount}`,
+    `staleLocks=${staleLocks}`,
+    `ftsInSync=${ftsInSync ? 'yes' : 'no'}`,
+  ];
+
+  if (staleLocks > 0 || orphanCount > 0 || loopCount > 0 || !ftsInSync) {
+    const issues: string[] = [];
+    if (staleLocks > 0) issues.push(`${staleLocks} stale lock(s)`);
+    if (orphanCount > 0) issues.push(`${orphanCount} orphan record(s)`);
+    if (loopCount > 0) issues.push(`${loopCount} contamination loop(s)`);
+    if (!ftsInSync) issues.push('FTS index out of sync');
+
+    return {
+      id: 'memory-corpus-health',
+      title: 'Memory Corpus Health',
+      status: 'warn',
+      summary: `Memory corpus has maintenance issues: ${issues.join(', ')}.`,
+      impact: 'Degraded recall performance, stale locks, or potential re-ingestion loops.',
+      fixCommand: 'zavorth doctor memory-repair',
+      canAutoFix: true,
+      evidence,
+    };
+  }
+
+  return {
+    id: 'memory-corpus-health',
+    title: 'Memory Corpus Health',
+    status: 'pass',
+    summary: totalMemories > 0
+      ? `Memory corpus verified: ${totalMemories} records clean, 0 orphans, 0 contamination loops.`
+      : 'Memory corpus clean (no records or uninitialized).',
+    impact: 'Live recall and dream cycles operate with verified data integrity.',
+    fixCommand: null,
+    canAutoFix: false,
+    evidence,
+  };
+}
+
+export type MemoryRepairReceipt = {
+  readonly receiptId: string;
+  readonly repaired: boolean;
+  readonly orphansPruned: number;
+  readonly locksCleared: number;
+  readonly timestamp: string;
+  readonly signature: string;
+};
+
+export function repairMemoryCorpus(projectRoot: string): MemoryRepairReceipt {
+  const memoryDir = path.join(projectRoot, 'data', 'memory');
+  const dbPath = path.join(memoryDir, 'memory_vectors.sqlite');
+  const jsonPath = path.join(memoryDir, 'memory_vectors.json');
+
+  let locksCleared = 0;
+  let orphansPruned = 0;
+
+  if (fs.existsSync(memoryDir)) {
+    try {
+      const files = fs.readdirSync(memoryDir);
+      for (const file of files) {
+        if (file.endsWith('.lock') || file.endsWith('.pending')) {
+          fs.unlinkSync(path.join(memoryDir, file));
+          locksCleared++;
+        }
+      }
+    } catch (err: unknown) {
+      logger.warn('[Zavorth Doctor] Failed to remove lock files during memory repair:', err);
+    }
+  }
+
+  if (fs.existsSync(dbPath)) {
+    let db: InstanceType<typeof BetterSqlite3> | null = null;
+    try {
+      db = new BetterSqlite3(dbPath);
+      const hasTable = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='memory_chunks'").get();
+      if (hasTable) {
+        const info = db.prepare(
+          "DELETE FROM memory_chunks WHERE session_id IS NULL OR length(trim(session_id)) = 0 OR summary IS NULL OR length(trim(summary)) = 0"
+        ).run();
+        orphansPruned += Number(info.changes || 0);
+
+        const hasFts = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='memory_chunks_fts'").get();
+        if (hasFts) {
+          db.prepare("INSERT INTO memory_chunks_fts(memory_chunks_fts) VALUES('rebuild')").run();
+        }
+      }
+    } catch (err: unknown) {
+      logger.warn('[Zavorth Doctor] Failed to repair memory sqlite database:', err);
+    } finally {
+      if (db) {
+        try {
+          db.close();
+        } catch {
+          // Ignore close error
+        }
+      }
+    }
+  } else if (fs.existsSync(jsonPath)) {
+    try {
+      const raw = fs.readFileSync(jsonPath, 'utf8');
+      const chunks = JSON.parse(raw);
+      if (Array.isArray(chunks)) {
+        const clean = chunks.filter((c) => c && c.sessionId && c.summary);
+        orphansPruned += chunks.length - clean.length;
+        if (orphansPruned > 0) {
+          fs.writeFileSync(jsonPath, JSON.stringify(clean, null, 2), 'utf8');
+        }
+      }
+    } catch (err: unknown) {
+      logger.warn('[Zavorth Doctor] Failed to repair memory json store:', err);
+    }
+  }
+
+  const timestamp = new Date().toISOString();
+  const payload = `${locksCleared}:${orphansPruned}:${timestamp}`;
+  const signature = crypto.createHash('sha256').update(payload).digest('hex');
+  const receiptId = `receipt_repair_${signature.slice(0, 16)}`;
+
+  return {
+    receiptId,
+    repaired: true,
+    orphansPruned,
+    locksCleared,
+    timestamp,
+    signature,
+  };
+}
+

@@ -10,6 +10,12 @@ import type {
   SessionReplayArtifactSnapshot,
   SessionReplaySnapshot,
 } from '../runtime/context/SessionReplayService.js';
+import {
+  type IMemoryRecallScorer,
+  type MemoryCandidate,
+} from '../contracts/memory/MemoryRecallScorerContract.js';
+import { MemoryRecallScorer } from './memory/MemoryRecallScorer.js';
+import type { IMemoryTrustLedger } from '../contracts/memory/MemoryTrustLedgerContract.js';
 
 type GatewaySessionReadModelLike = Pick<GatewaySessionReadModelService, 'buildSnapshot' | 'buildSnapshotFast'>;
 type MemoryServiceLike =
@@ -18,11 +24,12 @@ type MemoryServiceLike =
 type WorkspaceOperationalMemoryLike = Pick<WorkspaceOperationalMemoryService, 'getMemory'>;
 export type KnowledgeGraphMemoryLike = {
   hybridSearch(queryText: string, options?: { maxEntities?: number; maxHops?: number }): {
-    entities: readonly { entityId: string; label: string; type: string; tier: string; confidence: number }[];
+    entities: readonly { entityId: string; label: string; type: string; tier: string; confidence: number; createdAt?: string }[];
     subgraphs: readonly unknown[];
   };
   listEntities(): readonly unknown[];
   listRelations(): readonly unknown[];
+  listReconciliationReceipts?(): readonly { oldEntityId?: string }[];
 };
 
 type ZavorthMemoryPlaneRuntime = {
@@ -31,6 +38,8 @@ type ZavorthMemoryPlaneRuntime = {
   memoryService?: MemoryServiceLike | null;
   workspaceOperationalMemoryService?: WorkspaceOperationalMemoryLike | null;
   knowledgeGraphMemoryService?: KnowledgeGraphMemoryLike | null;
+  memoryRecallScorer?: IMemoryRecallScorer | null;
+  memoryTrustLedger?: IMemoryTrustLedger | null;
 };
 
 type ZavorthMemoryPlaneInput = {
@@ -74,6 +83,7 @@ export type ZavorthMemoryPlaneSnapshot = {
   summary: {
     persistedMemories: number;
     relevantMemories: number;
+    memoriesUsed?: number;
     replayTasks: number;
     workflowRuns: number;
     artifacts: number;
@@ -146,6 +156,8 @@ export class ZavorthMemoryPlaneService {
   private readonly memoryService: MemoryServiceLike | null;
   private readonly workspaceOperationalMemory: WorkspaceOperationalMemoryLike | null;
   private readonly knowledgeGraphMemory: KnowledgeGraphMemoryLike | null;
+  private readonly recallScorer: IMemoryRecallScorer;
+  private readonly trustLedger: IMemoryTrustLedger | null;
 
   constructor(runtime: ZavorthMemoryPlaneRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -153,6 +165,13 @@ export class ZavorthMemoryPlaneService {
     this.memoryService = runtime.memoryService || null;
     this.workspaceOperationalMemory = runtime.workspaceOperationalMemoryService || null;
     this.knowledgeGraphMemory = runtime.knowledgeGraphMemoryService || null;
+    this.trustLedger = runtime.memoryTrustLedger || null;
+    this.recallScorer =
+      runtime.memoryRecallScorer ||
+      new MemoryRecallScorer({
+        clock: this.now,
+        trustLedger: this.trustLedger || undefined,
+      });
   }
 
   public getKnowledgeGraph(): KnowledgeGraphMemoryLike | null {
@@ -272,6 +291,7 @@ export class ZavorthMemoryPlaneService {
       summary: {
         persistedMemories: input.recentMemories.length,
         relevantMemories: relevantMemories.length,
+        memoriesUsed: relevantMemories.length,
         replayTasks: replay?.stats?.tasks || 0,
         workflowRuns: replay?.stats?.workflowRuns || 0,
         artifacts: artifacts.length,
@@ -673,15 +693,27 @@ export class ZavorthMemoryPlaneService {
   }
 
   private async readRelevantMemories(userId: string | null, query: string): Promise<MemoryEntry[]> {
-    if (!userId || !String(query || '').trim()) {
+    if (!userId || !String(query || '').trim() || this.recallScorer.isTrivialPrompt(query)) {
       return [];
     }
 
-    const items: MemoryEntry[] = [];
+    const candidates: MemoryCandidate[] = [];
+
     if (this.memoryService) {
       try {
-        const memoryItems = await this.memoryService.listRelevant(userId, query, 5);
-        items.push(...memoryItems);
+        const memoryItems = await this.memoryService.listRelevant(userId, query, 10);
+        for (const item of memoryItems) {
+          candidates.push({
+            id: item.id,
+            key: item.key,
+            value: item.value,
+            category: item.category || 'vector',
+            source: 'vector',
+            relevanceScore: 0.85,
+            createdAt: item.created_at || null,
+            updatedAt: item.updated_at || null,
+          });
+        }
       } catch (error: unknown) {
         logger.warn('[MemoryPlane] Failed to list relevant memories:', error);
       }
@@ -689,17 +721,29 @@ export class ZavorthMemoryPlaneService {
 
     if (this.knowledgeGraphMemory) {
       try {
-        const graphMatches = this.knowledgeGraphMemory.hybridSearch(query, { maxEntities: 3 });
-        let index = 1;
+        const graphMatches = this.knowledgeGraphMemory.hybridSearch(query, { maxEntities: 5 });
+        const supersededIds = new Set<string>();
+        if (typeof this.knowledgeGraphMemory.listReconciliationReceipts === 'function') {
+          const receipts = this.knowledgeGraphMemory.listReconciliationReceipts() || [];
+          for (const receipt of receipts) {
+            if (receipt.oldEntityId) {
+              supersededIds.add(receipt.oldEntityId);
+            }
+          }
+        }
+
         for (const match of graphMatches.entities) {
-          items.push({
-            id: index++,
-            user_id: userId,
+          const isSuperseded = supersededIds.has(match.entityId);
+          candidates.push({
+            id: match.entityId,
             key: `kg:${match.label}`,
             value: `[${match.type.toUpperCase()}] ${match.label} (${match.tier})`,
             category: 'knowledge_graph',
-            created_at: this.now().toISOString(),
-            updated_at: this.now().toISOString(),
+            source: 'knowledge_graph',
+            relevanceScore: match.confidence ?? 0.75,
+            createdAt: match.createdAt || this.now().toISOString(),
+            contradicted: isSuperseded,
+            entityId: match.entityId,
           });
         }
       } catch (error: unknown) {
@@ -707,7 +751,41 @@ export class ZavorthMemoryPlaneService {
       }
     }
 
-    return items;
+    if (candidates.length === 0) {
+      return [];
+    }
+
+    try {
+      const scored = await this.recallScorer.scoreCandidatesAsync(candidates, query, 5);
+      if (this.trustLedger) {
+        for (const res of scored) {
+          this.trustLedger.recordRecall(String(res.candidate.id), query);
+        }
+      }
+
+      let syntheticId = 1;
+      return scored.map((res) => ({
+        id: typeof res.candidate.id === 'number' ? res.candidate.id : syntheticId++,
+        user_id: userId,
+        key: res.candidate.key,
+        value: res.candidate.value,
+        category: res.candidate.category || 'general',
+        created_at: res.candidate.createdAt || this.now().toISOString(),
+        updated_at: res.candidate.updatedAt || this.now().toISOString(),
+      }));
+    } catch (error: unknown) {
+      logger.warn('[MemoryPlane] Failed to score candidates via MemoryRecallScorer:', error);
+      let fallbackId = 1;
+      return candidates.slice(0, 5).map((c) => ({
+        id: typeof c.id === 'number' ? c.id : fallbackId++,
+        user_id: userId,
+        key: c.key,
+        value: c.value,
+        category: c.category || 'general',
+        created_at: c.createdAt || this.now().toISOString(),
+        updated_at: c.updatedAt || this.now().toISOString(),
+      }));
+    }
   }
 
   private async readHistoricalRelevantMemories(userId: string | null, query: string): Promise<MemoryEntry[]> {

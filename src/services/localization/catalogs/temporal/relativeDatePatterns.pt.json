@@ -1,0 +1,57 @@
+{
+  "locale": "pt",
+  "version": "1.0.0",
+  "patterns": [
+    {
+      "id": "yesterday",
+      "regex": "\\bontem\\b",
+      "flags": "gi",
+      "offsetDays": -1,
+      "format": "em {date}"
+    },
+    {
+      "id": "today",
+      "regex": "\\bhoje\\b",
+      "flags": "gi",
+      "offsetDays": 0,
+      "format": "em {date}"
+    },
+    {
+      "id": "tomorrow",
+      "regex": "(?<![a-zA-Z0-9])amanh[ãa](?![a-zA-Z0-9])",
+      "flags": "gi",
+      "offsetDays": 1,
+      "format": "em {date}"
+    },
+    {
+      "id": "day_before_yesterday",
+      "regex": "\\bante-?ontem\\b",
+      "flags": "gi",
+      "offsetDays": -2,
+      "format": "em {date}"
+    },
+    {
+      "id": "last_week",
+      "regex": "\\bsemana\\s+passada\\b",
+      "flags": "gi",
+      "offsetDays": -7,
+      "format": "na semana de {date}"
+    },
+    {
+      "id": "n_days_ago_prefix",
+      "regex": "(?<![a-zA-Z0-9])h[áa]\\s+(\\d+)\\s+dias?\\b",
+      "flags": "gi",
+      "type": "dynamic_days_ago",
+      "matchGroup": 1,
+      "format": "em {date}"
+    },
+    {
+      "id": "n_days_ago_suffix",
+      "regex": "\\b(\\d+)\\s+dias?\\s+atr[áa]s(?![a-zA-Z0-9])",
+      "flags": "gi",
+      "type": "dynamic_days_ago",
+      "matchGroup": 1,
+      "format": "em {date}"
+    }
+  ]
+}
