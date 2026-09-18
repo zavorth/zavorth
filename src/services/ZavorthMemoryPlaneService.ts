@@ -14,6 +14,7 @@ import path from 'node:path';
 import {
   type IMemoryRecallScorer,
   type MemoryCandidate,
+  type RecallAuditReceipt,
 } from '../contracts/memory/MemoryRecallScorerContract.js';
 import { MemoryRecallScorer } from './memory/MemoryRecallScorer.js';
 import type {
@@ -156,6 +157,7 @@ export type ZavorthMemoryPlaneSnapshot = {
     headline: string;
     operatorSummary: string;
   };
+  lastRecallReceipt?: RecallAuditReceipt | null;
 };
 
 export class ZavorthMemoryPlaneService {
@@ -167,6 +169,7 @@ export class ZavorthMemoryPlaneService {
   private readonly recallScorer: IMemoryRecallScorer;
   private readonly trustLedger: IMemoryTrustLedger | null;
   private readonly enableRecallScorer: boolean;
+  private lastRecallReceipt: RecallAuditReceipt | null = null;
 
   constructor(runtime: ZavorthMemoryPlaneRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -389,7 +392,12 @@ export class ZavorthMemoryPlaneService {
           timeline,
         }),
       },
+      lastRecallReceipt: this.lastRecallReceipt || null,
     };
+  }
+
+  public getLastRecallReceipt(): RecallAuditReceipt | null {
+    return this.lastRecallReceipt;
   }
 
   private buildSuggestedActions(input: {
@@ -757,7 +765,14 @@ export class ZavorthMemoryPlaneService {
   }
 
   private async readRelevantMemories(userId: string | null, query: string): Promise<MemoryEntry[]> {
-    if (!userId || !String(query || '').trim() || this.recallScorer.isTrivialPrompt(query)) {
+    const trimmedQuery = String(query || '').trim();
+    if (!userId || !trimmedQuery) {
+      this.lastRecallReceipt = null;
+      return [];
+    }
+
+    if (this.recallScorer.isTrivialPrompt(trimmedQuery)) {
+      this.lastRecallReceipt = this.recallScorer.createAuditReceipt(trimmedQuery, true, 0, 0);
       return [];
     }
 
@@ -765,7 +780,7 @@ export class ZavorthMemoryPlaneService {
 
     if (this.memoryService) {
       try {
-        const memoryItems = await this.memoryService.listRelevant(userId, query, 10);
+        const memoryItems = await this.memoryService.listRelevant(userId, trimmedQuery, 10);
         for (const item of memoryItems) {
           candidates.push({
             id: item.id,
@@ -785,7 +800,7 @@ export class ZavorthMemoryPlaneService {
 
     if (this.knowledgeGraphMemory) {
       try {
-        const graphMatches = this.knowledgeGraphMemory.hybridSearch(query, { maxEntities: 5 });
+        const graphMatches = this.knowledgeGraphMemory.hybridSearch(trimmedQuery, { maxEntities: 5 });
         const supersededIds = new Set<string>();
         if (typeof this.knowledgeGraphMemory.listReconciliationReceipts === 'function') {
           const receipts = this.knowledgeGraphMemory.listReconciliationReceipts() || [];
@@ -816,6 +831,7 @@ export class ZavorthMemoryPlaneService {
     }
 
     if (candidates.length === 0) {
+      this.lastRecallReceipt = this.recallScorer.createAuditReceipt(trimmedQuery, false, 0, 0);
       return [];
     }
 
@@ -824,9 +840,10 @@ export class ZavorthMemoryPlaneService {
       const top = sorted.slice(0, 5);
       if (this.trustLedger) {
         for (const item of top) {
-          await this.trustLedger.recordRecall(item.key, query);
+          await this.trustLedger.recordRecall(item.key, trimmedQuery);
         }
       }
+      this.lastRecallReceipt = this.recallScorer.createAuditReceipt(trimmedQuery, false, candidates.length, top.length);
       let syntheticId = 1;
       return top.map((c) => ({
         id: typeof c.id === 'number' ? c.id : syntheticId++,
@@ -840,12 +857,13 @@ export class ZavorthMemoryPlaneService {
     }
 
     try {
-      const scored = await this.recallScorer.scoreCandidatesAsync(candidates, query, 5);
+      const scored = await this.recallScorer.scoreCandidatesAsync(candidates, trimmedQuery, 5);
       if (this.trustLedger) {
         for (const res of scored) {
-          await this.trustLedger.recordRecall(res.candidate.key, query);
+          await this.trustLedger.recordRecall(res.candidate.key, trimmedQuery);
         }
       }
+      this.lastRecallReceipt = this.recallScorer.createAuditReceipt(trimmedQuery, false, candidates.length, scored.length);
 
       let syntheticId = 1;
       return scored.map((res) => ({
@@ -859,8 +877,10 @@ export class ZavorthMemoryPlaneService {
       }));
     } catch (error: unknown) {
       logger.warn('[MemoryPlane] Failed to score candidates via MemoryRecallScorer:', error);
+      const fallback = candidates.slice(0, 5);
+      this.lastRecallReceipt = this.recallScorer.createAuditReceipt(trimmedQuery, false, candidates.length, fallback.length);
       let fallbackId = 1;
-      return candidates.slice(0, 5).map((c) => ({
+      return fallback.map((c) => ({
         id: typeof c.id === 'number' ? c.id : fallbackId++,
         user_id: userId,
         key: c.key,

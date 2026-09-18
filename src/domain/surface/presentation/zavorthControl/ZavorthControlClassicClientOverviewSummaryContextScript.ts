@@ -70,6 +70,7 @@ interface MemoryPlaneSummary {
   artifacts?: number;
   persistedMemories?: number;
   relevantMemories?: number;
+  memoriesUsed?: number;
   replayTasks?: number;
   workspaceSignals?: number;
 }
@@ -186,7 +187,7 @@ function zavorthControlClassicClientOverviewSummaryContext() {
       '<div class="cockpit-status">' +
       '<div>' +
       '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">' +
-      '<strong>Briefing do operador</strong>' +
+      '<strong>Operator briefing</strong>' +
       '<span class="badge ' +
       postureClass +
       '">' +
@@ -202,7 +203,7 @@ function zavorthControlClassicClientOverviewSummaryContext() {
       '<div class="cockpit-grid">' +
       '<div class="cockpit-stack">' +
       '<div class="sidecar-card">' +
-      '<strong>Destaques do operador</strong>' +
+      '<strong>Operator highlights</strong>' +
       '<ul class="cockpit-list">' +
       highlightItems +
       '</ul>' +
@@ -274,13 +275,13 @@ function zavorthControlClassicClientOverviewSummaryContext() {
           .map(
             (artifact) =>
               '<li><strong>' +
-              escapeHtml(artifact.label || 'Entrega') +
+              escapeHtml(artifact.label || 'Delivery') +
               '</strong> - ' +
               escapeHtml(artifact.summary || artifact.path || 'No additional summary.') +
               '</li>',
           )
           .join('')
-      : '<li>No entrega recente consolidada.</li>';
+      : '<li>No recent consolidated delivery.</li>';
     const actionItems = suggestedActions.length
       ? suggestedActions
           .slice(0, 3)
@@ -322,15 +323,15 @@ function zavorthControlClassicClientOverviewSummaryContext() {
       '<div class="cockpit-mini-card"><strong>Memories</strong><div>' +
       escapeHtml(String(memoryPlane.summary?.persistedMemories || 0)) +
       '</div><small>Recent persistent</small></div>' +
-      '<div class="cockpit-mini-card"><strong>Relevantes</strong><div>' +
-      escapeHtml(String(memoryPlane.summary?.relevantMemories || 0)) +
-      '</div><small>Contexto current</small></div>' +
+      '<div class="cockpit-mini-card"><strong>Relevant</strong><div>' +
+      escapeHtml(String(memoryPlane.summary?.memoriesUsed ?? memoryPlane.summary?.relevantMemories ?? 0)) +
+      '</div><small>Context used</small></div>' +
       '<div class="cockpit-mini-card"><strong>Replay</strong><div>' +
       escapeHtml(String(memoryPlane.summary?.replayTasks || 0)) +
       '</div><small>Visible tasks</small></div>' +
       '<div class="cockpit-mini-card"><strong>Workspace</strong><div>' +
       escapeHtml(String(memoryPlane.summary?.workspaceSignals || 0)) +
-      '</div><small>Sinais operacionais</small></div>' +
+      '</div><small>Operational signals</small></div>' +
       '</div>' +
       '<div class="sidecar-card"><strong>Operator summary</strong><small>' +
       escapeHtml(memoryPlane.narrative?.operatorSummary || 'No additional summary.') +
@@ -340,7 +341,7 @@ function zavorthControlClassicClientOverviewSummaryContext() {
       '</ul></div>' +
       '</div>' +
       '<div class="cockpit-stack">' +
-      '<div class="sidecar-card"><strong>Entregas recentes</strong><ul class="cockpit-list">' +
+      '<div class="sidecar-card"><strong>Recent deliveries</strong><ul class="cockpit-list">' +
       artifactItems +
       '</ul></div>' +
       '<div class="sidecar-card"><strong>Resume</strong><small>' +
@@ -355,7 +356,7 @@ function zavorthControlClassicClientOverviewSummaryContext() {
       (relevantMemories[0] ? '<small>Focused memory: ' + escapeHtml(relevantMemories[0].key || 'memory') + '</small>'
         : '') +
       '</div>' +
-      '<div class="sidecar-card"><strong>Actions sugeridas</strong><div class="cockpit-action-list">' +
+      '<div class="sidecar-card"><strong>Suggested actions</strong><div class="cockpit-action-list">' +
       actionItems +
       '</div></div>' +
       '</div>' +
@@ -390,10 +391,10 @@ function zavorthControlClassicClientOverviewSummaryContext() {
           : 'badge-blocked';
     const badgeLabel =
       suggestedAction.kind === 'review-latest'
-        ? 'resume contexto'
+        ? 'resume context'
         : suggestedAction.kind === 'resume-active'
-          ? 'atividade em curso'
-          : 'without continuidade';
+          ? 'active task'
+          : 'without continuity';
     const focusTitle = focusTask
       ? escapeHtml((focusTask.shortId || 'task') + ' - ' + (focusTask.commandType || 'free-flow'))
       : 'No task in focus';
@@ -471,7 +472,7 @@ function zavorthControlClassicClientOverviewSummaryContext() {
       '</div>' +
       '</div>' +
       '<div class="sidecar-card">' +
-      '<strong>Historico resumido</strong>' +
+      '<strong>Recent history</strong>' +
       '<ul class="cockpit-list">' +
       recentItems +
       '</ul>' +

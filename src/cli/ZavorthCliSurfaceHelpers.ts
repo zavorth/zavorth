@@ -1107,8 +1107,10 @@ export function formatMemoryPlaneSnapshot(
     `- ${sanitizeHumanCliText(snapshot.narrative.operatorSummary)}`,
     `- persisted memories: ${snapshot.summary.persistedMemories}`,
     `- relevant memories: ${snapshot.summary.relevantMemories}`,
+    `- memories used: ${snapshot.summary.memoriesUsed ?? snapshot.summary.relevantMemories}`,
     `- replay tasks: ${snapshot.summary.replayTasks}`,
     `- artifacts: ${snapshot.summary.artifacts}`,
+    `- recall receipt: ${snapshot.lastRecallReceipt?.receiptId || 'none'}`,
     recentArtifact ? `- recent artifact: ${recentArtifact.label}` : '- recent artifact: none',
     suggested ? `- next step: ${suggested.label} (${suggested.command})` : '- next step: none',
   ].join('\n');

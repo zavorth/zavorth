@@ -383,6 +383,7 @@ export class SharedSurfaceTenantGovernanceCommandPack {
       snapshot.narrative.operatorSummary,
       '',
       `Persisted memories: ${snapshot.summary.persistedMemories}.`,
+      `Memories used: ${snapshot.summary.memoriesUsed ?? snapshot.summary.relevantMemories}.`,
       `Visible replay: ${snapshot.summary.replayTasks} task(s) | ${snapshot.summary.workflowRuns} workflow(s).`,
       `Recent deliveries: ${snapshot.summary.artifacts}.`,
     ];
