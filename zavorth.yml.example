@@ -56,6 +56,8 @@ channels:
 # off  = no relevant-memory recall (kill-switch)
 memory:
   recallScoring: live
+  windowSize: 20              # Recent memories kept in working context
+  vaultDir: ""                # Mnemos vault override (default: data/mnemos_vault)
 
 # Supervised Processes & Tasks
 processes:

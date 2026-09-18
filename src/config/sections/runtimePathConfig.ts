@@ -10,6 +10,26 @@ import {
 } from '../configHelpers';
 
 import { ZavorthHomePathService } from '../../services/ZavorthHomePathService.js';
+import { loadZavorthYaml } from '../zavorthYaml.js';
+import { logger } from '../../logger.js';
+
+let memoryWindowSizeDeprecationWarned = false;
+
+function resolveMemoryWindowSize(projectRoot: string): number {
+  try {
+    const yamlValue = loadZavorthYaml(projectRoot).memory?.windowSize;
+    if (typeof yamlValue === 'number' && Number.isFinite(yamlValue) && yamlValue > 0) {
+      return Math.floor(yamlValue);
+    }
+  } catch (err: unknown) {
+    logger.warn('[config] Failed to read memory.windowSize from zavorth.yml:', err);
+  }
+  if (process.env.MEMORY_WINDOW_SIZE !== undefined && !memoryWindowSizeDeprecationWarned) {
+    memoryWindowSizeDeprecationWarned = true;
+    logger.warn('[config] Deprecated env var: MEMORY_WINDOW_SIZE; set memory.windowSize in zavorth.yml instead.');
+  }
+  return parseEnvInt(process.env.MEMORY_WINDOW_SIZE, 20);
+}
 
 export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFileFallback: string) {
   const homePaths = new ZavorthHomePathService({ projectRoot, env: process.env }).resolvePaths();
@@ -17,7 +37,7 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
   const runtimePath = (...segments: string[]) => path.join(homePaths.runtimeDir, ...segments);
   return {
     // Memory
-    memoryWindowSize: parseEnvInt(process.env.MEMORY_WINDOW_SIZE, 20),
+    memoryWindowSize: resolveMemoryWindowSize(projectRoot),
 
     // Tokens
     maxTokens: parseEnvInt(process.env.MAX_TOKENS, 2000),

@@ -16,6 +16,30 @@ import {
 } from './LearnedKnowledgePathSafety.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { loadZavorthYaml } from '../../config/zavorthYaml.js';
+
+const MNEMOS_VAULT_ENV_KEYS = ['MNEMOS_VAULT_DIR', 'ZAVORTH_MNEMOS_VAULT', 'ZAVORTH_MNEMOS_VAULT_DIR'] as const;
+
+let mnemosVaultDeprecationWarned = false;
+
+export type MnemosVaultDirSource = 'yaml' | 'env-deprecated' | 'none';
+
+export function selectMnemosVaultDir(
+  yamlDir?: string | null,
+  env: NodeJS.ProcessEnv = process.env,
+): { dir: string | null; source: MnemosVaultDirSource } {
+  const yamlTrimmed = typeof yamlDir === 'string' ? yamlDir.trim() : '';
+  if (yamlTrimmed) {
+    return { dir: yamlTrimmed, source: 'yaml' };
+  }
+  for (const key of MNEMOS_VAULT_ENV_KEYS) {
+    const value = typeof env[key] === 'string' ? (env[key] as string).trim() : '';
+    if (value) {
+      return { dir: value, source: 'env-deprecated' };
+    }
+  }
+  return { dir: null, source: 'none' };
+}
 
 export type LearnedKnowledgeFileIndexStatus = {
   available: boolean;
@@ -56,12 +80,18 @@ const MAX_VAULT_ENTRIES = 400;
 const MAX_VAULT_DEPTH = 5;
 
 function resolveVaultAbsPath(projectRoot: string): string | null {
-  const envVault = String(
-    process.env.MNEMOS_VAULT_DIR
-    || process.env.ZAVORTH_MNEMOS_VAULT
-    || process.env.ZAVORTH_MNEMOS_VAULT_DIR
-    || '',
-  ).trim();
+  let yamlDir: string | null = null;
+  try {
+    yamlDir = loadZavorthYaml(projectRoot).memory?.vaultDir ?? null;
+  } catch (err: unknown) {
+    logger.warn('[LearnedKnowledge] Failed to read memory.vaultDir from zavorth.yml:', err);
+  }
+  const selected = selectMnemosVaultDir(yamlDir);
+  if (selected.source === 'env-deprecated' && !mnemosVaultDeprecationWarned) {
+    mnemosVaultDeprecationWarned = true;
+    logger.warn('[LearnedKnowledge] MNEMOS_VAULT_DIR / ZAVORTH_MNEMOS_VAULT_DIR are deprecated; set memory.vaultDir in zavorth.yml instead.');
+  }
+  const envVault = selected.dir || '';
   const candidates = [
     envVault || null,
     path.join(projectRoot, 'data', 'mnemos_vault'),

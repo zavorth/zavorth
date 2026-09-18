@@ -60,6 +60,8 @@ export const ZavorthYamlSchema = z
     memory: z
       .object({
         recallScoring: z.enum(['live', 'flag', 'off']).optional(),
+        windowSize: z.number().int().positive().optional(),
+        vaultDir: z.string().optional(),
       })
       .partial()
       .default({}),

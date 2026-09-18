@@ -86,7 +86,6 @@ const discordSchema = z.object({
 // ── Agent Loop / Runtime ──────────────────────────────────────────────────────
 const runtimeSchema = z.object({
   MAX_ITERATIONS: num(5),
-  MEMORY_WINDOW_SIZE: num(20),
   MAX_TOKENS: num(8000),
   ZAVORTH_GRAPH_MAX_TOOL_ROUNDS: num(4),
   ZAVORTH_GRAPH_TOKEN_BUDGET: num(64000),
