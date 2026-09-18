@@ -523,7 +523,9 @@ const desktopBridge = {
   // current snapshot via getBootstrapState() to recover after a devtools
   // reload mid-bootstrap.
   getBootstrapState: () => ipcRenderer.invoke('hermes:bootstrap:get'),
-  continueBootstrapLocal: () => ipcRenderer.invoke('hermes:bootstrap:continue-local'),
+  selectWorkspaceFolder: () => ipcRenderer.invoke('zavorth:workspace:select-folder'),
+  continueBootstrapLocal: (workspacePath?: string) =>
+    ipcRenderer.invoke('hermes:bootstrap:continue-local', workspacePath),
   recycleBackend: profile => ipcRenderer.invoke('hermes:backend:recycle', profile),
   resetBootstrap: () => ipcRenderer.invoke('hermes:bootstrap:reset'),
   repairBootstrap: () => ipcRenderer.invoke('hermes:bootstrap:repair'),

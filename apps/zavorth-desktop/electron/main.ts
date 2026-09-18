@@ -801,21 +801,25 @@ if (INSTALL_STAMP) {
 // HERMES_HOME beneath the throwaway userData dir so a fresh-install run never
 // touches the user's real ~/.hermes / %LOCALAPPDATA%\hermes.
 function resolveHermesHome() {
+  if (process.env.ZAVORTH_HOME) {
+    return normalizeHermesHomeRoot(process.env.ZAVORTH_HOME)
+  }
+
   if (process.env.HERMES_HOME) {
     return normalizeHermesHomeRoot(process.env.HERMES_HOME)
   }
 
   if (USER_DATA_OVERRIDE) {
-    return path.join(path.resolve(USER_DATA_OVERRIDE), 'hermes-home')
+    return path.join(path.resolve(USER_DATA_OVERRIDE), 'zavorth-home')
   }
 
   if (IS_WINDOWS) {
-    // A GUI app launched from Explorer inherits the environment block captured
-    // at login, so a HERMES_HOME set via `setx` AFTER login is invisible in
-    // process.env even though the CLI (a fresh shell) sees it. Without this the
-    // backend silently falls back to %LOCALAPPDATA%\hermes and reports "No
-    // inference provider configured" despite a valid configured home (#45471).
-    // Consult the live User-scoped registry value before the default below.
+    const fromZavorth = readWindowsUserEnvVar('ZAVORTH_HOME')
+
+    if (fromZavorth) {
+      return normalizeHermesHomeRoot(fromZavorth)
+    }
+
     const fromRegistry = readWindowsUserEnvVar('HERMES_HOME')
 
     if (fromRegistry) {
@@ -824,19 +828,22 @@ function resolveHermesHome() {
   }
 
   if (IS_WINDOWS && process.env.LOCALAPPDATA) {
+    const localZavorth = path.join(process.env.LOCALAPPDATA, 'Zavorth')
     const localappdata = path.join(process.env.LOCALAPPDATA, 'hermes')
     const legacy = path.join(app.getPath('home'), '.hermes')
 
-    // Migrate transparently to LOCALAPPDATA, but honour an existing legacy
-    // ~/.hermes setup (no LOCALAPPDATA install yet) so users don't lose state.
+    if (directoryExists(localZavorth)) {
+      return localZavorth
+    }
+
     if (!directoryExists(localappdata) && directoryExists(legacy)) {
       return legacy
     }
 
-    return localappdata
+    return localZavorth
   }
 
-  return path.join(app.getPath('home'), '.hermes')
+  return path.join(app.getPath('home'), '.zavorth')
 }
 
 const HERMES_HOME = resolveHermesHome()
@@ -847,11 +854,13 @@ function pathWithHermesManagedNode(...entries) {
   return [...managed, ...entries, process.env.PATH].filter(Boolean).join(path.delimiter)
 }
 
-// ACTIVE_HERMES_ROOT — the canonical mutable Hermes install. Same path
-// install.ps1 / install.sh use, so a desktop-only user and a CLI-only user end
-// up with identical layouts and can share one install.
-const ACTIVE_HERMES_ROOT = path.join(HERMES_HOME, 'hermes-agent')
-// VENV_ROOT — venv lives inside the repo, exactly like install.ps1 does it.
+// Canonical agent workspace install root. Defaults to %LOCALAPPDATA%\Zavorth\agent
+const ACTIVE_HERMES_ROOT = path.join(HERMES_HOME, 'agent')
+let customAgentWorkspaceRoot: string | null = null
+
+function getActiveWorkspaceRoot(): string {
+  return customAgentWorkspaceRoot || ACTIVE_HERMES_ROOT
+}
 const VENV_ROOT = path.join(ACTIVE_HERMES_ROOT, 'venv')
 // BOOTSTRAP_COMPLETE_MARKER — written by the first-launch bootstrap runner
 // (Phase 1D) after install.ps1 has completed all stages and the user has
@@ -2217,7 +2226,7 @@ function promptFirstRunSetupChoice(backend) {
     type: 'setup-choice',
     active: true,
     platform: backend.platform || process.platform,
-    activeRoot: backend.activeRoot || ACTIVE_HERMES_ROOT
+    activeRoot: customAgentWorkspaceRoot || backend.activeRoot || ACTIVE_HERMES_ROOT
   })
 }
 
@@ -2272,7 +2281,11 @@ async function waitForFirstRunSetupChoice(backend) {
   return gate.wait(backend)
 }
 
-function continueFirstRunLocalBootstrap() {
+function continueFirstRunLocalBootstrap(customPath?: string) {
+  if (customPath && typeof customPath === 'string') {
+    customAgentWorkspaceRoot = path.resolve(customPath)
+    rememberLog(`[bootstrap] Agent workspace set to custom path: ${customAgentWorkspaceRoot}`)
+  }
   getFirstRunSetupGate().continueLocal()
 }
 
@@ -5214,7 +5227,7 @@ async function resolveHermesBackend(backendArgs) {
     env: {},
     shell: false,
     // Hints for the bootstrap runner / UI layer:
-    activeRoot: ACTIVE_HERMES_ROOT,
+    activeRoot: getActiveWorkspaceRoot(),
     installStamp: INSTALL_STAMP, // may be null in dev
     isPackaged: IS_PACKAGED,
     platform: process.platform
@@ -5284,7 +5297,7 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
 
     const bootstrapResult = await runBootstrap({
       installStamp: backend.installStamp,
-      activeRoot: backend.activeRoot,
+      activeRoot: customAgentWorkspaceRoot || backend.activeRoot || getActiveWorkspaceRoot(),
       sourceRepoRoot: SOURCE_REPO_ROOT,
       hermesHome: HERMES_HOME,
       logRoot: path.join(HERMES_HOME, 'logs'),
@@ -15412,9 +15425,47 @@ ipcMain.handle('hermes:bootstrap:repair', async () => {
 
   return { ok: true }
 })
-ipcMain.handle('hermes:bootstrap:continue-local', async () => {
+async function handleSelectWorkspaceFolder() {
+  const focusedWindow = BrowserWindow.getFocusedWindow() || mainWindow
+  const defaultDir = getActiveWorkspaceRoot()
+
+  try {
+    if (!fs.existsSync(defaultDir)) {
+      fs.mkdirSync(defaultDir, { recursive: true })
+    }
+  } catch {
+    void 0
+  }
+
+  const result = await dialog.showOpenDialog(focusedWindow as any, {
+    title: 'Select Zavorth Agent Workspace',
+    properties: ['openDirectory', 'createDirectory'],
+    defaultPath: defaultDir
+  })
+
+  if (!result.canceled && result.filePaths && result.filePaths.length > 0) {
+    const selected = result.filePaths[0]
+    customAgentWorkspaceRoot = selected
+    rememberLog(`[workspace] Custom agent workspace selected: ${selected}`)
+    return { canceled: false, path: selected }
+  }
+
+  return { canceled: true, path: null }
+}
+
+ipcMain.handle('zavorth:workspace:select-folder', handleSelectWorkspaceFolder)
+ipcMain.handle('hermes:workspace:select-folder', handleSelectWorkspaceFolder)
+
+ipcMain.handle('zavorth:bootstrap:continue-local', async (_event, customPath?: string) => {
+  rememberLog('[bootstrap] Zavorth local install selected by renderer; continuing first-launch bootstrap')
+  continueFirstRunLocalBootstrap(customPath)
+
+  return { ok: true }
+})
+
+ipcMain.handle('hermes:bootstrap:continue-local', async (_event, customPath?: string) => {
   rememberLog('[bootstrap] local install selected by renderer; continuing first-launch bootstrap')
-  continueFirstRunLocalBootstrap()
+  continueFirstRunLocalBootstrap(customPath)
 
   return { ok: true }
 })

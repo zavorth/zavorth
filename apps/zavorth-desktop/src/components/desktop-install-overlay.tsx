@@ -15,7 +15,7 @@ import type {
   DesktopBootstrapState
 } from '@/global'
 import { useI18n } from '@/i18n'
-import { AlertCircle, ChevronDown, ChevronRight, Globe, iconSize, Loader2, Monitor } from '@/lib/icons'
+import { AlertCircle, ChevronDown, ChevronRight, FolderOpen, Globe, iconSize, Loader2, Monitor } from '@/lib/icons'
 import { capitalize } from '@/lib/text'
 import { cn } from '@/lib/utils'
 
@@ -313,7 +313,7 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
       return
     }
 
-    const desktop = window.hermesDesktop
+    const desktop = window.zavorthDesktop || window.hermesDesktop
 
     if (!desktop || typeof desktop.onBootstrapEvent !== 'function') {
       return
@@ -365,16 +365,31 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
   // same root. Deriving it beats clearing it in an effect: the choice paints
   // as soon as the first snapshot commits, and a click landing before such an
   // effect flushed would have its error wiped before it ever rendered.
+  const [customWorkspacePath, setCustomWorkspacePath] = useState<string | null>(null)
   const [localStart, setLocalStart] = useState<{
     root: string | null
     starting: boolean
     error: string | null
   }>({ root: null, starting: false, error: null })
 
-  const activeRoot = state.setupChoice?.activeRoot ?? null
+  const activeRoot = customWorkspacePath || (state.setupChoice?.activeRoot ?? null)
   const forActiveRoot = localStart.root === activeRoot
   const localStarting = forActiveRoot && localStart.starting
   const localStartError = forActiveRoot ? localStart.error : null
+
+  const handleSelectWorkspace = async () => {
+    try {
+      const desktop = window.zavorthDesktop || window.hermesDesktop
+      if (desktop?.selectWorkspaceFolder) {
+        const result = await desktop.selectWorkspaceFolder()
+        if (!result.canceled && result.path) {
+          setCustomWorkspacePath(result.path)
+        }
+      }
+    } catch (err) {
+      console.error('Failed to select workspace directory:', err)
+    }
+  }
 
   // Mount logic: show whenever a bootstrap is in flight, completed-with-error,
   // or actively running with a manifest. Hide entirely after a successful
@@ -443,13 +458,13 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
                 setLocalStart({ root: activeRoot, starting: true, error: null })
 
                 try {
-                  const desktop = window.hermesDesktop
+                  const desktop = window.zavorthDesktop || window.hermesDesktop
 
                   if (!desktop || typeof desktop.continueBootstrapLocal !== 'function') {
                     throw new Error(copy.localStartUnavailable)
                   }
 
-                  await desktop.continueBootstrapLocal()
+                  await desktop.continueBootstrapLocal(activeRoot || undefined)
                 } catch (err) {
                   setLocalStart({ root: activeRoot, starting: false, error: errorMessage(err) })
                 }
@@ -475,9 +490,21 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
             </div>
           ) : null}
 
-          <div className="mt-6 text-xs text-muted-foreground">
-            {copy.installTo}{' '}
-            <code className="font-mono text-(--ui-text-secondary)">{state.setupChoice.activeRoot}</code>
+          <div className="mt-6 flex items-center justify-between gap-3 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-2 text-xs text-muted-foreground">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 font-medium">{copy.installTo}</span>
+              <code className="truncate font-mono text-(--ui-text-secondary)" title={activeRoot || ''}>
+                {activeRoot}
+              </code>
+            </div>
+            <button
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400 transition hover:bg-emerald-500/20 hover:text-emerald-300 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
+              onClick={handleSelectWorkspace}
+              type="button"
+            >
+              <FolderOpen className="size-3.5" />
+              <span>{copy.changeFolder || 'Change'}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -515,7 +542,8 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
               </Button>
               <Button
                 onClick={() => {
-                  window.hermesDesktop?.openExternal?.(ups.docsUrl)
+                  const desktop = window.zavorthDesktop || window.hermesDesktop
+                  desktop?.openExternal?.(ups.docsUrl)
                 }}
                 size="sm"
                 variant="ghost"
@@ -527,7 +555,7 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
 
           <div className="mt-6 flex items-center justify-between pt-2">
             <span className="text-xs text-muted-foreground">
-              {copy.installTo} <code className="font-mono text-(--ui-text-secondary)">{ups.activeRoot}</code>
+              {copy.installTo} <code className="font-mono text-(--ui-text-secondary)">{customWorkspacePath || ups.activeRoot}</code>
             </span>
             <div className="flex items-center gap-2">
               <Button onClick={() => setRemoteOpen(true)} size="sm" variant="secondary">

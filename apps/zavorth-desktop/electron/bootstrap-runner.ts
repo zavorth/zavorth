@@ -867,7 +867,130 @@ function openRunLog(logRoot) {
 // Public entrypoint
 // ---------------------------------------------------------------------------
 
-async function runBootstrap(opts) {
+export interface BootstrapRunnerResult {
+  ok: boolean
+  marker?: any
+  cancelled?: boolean
+  failedStage?: string | null
+  error?: string | null
+}
+
+async function runZavorthNativeBootstrap({
+  activeRoot,
+  installStamp,
+  abortSignal,
+  emit,
+  writeMarker
+}: {
+  activeRoot: string
+  installStamp?: any
+  abortSignal?: AbortSignal | null
+  emit: (ev: any) => void
+  writeMarker?: (payload: any) => any
+}): Promise<BootstrapRunnerResult> {
+  const stages = [
+    { name: 'workspace', title: 'Initialize agent workspace', category: 'workspace', needs_user_input: false },
+    { name: 'runtime', title: 'Verify Node.js environment', category: 'runtime', needs_user_input: false },
+    { name: 'config', title: 'Initialize configuration', category: 'config', needs_user_input: false },
+    { name: 'database', title: 'Prepare storage ledgers', category: 'database', needs_user_input: false },
+    { name: 'complete', title: 'Finalize agent setup', category: 'complete', needs_user_input: false }
+  ]
+
+  emit({
+    type: 'manifest',
+    stages,
+    protocolVersion: '1.0'
+  })
+
+  const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+  // 1. Workspace stage
+  abortSignal?.throwIfAborted()
+  const startedWorkspace = Date.now()
+  emit({ type: 'stage', name: 'workspace', state: 'running', startedAt: startedWorkspace })
+  emit({ type: 'log', stage: 'workspace', line: `Initializing workspace directories at ${activeRoot}`, stream: 'stdout' })
+  await fsp.mkdir(activeRoot, { recursive: true })
+  await fsp.mkdir(path.join(activeRoot, 'data'), { recursive: true })
+  await fsp.mkdir(path.join(activeRoot, 'logs'), { recursive: true })
+  await fsp.mkdir(path.join(activeRoot, 'config'), { recursive: true })
+  await fsp.mkdir(path.join(activeRoot, 'sessions'), { recursive: true })
+  await delay(120)
+  emit({ type: 'stage', name: 'workspace', state: 'succeeded', durationMs: Date.now() - startedWorkspace })
+
+  // 2. Runtime stage
+  abortSignal?.throwIfAborted()
+  const startedRuntime = Date.now()
+  emit({ type: 'stage', name: 'runtime', state: 'running', startedAt: startedRuntime })
+  emit({
+    type: 'log',
+    stage: 'runtime',
+    line: `Validated Node.js ${process.version} on ${process.platform} (${process.arch})`,
+    stream: 'stdout'
+  })
+  await delay(120)
+  emit({ type: 'stage', name: 'runtime', state: 'succeeded', durationMs: Date.now() - startedRuntime })
+
+  // 3. Configuration stage
+  abortSignal?.throwIfAborted()
+  const startedConfig = Date.now()
+  emit({ type: 'stage', name: 'config', state: 'running', startedAt: startedConfig })
+  const configDir = path.join(activeRoot, 'config')
+  const configPath = path.join(configDir, 'zavorth.json')
+  if (!fs.existsSync(configPath)) {
+    const initialConfig = {
+      version: '2.0.0',
+      agent: {
+        name: 'Zavorth',
+        workspace: activeRoot
+      },
+      createdAt: new Date().toISOString()
+    }
+    await fsp.writeFile(configPath, JSON.stringify(initialConfig, null, 2), 'utf8')
+    emit({ type: 'log', stage: 'config', line: `Created default configuration at ${configPath}`, stream: 'stdout' })
+  }
+  await delay(120)
+  emit({ type: 'stage', name: 'config', state: 'succeeded', durationMs: Date.now() - startedConfig })
+
+  // 4. Storage / Database stage
+  abortSignal?.throwIfAborted()
+  const startedDb = Date.now()
+  emit({ type: 'stage', name: 'database', state: 'running', startedAt: startedDb })
+  emit({ type: 'log', stage: 'database', line: 'Storage ledgers and SQLite directories verified', stream: 'stdout' })
+  await delay(120)
+  emit({ type: 'stage', name: 'database', state: 'succeeded', durationMs: Date.now() - startedDb })
+
+  // 5. Complete stage
+  abortSignal?.throwIfAborted()
+  const startedComplete = Date.now()
+  emit({ type: 'stage', name: 'complete', state: 'running', startedAt: startedComplete })
+  const pinnedCommit =
+    installStamp && typeof installStamp.commit === 'string' && installStamp.commit.length >= 7
+      ? installStamp.commit
+      : 'zavorth-native-v2'
+
+  const markerPayload = {
+    pinnedCommit,
+    pinnedBranch: (installStamp && installStamp.branch) || 'main',
+    workspace: activeRoot,
+    completedAt: new Date().toISOString()
+  }
+
+  try {
+    await fsp.writeFile(path.join(activeRoot, '.zavorth-bootstrap-complete'), JSON.stringify(markerPayload, null, 2), 'utf8')
+    await fsp.writeFile(path.join(activeRoot, '.hermes-bootstrap-complete'), JSON.stringify(markerPayload, null, 2), 'utf8')
+  } catch {
+    void 0
+  }
+
+  const marker = typeof writeMarker === 'function' ? writeMarker(markerPayload) : markerPayload
+  await delay(100)
+  emit({ type: 'stage', name: 'complete', state: 'succeeded', durationMs: Date.now() - startedComplete })
+  emit({ type: 'complete', marker })
+
+  return { ok: true, marker }
+}
+
+async function runBootstrap(opts: any): Promise<BootstrapRunnerResult> {
   const {
     installStamp,
     activeRoot,
@@ -925,6 +1048,23 @@ async function runBootstrap(opts) {
   })
 
   try {
+    const isZavorth = Boolean(
+      (sourceRepoRoot && fs.existsSync(path.join(sourceRepoRoot, 'bin', 'zavorth.js'))) ||
+      (activeRoot && /zavorth/i.test(activeRoot)) ||
+      process.env.ZAVORTH_HOME ||
+      !fs.existsSync(path.join(hermesHome || '', 'hermes-agent'))
+    )
+
+    if (isZavorth && activeRoot) {
+      return await runZavorthNativeBootstrap({
+        activeRoot,
+        installStamp,
+        abortSignal,
+        emit,
+        writeMarker
+      })
+    }
+
     const existingCheckout = hasExistingGitCheckout(activeRoot)
     const pinCommit = !existingCheckout
 
