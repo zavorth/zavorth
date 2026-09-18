@@ -63,8 +63,7 @@ export class GatewayHostService {
           this.listeningPort = address.port;
         }
         process.stdout.write(`ZAVORTH_BACKEND_READY port=${this.listeningPort}\n`);
-        process.stdout.write(`HERMES_BACKEND_READY port=${this.listeningPort}\n`);
-        const readyFile = process.env.ZAVORTH_DESKTOP_READY_FILE || process.env.HERMES_DESKTOP_READY_FILE;
+        const readyFile = process.env.ZAVORTH_DESKTOP_READY_FILE;
         if (readyFile) {
           try {
             fs.writeFileSync(readyFile, JSON.stringify({ port: this.listeningPort }), 'utf8');

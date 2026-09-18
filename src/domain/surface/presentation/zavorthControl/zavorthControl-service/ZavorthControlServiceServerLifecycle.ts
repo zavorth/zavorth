@@ -69,7 +69,7 @@ export async function startZavorthControlService(service: ZavorthControlServerSe
         url: service.getUrl(),
         pid: process.pid,
       });
-      const readyFile = process.env.HERMES_DESKTOP_READY_FILE || process.env.ZAVORTH_DESKTOP_READY_FILE;
+      const readyFile = process.env.ZAVORTH_DESKTOP_READY_FILE;
       if (readyFile) {
         try {
           fs.writeFileSync(readyFile, JSON.stringify({ port: service.port }), 'utf8');
@@ -78,7 +78,6 @@ export async function startZavorthControlService(service: ZavorthControlServerSe
         }
       }
       process.stdout.write(`ZAVORTH_BACKEND_READY port=${service.port}\n`);
-      process.stdout.write(`HERMES_BACKEND_READY port=${service.port}\n`);
       service.webApp.start();
       resolve(service.getUrl());
     });
