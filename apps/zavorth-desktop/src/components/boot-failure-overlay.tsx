@@ -4,13 +4,25 @@ import { type ComponentProps, lazy, type ReactNode, Suspense, useEffect, useStat
 
 import { Button } from '@/components/ui/button'
 import { DialogPortalContainerContext } from '@/components/ui/dialog-portal-context'
-import { ErrorIcon } from '@/components/ui/error-state'
 import { Loader } from '@/components/ui/loader'
 import { LogView } from '@/components/ui/log-view'
 import type { DesktopConnectionConfig } from '@/global'
 import { useI18n } from '@/i18n'
 import { openExternalLink } from '@/lib/external-link'
-import { ChevronLeft, ExternalLink, FileText, Loader2, LogIn, RefreshCw, SlidersHorizontal, Wrench } from '@/lib/icons'
+import { cn } from '@/lib/utils'
+import {
+  AlertCircle,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  FileText,
+  Loader2,
+  LogIn,
+  RefreshCw,
+  SlidersHorizontal,
+  Wrench
+} from 'lucide-react'
 import { $desktopBoot } from '@/store/boot'
 import { notify, notifyError } from '@/store/notifications'
 import { $desktopOnboarding } from '@/store/onboarding'
@@ -35,13 +47,6 @@ const GatewaySettings = lazy(() =>
 type BusyAction = 'local' | 'repair' | 'retry' | 'signin' | null
 type RecoveryView = 'connect' | 'recovery'
 
-// A remote gateway whose access cookie has lapsed (e.g. the dashboard
-// restarted on the remote box) boots into this overlay with a reauth-shaped
-// error. The local-recovery buttons (Retry resets the local bootstrap latch;
-// Repair re-runs the installer) are no-ops for that case — the only fix is to
-// re-establish the remote session. The detection + copy helpers live in
-// ./boot-failure-reauth so they're unit-testable without a React render.
-
 // Recovery surface for a hard boot failure (gateway never came up, backend
 // exited during startup, bootstrap latched, …). Without this the app shell
 // renders dead — "gateway offline", no composer, only a toast — with no way
@@ -54,7 +59,7 @@ function BootFailureModal({ children, title }: { children: ReactNode; title?: st
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content aria-describedby={undefined} aria-modal="true" asChild ref={setContentNode}>
           <div
-            className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-(--ui-chat-surface-background) p-6"
+            className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-black/80 p-6 backdrop-blur-md"
             // Masks the whole app on boot failure — must stay filled under window
             // glass. Contract: `[data-glass-opaque]` in styles.css.
             data-glass-opaque=""
@@ -98,7 +103,7 @@ export function BootFailureOverlay() {
       return
     }
 
-    void window.hermesDesktop
+    void (window.zavorthDesktop || window.hermesDesktop)
       ?.getRecentLogs()
       .then(res => setLogs(res.lines ?? []))
       .catch(() => undefined)
@@ -120,7 +125,7 @@ export function BootFailureOverlay() {
     let cancelled = false
 
     void (async () => {
-      const desktop = window.hermesDesktop
+      const desktop = window.zavorthDesktop || window.hermesDesktop
 
       if (!desktop?.getConnectionConfig) {
         return
@@ -173,20 +178,20 @@ export function BootFailureOverlay() {
 
   const retry = async () => {
     setBusy('retry')
-    await window.hermesDesktop?.resetBootstrap().catch(() => undefined)
+    await (window.zavorthDesktop || window.hermesDesktop)?.resetBootstrap().catch(() => undefined)
     window.location.reload()
   }
 
   const repair = async () => {
     setBusy('repair')
-    await window.hermesDesktop?.repairBootstrap().catch(() => undefined)
+    await (window.zavorthDesktop || window.hermesDesktop)?.repairBootstrap().catch(() => undefined)
     window.location.reload()
   }
 
   const switchToLocalGateway = async () => {
     setBusy('local')
     // Soft apply: tears down the primary and re-dials in place (shell stays).
-    await window.hermesDesktop?.applyConnectionConfig({ mode: 'local' }).catch(() => undefined)
+    await (window.zavorthDesktop || window.hermesDesktop)?.applyConnectionConfig({ mode: 'local' }).catch(() => undefined)
     setBusy(null)
   }
 
@@ -202,7 +207,7 @@ export function BootFailureOverlay() {
     setBusy('signin')
 
     try {
-      const desktop = window.hermesDesktop
+      const desktop = window.zavorthDesktop || window.hermesDesktop
 
       await desktop?.oauthLogoutConnectionConfig?.(remoteReauth.url)
 
@@ -253,7 +258,7 @@ export function BootFailureOverlay() {
     }
   }
 
-  const openLogs = () => void window.hermesDesktop?.revealLogs().catch(() => undefined)
+  const openLogs = () => void (window.zavorthDesktop || window.hermesDesktop)?.revealLogs().catch(() => undefined)
   const copy = t.boot.failure
 
   // SSH failures keep their own gloss; every other local failure is classified
@@ -377,16 +382,16 @@ export function BootFailureOverlay() {
   if (view === 'connect') {
     return (
       <BootFailureModal title={copy.gatewaySettings}>
-        <div className="flex max-h-[86vh] w-full max-w-[46rem] flex-col overflow-hidden rounded-xl border border-(--stroke-nous) bg-(--ui-chat-bubble-background) shadow-nous">
+        <div className="flex max-h-[86vh] w-full max-w-[46rem] flex-col overflow-hidden rounded-xl border border-zinc-800 bg-[#111316] shadow-2xl">
           {/* Subtle back affordance (projects/overlay idiom): muted → foreground
               on hover, no divider. */}
           <button
-            className="flex w-full items-center gap-1.5 px-4 pt-4 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="flex w-full items-center gap-1.5 px-5 pt-4 text-left text-xs text-zinc-400 transition-colors hover:text-zinc-100"
             onClick={() => setView('recovery')}
             type="button"
           >
             <ChevronLeft className="size-3.5" />
-            {copy.back}
+            <span>{copy.back}</span>
           </button>
           <div className="min-h-0 flex-1 pt-4">
             <Suspense fallback={<Loader className="mx-auto my-16 size-6 text-(--ui-text-tertiary)" />}>
@@ -400,29 +405,29 @@ export function BootFailureOverlay() {
 
   return (
     <BootFailureModal>
-      <div className="w-full max-w-[40rem] overflow-hidden rounded-xl border border-(--stroke-nous) bg-(--ui-chat-bubble-background) shadow-nous">
-        <div className="flex items-start gap-3 px-5 py-4">
-          <ErrorIcon className="mt-0.5" size="1.25rem" />
+      <div className="w-full max-w-[42rem] overflow-hidden rounded-xl border border-zinc-800 bg-[#111316] shadow-2xl">
+        <div className="flex items-start gap-3.5 px-6 py-5">
+          <AlertCircle className="mt-0.5 size-5 text-rose-400 shrink-0" />
           <div>
             <DialogPrimitive.Title asChild>
-              <h2 className="text-[0.9375rem] font-semibold tracking-tight">
+              <h2 className="text-base font-semibold tracking-tight text-zinc-100">
                 {remoteReauth ? copy.remoteTitle : cloudDown ? copy.cloudDownTitle : copy.title}
               </h2>
             </DialogPrimitive.Title>
-            <p className="mt-1 text-[0.8125rem] leading-5 text-(--ui-text-tertiary)">
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">
               {remoteReauth ? copy.remoteDescription : cloudDown ? copy.cloudDownDescription : copy.description}
             </p>
           </div>
         </div>
 
-        <div className="grid gap-4 p-5 pt-0">
-          <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive">
-            {failureCopy.headline}
+        <div className="grid gap-4 p-6 pt-0">
+          <div className="rounded-lg border border-rose-900/40 bg-rose-950/25 px-4 py-3 text-xs text-rose-300">
+            <div className="font-medium text-rose-200">{failureCopy.headline}</div>
             {failureCopy.rawDetail ? (
-              <details className="mt-2 text-muted-foreground">
-                <summary className="cursor-pointer select-none font-medium">{copy.details}</summary>
+              <details className="mt-2 text-zinc-400">
+                <summary className="cursor-pointer select-none font-medium hover:text-zinc-200">{copy.details}</summary>
                 <pre
-                  className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap wrap-break-word font-mono text-[0.6875rem] leading-relaxed"
+                  className="mt-1.5 max-h-36 overflow-auto whitespace-pre-wrap break-all rounded-md border border-zinc-800/80 bg-black/50 p-2.5 font-mono text-[11px] leading-relaxed text-zinc-300"
                   data-selectable-text="true"
                 >
                   {failureCopy.rawDetail}
@@ -432,33 +437,60 @@ export function BootFailureOverlay() {
           </div>
 
           <div className="grid gap-2">
-            <div className="flex flex-wrap gap-2">
-              {actions.map(action => (
-                <Button disabled={Boolean(busy)} key={action.key} onClick={action.onClick} variant={action.variant}>
-                  {action.busy && busy === action.busy ? <Loader2 className="animate-spin" /> : action.icon}
-                  {action.label}
-                </Button>
-              ))}
-              <Button onClick={openLogs} variant="ghost">
-                <FileText />
-                {copy.openLogs}
-              </Button>
+            <div className="flex flex-wrap gap-2.5">
+              {actions.map(action => {
+                const isPrimary = !action.variant || action.variant === 'default'
+                return (
+                  <button
+                    key={action.key}
+                    disabled={Boolean(busy)}
+                    onClick={action.onClick}
+                    type="button"
+                    className={cn(
+                      'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus:ring-1 disabled:pointer-events-none disabled:opacity-50',
+                      isPrimary
+                        ? 'bg-zinc-100 text-zinc-900 hover:bg-white focus:ring-zinc-400 shadow-sm'
+                        : action.variant === 'ghost'
+                          ? 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 focus:ring-zinc-600'
+                          : 'border border-zinc-700/80 bg-zinc-800/70 text-zinc-200 hover:bg-zinc-700 hover:text-white focus:ring-zinc-500'
+                    )}
+                  >
+                    {action.busy && busy === action.busy ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      action.icon
+                    )}
+                    <span>{action.label}</span>
+                  </button>
+                )
+              })}
+              <button
+                onClick={openLogs}
+                type="button"
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/40 px-3 py-1.5 text-xs font-medium text-zinc-400 hover:border-zinc-700 hover:bg-zinc-800/60 hover:text-zinc-100 transition-colors focus:outline-none focus:ring-1 focus:ring-zinc-600"
+              >
+                <FileText className="size-3.5" />
+                <span>{copy.openLogs}</span>
+              </button>
             </div>
-            <p className="text-xs text-muted-foreground">{hint}</p>
+            <p className="text-xs text-zinc-500 mt-0.5">{hint}</p>
           </div>
 
           {logs.length > 0 ? (
-            <div className="grid gap-2">
-              <Button
-                className="-ml-2 self-start font-medium"
+            <div className="grid gap-2 pt-1">
+              <button
+                className="-ml-1 inline-flex items-center gap-1 text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors"
                 onClick={() => setShowLogs(v => !v)}
-                size="xs"
                 type="button"
-                variant="text"
               >
-                {showLogs ? copy.hideRecentLogs : copy.showRecentLogs}
-              </Button>
-              {showLogs ? <LogView className="max-h-48">{logs.slice(-40).join('')}</LogView> : null}
+                {showLogs ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+                <span>{showLogs ? copy.hideRecentLogs : copy.showRecentLogs}</span>
+              </button>
+              {showLogs ? (
+                <LogView className="max-h-48 rounded-lg border border-zinc-800 bg-black/60 font-mono text-[11px] text-zinc-300">
+                  {logs.slice(-40).join('')}
+                </LogView>
+              ) : null}
             </div>
           ) : null}
         </div>

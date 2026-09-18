@@ -438,9 +438,9 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
   if (state.setupChoice) {
     return (
       <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-        <div className="w-full max-w-xl rounded-xl border border-zinc-800 bg-[#111316] p-7 shadow-2xl">
+        <div className="w-full max-w-2xl rounded-xl border border-zinc-800 bg-[#111316] p-7 shadow-2xl">
           <div className="flex items-start gap-4">
-            <BrandMark className="size-12 shrink-0" />
+            <BrandMark className="size-11 shrink-0" />
             <div className="min-w-0">
               <h2 className="text-lg font-semibold tracking-tight text-zinc-100">{copy.setupChoiceTitle}</h2>
               <p className="mt-1 text-xs leading-relaxed text-zinc-400">{copy.setupChoiceDesc}</p>
@@ -511,10 +511,10 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
             </div>
           ) : null}
 
-          <div className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-900/30 px-3.5 py-2 text-xs">
-            <div className="flex min-w-0 items-center gap-2">
+          <div className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-900/30 px-3.5 py-2.5 text-xs">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <span className="shrink-0 font-medium text-zinc-500">{copy.installTo}</span>
-              <code className="truncate font-mono text-zinc-300" title={activeRoot || ''}>
+              <code className="font-mono text-zinc-300 text-xs break-all select-all leading-normal" title={activeRoot || ''}>
                 {activeRoot}
               </code>
             </div>

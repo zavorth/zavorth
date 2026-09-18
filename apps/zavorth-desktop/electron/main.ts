@@ -15404,28 +15404,46 @@ ipcMain.handle('hermes:bootstrap:repair', async () => {
   return { ok: true }
 })
 async function handleSelectWorkspaceFolder() {
-  const focusedWindow = BrowserWindow.getFocusedWindow() || mainWindow
-  const defaultDir = getActiveWorkspaceRoot()
-
   try {
-    if (!fs.existsSync(defaultDir)) {
-      fs.mkdirSync(defaultDir, { recursive: true })
+    let initialPath = getActiveWorkspaceRoot()
+    while (initialPath && !fs.existsSync(initialPath)) {
+      const parent = path.dirname(initialPath)
+      if (parent === initialPath) break
+      initialPath = parent
     }
-  } catch {
-    void 0
-  }
 
-  const result = await dialog.showOpenDialog(focusedWindow as any, {
-    title: 'Select Zavorth Agent Workspace',
-    properties: ['openDirectory', 'createDirectory'],
-    defaultPath: defaultDir
-  })
+    if (!initialPath || !fs.existsSync(initialPath)) {
+      initialPath = app.getPath('home')
+    }
 
-  if (!result.canceled && result.filePaths && result.filePaths.length > 0) {
-    const selected = result.filePaths[0]
-    customAgentWorkspaceRoot = selected
-    rememberLog(`[workspace] Custom agent workspace selected: ${selected}`)
-    return { canceled: false, path: selected }
+    const result = await dialog.showOpenDialog({
+      title: 'Select Zavorth Agent Workspace',
+      defaultPath: initialPath,
+      properties: ['openDirectory', 'dontAddToRecent'],
+      buttonLabel: 'Select Folder'
+    })
+
+    if (!result.canceled && result.filePaths && result.filePaths.length > 0) {
+      const selected = path.normalize(result.filePaths[0])
+      customAgentWorkspaceRoot = selected
+      rememberLog(`[workspace] Custom agent workspace selected: ${selected}`)
+
+      try {
+        broadcastBootstrapEvent({
+          type: 'setup-choice',
+          active: true,
+          platform: process.platform,
+          activeRoot: selected
+        })
+      } catch {
+        void 0
+      }
+
+      return { canceled: false, path: selected }
+    }
+  } catch (err) {
+    rememberLog(`[workspace] Failed to open folder picker: ${err}`)
+    return { canceled: true, path: null, error: String(err) }
   }
 
   return { canceled: true, path: null }
