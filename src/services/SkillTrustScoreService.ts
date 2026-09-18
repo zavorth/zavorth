@@ -8,6 +8,8 @@
  *
  * Owner may add trusted domains/publishers at runtime (generic patterns).
  */
+import { loadSkillsYaml } from '../config/skillsGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -115,7 +117,10 @@ export class SkillTrustScoreService {
       path.join(root, 'data', 'runtime', 'skill-trust', 'owner-trusted.json');
     this.now = runtime.now || (() => new Date());
     this.profile = normalizeProfile(
-      runtime.profile || process.env.ZAVORTH_SKILL_TRUST_PROFILE || 'daily',
+      runtime.profile
+        || loadSkillsYaml().trustProfile
+        || yamlFirst(null, process.env.ZAVORTH_SKILL_TRUST_PROFILE, 'ZAVORTH_SKILL_TRUST_PROFILE', 'skills.trustProfile', (raw) => raw.trim(), '')
+        || 'daily',
     );
     this.loadOwnerTrusted();
   }

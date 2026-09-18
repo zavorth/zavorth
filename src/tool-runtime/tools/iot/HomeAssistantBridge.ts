@@ -5,6 +5,8 @@ import { IZavorthTool, ToolExecutionResult } from '../../types/IZavorthTool.js';
 import { isLocalNetworkHostname } from '../../security/WhitelistConfig.js';
 import { MemoryService } from '../../../services/MemoryService.js';
 import { config } from '../../../config/index.js';
+import { loadVoiceYaml } from '../../../config/voiceGate.js';
+import { yamlFirst } from '../../../config/yamlPrecedence.js';
 import {
     DEFAULT_ECHO_GEMINI_TTS_MODEL,
     EchoSpeechSynthesisService,
@@ -99,7 +101,8 @@ export class HomeAssistantBridge implements IZavorthTool {
         this.voiceAssetStore = runtime.voiceAssetStore || getDefaultEchoVoiceAssetStore();
         this.publicBaseUrl = this.normalizeBaseUrl(
             runtime.publicBaseUrl
-            || process.env.ZAVORTH_HOME_ASSISTANT_AUDIO_BASE_URL
+            || loadVoiceYaml().audioDeliveryUrl
+            || yamlFirst(null, process.env.ZAVORTH_HOME_ASSISTANT_AUDIO_BASE_URL, 'ZAVORTH_HOME_ASSISTANT_AUDIO_BASE_URL', 'voice.audioDeliveryUrl', (raw) => raw, '')
             || config.zavorthPublicBaseUrl
             || '',
         );

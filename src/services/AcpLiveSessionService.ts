@@ -1,4 +1,6 @@
 import { AcpLiveBridgeService } from './AcpLiveBridgeService.js';
+import { loadGatewayYaml } from '../config/gatewayGate.js';
+import { warnDeprecatedEnvVar, yamlFirst } from '../config/yamlPrecedence.js';
 
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
@@ -228,7 +230,7 @@ export class AcpLiveSessionService {
   public async run(input: AcpLiveSessionInput): Promise<AcpLiveSessionReceipt> {
     const prompt = String(input.prompt || '').trim();
     const transportKind = input.transport || (this.injectedTransport?.kind ?? 'local-jsonrpc');
-    const serverId = String(input.serverId || this.env.ZAVORTH_ACPX_BRIDGE_SERVER_ID || 'local-acp').trim();
+    const serverId = String(input.serverId || loadGatewayYaml().acpxBridgeServerId || yamlFirst(null, this.env.ZAVORTH_ACPX_BRIDGE_SERVER_ID, 'ZAVORTH_ACPX_BRIDGE_SERVER_ID', 'gateway.acpxBridgeServerId', (raw) => raw, '') || 'local-acp').trim();
     const sessionId = `acp-${randomUUID()}`;
     const events: AcpLiveSessionEvent[] = [];
     const toolDecisions: AcpLiveSessionToolDecision[] = [];
@@ -389,15 +391,26 @@ export class AcpLiveSessionService {
     ].join('\n');
   }
 
+  private resolveAcpStdioArgs(): string | undefined {
+    const yamlArgs = loadGatewayYaml().acpxBridgeStdioArgs ?? null;
+    if (yamlArgs !== null) return yamlArgs;
+    if (this.env.ZAVORTH_ACPX_BRIDGE_STDIO_ARGS !== undefined) {
+      warnDeprecatedEnvVar('ZAVORTH_ACPX_BRIDGE_STDIO_ARGS', 'gateway.acpxBridgeStdioArgs');
+    }
+    return this.env.ZAVORTH_ACPX_BRIDGE_STDIO_ARGS;
+  }
+
   private createTransport(input: AcpLiveSessionInput, transportKind: AcpLiveSessionTransportKind): AcpJsonRpcTransport {
     if (transportKind === 'local-jsonrpc') {
       return new MockAcpJsonRpcTransport();
     }
-    const command = input.stdioCommand || this.env.ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND;
+    const command = input.stdioCommand
+      || loadGatewayYaml().acpxBridgeStdioCommand
+      || yamlFirst(null, this.env.ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND, 'ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND', 'gateway.acpxBridgeStdioCommand', (raw) => raw, '');
     if (!command) {
       throw new Error('ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND is required for stdio-jsonrpc ACP transport.');
     }
-    return new StdioAcpJsonRpcTransport(command, input.stdioArgs || parseList(this.env.ZAVORTH_ACPX_BRIDGE_STDIO_ARGS));
+    return new StdioAcpJsonRpcTransport(command, input.stdioArgs || parseList(this.resolveAcpStdioArgs()));
   }
 
   private async runSdkStdioSession(params: {
@@ -410,8 +423,14 @@ export class AcpLiveSessionService {
     toolDecisions: AcpLiveSessionToolDecision[];
     push: (kind: AcpLiveSessionEvent['kind'], summary: string, data?: Record<string, unknown>) => void;
   }): Promise<AcpLiveSessionReceipt> {
-    const command = params.input.stdioCommand || this.env.ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND;
-    const timeoutMs = params.input.timeoutMs || Number(this.env.ZAVORTH_ACPX_BRIDGE_SESSION_TIMEOUT_MS || 120000);
+    const command = params.input.stdioCommand
+      || loadGatewayYaml().acpxBridgeStdioCommand
+      || yamlFirst(null, this.env.ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND, 'ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND', 'gateway.acpxBridgeStdioCommand', (raw) => raw, '');
+    const yamlTimeout = loadGatewayYaml().acpxBridgeSessionTimeoutMs ?? null;
+    if (yamlTimeout === null && this.env.ZAVORTH_ACPX_BRIDGE_SESSION_TIMEOUT_MS !== undefined) {
+      warnDeprecatedEnvVar('ZAVORTH_ACPX_BRIDGE_SESSION_TIMEOUT_MS', 'gateway.acpxBridgeSessionTimeoutMs');
+    }
+    const timeoutMs = params.input.timeoutMs || Number((yamlTimeout ?? this.env.ZAVORTH_ACPX_BRIDGE_SESSION_TIMEOUT_MS) || 120000);
     if (!command) {
       params.push('error', 'ZAVORTH_ACPX_BRIDGE_STDIO_COMMAND is required for acp-sdk-stdio.');
       const receipt = this.buildReceipt({

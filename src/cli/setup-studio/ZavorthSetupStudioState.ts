@@ -1,4 +1,6 @@
 import fs from 'fs';
+import { loadSkillsYaml } from '../../config/skillsGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 import path from 'path';
 import {
   buildZavorthSetupStudioPlan,
@@ -69,7 +71,7 @@ export function buildZavorthSetupStudioSnapshot(
     searchProvider: input.searchProvider || null,
     searchSecret: input.searchSecret || null,
     zavorthHome: selectedHome || null,
-    skillsGovernanceMode: input.skillsGovernanceMode || process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE || 'casual',
+    skillsGovernanceMode: input.skillsGovernanceMode || loadSkillsYaml().governanceMode || yamlFirst(null, process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE, 'ZAVORTH_SKILLS_GOVERNANCE_MODE', 'skills.governanceMode', (raw) => raw, '') || 'casual',
     wakeDetectorMode: input.wakeDetectorMode || null,
     wakeCommand: input.wakeCommand || null,
     wakeArgs: input.wakeArgs || null,

@@ -1,12 +1,15 @@
-import path from 'path';
-import { parseEnvInt, parseEnvFloat } from '../envParsers';
+import path from 'node:path';
+import { parseEnvInt, parseEnvFloat } from '../envParsers.js';
+import { loadContextYaml } from '../contextGate.js';
+import { yamlFirst } from '../yamlPrecedence.js';
+import { loadGatewayYaml } from '../gatewayGate.js';
 
 import {
   readZavorthEnv,
   ZavorthProductMode,
   ZavorthProfile,
   resolveDefaultHostMemoryMb,
-} from '../configHelpers';
+} from '../configHelpers.js';
 
 export function buildExecutionHostConfig(
   projectRoot: string,
@@ -90,7 +93,7 @@ export function buildExecutionHostConfig(
         : 'direct',
     firecrackerWslDistro: process.env.ZAVORTH_FIRECRACKER_WSL_DISTRO || 'Ubuntu-24.04',
     firecrackerWslUser: process.env.ZAVORTH_FIRECRACKER_WSL_USER || 'root',
-    firecrackerWslBridgeIdleMs: parseEnvInt(process.env.ZAVORTH_FIRECRACKER_WSL_BRIDGE_IDLE_MS, 300000),
+    firecrackerWslBridgeIdleMs: yamlFirst(loadGatewayYaml().firecrackerWslBridgeIdleMs ?? null, process.env.ZAVORTH_FIRECRACKER_WSL_BRIDGE_IDLE_MS, 'ZAVORTH_FIRECRACKER_WSL_BRIDGE_IDLE_MS', 'gateway.firecrackerWslBridgeIdleMs', (raw) => parseEnvInt(raw, 300000), 300000),
     firecrackerBinPath: process.env.ZAVORTH_FIRECRACKER_BIN_PATH || 'firecracker',
     firecrackerKernelPath:
       process.env.ZAVORTH_FIRECRACKER_KERNEL_PATH ||
@@ -125,11 +128,10 @@ export function buildExecutionHostConfig(
     configGitRepoDir:
       process.env.ZAVORTH_CONFIG_GIT_REPO_DIR ||
       path.resolve(projectRoot, 'data', 'config-gitops', 'repo'),
-    conversationSummaryEnabled:
-      (process.env.ZAVORTH_CONVERSATION_SUMMARY_ENABLED || 'true').toLowerCase() !== 'false',
-    conversationSummaryMaxTurns: parseEnvInt(process.env.ZAVORTH_CONVERSATION_SUMMARY_MAX_TURNS, 12),
-    conversationSummaryKeepTurns: parseEnvInt(process.env.ZAVORTH_CONVERSATION_SUMMARY_KEEP_TURNS, 6),
-    conversationSummaryMaxChars: parseEnvInt(process.env.ZAVORTH_CONVERSATION_SUMMARY_MAX_CHARS, 6000),
+    conversationSummaryEnabled: yamlFirst(loadContextYaml().conversationSummaryEnabled ?? null, process.env.ZAVORTH_CONVERSATION_SUMMARY_ENABLED, 'ZAVORTH_CONVERSATION_SUMMARY_ENABLED', 'context.conversationSummaryEnabled', (raw) => (raw || 'true').toLowerCase() !== 'false', true),
+    conversationSummaryMaxTurns: yamlFirst(loadContextYaml().conversationSummaryMaxTurns ?? null, process.env.ZAVORTH_CONVERSATION_SUMMARY_MAX_TURNS, 'ZAVORTH_CONVERSATION_SUMMARY_MAX_TURNS', 'context.conversationSummaryMaxTurns', (raw) => parseEnvInt(raw, 12), 12),
+    conversationSummaryKeepTurns: yamlFirst(loadContextYaml().conversationSummaryKeepTurns ?? null, process.env.ZAVORTH_CONVERSATION_SUMMARY_KEEP_TURNS, 'ZAVORTH_CONVERSATION_SUMMARY_KEEP_TURNS', 'context.conversationSummaryKeepTurns', (raw) => parseEnvInt(raw, 6), 6),
+    conversationSummaryMaxChars: yamlFirst(loadContextYaml().conversationSummaryMaxChars ?? null, process.env.ZAVORTH_CONVERSATION_SUMMARY_MAX_CHARS, 'ZAVORTH_CONVERSATION_SUMMARY_MAX_CHARS', 'context.conversationSummaryMaxChars', (raw) => parseEnvInt(raw, 6000), 6000),
     aiStudioMaxToolRounds: parseEnvInt(process.env.AISTUDIO_MAX_TOOL_ROUNDS, 4),
     aiStudioAllowServiceRequests: (process.env.AISTUDIO_ALLOW_SERVICE_REQUESTS || 'true').toLowerCase() !== 'false',
   };

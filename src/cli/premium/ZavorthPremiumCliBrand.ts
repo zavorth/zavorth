@@ -3,6 +3,8 @@ import {
   paintPremiumAccent,
   type ZavorthPremiumCliTheme,
 } from './ZavorthPremiumCliTheme.js';
+import { loadUiYaml } from '../../config/uiGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 
 const ANSI_RESET = '\u001b[0m';
 
@@ -32,7 +34,7 @@ function gradientText(text: string): string {
 export function renderPremiumBrand(
   theme: ZavorthPremiumCliTheme = createZavorthPremiumCliTheme(),
 ): string {
-  const isAsciiOnly = process.env.ZAVORTH_ASCII_LOGO === '1';
+  const isAsciiOnly = loadUiYaml().asciiLogo ?? yamlFirst(null, process.env.ZAVORTH_ASCII_LOGO, 'ZAVORTH_ASCII_LOGO', 'ui.asciiLogo', (raw) => raw === '1', false);
 
   if (isAsciiOnly) {
     return [
@@ -60,7 +62,7 @@ export function renderPremiumBrand(
 export function renderPremiumCompactBrand(
   theme: ZavorthPremiumCliTheme = createZavorthPremiumCliTheme(),
 ): string {
-  const isAsciiOnly = process.env.ZAVORTH_ASCII_LOGO === '1';
+  const isAsciiOnly = loadUiYaml().asciiLogo ?? yamlFirst(null, process.env.ZAVORTH_ASCII_LOGO, 'ZAVORTH_ASCII_LOGO', 'ui.asciiLogo', (raw) => raw === '1', false);
 
   if (theme.colorEnabled && !isAsciiOnly) {
     return `\u001b[1m${gradientText('ZAVORTH')}${ANSI_RESET} \u001b[2m(v1.1.0)${ANSI_RESET}  Local-first governed agent OS`;

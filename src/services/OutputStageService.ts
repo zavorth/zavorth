@@ -1,5 +1,7 @@
 import { logger } from '../logger.js';
 import { config } from '../config/index.js';
+import { loadVoiceYaml } from '../config/voiceGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import type { AudioSynthesisOptions } from './AudioSynthesisService.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { getVoicePreferenceService } from './voice/VoicePreferenceService.js';
@@ -97,8 +99,8 @@ export class EchoOutputStageService {
     const voicePrefs = getVoicePreferenceService();
     const preference = voicePrefs.get();
     const allowLegacyEcho =
-      process.env.ZAVORTH_VOICE_ALLOW_LEGACY_ECHO_TTS === '1' ||
-      process.env.ZAVORTH_VOICE_ALLOW_LEGACY_ECHO_TTS === 'true';
+      loadVoiceYaml().allowLegacyEchoTts
+      ?? yamlFirst(null, process.env.ZAVORTH_VOICE_ALLOW_LEGACY_ECHO_TTS, 'ZAVORTH_VOICE_ALLOW_LEGACY_ECHO_TTS', 'voice.allowLegacyEchoTts', (raw) => raw === '1' || raw.toLowerCase() === 'true', false);
 
     // prefer sovereign VoicePreference TTS over silent product defaults.
     const preferenceTts = resolveVoiceTts({

@@ -1,4 +1,6 @@
 import { AcpLiveSessionService } from './AcpLiveSessionService.js';
+import { loadGatewayYaml } from '../config/gatewayGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -139,7 +141,8 @@ export class ZavorthExternalAgentGatewayService {
     this.projectRoot = runtime.projectRoot || config.projectRoot;
     this.registryFileValue =
       runtime.registryFile ||
-      process.env.ZAVORTH_EXTERNAL_AGENT_GATEWAY_REGISTRY ||
+      loadGatewayYaml().externalAgentGatewayRegistry ||
+      yamlFirst(null, process.env.ZAVORTH_EXTERNAL_AGENT_GATEWAY_REGISTRY, 'ZAVORTH_EXTERNAL_AGENT_GATEWAY_REGISTRY', 'gateway.externalAgentGatewayRegistry', (raw) => raw, '') ||
       path.join(this.projectRoot, 'data', 'runtime', 'external-agent-profiles.json');
     this.readFileSyncImpl = runtime.readFileSync || fs.readFileSync.bind(fs);
     this.writeFileSyncImpl = runtime.writeFileSync || fs.writeFileSync.bind(fs);

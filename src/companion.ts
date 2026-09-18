@@ -4,6 +4,8 @@ import path from 'path';
 import { CompanionBootstrapper } from './nodes/companion/CompanionBootstrapper.js';
 import { NodePairingManager } from './nodes/pairing/NodePairingManager.js';
 import { errorMessage } from './utils/errorLike.js';
+import { loadCompanionYaml } from './config/companionGate.js';
+import { yamlFirst } from './config/yamlPrecedence.js';
 export type CompanionCliOptions = {
 
   passcode: string | null;
@@ -62,22 +64,25 @@ export function parseCompanionArgs(argv: string[]): CompanionCliOptions {
   const positional = argv.filter((entry) => !entry.startsWith('--'));
   const passcode = String(getOptionValue(argv, '--passcode') || positional[0] || '').trim() || null;
   const workspace = path.resolve(String(getOptionValue(argv, '--workspace') || process.cwd()).trim() || process.cwd());
+  const companionYaml = loadCompanionYaml();
+  const yamlString = (value: string | undefined): string | null =>
+    typeof value === 'string' && value.trim() !== '' ? value : null;
   return {
     passcode,
     once: hasFlag(argv, '--once'),
-    baseUrl: normalizeBaseUrl(getOptionValue(argv, '--base-url') || process.env.ZAVORTH_NODE_MESH_BASE_URL || ''),
+    baseUrl: normalizeBaseUrl(getOptionValue(argv, '--base-url') || yamlString(companionYaml.meshBaseUrl) || yamlFirst(null, process.env.ZAVORTH_NODE_MESH_BASE_URL, 'ZAVORTH_NODE_MESH_BASE_URL', 'companion.meshBaseUrl', (raw) => raw, '') || ''),
     token: String(getOptionValue(argv, '--token') || process.env.ZAVORTH_NODE_MESH_TOKEN || '').trim() || null,
-    nodeId: normalizeNodeId(getOptionValue(argv, '--node-id') || process.env.ZAVORTH_NODE_ID || `desktop-${os.hostname()}`),
-    label: String(getOptionValue(argv, '--label') || process.env.ZAVORTH_NODE_LABEL || '').trim() || null,
+    nodeId: normalizeNodeId(getOptionValue(argv, '--node-id') || yamlString(companionYaml.nodeId) || yamlFirst(null, process.env.ZAVORTH_NODE_ID, 'ZAVORTH_NODE_ID', 'companion.nodeId', (raw) => raw, '') || `desktop-${os.hostname()}`),
+    label: String(getOptionValue(argv, '--label') || yamlString(companionYaml.label) || yamlFirst(null, process.env.ZAVORTH_NODE_LABEL, 'ZAVORTH_NODE_LABEL', 'companion.label', (raw) => raw, '') || '').trim() || null,
     workspace,
     stateFile: String(getOptionValue(argv, '--state-file') || '').trim() || null,
-    surface: String(getOptionValue(argv, '--surface') || process.env.ZAVORTH_NODE_SURFACE || 'desktop-companion').trim() || 'desktop-companion',
-    deviceModel: String(getOptionValue(argv, '--device-model') || process.env.ZAVORTH_NODE_HOST_DEVICE_MODEL || '').trim() || null,
-    appVersion: String(getOptionValue(argv, '--app-version') || process.env.ZAVORTH_NODE_HOST_APP_VERSION || '').trim() || null,
-    networkType: String(getOptionValue(argv, '--network-type') || process.env.ZAVORTH_NODE_HOST_NETWORK_TYPE || '').trim() || null,
-    locationLabel: String(getOptionValue(argv, '--location-label') || process.env.ZAVORTH_NODE_HOST_LOCATION_LABEL || '').trim() || null,
-    intervalMs: Math.max(3000, Number(getOptionValue(argv, '--interval-ms') || process.env.ZAVORTH_NODE_HEARTBEAT_INTERVAL_MS || '15000') || 15000),
-    capabilities: String(getOptionValue(argv, '--capabilities') || process.env.ZAVORTH_NODE_CAPABILITIES || 'device.info,system.run,files.read,files.write,files.watch,browser.proxy,clipboard.read,clipboard.write,notifications.send,screen.capture')
+    surface: String(getOptionValue(argv, '--surface') || yamlString(companionYaml.surface) || yamlFirst(null, process.env.ZAVORTH_NODE_SURFACE, 'ZAVORTH_NODE_SURFACE', 'companion.surface', (raw) => raw, '') || 'desktop-companion').trim() || 'desktop-companion',
+    deviceModel: String(getOptionValue(argv, '--device-model') || yamlString(companionYaml.deviceModel) || yamlFirst(null, process.env.ZAVORTH_NODE_HOST_DEVICE_MODEL, 'ZAVORTH_NODE_HOST_DEVICE_MODEL', 'companion.deviceModel', (raw) => raw, '') || '').trim() || null,
+    appVersion: String(getOptionValue(argv, '--app-version') || yamlString(companionYaml.appVersion) || yamlFirst(null, process.env.ZAVORTH_NODE_HOST_APP_VERSION, 'ZAVORTH_NODE_HOST_APP_VERSION', 'companion.appVersion', (raw) => raw, '') || '').trim() || null,
+    networkType: String(getOptionValue(argv, '--network-type') || yamlString(companionYaml.networkType) || yamlFirst(null, process.env.ZAVORTH_NODE_HOST_NETWORK_TYPE, 'ZAVORTH_NODE_HOST_NETWORK_TYPE', 'companion.networkType', (raw) => raw, '') || '').trim() || null,
+    locationLabel: String(getOptionValue(argv, '--location-label') || yamlString(companionYaml.locationLabel) || yamlFirst(null, process.env.ZAVORTH_NODE_HOST_LOCATION_LABEL, 'ZAVORTH_NODE_HOST_LOCATION_LABEL', 'companion.locationLabel', (raw) => raw, '') || '').trim() || null,
+    intervalMs: Math.max(3000, Number(getOptionValue(argv, '--interval-ms') || (companionYaml.heartbeatIntervalMs ?? yamlFirst(null, process.env.ZAVORTH_NODE_HEARTBEAT_INTERVAL_MS, 'ZAVORTH_NODE_HEARTBEAT_INTERVAL_MS', 'companion.heartbeatIntervalMs', (raw) => raw, '')) || '15000') || 15000),
+    capabilities: String(getOptionValue(argv, '--capabilities') || yamlString(companionYaml.capabilities) || yamlFirst(null, process.env.ZAVORTH_NODE_CAPABILITIES, 'ZAVORTH_NODE_CAPABILITIES', 'companion.capabilities', (raw) => raw, '') || 'device.info,system.run,files.read,files.write,files.watch,browser.proxy,clipboard.read,clipboard.write,notifications.send,screen.capture')
       .split(',')
       .map((entry) => entry.trim())
       .filter(Boolean),

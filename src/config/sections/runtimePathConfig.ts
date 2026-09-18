@@ -10,6 +10,12 @@ import {
 } from '../configHelpers';
 
 import { ZavorthHomePathService } from '../../services/ZavorthHomePathService.js';
+import { loadSkillsYaml } from '../skillsGate.js';
+import { loadBridgeYaml, loadGatewayYaml } from '../gatewayGate.js';
+import { loadDesktopYaml } from '../desktopGate.js';
+import { loadAutomationsYaml } from '../automationsGate.js';
+import { loadVoiceYaml } from '../voiceGate.js';
+import { yamlFirst } from '../yamlPrecedence.js';
 import { loadZavorthYaml } from '../zavorthYaml.js';
 import { logger } from '../../logger.js';
 
@@ -31,7 +37,55 @@ function resolveMemoryWindowSize(projectRoot: string): number {
   return parseEnvInt(process.env.MEMORY_WINDOW_SIZE, 20);
 }
 
+let bridgeMobileLeaseTtlDeprecationWarned = false;
+
+function resolveBridgeMobileLeaseTtlMs(projectRoot: string): number {
+  try {
+    const yamlValue = loadZavorthYaml(projectRoot).companion?.mobileLeaseTtlMs;
+    if (typeof yamlValue === 'number' && Number.isFinite(yamlValue) && yamlValue > 0) {
+      return Math.floor(yamlValue);
+    }
+  } catch (err: unknown) {
+    logger.warn('[config] Failed to read companion.mobileLeaseTtlMs from zavorth.yml:', err);
+  }
+  if (
+    process.env.ZAVORTH_ZAVORTH_BRIDGE_MOBILE_LEASE_TTL_MS !== undefined &&
+    !bridgeMobileLeaseTtlDeprecationWarned
+  ) {
+    bridgeMobileLeaseTtlDeprecationWarned = true;
+    logger.warn('[config] Deprecated env var: ZAVORTH_ZAVORTH_BRIDGE_MOBILE_LEASE_TTL_MS; set companion.mobileLeaseTtlMs in zavorth.yml instead.');
+  }
+  return parseEnvInt(process.env.ZAVORTH_ZAVORTH_BRIDGE_MOBILE_LEASE_TTL_MS, 2 * 60 * 60 * 1000);
+}
+
+const rotationWarned = new Set<string>();
+
+function resolveRuntimeLogRotation(
+  projectRoot: string,
+  key: 'runtimeLogRotationMaxBytes' | 'runtimeLogRotationMaxFiles',
+  envVar: string,
+  fallback: number,
+): number {
+  try {
+    const section = loadZavorthYaml(projectRoot).observability;
+    const yamlValue = section?.[key];
+    if (typeof yamlValue === 'number' && Number.isFinite(yamlValue) && yamlValue > 0) {
+      return Math.floor(yamlValue);
+    }
+  } catch (err: unknown) {
+    logger.warn('[config] Failed to read observability rotation from zavorth.yml:', err);
+  }
+  if (process.env[envVar] !== undefined && !rotationWarned.has(envVar)) {
+    rotationWarned.add(envVar);
+    logger.warn(`[config] Deprecated env var: ${envVar}; set observability.${key} in zavorth.yml instead.`);
+  }
+  return parseEnvInt(process.env[envVar], fallback);
+}
+
 export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFileFallback: string) {
+  const skillsYaml = loadSkillsYaml(projectRoot);
+  const bridgeYaml = loadBridgeYaml(projectRoot);
+  const automationsYaml = loadAutomationsYaml(projectRoot);
   const homePaths = new ZavorthHomePathService({ projectRoot, env: process.env }).resolvePaths();
   const dataPath = (...segments: string[]) => path.join(homePaths.dataDir, ...segments);
   const runtimePath = (...segments: string[]) => path.join(homePaths.runtimeDir, ...segments);
@@ -58,35 +112,64 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     receiptsDir: homePaths.receiptsDir,
     credentialsDir: homePaths.credentialsDir,
     skillsDir: path.join(homePaths.homeRoot, '.agents', 'skills'),
-    sttProvidersDir:
-      process.env.ZAVORTH_STT_PROVIDERS_DIR ||
+    sttProvidersDir: yamlFirst(
+      loadVoiceYaml().sttProvidersDir ?? null,
+      process.env.ZAVORTH_STT_PROVIDERS_DIR,
+      'ZAVORTH_STT_PROVIDERS_DIR',
+      'voice.sttProvidersDir',
+      (raw) => raw || path.join(homePaths.homeRoot, '.agents', 'stt-providers'),
       path.join(homePaths.homeRoot, '.agents', 'stt-providers'),
-    ttsProvidersDir:
-      process.env.ZAVORTH_TTS_PROVIDERS_DIR ||
+    ),
+    ttsProvidersDir: yamlFirst(
+      loadVoiceYaml().ttsProvidersDir ?? null,
+      process.env.ZAVORTH_TTS_PROVIDERS_DIR,
+      'ZAVORTH_TTS_PROVIDERS_DIR',
+      'voice.ttsProvidersDir',
+      (raw) => raw || path.join(homePaths.homeRoot, '.agents', 'tts-providers'),
       path.join(homePaths.homeRoot, '.agents', 'tts-providers'),
-    skillsGovernanceMode: process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE || 'casual',
-    skillsCurationEnabled: (process.env.ZAVORTH_SKILLS_CURATION_ENABLED || 'true').toLowerCase() !== 'false',
-    skillsCurationArchiveAfterDays: parseEnvInt(process.env.ZAVORTH_SKILLS_CURATION_ARCHIVE_AFTER_DAYS, 14),
-    skillsCurationBackup: (process.env.ZAVORTH_SKILLS_CURATION_BACKUP || 'true').toLowerCase() !== 'false',
-    skillsCuratorStateFile:
-      process.env.ZAVORTH_SKILLS_CURATOR_STATE_FILE ||
+    ),
+    skillsGovernanceMode: yamlFirst(skillsYaml.governanceMode ?? null, process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE, 'ZAVORTH_SKILLS_GOVERNANCE_MODE', 'skills.governanceMode', (raw) => raw || 'casual', 'casual'),
+    skillsCurationEnabled: yamlFirst(skillsYaml.curation?.enabled ?? null, process.env.ZAVORTH_SKILLS_CURATION_ENABLED, 'ZAVORTH_SKILLS_CURATION_ENABLED', 'skills.curation.enabled', (raw) => (raw || 'true').toLowerCase() !== 'false', true),
+    skillsCurationArchiveAfterDays: yamlFirst(skillsYaml.curation?.archiveAfterDays ?? null, process.env.ZAVORTH_SKILLS_CURATION_ARCHIVE_AFTER_DAYS, 'ZAVORTH_SKILLS_CURATION_ARCHIVE_AFTER_DAYS', 'skills.curation.archiveAfterDays', (raw) => parseEnvInt(raw, 14), 14),
+    skillsCurationBackup: yamlFirst(skillsYaml.curation?.backup ?? null, process.env.ZAVORTH_SKILLS_CURATION_BACKUP, 'ZAVORTH_SKILLS_CURATION_BACKUP', 'skills.curation.backup', (raw) => (raw || 'true').toLowerCase() !== 'false', true),
+    skillsCuratorStateFile: yamlFirst(
+      skillsYaml.curator?.stateFile ?? null,
+      process.env.ZAVORTH_SKILLS_CURATOR_STATE_FILE,
+      'ZAVORTH_SKILLS_CURATOR_STATE_FILE',
+      'skills.curator.stateFile',
+      (raw) => raw || runtimePath('skills-curator-state.json'),
       runtimePath('skills-curator-state.json'),
-    skillsCuratorReportsDir:
-      process.env.ZAVORTH_SKILLS_CURATOR_REPORTS_DIR ||
+    ),
+    skillsCuratorReportsDir: yamlFirst(
+      skillsYaml.curator?.reportsDir ?? null,
+      process.env.ZAVORTH_SKILLS_CURATOR_REPORTS_DIR,
+      'ZAVORTH_SKILLS_CURATOR_REPORTS_DIR',
+      'skills.curator.reportsDir',
+      (raw) => raw || dataPath('skills', 'curator', 'reports'),
       dataPath('skills', 'curator', 'reports'),
-    skillsCuratorIntervalHours: parseFloat(process.env.ZAVORTH_SKILLS_CURATOR_INTERVAL_HOURS || `${24 * 7}`),
-    skillsCuratorMinIdleHours: parseFloat(process.env.ZAVORTH_SKILLS_CURATOR_MIN_IDLE_HOURS || '2'),
-    skillsCuratorStaleAfterDays: parseEnvInt(process.env.ZAVORTH_SKILLS_CURATOR_STALE_AFTER_DAYS, 7),
-    skillsCuratorArchiveAfterDays: parseEnvInt(
-      process.env.ZAVORTH_SKILLS_CURATOR_ARCHIVE_AFTER_DAYS ||
-        process.env.ZAVORTH_SKILLS_CURATION_ARCHIVE_AFTER_DAYS,
+    ),
+    skillsCuratorIntervalHours: yamlFirst(skillsYaml.curator?.intervalHours ?? null, process.env.ZAVORTH_SKILLS_CURATOR_INTERVAL_HOURS, 'ZAVORTH_SKILLS_CURATOR_INTERVAL_HOURS', 'skills.curator.intervalHours', (raw) => parseFloat(raw || `${24 * 7}`), 24 * 7),
+    skillsCuratorMinIdleHours: yamlFirst(skillsYaml.curator?.minIdleHours ?? null, process.env.ZAVORTH_SKILLS_CURATOR_MIN_IDLE_HOURS, 'ZAVORTH_SKILLS_CURATOR_MIN_IDLE_HOURS', 'skills.curator.minIdleHours', (raw) => parseFloat(raw || '2'), 2),
+    skillsCuratorStaleAfterDays: yamlFirst(skillsYaml.curator?.staleAfterDays ?? null, process.env.ZAVORTH_SKILLS_CURATOR_STALE_AFTER_DAYS, 'ZAVORTH_SKILLS_CURATOR_STALE_AFTER_DAYS', 'skills.curator.staleAfterDays', (raw) => parseEnvInt(raw, 7), 7),
+    skillsCuratorArchiveAfterDays: yamlFirst(
+      skillsYaml.curator?.archiveAfterDays ?? null,
+      process.env.ZAVORTH_SKILLS_CURATOR_ARCHIVE_AFTER_DAYS || process.env.ZAVORTH_SKILLS_CURATION_ARCHIVE_AFTER_DAYS,
+      'ZAVORTH_SKILLS_CURATOR_ARCHIVE_AFTER_DAYS',
+      'skills.curator.archiveAfterDays',
+      (raw) => parseEnvInt(raw, 14),
       14,
     ),
-    skillsCuratorLlmReviewEnabled:
-      (process.env.ZAVORTH_SKILLS_CURATOR_LLM_REVIEW_ENABLED || 'false').toLowerCase() === 'true',
-    skillsCuratorLlmProvider: process.env.ZAVORTH_SKILLS_CURATOR_LLM_PROVIDER || '',
-    skillsCuratorLlmModel: process.env.ZAVORTH_SKILLS_CURATOR_LLM_MODEL || '',
-    skillsCuratorLlmMaxProposals: parseEnvInt(process.env.ZAVORTH_SKILLS_CURATOR_LLM_MAX_PROPOSALS, 12),
+    skillsCuratorLlmReviewEnabled: yamlFirst(
+      skillsYaml.curator?.llmReviewEnabled ?? null,
+      process.env.ZAVORTH_SKILLS_CURATOR_LLM_REVIEW_ENABLED,
+      'ZAVORTH_SKILLS_CURATOR_LLM_REVIEW_ENABLED',
+      'skills.curator.llmReviewEnabled',
+      (raw) => (raw || 'false').toLowerCase() === 'true',
+      false,
+    ),
+    skillsCuratorLlmProvider: yamlFirst(skillsYaml.curator?.llmProvider ?? null, process.env.ZAVORTH_SKILLS_CURATOR_LLM_PROVIDER, 'ZAVORTH_SKILLS_CURATOR_LLM_PROVIDER', 'skills.curator.llmProvider', (raw) => raw || '', ''),
+    skillsCuratorLlmModel: yamlFirst(skillsYaml.curator?.llmModel ?? null, process.env.ZAVORTH_SKILLS_CURATOR_LLM_MODEL, 'ZAVORTH_SKILLS_CURATOR_LLM_MODEL', 'skills.curator.llmModel', (raw) => raw || '', ''),
+    skillsCuratorLlmMaxProposals: yamlFirst(skillsYaml.curator?.llmMaxProposals ?? null, process.env.ZAVORTH_SKILLS_CURATOR_LLM_MAX_PROPOSALS, 'ZAVORTH_SKILLS_CURATOR_LLM_MAX_PROPOSALS', 'skills.curator.llmMaxProposals', (raw) => parseEnvInt(raw, 12), 12),
     dbPath: homePaths.dbPath,
     codexCliPath: process.env.CODEX_CLI_PATH || path.join(USERPROFILE_FALLBACK, '.codex', '.sandbox-bin', 'codex.exe'),
     codexSandbox: process.env.CODEX_SANDBOX || 'workspace-write',
@@ -106,13 +189,12 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     externalExecutorWslDistro: process.env.EXTERNAL_EXECUTOR_WSL_DISTRO || '',
     externalExecutorWslUser: process.env.EXTERNAL_EXECUTOR_WSL_USER || '',
     externalExecutorTimeoutSeconds: parseEnvInt(process.env.EXTERNAL_EXECUTOR_TIMEOUT_SECONDS, 240),
-    zavorthBridgeCliPath: process.env.ZAVORTH_BRIDGE_CLI_PATH || path.join(LOCALAPPDATA_FALLBACK, 'Programs', 'ZavorthBridge', 'bin', 'zavorthBridge.cmd'),
-    zavorthBridgeMode: process.env.ZAVORTH_BRIDGE_MODE || 'agent',
-    zavorthBridgeProfileName: process.env.ZAVORTH_BRIDGE_PROFILE_NAME || 'zavorth-model-test',
-    zavorthBridgeWindowStrategy: process.env.ZAVORTH_BRIDGE_WINDOW_STRATEGY || 'reuse-window',
-    zavorthBridgeReuseLiveSession: (process.env.ZAVORTH_BRIDGE_REUSE_LIVE_SESSION || 'true').toLowerCase() !== 'false',
-    zavorthBridgeStartNewConversationPerTask: (process.env.ZAVORTH_BRIDGE_START_NEW_CONVERSATION_PER_TASK || 'false').toLowerCase() === 'true',
-    zavorthBridgeAutoCleanBeforeTask: (process.env.ZAVORTH_BRIDGE_AUTO_CLEAN_BEFORE_TASK || 'false').toLowerCase() === 'true',
+    zavorthBridgeCliPath: yamlFirst(bridgeYaml.cliPath ?? null, process.env.ZAVORTH_BRIDGE_CLI_PATH, 'ZAVORTH_BRIDGE_CLI_PATH', 'bridge.cliPath', (raw) => raw || path.join(LOCALAPPDATA_FALLBACK, 'Programs', 'ZavorthBridge', 'bin', 'zavorthBridge.cmd'), path.join(LOCALAPPDATA_FALLBACK, 'Programs', 'ZavorthBridge', 'bin', 'zavorthBridge.cmd')),
+    zavorthBridgeMode: yamlFirst(bridgeYaml.mode ?? null, process.env.ZAVORTH_BRIDGE_MODE, 'ZAVORTH_BRIDGE_MODE', 'bridge.mode', (raw) => raw || 'agent', 'agent'),
+    zavorthBridgeProfileName: yamlFirst(bridgeYaml.profileName ?? null, process.env.ZAVORTH_BRIDGE_PROFILE_NAME, 'ZAVORTH_BRIDGE_PROFILE_NAME', 'bridge.profileName', (raw) => raw || 'zavorth-model-test', 'zavorth-model-test'),
+    zavorthBridgeReuseLiveSession: yamlFirst(bridgeYaml.reuseLiveSession ?? null, process.env.ZAVORTH_BRIDGE_REUSE_LIVE_SESSION, 'ZAVORTH_BRIDGE_REUSE_LIVE_SESSION', 'bridge.reuseLiveSession', (raw) => (raw || 'true').toLowerCase() !== 'false', true),
+    zavorthBridgeStartNewConversationPerTask: yamlFirst(bridgeYaml.startNewConversationPerTask ?? null, process.env.ZAVORTH_BRIDGE_START_NEW_CONVERSATION_PER_TASK, 'ZAVORTH_BRIDGE_START_NEW_CONVERSATION_PER_TASK', 'bridge.startNewConversationPerTask', (raw) => (raw || 'false').toLowerCase() === 'true', false),
+    zavorthBridgeAutoCleanBeforeTask: yamlFirst(bridgeYaml.autoCleanBeforeTask ?? null, process.env.ZAVORTH_BRIDGE_AUTO_CLEAN_BEFORE_TASK, 'ZAVORTH_BRIDGE_AUTO_CLEAN_BEFORE_TASK', 'bridge.autoCleanBeforeTask', (raw) => (raw || 'false').toLowerCase() === 'true', false),
     zavorthBridgePreferredModelDefault: process.env.ZAVORTH_BRIDGE_PREFERRED_MODEL || '',
     zavorthBridgeDir: dataPath('agent-bridge', 'zavorth-bridge'),
     zavorthBridgePromptDir: dataPath('agent-bridge', 'zavorth-bridge', 'handoffs'),
@@ -128,10 +210,11 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     zavorthBridgeLogsDir:
       process.env.ZAVORTH_BRIDGE_LOGS_DIR ||
       path.join(APPDATA_FALLBACK, 'ZavorthBridge', 'logs'),
-    zavorthBridgeAutomationEnabled: (process.env.ZAVORTH_BRIDGE_AUTOMATION_ENABLED || 'true').toLowerCase() !== 'false',
-    zavorthBridgeAutomationDelaySeconds: parseEnvInt(process.env.ZAVORTH_BRIDGE_AUTOMATION_DELAY_SECONDS, 18),
-    zavorthBridgeAutomationMaxAttempts: parseEnvInt(process.env.ZAVORTH_BRIDGE_AUTOMATION_MAX_ATTEMPTS, 2),
-    zavorthBridgeWindowTitle: process.env.ZAVORTH_BRIDGE_WINDOW_TITLE || 'ZavorthBridge',
+    zavorthBridgeAutomationEnabled: yamlFirst(automationsYaml.bridgeAutomationEnabled ?? null, process.env.ZAVORTH_BRIDGE_AUTOMATION_ENABLED, 'ZAVORTH_BRIDGE_AUTOMATION_ENABLED', 'automations.bridgeAutomationEnabled', (raw) => (raw || 'true').toLowerCase() !== 'false', true),
+    zavorthBridgeAutomationDelaySeconds: yamlFirst(automationsYaml.bridgeAutomationDelaySeconds ?? null, process.env.ZAVORTH_BRIDGE_AUTOMATION_DELAY_SECONDS, 'ZAVORTH_BRIDGE_AUTOMATION_DELAY_SECONDS', 'automations.bridgeAutomationDelaySeconds', (raw) => parseEnvInt(raw, 18), 18),
+    zavorthBridgeAutomationMaxAttempts: yamlFirst(automationsYaml.bridgeAutomationMaxAttempts ?? null, process.env.ZAVORTH_BRIDGE_AUTOMATION_MAX_ATTEMPTS, 'ZAVORTH_BRIDGE_AUTOMATION_MAX_ATTEMPTS', 'automations.bridgeAutomationMaxAttempts', (raw) => parseEnvInt(raw, 2), 2),
+    zavorthBridgeWindowTitle: yamlFirst(loadBridgeYaml().windowTitle ?? null, process.env.ZAVORTH_BRIDGE_WINDOW_TITLE, 'ZAVORTH_BRIDGE_WINDOW_TITLE', 'bridge.windowTitle', (raw) => raw || 'ZavorthBridge', 'ZavorthBridge'),
+    zavorthBridgeWindowStrategy: yamlFirst(loadBridgeYaml().windowStrategy ?? null, process.env.ZAVORTH_BRIDGE_WINDOW_STRATEGY, 'ZAVORTH_BRIDGE_WINDOW_STRATEGY', 'bridge.windowStrategy', (raw) => raw || 'reuse-window', 'reuse-window'),
     zavorthBridgeUiScriptPath: path.resolve(projectRoot, 'scripts', 'zavorth-bridge-window-automation-v2.ps1'),
     zavorthBridgeStartScriptPath: path.resolve(projectRoot, 'scripts', 'start-zavorth-bridge-debug.mjs'),
     zavorthBridgeAutoHotkeyPath:
@@ -232,18 +315,38 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     maintenanceStatusFile:
       process.env.ZAVORTH_MAINTENANCE_STATUS_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'maintenance-last.json'),
-    maintenanceAutomationStateFile:
-      process.env.ZAVORTH_MAINTENANCE_AUTOMATION_STATE_FILE ||
+    maintenanceAutomationStateFile: yamlFirst(
+      automationsYaml.maintenanceAutomationStateFile ?? null,
+      process.env.ZAVORTH_MAINTENANCE_AUTOMATION_STATE_FILE,
+      'ZAVORTH_MAINTENANCE_AUTOMATION_STATE_FILE',
+      'automations.maintenanceAutomationStateFile',
+      (raw) => raw || path.resolve(projectRoot, 'data', 'runtime', 'maintenance-automation-state.json'),
       path.resolve(projectRoot, 'data', 'runtime', 'maintenance-automation-state.json'),
-    maintenanceAutomationReportFile:
-      process.env.ZAVORTH_MAINTENANCE_AUTOMATION_REPORT_FILE ||
+    ),
+    maintenanceAutomationReportFile: yamlFirst(
+      automationsYaml.maintenanceAutomationReportFile ?? null,
+      process.env.ZAVORTH_MAINTENANCE_AUTOMATION_REPORT_FILE,
+      'ZAVORTH_MAINTENANCE_AUTOMATION_REPORT_FILE',
+      'automations.maintenanceAutomationReportFile',
+      (raw) => raw || path.resolve(projectRoot, 'data', 'runtime', 'maintenance-recurring-last.json'),
       path.resolve(projectRoot, 'data', 'runtime', 'maintenance-recurring-last.json'),
-    automationDeliveryReportFile:
-      process.env.ZAVORTH_AUTOMATION_DELIVERY_REPORT_FILE ||
+    ),
+    automationDeliveryReportFile: yamlFirst(
+      automationsYaml.automationDeliveryReportFile ?? null,
+      process.env.ZAVORTH_AUTOMATION_DELIVERY_REPORT_FILE,
+      'ZAVORTH_AUTOMATION_DELIVERY_REPORT_FILE',
+      'automations.automationDeliveryReportFile',
+      (raw) => raw || path.resolve(projectRoot, 'data', 'runtime', 'automation-deliveries.jsonl'),
       path.resolve(projectRoot, 'data', 'runtime', 'automation-deliveries.jsonl'),
-    automationWebhookOutboxFile:
-      process.env.ZAVORTH_AUTOMATION_WEBHOOK_OUTBOX_FILE ||
+    ),
+    automationWebhookOutboxFile: yamlFirst(
+      automationsYaml.automationWebhookOutboxFile ?? null,
+      process.env.ZAVORTH_AUTOMATION_WEBHOOK_OUTBOX_FILE,
+      'ZAVORTH_AUTOMATION_WEBHOOK_OUTBOX_FILE',
+      'automations.automationWebhookOutboxFile',
+      (raw) => raw || path.resolve(projectRoot, 'data', 'runtime', 'automation-webhook-outbox.jsonl'),
       path.resolve(projectRoot, 'data', 'runtime', 'automation-webhook-outbox.jsonl'),
+    ),
     nodeMeshSmokeReportFile:
       process.env.ZAVORTH_NODE_MESH_SMOKE_REPORT_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'node-mesh-smoke-last.json'),
@@ -287,22 +390,10 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     zavorthBridgeRemoteDoctorHistoryFile:
       process.env.ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_HISTORY_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'zavorth-bridge-remote-doctor-history.json'),
-    zavorthBridgeRemoteDoctorRepairCooldownMinutes: parseEnvInt(
-      process.env.ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_REPAIR_COOLDOWN_MINUTES,
-      10,
-    ),
-    zavorthBridgeRemoteDoctorFlappingWindowMinutes: parseEnvInt(
-      process.env.ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_FLAPPING_WINDOW_MINUTES,
-      20,
-    ),
-    zavorthBridgeRemoteDoctorFlappingThreshold: parseEnvInt(
-      process.env.ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_FLAPPING_THRESHOLD,
-      3,
-    ),
-    zavorthBridgeMobileLeaseTtlMs: parseEnvInt(
-      process.env.ZAVORTH_ZAVORTH_BRIDGE_MOBILE_LEASE_TTL_MS,
-      2 * 60 * 60 * 1000,
-    ),
+    zavorthBridgeRemoteDoctorRepairCooldownMinutes: yamlFirst(bridgeYaml.remoteDoctorRepairCooldownMinutes ?? null, process.env.ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_REPAIR_COOLDOWN_MINUTES, 'ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_REPAIR_COOLDOWN_MINUTES', 'bridge.remoteDoctorRepairCooldownMinutes', (raw) => parseEnvInt(raw, 10), 10),
+    zavorthBridgeRemoteDoctorFlappingWindowMinutes: yamlFirst(bridgeYaml.remoteDoctorFlappingWindowMinutes ?? null, process.env.ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_FLAPPING_WINDOW_MINUTES, 'ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_FLAPPING_WINDOW_MINUTES', 'bridge.remoteDoctorFlappingWindowMinutes', (raw) => parseEnvInt(raw, 20), 20),
+    zavorthBridgeRemoteDoctorFlappingThreshold: yamlFirst(bridgeYaml.remoteDoctorFlappingThreshold ?? null, process.env.ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_FLAPPING_THRESHOLD, 'ZAVORTH_ZAVORTH_BRIDGE_REMOTE_DOCTOR_FLAPPING_THRESHOLD', 'bridge.remoteDoctorFlappingThreshold', (raw) => parseEnvInt(raw, 3), 3),
+    zavorthBridgeMobileLeaseTtlMs: resolveBridgeMobileLeaseTtlMs(projectRoot),
     zavorthBridgeMobileLeaseFile:
       process.env.ZAVORTH_ZAVORTH_BRIDGE_MOBILE_LEASE_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'zavorth-bridge-mobile-lease.json'),
@@ -365,18 +456,23 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     AIGatewayGatewayEntrypointFile:
       process.env.ZAVORTH_AIGateway_GATEWAY_ENTRYPOINT_FILE ||
       path.resolve(projectRoot, 'scripts', 'start-ai-gateway-runtime.mjs'),
-    maintenanceAutomationEnabled:
-      (process.env.ZAVORTH_MAINTENANCE_AUTOMATION_ENABLED || 'true').toLowerCase() !== 'false',
-    maintenanceAutomationHour: parseEnvInt(process.env.ZAVORTH_MAINTENANCE_AUTOMATION_HOUR, 4),
-    maintenanceAutomationMinute: parseEnvInt(process.env.ZAVORTH_MAINTENANCE_AUTOMATION_MINUTE, 30),
-    maintenanceAutomationPriorityCooldownMs: parseEnvInt(
-      process.env.ZAVORTH_MAINTENANCE_AUTOMATION_PRIORITY_COOLDOWN_MS,
-      3600000,
+    maintenanceAutomationEnabled: yamlFirst(automationsYaml.maintenanceAutomationEnabled ?? null, process.env.ZAVORTH_MAINTENANCE_AUTOMATION_ENABLED, 'ZAVORTH_MAINTENANCE_AUTOMATION_ENABLED', 'automations.maintenanceAutomationEnabled', (raw) => (raw || 'true').toLowerCase() !== 'false', true),
+    maintenanceAutomationHour: yamlFirst(automationsYaml.maintenanceAutomationHour ?? null, process.env.ZAVORTH_MAINTENANCE_AUTOMATION_HOUR, 'ZAVORTH_MAINTENANCE_AUTOMATION_HOUR', 'automations.maintenanceAutomationHour', (raw) => parseEnvInt(raw, 4), 4),
+    maintenanceAutomationMinute: yamlFirst(automationsYaml.maintenanceAutomationMinute ?? null, process.env.ZAVORTH_MAINTENANCE_AUTOMATION_MINUTE, 'ZAVORTH_MAINTENANCE_AUTOMATION_MINUTE', 'automations.maintenanceAutomationMinute', (raw) => parseEnvInt(raw, 30), 30),
+    maintenanceAutomationPriorityCooldownMs: yamlFirst(automationsYaml.maintenanceAutomationPriorityCooldownMs ?? null, process.env.ZAVORTH_MAINTENANCE_AUTOMATION_PRIORITY_COOLDOWN_MS, 'ZAVORTH_MAINTENANCE_AUTOMATION_PRIORITY_COOLDOWN_MS', 'automations.maintenanceAutomationPriorityCooldownMs', (raw) => parseEnvInt(raw, 3600000), 3600000),
+    dailyReportEnabled: yamlFirst(automationsYaml.dailyReportEnabled ?? null, process.env.ZAVORTH_DAILY_REPORT_ENABLED, 'ZAVORTH_DAILY_REPORT_ENABLED', 'automations.dailyReportEnabled', (raw) => (raw || 'true').toLowerCase() !== 'false', true),
+    dailyReportHour: yamlFirst(automationsYaml.dailyReportHour ?? null, process.env.ZAVORTH_DAILY_REPORT_HOUR, 'ZAVORTH_DAILY_REPORT_HOUR', 'automations.dailyReportHour', (raw) => parseEnvInt(raw, 9), 9),
+    dailyReportMinute: yamlFirst(automationsYaml.dailyReportMinute ?? null, process.env.ZAVORTH_DAILY_REPORT_MINUTE, 'ZAVORTH_DAILY_REPORT_MINUTE', 'automations.dailyReportMinute', (raw) => parseEnvInt(raw, 0), 0),
+    dailyReportRoles: yamlFirst(
+      typeof automationsYaml.dailyReportRoles === 'string' && automationsYaml.dailyReportRoles.trim() !== ''
+        ? parseList(automationsYaml.dailyReportRoles)
+        : null,
+      process.env.ZAVORTH_DAILY_REPORT_ROLES,
+      'ZAVORTH_DAILY_REPORT_ROLES',
+      'automations.dailyReportRoles',
+      (raw) => parseList(raw),
+      parseList('admin'),
     ),
-    dailyReportEnabled: (process.env.ZAVORTH_DAILY_REPORT_ENABLED || 'true').toLowerCase() !== 'false',
-    dailyReportHour: parseEnvInt(process.env.ZAVORTH_DAILY_REPORT_HOUR, 9),
-    dailyReportMinute: parseEnvInt(process.env.ZAVORTH_DAILY_REPORT_MINUTE, 0),
-    dailyReportRoles: parseList(process.env.ZAVORTH_DAILY_REPORT_ROLES || 'admin'),
     capabilityLifecycleStateFile:
       process.env.ZAVORTH_CAPABILITY_LIFECYCLE_STATE_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'capability-lifecycle-state.json'),
@@ -389,7 +485,7 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     desktopResourceHistoryFile:
       process.env.ZAVORTH_DESKTOP_RESOURCE_HISTORY_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'desktop-resource-history.jsonl'),
-    desktopResourceHistoryMaxEntries: parseEnvInt(process.env.ZAVORTH_DESKTOP_RESOURCE_HISTORY_MAX_ENTRIES, 60),
+    desktopResourceHistoryMaxEntries: yamlFirst(loadDesktopYaml().resourceHistoryMaxEntries ?? null, process.env.ZAVORTH_DESKTOP_RESOURCE_HISTORY_MAX_ENTRIES, 'ZAVORTH_DESKTOP_RESOURCE_HISTORY_MAX_ENTRIES', 'desktop.resourceHistoryMaxEntries', (raw) => parseEnvInt(raw, 60), 60),
     companionsStateFile:
       process.env.ZAVORTH_COMPANIONS_STATE_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'companions-state.json'),
@@ -462,11 +558,11 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
       process.env.ZAVORTH_RUNTIME_MAINTENANCE_INTERVAL_MS,
       15 * 60 * 1000,
     ),
-    goalLoopDaemonEnabled: (process.env.ZAVORTH_GOAL_LOOP_DAEMON_ENABLED || 'true').toLowerCase() !== 'false',
-    goalLoopDaemonIntervalMs: parseEnvInt(process.env.ZAVORTH_GOAL_LOOP_DAEMON_INTERVAL_MS, 15000),
-    goalLoopDaemonLeaseMs: parseEnvInt(process.env.ZAVORTH_GOAL_LOOP_DAEMON_LEASE_MS, 5 * 60 * 1000),
-    goalLoopDaemonStaleAfterMs: parseEnvInt(process.env.ZAVORTH_GOAL_LOOP_DAEMON_STALE_AFTER_MS, 10 * 60 * 1000),
-    goalLoopDaemonMaxItems: parseEnvInt(process.env.ZAVORTH_GOAL_LOOP_DAEMON_MAX_ITEMS, 5),
+    goalLoopDaemonEnabled: yamlFirst(automationsYaml.goalLoopDaemonEnabled ?? null, process.env.ZAVORTH_GOAL_LOOP_DAEMON_ENABLED, 'ZAVORTH_GOAL_LOOP_DAEMON_ENABLED', 'automations.goalLoopDaemonEnabled', (raw) => (raw || 'true').toLowerCase() !== 'false', true),
+    goalLoopDaemonIntervalMs: yamlFirst(automationsYaml.goalLoopDaemonIntervalMs ?? null, process.env.ZAVORTH_GOAL_LOOP_DAEMON_INTERVAL_MS, 'ZAVORTH_GOAL_LOOP_DAEMON_INTERVAL_MS', 'automations.goalLoopDaemonIntervalMs', (raw) => parseEnvInt(raw, 15000), 15000),
+    goalLoopDaemonLeaseMs: yamlFirst(automationsYaml.goalLoopDaemonLeaseMs ?? null, process.env.ZAVORTH_GOAL_LOOP_DAEMON_LEASE_MS, 'ZAVORTH_GOAL_LOOP_DAEMON_LEASE_MS', 'automations.goalLoopDaemonLeaseMs', (raw) => parseEnvInt(raw, 5 * 60 * 1000), 5 * 60 * 1000),
+    goalLoopDaemonStaleAfterMs: yamlFirst(automationsYaml.goalLoopDaemonStaleAfterMs ?? null, process.env.ZAVORTH_GOAL_LOOP_DAEMON_STALE_AFTER_MS, 'ZAVORTH_GOAL_LOOP_DAEMON_STALE_AFTER_MS', 'automations.goalLoopDaemonStaleAfterMs', (raw) => parseEnvInt(raw, 10 * 60 * 1000), 10 * 60 * 1000),
+    goalLoopDaemonMaxItems: yamlFirst(automationsYaml.goalLoopDaemonMaxItems ?? null, process.env.ZAVORTH_GOAL_LOOP_DAEMON_MAX_ITEMS, 'ZAVORTH_GOAL_LOOP_DAEMON_MAX_ITEMS', 'automations.goalLoopDaemonMaxItems', (raw) => parseEnvInt(raw, 5), 5),
     userModelDaemonEnabled: (process.env.ZAVORTH_USER_MODEL_DAEMON_ENABLED || 'true').toLowerCase() !== 'false',
     userModelDaemonIntervalMs: parseEnvInt(process.env.ZAVORTH_USER_MODEL_DAEMON_INTERVAL_MS, 5 * 60 * 1000),
     userModelDaemonMinTurns: parseEnvInt(process.env.ZAVORTH_USER_MODEL_DAEMON_MIN_TURNS, 5),
@@ -474,20 +570,28 @@ export function buildRuntimePathConfig(projectRoot: string, publicTunnelStateFil
     userModelDaemonLlmProvider: process.env.ZAVORTH_USER_MODEL_DAEMON_LLM_PROVIDER || undefined,
     userModelDaemonLlmModel: process.env.ZAVORTH_USER_MODEL_DAEMON_LLM_MODEL || undefined,
     userModelDaemonLlmMaxPasses: parseEnvInt(process.env.ZAVORTH_USER_MODEL_DAEMON_LLM_MAX_PASSES, 3),
-    runtimeLogRotationMaxBytes: parseEnvInt(process.env.ZAVORTH_RUNTIME_LOG_ROTATION_MAX_BYTES, 25 * 1024 * 1024),
-    runtimeLogRotationMaxFiles: parseEnvInt(process.env.ZAVORTH_RUNTIME_LOG_ROTATION_MAX_FILES, 5),
+    runtimeLogRotationMaxBytes: resolveRuntimeLogRotation(projectRoot, 'runtimeLogRotationMaxBytes', 'ZAVORTH_RUNTIME_LOG_ROTATION_MAX_BYTES', 25 * 1024 * 1024),
+    runtimeLogRotationMaxFiles: resolveRuntimeLogRotation(projectRoot, 'runtimeLogRotationMaxFiles', 'ZAVORTH_RUNTIME_LOG_ROTATION_MAX_FILES', 5),
     visualSmokeMaxBytes: parseEnvInt(process.env.ZAVORTH_VISUAL_SMOKE_MAX_BYTES, 1024 * 1024 * 1024),
     visualSmokeTtlMs: parseEnvInt(process.env.ZAVORTH_VISUAL_SMOKE_TTL_MS, 24 * 60 * 60 * 1000),
 
     // Audio
-    ttsVoice: process.env.TTS_VOICE || 'en-US-JennyNeural',
-    ttsVoiceEnglish:
-      process.env.TTS_VOICE_EN ||
-      process.env.ZAVORTH_AUDIO_TTS_EDGE_VOICE_EN ||
+    ttsVoice: yamlFirst(loadVoiceYaml().ttsVoice ?? null, process.env.TTS_VOICE, 'TTS_VOICE', 'voice.ttsVoice', (raw) => raw || 'en-US-JennyNeural', 'en-US-JennyNeural'),
+    ttsVoiceEnglish: yamlFirst(
+      loadVoiceYaml().ttsVoiceEn ?? null,
+      process.env.TTS_VOICE_EN || process.env.ZAVORTH_AUDIO_TTS_EDGE_VOICE_EN,
+      'TTS_VOICE_EN',
+      'voice.ttsVoiceEn',
+      (raw) => raw || '',
       '',
-    ttsVoiceSpanish:
-      process.env.TTS_VOICE_ES ||
-      process.env.ZAVORTH_AUDIO_TTS_EDGE_VOICE_ES ||
+    ),
+    ttsVoiceSpanish: yamlFirst(
+      loadVoiceYaml().ttsVoiceEs ?? null,
+      process.env.TTS_VOICE_ES || process.env.ZAVORTH_AUDIO_TTS_EDGE_VOICE_ES,
+      'TTS_VOICE_ES',
+      'voice.ttsVoiceEs',
+      (raw) => raw || '',
       '',
+    ),
   };
 }

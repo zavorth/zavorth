@@ -1,4 +1,5 @@
 import path from "path";
+import { loadObservabilityYaml, selectRawNumber, selectRawString } from "../../config/observabilityGate.js";
 
 const DEFAULT_APP_LOG_RETENTION_DAYS = 7;
 const DEFAULT_CALL_LOG_RETENTION_DAYS = 7;
@@ -45,23 +46,53 @@ export function getAppLogFilePath(): string {
 }
 
 export function getAppLogMaxFileSize(): number {
-  return parseFileSize(process.env.APP_LOG_MAX_FILE_SIZE);
+  const selected = selectRawString({
+    yamlValue: loadObservabilityYaml().logMaxFileSize ?? null,
+    envValue: process.env.APP_LOG_MAX_FILE_SIZE ?? null,
+    envVar: 'APP_LOG_MAX_FILE_SIZE',
+    yamlKey: 'logMaxFileSize',
+  });
+  return parseFileSize(selected.value ?? undefined);
 }
 
 export function getAppLogRetentionDays(): number {
-  return parsePositiveInt(process.env.APP_LOG_RETENTION_DAYS, DEFAULT_APP_LOG_RETENTION_DAYS);
+  const selected = selectRawNumber({
+    yamlValue: loadObservabilityYaml().logRetentionDays ?? null,
+    envValue: process.env.APP_LOG_RETENTION_DAYS ?? null,
+    envVar: 'APP_LOG_RETENTION_DAYS',
+    yamlKey: 'logRetentionDays',
+  });
+  return selected.value ?? parsePositiveInt(process.env.APP_LOG_RETENTION_DAYS, DEFAULT_APP_LOG_RETENTION_DAYS);
 }
 
 export function getCallLogRetentionDays(): number {
-  return parsePositiveInt(process.env.CALL_LOG_RETENTION_DAYS, DEFAULT_CALL_LOG_RETENTION_DAYS);
+  const selected = selectRawNumber({
+    yamlValue: loadObservabilityYaml().callLogRetentionDays ?? null,
+    envValue: process.env.CALL_LOG_RETENTION_DAYS ?? null,
+    envVar: 'CALL_LOG_RETENTION_DAYS',
+    yamlKey: 'callLogRetentionDays',
+  });
+  return selected.value ?? parsePositiveInt(process.env.CALL_LOG_RETENTION_DAYS, DEFAULT_CALL_LOG_RETENTION_DAYS);
 }
 
 export function getAppLogMaxFiles(): number {
-  return parsePositiveInt(process.env.APP_LOG_MAX_FILES, DEFAULT_APP_LOG_MAX_FILES);
+  const selected = selectRawNumber({
+    yamlValue: loadObservabilityYaml().logMaxFiles ?? null,
+    envValue: process.env.APP_LOG_MAX_FILES ?? null,
+    envVar: 'APP_LOG_MAX_FILES',
+    yamlKey: 'logMaxFiles',
+  });
+  return selected.value ?? parsePositiveInt(process.env.APP_LOG_MAX_FILES, DEFAULT_APP_LOG_MAX_FILES);
 }
 
 export function getCallLogMaxEntries(): number {
-  return parsePositiveInt(process.env.CALL_LOG_MAX_ENTRIES, DEFAULT_CALL_LOG_MAX_ENTRIES);
+  const selected = selectRawNumber({
+    yamlValue: loadObservabilityYaml().callLogMaxEntries ?? null,
+    envValue: process.env.CALL_LOG_MAX_ENTRIES ?? null,
+    envVar: 'CALL_LOG_MAX_ENTRIES',
+    yamlKey: 'callLogMaxEntries',
+  });
+  return selected.value ?? parsePositiveInt(process.env.CALL_LOG_MAX_ENTRIES, DEFAULT_CALL_LOG_MAX_ENTRIES);
 }
 
 export function getCallLogsTableMaxRows(): number {
@@ -73,9 +104,21 @@ export function getProxyLogsTableMaxRows(): number {
 }
 
 export function getAppLogLevel(defaultLevel: string): string {
-  return process.env.APP_LOG_LEVEL || defaultLevel;
+  const selected = selectRawString({
+    yamlValue: loadObservabilityYaml().logLevel ?? null,
+    envValue: process.env.APP_LOG_LEVEL ?? null,
+    envVar: 'APP_LOG_LEVEL',
+    yamlKey: 'logLevel',
+  });
+  return selected.value ?? defaultLevel;
 }
 
 export function getAppLogFormat(defaultFormat: string): string {
-  return process.env.APP_LOG_FORMAT || defaultFormat;
+  const selected = selectRawString({
+    yamlValue: loadObservabilityYaml().logFormat ?? null,
+    envValue: process.env.APP_LOG_FORMAT ?? null,
+    envVar: 'APP_LOG_FORMAT',
+    yamlKey: 'logFormat',
+  });
+  return selected.value ?? defaultFormat;
 }

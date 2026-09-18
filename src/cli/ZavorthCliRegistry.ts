@@ -1,4 +1,5 @@
 import { LoopEngineeringService } from '../services/LoopEngineeringService.js';
+import { loadObservabilityYaml, resolveDebugEnabled } from '../config/observabilityGate.js';
 import { globalSpinner } from './presentation/TerminalSpinner.js';
 import type { IMessageContext } from '../contracts/IMessageBroker.js';
 import type {
@@ -216,7 +217,7 @@ export async function executeZavorthCliCommand(params: {
       commandName,
       commandText: rawInput,
       error,
-      debug: effectiveFlags.json || process.argv.includes('--debug') || process.argv.includes('--verbose') || process.env.ZAVORTH_DEBUG === '1',
+      debug: effectiveFlags.json || resolveDebugEnabled({ yamlDebug: loadObservabilityYaml().debug ?? null, env: process.env, argvDebug: process.argv.includes('--debug') || process.argv.includes('--verbose') }).enabled,
     });
     const body = effectiveFlags.json
       ? JSON.stringify(projection, null, 2)
@@ -870,7 +871,7 @@ async function executeZavorthCliCommandInner(params: {
       commandName,
       commandText: normalized,
       error: new Error(`${error} If this was a message, I can treat it as natural language instead.`),
-      debug: effectiveFlags.json || process.argv.includes('--debug') || process.argv.includes('--verbose') || process.env.ZAVORTH_DEBUG === '1',
+      debug: effectiveFlags.json || resolveDebugEnabled({ yamlDebug: loadObservabilityYaml().debug ?? null, env: process.env, argvDebug: process.argv.includes('--debug') || process.argv.includes('--verbose') }).enabled,
     });
     const body = effectiveFlags.json
       ? JSON.stringify(projection, null, 2)
@@ -891,7 +892,7 @@ async function executeZavorthCliCommandInner(params: {
       commandName,
       commandText: normalized,
       error,
-      debug: effectiveFlags.json || process.argv.includes('--debug') || process.argv.includes('--verbose') || process.env.ZAVORTH_DEBUG === '1',
+      debug: effectiveFlags.json || resolveDebugEnabled({ yamlDebug: loadObservabilityYaml().debug ?? null, env: process.env, argvDebug: process.argv.includes('--debug') || process.argv.includes('--verbose') }).enabled,
     });
     const body = effectiveFlags.json
       ? JSON.stringify(projection, null, 2)

@@ -1,4 +1,6 @@
 import { createElement } from 'react';
+import { loadUiYaml } from '../../config/uiGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 
 import { ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS } from '../ZavorthSetupStudioService.js';
 import { asErrorLike } from '../../utils/errorLike.js';
@@ -266,7 +268,7 @@ function SetupStudioInkApp(props: {
   const [hint, setHint] = useState(canUseInput ? 'Tab pages | arrows move | f search | - keys | a apply'
     : 'Single preview. Interaction requires raw mode.');
   const compactLayout = Number(process.stdout?.columns || 80) < 110;
-  const reducedMotion = process.env.NO_COLOR === '1' || process.env.ZAVORTH_REDUCED_MOTION === '1';
+  const reducedMotion = process.env.NO_COLOR === '1' || loadUiYaml().reducedMotion || yamlFirst(null, process.env.ZAVORTH_REDUCED_MOTION, 'ZAVORTH_REDUCED_MOTION', 'ui.reducedMotion', (raw) => raw === '1', false);
   const motionFrame = !canUseInput ? 'ready' : reducedMotion ? 'ready' : MOTION_FRAMES[motionIndex % MOTION_FRAMES.length];
   const currentProvider = ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS[providerIndex]
     || ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS[0];

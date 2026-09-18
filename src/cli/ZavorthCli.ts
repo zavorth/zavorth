@@ -1,4 +1,5 @@
 import readline from 'readline/promises';
+import { loadObservabilityYaml, selectRawString } from '../config/observabilityGate.js';
 import { stdin as input, stdout as output } from 'process';
 import { executeZavorthCliCommand } from './ZavorthCliRegistry.js';
 import { runZavorthCliRepl } from './ZavorthCliReplLifecycle.js';
@@ -171,7 +172,9 @@ export class ZavorthCli {
         globalSpinner.start('Connecting to the Zavorth runtime...');
       }
       const buildRuntime = () => buildCliRuntimeFromOverrides();
-      const runtimeLoader = String(process.env.ZAVORTH_DEBUG_BOOT || '').trim()
+      const bootYamlDebug = loadObservabilityYaml().debugBoot === true;
+      const bootEnvDebug = !bootYamlDebug && selectRawString({ envValue: process.env.ZAVORTH_DEBUG_BOOT ?? null, envVar: 'ZAVORTH_DEBUG_BOOT', yamlKey: 'debugBoot' }).value !== null;
+      const runtimeLoader = bootYamlDebug || bootEnvDebug
         ? buildRuntime()
         : withCliConsoleSuppressedAsync(buildRuntime);
       this.runtimePromise = runtimeLoader

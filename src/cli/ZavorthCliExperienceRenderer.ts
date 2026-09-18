@@ -1,4 +1,5 @@
 import { ZavorthSelfHealingUxService } from '../services/ZavorthSelfHealingUxService.js';
+import { loadObservabilityYaml, resolveDebugEnabled } from '../config/observabilityGate.js';
 import type {
   ExperienceActionCard,
   ExperienceCommandResult,
@@ -515,7 +516,7 @@ export function formatExperienceDiffs(snapshot: ExperienceSnapshot): string {
 export function formatExperienceCommandResult(result: ExperienceCommandResult): string {
   const replyText = result.replies.map((reply) => sanitizeHumanCliText(reply.text)).filter(Boolean).join('\n\n');
   const actionCards = result.snapshot.actionCards || [];
-  const showDiagnostics = process.argv.includes('--debug') || process.argv.includes('--verbose') || process.env.ZAVORTH_DEBUG === '1';
+  const showDiagnostics = resolveDebugEnabled({ yamlDebug: loadObservabilityYaml().debug ?? null, env: process.env, argvDebug: process.argv.includes('--debug') || process.argv.includes('--verbose') }).enabled;
   const visibleActionCards = showDiagnostics || result.plan.requiresApproval || !result.ok
     ? actionCards
     : actionCards.filter((card) =>

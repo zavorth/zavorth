@@ -1,4 +1,6 @@
 import { logger } from '../logger.js';
+import { loadContextYaml } from '../config/contextGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import path from 'node:path';
 import * as os from 'os';
 import { config } from '../config/index.js';
@@ -348,7 +350,9 @@ export class ConversationalAgent {
       fallbackOrder: llmStrategy.fallbackOrder,
     };
 
-    if (process.env.ZAVORTH_AUTO_COMPACT_TRAJECTORY !== '0' && messages.length >= 6) {
+    const autoCompactEnabled = loadContextYaml().autoCompactTrajectory
+      ?? yamlFirst(null, process.env.ZAVORTH_AUTO_COMPACT_TRAJECTORY, 'ZAVORTH_AUTO_COMPACT_TRAJECTORY', 'context.autoCompactTrajectory', (raw) => raw, '') !== '0';
+    if (autoCompactEnabled && messages.length >= 6) {
       const modelDef = DynamicModelCatalogService.getModel(
         chatOptions.modelName || '',
         chatOptions.providerName,

@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { loadSkillsYaml } from '../../config/skillsGate.js';
+import { warnDeprecatedEnvVar } from '../../config/yamlPrecedence.js';
 import { asErrorLike } from '../../utils/errorLike';
 import {
   MARKETPLACE_ALLOWED_BINARIES,
@@ -39,11 +41,18 @@ const MAX_SKILL_ARCHIVE_BYTES = 64 * 1024 * 1024;
 export function getTrustedSkillGitDomains(
   env: NodeJS.ProcessEnv = process.env,
 ): string[] {
+  const yamlExtra = String(loadSkillsYaml().trustedDomains || '')
+    .split(/[,\s]+/)
+    .map((h) => h.trim().toLowerCase().replace(/^www\./, ''))
+    .filter(Boolean);
+  if (env.ZAVORTH_SKILL_TRUSTED_DOMAINS) {
+    warnDeprecatedEnvVar('ZAVORTH_SKILL_TRUSTED_DOMAINS', 'skills.trustedDomains');
+  }
   const extra = String(env.ZAVORTH_SKILL_TRUSTED_DOMAINS || '')
     .split(/[,\s]+/)
     .map((h) => h.trim().toLowerCase().replace(/^www\./, ''))
     .filter(Boolean);
-  return Array.from(new Set([...DEFAULT_TRUSTED_DOMAINS, ...extra]));
+  return Array.from(new Set([...DEFAULT_TRUSTED_DOMAINS, ...yamlExtra, ...extra]));
 }
 
 /** Shared host policy for all git clone / registry fetch paths. */

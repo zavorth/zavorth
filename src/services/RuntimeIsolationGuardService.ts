@@ -1,3 +1,5 @@
+import { loadComputerUseYaml, selectBrowserIsolation } from '../config/computerUseGate.js';
+
 export type RuntimeIsolationMode = 'guarded' | 'host' | 'ephemeral' | 'sidecar';
 
 export type RuntimeIsolationSurface =
@@ -165,7 +167,10 @@ export class RuntimeIsolationGuardService {
       return String(process.env.ZAVORTH_REMOTE_SHELL_ISOLATION || '').trim().toLowerCase();
     }
     if (surface === 'browser') {
-      return String(process.env.ZAVORTH_BROWSER_ISOLATION || '').trim().toLowerCase();
+      return selectBrowserIsolation({
+        yamlValue: loadComputerUseYaml().browserIsolation ?? null,
+        envValue: process.env.ZAVORTH_BROWSER_ISOLATION ?? null,
+      }).value.toLowerCase();
     }
     return String(process.env.ZAVORTH_RUNTIME_ISOLATION || '').trim().toLowerCase();
   }

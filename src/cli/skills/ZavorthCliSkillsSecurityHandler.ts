@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { loadSkillsYaml } from '../../config/skillsGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 import path from 'node:path';
 import type { CliExecutionResult, CliWriter } from '../ZavorthCliContract.js';
 import { formatCliSuccessEventCard } from '../ZavorthCliEventCards.js';
@@ -162,7 +164,7 @@ export function handleRegistryExport(rest: string[], skillsDir: string, writer: 
   const outPath =
     (outIdx >= 0 ? rest[outIdx + 1] : '') ||
     path.join(process.cwd(), 'data', 'runtime', 'skill-registry', 'index.json');
-  const baseUrl = baseIdx >= 0 ? rest[baseIdx + 1] : process.env.ZAVORTH_SKILL_REGISTRY_URL || undefined;
+  const baseUrl = baseIdx >= 0 ? rest[baseIdx + 1] : loadSkillsYaml().registryUrl || yamlFirst(null, process.env.ZAVORTH_SKILL_REGISTRY_URL, 'ZAVORTH_SKILL_REGISTRY_URL', 'skills.registryUrl', (raw) => raw.trim(), '') || undefined;
   const ops = new SkillRegistryOpsService({ skillsDir });
   const written = ops.writeIndex(outPath, { registryBaseUrl: baseUrl || null });
   if (!written.ok) {
@@ -186,7 +188,7 @@ export function handlePublishPlan(rest: string[], skillsDir: string, writer: Cli
   }
   const repoIdx = rest.indexOf('--repo');
   const outIdx = rest.indexOf('--out');
-  const repoUrl = repoIdx >= 0 ? rest[repoIdx + 1] : process.env.ZAVORTH_SKILL_PUBLISH_REPO || undefined;
+  const repoUrl = repoIdx >= 0 ? rest[repoIdx + 1] : loadSkillsYaml().publishRepo || yamlFirst(null, process.env.ZAVORTH_SKILL_PUBLISH_REPO, 'ZAVORTH_SKILL_PUBLISH_REPO', 'skills.publishRepo', (raw) => raw.trim(), '') || undefined;
   const outPath =
     (outIdx >= 0 ? rest[outIdx + 1] : '') ||
     path.join(process.cwd(), 'data', 'runtime', 'skill-registry', 'publish-plan.json');
@@ -229,10 +231,17 @@ export function handlePublish(
   }
 
   const skillDirName = rest[0];
-  const dryRun =
-    rest.includes('--dry-run') ||
-    rest.includes('--plan') ||
-    String(process.env.ZAVORTH_SKILL_PUBLISH_DRY_RUN || '').trim() === '1';
+    const dryRun =
+      rest.includes('--dry-run') ||
+      rest.includes('--plan') ||
+      yamlFirst(
+        loadSkillsYaml().publishDryRun ?? null,
+        process.env.ZAVORTH_SKILL_PUBLISH_DRY_RUN,
+        'ZAVORTH_SKILL_PUBLISH_DRY_RUN',
+        'skills.publishDryRun',
+        (raw) => raw.trim() === '1',
+        false,
+      );
   if (dryRun) {
     // Reuse publish-plan path (no git push / no local register).
     const planArgs = rest.filter((t) => t !== '--dry-run' && t !== '--plan');

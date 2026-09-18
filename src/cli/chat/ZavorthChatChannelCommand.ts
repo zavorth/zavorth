@@ -1,4 +1,6 @@
 import readline from 'node:readline';
+import { loadUiYaml } from '../../config/uiGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 import { v4 as uuidv4 } from 'uuid';
 import type {
   CommandExecutionParams,
@@ -64,7 +66,7 @@ export async function handleZavorthChatChannelCommand(
 ): Promise<CliExecutionResult> {
   const { args, flags, writer } = params;
   const extendedFlags = flags as ZavorthCliFlags & { quiet?: boolean; noTty?: boolean; ['no-tty']?: boolean };
-  const isQuiet = Boolean(extendedFlags.quiet || process.env.ZAVORTH_QUIET);
+  const isQuiet = Boolean(extendedFlags.quiet || loadUiYaml().quiet || yamlFirst(null, process.env.ZAVORTH_QUIET, 'ZAVORTH_QUIET', 'ui.quiet', (raw) => raw, ''));
   const isJson = Boolean(flags.json || extendedFlags.noTty || extendedFlags['no-tty']);
   const sessionId = String(flags.sessionId || `cli_session_${Date.now()}`);
   const runtime = getOrCreateCentralRuntime();

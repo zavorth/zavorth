@@ -2,6 +2,9 @@ import {
   resolveSetupStudioProvider,
   ZAVORTH_SETUP_STUDIO_PROVIDER_OPTIONS,
 } from '../ZavorthSetupStudioService.js';
+import { loadWakeYaml } from '../../config/wakeGate.js';
+import { loadSkillsYaml } from '../../config/skillsGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 import { DEFAULT_SETUP_STUDIO_PROVIDER_ID } from './ZavorthSetupStudioPanels.js';
 import type { ZavorthSetupStudioSection } from './ZavorthSetupStudioSchema.js';
 import type { ZavorthSetupStudioProgressStore } from './ZavorthSetupStudioProgressStore.js';
@@ -95,7 +98,7 @@ export function collectArgsAnswers(args: string[], setupSection: ZavorthSetupStu
     setupSection,
     zavorthHome: readFlag(args, 'home') || readFlag(args, 'zavorth-home'),
     skillsGovernanceMode: normalizeSkillsGovernanceMode(
-      readFlag(args, 'skills-governance') || readFlag(args, 'skill-governance') || readFlag(args, 'skills-governance-mode') || readFlag(args, 'skill-governance-mode') || process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE || 'casual',
+      readFlag(args, 'skills-governance') || readFlag(args, 'skill-governance') || readFlag(args, 'skills-governance-mode') || readFlag(args, 'skill-governance-mode') || loadSkillsYaml().governanceMode || yamlFirst(null, process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE, 'ZAVORTH_SKILLS_GOVERNANCE_MODE', 'skills.governanceMode', (raw) => raw, '') || 'casual',
     ),
     wakeDetectorMode: normalizeWakeDetectorMode(
       readFlag(args, 'wake-detector') ||
@@ -154,10 +157,16 @@ export function defaultAnswers(): SetupStudioCliAnswers {
     configHandling: undefined,
     setupSection: 'all',
     zavorthHome: null,
-    skillsGovernanceMode: normalizeSkillsGovernanceMode(process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE || 'casual'),
-    wakeDetectorMode: normalizeWakeDetectorMode(process.env.ZAVORTH_WAKE_EMBEDDED === '1' ? 'default-local' : process.env.ZAVORTH_WAKE_COMMAND ? 'custom-command' : 'default-local'),
-    wakeCommand: process.env.ZAVORTH_WAKE_COMMAND || null,
-    wakeArgs: process.env.ZAVORTH_WAKE_ARGS || null,
+    skillsGovernanceMode: normalizeSkillsGovernanceMode(loadSkillsYaml().governanceMode || yamlFirst(null, process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE, 'ZAVORTH_SKILLS_GOVERNANCE_MODE', 'skills.governanceMode', (raw) => raw, '') || 'casual'),
+    wakeDetectorMode: normalizeWakeDetectorMode(
+      loadWakeYaml().embedded === true || yamlFirst(null, process.env.ZAVORTH_WAKE_EMBEDDED, 'ZAVORTH_WAKE_EMBEDDED', 'wake.embedded', (raw) => raw, '') === '1'
+        ? 'default-local'
+        : loadWakeYaml().command || yamlFirst(null, process.env.ZAVORTH_WAKE_COMMAND, 'ZAVORTH_WAKE_COMMAND', 'wake.command', (raw) => raw, '')
+          ? 'custom-command'
+          : 'default-local',
+    ),
+    wakeCommand: loadWakeYaml().command || yamlFirst(null, process.env.ZAVORTH_WAKE_COMMAND, 'ZAVORTH_WAKE_COMMAND', 'wake.command', (raw) => raw, '') || null,
+    wakeArgs: loadWakeYaml().args || yamlFirst(null, process.env.ZAVORTH_WAKE_ARGS, 'ZAVORTH_WAKE_ARGS', 'wake.args', (raw) => raw, '') || null,
     providerId: 'deferred',
     modelId: null,
     providerSecret: null,

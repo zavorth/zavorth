@@ -59,6 +59,178 @@ memory:
   windowSize: 20              # Recent memories kept in working context
   vaultDir: ""                # Mnemos vault override (default: data/mnemos_vault)
 
+# Visual Computer Use & Browser Isolation
+computerUse:
+  enabled: false              # Master switch (overrides profiles below)
+  profile: "safe"             # safe | trusted | dangerous (fallback when enabled is unset)
+  browserIsolation: ""        # e.g. "sidecar" to force sidecar mode
+
+# Companion & Mobile Bridge
+companion:
+  mobileLeaseTtlMs: 7200000   # Mobile lease TTL (default: 2h)
+  echoEdgeRateLimitWindowMs: 30000
+  meshBaseUrl: ""             # Node mesh coordinator URL
+  nodeId: ""                  # defaults to desktop-<hostname>
+  label: ""
+  surface: "desktop-companion"
+  heartbeatIntervalMs: 15000
+  capabilities: ""            # comma list (default: full device capability set)
+  deviceModel: ""
+  appVersion: ""
+  networkType: ""
+  locationLabel: ""
+
+# Context Pipeline (summaries, caches, trajectory, limits)
+context:
+  conversationSummaryEnabled: true
+  conversationSummaryMaxTurns: 12
+  conversationSummaryKeepTurns: 6
+  conversationSummaryMaxChars: 6000
+  autoCompactTrajectory: true
+  promptCacheMaxSize: 50
+  promptCacheMaxBytes: 2097152
+  promptCacheTtlMs: 300000
+  semanticCacheMaxSize: 100
+  semanticCacheMaxBytes: 4194304
+  semanticCacheTtlMs: 1800000
+  maxBodySizeBytes: 10485760
+
+# Wake Word (voice activation)
+wake:
+  ttlSeconds: 900
+  embedded: false
+  command: ""
+  args: ""
+
+# CLI Surface Preferences
+ui:
+  skin: ""                    # named skin from skins/ (env ZAVORTH_SKIN still works)
+  reducedMotion: false
+  asciiLogo: false
+  quiet: false
+
+# Desktop Shell Preferences
+desktop:
+  resourceHistoryMaxEntries: 60
+
+# Observability, Logging & Debug Flags
+observability:
+  debug: false                # Verbose CLI diagnostics (argv --debug still wins)
+  debugBoot: false            # Unsuppressed runtime boot (any value enables via env)
+  debugFailures: false        # Extended failure explanations
+  inkDebug: false             # Terminal shell ink renderer diagnostics
+  logLevel: ""                # e.g. "debug" (default: info)
+  logFormat: ""               # e.g. "json" (default: text)
+  logMaxFileSize: ""          # e.g. "50MB" (default: 50MB)
+  logRetentionDays: 7
+  logMaxFiles: 20
+  callLogRetentionDays: 7
+  callLogMaxEntries: 10000
+  runtimeLogRotationMaxBytes: 26214400
+  runtimeLogRotationMaxFiles: 5
+
+# Skills, Curator & Marketplace Governance
+skills:
+  governanceMode: "casual"   # casual | strict | operator
+  operatorMode: false
+  allowForce: false
+  publishRepo: ""
+  publishDryRun: false
+  learnMinTools: 5
+  learnLlmCompact: false
+  learnLoop: true
+  learnNudgeCooldownMs: 900000
+  toolExposureIncludeMarketplace: false
+  toolExposureProfile: "daily-ops"
+  registryUrl: ""
+  trustedDomains: ""          # comma-separated extra git hosts
+  trustProfile: "daily"
+  profileRoot: ""
+  catalogUrl: ""
+  sourcePaths: ""
+  hotPathCache: true
+  curator:
+    enabled: true
+    archiveAfterDays: 14
+    backup: true
+    intervalHours: 168
+    minIdleHours: 2
+    staleAfterDays: 7
+    llmReviewEnabled: false
+    llmMaxProposals: 12
+  curation:
+    enabled: true
+    archiveAfterDays: 14
+    backup: true
+
+# Automations, Schedules & Daemons
+automations:
+  goalLoopDaemonEnabled: true
+  goalLoopDaemonIntervalMs: 15000
+  goalLoopDaemonLeaseMs: 300000
+  goalLoopDaemonStaleAfterMs: 600000
+  goalLoopDaemonMaxItems: 5
+  maintenanceAutomationEnabled: true
+  maintenanceAutomationHour: 4
+  maintenanceAutomationMinute: 30
+  maintenanceAutomationPriorityCooldownMs: 3600000
+  dailyReportEnabled: true
+  dailyReportHour: 9
+  dailyReportMinute: 0
+  dailyReportRoles: "admin"
+  bridgeAutomationEnabled: true
+  bridgeAutomationDelaySeconds: 18
+  bridgeAutomationMaxAttempts: 2
+  cronDrainTimeoutMs: 5000
+
+# Gateways, Bridges & Runners
+gateway:
+  acpxBridgeEnabled: false
+  acpxBridgeServerId: "local-acp"
+  acpxBridgeStdioCommand: ""
+  codexAcpBridgeEnabled: false
+  claudeCodeCliBridgeEnabled: false
+  aigatewayGatewayEnabled: true
+  externalAgentGatewayRegistry: ""
+  firecrackerWslBridgeIdleMs: 300000
+bridge:
+  profileName: "zavorth-model-test"
+  mode: "agent"
+  windowTitle: "ZavorthBridge"
+  reuseLiveSession: true
+  startNewConversationPerTask: false
+  autoCleanBeforeTask: false
+  cli: ""
+  cliPath: ""
+  mcpServer: ""
+  endpoint: ""
+  remoteSidecarEnabled: true
+  remoteDoctorRepairCooldownMinutes: 10
+  remoteDoctorFlappingWindowMinutes: 20
+  remoteDoctorFlappingThreshold: 3
+
+# Voice Pipeline (dictation, duplex, metrics, TTS)
+voice:
+  whisperModelPath: ""        # ggml model (default: models/whisper/ggml-tiny.bin)
+  whisperLanguage: "pt"
+  whisperBinary: ""
+  whisperTempDir: ""
+  whisperArgs: ""             # extra whisper.cpp args
+  micCommand: ""              # external mic/transcription worker
+  micArgs: ""
+  duplexDurable: true
+  duplexStorePath: ""
+  metricsPath: ""
+  metricsPersist: true
+  sttGlobalTimeoutMs: 45000
+  allowLegacyEchoTts: false
+  ttsVoice: "en-US-JennyNeural"
+  ttsVoiceEn: ""
+  ttsVoiceEs: ""
+  sttProvidersDir: ""
+  ttsProvidersDir: ""
+  audioDeliveryUrl: ""
+
 # Supervised Processes & Tasks
 processes:
   - id: dashboard

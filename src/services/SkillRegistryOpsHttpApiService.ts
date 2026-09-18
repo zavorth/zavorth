@@ -10,6 +10,8 @@
  */
 
 import fs from 'node:fs';
+import { loadSkillsYaml } from '../config/skillsGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import path from 'node:path';
 import * as http from 'http';
 import {
@@ -123,8 +125,17 @@ function errorMessage(error: unknown, fallback: string): string {
 
 function isOperatorConfirmed(body: SkillRegistryHttpActionBody, env: NodeJS.ProcessEnv): boolean {
   if (body.operatorConfirm === true || body.operator_confirm === true) return true;
-  const mode = String(env.ZAVORTH_SKILL_OPERATOR_MODE || '').trim();
-  return mode === '1' || mode.toLowerCase() === 'true';
+  return yamlFirst(
+    loadSkillsYaml().operatorMode ?? null,
+    env.ZAVORTH_SKILL_OPERATOR_MODE,
+    'ZAVORTH_SKILL_OPERATOR_MODE',
+    'skills.operatorMode',
+    (raw) => {
+      const mode = raw.trim();
+      return mode === '1' || mode.toLowerCase() === 'true';
+    },
+    false,
+  );
 }
 
 export class SkillRegistryOpsHttpApiService {
@@ -155,7 +166,7 @@ export class SkillRegistryOpsHttpApiService {
   ): SkillRegistryHttpSnapshot {
     const skillsDir = this.resolveSkillsDir(workspaceRoot);
     const ops = new SkillRegistryOpsService({ projectRoot: workspaceRoot, skillsDir });
-    const baseUrl = String(env.ZAVORTH_SKILL_REGISTRY_URL || '').trim() || null;
+    const baseUrl = String(loadSkillsYaml().registryUrl || yamlFirst(null, env.ZAVORTH_SKILL_REGISTRY_URL, 'ZAVORTH_SKILL_REGISTRY_URL', 'skills.registryUrl', (raw) => raw.trim(), '') || '').trim() || null;
     const index = ops.exportIndex({ registryBaseUrl: baseUrl, env });
     const skills: SkillRegistryHttpSkillRow[] = [];
 
@@ -207,7 +218,7 @@ export class SkillRegistryOpsHttpApiService {
       ],
       env: {
         hasSigningKey: Boolean(String(env.ZAVORTH_SKILL_SIGNING_KEY || '').trim()),
-        trustedDomainsExtra: Boolean(String(env.ZAVORTH_SKILL_TRUSTED_DOMAINS || '').trim()),
+        trustedDomainsExtra: Boolean(loadSkillsYaml().trustedDomains?.trim() || String(env.ZAVORTH_SKILL_TRUSTED_DOMAINS || '').trim()),
         registryUrlSet: Boolean(baseUrl),
       },
     };
@@ -247,7 +258,7 @@ export class SkillRegistryOpsHttpApiService {
 
       if (action === 'author_groups' || action === 'author-groups') {
         const baseUrl =
-          String(body.baseUrl || body.base_url || env.ZAVORTH_SKILL_REGISTRY_URL || '').trim() ||
+          String(body.baseUrl || body.base_url || loadSkillsYaml().registryUrl || yamlFirst(null, env.ZAVORTH_SKILL_REGISTRY_URL, 'ZAVORTH_SKILL_REGISTRY_URL', 'skills.registryUrl', (raw) => raw.trim(), '') || '').trim() ||
           null;
         const authorGroups = ops.listAuthorGroupOverviews({ registryBaseUrl: baseUrl, env });
         return {
@@ -268,7 +279,7 @@ export class SkillRegistryOpsHttpApiService {
           String(body.outPath || body.out_path || '').trim() ||
           path.join(workspaceRoot, 'data', 'runtime', 'skill-registry', 'index.json');
         const baseUrl =
-          String(body.baseUrl || body.base_url || env.ZAVORTH_SKILL_REGISTRY_URL || '').trim() ||
+          String(body.baseUrl || body.base_url || loadSkillsYaml().registryUrl || yamlFirst(null, env.ZAVORTH_SKILL_REGISTRY_URL, 'ZAVORTH_SKILL_REGISTRY_URL', 'skills.registryUrl', (raw) => raw.trim(), '') || '').trim() ||
           null;
         const written = ops.writeIndex(outPath, { registryBaseUrl: baseUrl, env });
         if (!written.ok) {
@@ -378,8 +389,20 @@ export class SkillRegistryOpsHttpApiService {
           };
         }
         const repoUrl =
-          String(body.repoUrl || body.repo_url || env.ZAVORTH_SKILL_PUBLISH_REPO || '').trim() ||
-          null;
+          String(
+            body.repoUrl ||
+              body.repo_url ||
+              loadSkillsYaml().publishRepo ||
+              yamlFirst(
+                null,
+                env.ZAVORTH_SKILL_PUBLISH_REPO,
+                'ZAVORTH_SKILL_PUBLISH_REPO',
+                'skills.publishRepo',
+                (raw) => raw.trim(),
+                '',
+              ) ||
+              '',
+          ).trim() || null;
         const outPath =
           String(body.outPath || body.out_path || '').trim() ||
           path.join(workspaceRoot, 'data', 'runtime', 'skill-registry', 'publish-plan.json');

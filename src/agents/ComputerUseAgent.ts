@@ -12,6 +12,7 @@ import {
   type OperatorContinuityEnvelope,
 } from '../runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../utils/errorLike';
+import { loadComputerUseYaml, resolveComputerUseAllowed } from '../config/computerUseGate.js';
 
 export type ComputerUseAction = {
   action: 'click-element' | 'type-text' | 'press-key' | 'focus-window' | 'screenshot' | 'list-elements' | 'done';
@@ -137,8 +138,8 @@ export class ComputerUseAgent extends EventEmitter {
   public async run(taskConfig: ComputerUseConfig): Promise<ComputerUseSnapshot> {
     if (!this.isExecutionAllowed()) {
       throw new Error(
-        'Visual Computer Use is blocked for security. Set ZAVORTH_COMPUTER_USE_ENABLED=true '
-        + 'or ZAVORTH_COMPUTER_USE_PROFILE=trusted|dangerous to enable it explicitly.',
+        'Visual Computer Use is blocked for security. Set computerUse.enabled in zavorth.yml '
+        + 'or ZAVORTH_COMPUTER_USE_ENABLED=true / ZAVORTH_COMPUTER_USE_PROFILE=trusted|dangerous to enable it explicitly.',
       );
     }
 
@@ -281,20 +282,13 @@ export class ComputerUseAgent extends EventEmitter {
   }
 
   private isExecutionAllowed(): boolean {
-    const explicit = String(process.env.ZAVORTH_COMPUTER_USE_ENABLED || '').trim().toLowerCase();
-    if (explicit === 'true') {
-      return true;
-    }
-    if (explicit === 'false') {
-      return false;
-    }
-
-    const profile = String(
-      process.env.ZAVORTH_COMPUTER_USE_PROFILE
-      || process.env.ZAVORTH_MCP_PROFILE
-      || 'safe',
-    ).trim().toLowerCase();
-    return profile === 'trusted' || profile === 'dangerous';
+    const yaml = loadComputerUseYaml();
+    return resolveComputerUseAllowed({
+      yamlEnabled: yaml.enabled ?? null,
+      yamlProfile: yaml.profile ?? null,
+      env: process.env,
+      profileKeys: ['ZAVORTH_COMPUTER_USE_PROFILE', 'ZAVORTH_MCP_PROFILE'],
+    }).allowed;
   }
 
   /**

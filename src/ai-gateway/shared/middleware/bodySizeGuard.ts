@@ -1,4 +1,6 @@
 import { CORS_HEADERS } from "../utils/cors";
+import { loadContextYaml } from "../../../config/contextGate.js";
+import { yamlFirst } from "../../../config/yamlPrecedence.js";
 
 /**
  * Body Size Guard — E-1 Critical Fix
@@ -24,11 +26,9 @@ export const MAX_BODY_BYTES_IMPORT = 100 * 1024 * 1024;
 /** Larger limit for audio transcription uploads: 100 MB */
 export const MAX_BODY_BYTES_AUDIO = 100 * 1024 * 1024;
 
-/** Configured limit — reads from env or falls back to 10 MB */
-export const MAX_BODY_BYTES = parseInt(
-  process.env.MAX_BODY_SIZE_BYTES || String(DEFAULT_MAX_BODY_BYTES),
-  10
-);
+/** Configured limit — yaml context.maxBodySizeBytes, env MAX_BODY_SIZE_BYTES, or 10 MB */
+export const MAX_BODY_BYTES = loadContextYaml().maxBodySizeBytes
+  ?? yamlFirst(null, process.env.MAX_BODY_SIZE_BYTES, 'MAX_BODY_SIZE_BYTES', 'context.maxBodySizeBytes', (raw) => parseInt(raw, 10), DEFAULT_MAX_BODY_BYTES);
 
 type BodySizeRule = { prefix: string; limit: number };
 

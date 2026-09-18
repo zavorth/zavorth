@@ -9,6 +9,7 @@ import {
   runZavorthLiveNamespaceCommand,
 } from './cli/ZavorthCliLiveNamespaces.js';
 import { readFileSync } from 'fs';
+import { loadObservabilityYaml, resolveDebugEnabled } from './config/observabilityGate.js';
 import path from 'path';
 
 import { runDiskMutationGateCommand } from './cli/disk/ZavorthCliDiskMutationNamespace.js';
@@ -1355,7 +1356,7 @@ void runSimpleCommandPlan(simpleCommandPlan)
   .catch(async (error) => {
     const message = error instanceof Error ? error.message : String(error);
     const isTTY = process.stderr.isTTY && !process.argv.includes('--json');
-    const isDebug = process.env.ZAVORTH_DEBUG === '1' || process.argv.includes('--debug') || process.argv.includes('--verbose');
+    const isDebug = resolveDebugEnabled({ yamlDebug: loadObservabilityYaml().debug ?? null, env: process.env, argvDebug: process.argv.includes('--debug') || process.argv.includes('--verbose') }).enabled;
 
     if (isTTY) {
       try {

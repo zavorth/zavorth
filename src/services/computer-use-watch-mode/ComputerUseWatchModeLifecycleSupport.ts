@@ -118,7 +118,7 @@ export class ComputerUseWatchModeLifecycleSupport {
   public async startRun(input: StartWatchModeRunInput): Promise<WatchModeRunSnapshot> {
     if (this.deps.isExecutionAllowed && !this.deps.isExecutionAllowed()) {
       throw new Error(
-        'Computer Use visual blocked by security. set ZAVORTH_COMPUTER_USE_ENABLED=true '
+        'Computer Use visual blocked by security. set computerUse.enabled in zavorth.yml (ou ZAVORTH_COMPUTER_USE_ENABLED=true '
         + 'ou ZAVORTH_COMPUTER_USE_PROFILE=trusted|dangerous for enable explicitmente.',
       );
     }

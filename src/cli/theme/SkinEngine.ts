@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { loadUiYaml } from '../../config/uiGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 import path from 'node:path';
 import os from 'node:os';
 
@@ -218,9 +220,10 @@ export class SkinEngine {
   }
 
   public static loadActiveSkinPreference(): string {
-    if (process.env.ZAVORTH_SKIN) {
-      return process.env.ZAVORTH_SKIN.trim();
-    }
+    const yamlSkin = loadUiYaml().skin?.trim() || null;
+    if (yamlSkin) return yamlSkin;
+    const envSkin = yamlFirst(null, process.env.ZAVORTH_SKIN, 'ZAVORTH_SKIN', 'ui.skin', (raw) => raw.trim(), '');
+    if (envSkin) return envSkin;
     const skinsDir = this.getSkinsDirectory();
     const activeFile = path.join(skinsDir, 'active.json');
     if (fs.existsSync(activeFile)) {

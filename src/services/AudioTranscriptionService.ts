@@ -4,6 +4,8 @@
  */
 
 import { config } from '../config/index.js';
+import { loadVoiceYaml } from '../config/voiceGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { getVoicePreferenceService, type VoicePreferenceService } from './voice/VoicePreferenceService.js';
 import { recordVoiceMetric } from './voice/VoiceMetricsService.js';
@@ -128,7 +130,10 @@ export class AudioTranscriptionService {
     };
 
     const globalTimeoutMs = Number(
-      process.env.ZAVORTH_AUDIO_STT_GLOBAL_TIMEOUT_MS || config.tools?.media?.audio?.sttTimeoutMs || 45_000
+      (loadVoiceYaml().sttGlobalTimeoutMs
+        ?? yamlFirst(null, process.env.ZAVORTH_AUDIO_STT_GLOBAL_TIMEOUT_MS, 'ZAVORTH_AUDIO_STT_GLOBAL_TIMEOUT_MS', 'voice.sttGlobalTimeoutMs', (raw) => raw, ''))
+        || config.tools?.media?.audio?.sttTimeoutMs
+        || 45_000
     );
     const deadline = Date.now() + Math.max(5_000, globalTimeoutMs);
 

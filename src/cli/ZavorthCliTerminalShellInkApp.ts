@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { loadObservabilityYaml, resolveDebugFlag } from '../config/observabilityGate.js';
 import type { CliExecutionResult, CliTerminalStreamEvent, ZavorthCliFlags } from './ZavorthCliContract.js';
 import {
   buildTerminalShellCommandRegistry,
@@ -193,7 +194,7 @@ export async function runZavorthCliTerminalShellInk(
     await instance.waitUntilExit();
     return { rendered: true, exitCode: actionState.exitCode };
   } catch (error: unknown) {
-    if (process.env.ZAVORTH_TERMINAL_INK_DEBUG === '1') {
+    if (resolveDebugFlag({ yamlValue: loadObservabilityYaml().inkDebug ?? null, envValue: process.env.ZAVORTH_TERMINAL_INK_DEBUG ?? null, envVar: 'ZAVORTH_TERMINAL_INK_DEBUG', yamlKey: 'inkDebug' }).enabled) {
       console.error(asErrorLike(error).stack || errorMessage(error));
     }
     return { rendered: false, exitCode: 0 };

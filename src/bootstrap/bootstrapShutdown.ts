@@ -1,4 +1,6 @@
 import path from 'node:path';
+import { loadAutomationsYaml } from '../config/automationsGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import { Database } from '../storage/Database.js';
 import type {
   BootstrapFoundation,
@@ -36,7 +38,14 @@ export function registerShutdownHandlers(
     try {
       const drainTimeoutMs = Math.max(
         0,
-        Number(process.env.ZAVORTH_CRON_DRAIN_TIMEOUT_MS || 5_000) || 5_000,
+        yamlFirst(
+          loadAutomationsYaml().cronDrainTimeoutMs ?? null,
+          process.env.ZAVORTH_CRON_DRAIN_TIMEOUT_MS,
+          'ZAVORTH_CRON_DRAIN_TIMEOUT_MS',
+          'automations.cronDrainTimeoutMs',
+          (raw) => Number(raw) || 5_000,
+          5_000,
+        ),
       );
       const cronDrain = new CronDrainService({
         runtimeDir: path.join(process.cwd(), 'data', 'runtime'),

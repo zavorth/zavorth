@@ -9,6 +9,8 @@
  *
  * @module lib/semanticCache
  */
+import { loadContextYaml } from "../../../config/contextGate.js";
+import { yamlFirst } from "../../../config/yamlPrecedence.js";
 
 import crypto from "crypto";
 import { LRUCache } from "./cacheLayer";
@@ -74,10 +76,11 @@ let memoryCache: LRUCache | null = null;
 
 function getMemoryCache() {
   if (!memoryCache) {
+    const yaml = loadContextYaml();
     memoryCache = new LRUCache({
-      maxSize: parseInt(process.env.SEMANTIC_CACHE_MAX_SIZE || "100", 10),
-      maxBytes: parseInt(process.env.SEMANTIC_CACHE_MAX_BYTES || String(4 * 1024 * 1024), 10),
-      defaultTTL: parseInt(process.env.SEMANTIC_CACHE_TTL_MS || "1800000", 10),
+      maxSize: yaml.semanticCacheMaxSize ?? yamlFirst(null, process.env.SEMANTIC_CACHE_MAX_SIZE, 'SEMANTIC_CACHE_MAX_SIZE', 'context.semanticCacheMaxSize', (raw) => parseInt(raw, 10), 100),
+      maxBytes: yaml.semanticCacheMaxBytes ?? yamlFirst(null, process.env.SEMANTIC_CACHE_MAX_BYTES, 'SEMANTIC_CACHE_MAX_BYTES', 'context.semanticCacheMaxBytes', (raw) => parseInt(raw, 10), 4 * 1024 * 1024),
+      defaultTTL: yaml.semanticCacheTtlMs ?? yamlFirst(null, process.env.SEMANTIC_CACHE_TTL_MS, 'SEMANTIC_CACHE_TTL_MS', 'context.semanticCacheTtlMs', (raw) => parseInt(raw, 10), 1800000),
     });
     ensureCacheMetricsTable();
   }
@@ -182,7 +185,9 @@ export function getCachedResponse(signature) {
  * @param {number} [ttlMs] - TTL in ms (default: 1 hour)
  */
 export function setCachedResponse(signature, model, response, tokensSaved = 0, ttlMs = 3600000) {
-  const ttl = parseInt(process.env.SEMANTIC_CACHE_TTL_MS || String(ttlMs), 10);
+  const yamlTtl = loadContextYaml().semanticCacheTtlMs ?? null;
+  const envTtl = yamlFirst(null, process.env.SEMANTIC_CACHE_TTL_MS, 'SEMANTIC_CACHE_TTL_MS', 'context.semanticCacheTtlMs', (raw) => raw, '');
+  const ttl = yamlTtl !== null ? yamlTtl : parseInt(envTtl !== '' ? envTtl : String(ttlMs), 10);
 
   // 1. Memory cache
   getMemoryCache().set(signature, { response, tokensSaved }, ttl);

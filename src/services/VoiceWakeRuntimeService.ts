@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import { loadWakeYaml } from '../config/wakeGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
@@ -33,7 +35,7 @@ export class VoiceWakeRuntimeService {
     this.env = options.env || process.env;
     this.now = options.now || (() => new Date());
     this.sessionId = options.sessionId || randomUUID();
-    this.defaultTtlSeconds = Math.max(30, Number(options.defaultTtlSeconds || this.env.ZAVORTH_WAKE_TTL_SECONDS || 900));
+    this.defaultTtlSeconds = Math.max(30, Number(options.defaultTtlSeconds || loadWakeYaml().ttlSeconds || yamlFirst(null, this.env.ZAVORTH_WAKE_TTL_SECONDS, 'ZAVORTH_WAKE_TTL_SECONDS', 'wake.ttlSeconds', (raw) => raw, '') || 900));
   }
 
   public status(): VoiceWakeSession {

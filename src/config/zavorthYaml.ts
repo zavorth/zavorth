@@ -65,6 +65,223 @@ export const ZavorthYamlSchema = z
       })
       .partial()
       .default({}),
+    computerUse: z
+      .object({
+        enabled: z.boolean().optional(),
+        profile: z.string().optional(),
+        browserIsolation: z.string().optional(),
+      })
+      .partial()
+      .default({}),
+    companion: z
+      .object({
+        mobileLeaseTtlMs: z.number().int().positive().optional(),
+        echoEdgeRateLimitWindowMs: z.number().int().positive().optional(),
+        meshBaseUrl: z.string().optional(),
+        nodeId: z.string().optional(),
+        label: z.string().optional(),
+        surface: z.string().optional(),
+        heartbeatIntervalMs: z.number().int().positive().optional(),
+        capabilities: z.string().optional(),
+        deviceModel: z.string().optional(),
+        appVersion: z.string().optional(),
+        networkType: z.string().optional(),
+        locationLabel: z.string().optional(),
+      })
+      .partial()
+      .default({}),
+    context: z
+      .object({
+        conversationSummaryEnabled: z.boolean().optional(),
+        conversationSummaryMaxTurns: z.number().int().positive().optional(),
+        conversationSummaryKeepTurns: z.number().int().positive().optional(),
+        conversationSummaryMaxChars: z.number().int().positive().optional(),
+        autoCompactTrajectory: z.boolean().optional(),
+        promptCacheMaxSize: z.number().int().positive().optional(),
+        promptCacheMaxBytes: z.number().int().positive().optional(),
+        promptCacheTtlMs: z.number().int().positive().optional(),
+        semanticCacheMaxSize: z.number().int().positive().optional(),
+        semanticCacheMaxBytes: z.number().int().positive().optional(),
+        semanticCacheTtlMs: z.number().int().positive().optional(),
+        maxBodySizeBytes: z.number().int().positive().optional(),
+      })
+      .partial()
+      .default({}),
+    wake: z
+      .object({
+        ttlSeconds: z.number().int().positive().optional(),
+        embedded: z.boolean().optional(),
+        command: z.string().optional(),
+        args: z.string().optional(),
+      })
+      .partial()
+      .default({}),
+    ui: z
+      .object({
+        skin: z.string().optional(),
+        reducedMotion: z.boolean().optional(),
+        asciiLogo: z.boolean().optional(),
+        quiet: z.boolean().optional(),
+      })
+      .partial()
+      .default({}),
+    desktop: z
+      .object({
+        resourceHistoryMaxEntries: z.number().int().positive().optional(),
+      })
+      .partial()
+      .default({}),
+    voice: z
+      .object({
+        whisperModelPath: z.string().optional(),
+        whisperLanguage: z.string().optional(),
+        whisperBinary: z.string().optional(),
+        whisperTempDir: z.string().optional(),
+        whisperArgs: z.string().optional(),
+        micCommand: z.string().optional(),
+        micArgs: z.string().optional(),
+        duplexDurable: z.boolean().optional(),
+        duplexStorePath: z.string().optional(),
+        metricsPath: z.string().optional(),
+        metricsPersist: z.boolean().optional(),
+        sttGlobalTimeoutMs: z.number().int().positive().optional(),
+        allowLegacyEchoTts: z.boolean().optional(),
+        ttsVoice: z.string().optional(),
+        ttsVoiceEn: z.string().optional(),
+        ttsVoiceEs: z.string().optional(),
+        sttProvidersDir: z.string().optional(),
+        ttsProvidersDir: z.string().optional(),
+        audioDeliveryUrl: z.string().optional(),
+      })
+      .partial()
+      .default({}),
+    gateway: z
+      .object({
+        acpxBridgeEnabled: z.boolean().optional(),
+        acpxBridgeServerId: z.string().optional(),
+        acpxBridgeStdioCommand: z.string().optional(),
+        acpxBridgeStdioArgs: z.string().optional(),
+        acpxBridgeSessionTimeoutMs: z.number().int().positive().optional(),
+        codexAcpBridgeEnabled: z.boolean().optional(),
+        claudeCodeCliBridgeEnabled: z.boolean().optional(),
+        aigatewayGatewayEnabled: z.boolean().optional(),
+        externalAgentGatewayRegistry: z.string().optional(),
+        firecrackerWslBridgeIdleMs: z.number().int().positive().optional(),
+      })
+      .partial()
+      .default({}),
+    bridge: z
+      .object({
+        profileName: z.string().optional(),
+        mode: z.string().optional(),
+        windowTitle: z.string().optional(),
+        windowStrategy: z.string().optional(),
+        reuseLiveSession: z.boolean().optional(),
+        startNewConversationPerTask: z.boolean().optional(),
+        autoCleanBeforeTask: z.boolean().optional(),
+        cli: z.string().optional(),
+        cliPath: z.string().optional(),
+        mcpServer: z.string().optional(),
+        endpoint: z.string().optional(),
+        remoteSidecarEnabled: z.boolean().optional(),
+        remoteDoctorRepairCooldownMinutes: z.number().int().positive().optional(),
+        remoteDoctorFlappingWindowMinutes: z.number().int().positive().optional(),
+        remoteDoctorFlappingThreshold: z.number().int().positive().optional(),
+      })
+      .partial()
+      .default({}),
+    automations: z
+      .object({
+        goalLoopDaemonEnabled: z.boolean().optional(),
+        goalLoopDaemonIntervalMs: z.number().int().positive().optional(),
+        goalLoopDaemonLeaseMs: z.number().int().positive().optional(),
+        goalLoopDaemonStaleAfterMs: z.number().int().positive().optional(),
+        goalLoopDaemonMaxItems: z.number().int().min(0).optional(),
+        maintenanceAutomationEnabled: z.boolean().optional(),
+        maintenanceAutomationHour: z.number().int().min(0).optional(),
+        maintenanceAutomationMinute: z.number().int().min(0).optional(),
+        maintenanceAutomationPriorityCooldownMs: z.number().int().positive().optional(),
+        maintenanceAutomationStateFile: z.string().optional(),
+        maintenanceAutomationReportFile: z.string().optional(),
+        automationDeliveryReportFile: z.string().optional(),
+        automationWebhookOutboxFile: z.string().optional(),
+        dailyReportEnabled: z.boolean().optional(),
+        dailyReportHour: z.number().int().min(0).optional(),
+        dailyReportMinute: z.number().int().min(0).optional(),
+        dailyReportRoles: z.string().optional(),
+        bridgeAutomationEnabled: z.boolean().optional(),
+        bridgeAutomationDelaySeconds: z.number().int().positive().optional(),
+        bridgeAutomationMaxAttempts: z.number().int().positive().optional(),
+        cronDrainTimeoutMs: z.number().int().min(0).optional(),
+      })
+      .partial()
+      .default({}),
+    skills: z
+      .object({
+        governanceMode: z.string().optional(),
+        operatorMode: z.boolean().optional(),
+        allowForce: z.boolean().optional(),
+        publishRepo: z.string().optional(),
+        publishDryRun: z.boolean().optional(),
+        learnMinTools: z.number().int().positive().optional(),
+        learnLlmCompact: z.boolean().optional(),
+        learnLoop: z.boolean().optional(),
+        learnNudgeCooldownMs: z.number().int().positive().optional(),
+        toolExposureIncludeMarketplace: z.boolean().optional(),
+        toolExposureProfile: z.string().optional(),
+        registryUrl: z.string().optional(),
+        trustedDomains: z.string().optional(),
+        trustProfile: z.string().optional(),
+        profileRoot: z.string().optional(),
+        catalogUrl: z.string().optional(),
+        sourcePaths: z.string().optional(),
+        hotPathCache: z.boolean().optional(),
+        curator: z
+          .object({
+            enabled: z.boolean().optional(),
+            archiveAfterDays: z.number().int().positive().optional(),
+            backup: z.boolean().optional(),
+            stateFile: z.string().optional(),
+            reportsDir: z.string().optional(),
+            intervalHours: z.number().positive().optional(),
+            minIdleHours: z.number().positive().optional(),
+            staleAfterDays: z.number().int().positive().optional(),
+            llmReviewEnabled: z.boolean().optional(),
+            llmProvider: z.string().optional(),
+            llmModel: z.string().optional(),
+            llmMaxProposals: z.number().int().positive().optional(),
+          })
+          .partial()
+          .optional(),
+        curation: z
+          .object({
+            enabled: z.boolean().optional(),
+            archiveAfterDays: z.number().int().positive().optional(),
+            backup: z.boolean().optional(),
+          })
+          .partial()
+          .optional(),
+      })
+      .partial()
+      .default({}),
+    observability: z
+      .object({
+        debug: z.boolean().optional(),
+        debugBoot: z.boolean().optional(),
+        debugFailures: z.boolean().optional(),
+        inkDebug: z.boolean().optional(),
+        logLevel: z.string().optional(),
+        logFormat: z.string().optional(),
+        logMaxFileSize: z.string().optional(),
+        logRetentionDays: z.number().int().positive().optional(),
+        logMaxFiles: z.number().int().positive().optional(),
+        callLogRetentionDays: z.number().int().positive().optional(),
+        callLogMaxEntries: z.number().int().positive().optional(),
+        runtimeLogRotationMaxBytes: z.number().int().positive().optional(),
+        runtimeLogRotationMaxFiles: z.number().int().positive().optional(),
+      })
+      .partial()
+      .default({}),
     processes: z.array(z.record(z.string(), z.unknown())).default([]),
     mcp: z.record(z.string(), z.unknown()).default({}),
     hooks: z.array(z.record(z.string(), z.unknown())).default([]),

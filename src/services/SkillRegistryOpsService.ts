@@ -4,6 +4,8 @@
  */
 
 import fs from 'node:fs';
+import { loadSkillsYaml } from '../config/skillsGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {
@@ -128,7 +130,12 @@ export class SkillRegistryOpsService {
   } = {}): SkillRegistryIndex {
     const env = options.env || process.env;
     const baseUrl =
-      String(options.registryBaseUrl || env.ZAVORTH_SKILL_REGISTRY_URL || '').trim() || null;
+      String(
+        options.registryBaseUrl
+          || loadSkillsYaml().registryUrl
+          || yamlFirst(null, env.ZAVORTH_SKILL_REGISTRY_URL, 'ZAVORTH_SKILL_REGISTRY_URL', 'skills.registryUrl', (raw) => raw.trim(), '')
+          || '',
+      ).trim() || null;
     if (baseUrl) {
       const trust = assertTrustedGitSource(baseUrl, env);
       if (!trust.ok) {

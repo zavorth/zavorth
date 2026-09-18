@@ -6,6 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../config/index.js';
+import { loadVoiceYaml } from '../../config/voiceGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 
 export const VOICE_METRICS_CONTRACT_VERSION = 'voice-metrics/v1' as const;
 
@@ -54,15 +56,19 @@ function sanitizeMessage(raw: string | null | undefined): string | null {
 }
 
 function resolveMetricsPath(): string {
-  const override = String(process.env.ZAVORTH_VOICE_METRICS_PATH || '').trim();
+  const override = loadVoiceYaml().metricsPath?.trim()
+    || yamlFirst(null, process.env.ZAVORTH_VOICE_METRICS_PATH, 'ZAVORTH_VOICE_METRICS_PATH', 'voice.metricsPath', (raw) => raw.trim(), '');
   if (override) return path.resolve(override);
   const root = path.resolve(config.projectRoot || process.cwd());
   return path.join(root, 'data', 'runtime', 'voice', 'metrics.jsonl');
 }
 
 function persistEnabled(): boolean {
-  const v = String(process.env.ZAVORTH_VOICE_METRICS_PERSIST || 'true').toLowerCase();
-  return v !== '0' && v !== 'false' && v !== 'off';
+  return loadVoiceYaml().metricsPersist
+    ?? yamlFirst(null, process.env.ZAVORTH_VOICE_METRICS_PERSIST, 'ZAVORTH_VOICE_METRICS_PERSIST', 'voice.metricsPersist', (raw) => {
+      const v = raw.toLowerCase();
+      return v !== '0' && v !== 'false' && v !== 'off';
+    }, true);
 }
 
 function appendPersistent(entry: VoiceMetricEvent): void {

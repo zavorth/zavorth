@@ -3,6 +3,9 @@
  * Values are never returned — only presence and setup tips.
  */
 
+import { loadSkillsYaml } from '../config/skillsGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
+
 export type CredentialHint = {
   id: string;
   ok: boolean;
@@ -89,9 +92,11 @@ export function buildChannelCredentialHints(): CredentialHint[] {
  * Never serializes secret values.
  */
 export function buildSkillWorkerSurfaceHints(): CredentialHint[] {
-  const trustProfile = String(process.env.ZAVORTH_SKILL_TRUST_PROFILE || 'daily').trim() || 'daily';
+  const trustProfile = loadSkillsYaml().trustProfile?.trim()
+    || yamlFirst(null, process.env.ZAVORTH_SKILL_TRUST_PROFILE, 'ZAVORTH_SKILL_TRUST_PROFILE', 'skills.trustProfile', (raw) => raw.trim() || 'daily', 'daily');
   const exposure =
-    String(process.env.ZAVORTH_TOOL_EXPOSURE_PROFILE || 'daily-ops').trim() || 'daily-ops';
+    loadSkillsYaml().toolExposureProfile?.trim()
+    || yamlFirst(null, process.env.ZAVORTH_TOOL_EXPOSURE_PROFILE, 'ZAVORTH_TOOL_EXPOSURE_PROFILE', 'skills.toolExposureProfile', (raw) => raw.trim() || 'daily-ops', 'daily-ops');
   return [
     {
       id: 'skill-trust-profile',

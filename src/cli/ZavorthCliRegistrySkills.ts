@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { loadSkillsYaml } from '../config/skillsGate.js';
 import type { ZavorthCliFlags, ZavorthCliRuntime, CliExecutionResult, CliWriter } from './ZavorthCliContract.js';
 import { SkillLocalRegistry } from '../skills/marketplace/SkillLocalRegistry.js';
 import { SkillGitRegistry, getTrustedSkillGitDomains } from '../skills/marketplace/SkillGitRegistry.js';
@@ -98,8 +99,8 @@ export async function handleZavorthCliRegistrySkillsCommand(
   if (subcommand === 'trusted-hosts' || subcommand === 'trusted-domains') {
     const domains = getTrustedSkillGitDomains();
     const lines = ['Trusted skill git hosts:', ...domains.map((d) => ` · ${d}`)];
-    if (process.env.ZAVORTH_SKILL_TRUSTED_DOMAINS) {
-      lines.push(`(extra via ZAVORTH_SKILL_TRUSTED_DOMAINS)`);
+    if (process.env.ZAVORTH_SKILL_TRUSTED_DOMAINS || loadSkillsYaml().trustedDomains) {
+      lines.push(`(extra via skills.trustedDomains / ZAVORTH_SKILL_TRUSTED_DOMAINS)`);
     }
     writer.line(lines.join('\n'));
     return { ok: true, handled: true, output: lines, error: null };

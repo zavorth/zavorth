@@ -6,6 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../config/index.js';
+import { loadVoiceYaml } from '../../config/voiceGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 import type { VoiceDuplexSessionSnapshot } from './VoiceRealtimeDuplexSession.js';
 
 export type DurableDuplexRecord = {
@@ -17,12 +19,16 @@ export type DurableDuplexRecord = {
 };
 
 function storeEnabled(): boolean {
-  const v = String(process.env.ZAVORTH_VOICE_DUPLEX_DURABLE || 'true').toLowerCase();
-  return v !== '0' && v !== 'false' && v !== 'off';
+  return loadVoiceYaml().duplexDurable
+    ?? yamlFirst(null, process.env.ZAVORTH_VOICE_DUPLEX_DURABLE, 'ZAVORTH_VOICE_DUPLEX_DURABLE', 'voice.duplexDurable', (raw) => {
+      const v = raw.toLowerCase();
+      return v !== '0' && v !== 'false' && v !== 'off';
+    }, true);
 }
 
 function storePath(): string {
-  const override = String(process.env.ZAVORTH_VOICE_DUPLEX_STORE_PATH || '').trim();
+  const override = loadVoiceYaml().duplexStorePath?.trim()
+    || yamlFirst(null, process.env.ZAVORTH_VOICE_DUPLEX_STORE_PATH, 'ZAVORTH_VOICE_DUPLEX_STORE_PATH', 'voice.duplexStorePath', (raw) => raw.trim(), '');
   if (override) return path.resolve(override);
   const root = path.resolve(config.projectRoot || process.cwd());
   return path.join(root, 'data', 'runtime', 'voice', 'duplex-sessions.json');

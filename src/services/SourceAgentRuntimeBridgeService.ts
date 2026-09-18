@@ -6,6 +6,8 @@ import { SourceAgentRuntimeToolPolicyService } from './SourceAgentRuntimeToolPol
 import fs from 'node:fs';
 import path from 'node:path';
 import { AcpxBridgeRuntimeAdapter } from '../adapters/claude/AcpxBridgeRuntimeAdapter.js';
+import { loadGatewayYaml } from '../config/gatewayGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import { ClaudeCodeCliBridgeAdapter } from '../adapters/claude/ClaudeCodeCliBridgeAdapter.js';
 import type {
   SourceAgentRuntimeBridgePackSnapshot,
@@ -362,11 +364,11 @@ export class SourceAgentRuntimeBridgeService {
         reason: 'Vertex-specific Anthropic access is exposed as a provider route decision, not an Anthropic API impersonation layer.',
       },
       this.claudeCodeBridge.buildReadiness({
-        enabledByEnv: process.env.ZAVORTH_CLAUDE_CODE_CLI_BRIDGE_ENABLED === 'true',
+        enabledByEnv: loadGatewayYaml().claudeCodeCliBridgeEnabled ?? yamlFirst(null, process.env.ZAVORTH_CLAUDE_CODE_CLI_BRIDGE_ENABLED, 'ZAVORTH_CLAUDE_CODE_CLI_BRIDGE_ENABLED', 'gateway.claudeCodeCliBridgeEnabled', (raw) => raw === 'true', false),
         packageEvidence: input.packageEvidence,
       }),
       this.acpxBridge.buildReadiness({
-        enabledByEnv: process.env.ZAVORTH_ACPX_BRIDGE_ENABLED === 'true',
+        enabledByEnv: loadGatewayYaml().acpxBridgeEnabled ?? yamlFirst(null, process.env.ZAVORTH_ACPX_BRIDGE_ENABLED, 'ZAVORTH_ACPX_BRIDGE_ENABLED', 'gateway.acpxBridgeEnabled', (raw) => raw === 'true', false),
         packageEvidence: input.packageEvidence,
       }),
       {
@@ -377,7 +379,7 @@ export class SourceAgentRuntimeBridgeService {
         usageKind: 'acp-bridge',
         packages: ['@zed-industries/codex-acp'],
         enabledByDefault: false,
-        enabledByEnv: process.env.ZAVORTH_CODEX_ACP_BRIDGE_ENABLED === 'true',
+        enabledByEnv: loadGatewayYaml().codexAcpBridgeEnabled ?? yamlFirst(null, process.env.ZAVORTH_CODEX_ACP_BRIDGE_ENABLED, 'ZAVORTH_CODEX_ACP_BRIDGE_ENABLED', 'gateway.codexAcpBridgeEnabled', (raw) => raw === 'true', false),
         liveExecutionPerformed: false,
         dryRunAvailable: true,
         requiresOwnerApproval: true,

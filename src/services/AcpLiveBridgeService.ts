@@ -4,6 +4,8 @@ import {
   type AcpLiveBridgeSnapshot,
   type AcpLiveBridgeStatus,
 } from '../contracts/AcpLiveBridgeContract.js';
+import { loadGatewayYaml } from '../config/gatewayGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 
 type Runtime = {
   now?: () => Date;
@@ -20,7 +22,10 @@ export class AcpLiveBridgeService {
   }
 
   public buildSnapshot(): AcpLiveBridgeSnapshot {
-    const enabled = readBoolean(this.env.ZAVORTH_ACPX_BRIDGE_ENABLED);
+    const yamlEnabled = loadGatewayYaml().acpxBridgeEnabled ?? null;
+    const enabled = yamlEnabled !== null
+      ? yamlEnabled
+      : readBoolean(yamlFirst(null, this.env.ZAVORTH_ACPX_BRIDGE_ENABLED, 'ZAVORTH_ACPX_BRIDGE_ENABLED', 'gateway.acpxBridgeEnabled', (raw) => raw, ''));
     const approvalRef = readApprovalRef(this.env);
     const checks = this.buildChecks({ enabled, approvalRef });
     const failed = checks.filter((check) => check.status === 'failed');

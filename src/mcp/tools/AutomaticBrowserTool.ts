@@ -4,6 +4,7 @@ import {
   type RuntimeBrowserSidecarAction,
 } from '../../services/RuntimeBrowserSidecarService.js';
 import { asErrorLike } from '../../utils/errorLike';
+import { loadComputerUseYaml, selectBrowserIsolation } from '../../config/computerUseGate.js';
 import { assertPublicHttpTargetAllowed } from '../../ai-gateway/lib/security/egressGuard.js';
 import {
   extractToolSecurityApprovalEnvelope,
@@ -606,7 +607,13 @@ export class AutomaticBrowserTool {
     action: RuntimeBrowserSidecarAction,
     args: Record<string, unknown>,
   ): Promise<McpToolCallResponse | null> {
-    const requested = String(args.isolationMode || process.env.ZAVORTH_BROWSER_ISOLATION || '')
+    const requested = String(
+      selectBrowserIsolation({
+        requestValue: args.isolationMode,
+        yamlValue: loadComputerUseYaml().browserIsolation ?? null,
+        envValue: process.env.ZAVORTH_BROWSER_ISOLATION ?? null,
+      }).value || '',
+    )
       .trim()
       .toLowerCase();
     if (requested !== 'sidecar') {

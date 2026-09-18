@@ -1,4 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
+import { loadSkillsYaml } from '../../config/skillsGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 import * as path from 'path';
 import { ZavorthActionGateway } from '../../runtime/actions/index.js';
 import { SkillCuratorPlaneService } from '../../skills/SkillCuratorPlaneService.js';
@@ -148,7 +150,7 @@ export async function runSkillsGovernance(root: string, args: string[]) {
 
   if (!wanted) {
     const status = await gateway.status('skills.governance.status');
-    const current = normalizeSkillGovernanceMode(String(status.data?.mode || process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE || 'casual'));
+    const current = normalizeSkillGovernanceMode(String(status.data?.mode || loadSkillsYaml().governanceMode || yamlFirst(null, process.env.ZAVORTH_SKILLS_GOVERNANCE_MODE, 'ZAVORTH_SKILLS_GOVERNANCE_MODE', 'skills.governanceMode', (raw) => raw, '') || 'casual'));
     return render(args, 'Zavorth skill governance', [
       `Current mode: ${current}`,
       'casual: fast personal-use imports; hard security/license blockers remain active.',

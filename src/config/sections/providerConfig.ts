@@ -9,6 +9,9 @@ import {
   parseStringMap,
 } from '../configHelpers';
 import { loadZavorthYaml, type ProviderSettings, ProviderSettingsSchema } from '../zavorthYaml';
+import { loadBridgeYaml, loadGatewayYaml } from '../gatewayGate.js';
+import { yamlFirst } from '../yamlPrecedence.js';
+import { loadAutomationsYaml } from '../automationsGate.js';
 
 export type { ProviderSettings };
 export { ProviderSettingsSchema };
@@ -387,10 +390,14 @@ export function buildProviderConfig(projectRoot?: string) {
     ),
     zavorthAIGatewayGatewayEnabled: (() => {
       const defaultEnabled = selectedProvider.trim().toLowerCase() === 'aigateway';
-      const raw = process.env.ZAVORTH_AIGateway_GATEWAY_ENABLED;
-      const resolved =
-        typeof raw === 'string' && raw.length > 0 ? raw : defaultEnabled ? 'true' : 'false';
-      return resolved.toLowerCase() !== 'false';
+      return yamlFirst(
+        loadGatewayYaml().aigatewayGatewayEnabled ?? null,
+        process.env.ZAVORTH_AIGateway_GATEWAY_ENABLED,
+        'ZAVORTH_AIGateway_GATEWAY_ENABLED',
+        'gateway.aigatewayGatewayEnabled',
+        (raw) => raw.toLowerCase() !== 'false',
+        defaultEnabled,
+      );
     })(),
     zavorthAIGatewayGatewayHost: getEnv('ZAVORTH_AIGateway_GATEWAY_HOST', '127.0.0.1'),
     zavorthAIGatewayGatewayPort: getEnvInt('ZAVORTH_AIGateway_GATEWAY_PORT', 21128),
@@ -404,7 +411,14 @@ export function buildProviderConfig(projectRoot?: string) {
       return normalizeUrl(`http://${host}:${port}/v1`);
     })(),
     AIGatewayBaseUrl: (() => {
-      const gatewayEnabled = getEnv('ZAVORTH_AIGateway_GATEWAY_ENABLED', 'true').toLowerCase() !== 'false';
+      const gatewayEnabled = yamlFirst(
+        loadGatewayYaml().aigatewayGatewayEnabled ?? null,
+        process.env.ZAVORTH_AIGateway_GATEWAY_ENABLED,
+        'ZAVORTH_AIGateway_GATEWAY_ENABLED',
+        'gateway.aigatewayGatewayEnabled',
+        (raw) => raw.toLowerCase() !== 'false',
+        true,
+      );
       const explicitGateway = normalizeUrl(getEnv('ZAVORTH_AIGateway_GATEWAY_BASE_URL'));
       if (gatewayEnabled) {
         return (
@@ -439,10 +453,19 @@ export function buildProviderConfig(projectRoot?: string) {
     ZavorthTerminalBaseUrl: getEnvUrl('ZAVORTH_BRIDGE_REMOTE_BASE_URL', 'http://127.0.0.1:4747'),
     ZavorthTerminalPublicUrl: getEnvUrl('ZAVORTH_BRIDGE_REMOTE_PUBLIC_URL'),
     ZavorthTerminalSidecarEnabled:
-      getEnv(
-        'ZAVORTH_BRIDGE_REMOTE_SIDECAR_ENABLED',
-        getEnv('ZAVORTH_BRIDGE_AUTOMATION_ENABLED', 'true'),
-      ).toLowerCase() === 'true',
+      process.env.ZAVORTH_BRIDGE_REMOTE_SIDECAR_ENABLED !== undefined
+        ? getEnv(
+          'ZAVORTH_BRIDGE_REMOTE_SIDECAR_ENABLED',
+          getEnv('ZAVORTH_BRIDGE_AUTOMATION_ENABLED', 'true'),
+        ).toLowerCase() === 'true'
+        : yamlFirst(
+          loadBridgeYaml().remoteSidecarEnabled ?? loadAutomationsYaml().bridgeAutomationEnabled ?? null,
+          process.env.ZAVORTH_BRIDGE_AUTOMATION_ENABLED,
+          'ZAVORTH_BRIDGE_AUTOMATION_ENABLED',
+          'automations.bridgeAutomationEnabled',
+          (raw) => raw.toLowerCase() === 'true',
+          true,
+        ),
     ZavorthTerminalSidecarInstallOnBoot:
       getEnv('ZAVORTH_BRIDGE_REMOTE_SIDECAR_INSTALL_ON_BOOT', 'true').toLowerCase() !== 'false',
     ZavorthTerminalSidecarStartCommand: getEnv(

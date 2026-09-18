@@ -8,6 +8,7 @@ import type {
 import type http from 'http';
 import type { WebAppRuntimeRouteDeps } from '../WebAppRuntimeRouteService.js';
 import type { WebAppSupervisionRouteContext } from './types.js';
+import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../../../config/computerUseGate.js';
 
 interface EngineeringWebBody {
   sessionId?: string;
@@ -83,21 +84,13 @@ export function normalizeSystemOverlordAutonomyLevel(
 }
 
 export function isComputerUseAllowed(): boolean {
-  const explicit = String(process.env.ZAVORTH_COMPUTER_USE_ENABLED || '').trim().toLowerCase();
-  if (explicit === 'true') {
-    return true;
-  }
-  if (explicit === 'false') {
-    return false;
-  }
-
-  const profile = String(
-    process.env.ZAVORTH_COMPUTER_USE_PROFILE
-    || process.env.ZAVORTH_WEB_RUNTIME_PROFILE
-    || process.env.ZAVORTH_MCP_PROFILE
-    || 'safe',
-  ).trim().toLowerCase();
-  return profile === 'trusted' || profile === 'dangerous';
+  const yaml = loadComputerUseYaml();
+  return resolveComputerUseAllowed({
+    yamlEnabled: yaml.enabled ?? null,
+    yamlProfile: yaml.profile ?? null,
+    env: process.env,
+    profileKeys: ['ZAVORTH_COMPUTER_USE_PROFILE', 'ZAVORTH_WEB_RUNTIME_PROFILE', 'ZAVORTH_MCP_PROFILE'],
+  }).allowed;
 }
 
 export function getRequestedBy(ctx: WebAppSupervisionRouteContext, fallback: string | null = null): string | null {

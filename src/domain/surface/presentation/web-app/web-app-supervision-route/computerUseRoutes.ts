@@ -112,8 +112,8 @@ export const handleComputerUseRoutes: WebAppSupervisionRouteHandler = async (ctx
         {
           ok: false,
           error:
-            'Visual Computer Use blocked by security. Set ZAVORTH_COMPUTER_USE_ENABLED=true '
-            + 'ou ZAVORTH_COMPUTER_USE_PROFILE=trusted|dangerous.',
+            'Visual Computer Use blocked by security. Set computerUse.enabled in zavorth.yml '
+            + 'ou ZAVORTH_COMPUTER_USE_ENABLED=true / ZAVORTH_COMPUTER_USE_PROFILE=trusted|dangerous.',
         },
         403,
       );

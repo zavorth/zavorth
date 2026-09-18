@@ -3,6 +3,8 @@ import {
   type UniversalSkillExpansionQaInput,
 } from './UniversalSkillExpansionQaService.js';
 import fs from 'fs';
+import { loadSkillsYaml } from '../config/skillsGate.js';
+import { warnDeprecatedEnvVar } from '../config/yamlPrecedence.js';
 import path from 'path';
 import { config } from '../config/index.js';
 import {
@@ -557,13 +559,24 @@ function workspaceDiscoverySources(projectRoot: string): ZavorthUniversalSkillEx
 }
 
 function readEnvironmentSources(): ZavorthUniversalSkillExpansionSourceInput[] {
-  return splitList(process.env.ZAVORTH_SKILL_SOURCE_PATHS)
-    .map((sourcePath) => ({
+  const yamlSources = splitList(loadSkillsYaml().sourcePaths).map((sourcePath) => ({
+    sourcePath,
+    presetId: inferPresetFromPath(sourcePath),
+    sourceKind: inferKindFromPath(sourcePath),
+    sourceLabel: `Config skill source: ${path.basename(sourcePath) || sourcePath}`,
+  }));
+  if (process.env.ZAVORTH_SKILL_SOURCE_PATHS) {
+    warnDeprecatedEnvVar('ZAVORTH_SKILL_SOURCE_PATHS', 'skills.sourcePaths');
+  }
+  return [
+    ...yamlSources,
+    ...splitList(process.env.ZAVORTH_SKILL_SOURCE_PATHS).map((sourcePath) => ({
       sourcePath,
       presetId: inferPresetFromPath(sourcePath),
       sourceKind: inferKindFromPath(sourcePath),
       sourceLabel: `Env skill source: ${path.basename(sourcePath) || sourcePath}`,
-    }));
+    })),
+  ];
 }
 
 function dedupeByPath(

@@ -5,6 +5,7 @@ import {
 import { collapseWhitespaceUnicode } from '../i18n/caseInsensitiveReplace.js';
 import { paintCliTone } from './ZavorthCliVisualTheme.js';
 import { redactSecretValue } from '../security/SecretRedactionService.js';
+import { loadObservabilityYaml, resolveDebugFlag } from '../config/observabilityGate.js';
 
 export type ZavorthFailureKind =
   | 'missing-config'
@@ -131,7 +132,7 @@ export function buildZavorthFailureExplanation(
 ): ZavorthFailureExplanation {
   const kind = input.kind || classifyZavorthFailureKind(input.error);
   const defaults = FAILURE_DEFAULTS[kind];
-  const debugEnabled = input.debug === true || process.env.ZAVORTH_DEBUG_FAILURES === '1';
+  const debugEnabled = input.debug === true || resolveDebugFlag({ yamlValue: loadObservabilityYaml().debugFailures ?? null, envValue: process.env.ZAVORTH_DEBUG_FAILURES ?? null, envVar: 'ZAVORTH_DEBUG_FAILURES', yamlKey: 'debugFailures' }).enabled;
 
   return {
     nativeContract: 'ZavorthFailureExplanation/v1',

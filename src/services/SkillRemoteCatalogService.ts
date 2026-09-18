@@ -5,6 +5,8 @@
  */
 
 import fs from 'node:fs';
+import { loadSkillsYaml } from '../config/skillsGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import path from 'node:path';
 
 import { fetchPublicHttpsBuffer, validatePublicHttpsUrl } from '../security/PublicHttpsFetch.js';
@@ -81,7 +83,9 @@ export class SkillRemoteCatalogService {
     this.projectRoot = path.resolve(runtime.projectRoot || process.cwd());
     this.remoteUrl =
       runtime.remoteUrl === undefined
-        ? process.env.ZAVORTH_SKILL_CATALOG_URL || resolveDefaultSkillCatalogUrl(this.projectRoot) || null
+        ? loadSkillsYaml().catalogUrl ||
+          yamlFirst(null, process.env.ZAVORTH_SKILL_CATALOG_URL, 'ZAVORTH_SKILL_CATALOG_URL', 'skills.catalogUrl', (raw) => raw.trim(), '') ||
+          resolveDefaultSkillCatalogUrl(this.projectRoot) || null
         : runtime.remoteUrl;
     this.installPipeline =
       runtime.installPipeline || new SkillInstallPipelineService({ projectRoot: this.projectRoot });
@@ -116,7 +120,11 @@ export class SkillRemoteCatalogService {
 
   public resolveRemoteUrl(): string | null {
     return (
-      this.remoteUrl || process.env.ZAVORTH_SKILL_CATALOG_URL || resolveDefaultSkillCatalogUrl(this.projectRoot) || null
+      this.remoteUrl
+      || loadSkillsYaml().catalogUrl
+      || yamlFirst(null, process.env.ZAVORTH_SKILL_CATALOG_URL, 'ZAVORTH_SKILL_CATALOG_URL', 'skills.catalogUrl', (raw) => raw.trim(), '')
+      || resolveDefaultSkillCatalogUrl(this.projectRoot)
+      || null
     );
   }
 

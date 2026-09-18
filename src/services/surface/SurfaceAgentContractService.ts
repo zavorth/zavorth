@@ -15,6 +15,8 @@ import {
 } from '../../domain/surface/presentation/shared-surface/SurfaceAgentFirstMode.js';
 import { HighRiskConfirmationService } from '../HighRiskConfirmationService.js';
 import type { HighRiskTask } from '../HighRiskConfirmationService.js';
+import { loadSkillsYaml } from '../../config/skillsGate.js';
+import { yamlFirst } from '../../config/yamlPrecedence.js';
 
 export type SurfaceAgentRouteInput = {
   platform?: string | null;
@@ -46,13 +48,31 @@ export type SurfaceAgentContractServiceRuntime = {
 };
 
 function isForceAllowed(env: NodeJS.ProcessEnv): boolean {
-  const v = String(env.ZAVORTH_SKILL_ALLOW_FORCE || '').trim().toLowerCase();
-  return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+  return yamlFirst(
+    loadSkillsYaml().allowForce ?? null,
+    env.ZAVORTH_SKILL_ALLOW_FORCE,
+    'ZAVORTH_SKILL_ALLOW_FORCE',
+    'skills.allowForce',
+    (raw) => {
+      const v = raw.trim().toLowerCase();
+      return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+    },
+    false,
+  );
 }
 
 function isOperatorMode(env: NodeJS.ProcessEnv): boolean {
-  const v = String(env.ZAVORTH_SKILL_OPERATOR_MODE || '').trim().toLowerCase();
-  return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+  return yamlFirst(
+    loadSkillsYaml().operatorMode ?? null,
+    env.ZAVORTH_SKILL_OPERATOR_MODE,
+    'ZAVORTH_SKILL_OPERATOR_MODE',
+    'skills.operatorMode',
+    (raw) => {
+      const v = raw.trim().toLowerCase();
+      return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+    },
+    false,
+  );
 }
 
 export class SurfaceAgentContractService {

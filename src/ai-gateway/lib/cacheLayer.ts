@@ -7,6 +7,8 @@
  *
  * @module lib/cacheLayer
  */
+import { loadContextYaml } from "../../../config/contextGate.js";
+import { yamlFirst } from "../../../config/yamlPrecedence.js";
 
 import crypto from "crypto";
 import { safeParseInt } from "../shared/utils/safeParseInt.js";
@@ -209,10 +211,11 @@ export function getPromptCache(
   options?: { maxSize?: number; maxBytes?: number; defaultTTL?: number } & Record<string, unknown>
 ) {
   if (!promptCache) {
+    const yaml = loadContextYaml();
     promptCache = new LRUCache({
-      maxSize: safeParseInt(process.env.PROMPT_CACHE_MAX_SIZE, 50),
-      maxBytes: safeParseInt(process.env.PROMPT_CACHE_MAX_BYTES, 2 * 1024 * 1024),
-      defaultTTL: safeParseInt(process.env.PROMPT_CACHE_TTL_MS, 300000),
+      maxSize: yaml.promptCacheMaxSize ?? yamlFirst(null, process.env.PROMPT_CACHE_MAX_SIZE, 'PROMPT_CACHE_MAX_SIZE', 'context.promptCacheMaxSize', (raw) => safeParseInt(raw, 50), 50),
+      maxBytes: yaml.promptCacheMaxBytes ?? yamlFirst(null, process.env.PROMPT_CACHE_MAX_BYTES, 'PROMPT_CACHE_MAX_BYTES', 'context.promptCacheMaxBytes', (raw) => safeParseInt(raw, 2 * 1024 * 1024), 2 * 1024 * 1024),
+      defaultTTL: yaml.promptCacheTtlMs ?? yamlFirst(null, process.env.PROMPT_CACHE_TTL_MS, 'PROMPT_CACHE_TTL_MS', 'context.promptCacheTtlMs', (raw) => safeParseInt(raw, 300000), 300000),
       ...options,
     });
   }

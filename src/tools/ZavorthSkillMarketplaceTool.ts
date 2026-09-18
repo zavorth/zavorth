@@ -15,6 +15,8 @@ import { detectConflicts } from '../skills/marketplace/SkillConflictDetector.js'
 import { SkillBundleManager } from '../skills/marketplace/SkillBundle.js';
 import { setAuthToken, removeAuthToken } from '../skills/marketplace/SkillAuth.js';
 import { asErrorLike } from '../utils/errorLike';
+import { loadSkillsYaml } from '../config/skillsGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import { SkillInstallPipelineService } from '../services/SkillInstallPipelineService.js';
 import { SkillWorkerDiscoveryService } from '../services/SkillWorkerDiscoveryService.js';
 import { WorkerMeshService } from '../services/WorkerMeshService.js';
@@ -242,18 +244,33 @@ export class ZavorthSkillMarketplaceTool extends BaseTool {
 
   private isOperatorConfirmed(args: Record<string, unknown>): boolean {
     if (args.operator_confirm === true) return true;
-    const mode = String(process.env.ZAVORTH_SKILL_OPERATOR_MODE || '')
-      .trim()
-      .toLowerCase();
-    return mode === '1' || mode === 'true' || mode === 'on' || mode === 'yes';
+    return yamlFirst(
+      loadSkillsYaml().operatorMode ?? null,
+      process.env.ZAVORTH_SKILL_OPERATOR_MODE,
+      'ZAVORTH_SKILL_OPERATOR_MODE',
+      'skills.operatorMode',
+      (raw) => {
+        const mode = raw.trim().toLowerCase();
+        return mode === '1' || mode === 'true' || mode === 'on' || mode === 'yes';
+      },
+      false,
+    );
   }
 
   private isForceAllowed(args: Record<string, unknown>): boolean {
     if (args.force !== true) return false;
-    const allow = String(process.env.ZAVORTH_SKILL_ALLOW_FORCE || '')
-      .trim()
-      .toLowerCase();
-    if (allow === '1' || allow === 'true' || allow === 'on' || allow === 'yes') return true;
+    const allow = yamlFirst(
+      loadSkillsYaml().allowForce ?? null,
+      process.env.ZAVORTH_SKILL_ALLOW_FORCE,
+      'ZAVORTH_SKILL_ALLOW_FORCE',
+      'skills.allowForce',
+      (raw) => {
+        const normalized = raw.trim().toLowerCase();
+        return normalized === '1' || normalized === 'true' || normalized === 'on' || normalized === 'yes';
+      },
+      false,
+    );
+    if (allow) return true;
     if (this.isOperatorConfirmed(args)) return true;
     return false;
   }
@@ -410,7 +427,14 @@ export class ZavorthSkillMarketplaceTool extends BaseTool {
     const dryRun =
       args.dry_run === true ||
       String(args.dry_run || '').trim() === '1' ||
-      String(process.env.ZAVORTH_SKILL_PUBLISH_DRY_RUN || '').trim() === '1';
+      yamlFirst(
+        loadSkillsYaml().publishDryRun ?? null,
+        process.env.ZAVORTH_SKILL_PUBLISH_DRY_RUN,
+        'ZAVORTH_SKILL_PUBLISH_DRY_RUN',
+        'skills.publishDryRun',
+        (raw) => raw.trim() === '1',
+        false,
+      );
     if (dryRun) {
       return this.publishPlan(args);
     }
@@ -453,7 +477,18 @@ export class ZavorthSkillMarketplaceTool extends BaseTool {
     }
     if (!fs.existsSync(localPath)) return `Directory not found: ${skillDir}`;
 
-    const repoUrl = String(args.repo_url || process.env.ZAVORTH_SKILL_PUBLISH_REPO || '').trim() || null;
+    const repoUrl = String(
+      args.repo_url
+        || yamlFirst(
+          loadSkillsYaml().publishRepo ?? null,
+          process.env.ZAVORTH_SKILL_PUBLISH_REPO,
+          'ZAVORTH_SKILL_PUBLISH_REPO',
+          'skills.publishRepo',
+          (raw) => raw.trim() || null,
+          null,
+        )
+        || '',
+    ).trim() || null;
     const outPath =
       String(args.out_path || '').trim() ||
       path.join(process.cwd(), 'data', 'runtime', 'skill-registry', 'publish-plan.json');
@@ -496,7 +531,7 @@ export class ZavorthSkillMarketplaceTool extends BaseTool {
   private registryExport(args: Record<string, unknown>): string {
     const outPath =
       String(args.out_path || '').trim() || path.join(process.cwd(), 'data', 'runtime', 'skill-registry', 'index.json');
-    const baseUrl = String(args.repo_url || args.source || process.env.ZAVORTH_SKILL_REGISTRY_URL || '').trim() || null;
+    const baseUrl = String(args.repo_url || args.source || loadSkillsYaml().registryUrl || yamlFirst(null, process.env.ZAVORTH_SKILL_REGISTRY_URL, 'ZAVORTH_SKILL_REGISTRY_URL', 'skills.registryUrl', (raw) => raw.trim(), '') || '').trim() || null;
     const ops = new SkillRegistryOpsService({ skillsDir: this.skillsDir });
     const written = ops.writeIndex(outPath, { registryBaseUrl: baseUrl });
     if (!written.ok) return `Error: ${written.message}`;
@@ -506,8 +541,8 @@ export class ZavorthSkillMarketplaceTool extends BaseTool {
   private trustedHosts(): string {
     const domains = getTrustedSkillGitDomains();
     const lines = ['Trusted skill git hosts:', ...domains.map((d) => ` ? ${d}`)];
-    if (process.env.ZAVORTH_SKILL_TRUSTED_DOMAINS) {
-      lines.push('(extra via ZAVORTH_SKILL_TRUSTED_DOMAINS)');
+    if (process.env.ZAVORTH_SKILL_TRUSTED_DOMAINS || loadSkillsYaml().trustedDomains) {
+      lines.push('(extra via skills.trustedDomains / ZAVORTH_SKILL_TRUSTED_DOMAINS)');
     }
     return lines.join('\n');
   }

@@ -16,6 +16,8 @@
 import crypto from 'node:crypto';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import type { ILlmProvider } from '../../providers/ILlmProvider.js';
+import { loadSkillsYaml } from '../../config/skillsGate.js';
+import { warnDeprecatedEnvVar, yamlFirst } from '../../config/yamlPrecedence.js';
 
 export type ExperienceSkillLearningTurnInput = {
   userId?: string | null;
@@ -299,12 +301,17 @@ export function titleFromGoal(userMessage: string, tools: string[]): string {
 }
 
 export function resolveMinTools(explicit?: number): number {
-  const fromEnv = Number(
-    process.env.ZAVORTH_SKILL_LEARN_MIN_TOOLS
-    || process.env.ZAVORTH_LEARNING_LOOP_MIN_TOOLS
-    || MIN_TOOLS_DEFAULT,
+  if (typeof explicit === 'number') {
+    return Math.max(2, Number.isFinite(explicit) ? explicit : MIN_TOOLS_DEFAULT);
+  }
+  const n = yamlFirst(
+    loadSkillsYaml().learnMinTools ?? null,
+    process.env.ZAVORTH_SKILL_LEARN_MIN_TOOLS ?? process.env.ZAVORTH_LEARNING_LOOP_MIN_TOOLS,
+    'ZAVORTH_SKILL_LEARN_MIN_TOOLS',
+    'skills.learnMinTools',
+    (raw) => Number(raw),
+    MIN_TOOLS_DEFAULT,
   );
-  const n = Number(explicit ?? fromEnv);
   return Math.max(2, Number.isFinite(n) ? n : MIN_TOOLS_DEFAULT);
 }
 
@@ -324,11 +331,22 @@ export function emptyResult(reason: string, tools: string[]): ExperienceSkillLea
 
 export function skillLearnLlmCompactEnabled(explicit?: boolean): boolean {
   if (typeof explicit === 'boolean') return explicit;
-  const raw = String(process.env.ZAVORTH_SKILL_LEARN_LLM_COMPACT || '').trim().toLowerCase();
-  return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on';
+  return yamlFirst(
+    loadSkillsYaml().learnLlmCompact ?? null,
+    process.env.ZAVORTH_SKILL_LEARN_LLM_COMPACT,
+    'ZAVORTH_SKILL_LEARN_LLM_COMPACT',
+    'skills.learnLlmCompact',
+    (raw) => {
+      const normalized = raw.trim().toLowerCase();
+      return normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on';
+    },
+    false,
+  );
 }
 
 export function resolveNudgeCooldownMs(env: NodeJS.ProcessEnv = process.env): number {
+  const yamlMs = loadSkillsYaml().learnNudgeCooldownMs ?? null;
+  if (yamlMs !== null) return Math.max(0, Math.floor(yamlMs));
   const raw = Number(env.ZAVORTH_SKILL_LEARN_NUDGE_COOLDOWN_MS);
   if (Number.isFinite(raw) && raw >= 0) return raw;
   return NUDGE_COOLDOWN_MS_DEFAULT;
@@ -472,7 +490,13 @@ export function goalSimilarity(
  * Default: enabled. Set ZAVORTH_SKILL_LEARN_LOOP=0|false|off to disable without removing code.
  */
 export function isExperienceSkillLearningLoopEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const raw = String(env.ZAVORTH_SKILL_LEARN_LOOP ?? env.ZAVORTH_LEARNING_LOOP ?? '1').trim().toLowerCase();
+  const yamlLoop = loadSkillsYaml().learnLoop ?? null;
+  if (yamlLoop !== null) return yamlLoop;
+  const envRaw = env.ZAVORTH_SKILL_LEARN_LOOP ?? env.ZAVORTH_LEARNING_LOOP;
+  if (envRaw !== undefined && envRaw !== '') {
+    warnDeprecatedEnvVar('ZAVORTH_SKILL_LEARN_LOOP', 'skills.learnLoop');
+  }
+  const raw = String(envRaw ?? '1').trim().toLowerCase();
   if (!raw) return true;
   return !(raw === '0' || raw === 'false' || raw === 'off' || raw === 'no' || raw === 'disabled');
 }

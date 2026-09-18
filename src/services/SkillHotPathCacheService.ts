@@ -4,6 +4,8 @@
  */
 
 import fs from 'node:fs';
+import { loadSkillsYaml } from '../config/skillsGate.js';
+import { warnDeprecatedEnvVar } from '../config/yamlPrecedence.js';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
@@ -69,6 +71,11 @@ function emptyMetrics(cacheEnabled: boolean): SkillHotPathMetricsSnapshot {
 }
 
 function envCacheEnabled(): boolean {
+  const yamlCache = loadSkillsYaml().hotPathCache ?? null;
+  if (yamlCache !== null) return yamlCache;
+  if (process.env.ZAVORTH_SKILL_HOT_PATH_CACHE !== undefined) {
+    warnDeprecatedEnvVar('ZAVORTH_SKILL_HOT_PATH_CACHE', 'skills.hotPathCache');
+  }
   const raw = String(process.env.ZAVORTH_SKILL_HOT_PATH_CACHE ?? '1')
     .trim()
     .toLowerCase();

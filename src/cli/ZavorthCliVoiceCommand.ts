@@ -8,6 +8,8 @@ import { VoiceWakeRuntimeService } from '../services/VoiceWakeRuntimeService.js'
 import path from 'node:path';
 import fs from 'node:fs';
 import { asErrorLike } from '../utils/errorLike';
+import { loadVoiceYaml } from '../config/voiceGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 
 type VoiceCommandParams = {
   runtime: ZavorthCliRuntime;
@@ -111,10 +113,11 @@ async function voiceSpeak(text: string, writer: CliWriter): Promise<CliExecution
 
 async function voiceListen(writer: CliWriter): Promise<CliExecutionResult> {
   const dictation = new LocalVoiceDictation();
-  const micCmd = process.env.ZAVORTH_VOICE_MIC_COMMAND;
+  const micCmd = loadVoiceYaml().micCommand
+    || yamlFirst(null, process.env.ZAVORTH_VOICE_MIC_COMMAND, 'ZAVORTH_VOICE_MIC_COMMAND', 'voice.micCommand', (raw) => raw, '');
 
   if (!micCmd) {
-    const msg = 'Continuous listening requires ZAVORTH_VOICE_MIC_COMMAND to be configured.\nRun `zavorth voice doctor` for setup instructions.';
+    const msg = 'Continuous listening requires a microphone command (voice.micCommand in zavorth.yml or ZAVORTH_VOICE_MIC_COMMAND).\nRun `zavorth voice doctor` for setup instructions.';
     writer.line(formatCliEventCard({ title: msg, tone: 'warning' }));
     return { ok: false, handled: true, output: [msg], error: msg };
   }
@@ -201,9 +204,10 @@ async function voiceConsent(subArgs: string, writer: CliWriter): Promise<CliExec
 
 async function voiceDoctor(writer: CliWriter): Promise<CliExecutionResult> {
   const tts = new LocalVoiceTTS();
-  const whisperBinary = process.env.ZAVORTH_WHISPER_BINARY || null;
-  const whisperModel = process.env.ZAVORTH_WHISPER_MODEL_PATH || path.join(process.cwd(), 'models', 'whisper', 'ggml-tiny.bin');
-  const micCommand = process.env.ZAVORTH_VOICE_MIC_COMMAND || null;
+  const voiceYaml = loadVoiceYaml();
+  const whisperBinary = voiceYaml.whisperBinary || process.env.ZAVORTH_WHISPER_BINARY || null;
+  const whisperModel = voiceYaml.whisperModelPath || process.env.ZAVORTH_WHISPER_MODEL_PATH || path.join(process.cwd(), 'models', 'whisper', 'ggml-tiny.bin');
+  const micCommand = voiceYaml.micCommand || process.env.ZAVORTH_VOICE_MIC_COMMAND || null;
 
   const checks = [
     {

@@ -1,4 +1,6 @@
 import fs from "fs";
+import { loadGatewayYaml } from "../config/gatewayGate.js";
+import { yamlFirst } from "../config/yamlPrecedence.js";
 import os from "os";
 import path from "path";
 import { getCliToolsRegistry } from "../ai-gateway/shared/services/cli-runtime/cliToolsRegistry.js";
@@ -15,7 +17,8 @@ export interface UnifiedIntegration {
 
 function getExternalAgentProfiles(): UnifiedIntegration[] {
   const registryPath =
-    process.env.ZAVORTH_EXTERNAL_AGENT_GATEWAY_REGISTRY ||
+    loadGatewayYaml().externalAgentGatewayRegistry ||
+    yamlFirst(null, process.env.ZAVORTH_EXTERNAL_AGENT_GATEWAY_REGISTRY, 'ZAVORTH_EXTERNAL_AGENT_GATEWAY_REGISTRY', 'gateway.externalAgentGatewayRegistry', (raw) => raw, '') ||
     path.join(process.cwd(), "data", "runtime", "external-agent-profiles.json");
   try {
     if (!fs.existsSync(registryPath)) return [];

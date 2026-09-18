@@ -2,6 +2,7 @@
  * CLI: zavorth learn | zavorth learning-loop
  * Experience skill learning loop (multi-tool workflow drafts).
  */
+import { resolveMinTools, skillLearnLlmCompactEnabled } from '../services/experience-skill-learning/ExperienceSkillLearningModel.js';
 
 import {
   ExperienceSkillLearningLoopService,
@@ -111,9 +112,9 @@ function renderStatus(snap: ExperienceSkillLearningStatusSnapshot): string {
     `Top tools: ${topTools}`,
     `Last trigger: ${snap.lastTriggerAt || '(none)'} ${snap.lastTriggerReason ? `(${snap.lastTriggerReason})` : ''}`,
     snap.lastSkillTitle ? `Last skill: ${snap.lastSkillTitle}` : null,
-    `Min tools: ${process.env.ZAVORTH_SKILL_LEARN_MIN_TOOLS || process.env.ZAVORTH_LEARNING_LOOP_MIN_TOOLS || 5}`,
+    `Min tools: ${resolveMinTools()}`,
     `Nudge cooldown: ${formatCooldown(snap.nudgeCooldownMs ?? 15 * 60 * 1000)} (ZAVORTH_SKILL_LEARN_NUDGE_COOLDOWN_MS)`,
-    `LLM compact: ${/^(1|true|yes|on)$/i.test(String(process.env.ZAVORTH_SKILL_LEARN_LLM_COMPACT || '')) ? 'on' : 'off'}`,
+    `LLM compact: ${skillLearnLlmCompactEnabled() ? 'on' : 'off'}`,
     '',
   ].filter(Boolean) as string[];
 

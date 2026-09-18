@@ -24,6 +24,7 @@ import { ExecutionEngineRouterService } from './ExecutionEngineRouterService.js'
 import { GlassBoxTraceService } from './GlassBoxTraceService.js';
 import { TrustedWorkspacePolicyService } from './TrustedWorkspacePolicyService.js';
 import { errorMessage } from '../utils/errorLike.js';
+import { loadComputerUseYaml, resolveComputerUseAllowed } from '../config/computerUseGate.js';
 export type WebAppRuntime = SharedSurfaceRuntime;
 export type { WebAppOperationsDeps } from '../domain/surface/presentation/web-app/WebAppServiceState.js';
 export type WebAppServiceOptions = {
@@ -433,21 +434,13 @@ export class WebAppService {
   }
 
   private isComputerUseEnabled(): boolean {
-    const explicit = String(process.env.ZAVORTH_COMPUTER_USE_ENABLED || '').trim().toLowerCase();
-    if (explicit === 'true') {
-      return true;
-    }
-    if (explicit === 'false') {
-      return false;
-    }
-
-    const profile = String(
-      process.env.ZAVORTH_COMPUTER_USE_PROFILE
-        || process.env.ZAVORTH_WEB_RUNTIME_PROFILE
-        || process.env.ZAVORTH_MCP_PROFILE
-        || 'safe',
-    ).trim().toLowerCase();
-    return profile === 'trusted' || profile === 'dangerous';
+    const yaml = loadComputerUseYaml();
+    return resolveComputerUseAllowed({
+      yamlEnabled: yaml.enabled ?? null,
+      yamlProfile: yaml.profile ?? null,
+      env: process.env,
+      profileKeys: ['ZAVORTH_COMPUTER_USE_PROFILE', 'ZAVORTH_WEB_RUNTIME_PROFILE', 'ZAVORTH_MCP_PROFILE'],
+    }).allowed;
   }
 
   private isAuthorized(req: http.IncomingMessage, _url: URL): boolean {

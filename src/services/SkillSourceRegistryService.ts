@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../config/index.js';
+import { loadSkillsYaml } from '../config/skillsGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike';
 
@@ -122,7 +124,7 @@ export class SkillSourceRegistryService {
 
   constructor(runtime: SkillSourceRegistryRuntime = {}) {
     this.projectRoot = runtime.projectRoot || config.projectRoot;
-    this.profileRoot = path.resolve(runtime.profileRoot || process.env.ZAVORTH_SKILL_PROFILE_ROOT || path.join(this.projectRoot, '.zavorth', 'profiles', 'default'));
+    this.profileRoot = path.resolve(runtime.profileRoot || loadSkillsYaml().profileRoot || yamlFirst(null, process.env.ZAVORTH_SKILL_PROFILE_ROOT, 'ZAVORTH_SKILL_PROFILE_ROOT', 'skills.profileRoot', (raw) => raw.trim(), '') || path.join(this.projectRoot, '.zavorth', 'profiles', 'default'));
     this.configFile = runtime.configFile || path.join(this.projectRoot, 'config', 'skill-sources.json');
     this.existsSyncImpl = runtime.existsSync || fs.existsSync.bind(fs);
     this.readFileSyncImpl = runtime.readFileSync || fs.readFileSync.bind(fs);

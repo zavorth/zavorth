@@ -2,7 +2,9 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { spawn, spawnSync, type ChildProcess } from 'child_process';export interface WhisperConfig {
+import { spawn, spawnSync, type ChildProcess } from 'child_process';
+import { loadVoiceYaml } from '../config/voiceGate.js';
+import { warnDeprecatedEnvVar } from '../config/yamlPrecedence.js';export interface WhisperConfig {
   modelPath: string;
   language: string;
   binaryPath: string | null;
@@ -37,33 +39,47 @@ export class LocalVoiceDictation {
   private readonly readFileSyncImpl: typeof fs.readFileSync;
   private readonly rmSyncImpl: typeof fs.rmSync;
 
+  private resolveArgList(yamlValue: unknown, envVar: string, yamlKey: string, envValue: string | undefined): string[] | undefined {
+    if (typeof yamlValue === 'string' && yamlValue.trim() !== '') return this.readArgList(yamlValue);
+    if (envValue !== undefined && envValue !== '') warnDeprecatedEnvVar(envVar, `voice.${yamlKey}`);
+    return undefined;
+  }
+
   constructor(config?: Partial<WhisperConfig>, deps: LocalVoiceDictationDeps = {}) {
+    const voiceYaml = loadVoiceYaml();
     this.config = {
       modelPath:
         config?.modelPath
+        || voiceYaml.whisperModelPath
         || process.env.ZAVORTH_WHISPER_MODEL_PATH
         || path.join(process.cwd(), 'models', 'whisper', 'ggml-tiny.bin'),
       language:
         config?.language
+        || voiceYaml.whisperLanguage
         || process.env.ZAVORTH_WHISPER_LANGUAGE
         || 'pt',
       binaryPath:
         config?.binaryPath
+        ?? voiceYaml.whisperBinary
         ?? process.env.ZAVORTH_WHISPER_BINARY
         ?? null,
       tempDir:
         config?.tempDir
+        || voiceYaml.whisperTempDir
         || process.env.ZAVORTH_WHISPER_TEMP_DIR
         || path.join(os.tmpdir(), 'zavorth-whisper'),
       additionalArgs:
         config?.additionalArgs
+        || this.resolveArgList(voiceYaml.whisperArgs, 'ZAVORTH_WHISPER_ARGS', 'whisperArgs', process.env.ZAVORTH_WHISPER_ARGS)
         || this.readArgList(process.env.ZAVORTH_WHISPER_ARGS),
       microphoneCommand:
         config?.microphoneCommand
+        ?? voiceYaml.micCommand
         ?? process.env.ZAVORTH_VOICE_MIC_COMMAND
         ?? null,
       microphoneArgs:
         config?.microphoneArgs
+        || this.resolveArgList(voiceYaml.micArgs, 'ZAVORTH_VOICE_MIC_ARGS', 'micArgs', process.env.ZAVORTH_VOICE_MIC_ARGS)
         || this.readArgList(process.env.ZAVORTH_VOICE_MIC_ARGS),
     };
     this.spawnImpl = deps.spawn || spawn;

@@ -1,4 +1,6 @@
 import { config } from '../config/index.js';
+import { loadAutomationsYaml } from '../config/automationsGate.js';
+import { yamlFirst } from '../config/yamlPrecedence.js';
 import { logger } from '../logger.js';
 import { bindAutonomySchedulePlane } from '../services/AutonomySchedulePlane.js';
 import { GoalLoopDaemonService } from '../services/GoalLoopDaemonService.js';
@@ -388,7 +390,13 @@ export async function initializeBootstrapFoundation(
       'GoalLoopDaemon',
       `Goal Loop daemon active: interval=${config.goalLoopDaemonIntervalMs}ms maxItems=${config.goalLoopDaemonMaxItems} schedule=${schedulePlane.getStorageDir()}.`,
     );
-  } else if ((process.env.ZAVORTH_GOAL_LOOP_DAEMON_ENABLED || 'true').toLowerCase() === 'false') {
+  } else if (loadAutomationsYaml().goalLoopDaemonEnabled === false) {
+    logRepo.log(
+      'info',
+      'GoalLoopDaemon',
+      `Goal Loop daemon desativado por automations.goalLoopDaemonEnabled=false em zavorth.yml (schedule plane remains at ${sharedSchedulePlane.getStorageDir()}).`,
+    );
+  } else if (yamlFirst(null, process.env.ZAVORTH_GOAL_LOOP_DAEMON_ENABLED, 'ZAVORTH_GOAL_LOOP_DAEMON_ENABLED', 'automations.goalLoopDaemonEnabled', (raw) => (raw || 'true').toLowerCase(), 'true') === 'false') {
     logRepo.log(
       'info',
       'GoalLoopDaemon',

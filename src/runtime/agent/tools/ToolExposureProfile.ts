@@ -4,6 +4,8 @@
  */
 
 import type { SurfaceAffordanceId } from '../../../contracts/surface/SurfaceAffordanceContract.js';
+import { loadSkillsYaml } from '../../../config/skillsGate.js';
+import { yamlFirst } from '../../../config/yamlPrecedence.js';
 import type { SurfaceCapabilityContext } from '../../../channels/capabilities/SurfaceCapabilityGate.js';
 import { PromptCachePreservationPolicy } from '../../../domain/actors/policies/PromptCachePreservationPolicy.js';
 
@@ -217,10 +219,17 @@ export const DAILY_OPS_PREFERRED_TOOLS = new Set([
 ]);
 
 function includeMarketplaceOnHotPath(): boolean {
-  const raw = String(process.env.ZAVORTH_TOOL_EXPOSURE_INCLUDE_MARKETPLACE || '')
-    .trim()
-    .toLowerCase();
-  return raw === '1' || raw === 'true' || raw === 'yes' || raw === 'on';
+  return yamlFirst(
+    loadSkillsYaml().toolExposureIncludeMarketplace ?? null,
+    process.env.ZAVORTH_TOOL_EXPOSURE_INCLUDE_MARKETPLACE,
+    'ZAVORTH_TOOL_EXPOSURE_INCLUDE_MARKETPLACE',
+    'skills.toolExposureIncludeMarketplace',
+    (raw) => {
+      const normalized = raw.trim().toLowerCase();
+      return normalized === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on';
+    },
+    false,
+  );
 }
 
 /** True when tool is deferred from lean daily-ops always-expose. */
