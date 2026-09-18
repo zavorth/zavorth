@@ -17,11 +17,11 @@
     "__tests__"
   ],
   "ceilings": {
-    "behavioral": 341,
+    "behavioral": 340,
     "secret": 114,
     "runtime": 63,
     "dynamic": 73
   },
   "metric": "files",
-  "updatedAt": "2026-09-18T10:25:59.957Z"
+  "updatedAt": "2026-09-18T10:38:45.347Z"
 }
