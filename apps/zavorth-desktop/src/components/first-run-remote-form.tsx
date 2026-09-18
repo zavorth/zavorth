@@ -58,7 +58,7 @@ export function FirstRunRemoteForm({ onBack }: FirstRunRemoteFormProps) {
       return
     }
 
-    const desktop = window.hermesDesktop
+    const desktop = window.zavorthDesktop || window.hermesDesktop
 
     if (!desktop?.probeConnectionConfig) {
       return
@@ -209,7 +209,7 @@ export function FirstRunRemoteForm({ onBack }: FirstRunRemoteFormProps) {
     let applied = false
 
     try {
-      await window.hermesDesktop.applyConnectionConfig(testedPayload)
+      await (window.zavorthDesktop || window.hermesDesktop)?.applyConnectionConfig(testedPayload)
       applied = true
     } catch (err) {
       setError(errorMessage(err))
@@ -223,13 +223,13 @@ export function FirstRunRemoteForm({ onBack }: FirstRunRemoteFormProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-background/90 p-4 backdrop-blur-md">
-      <div className="flex w-full max-w-xl flex-col rounded-xl border border-(--stroke-nous) bg-card p-8 shadow-nous">
+    <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-black/75 p-6 backdrop-blur-xl">
+      <div className="flex w-full max-w-xl flex-col rounded-[22px] border border-white/[0.08] bg-[#121418]/95 p-7 shadow-[0_25px_70px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-2xl">
         <div className="flex items-start gap-4">
-          <BrandMark className="size-11 shrink-0" />
+          <BrandMark className="size-11 shrink-0 select-none" />
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight">{copy.remoteSetupTitle}</h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">{copy.remoteSetupDesc}</p>
+            <h2 className="text-base font-semibold tracking-tight text-zinc-100">{copy.remoteSetupTitle}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">{copy.remoteSetupDesc}</p>
           </div>
         </div>
 

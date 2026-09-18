@@ -20,6 +20,7 @@ import { capitalize } from '@/lib/text'
 import { cn } from '@/lib/utils'
 import {
   AlertCircle,
+  ArrowRight,
   ChevronDown,
   ChevronRight,
   FolderOpen,
@@ -437,37 +438,40 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
 
   if (state.setupChoice) {
     return (
-      <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-        <div className="w-full max-w-2xl rounded-xl border border-zinc-800 bg-[#111316] p-7 shadow-2xl">
+      <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-black/75 p-6 backdrop-blur-xl">
+        <div className="w-full max-w-2xl rounded-[22px] border border-white/[0.08] bg-[#121418]/95 p-7 shadow-[0_25px_70px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-2xl transition-all">
           <div className="flex items-start gap-4">
-            <BrandMark className="size-11 shrink-0" />
+            <BrandMark className="size-11 shrink-0 select-none" />
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold tracking-tight text-zinc-100">{copy.setupChoiceTitle}</h2>
+              <h2 className="text-base font-semibold tracking-tight text-zinc-100">{copy.setupChoiceTitle}</h2>
               <p className="mt-1 text-xs leading-relaxed text-zinc-400">{copy.setupChoiceDesc}</p>
             </div>
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <button
-              className="group flex flex-col justify-between rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 text-left transition hover:border-zinc-700 hover:bg-zinc-800/50 focus:outline-none focus:ring-1 focus:ring-zinc-600"
+              className="group relative flex flex-col justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.05] hover:shadow-[0_10px_25px_rgba(0,0,0,0.35)] active:translate-y-0 active:scale-[0.99] focus:outline-none focus:ring-1 focus:ring-zinc-500 cursor-pointer"
               onClick={() => setRemoteOpen(true)}
               type="button"
             >
               <div>
-                <div className="flex items-center gap-2.5 text-sm font-medium text-zinc-200 group-hover:text-white transition-colors">
-                  <div className="flex size-7 items-center justify-center rounded-md border border-zinc-700/60 bg-zinc-800 text-zinc-400 group-hover:border-zinc-500 group-hover:text-zinc-200 transition-colors">
-                    <Network className="size-4" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Network className="size-4 text-zinc-400 transition-colors group-hover:text-zinc-100" />
+                    <span className="text-sm font-medium text-zinc-200 transition-colors group-hover:text-white">
+                      {copy.connectExistingTitle}
+                    </span>
                   </div>
-                  <span>{copy.connectExistingTitle}</span>
+                  <ArrowRight className="size-3.5 text-zinc-500 opacity-0 -translate-x-1.5 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-zinc-200 shrink-0" />
                 </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors">
+                <p className="mt-2.5 text-xs leading-relaxed text-zinc-400 transition-colors group-hover:text-zinc-300">
                   {copy.connectExistingDesc}
                 </p>
               </div>
             </button>
 
             <button
-              className="group flex flex-col justify-between rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 text-left transition hover:border-zinc-700 hover:bg-zinc-800/50 focus:outline-none focus:ring-1 focus:ring-zinc-600 disabled:cursor-wait disabled:opacity-60"
+              className="group relative flex flex-col justify-between rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.05] hover:shadow-[0_10px_25px_rgba(0,0,0,0.35)] active:translate-y-0 active:scale-[0.99] focus:outline-none focus:ring-1 focus:ring-zinc-500 disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0 cursor-pointer"
               disabled={localStarting}
               onClick={async () => {
                 setLocalStart({ root: activeRoot, starting: true, error: null })
@@ -487,17 +491,20 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
               type="button"
             >
               <div>
-                <div className="flex items-center gap-2.5 text-sm font-medium text-zinc-200 group-hover:text-white transition-colors">
-                  <div className="flex size-7 items-center justify-center rounded-md border border-zinc-700/60 bg-zinc-800 text-zinc-400 group-hover:border-zinc-500 group-hover:text-zinc-200 transition-colors">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
                     {localStarting ? (
                       <Loader2 className="size-4 animate-spin text-zinc-300" />
                     ) : (
-                      <Terminal className="size-4" />
+                      <Terminal className="size-4 text-zinc-400 transition-colors group-hover:text-zinc-100" />
                     )}
+                    <span className="text-sm font-medium text-zinc-200 transition-colors group-hover:text-white">
+                      {copy.installLocalTitle}
+                    </span>
                   </div>
-                  <span>{copy.installLocalTitle}</span>
+                  <ArrowRight className="size-3.5 text-zinc-500 opacity-0 -translate-x-1.5 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-zinc-200 shrink-0" />
                 </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors">
+                <p className="mt-2.5 text-xs leading-relaxed text-zinc-400 transition-colors group-hover:text-zinc-300">
                   {copy.installLocalDesc}
                 </p>
               </div>
@@ -511,15 +518,15 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
             </div>
           ) : null}
 
-          <div className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-900/30 px-3.5 py-2.5 text-xs">
+          <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-black/35 px-4 py-2.5 text-xs">
             <div className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="shrink-0 font-medium text-zinc-500">{copy.installTo}</span>
-              <code className="font-mono text-zinc-300 text-xs break-all select-all leading-normal" title={activeRoot || ''}>
+              <span className="shrink-0 font-medium text-zinc-400">{copy.installTo}</span>
+              <code className="font-mono text-zinc-200 text-xs break-all select-all leading-normal" title={activeRoot || ''}>
                 {activeRoot}
               </code>
             </div>
             <button
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700/60 bg-zinc-800/60 px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-700/70 hover:text-white focus:outline-none focus:ring-1 focus:ring-zinc-500"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition-all duration-150 hover:border-white/18 hover:bg-white/[0.08] hover:text-white active:scale-95 focus:outline-none focus:ring-1 focus:ring-zinc-500"
               onClick={handleSelectWorkspace}
               type="button"
             >
@@ -541,14 +548,14 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
     const platformLabel = ups.platform === 'darwin' ? 'macOS' : ups.platform === 'linux' ? 'Linux' : ups.platform
 
     return (
-      <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-background/90 backdrop-blur-md">
-        <div className="w-full max-w-xl rounded-xl border border-(--stroke-nous) bg-card p-8 shadow-nous">
-          <h2 className="text-xl font-semibold tracking-tight">{copy.oneTimeTitle}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{copy.unsupportedDesc(platformLabel)}</p>
+      <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-black/75 p-6 backdrop-blur-xl">
+        <div className="w-full max-w-xl rounded-[22px] border border-white/[0.08] bg-[#121418]/95 p-8 shadow-[0_25px_70px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-2xl">
+          <h2 className="text-lg font-semibold tracking-tight text-zinc-100">{copy.oneTimeTitle}</h2>
+          <p className="mt-1.5 text-xs text-zinc-400">{copy.unsupportedDesc(platformLabel)}</p>
 
           <div className="mt-4">
-            <div className="mb-1.5 text-xs font-medium text-muted-foreground">{copy.installCommand}</div>
-            <pre className="overflow-x-auto rounded-md border border-(--stroke-nous) px-3 py-2.5 font-mono text-[12px]">
+            <div className="mb-1.5 text-xs font-medium text-zinc-400">{copy.installCommand}</div>
+            <pre className="overflow-x-auto rounded-xl border border-white/[0.06] bg-black/40 px-3 py-2.5 font-mono text-[12px] text-zinc-200">
               <code>{ups.installCommand}</code>
             </pre>
             <div className="mt-2 flex items-center gap-2">
@@ -575,8 +582,8 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
           </div>
 
           <div className="mt-6 flex items-center justify-between pt-2">
-            <span className="text-xs text-muted-foreground">
-              {copy.installTo} <code className="font-mono text-(--ui-text-secondary)">{customWorkspacePath || ups.activeRoot}</code>
+            <span className="text-xs text-zinc-400">
+              {copy.installTo} <code className="font-mono text-zinc-200">{customWorkspacePath || ups.activeRoot}</code>
             </span>
             <div className="flex items-center gap-2">
               <Button onClick={() => setRemoteOpen(true)} size="sm" variant="secondary">
@@ -614,16 +621,16 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
   const currentElapsed = typeof currentStartedAt === 'number' ? formatElapsed(now - currentStartedAt) : ''
 
   return (
-    <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-background/90 backdrop-blur-md p-4">
-      <div className="flex w-full max-w-2xl max-h-[90vh] flex-col rounded-xl border border-(--stroke-nous) bg-card shadow-nous">
+    <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-black/75 p-6 backdrop-blur-xl">
+      <div className="flex w-full max-w-2xl max-h-[90vh] flex-col rounded-[22px] border border-white/[0.08] bg-[#121418]/95 shadow-[0_25px_70px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-2xl">
         {/* Header -- always visible, never scrolls */}
-        <div className="flex flex-shrink-0 items-start gap-4 p-8 pb-4">
-          {!failed && <BrandMark className="size-11 shrink-0" />}
+        <div className="flex flex-shrink-0 items-start gap-4 p-7 pb-4">
+          {!failed && <BrandMark className="size-11 shrink-0 select-none" />}
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight">
+            <h2 className="text-base font-semibold tracking-tight text-zinc-100">
               {failed ? copy.failedTitle : state.active ? copy.settingUpTitle : copy.finishingTitle}
             </h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">{failed ? copy.failedDesc : copy.activeDesc}</p>
+            <p className="mt-1 text-xs text-zinc-400">{failed ? copy.failedDesc : copy.activeDesc}</p>
           </div>
         </div>
 
