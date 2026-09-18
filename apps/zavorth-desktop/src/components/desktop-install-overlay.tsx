@@ -15,9 +15,18 @@ import type {
   DesktopBootstrapState
 } from '@/global'
 import { useI18n } from '@/i18n'
-import { AlertCircle, ChevronDown, ChevronRight, FolderOpen, Globe, iconSize, Loader2, Monitor } from '@/lib/icons'
+import { iconSize } from '@/lib/icons'
 import { capitalize } from '@/lib/text'
 import { cn } from '@/lib/utils'
+import {
+  AlertCircle,
+  ChevronDown,
+  ChevronRight,
+  FolderOpen,
+  Loader2,
+  Network,
+  Terminal
+} from 'lucide-react'
 
 import { FirstRunRemoteForm } from './first-run-remote-form'
 
@@ -428,31 +437,37 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
 
   if (state.setupChoice) {
     return (
-      <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-background/90 p-4 backdrop-blur-md">
-        <div className="w-full max-w-2xl rounded-xl border border-(--stroke-nous) bg-card p-8 shadow-nous">
+      <div className="fixed inset-0 z-(--z-setup) flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+        <div className="w-full max-w-xl rounded-xl border border-zinc-800 bg-[#111316] p-7 shadow-2xl">
           <div className="flex items-start gap-4">
-            <BrandMark className="size-11 shrink-0" />
+            <BrandMark className="size-12 shrink-0" />
             <div className="min-w-0">
-              <h2 className="text-xl font-semibold tracking-tight">{copy.setupChoiceTitle}</h2>
-              <p className="mt-1.5 text-sm text-muted-foreground">{copy.setupChoiceDesc}</p>
+              <h2 className="text-lg font-semibold tracking-tight text-zinc-100">{copy.setupChoiceTitle}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-400">{copy.setupChoiceDesc}</p>
             </div>
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <button
-              className="rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) p-4 text-left transition hover:bg-(--chrome-action-hover)"
+              className="group flex flex-col justify-between rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 text-left transition hover:border-zinc-700 hover:bg-zinc-800/50 focus:outline-none focus:ring-1 focus:ring-zinc-600"
               onClick={() => setRemoteOpen(true)}
               type="button"
             >
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Globe className="size-4 text-muted-foreground" />
-                <span>{copy.connectExistingTitle}</span>
+              <div>
+                <div className="flex items-center gap-2.5 text-sm font-medium text-zinc-200 group-hover:text-white transition-colors">
+                  <div className="flex size-7 items-center justify-center rounded-md border border-zinc-700/60 bg-zinc-800 text-zinc-400 group-hover:border-zinc-500 group-hover:text-zinc-200 transition-colors">
+                    <Network className="size-4" />
+                  </div>
+                  <span>{copy.connectExistingTitle}</span>
+                </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors">
+                  {copy.connectExistingDesc}
+                </p>
               </div>
-              <p className="mt-2 text-sm leading-5 text-muted-foreground">{copy.connectExistingDesc}</p>
             </button>
 
             <button
-              className="rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) p-4 text-left transition hover:bg-(--chrome-action-hover) disabled:cursor-wait disabled:opacity-60"
+              className="group flex flex-col justify-between rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 text-left transition hover:border-zinc-700 hover:bg-zinc-800/50 focus:outline-none focus:ring-1 focus:ring-zinc-600 disabled:cursor-wait disabled:opacity-60"
               disabled={localStarting}
               onClick={async () => {
                 setLocalStart({ root: activeRoot, starting: true, error: null })
@@ -471,39 +486,45 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
               }}
               type="button"
             >
-              <div className="flex items-center gap-2 text-sm font-medium">
-                {localStarting ? (
-                  <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                ) : (
-                  <Monitor className="size-4 text-muted-foreground" />
-                )}
-                <span>{copy.installLocalTitle}</span>
+              <div>
+                <div className="flex items-center gap-2.5 text-sm font-medium text-zinc-200 group-hover:text-white transition-colors">
+                  <div className="flex size-7 items-center justify-center rounded-md border border-zinc-700/60 bg-zinc-800 text-zinc-400 group-hover:border-zinc-500 group-hover:text-zinc-200 transition-colors">
+                    {localStarting ? (
+                      <Loader2 className="size-4 animate-spin text-zinc-300" />
+                    ) : (
+                      <Terminal className="size-4" />
+                    )}
+                  </div>
+                  <span>{copy.installLocalTitle}</span>
+                </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-zinc-400 group-hover:text-zinc-300 transition-colors">
+                  {copy.installLocalDesc}
+                </p>
               </div>
-              <p className="mt-2 text-sm leading-5 text-muted-foreground">{copy.installLocalDesc}</p>
             </button>
           </div>
 
           {localStartError ? (
-            <div className="mt-4 flex items-start gap-2 text-sm text-destructive">
-              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="mt-4 flex items-start gap-2 text-xs text-rose-400">
+              <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
               <span>{localStartError}</span>
             </div>
           ) : null}
 
-          <div className="mt-6 flex items-center justify-between gap-3 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-2 text-xs text-muted-foreground">
+          <div className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-900/30 px-3.5 py-2 text-xs">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="shrink-0 font-medium">{copy.installTo}</span>
-              <code className="truncate font-mono text-(--ui-text-secondary)" title={activeRoot || ''}>
+              <span className="shrink-0 font-medium text-zinc-500">{copy.installTo}</span>
+              <code className="truncate font-mono text-zinc-300" title={activeRoot || ''}>
                 {activeRoot}
               </code>
             </div>
             <button
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400 transition hover:bg-emerald-500/20 hover:text-emerald-300 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700/60 bg-zinc-800/60 px-2.5 py-1 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-700/70 hover:text-white focus:outline-none focus:ring-1 focus:ring-zinc-500"
               onClick={handleSelectWorkspace}
               type="button"
             >
-              <FolderOpen className="size-3.5" />
-              <span>{copy.changeFolder || 'Change'}</span>
+              <FolderOpen className="size-3.5 text-zinc-400" />
+              <span>{copy.changeFolder || 'Browse'}</span>
             </button>
           </div>
         </div>
@@ -559,7 +580,7 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
             </span>
             <div className="flex items-center gap-2">
               <Button onClick={() => setRemoteOpen(true)} size="sm" variant="secondary">
-                <Globe className="size-4" />
+                <Network className="size-4" />
                 {copy.connectExistingShort}
               </Button>
               <Button onClick={() => window.location.reload()} size="sm" variant="default">
@@ -700,7 +721,8 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
                   setCancelling(true)
 
                   try {
-                    await window.hermesDesktop?.cancelBootstrap?.()
+                    const desktop = window.zavorthDesktop || window.hermesDesktop
+                    await desktop?.cancelBootstrap?.()
                   } catch {
                     // ignore -- the failed/cancelled event will surface the result
                   }
@@ -721,11 +743,14 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-muted-foreground">
                 {copy.transcriptSaved}{' '}
-                <code className="font-mono text-(--ui-text-secondary)">%LOCALAPPDATA%\hermes\logs\</code>
+                <code className="font-mono text-(--ui-text-secondary)">%LOCALAPPDATA%\Zavorth\logs\</code>
               </span>
               <div className="flex gap-2">
                 <Button
-                  onClick={() => void window.hermesDesktop?.revealLogs?.().catch(() => undefined)}
+                  onClick={() => {
+                    const desktop = window.zavorthDesktop || window.hermesDesktop
+                    void desktop?.revealLogs?.().catch(() => undefined)
+                  }}
                   size="sm"
                   variant="ghost"
                 >
@@ -759,7 +784,8 @@ export function DesktopInstallOverlay({ enabled = true }: DesktopInstallOverlayP
                     // and main short-circuits to the latched error without
                     // re-running install.ps1.
                     try {
-                      await window.hermesDesktop?.resetBootstrap?.()
+                      const desktop = window.zavorthDesktop || window.hermesDesktop
+                      await desktop?.resetBootstrap?.()
                     } catch {
                       // best-effort -- continue with reload regardless
                     }

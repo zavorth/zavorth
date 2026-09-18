@@ -805,10 +805,6 @@ function resolveHermesHome() {
     return normalizeHermesHomeRoot(process.env.ZAVORTH_HOME)
   }
 
-  if (process.env.HERMES_HOME) {
-    return normalizeHermesHomeRoot(process.env.HERMES_HOME)
-  }
-
   if (USER_DATA_OVERRIDE) {
     return path.join(path.resolve(USER_DATA_OVERRIDE), 'zavorth-home')
   }
@@ -819,28 +815,10 @@ function resolveHermesHome() {
     if (fromZavorth) {
       return normalizeHermesHomeRoot(fromZavorth)
     }
-
-    const fromRegistry = readWindowsUserEnvVar('HERMES_HOME')
-
-    if (fromRegistry) {
-      return normalizeHermesHomeRoot(fromRegistry)
-    }
   }
 
   if (IS_WINDOWS && process.env.LOCALAPPDATA) {
-    const localZavorth = path.join(process.env.LOCALAPPDATA, 'Zavorth')
-    const localappdata = path.join(process.env.LOCALAPPDATA, 'hermes')
-    const legacy = path.join(app.getPath('home'), '.hermes')
-
-    if (directoryExists(localZavorth)) {
-      return localZavorth
-    }
-
-    if (!directoryExists(localappdata) && directoryExists(legacy)) {
-      return legacy
-    }
-
-    return localZavorth
+    return path.join(process.env.LOCALAPPDATA, 'Zavorth')
   }
 
   return path.join(app.getPath('home'), '.zavorth')
