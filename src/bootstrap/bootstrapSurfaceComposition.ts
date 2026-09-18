@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { config } from '../config/index.js';
 import { CoreOrchestrator } from '../core/CoreOrchestrator.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';
@@ -103,6 +104,7 @@ export function composeSurfaceRuntime(
   const sharedMemoryPlaneService = new ZavorthMemoryPlaneService({
     gatewaySessionReadModelService: sharedGatewaySessionReadModel,
     memoryService: sharedMemoryService,
+    trustLedgerPersistencePath: path.join(config.dataDir, 'memory', 'trust-ledger.json'),
     workspaceOperationalMemoryService: new WorkspaceOperationalMemoryService(
       foundation.taskManager,
       botGateway.getPermissionService(),

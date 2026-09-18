@@ -20,6 +20,7 @@ import { ZavorthProductReadinessService } from '../../services/ZavorthProductRea
 import { defaultChannelGatewayRegistry, type SurfaceReadinessResult } from '../../gateways/ChannelGatewayRegistry.js';
 import BetterSqlite3 from 'better-sqlite3';
 import { Database } from '../../storage/Database.js';
+import { resolveMemoryScoringRuntime } from '../../config/recallScoringMode.js';
 
 export type BuildZavorthDoctorPremiumInput = {
   projectRoot: string;
@@ -638,6 +639,15 @@ export function checkMemoryCorpusHealth(projectRoot: string): ZavorthDoctorPremi
     `staleLocks=${staleLocks}`,
     `ftsInSync=${ftsInSync ? 'yes' : 'no'}`,
   ];
+  try {
+    const scoringState = resolveMemoryScoringRuntime({
+      projectRoot,
+      dataDir: path.join(projectRoot, 'data'),
+    });
+    evidence.push(`recallScoring=${scoringState.mode} (${scoringState.source})`);
+  } catch (err: unknown) {
+    logger.warn('[Zavorth Doctor] Failed to resolve recall scoring state:', err);
+  }
 
   if (staleLocks > 0 || orphanCount > 0 || loopCount > 0 || !ftsInSync) {
     const issues: string[] = [];

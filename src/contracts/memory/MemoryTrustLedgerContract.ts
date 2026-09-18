@@ -36,4 +36,6 @@ export interface IMemoryTrustLedger {
   listAll(): Promise<readonly MemoryTrustEntry[]>;
   flush?(): Promise<void>;
   purge?(memoryKey: string): Promise<boolean>;
+  beginBatch?(): void;
+  endBatch?(): Promise<void>;
 }

@@ -50,6 +50,13 @@ channels:
   email:
     enabled: false
 
+# Memory Recall Scoring (Mnemos Recall Vivo)
+# live = scored recall on (default for fresh installs)
+# flag = legacy deterministic recall (default for existing installs until opt-in)
+# off  = no relevant-memory recall (kill-switch)
+memory:
+  recallScoring: live
+
 # Supervised Processes & Tasks
 processes:
   - id: dashboard

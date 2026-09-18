@@ -22,6 +22,11 @@ import type {
   MemoryTrustEntry,
 } from '../contracts/memory/MemoryTrustLedgerContract.js';
 import { MemoryTrustLedger } from './memory/MemoryTrustLedger.js';
+import {
+  resolveMemoryScoringRuntime,
+  type RecallScoringMode,
+  type RecallScoringSource,
+} from '../config/recallScoringMode.js';
 
 type GatewaySessionReadModelLike = Pick<GatewaySessionReadModelService, 'buildSnapshot' | 'buildSnapshotFast'>;
 type MemoryServiceLike =
@@ -48,6 +53,8 @@ type ZavorthMemoryPlaneRuntime = {
   memoryTrustLedger?: IMemoryTrustLedger | null;
   trustLedgerPersistencePath?: string;
   enableRecallScorer?: boolean;
+  recallScoringYamlValue?: RecallScoringMode | null;
+  isFreshInstall?: boolean | null;
 };
 
 type ZavorthMemoryPlaneInput = {
@@ -160,6 +167,18 @@ export type ZavorthMemoryPlaneSnapshot = {
   lastRecallReceipt?: RecallAuditReceipt | null;
 };
 
+async function withLedgerBatch<T>(ledger: IMemoryTrustLedger | null, work: () => Promise<T>): Promise<T> {
+  if (!ledger || typeof ledger.beginBatch !== 'function' || typeof ledger.endBatch !== 'function') {
+    return work();
+  }
+  ledger.beginBatch();
+  try {
+    return await work();
+  } finally {
+    await ledger.endBatch();
+  }
+}
+
 export class ZavorthMemoryPlaneService {
   private readonly now: () => Date;
   private readonly sessionReadModel: GatewaySessionReadModelLike | null;
@@ -168,6 +187,8 @@ export class ZavorthMemoryPlaneService {
   private readonly knowledgeGraphMemory: KnowledgeGraphMemoryLike | null;
   private readonly recallScorer: IMemoryRecallScorer;
   private readonly trustLedger: IMemoryTrustLedger | null;
+  private readonly recallScoringMode: RecallScoringMode;
+  private readonly recallScoringSource: RecallScoringSource;
   private readonly enableRecallScorer: boolean;
   private lastRecallReceipt: RecallAuditReceipt | null = null;
 
@@ -194,11 +215,20 @@ export class ZavorthMemoryPlaneService {
         clock: this.now,
         trustLedger: this.trustLedger || undefined,
       });
-    const envFlag = process.env.ZAVORTH_MEMORY_RECALL_SCORER_ENABLED;
-    this.enableRecallScorer =
+    const scoringResolution =
       typeof runtime.enableRecallScorer === 'boolean'
-        ? runtime.enableRecallScorer
-        : envFlag === '1' || envFlag === 'true';
+        ? {
+            mode: (runtime.enableRecallScorer ? 'live' : 'flag') as RecallScoringMode,
+            source: 'runtime-override' as const,
+            yamlValue: runtime.recallScoringYamlValue ?? null,
+          }
+        : resolveMemoryScoringRuntime({
+            yamlValue: runtime.recallScoringYamlValue ?? null,
+            isFreshInstall: runtime.isFreshInstall ?? null,
+          });
+    this.enableRecallScorer = scoringResolution.mode === 'live';
+    this.recallScoringMode = scoringResolution.mode;
+    this.recallScoringSource = scoringResolution.source;
   }
 
   public getKnowledgeGraph(): KnowledgeGraphMemoryLike | null {
@@ -215,6 +245,14 @@ export class ZavorthMemoryPlaneService {
 
   public isRecallScorerEnabled(): boolean {
     return this.enableRecallScorer;
+  }
+
+  public getRecallScoringMode(): RecallScoringMode {
+    return this.recallScoringMode;
+  }
+
+  public getRecallScoringSource(): RecallScoringSource {
+    return this.recallScoringSource;
   }
 
   public async recordMemoryFeedback(
@@ -776,6 +814,11 @@ export class ZavorthMemoryPlaneService {
       return [];
     }
 
+    if (this.recallScoringMode === 'off') {
+      this.lastRecallReceipt = this.recallScorer.createAuditReceipt(trimmedQuery, false, 0, 0);
+      return [];
+    }
+
     const candidates: MemoryCandidate[] = [];
 
     if (this.memoryService) {
@@ -838,10 +881,13 @@ export class ZavorthMemoryPlaneService {
     if (!this.enableRecallScorer) {
       const sorted = [...candidates].sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
       const top = sorted.slice(0, 5);
-      if (this.trustLedger) {
-        for (const item of top) {
-          await this.trustLedger.recordRecall(item.key, trimmedQuery);
-        }
+      const ledger = this.trustLedger;
+      if (ledger) {
+        await withLedgerBatch(ledger, async () => {
+          for (const item of top) {
+            await ledger.recordRecall(item.key, trimmedQuery);
+          }
+        });
       }
       this.lastRecallReceipt = this.recallScorer.createAuditReceipt(trimmedQuery, false, candidates.length, top.length);
       let syntheticId = 1;
@@ -858,10 +904,13 @@ export class ZavorthMemoryPlaneService {
 
     try {
       const scored = await this.recallScorer.scoreCandidatesAsync(candidates, trimmedQuery, 5);
-      if (this.trustLedger) {
-        for (const res of scored) {
-          await this.trustLedger.recordRecall(res.candidate.key, trimmedQuery);
-        }
+      const ledger = this.trustLedger;
+      if (ledger) {
+        await withLedgerBatch(ledger, async () => {
+          for (const res of scored) {
+            await ledger.recordRecall(res.candidate.key, trimmedQuery);
+          }
+        });
       }
       this.lastRecallReceipt = this.recallScorer.createAuditReceipt(trimmedQuery, false, candidates.length, scored.length);
 

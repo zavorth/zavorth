@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
 import { z } from 'zod';
-import { findProjectRoot } from './configHelpers';
+import { findProjectRoot } from './configHelpers.js';
 
 export const ProviderSettingsSchema = z.object({
   apiKey: z.string().optional(),
@@ -54,6 +54,12 @@ export const ZavorthYamlSchema = z
         imessage: z.object({ enabled: z.boolean().default(false) }).partial().default({}),
         teams: z.object({ enabled: z.boolean().default(false) }).partial().default({}),
         email: z.object({ enabled: z.boolean().default(false) }).partial().default({}),
+      })
+      .partial()
+      .default({}),
+    memory: z
+      .object({
+        recallScoring: z.enum(['live', 'flag', 'off']).optional(),
       })
       .partial()
       .default({}),
