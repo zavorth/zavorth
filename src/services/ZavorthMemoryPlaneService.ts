@@ -46,6 +46,7 @@ type ZavorthMemoryPlaneRuntime = {
   memoryRecallScorer?: IMemoryRecallScorer | null;
   memoryTrustLedger?: IMemoryTrustLedger | null;
   trustLedgerPersistencePath?: string;
+  enableRecallScorer?: boolean;
 };
 
 type ZavorthMemoryPlaneInput = {
@@ -165,6 +166,7 @@ export class ZavorthMemoryPlaneService {
   private readonly knowledgeGraphMemory: KnowledgeGraphMemoryLike | null;
   private readonly recallScorer: IMemoryRecallScorer;
   private readonly trustLedger: IMemoryTrustLedger | null;
+  private readonly enableRecallScorer: boolean;
 
   constructor(runtime: ZavorthMemoryPlaneRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -189,6 +191,11 @@ export class ZavorthMemoryPlaneService {
         clock: this.now,
         trustLedger: this.trustLedger || undefined,
       });
+    const envFlag = process.env.ZAVORTH_MEMORY_RECALL_SCORER_ENABLED;
+    this.enableRecallScorer =
+      typeof runtime.enableRecallScorer === 'boolean'
+        ? runtime.enableRecallScorer
+        : envFlag === '1' || envFlag === 'true';
   }
 
   public getKnowledgeGraph(): KnowledgeGraphMemoryLike | null {
@@ -201,6 +208,10 @@ export class ZavorthMemoryPlaneService {
 
   public getRecallScorer(): IMemoryRecallScorer {
     return this.recallScorer;
+  }
+
+  public isRecallScorerEnabled(): boolean {
+    return this.enableRecallScorer;
   }
 
   public async recordMemoryFeedback(
@@ -806,6 +817,26 @@ export class ZavorthMemoryPlaneService {
 
     if (candidates.length === 0) {
       return [];
+    }
+
+    if (!this.enableRecallScorer) {
+      const sorted = [...candidates].sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0));
+      const top = sorted.slice(0, 5);
+      if (this.trustLedger) {
+        for (const item of top) {
+          await this.trustLedger.recordRecall(item.key, query);
+        }
+      }
+      let syntheticId = 1;
+      return top.map((c) => ({
+        id: typeof c.id === 'number' ? c.id : syntheticId++,
+        user_id: userId,
+        key: c.key,
+        value: c.value,
+        category: c.category || 'general',
+        created_at: c.createdAt || this.now().toISOString(),
+        updated_at: c.updatedAt || this.now().toISOString(),
+      }));
     }
 
     try {

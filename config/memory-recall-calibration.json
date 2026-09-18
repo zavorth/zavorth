@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contractVersion": "2026-09-18.memory-recall-calibration.v1",
+  "documentation": {
+    "title": "Mnemos Unified Memory Recall Calibration Matrix",
+    "description": "Frozen evaluation benchmark and documented weight rationales for Phase 19 (Mnemos Recall Vivo). Ensures objective separation between durable and filler memories.",
+    "weightsRationale": {
+      "relevance": {
+        "weight": 0.35,
+        "rationale": "Primary semantic alignment with the active query or conversation context."
+      },
+      "trust": {
+        "weight": 0.20,
+        "rationale": "Empirical reliability from production usage (neutral-first 0.50, +0.05 on grounded, -0.10 on unhelpful)."
+      },
+      "recency": {
+        "weight": 0.15,
+        "rationale": "Time value of information before half-life decay."
+      },
+      "frequency": {
+        "weight": 0.10,
+        "rationale": "Repeat utility across sessions without runaway positive feedback."
+      },
+      "diversity": {
+        "weight": 0.10,
+        "rationale": "Generalization across distinct queries rather than a single repetitive loop."
+      },
+      "consolidation": {
+        "weight": 0.10,
+        "rationale": "Reward for facts that survived dream cycles and received human promotion."
+      }
+    },
+    "thresholds": {
+      "minTrustThreshold": 0.25,
+      "halfLifeDays": 90,
+      "maxCharsPerEntry": 500,
+      "minCalibratedScore": 0.65
+    }
+  },
+  "frozenCorpus": [
+    {
+      "id": "scenario-01-golden-grounded",
+      "description": "High relevance fact with proven track record (grounded)",
+      "query": "What language and framework should we use for the backend?",
+      "candidate": {
+        "id": "mem-01",
+        "key": "arch:backend:stack",
+        "value": "Backend architecture is strictly TypeScript and Node.js with DDD boundaries.",
+        "category": "architecture",
+        "source": "vector",
+        "relevanceScore": 0.95,
+        "createdAt": "2026-09-17T12:00:00.000Z"
+      },
+      "ledgerMock": {
+        "recallCount": 5,
+        "helpfulCount": 4,
+        "unhelpfulCount": 0,
+        "trustScore": 0.70,
+        "queryHashes": ["q1", "q2", "q3"]
+      },
+      "expectedMinScore": 0.75,
+      "expectedAccepted": true
+    },
+    {
+      "id": "scenario-02-fresh-neutral",
+      "description": "Newly learned fact without prior feedback (neutral-first 0.50 trust)",
+      "query": "Where is the API proxy configured?",
+      "candidate": {
+        "id": "mem-02",
+        "key": "config:api:proxy",
+        "value": "API proxy is configured at port 8080 with rate limiting enabled.",
+        "category": "configuration",
+        "source": "vector",
+        "relevanceScore": 0.85,
+        "createdAt": "2026-09-18T00:00:00.000Z"
+      },
+      "ledgerMock": {
+        "recallCount": 0,
+        "helpfulCount": 0,
+        "unhelpfulCount": 0,
+        "trustScore": 0.50,
+        "queryHashes": []
+      },
+      "expectedMinScore": 0.55,
+      "expectedAccepted": true
+    },
+    {
+      "id": "scenario-03-refuted-low-trust",
+      "description": "Fact refuted by operator and repeatedly unhelpful (trust < 0.25 threshold)",
+      "query": "Which database engine is active?",
+      "candidate": {
+        "id": "mem-03",
+        "key": "db:active:engine",
+        "value": "Database is MySQL 5.7.",
+        "category": "database",
+        "source": "vector",
+        "relevanceScore": 0.90,
+        "createdAt": "2026-09-15T00:00:00.000Z"
+      },
+      "ledgerMock": {
+        "recallCount": 4,
+        "helpfulCount": 0,
+        "unhelpfulCount": 4,
+        "trustScore": 0.10,
+        "queryHashes": ["q1"]
+      },
+      "expectedAccepted": false,
+      "expectedSuppressedByTrust": true
+    },
+    {
+      "id": "scenario-04-stale-half-life-decay",
+      "description": "Old fact from 360 days ago (4 half-lives, decay multiplier = 0.5^4 = 0.0625)",
+      "query": "What was the initial beta release date?",
+      "candidate": {
+        "id": "mem-04",
+        "key": "history:beta:date",
+        "value": "Initial beta was deployed on 2025-09-20.",
+        "category": "history",
+        "source": "vector",
+        "relevanceScore": 0.85,
+        "createdAt": "2025-09-23T12:00:00.000Z"
+      },
+      "ledgerMock": {
+        "recallCount": 1,
+        "helpfulCount": 0,
+        "unhelpfulCount": 0,
+        "trustScore": 0.50,
+        "queryHashes": ["q1"]
+      },
+      "expectedMaxScore": 0.30,
+      "expectedAccepted": true
+    },
+    {
+      "id": "scenario-05-contradicted-kg-entity",
+      "description": "Knowledge graph entity flagged as contradicted/superseded",
+      "query": "Who is the chief maintainer?",
+      "candidate": {
+        "id": "mem-05",
+        "key": "kg:maintainer",
+        "value": "[ENTITY] LegacyMaintainer (superseded)",
+        "category": "knowledge_graph",
+        "source": "knowledge_graph",
+        "relevanceScore": 0.80,
+        "createdAt": "2026-09-10T12:00:00.000Z",
+        "contradicted": true
+      },
+      "ledgerMock": {
+        "recallCount": 2,
+        "helpfulCount": 1,
+        "unhelpfulCount": 0,
+        "trustScore": 0.55,
+        "queryHashes": ["q1"]
+      },
+      "expectedContradictionFlagged": true
+    }
+  ]
+}
