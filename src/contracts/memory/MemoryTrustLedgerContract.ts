@@ -33,6 +33,7 @@ export interface IMemoryTrustLedger {
   recordRecall(memoryKey: string, queryHash?: string): Promise<MemoryTrustEntry>;
   recordGrounded(memoryKey: string): Promise<MemoryTrustEntry>;
   recordUnhelpful(memoryKey: string): Promise<MemoryTrustEntry>;
+  recordRefuted?(memoryKey: string, penalty?: number): Promise<MemoryTrustEntry>;
   listAll(): Promise<readonly MemoryTrustEntry[]>;
   flush?(): Promise<void>;
   purge?(memoryKey: string): Promise<boolean>;

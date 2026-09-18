@@ -162,6 +162,23 @@ export class MemoryTrustLedger implements IMemoryTrustLedger {
     return updated;
   }
 
+  public async recordRefuted(memoryKey: string, penalty = 0.25): Promise<MemoryTrustEntry> {
+    const current = await this.getTrust(memoryKey);
+    const updatedTrust = Math.max(0.0, Math.round((current.trustScore - penalty) * 100) / 100);
+
+    const updated: MemoryTrustEntry = {
+      ...current,
+      unhelpfulCount: current.unhelpfulCount + 1,
+      trustScore: updatedTrust,
+      lastFeedbackAt: this.clock().toISOString(),
+      updatedAt: this.clock().toISOString(),
+    };
+
+    this.entries.set(memoryKey, updated);
+    await this.persistToDisk();
+    return updated;
+  }
+
   public async listAll(): Promise<readonly MemoryTrustEntry[]> {
     return Array.from(this.entries.values());
   }
