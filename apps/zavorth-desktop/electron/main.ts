@@ -485,6 +485,17 @@ import { readWindowsUserEnvVar } from './windows-user-env'
 import { isPackagedInstallPath as isPackagedInstallPathUnderRoots } from './workspace-cwd'
 import { readWslWindowsClipboardImage } from './wsl-clipboard-image'
 import { resolvePickerDefaultPath, setActiveGatewayProfile, setWslBridgeProfileState } from './wsl-path-bridge'
+import {
+  applyZoomLevel,
+  DEFAULT_ZOOM_LEVEL,
+  installZoomReassertOnNavigation,
+  installZoomReassertOnWindowEvents,
+  percentToZoomLevel,
+  ZOOM_STEP,
+  ZOOM_STORAGE_KEY,
+  zoomLevelToPercent,
+  zoomWiringForWindowKind
+} from './zoom'
 
 const USER_DATA_OVERRIDE = process.env.HERMES_DESKTOP_USER_DATA_DIR
 
@@ -2660,7 +2671,7 @@ const backendSupportsServe = createBackendServeSupportResolver(HERMES_HOME, reme
 // runtime actually understands: unchanged when `serve` is supported, or
 // rewritten to `dashboard --no-open` for older runtimes.
 async function getBackendArgsForRuntime(backend) {
-  if (backend?.kind === 'node') {
+  if (backend?.kind === 'node' || backend?.label?.toLowerCase().includes('zavorth')) {
     return backend.args
   }
   return (await backendSupportsServe(backend)) ? backend.args : dashboardFallbackArgs(backend.args)
@@ -3813,7 +3824,7 @@ async function claimBackendChild(child, command, profile, nonce, outputTail: Bac
     stopBackendChild(child)
     await waitForBackendExit(child)
     throw new Error(
-      `Hermes backend (PID ${child.pid}) died before its identity could be recorded: ${decision.reason}${outputTail?.describe() ?? ''}`
+      `Zavorth backend (PID ${child.pid}) died before its identity could be recorded: ${decision.reason}${outputTail?.describe() ?? ''}`
     )
   }
 
@@ -3822,7 +3833,7 @@ async function claimBackendChild(child, command, profile, nonce, outputTail: Bac
   if (decision.action === 'degrade') {
     startMarker = pidOnlyStartMarker(child.pid)
     rememberLog(
-      `WARNING: process start marker probe failed for live Hermes backend PID ${child.pid}; ` +
+      `WARNING: process start marker probe failed for live Zavorth backend PID ${child.pid}; ` +
         `claiming with PID-only identity instead of stopping it: ${decision.reason}`
     )
   } else {
@@ -3850,7 +3861,7 @@ async function claimBackendChild(child, command, profile, nonce, outputTail: Bac
     stopBackendChild(child)
     await waitForBackendExit(child)
     throw new Error(
-      `Could not persist ownership for the Hermes backend: ${error.message}${outputTail?.describe() ?? ''}`
+      `Could not persist ownership for the Zavorth backend: ${error.message}${outputTail?.describe() ?? ''}`
     )
   }
 }
@@ -5042,7 +5053,10 @@ async function createNodeBackend(root: string, label: string, backendArgs: strin
   const nodeExecutable = findOnPath('node') || process.execPath
   const isElectronNode = nodeExecutable === process.execPath
 
-  let entryScript = path.join(root, 'dist', 'index.js')
+  let entryScript = path.join(root, 'dist', 'src', 'index.js')
+  if (!fileExists(entryScript)) {
+    entryScript = path.join(root, 'dist', 'index.js')
+  }
   if (!fileExists(entryScript)) {
     entryScript = path.join(root, 'bin', 'zavorth.js')
   }
@@ -5050,11 +5064,18 @@ async function createNodeBackend(root: string, label: string, backendArgs: strin
     entryScript = path.join(root, 'src', 'index.ts')
   }
 
+  const pathPreloadScript = path.join(root, 'scripts', 'register-zavorth-paths.cjs')
+  const nodeArgs: string[] = []
+  if (fileExists(pathPreloadScript)) {
+    nodeArgs.push('-r', pathPreloadScript)
+  }
+  nodeArgs.push(entryScript, ...backendArgs)
+
   return {
     kind: 'node',
     label,
     command: nodeExecutable,
-    args: [entryScript, ...backendArgs],
+    args: nodeArgs,
     env: {
       ZAVORTH_HOME: HERMES_HOME,
       PORT: '0',
@@ -5063,6 +5084,7 @@ async function createNodeBackend(root: string, label: string, backendArgs: strin
       ...(isElectronNode ? { ELECTRON_RUN_AS_NODE: '1' } : {})
     },
     root,
+    cwd: root,
     bootstrap: Boolean(options.bootstrap),
     shell: false
   }
@@ -5106,7 +5128,7 @@ async function createActiveBackend(backendArgs: string[]) {
     return createNodeBackend(activeRoot, `Zavorth at ${activeRoot}`, backendArgs, { bootstrap: false })
   }
 
-  if (!IS_PACKAGED && isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
+  if (isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
     return createNodeBackend(SOURCE_REPO_ROOT, `Zavorth at ${SOURCE_REPO_ROOT}`, backendArgs, { bootstrap: false })
   }
 
@@ -5129,18 +5151,23 @@ async function resolveHermesBackend(backendArgs: string[]) {
     }
   }
 
-  // 2. Development source -- when running in dev, repo at SOURCE_REPO_ROOT takes precedence
-  if (!IS_PACKAGED) {
-    if (isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
-      const backend = await createNodeBackend(SOURCE_REPO_ROOT, `Zavorth source at ${SOURCE_REPO_ROOT}`, backendArgs)
-      if (backend) return backend
-    } else if (isHermesSourceRoot(SOURCE_REPO_ROOT)) {
-      const backend = await createPythonBackend(SOURCE_REPO_ROOT, `Hermes source at ${SOURCE_REPO_ROOT}`, backendArgs)
-      if (backend) return backend
-    }
+  // 2. Local source repository -- SOURCE_REPO_ROOT takes precedence
+  if (isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
+    const backend = await createNodeBackend(SOURCE_REPO_ROOT, `Zavorth source at ${SOURCE_REPO_ROOT}`, backendArgs)
+    if (backend) return backend
+  } else if (!IS_PACKAGED && isHermesSourceRoot(SOURCE_REPO_ROOT)) {
+    const backend = await createPythonBackend(SOURCE_REPO_ROOT, `Hermes source at ${SOURCE_REPO_ROOT}`, backendArgs)
+    if (backend) return backend
   }
 
-  // 3. ACTIVE_HERMES_ROOT — the canonical install
+  // 3. Active Workspace Root
+  const activeRoot = getActiveWorkspaceRoot()
+  if (isZavorthSourceRoot(activeRoot)) {
+    const backend = await createNodeBackend(activeRoot, `Zavorth workspace at ${activeRoot}`, backendArgs)
+    if (backend) return backend
+  }
+
+  // 4. ACTIVE_HERMES_ROOT — the canonical install
   const activeRuntime = await activeRuntimeState()
 
   if (activeRuntime.shouldUseActiveRuntime && !bootstrapRepairRequested) {
@@ -5157,7 +5184,7 @@ async function resolveHermesBackend(backendArgs: string[]) {
     rememberLog('[bootstrap] repair requested; bypassing the usable active runtime to re-run the installer')
   }
 
-  // 4. Existing CLI on PATH (zavorth or hermes)
+  // 5. Existing CLI on PATH (zavorth or hermes)
   if (process.env.HERMES_DESKTOP_IGNORE_EXISTING !== '1') {
     const zavorthCommand = findOnPath('zavorth')
     if (zavorthCommand && !looksLikeDesktopAppBinary(zavorthCommand)) {
@@ -5167,7 +5194,7 @@ async function resolveHermesBackend(backendArgs: string[]) {
         args: backendArgs,
         bootstrap: false,
         env: {},
-        kind: 'command',
+        kind: 'node',
         shell: isCommandScript(zavorthCommand)
       }
     }
@@ -5217,12 +5244,6 @@ async function resolveHermesBackend(backendArgs: string[]) {
         }
       }
     }
-  }
-
-  // 5. Active workspace root if Zavorth files exist
-  const activeRoot = getActiveWorkspaceRoot()
-  if (isZavorthSourceRoot(activeRoot)) {
-    return createActiveBackend(backendArgs)
   }
 
   // 6. Last-ditch: pip-installed hermes_cli module via system Python.
@@ -7250,18 +7271,6 @@ function installPreviewShortcut(window) {
 // survives reloads/restarts) rather than a main-process JSON file. The main
 // process owns setZoomLevel, so we mirror each change into localStorage and
 // read it back on did-finish-load to re-apply after reloads or crash recovery.
-import {
-  applyZoomLevel,
-  DEFAULT_ZOOM_LEVEL,
-  installZoomReassertOnNavigation,
-  installZoomReassertOnWindowEvents,
-  percentToZoomLevel,
-  ZOOM_STEP,
-  ZOOM_STORAGE_KEY,
-  zoomLevelToPercent,
-  zoomWiringForWindowKind
-} from './zoom'
-
 function setAndPersistZoomLevel(window, zoomLevel) {
   if (!window || window.isDestroyed()) {
     return
@@ -12716,8 +12725,9 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
   backend.args = await getBackendArgsForRuntime(backend)
   assertPoolEntryStillOwned(poolKey, entry)
   const hermesCwd = resolveHermesCwd()
+  const backendCwd = backend.kind === 'node' ? (backend.root || SOURCE_REPO_ROOT) : hermesCwd
   const webDist = resolveWebDist()
-  const readyFile = backend.readyFile ? makeDashboardReadyFile() : null
+  const readyFile = makeDashboardReadyFile()
 
   // Guard BEFORE the "Starting" line: a profile that only exists on a remote
   // backend (remote-primary desktop asked for a forced-local child) rejects
@@ -12727,7 +12737,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
   assertLocalProfileCanStart(profile, profileDeletionGate, key =>
     directoryExists(path.join(HERMES_HOME, 'profiles', key))
   )
-  rememberLog(`Starting Hermes backend for profile "${profile}" via ${backend.label}`)
+  rememberLog(`Starting Zavorth backend for profile "${profile}" via ${backend.label}`)
 
   const parentStartMarker = await desktopParentStartMarker()
   const backendNonce = crypto.randomBytes(16).toString('hex')
@@ -12738,7 +12748,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
     backend.command,
     backend.args,
     hiddenWindowsChildOptions({
-      cwd: hermesCwd,
+      cwd: backendCwd,
       env: desktopBackendSpawnEnv(
         {
           ...process.env,
@@ -12746,9 +12756,8 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
           ZAVORTH_HOME: HERMES_HOME,
           ...backend.env,
           // Pin the gateway's tool/terminal cwd to the same directory we chose for
-          // the child process. Inherited TERMINAL_CWD (or a stale config bridge)
-          // can still point at the install dir even when spawn cwd is home.
-          TERMINAL_CWD: hermesCwd,
+          // the child process.
+          TERMINAL_CWD: backendCwd,
           HERMES_DASHBOARD_SESSION_TOKEN: token,
           ZAVORTH_WEB_AUTH_TOKEN: token,
           ZAVORTH_API_TOKEN: token,
@@ -13189,11 +13198,12 @@ async function runHermesStart() {
     backend.args = await getBackendArgsForRuntime(backend)
     backendConnectionState.assertCurrentAttempt(connectionAttempt)
     const hermesCwd = resolveHermesCwd()
+    const backendCwd = backend.kind === 'node' ? (backend.root || SOURCE_REPO_ROOT) : hermesCwd
     const webDist = resolveWebDist()
-    const readyFile = backend.readyFile ? makeDashboardReadyFile() : null
+    const readyFile = makeDashboardReadyFile()
 
-    await advanceBootProgress('backend.spawn', `Starting Hermes backend via ${backend.label}`, 84)
-    rememberLog(`Starting Hermes backend via ${backend.label}`)
+    await advanceBootProgress('backend.spawn', `Starting Zavorth backend via ${backend.label}`, 84)
+    rememberLog(`Starting Zavorth backend via ${backend.label}`)
 
     const profile = primaryProfileKey()
     const parentStartMarker = await desktopParentStartMarker()
@@ -13206,34 +13216,22 @@ async function runHermesStart() {
       backend.command,
       backend.args,
       hiddenWindowsChildOptions({
-        cwd: hermesCwd,
+        cwd: backendCwd,
         env: desktopBackendSpawnEnv(
           {
             ...process.env,
-            // Explicitly pin HERMES_HOME for the child so Python's get_hermes_home()
-            // resolves to the SAME location our resolveHermesHome() picked. Without
-            // this pin, Python falls back to ~/.hermes on every platform — fine on
-            // mac/linux (where our default matches), but on Windows our default is
-            // %LOCALAPPDATA%\hermes, which differs from C:\Users\<u>\.hermes.
-            // Mismatch would split config / sessions / .env / logs across two
-            // directories. install.ps1 sets HERMES_HOME via setx; the desktop
-            // can't reliably do that, so we set it inline for every spawn.
             HERMES_HOME,
             ZAVORTH_HOME: HERMES_HOME,
             ...backend.env,
-            TERMINAL_CWD: hermesCwd,
+            TERMINAL_CWD: backendCwd,
             HERMES_DASHBOARD_SESSION_TOKEN: token,
             ZAVORTH_WEB_AUTH_TOKEN: token,
             ZAVORTH_API_TOKEN: token,
-            // Marks this dashboard backend as desktop-spawned so it runs the cron
-            // scheduler tick loop (the gateway isn't running under the app).
             HERMES_DESKTOP: '1',
             ZAVORTH_DESKTOP: '1',
-            // Exact parent identity lets the backend self-exit after an unclean
-            // Desktop death without mistaking a reused PID for its owner. If the
-            // optional marker probe fails, retain legacy PID-only tracking.
             ...parentIdentityEnv,
             HERMES_WEB_DIST: webDist,
+            ZAVORTH_DESKTOP_READY_FILE: readyFile,
             ...(readyFile ? { HERMES_DESKTOP_READY_FILE: readyFile, ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
           },
           GUEST_ONBOARDING

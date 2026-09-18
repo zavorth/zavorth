@@ -88,14 +88,14 @@ test('falls back to the default for malformed / non-positive overrides', () => {
 test('resolves with the announced port', async () => {
   const child = makeFakeChild()
   const p = waitForDashboardPort(child, 1000)
-  child.stdout.emit('data', 'noise before\nHERMES_DASHBOARD_READY port=54321\n')
+  child.stdout.emit('data', 'noise before\nZAVORTH_DASHBOARD_READY port=54321\n')
   assert.equal(await p, 54321)
 })
 
-test('resolves with a HERMES_BACKEND_READY port (headless `serve`)', async () => {
+test('resolves with a ZAVORTH_BACKEND_READY port (headless `serve`)', async () => {
   const child = makeFakeChild()
   const p = waitForDashboardPort(child, 1000)
-  child.stdout.emit('data', 'HERMES_BACKEND_READY port=43210\n')
+  child.stdout.emit('data', 'ZAVORTH_BACKEND_READY port=43210\n')
   assert.equal(await p, 43210)
 })
 
@@ -109,7 +109,7 @@ test('resolves with a ZAVORTH_BACKEND_READY port (Zavorth Native runtime)', asyn
 test('parses the port even when the line arrives split across chunks', async () => {
   const child = makeFakeChild()
   const p = waitForDashboardPort(child, 1000)
-  child.stdout.emit('data', 'HERMES_DASHBOARD_READY po')
+  child.stdout.emit('data', 'ZAVORTH_DASHBOARD_READY po')
   child.stdout.emit('data', 'rt=8080\n')
   assert.equal(await p, 8080)
 })
@@ -142,7 +142,7 @@ test('a late announcement after timeout does not throw (listeners torn down)', a
   // The orphaned backend may still print its READY line later; the watcher
   // must have detached so this emit is a no-op rather than a double-settle.
   assert.doesNotThrow(() => {
-    child.stdout.emit('data', 'HERMES_DASHBOARD_READY port=9999\n')
+    child.stdout.emit('data', 'ZAVORTH_DASHBOARD_READY port=9999\n')
   })
 })
 
@@ -280,7 +280,7 @@ test('resolves from bufferedOutput when the sentinel was consumed before the wai
 
   // Simulate the spawn-time output tail: it consumed the READY line already,
   // and no further stdout data will ever arrive.
-  const alreadyConsumed = 'boot noise\nHERMES_BACKEND_READY port=43211\n'
+  const alreadyConsumed = 'boot noise\nZAVORTH_BACKEND_READY port=43211\n'
 
   const port = await waitForDashboardPortAnnouncement(child, {
     bufferedOutput: () => alreadyConsumed,
@@ -290,11 +290,11 @@ test('resolves from bufferedOutput when the sentinel was consumed before the wai
   assert.equal(port, 43211)
 })
 
-test('bufferedOutput accepts the legacy HERMES_DASHBOARD_READY sentinel too', async () => {
+test('bufferedOutput accepts the ZAVORTH_DASHBOARD_READY sentinel too', async () => {
   const child = makeFakeChild()
 
   const port = await waitForDashboardPortAnnouncement(child, {
-    bufferedOutput: () => 'HERMES_DASHBOARD_READY port=43212\n',
+    bufferedOutput: () => 'ZAVORTH_DASHBOARD_READY port=43212\n',
     timeoutMs: 500
   })
 
@@ -305,11 +305,11 @@ test('bufferedOutput without a sentinel still resolves from later live stdout', 
   const child = makeFakeChild()
 
   const wait = waitForDashboardPortAnnouncement(child, {
-    bufferedOutput: () => 'uvicorn still importing...\n',
+    bufferedOutput: () => 'runtime still importing...\n',
     timeoutMs: 1000
   })
 
-  child.stdout.emit('data', Buffer.from('HERMES_BACKEND_READY port=43213\n'))
+  child.stdout.emit('data', Buffer.from('ZAVORTH_BACKEND_READY port=43213\n'))
 
   assert.equal(await wait, 43213)
 })
@@ -330,9 +330,8 @@ test('bufferedOutput without a sentinel still times out (no false positive)', as
 test('the merged-tail seed recovers a sentinel spliced onto a partial stderr line (#103792)', async () => {
   const child = makeFakeChild()
 
-  // uvicorn's stderr chunk has no trailing newline, so the tail is not line-accurate.
   const port = await waitForDashboardPortAnnouncement(child, {
-    bufferedOutput: () => 'INFO  Started server process [4711]HERMES_BACKEND_READY port=65238',
+    bufferedOutput: () => 'INFO  Started server process [4711]ZAVORTH_BACKEND_READY port=65238',
     timeoutMs: 500
   })
 
@@ -346,7 +345,7 @@ test('the merged-tail seed does not match prose that merely names the sentinel',
     child,
     50,
     () => '',
-    () => 'still waiting for HERMES_BACKEND_READY from the backend\n'
+    () => 'still waiting for ZAVORTH_BACKEND_READY from the backend\n'
   )
 
   await assert.rejects(wait, /Timed out waiting/)

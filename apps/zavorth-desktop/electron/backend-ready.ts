@@ -1,10 +1,9 @@
 import fs from 'node:fs'
 
-// Recognizes Hermes backend/dashboard ready lines as well as Zavorth Native
-// readiness sentinels (ZAVORTH_BACKEND_READY, ZavorthControl web online, Gateway Host listening).
-const _READY_RE = /(?:(?:HERMES|ZAVORTH)_(?:BACKEND|DASHBOARD)_READY port=(\d+)|ZavorthControl web online at http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+)|Gateway Host listening on http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+))/m
+// Recognizes Zavorth Native readiness sentinels (ZAVORTH_BACKEND_READY, ZavorthControl web online, Gateway Host listening).
+const _READY_RE = /(?:ZAVORTH_(?:BACKEND|DASHBOARD)_READY port=(\d+)|ZavorthControl web online at http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+)|Gateway Host listening on http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+))/m
 
-export const READY_IN_MERGED_OUTPUT_RE = /(?:(?<!\w)(?:HERMES|ZAVORTH)_(?:BACKEND|DASHBOARD)_READY port=(\d+)|(?<!\w)ZavorthControl web online at http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+)|(?<!\w)Gateway Host listening on http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+))/
+export const READY_IN_MERGED_OUTPUT_RE = /(?:(?<!\w)ZAVORTH_(?:BACKEND|DASHBOARD)_READY port=(\d+)|(?<!\w)ZavorthControl web online at http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+)|(?<!\w)Gateway Host listening on http:\/\/(?:[0-9.]+|\[::1\]|localhost):(\d+))/
 
 function parseAnnouncedPort(m: RegExpMatchArray | null): number | null {
   if (!m) return null
@@ -19,27 +18,19 @@ function parseAnnouncedPort(m: RegExpMatchArray | null): number | null {
   return null
 }
 
-// The announcement clock starts the instant the backend process is spawned —
-// before uvicorn binds its socket. On a cold install the child must first
-// compile and import the whole `hermes_cli.main` → `web_server` → FastAPI/
-// uvicorn chain, and on Windows real-time AV (Defender) scans every freshly
-// written `.pyc`. That pre-bind cost can run 30-60s on a slow disk, so a tight
-// 45s deadline kills a *healthy but still-starting* backend and respawns it,
-// piling up orphaned processes (issue #50209). A roomier default absorbs the
-// cold-start cost; a warm start still announces in well under a second.
+// The announcement clock starts the instant the backend process is spawned.
 const DEFAULT_PORT_ANNOUNCE_TIMEOUT_MS = 90_000
-// Never trust a deadline tighter than the warm-start path needs; floor at 45s
-// (the historical default) so a malformed override can't reintroduce the loop.
+// Never trust a deadline tighter than the warm-start path needs; floor at 45s.
 const MIN_PORT_ANNOUNCE_TIMEOUT_MS = 45_000
 
 /**
  * Resolve the port-announcement deadline. Honors the
- * HERMES_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS env override (for users on slow
- * disks / aggressive AV who need an even longer cold-start window), clamped
- * to a sane floor so a bad value can't make boot flakier than the default.
+ * ZAVORTH_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS (or legacy HERMES_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS)
+ * env override, clamped to a sane floor so a bad value can't make boot flakier than the default.
  */
 function resolvePortAnnounceTimeoutMs(env = process.env) {
-  const parsed = Number(env.HERMES_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS)
+  const raw = env.ZAVORTH_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS ?? env.HERMES_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS
+  const parsed = Number(raw)
 
   if (Number.isFinite(parsed) && parsed > 0) {
     return Math.max(MIN_PORT_ANNOUNCE_TIMEOUT_MS, Math.round(parsed))
