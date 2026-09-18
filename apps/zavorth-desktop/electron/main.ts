@@ -29,6 +29,8 @@ import {
   systemPreferences
 } from 'electron'
 
+app.setName('Zavorth')
+
 import { classifyActiveRuntime } from './active-runtime-state'
 import {
   destroyKeepaliveAgents,
