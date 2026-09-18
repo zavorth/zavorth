@@ -812,7 +812,7 @@ export class ZavorthMemoryPlaneService {
       const scored = await this.recallScorer.scoreCandidatesAsync(candidates, query, 5);
       if (this.trustLedger) {
         for (const res of scored) {
-          this.trustLedger.recordRecall(String(res.candidate.id), query);
+          await this.trustLedger.recordRecall(res.candidate.key, query);
         }
       }
 

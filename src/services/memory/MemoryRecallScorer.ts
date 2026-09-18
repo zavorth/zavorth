@@ -299,16 +299,7 @@ export class MemoryRecallScorer implements IMemoryRecallScorer {
     }
 
     scoredList.sort((a, b) => b.compositeScore - a.compositeScore);
-    const topResults = scoredList.slice(0, topK);
-
-    // Record recall in ledger for winning candidates
-    if (this.trustLedger) {
-      for (const res of topResults) {
-        await this.trustLedger.recordRecall(res.candidate.key, queryHash);
-      }
-    }
-
-    return topResults;
+    return scoredList.slice(0, topK);
   }
 
   public createAuditReceipt(
