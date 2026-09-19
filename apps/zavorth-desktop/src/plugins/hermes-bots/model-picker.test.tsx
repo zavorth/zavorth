@@ -34,7 +34,7 @@ const { hostMock } = vi.hoisted(() => ({
   }
 }))
 
-vi.mock('@hermes/plugin-sdk', async () => {
+vi.mock('@zavorth/plugin-sdk', async () => {
   const { useQuery } = await import('@tanstack/react-query')
 
   return {

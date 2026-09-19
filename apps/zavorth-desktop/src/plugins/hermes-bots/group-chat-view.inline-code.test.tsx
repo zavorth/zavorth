@@ -16,7 +16,7 @@ import { translateBots } from './i18n-test-helper'
 // is invisible on every dark theme (#114086). The stubs below emit the two
 // shapes the room can produce (renderer path, raw Streamdown fallback) so the
 // real stylesheet's cascade decides, not a regex over the source text.
-vi.mock('@hermes/plugin-sdk', async () => {
+vi.mock('@zavorth/plugin-sdk', async () => {
   const { pluginSdkMock, createGroupGateway } = await import('./group-test-utils')
   const base = await pluginSdkMock(createGroupGateway().host)
 

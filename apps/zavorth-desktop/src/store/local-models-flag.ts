@@ -12,5 +12,5 @@ import { atom } from 'nanostores'
  * it outside tests.
  */
 export const $localModelsEnabled = atom<boolean>(
-  typeof window !== 'undefined' && window.hermesDesktop?.localModelsEnabled === true
+  typeof window !== 'undefined' && window.zavorthDesktop?.localModelsEnabled === true
 )

@@ -1,4 +1,4 @@
-import { isRecord } from '@hermes/shared/i18n'
+import { isRecord } from '@zavorth/shared/i18n'
 
 import { bundledTranslations } from './catalog'
 import { translateRemoteOverlay } from './remote-catalog'

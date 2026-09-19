@@ -11,8 +11,8 @@ const windowControls = {
   toggleMaximize: vi.fn()
 }
 
-const desktopWindow = window as unknown as { hermesDesktop?: Window['hermesDesktop'] }
-const originalHermesDesktop = desktopWindow.hermesDesktop
+const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
+const originalHermesDesktop = desktopWindow.zavorthDesktop
 
 function renderControls(isMaximized = false, path = '/', isFullscreen = false) {
   return render(
@@ -27,15 +27,15 @@ afterEach(() => {
   vi.clearAllMocks()
 
   if (originalHermesDesktop) {
-    desktopWindow.hermesDesktop = originalHermesDesktop
+    desktopWindow.zavorthDesktop = originalHermesDesktop
   } else {
-    delete desktopWindow.hermesDesktop
+    delete desktopWindow.zavorthDesktop
   }
 })
 
 describe('WslgWindowControls', () => {
   it('routes minimize, maximize and close through the desktop bridge', () => {
-    desktopWindow.hermesDesktop = { windowControls } as unknown as Window['hermesDesktop']
+    desktopWindow.zavorthDesktop = { windowControls } as unknown as Window['zavorthDesktop']
 
     renderControls()
 
@@ -52,7 +52,7 @@ describe('WslgWindowControls', () => {
   })
 
   it('exposes restore semantics while maximized', () => {
-    desktopWindow.hermesDesktop = { windowControls } as unknown as Window['hermesDesktop']
+    desktopWindow.zavorthDesktop = { windowControls } as unknown as Window['zavorthDesktop']
 
     renderControls(true)
 
@@ -60,7 +60,7 @@ describe('WslgWindowControls', () => {
   })
 
   it.each(['/settings', '/agents', '/command-center'])('keeps OS controls available on %s', path => {
-    desktopWindow.hermesDesktop = { windowControls } as unknown as Window['hermesDesktop']
+    desktopWindow.zavorthDesktop = { windowControls } as unknown as Window['zavorthDesktop']
 
     renderControls(false, path)
 
@@ -73,7 +73,7 @@ describe('WslgWindowControls', () => {
   })
 
   it('stays hidden while the BrowserWindow is fullscreen', () => {
-    desktopWindow.hermesDesktop = { windowControls } as unknown as Window['hermesDesktop']
+    desktopWindow.zavorthDesktop = { windowControls } as unknown as Window['zavorthDesktop']
 
     renderControls(false, '/', true)
 
@@ -81,7 +81,7 @@ describe('WslgWindowControls', () => {
   })
 
   it('stops pointerdown propagation without cancelling the click', () => {
-    desktopWindow.hermesDesktop = { windowControls } as unknown as Window['hermesDesktop']
+    desktopWindow.zavorthDesktop = { windowControls } as unknown as Window['zavorthDesktop']
     renderControls()
     const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true })
 
@@ -97,7 +97,7 @@ describe('WslgWindowControls', () => {
   })
 
   it('pins an explicit pixel height instead of the contextually-zeroed titlebar var', () => {
-    desktopWindow.hermesDesktop = { windowControls } as unknown as Window['hermesDesktop']
+    desktopWindow.zavorthDesktop = { windowControls } as unknown as Window['zavorthDesktop']
 
     renderControls()
 

@@ -15,7 +15,7 @@ import { capabilityScoped, hermesApi, type ProfileScope, profileScoped, scopedDi
 // Omitting it (every pre-existing caller) means `profileScoped(undefined)`
 // falls back to the app-wide `_apiProfile`, so behavior is byte-identical.
 export function getToolsets(profile?: ProfileScope): Promise<ToolsetInfo[]> {
-  return window.hermesDesktop.api<ToolsetInfo[]>({
+  return window.zavorthDesktop.api<ToolsetInfo[]>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),
     path: '/api/tools/toolsets'
@@ -27,7 +27,7 @@ export function setToolsetEnabled(
   enabled: boolean,
   profile?: ProfileScope
 ): Promise<{ ok: boolean; name: string; enabled: boolean }> {
-  return window.hermesDesktop.api<{ ok: boolean; name: string; enabled: boolean }>({
+  return window.zavorthDesktop.api<{ ok: boolean; name: string; enabled: boolean }>({
     ...capabilityScoped(profile),
     path: `/api/tools/toolsets/${encodeURIComponent(name)}`,
     method: 'PUT',
@@ -36,7 +36,7 @@ export function setToolsetEnabled(
 }
 
 export function getToolsetConfig(name: string, profile?: ProfileScope): Promise<ToolsetConfig> {
-  return window.hermesDesktop.api<ToolsetConfig>({
+  return window.zavorthDesktop.api<ToolsetConfig>({
     ...capabilityScoped(profile),
     path: `/api/tools/toolsets/${encodeURIComponent(name)}/config`
   })
@@ -49,7 +49,7 @@ export function getToolsetModels(
 ): Promise<ToolsetModelsResponse> {
   const suffix = provider ? `?provider=${encodeURIComponent(provider)}` : ''
 
-  return window.hermesDesktop.api<ToolsetModelsResponse>({
+  return window.zavorthDesktop.api<ToolsetModelsResponse>({
     ...capabilityScoped(profile),
     path: `/api/tools/toolsets/${encodeURIComponent(name)}/models${suffix}`
   })
@@ -61,7 +61,7 @@ export function selectToolsetModel(
   provider?: string,
   profile?: ProfileScope
 ): Promise<{ ok: boolean; name: string; model: string }> {
-  return window.hermesDesktop.api<{ ok: boolean; name: string; model: string }>({
+  return window.zavorthDesktop.api<{ ok: boolean; name: string; model: string }>({
     ...capabilityScoped(profile),
     path: `/api/tools/toolsets/${encodeURIComponent(name)}/model`,
     method: 'PUT',
@@ -89,7 +89,7 @@ export function selectToolsetProvider(
   capability?: 'search' | 'extract',
   profile?: ProfileScope
 ): Promise<SelectToolsetProviderResponse> {
-  return window.hermesDesktop.api<SelectToolsetProviderResponse>({
+  return window.zavorthDesktop.api<SelectToolsetProviderResponse>({
     ...capabilityScoped(profile),
     path: `/api/tools/toolsets/${encodeURIComponent(name)}/provider`,
     method: 'PUT',
@@ -102,7 +102,7 @@ export function runToolsetPostSetup(
   key: string,
   profile?: ProfileScope
 ): Promise<ActionResponse & { key: string }> {
-  return window.hermesDesktop.api<ActionResponse & { key: string }>({
+  return window.zavorthDesktop.api<ActionResponse & { key: string }>({
     ...capabilityScoped(profile),
     path: `/api/tools/toolsets/${encodeURIComponent(name)}/post-setup`,
     method: 'POST',

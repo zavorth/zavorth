@@ -680,7 +680,7 @@ const ErrorRecoveryActions: FC = () => {
   // the user needs to see to free space after a disk-full failure).
   const openLocalDir = useCallback(async (resolve: (logsRoot: string) => string, failedMessage: string) => {
     try {
-      const root = await window.hermesDesktop?.logsRoot?.()
+      const root = await window.zavorthDesktop?.logsRoot?.()
 
       if (!root) {
         notifyError(new Error('logs root unavailable'), failedMessage)
@@ -688,7 +688,7 @@ const ErrorRecoveryActions: FC = () => {
         return
       }
 
-      const result = await window.hermesDesktop?.openDir?.(resolve(root))
+      const result = await window.zavorthDesktop?.openDir?.(resolve(root))
 
       if (result && !result.ok) {
         notifyError(new Error(result.error || 'open failed'), failedMessage)
@@ -728,7 +728,7 @@ const ErrorRecoveryActions: FC = () => {
     setModelPickerOpen(true)
   }, [])
 
-  const localFolders = Boolean(window.hermesDesktop?.logsRoot)
+  const localFolders = Boolean(window.zavorthDesktop?.logsRoot)
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">

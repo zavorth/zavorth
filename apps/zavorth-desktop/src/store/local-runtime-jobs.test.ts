@@ -61,7 +61,7 @@ beforeEach(() => {
   setApiRequestProfile('default')
   $activeGatewayRoute.set('default')
   $localRuntimeJobs.set([])
-  window.hermesDesktop = { api } as never
+  window.zavorthDesktop = { api } as never
 })
 afterEach(async () => {
   api.mockResolvedValue({ jobs: [] })

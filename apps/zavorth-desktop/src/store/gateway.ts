@@ -6,7 +6,7 @@ import {
   registryBackendScopeKey,
   resolveGatewayWsUrl,
   type ServerRequest
-} from '@hermes/shared'
+} from '@zavorth/shared'
 import { atom } from 'nanostores'
 
 import type { HermesConnection } from '@/global'
@@ -39,7 +39,7 @@ function dialPriority(spawnPriority: SpawnPriority): { priority: 'foreground' } 
 }
 
 function dialProfile(
-  desktop: NonNullable<typeof window.hermesDesktop>,
+  desktop: NonNullable<typeof window.zavorthDesktop>,
   profile: string,
   spawnPriority: SpawnPriority
 ): Promise<HermesConnection> {
@@ -371,7 +371,7 @@ async function isAttachedSharedRemote(
     return false
   }
 
-  const desktop = window.hermesDesktop
+  const desktop = window.zavorthDesktop
 
   if (!desktop?.getConnectionFor) {
     return false
@@ -547,7 +547,7 @@ function clearTimer(entry: Secondary): void {
 }
 
 async function openSecondary(entry: Secondary, spawnPriority: SpawnPriority = 'background'): Promise<void> {
-  const desktop = window.hermesDesktop
+  const desktop = window.zavorthDesktop
 
   if (!desktop) {
     return
@@ -881,7 +881,7 @@ function createSecondary(profile: string, connectionId: null | string = null): S
 // poisons the active gateway with "not connected" even though the primary is
 // open right next to it.
 async function sharedPrimaryRoute(profile: string, spawnPriority: SpawnPriority = 'background'): Promise<boolean> {
-  const desktop = window.hermesDesktop
+  const desktop = window.zavorthDesktop
 
   if (!desktop) {
     return false
@@ -1062,7 +1062,7 @@ export async function requestGatewayForAgent<T>(
     return requestOnPrimaryGateway<T>(method, { ...params, profile: key }, timeoutMs, signal)
   }
 
-  if (!window.hermesDesktop?.getConnectionFor) {
+  if (!window.zavorthDesktop?.getConnectionFor) {
     throw new Error('This Desktop build cannot dial registry connections. Update Zavorth Desktop.')
   }
 
@@ -1259,7 +1259,7 @@ export async function retainGatewayForAgent(
     return () => undefined
   }
 
-  if (!window.hermesDesktop?.getConnectionFor) {
+  if (!window.zavorthDesktop?.getConnectionFor) {
     // No registry dialing in this build — nothing to hold; the request path
     // will throw its own actionable error.
     return () => undefined
@@ -1494,7 +1494,7 @@ export async function openGatewayForAgent(
     return
   }
 
-  if (!window.hermesDesktop?.getConnectionFor) {
+  if (!window.zavorthDesktop?.getConnectionFor) {
     throw new Error('This Desktop build cannot dial registry connections. Update Zavorth Desktop.')
   }
 
@@ -1548,7 +1548,7 @@ export async function ensureGatewayForAgent(
     return Boolean(isOpen(g.primaryGateway) && !signal?.aborted && applyActive(g.primaryProfile, activationEpoch))
   }
 
-  if (!window.hermesDesktop?.getConnectionFor) {
+  if (!window.zavorthDesktop?.getConnectionFor) {
     throw new Error('This Desktop build cannot dial registry connections. Update Zavorth Desktop.')
   }
 
@@ -1772,7 +1772,7 @@ export function openSecondaryCount(): number {
 // tile-pinned backend keepalive-fresh forever, so LRU eviction and the idle
 // reaper never freed its pool slot (#103375).
 export function touchSecondaryGateways(): void {
-  const desktop = window.hermesDesktop
+  const desktop = window.zavorthDesktop
 
   for (const entry of g.secondaries.values()) {
     if (entry.wantOpen && isOpen(entry.gateway)) {

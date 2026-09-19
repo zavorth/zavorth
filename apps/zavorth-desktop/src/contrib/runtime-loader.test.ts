@@ -35,7 +35,7 @@ beforeEach(() => {
   stopPreviewFileWatch.mockResolvedValue(true)
   onPreviewFileChanged.mockReset()
   getStatus.mockClear()
-  ;(window as unknown as { hermesDesktop: unknown }).hermesDesktop = {
+  ;(window as unknown as { zavorthDesktop: unknown }).zavorthDesktop = {
     desktopPluginsRoot,
     onPreviewFileChanged,
     readDir,
@@ -47,7 +47,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  delete (window as unknown as { hermesDesktop?: unknown }).hermesDesktop
+  delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
 describe('scanDiskPlugins (#66899)', () => {
@@ -269,7 +269,7 @@ describe('plugin source reads (512 KiB preview-cap bug)', () => {
   }
 
   it('loads the full source via readPluginSource when the shell offers it', async () => {
-    ;(window.hermesDesktop as unknown as { readPluginSource: unknown }).readPluginSource = readPluginSource
+    ;(window.zavorthDesktop as unknown as { readPluginSource: unknown }).readPluginSource = readPluginSource
     desktopPluginsRoot.mockResolvedValue('/local/.hermes/desktop-plugins')
     standaloneRootWith('big')
     // The preview read would truncate this source — it must never be used.

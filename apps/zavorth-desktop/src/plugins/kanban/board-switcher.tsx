@@ -32,7 +32,7 @@ import {
   useQuery,
   useQueryClient,
   useValue
-} from '@hermes/plugin-sdk'
+} from '@zavorth/plugin-sdk'
 import { type ReactNode, useEffect, useState } from 'react'
 
 import {

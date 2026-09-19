@@ -210,7 +210,7 @@ beforeEach(() => {
   getAgentRoster.mockResolvedValue(roster)
   selectConnection.mockResolvedValue(undefined)
   openWindow.mockResolvedValue({ ok: true })
-  ;(window as { hermesDesktop?: unknown }).hermesDesktop = { getAgentRoster, openWindow }
+  ;(window as { zavorthDesktop?: unknown }).zavorthDesktop = { getAgentRoster, openWindow }
 })
 
 afterEach(() => {
@@ -223,7 +223,7 @@ afterEach(() => {
   activeConnectionId.set(null)
   profileScope.set('default')
   profiles.set([{ is_default: true, name: 'default' }])
-  delete (window as { hermesDesktop?: unknown }).hermesDesktop
+  delete (window as { zavorthDesktop?: unknown }).zavorthDesktop
 })
 
 describe('ProfileRail fleet mode', () => {

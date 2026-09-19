@@ -186,7 +186,7 @@ describe('main.ts wiring for #90812', () => {
   })
 
   it('routes the connections update-all dispatch through the single-owner claim', () => {
-    const handlerStart = mainSource.indexOf("ipcMain.handle('hermes:connections:update-all',")
+    const handlerStart = mainSource.indexOf("ipcMain.handle('zavorth:connections:update-all',")
     expect(handlerStart).toBeGreaterThan(-1)
     // The handler grew on main (renderer-side exclusions + the managed-SSH
     // dispatch branch) — keep the scan window comfortably past the dial.

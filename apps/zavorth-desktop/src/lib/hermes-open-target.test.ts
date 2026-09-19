@@ -14,20 +14,20 @@ describe('normalizeHermesOpenString', () => {
   })
 
   it('maps plugin-scoped hermes:// deep links to the same path', () => {
-    expect(normalizeHermesOpenString('hermes://index-network/intent/1')).toBe('/index-network/intent/1')
-    expect(normalizeHermesOpenString('hermes://index-network/intent/1?focus=true')).toBe(
+    expect(normalizeHermesOpenString('zavorth://index-network/intent/1')).toBe('/index-network/intent/1')
+    expect(normalizeHermesOpenString('zavorth://index-network/intent/1?focus=true')).toBe(
       '/index-network/intent/1?focus=true'
     )
   })
 
   it('maps hermes://open/… deep links by stripping the open host', () => {
-    expect(normalizeHermesOpenString('hermes://open/index-network/intent/1')).toBe('/index-network/intent/1')
-    expect(normalizeHermesOpenString('hermes://open/settings/plugins')).toBe('/settings/plugins')
+    expect(normalizeHermesOpenString('zavorth://open/index-network/intent/1')).toBe('/index-network/intent/1')
+    expect(normalizeHermesOpenString('zavorth://open/settings/plugins')).toBe('/settings/plugins')
   })
 
   it('rejects reserved hermes kinds and unsafe paths', () => {
-    expect(normalizeHermesOpenString('hermes://blueprint/morning-brief')).toBeNull()
-    expect(normalizeHermesOpenString('hermes://plugin/install')).toBeNull()
+    expect(normalizeHermesOpenString('zavorth://blueprint/morning-brief')).toBeNull()
+    expect(normalizeHermesOpenString('zavorth://plugin/install')).toBeNull()
     expect(normalizeHermesOpenString('https://example.com/x')).toBeNull()
     expect(normalizeHermesOpenString('/../etc/passwd')).toBeNull()
     expect(normalizeHermesOpenString('index-network')).toBeNull()
@@ -42,7 +42,7 @@ describe('resolveHermesOpenPath', () => {
   })
 
   it('resolves href the same as a bare string', () => {
-    expect(resolveHermesOpenPath({ href: 'hermes://index-network/intent/1' })).toBe('/index-network/intent/1')
+    expect(resolveHermesOpenPath({ href: 'zavorth://index-network/intent/1' })).toBe('/index-network/intent/1')
   })
 })
 

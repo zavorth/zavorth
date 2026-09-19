@@ -20,7 +20,7 @@
  * `host` surface instead.
  */
 
-import type { PluginContext } from '@hermes/plugin-sdk'
+import type { PluginContext } from '@zavorth/plugin-sdk'
 import { vi } from 'vitest'
 
 /** One message in a scripted session transcript, in the gateway's own shape. */
@@ -117,7 +117,7 @@ export interface ScriptedGateway {
   calls: PromptCall[]
   /** Times the socket refcount fell to zero — each one reaps a runtime session. */
   disposals: () => number
-  /** The mock `host` the `@hermes/plugin-sdk` mock should expose. */
+  /** The mock `host` the `@zavorth/plugin-sdk` mock should expose. */
   host: Record<string, unknown>
   /** Every RPC, for methods the typed recorders above don't cover. */
   rpc: RpcCall[]
@@ -416,7 +416,7 @@ export function createGroupGateway(options: GatewayOptions = {}): ScriptedGatewa
   }
 }
 
-/** The `@hermes/plugin-sdk` surface the group modules actually reach for.
+/** The `@zavorth/plugin-sdk` surface the group modules actually reach for.
  *  `atom` must be the real nanostores one — the room store IS its atoms — and
  *  it has to come from the CURRENT module generation, so this is built inside
  *  the `vi.mock` factory rather than hoisted alongside it. */

@@ -1,4 +1,4 @@
-import { skillCatalogInstallIdentifier } from '@hermes/shared'
+import { skillCatalogInstallIdentifier } from '@zavorth/shared'
 import { useQuery } from '@tanstack/react-query'
 
 export type CatalogKind = 'skills' | 'plugins'

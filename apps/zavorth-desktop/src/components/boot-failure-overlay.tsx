@@ -104,7 +104,7 @@ export function BootFailureOverlay() {
       return
     }
 
-    void (window.zavorthDesktop || window.hermesDesktop)
+    void (window.zavorthDesktop || window.zavorthDesktop)
       ?.getRecentLogs()
       .then(res => setLogs(res.lines ?? []))
       .catch(() => undefined)
@@ -126,7 +126,7 @@ export function BootFailureOverlay() {
     let cancelled = false
 
     void (async () => {
-      const desktop = window.zavorthDesktop || window.hermesDesktop
+      const desktop = window.zavorthDesktop || window.zavorthDesktop
 
       if (!desktop?.getConnectionConfig) {
         return
@@ -179,20 +179,20 @@ export function BootFailureOverlay() {
 
   const retry = async () => {
     setBusy('retry')
-    await (window.zavorthDesktop || window.hermesDesktop)?.resetBootstrap().catch(() => undefined)
+    await (window.zavorthDesktop || window.zavorthDesktop)?.resetBootstrap().catch(() => undefined)
     window.location.reload()
   }
 
   const repair = async () => {
     setBusy('repair')
-    await (window.zavorthDesktop || window.hermesDesktop)?.repairBootstrap().catch(() => undefined)
+    await (window.zavorthDesktop || window.zavorthDesktop)?.repairBootstrap().catch(() => undefined)
     window.location.reload()
   }
 
   const switchToLocalGateway = async () => {
     setBusy('local')
     // Soft apply: tears down the primary and re-dials in place (shell stays).
-    await (window.zavorthDesktop || window.hermesDesktop)?.applyConnectionConfig({ mode: 'local' }).catch(() => undefined)
+    await (window.zavorthDesktop || window.zavorthDesktop)?.applyConnectionConfig({ mode: 'local' }).catch(() => undefined)
     setBusy(null)
   }
 
@@ -208,7 +208,7 @@ export function BootFailureOverlay() {
     setBusy('signin')
 
     try {
-      const desktop = window.zavorthDesktop || window.hermesDesktop
+      const desktop = window.zavorthDesktop || window.zavorthDesktop
 
       await desktop?.oauthLogoutConnectionConfig?.(remoteReauth.url)
 
@@ -259,7 +259,7 @@ export function BootFailureOverlay() {
     }
   }
 
-  const openLogs = () => void (window.zavorthDesktop || window.hermesDesktop)?.revealLogs().catch(() => undefined)
+  const openLogs = () => void (window.zavorthDesktop || window.zavorthDesktop)?.revealLogs().catch(() => undefined)
   const copy = t.boot.failure
 
   // SSH failures keep their own gloss; every other local failure is classified

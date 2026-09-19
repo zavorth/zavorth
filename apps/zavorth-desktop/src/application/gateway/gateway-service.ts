@@ -3,7 +3,7 @@ import { hermesApi } from '@/hermes'
 
 export class DesktopGatewayApplicationService implements GatewayPort {
   async getConnection(): Promise<GatewayConnectionDescriptor> {
-    const bridge = window.zavorthDesktop || window.hermesDesktop
+    const bridge = window.zavorthDesktop || window.zavorthDesktop
     const raw = await bridge.getConnection()
     return {
       connectionId: raw?.connectionId ?? null,

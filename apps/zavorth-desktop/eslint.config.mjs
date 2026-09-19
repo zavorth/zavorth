@@ -26,8 +26,8 @@ export default [
         {
           patterns: [
             {
-              group: ['@/*', '../*', '@hermes/shared'],
-              message: 'Plugins import only @hermes/plugin-sdk (and react). Missing something? Add it to the SDK.'
+              group: ['@/*', '../*', '@zavorth/shared'],
+              message: 'Plugins import only @zavorth/plugin-sdk (and react). Missing something? Add it to the SDK.'
             }
           ]
         }

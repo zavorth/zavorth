@@ -1,5 +1,5 @@
-import type { GatewayEvent } from '@hermes/shared'
-import type { HermesSkin } from '@hermes/shared/skin'
+import type { GatewayEvent } from '@zavorth/shared'
+import type { HermesSkin } from '@zavorth/shared/skin'
 
 import {
   notifyCronChanged,

@@ -2,7 +2,7 @@ import {
   atom, Button, createBudgetedLoop, GlyphSpinner, icons, Popover, PopoverContent, PopoverTrigger,
   RowButton, SearchField, STATUSBAR_AREAS, Tip, usePluginI18n,
   useQuery, useValue
-} from '@hermes/plugin-sdk'
+} from '@zavorth/plugin-sdk'
 import { useEffect, useRef, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
@@ -175,7 +175,7 @@ function createPlayer(ctx) {
   let timeout = null
   let disposed = false
   let lastVolume = volume.get() || 25
-  const bus = new BroadcastChannel('hermes:radio:playback')
+  const bus = new BroadcastChannel('zavorth:radio:playback')
   const windowId = crypto.randomUUID()
 
   function stop(nextStatus = 'paused') {
@@ -409,7 +409,7 @@ function trackCredit(source) {
 
 async function artistRequest(path, signal, ctx) {
   // The lock and persisted timestamp pace lookups across desktop windows.
-  return navigator.locks.request('hermes:radio:artist-lookup', { signal }, async () => {
+  return navigator.locks.request('zavorth:radio:artist-lookup', { signal }, async () => {
     const delay = Math.max(0, 1100 - (Date.now() - ctx.storage.get('local.artistRequestAt', 0)))
     if (delay) await new Promise(resolve => setTimeout(resolve, delay))
     signal.throwIfAborted()

@@ -1,65 +1,36 @@
 import assert from 'node:assert/strict'
-
 import { test } from 'vitest'
 
-import { dashboardFallbackArgs, serveBackendArgs, sourceDeclaresServe } from './backend-command'
+import {
+  buildZavorthBackendArgs,
+  dashboardFallbackArgs,
+  serveBackendArgs,
+  sourceDeclaresServe
+} from './backend-command'
 
-test('serveBackendArgs builds a headless serve invocation', () => {
-  assert.deepEqual(serveBackendArgs(), ['serve', '--host', '127.0.0.1', '--port', '0'])
+test('serveBackendArgs builds a headless Zavorth invocation', () => {
+  assert.deepEqual(serveBackendArgs(), ['--host', '127.0.0.1', '--port', '0'])
 })
 
 test('serveBackendArgs pins a profile when provided', () => {
-  assert.deepEqual(serveBackendArgs('worker'), ['--profile', 'worker', 'serve', '--host', '127.0.0.1', '--port', '0'])
+  assert.deepEqual(serveBackendArgs('worker'), ['--profile', 'worker', '--host', '127.0.0.1', '--port', '0'])
 })
 
-test('dashboardFallbackArgs rewrites serve -> dashboard --no-open, keeping the -m prefix', () => {
-  const serve = ['-m', 'hermes_cli.main', 'serve', '--host', '127.0.0.1', '--port', '0']
-  assert.deepEqual(dashboardFallbackArgs(serve), [
-    '-m',
-    'hermes_cli.main',
-    'dashboard',
-    '--no-open',
-    '--host',
-    '127.0.0.1',
-    '--port',
-    '0'
-  ])
+test('buildZavorthBackendArgs respects custom port and host', () => {
+  assert.deepEqual(
+    buildZavorthBackendArgs({ profile: 'prod', host: '0.0.0.0', port: 4000 }),
+    ['--profile', 'prod', '--host', '0.0.0.0', '--port', '4000']
+  )
 })
 
-test('dashboardFallbackArgs preserves a --profile flag ahead of serve', () => {
-  const serve = ['-m', 'hermes_cli.main', '--profile', 'worker', 'serve', '--host', '127.0.0.1', '--port', '0']
-  assert.deepEqual(dashboardFallbackArgs(serve), [
-    '-m',
-    'hermes_cli.main',
-    '--profile',
-    'worker',
-    'dashboard',
-    '--no-open',
-    '--host',
-    '127.0.0.1',
-    '--port',
-    '0'
-  ])
-})
-
-test('dashboardFallbackArgs is a no-op (copy) when there is no serve token', () => {
-  const args = ['-m', 'hermes_cli.main', 'dashboard', '--no-open']
+test('dashboardFallbackArgs returns an immutable copy of arguments', () => {
+  const args = ['--host', '127.0.0.1', '--port', '0']
   const out = dashboardFallbackArgs(args)
   assert.deepEqual(out, args)
   assert.notEqual(out, args, 'should return a copy, not the same reference')
 })
 
-test('sourceDeclaresServe detects the serve subparser registration', () => {
-  assert.equal(sourceDeclaresServe('subparsers.add_parser("serve", help="...")'), true)
-  assert.equal(sourceDeclaresServe("subparsers.add_parser('serve')"), true)
-  assert.equal(sourceDeclaresServe('subparsers.add_parser(\n        "serve",\n)'), true)
-})
-
-test('sourceDeclaresServe does not false-positive on the substring "server"', () => {
-  const oldSource = `
-    dashboard_parser = subparsers.add_parser("dashboard", help="Start the web UI dashboard")
-    from hermes_cli.web_server import start_server  # web server
-  `
-
-  assert.equal(sourceDeclaresServe(oldSource), false)
+test('sourceDeclaresServe always confirms Zavorth runtime capability', () => {
+  assert.equal(sourceDeclaresServe('any-source'), true)
+  assert.equal(sourceDeclaresServe(''), true)
 })

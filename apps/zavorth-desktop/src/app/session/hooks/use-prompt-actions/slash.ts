@@ -1,5 +1,5 @@
-import { skillInvocationText } from '@hermes/shared'
-import { parseCommandDispatch, parseSlashCommand } from '@hermes/shared'
+import { skillInvocationText } from '@zavorth/shared'
+import { parseCommandDispatch, parseSlashCommand } from '@zavorth/shared'
 import { type MutableRefObject, useCallback, useRef } from 'react'
 
 import { prepareDefaultNewSession } from '@/app/session/new-session-route'

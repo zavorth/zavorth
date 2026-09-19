@@ -216,7 +216,7 @@ function PreviewLoadError({
             href={error.url}
             onClick={event => {
               event.preventDefault()
-              void window.hermesDesktop?.openExternal(error.url)
+              void window.zavorthDesktop?.openExternal(error.url)
             }}
           >
             {compactUrl(error.url)}
@@ -420,7 +420,7 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
           '({ width: window.innerWidth, height: window.innerHeight })'
         )) as { height: number; width: number }
 
-        const dataUrl = await window.hermesDesktop.capturePreview?.({ rect, viewport, webContentsId })
+        const dataUrl = await window.zavorthDesktop.capturePreview?.({ rect, viewport, webContentsId })
 
         if (!dataUrl) {
           throw new Error('preview capture is unavailable')
@@ -913,8 +913,8 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
     if (
       target.kind !== 'file' ||
       isDesktopFsRemoteMode() ||
-      !window.hermesDesktop?.watchPreviewFile ||
-      !window.hermesDesktop?.onPreviewFileChanged
+      !window.zavorthDesktop?.watchPreviewFile ||
+      !window.zavorthDesktop?.onPreviewFileChanged
     ) {
       return
     }
@@ -947,7 +947,7 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
       reloadPreview()
     }
 
-    const unsubscribe = window.hermesDesktop.onPreviewFileChanged(payload => {
+    const unsubscribe = window.zavorthDesktop.onPreviewFileChanged(payload => {
       if (!active || payload.id !== watchId) {
         return
       }
@@ -965,11 +965,11 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
       }, FILE_RELOAD_DEBOUNCE_MS)
     })
 
-    void window.hermesDesktop
+    void window.zavorthDesktop
       .watchPreviewFile(target.url)
       .then(watch => {
         if (!active) {
-          void window.hermesDesktop?.stopPreviewFileWatch?.(watch.id)
+          void window.zavorthDesktop?.stopPreviewFileWatch?.(watch.id)
 
           return
         }
@@ -992,7 +992,7 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
       }
 
       if (watchId) {
-        void window.hermesDesktop?.stopPreviewFileWatch?.(watchId)
+        void window.zavorthDesktop?.stopPreviewFileWatch?.(watchId)
       }
     }
   }, [appendConsoleEntry, copy, reloadPreview, target.kind, target.url])
@@ -1151,7 +1151,7 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
         return
       }
 
-      const zoom = window.hermesDesktop?.zoom?.factor?.() || 1
+      const zoom = window.zavorthDesktop?.zoom?.factor?.() || 1
       // Window CSS point of the click (the menu anchors here).
       const windowX = params.x / zoom
       const windowY = params.y / zoom
@@ -1187,10 +1187,10 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
             const webContentsId = webview.getWebContentsId?.()
 
             if (typeof webContentsId === 'number') {
-              void window.hermesDesktop?.contextMenuGuestAddWord?.({ webContentsId, word })
+              void window.zavorthDesktop?.contextMenuGuestAddWord?.({ webContentsId, word })
             }
           },
-          copyImage: () => void window.hermesDesktop?.contextMenuCopyImage?.(),
+          copyImage: () => void window.zavorthDesktop?.contextMenuCopyImage?.(),
           // The tag's edit commands act on the focused webContents, and the
           // menu click just parked focus on the HOST body — measured live:
           // selectAll() with host focus selected the address bar + chat
@@ -1298,7 +1298,7 @@ export function PreviewPane({ embedded = false, onRestartServer, reloadRequest =
             onNavigate={navigateTo}
             onOpenExternal={
               !isBrowserWindow() && !canOpenBrowserWindow()
-                ? () => void window.hermesDesktop?.openExternal(currentUrl)
+                ? () => void window.zavorthDesktop?.openExternal(currentUrl)
                 : undefined
             }
             onPopIn={isBrowserWindow() ? () => window.close() : undefined}

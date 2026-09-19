@@ -79,7 +79,7 @@ export function getHermesConfigRecord(
   profile?: ProfileScope,
   { includeDefaults = true }: { includeDefaults?: boolean } = {}
 ): Promise<HermesConfigRecord> {
-  return window.hermesDesktop.api<HermesConfigRecord>({
+  return window.zavorthDesktop.api<HermesConfigRecord>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),
     path: includeDefaults ? '/api/config' : '/api/config?include_defaults=false'
@@ -120,7 +120,7 @@ export function saveHermesConfig(
  *  the profile/connection the Capabilities scope selector points at (possibly
  *  on another registered gateway), mirroring getHermesConfigRecord. */
 export function saveHermesConfigRecord(config: HermesConfigRecord, profile?: ProfileScope): Promise<{ ok: boolean }> {
-  return window.hermesDesktop.api<{ ok: boolean }>({
+  return window.zavorthDesktop.api<{ ok: boolean }>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),
     path: '/api/config',
@@ -138,7 +138,7 @@ export function getEnvVars(profile?: null | string): Promise<Record<string, EnvV
 }
 
 export function setEnvVar(key: string, value: string, profile?: ProfileScope): Promise<{ ok: boolean }> {
-  return window.hermesDesktop.api<{ ok: boolean }>({
+  return window.zavorthDesktop.api<{ ok: boolean }>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),
     path: '/api/env',
@@ -148,7 +148,7 @@ export function setEnvVar(key: string, value: string, profile?: ProfileScope): P
 }
 
 export function deleteEnvVar(key: string, profile?: ProfileScope): Promise<{ ok: boolean }> {
-  return window.hermesDesktop.api<{ ok: boolean }>({
+  return window.zavorthDesktop.api<{ ok: boolean }>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),
     path: '/api/env',
@@ -158,7 +158,7 @@ export function deleteEnvVar(key: string, profile?: ProfileScope): Promise<{ ok:
 }
 
 export function revealEnvVar(key: string, profile?: ProfileScope): Promise<{ key: string; value: string }> {
-  return window.hermesDesktop.api<{ key: string; value: string }>({
+  return window.zavorthDesktop.api<{ key: string; value: string }>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),
     path: '/api/env/reveal',
@@ -241,7 +241,7 @@ export function disconnectOAuthProvider(
 }
 
 export function startOAuthLogin(providerId: string, profile?: ProfileScope): Promise<OAuthStartResponse> {
-  return window.hermesDesktop.api<OAuthStartResponse>({
+  return window.zavorthDesktop.api<OAuthStartResponse>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),
     path: `/api/providers/oauth/${encodeURIComponent(providerId)}/start`,
@@ -270,7 +270,7 @@ export function pollOAuthSession(
   sessionId: string,
   profile?: ProfileScope
 ): Promise<OAuthPollResponse> {
-  return window.hermesDesktop.api<OAuthPollResponse>({
+  return window.zavorthDesktop.api<OAuthPollResponse>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),
     path: `/api/providers/oauth/${encodeURIComponent(providerId)}/poll/${encodeURIComponent(sessionId)}`
