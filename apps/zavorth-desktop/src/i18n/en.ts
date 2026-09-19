@@ -190,7 +190,7 @@ export const en: Translations = {
       desktopBootFailed: "Zavorth couldn't start",
       gatewayConnectionLost: 'Zavorth lost its connection',
       gatewayConnectionLostDetail:
-        'Still trying to reconnect. You can keep reading and drafting. If this keeps up, reconnect now or check your connection settings.',
+        'Reconnecting in the background — keep reading and drafting. If it persists, reconnect manually or open connection settings.',
       reconnectNow: 'Reconnect now',
       connectionSettings: 'Connection settings',
       gatewaySignInRequired: 'Your remote gateway signed you out',
@@ -211,25 +211,25 @@ export const en: Translations = {
     failure: {
       title: "Zavorth couldn't start",
       description:
-        "Zavorth's background service didn't come up. Try one of the recovery steps below. Nothing here deletes your sessions or settings.",
+        'The background service failed to start. Work through the recovery steps below — your sessions and settings stay untouched.',
       details: 'Details',
       remoteTitle: 'Remote gateway sign-in required',
       remoteDescription:
-        'Your remote gateway session has expired. Sign in again to reconnect. Nothing here deletes your sessions or settings.',
+        'The remote gateway session expired. Sign in again to reconnect; your sessions and settings stay untouched.',
       retry: 'Retry',
       repairInstall: 'Repair install',
       useLocalGateway: 'Use local gateway',
       gatewaySettings: 'Gateway settings',
       back: 'Back',
       openLogs: 'Open logs',
-      repairHint: 'Repair re-runs the workspace setup and can take a few minutes on a fresh machine.',
+      repairHint: 'Repair repeats the workspace setup — on a fresh machine, give it a few minutes.',
       remoteSignInHint: signInLabel =>
         `Signs out of the saved remote browser session, then opens ${signInLabel}. Use local gateway to switch to the bundled backend instead.`,
       signOutAndSignIn: 'Sign out & sign in',
-      remoteFailureHint: 'Check the gateway URL and sign-in under Gateway settings, or switch to the local gateway.',
+      remoteFailureHint: 'Verify the gateway URL and sign-in in Gateway settings, or fall back to the local gateway.',
       cloudDownTitle: 'Cloud agent is down',
       cloudDownDescription:
-        'The cloud agent this gateway connects to is returning a server error. It cannot be restarted from here — check its status, switch to the local gateway, or get support.',
+        "This gateway's cloud agent is answering with server errors. Restart isn't available here — check the agent status, switch to the local gateway, or get support.",
       cloudDownHint:
         'The buttons below open the cloud portal (instance status and controls) and our community for support.',
       cloudDownCheckPortal: 'Check portal status',
