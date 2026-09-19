@@ -1,4 +1,4 @@
-import { hermesApi } from '@/api/client'
+import { zavorthClient } from '@/api/client'
 
 import { bundledTranslations } from './catalog'
 import { isBundledLocale } from './languages'
@@ -194,7 +194,7 @@ async function fetchTranslatedBatch(tag: string, entries: FlatStrings): Promise<
   let response: StringsApiResponse
 
   try {
-    const raw: unknown = await hermesApi<unknown>({
+    const raw: unknown = await zavorthClient<unknown>({
       path: '/api/v2/localization/strings',
       method: 'POST',
       body: { locale: tag, entries },

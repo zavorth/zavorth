@@ -168,7 +168,7 @@ function expandRemotePath(p) {
 // (throws a path-naming error if not executable — never silently falls back to a
 // different install). A BLANK path auto-detects: login-shell `command -v` (a
 // non-login `ssh host cmd` PATH misses user installs), then known install paths.
-async function locateHermes(ssh, remoteHermesPath) {
+async function locateZavorth(ssh, remoteHermesPath) {
   const resolveLauncher = async (candidate: string) => {
     // Return the candidate path directly. The hermes binary or wrapper script
     // is executable and handles argument forwarding (e.g. `exec <python> <script> "$@"`)
@@ -248,8 +248,8 @@ async function locateHermes(ssh, remoteHermesPath) {
   }
 
   const err: any = new Error(
-    'Zavorth is not installed on the remote host (could not find a `hermes` executable). ' +
-      'Install it on the remote with:  curl -fsSL https://hermes-agent.nousresearch.com/install.sh | sh  ' +
+    'Zavorth is not installed on the remote host (could not find a `zavorth` executable). ' +
+      'Install it on the remote with:  curl -fsSL https://zavorth.ai/install.sh | sh  ' +
       '— or set the Zavorth path explicitly in the SSH connection settings.'
   )
 
@@ -257,13 +257,12 @@ async function locateHermes(ssh, remoteHermesPath) {
   throw err
 }
 
+const locateHermes = locateZavorth
+
 // Probe the resolved binary's version string (first line of `<hermes> --version`,
-// e.g. "Zavorth Agent v0.18.2 ..."), or '' on failure. Surfaces WHICH hermes a
-// connection uses, so a stale/unexpected install is visible.
-async function probeHermesVersion(ssh, hermesPath) {
+// e.g. "Zavorth Agent v0.18.2 ..."), or '' on failure.
+async function probeZavorthVersion(ssh, hermesPath) {
   try {
-    // Watchdogged: a hung remote CLI must die remotely instead of orphaning
-    // when the local ssh child is SIGKILLed (#110478).
     const out = (await ssh.exec(withRemoteTimeout(`${expandRemotePath(hermesPath)} --version 2>&1`))).trim()
 
     return (out.split('\n')[0] || '').trim()
@@ -271,6 +270,8 @@ async function probeHermesVersion(ssh, hermesPath) {
     return ''
   }
 }
+
+const probeHermesVersion = probeZavorthVersion
 
 async function probeRemotePlatform(ssh) {
   const out = (await ssh.exec('uname -s; uname -m')).trim().split('\n')
@@ -289,14 +290,11 @@ async function probeRemotePlatform(ssh) {
   return { os: osName, arch }
 }
 
-// The HERMES_HOME the remote dashboard will use (explicit env wins, else
-// ~/.hermes). Recorded in the lockfile so a future reuse can tell it's the same
-// state store; best-effort.
-async function probeRemoteHermesHome(ssh) {
+async function probeRemoteZavorthHome(ssh) {
   try {
-    const out = (await ssh.exec('echo "${HERMES_HOME:-$HOME/.hermes}"')).trim().split('\n').pop()
+    const out = (await ssh.exec('echo "${ZAVORTH_HOME:-${HERMES_HOME:-$HOME/.zavorth}}"')).trim().split('\n').pop()
 
-    return out || '~/.hermes'
+    return out || '~/.zavorth'
   } catch (cause) {
     const error: any = new Error('Could not resolve the remote Zavorth home.')
     error.kind = 'transient-transport-error'
@@ -304,6 +302,8 @@ async function probeRemoteHermesHome(ssh) {
     throw error
   }
 }
+
+const probeRemoteHermesHome = probeRemoteZavorthHome
 
 const REMOTE_UPDATE_MARKER_PROBE = String.raw`
 import errno,os,re,sys
@@ -400,6 +400,8 @@ async function listRemoteHermesProfiles(ssh) {
 
   return parseRemoteProfileListing(listing)
 }
+
+const listRemoteZavorthProfiles = listRemoteHermesProfiles
 
 function assertSafeRemoteHome(home) {
   const value = String(home || '').trim()
@@ -1740,7 +1742,9 @@ export {
   isForwardBindCollision,
   isLockfileSkew,
   listRemoteHermesProfiles,
+  listRemoteZavorthProfiles,
   locateHermes,
+  locateZavorth,
   LOCKFILE_SCHEMA_VERSION,
   lockfilePath,
   mintToken,
@@ -1748,7 +1752,9 @@ export {
   ownershipDirectory,
   pidIsOurDashboard,
   probeHermesVersion,
+  probeZavorthVersion,
   probeRemoteHermesHome,
+  probeRemoteZavorthHome,
   probeRemotePlatform,
   PROTOCOL_VERSION,
   readLockfile,

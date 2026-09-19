@@ -15,15 +15,17 @@ export const PROFILE_SCORE_MIN_SIZE_BYTES = 1024
 
 export interface MigrationDeps {
   legacyActivePath: string
-  /** Default profile home (`~/.hermes`). Default's state.db and gateway.pid live here. */
-  hermesHome: string
+  /** Default profile home (`~/.hermes` or `~/.zavorth`). Default's state.db and gateway.pid live here. */
+  hermesHome?: string
+  zavorthHome?: string
   /** Named-profile root (`~/.hermes/profiles`). Does not contain `default`. */
   profilesRoot: string
   existsSync: (path: string) => boolean
   readFileSync: (path: string, encoding: 'utf8') => string
   statSync: (path: string) => { size: number; mtimeMs: number }
   readdirSync: (path: string, options?: { withFileTypes?: boolean }) => Dirent[]
-  isHermesProcess: (pid: number) => boolean
+  isHermesProcess?: (pid: number) => boolean
+  isZavorthProcess?: (pid: number) => boolean
   now: () => number
   writeJson: (path: string, payload: MigrationDecision) => void
   isValidProfileName: (name: string) => boolean
@@ -107,13 +109,19 @@ export function readLegacyActiveProfile(
 export function findRunningGatewayProfiles(
   profilesRoot: string,
   allProfiles: string[],
-  deps: Pick<MigrationDeps, 'existsSync' | 'readFileSync' | 'isHermesProcess'> & { hermesHome?: string }
+  deps: Pick<MigrationDeps, 'existsSync' | 'readFileSync'> & {
+    hermesHome?: string
+    zavorthHome?: string
+    isHermesProcess?: (pid: number) => boolean
+    isZavorthProcess?: (pid: number) => boolean
+  }
 ): string[] {
-  const hermesHome = resolveHermesHome(profilesRoot, deps.hermesHome)
+  const home = resolveHermesHome(profilesRoot, deps.zavorthHome || deps.hermesHome)
+  const isProcess = deps.isZavorthProcess || deps.isHermesProcess || (() => false)
   const running: string[] = []
 
   for (const name of allProfiles) {
-    const pidFile = profileGatewayPidPath(name, hermesHome, profilesRoot)
+    const pidFile = profileGatewayPidPath(name, home, profilesRoot)
 
     if (!deps.existsSync(pidFile)) {
       continue
@@ -133,7 +141,7 @@ export function findRunningGatewayProfiles(
       continue
     }
 
-    if (deps.isHermesProcess(pid)) {
+    if (isProcess(pid)) {
       running.push(name)
     }
   }

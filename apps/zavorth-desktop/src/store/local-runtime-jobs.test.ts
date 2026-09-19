@@ -4,7 +4,7 @@ import { setApiRequestConnection, setApiRequestProfile } from '@/api/client'
 import { $activeGatewayRoute } from '@/store/gateway'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import { $connection } from '@/store/session'
-import type { LocalRuntimeJob } from '@/types/hermes'
+import type { LocalRuntimeJob } from '@/types/zavorth'
 
 import {
   $localRuntimeInstallStarting,

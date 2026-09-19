@@ -23,7 +23,7 @@ export function hasWindowsPathPrefix(exePath: string, venvScriptsDir: string): b
  * references `hindsight_api.main` (the memory daemon the memory plugin
  * spawns DETACHED — it outlives Zavorth and holds venv shims mapped).
  */
-export function isHermesOwnedVenvDaemon(
+export function isZavorthOwnedVenvDaemon(
   exePath: string | null | undefined,
   cmdline: string | null | undefined,
   venvScriptsDir: string
@@ -34,3 +34,5 @@ export function isHermesOwnedVenvDaemon(
 
   return hasWindowsPathPrefix(exePath, venvScriptsDir) && /hindsight_api\.main/i.test(cmdline)
 }
+
+export const isHermesOwnedVenvDaemon = isZavorthOwnedVenvDaemon

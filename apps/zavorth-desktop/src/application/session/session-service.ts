@@ -1,4 +1,4 @@
-﻿import { deleteSession, setSessionArchived } from '@/hermes'
+﻿import { deleteSession, setSessionArchived } from '@/zavorth'
 import type { SessionRepository } from '@/domain/session'
 
 export class DesktopSessionApplicationService implements SessionRepository {

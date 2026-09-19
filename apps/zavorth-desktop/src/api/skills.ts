@@ -6,10 +6,10 @@ import type {
   SkillHubSourcesResponse,
   SkillInfo,
   StarmapGraph
-} from '@/types/hermes'
-import type { ActionResponse } from '@/types/hermes'
+} from '@/types/zavorth'
+import type { ActionResponse } from '@/types/zavorth'
 
-import { capabilityScoped, hermesApi, type ProfileScope, profileScoped, scopedDialPriority } from './client'
+import { capabilityScoped, zavorthClient, type ProfileScope, profileScoped, scopedDialPriority } from './client'
 
 export function getSkills(profile?: ProfileScope): Promise<SkillInfo[]> {
   return window.zavorthDesktop.api<SkillInfo[]>({
@@ -45,7 +45,7 @@ export function setSkillEnabled(
 }
 
 export function getStarmapGraph(): Promise<StarmapGraph> {
-  return hermesApi<StarmapGraph>({
+  return zavorthClient<StarmapGraph>({
     ...profileScoped(),
     // Backend REST contract — stays /api/learning even though the UI feature is
     // now "star map". Renaming this would break against an un-upgraded backend.
@@ -108,7 +108,7 @@ export function getOfficialSkills(profile?: ProfileScope): Promise<{ skills: Off
 }
 
 export function getSkillHubSources(profile?: null | string): Promise<SkillHubSourcesResponse> {
-  return hermesApi<SkillHubSourcesResponse>({
+  return zavorthClient<SkillHubSourcesResponse>({
     ...profileScoped(profile),
     path: '/api/skills/hub/sources',
     timeoutMs: HUB_REQUEST_TIMEOUT_MS
@@ -123,7 +123,7 @@ export function searchSkillsHub(
 ): Promise<SkillHubSearchResponse> {
   const params = new URLSearchParams({ q: query, source, limit: String(limit) })
 
-  return hermesApi<SkillHubSearchResponse>({
+  return zavorthClient<SkillHubSearchResponse>({
     ...profileScoped(profile),
     path: `/api/skills/hub/search?${params.toString()}`,
     timeoutMs: HUB_REQUEST_TIMEOUT_MS
@@ -139,7 +139,7 @@ export function previewSkillHub(identifier: string, profile?: ProfileScope): Pro
 }
 
 export function scanSkillHub(identifier: string, profile?: null | string): Promise<SkillHubScanResult> {
-  return hermesApi<SkillHubScanResult>({
+  return zavorthClient<SkillHubScanResult>({
     ...profileScoped(profile),
     path: `/api/skills/hub/scan?identifier=${encodeURIComponent(identifier)}`,
     timeoutMs: HUB_REQUEST_TIMEOUT_MS

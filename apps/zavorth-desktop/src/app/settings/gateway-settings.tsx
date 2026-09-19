@@ -1553,12 +1553,12 @@ export function GatewaySettings({ embedded = false }: { embedded?: boolean } = {
               <Input
                 className={cn('h-8 font-mono', CONTROL_TEXT)}
                 onChange={event => setState(current => ({ ...current, sshRemoteHermesPath: event.target.value }))}
-                placeholder={g.sshHermesPathPlaceholder}
+                placeholder={g.sshZavorthPathPlaceholder}
                 value={state.sshRemoteHermesPath}
               />
             }
-            description={g.sshHermesPathDesc}
-            title={g.sshHermesPathTitle}
+            description={g.sshZavorthPathDesc}
+            title={g.sshZavorthPathTitle}
           />
         </div>
       ) : null}

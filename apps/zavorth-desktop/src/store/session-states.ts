@@ -33,7 +33,7 @@ import { resolveRememberedActivePane, workspaceScopeKey } from '@/components/pan
 import type { WorkspaceMode } from '@/contrib/types'
 import { stableArray } from '@/lib/stable-array'
 import { readJson, writeJson } from '@/lib/storage'
-import type { SessionInfo } from '@/types/hermes'
+import type { SessionInfo } from '@/types/zavorth'
 
 import { $activeGatewayProfile, normalizeProfileKey } from './profile'
 import { clearAllProviderWaits, clearSessionProviderWait } from './provider-wait'
@@ -799,8 +799,8 @@ export interface SessionTileWorkspaceScope {
 // (and drops runtime bindings so each tile re-resumes against the now-current
 // gateway — which also settles the "tile resumes against the wrong backend" and
 // "stale runtime after respawn" bugs by construction).
-const TILES_KEY = 'hermes.desktop.sessionTiles.v2'
-const LEGACY_TILES_KEY = 'hermes.desktop.sessionTiles.v1'
+const TILES_KEY = 'zavorth.canvas.session_matrix'
+const LEGACY_TILES_KEY = 'zavorth.orchestration.session_cards.v1'
 const TILE_PANE_PREFIX = 'session-tile:'
 const BOTS_TILE_BUCKET = '__bots_workspace__'
 
@@ -1280,7 +1280,7 @@ export function storedSessionIdForRuntimeId(sessionId: string): null | string {
   return sessionId === $activeSessionId.get() && selected ? selected : null
 }
 
-const BOT_CHAT_SCOPE_KEY = 'hermes.desktop.botChatSessions.v1'
+const BOT_CHAT_SCOPE_KEY = 'zavorth.orchestration.agent_threads.v1'
 
 /** Stored ids last opened as a bot's chat. A tile carries `workspaceMode`, but
  *  a bot chat normally lands in MAIN — `in-place` mints no tile when there is
@@ -2177,9 +2177,9 @@ $selectedStoredSessionId.listen(selected => {
   revealTreePane('workspace')
 })
 
-// Dev hook for automation (mirrors __HERMES_LAYOUT_TREE__).
+// Dev hook for automation.
 if ((import.meta.env.DEV || import.meta.env.VITE_PERF_PROBE === '1') && typeof window !== 'undefined') {
-  ;(window as unknown as Record<string, unknown>).__HERMES_SESSION_TILES__ = {
+  const sessionCardsHook = {
     close: closeSessionTile,
     drop: dropSessionState,
     open: openSessionTile,
@@ -2196,4 +2196,6 @@ if ((import.meta.env.DEV || import.meta.env.VITE_PERF_PROBE === '1') && typeof w
     update: (runtimeId: string, updater: (state: ClientSessionState) => ClientSessionState) =>
       sessionTileDelegate()?.updateSession(runtimeId, updater)
   }
+  ;(window as unknown as Record<string, unknown>).__ZAVORTH_SESSION_CARDS__ = sessionCardsHook
+  ;(window as unknown as Record<string, unknown>).__HERMES_SESSION_TILES__ = sessionCardsHook
 }

@@ -1,6 +1,6 @@
 import { resolveGatewayWsUrl } from '@zavorth/shared'
 
-import { getApiRequestConnection, getApiRequestProfile, speakText } from '@/hermes'
+import { getApiRequestConnection, getApiRequestProfile, speakText } from '@/zavorth'
 import {
   cutSentences,
   directTtsConfig,

@@ -7,10 +7,10 @@ import {
   type ProfileScope,
   profileScopeKey,
   saveHermesConfigRecord
-} from '@/hermes'
+} from '@/zavorth'
 import { useI18n } from '@/i18n'
 import { notifyError } from '@/store/notifications'
-import type { HermesConfigRecord } from '@/types/hermes'
+import type { HermesConfigRecord } from '@/types/zavorth'
 
 import { hermesConfigCacheWriter, useHermesConfigRecord } from '../hooks/use-config-record'
 

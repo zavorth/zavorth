@@ -12,7 +12,7 @@
  * through the plugin host loader (next phase); this is that seam.
  */
 
-import { pluginRest, type PluginRestOptions, pluginSocket } from '@/hermes'
+import { pluginRest, type PluginRestOptions, pluginSocket } from '@/zavorth'
 import { createPluginI18n, type PluginI18n } from '@/i18n'
 import { readKey, writeKey } from '@/lib/storage'
 import { dispatchPluginNativeNotification, type PluginNativeNotificationInput } from '@/store/native-notifications'
@@ -20,8 +20,8 @@ import { dispatchPluginNativeNotification, type PluginNativeNotificationInput } 
 import { registry } from './registry'
 import type { Contribution } from './types'
 
-export type { PluginRestOptions } from '@/hermes'
-export type { HermesOpenTarget } from '@/lib/hermes-open-target'
+export type { PluginRestOptions } from '@/zavorth'
+export type { HermesOpenTarget, ZavorthOpenTarget } from '@/lib/zavorth-open-target'
 export type { PluginNativeNotificationInput, PluginNotificationAction } from '@/store/native-notifications'
 
 /** A contribution as a plugin author writes it — provenance + id scoping are
@@ -29,7 +29,7 @@ export type { PluginNativeNotificationInput, PluginNotificationAction } from '@/
 export type PluginContribution = Omit<Contribution, 'source' | 'id'> & { id: string }
 
 /** Namespaced JSON persistence (the VS Code `globalState` analog). Keys live
- *  under `hermes.plugin.<id>.` — plugins can't read or clobber each other. */
+ *  under `zavorth.plugin.<id>.` — plugins can't read or clobber each other. */
 export interface PluginStorage {
   get<T>(key: string, fallback: T): T
   set(key: string, value: unknown): void
@@ -120,11 +120,15 @@ export interface HermesPlugin {
 }
 
 function createPluginStorage(pluginId: string): PluginStorage {
-  const scoped = (key: string) => `hermes.plugin.${pluginId}.${key}`
+  const scoped = (key: string) => `zavorth.plugin.${pluginId}.${key}`
+  const legacyScoped = (key: string) => `hermes.plugin.${pluginId}.${key}`
 
   return {
     get(key, fallback) {
-      const raw = readKey(scoped(key))
+      let raw = readKey(scoped(key))
+      if (raw === null) {
+        raw = readKey(legacyScoped(key))
+      }
 
       if (raw === null) {
         return fallback
@@ -137,7 +141,10 @@ function createPluginStorage(pluginId: string): PluginStorage {
       }
     },
     set: (key, value) => writeKey(scoped(key), JSON.stringify(value)),
-    remove: key => writeKey(scoped(key), null)
+    remove: key => {
+      writeKey(scoped(key), null)
+      writeKey(legacyScoped(key), null)
+    }
   }
 }
 

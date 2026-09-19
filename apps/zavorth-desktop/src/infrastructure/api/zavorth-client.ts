@@ -1,4 +1,4 @@
-﻿import { HermesGateway, hermesApi } from '@/hermes'
+﻿import { HermesGateway, hermesApi } from '@/zavorth'
 
 export class ZavorthGatewayClient extends HermesGateway {}
 

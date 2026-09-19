@@ -704,8 +704,8 @@ const ErrorRecoveryActions: FC = () => {
   )
 
   const openHermesFolder = useCallback(
-    () => openLocalDir(root => root.replace(/[\\/]+logs[\\/]*$/, ''), copy.errorOpenHermesFolderFailed),
-    [copy.errorOpenHermesFolderFailed, openLocalDir]
+    () => openLocalDir(root => root.replace(/[\\/]+logs[\\/]*$/, ''), copy.errorOpenZavorthFolderFailed),
+    [copy.errorOpenZavorthFolderFailed, openLocalDir]
   )
 
   const diagnosticsText = useCallback(
@@ -765,7 +765,7 @@ const ErrorRecoveryActions: FC = () => {
       )}
       {plan.openHermesFolder && localFolders && (
         <button className="aui-error-action" onClick={() => void openHermesFolder()} type="button">
-          {copy.errorOpenHermesFolder}
+          {copy.errorOpenZavorthFolder}
         </button>
       )}
       {plan.retry && (

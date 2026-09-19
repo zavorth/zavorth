@@ -179,13 +179,13 @@ export const en: Translations = {
       loadingSessions: 'Loading recent sessions',
       retryingRemoteBackend: 'Reconnecting to the remote Zavorth backend…',
       startingDesktopConnection: 'Starting connection',
-      startingHermesDesktop: 'Starting Zavorth Desktop…'
+      startingZavorthDesktop: 'Starting Zavorth Desktop…'
     },
     errors: {
       backgroundExited: 'The background service closed unexpectedly. Restart it — your sessions and settings are safe.',
       backgroundExitedDuringStartup: 'Zavorth stopped right after starting.',
       backendStopped: 'Zavorth stopped working in the background',
-      restartHermes: 'Restart Zavorth',
+      restartZavorth: 'Restart Zavorth',
       openLogs: 'Open logs',
       desktopBootFailed: "Zavorth couldn't start",
       gatewayConnectionLost: 'Zavorth lost its connection',
@@ -261,7 +261,7 @@ export const en: Translations = {
     backendOutOfDateMessage:
       'Your Zavorth backend is older than this desktop build and may not work correctly. Update to align them.',
     installMethodUnsupportedTitle: 'Unsupported install method',
-    updateHermes: 'Update Zavorth',
+    updateZavorth: 'Update Zavorth',
     updateReadyTitle: 'Update ready',
     updateReadyMessage: count => `${count} new change${count === 1 ? '' : 's'} available.`,
     updateReadyMessageUnknown: 'A new update is available.',
@@ -289,10 +289,10 @@ export const en: Translations = {
       openaiRejectedApiKey: "OpenAI didn't accept your API key. Update it in Settings → Keys, then try again.",
       openaiTtsNeedsKey: 'Voice needs an OpenAI key. Add one in Settings → Keys.',
       codeSkewRestartRequired: 'Zavorth was updated but is still running the old version. Restart it to finish the update.',
-      restartHermesFailed: "Couldn't restart Zavorth."
+      restartZavorthFailed: "Couldn't restart Zavorth."
     },
     actions: {
-      restartHermes: 'Restart Zavorth',
+      restartZavorth: 'Restart Zavorth',
       openKeys: 'Open Keys',
       openGateways: 'Open Gateways',
       openMaintenance: 'Open Maintenance'
@@ -344,7 +344,7 @@ export const en: Translations = {
   },
 
   billingBlock: {
-    titleNous: 'Out of Nous credits',
+    titleNous: 'Out of Zavorth credits',
     titleProvider: provider => `Out of credits — ${provider}`,
     fallbackMessage: 'Your account is out of credits. Add credits to keep going.',
     openBilling: 'Open billing',
@@ -353,9 +353,9 @@ export const en: Translations = {
   },
 
   sendDiagnostics: {
-    title: 'Send diagnostics to Nous',
+    title: 'Send diagnostics to Zavorth',
     privacyNotice:
-      'This uploads a debug bundle to Nous-internal storage (not a public paste). It includes system info (OS, versions, provider, which API keys are configured — never the keys themselves) and full agent, gateway, and desktop logs (up to 512 KB each), which likely contain conversation content, tool outputs, and file paths. Secrets are redacted before upload. The bundle is viewable only by Nous staff and allowlisted Discord moderators, and auto-deletes after 14 days.',
+      'This uploads a debug bundle to Zavorth diagnostic storage (not a public paste). It includes system info (OS, versions, provider, which API keys are configured — never the keys themselves) and full agent, gateway, and desktop logs (up to 512 KB each), which likely contain conversation content, tool outputs, and file paths. Secrets are redacted before upload. The bundle is viewable only by Zavorth engineering and allowlisted Discord moderators, and auto-deletes after 14 days.',
     upload: 'Upload',
     uploading: 'Uploading…',
     cancel: 'Cancel',
@@ -367,11 +367,11 @@ export const en: Translations = {
       'Your bundle was uploaded privately. Share the link below in your support thread so the team can see your logs.',
     failedTitle: 'Upload failed',
     failedHint:
-      'You can also run `hermes debug share --nous` from a terminal, or `hermes debug share --local` to print the report without uploading.',
+      'You can also run `zavorth debug export` from a terminal, or `zavorth debug inspect` to print the report without uploading.',
     handoffLead: 'Pick up the discussion in:',
     links: {
       github: 'GitHub Issues',
-      portal: 'Nous Portal Support',
+      portal: 'Zavorth Support Portal',
       discord: 'Discord'
     }
   },
@@ -931,7 +931,7 @@ export const en: Translations = {
     uninstallSection: {
       dangerZone: 'Danger zone',
       confirmUninstall: 'Confirm uninstall',
-      uninstallHermes: 'Uninstall Zavorth'
+      uninstallZavorth: 'Uninstall Zavorth'
     },
     poolLimits: {
       warmBotBackendsAria: 'Warm bot backends',
@@ -1161,7 +1161,7 @@ export const en: Translations = {
       cloudLoadingAgents: 'Loading your agents…',
       cloudNoAgents: {
         before: 'No agents found on this account. Create one in the ',
-        linkText: 'Nous portal',
+        linkText: 'Zavorth portal',
         after: ', then refresh.'
       },
       cloudRefresh: 'Refresh',
@@ -1183,7 +1183,7 @@ export const en: Translations = {
       cloudAgentProvisioning: 'Provisioning…',
       cloudStatusLabel: status => `Status: ${status}`,
       remoteUrlTitle: 'Remote URL',
-      remoteUrlDesc: 'Base URL for the remote dashboard backend. Path prefixes are supported, for example /hermes.',
+      remoteUrlDesc: 'Base URL for the remote dashboard backend. Path prefixes are supported, for example /zavorth.',
       probing: 'Checking how this gateway authenticates…',
       probeError: "Zavorth can't reach that address. Check the URL and that the other computer is running Zavorth — sign-in options appear once it answers.",
       signedIn: 'Signed in',
@@ -1255,9 +1255,9 @@ export const en: Translations = {
       sshPortDesc: 'Blank = 22 or the ~/.ssh/config port.',
       sshKeyTitle: 'Identity file',
       sshKeyDesc: 'Private key path. Blank = ssh-agent or ~/.ssh/config.',
-      sshHermesPathTitle: 'Zavorth path (optional)',
-      sshHermesPathDesc: 'Full path to the remote hermes binary. Blank = auto-detect.',
-      sshHermesPathPlaceholder: 'auto-detect',
+      sshZavorthPathTitle: 'Zavorth path (optional)',
+      sshZavorthPathDesc: 'Full path to the remote zavorth binary. Blank = auto-detect.',
+      sshZavorthPathPlaceholder: 'auto-detect',
       sshTestConnection: 'Test SSH',
       sshConnect: 'Connect',
       sshButtonsHint: 'Save applies on the next launch. Connect reconnects now.',
@@ -1269,7 +1269,7 @@ export const en: Translations = {
       sshErrHostKey:
         'The host key has CHANGED since you last connected. Verify this is expected, then run ssh-keygen -R <host> and reconnect.',
       sshErrNotInstalled:
-        'Hermes is not installed on the remote host. Install it there (curl -fsSL https://hermes-agent.nousresearch.com/install.sh | sh) or set the Hermes path.',
+        'Zavorth is not installed on the remote host. Install it there (curl -fsSL https://get.zavorth.io/install.sh | sh) or set the Zavorth path.',
       sshErrPlatform:
         'Unsupported remote platform. Zavorth Desktop SSH mode supports Linux, macOS, and Windows remote hosts.',
       sshErrTimeout: 'SSH connection timed out. The host may be unreachable or asleep.',
@@ -1626,11 +1626,11 @@ export const en: Translations = {
       activeBackend: 'Active',
       activeBackendHint: 'This is your active backend',
       useBackend: 'Use this backend',
-      nousIncluded: 'Included with a Nous subscription — sign in with your Nous account to activate.',
-      nousAuthNeededTitle: 'Sign in with your Nous account',
-      nousAuthNeededMessage: provider => `${provider} is saved but will only work once you sign in with your Nous account.`,
+      nousIncluded: 'Included with a Zavorth subscription — sign in with your Zavorth account to activate.',
+      nousAuthNeededTitle: 'Sign in with your Zavorth account',
+      nousAuthNeededMessage: provider => `${provider} is saved but will only work once you sign in with your Zavorth account.`,
       nousAuthSignIn: 'Sign in',
-      nousAuthDoneTitle: 'Nous account connected',
+      nousAuthDoneTitle: 'Zavorth account connected',
       nousAuthDoneMessage: 'Your subscription backends are now active.',
       nousAuthFailed: 'Nous sign-in did not complete',
       nousAuthFailedMessage: 'Try again.',
@@ -1766,7 +1766,7 @@ export const en: Translations = {
     edit: 'Edit',
     archive: 'Archive',
     skillArchivedTitle: 'Skill archived',
-    skillArchivedMessage: 'Restorable via hermes curator restore.',
+    skillArchivedMessage: 'Restorable via zavorth curator restore.',
     tabPlugins: 'Plugins',
     plugins: {
       agentTitle: 'Agent plugins',
@@ -2055,7 +2055,7 @@ export const en: Translations = {
     noSessions: 'No sessions yet.',
     gatewayRunning: 'Messaging gateway running',
     gatewayStopped: 'Messaging gateway stopped',
-    hermesActiveSessions: (version, count) => `Zavorth ${version} · Active sessions ${count}`,
+    zavorthActiveSessions: (version, count) => `Zavorth ${version} · Active sessions ${count}`,
     restartGateway: 'Restart gateway',
     openBrowser: 'Open browser',
     gatewayRestartFailed: 'Gateway restart failed.',
@@ -2063,7 +2063,7 @@ export const en: Translations = {
     sharedGatewayRestartDescription: bots => `All bots on this device reconnect: ${bots}`,
     sharedGatewayRestartConfirm: 'Restart all',
     sharedGatewayRestarted: count => `Shared gateway restarted (${count} ${count === 1 ? 'bot' : 'bots'})`,
-    updateHermes: 'Update Zavorth',
+    updateZavorth: 'Update Zavorth',
     reloadWindow: 'Reload window',
     actionRunning: 'running',
     actionDone: 'done',
@@ -2304,7 +2304,7 @@ export const en: Translations = {
       },
       MATRIX_HOMESERVER: { label: 'Homeserver URL', placeholder: 'https://matrix.org' },
       MATRIX_ACCESS_TOKEN: { label: 'Access token' },
-      MATRIX_USER_ID: { label: 'Bot user ID', placeholder: '@hermes:example.org' },
+      MATRIX_USER_ID: { label: 'Bot user ID', placeholder: '@zavorth:example.org' },
       MATRIX_ALLOWED_USERS: {
         label: 'Allowed Matrix user IDs',
         help: 'Recommended. Comma-separated user IDs in @user:server format.'
@@ -2430,7 +2430,7 @@ export const en: Translations = {
       title: (profile: string) => `Connect ${profile} to a remote host`,
       description: 'Sessions in this profile will run on the remote Zavorth you point it at, instead of this computer.',
       urlLabel: 'Remote address',
-      urlPlaceholder: 'https://hermes.example.com',
+      urlPlaceholder: 'https://zavorth.example.com',
       urlInvalid: 'Enter a full address starting with http:// or https://',
       tokenLabel: 'Access token',
       tokenPlaceholder: 'Paste the remote session token',
@@ -2990,7 +2990,7 @@ export const en: Translations = {
       '/resume': 'resume a prior session',
       '/details': 'control transcript detail level',
       '/copy': 'copy selection or last assistant message',
-      '/quit': 'exit hermes'
+      '/quit': 'exit Zavorth'
     },
     hotkeyDescs: {
       'composer.mention': 'reference files, folders, urls, git',
@@ -3517,21 +3517,21 @@ export const en: Translations = {
   },
 
   freeTier: {
-    providerRowTitle: 'Nous · free tier',
-    providerRowPitch: 'Sign in with a Nous account to unlock more models and tools.',
+    providerRowTitle: 'Zavorth · free tier',
+    providerRowPitch: 'Sign in with a Zavorth account to unlock more models and tools.',
     readyTitle: 'Zavorth is ready.',
     readyCaption: 'Free · connectors included',
     begin: 'Begin',
-    signInInstead: 'Sign in with a Nous account instead',
+    signInInstead: 'Sign in with a Zavorth account instead',
     otherProviders: 'Other providers',
-    stripTitle: 'Free Nous inference and connectors are now available.',
-    stripBody: 'Open the model picker to try them, or sign in with a Nous account.',
+    stripTitle: 'Free Zavorth inference and connectors are now available.',
+    stripBody: 'Open the model picker to try them, or sign in with a Zavorth account.',
     openModelPicker: 'Open model picker',
     dismiss: 'Dismiss',
-    providerName: 'Nous',
+    providerName: 'Zavorth',
     statusLabel: model => `Nous · ${model}`,
     signIn: 'Sign in',
-    signInHeading: 'Sign in with a Nous account to unlock more models and tools.',
+    signInHeading: 'Sign in with a Zavorth account to unlock more models and tools.',
     settingUp: 'Setting up free inference…',
     codeBody: 'Enter this code in your browser to finish signing in.',
     copyLink: 'Copy link',
@@ -3549,33 +3549,33 @@ export const en: Translations = {
     tryAgain: 'Try again',
     startAgain: 'Start again',
     didNotComplete: "Sign-in didn't finish",
-    rejectedBody: "No problem, you're still on the free Nous service. Sign in whenever you're ready.",
+    rejectedBody: "No problem, you're still on the free Zavorth service. Sign in whenever you're ready.",
     supersededBody: 'A newer sign-in code replaced this one. Use the newest one, or start again.',
     timedOutHeading: 'That sign-in link has expired',
-    timedOutBody: "Start again whenever you're ready. You're still on the free Nous service.",
+    timedOutBody: "Start again whenever you're ready. You're still on the free Zavorth service.",
     retiredBody:
       'Your session ended before the sign-in finished. Zavorth will start a new one; then sign in again whenever you\'re ready.',
     errorBody: "Sign-in didn't finish. Try again whenever you're ready.",
     busyHeading: 'Almost there',
     busyBody: wait =>
-      `Zavorth couldn't finish signing you in because the Nous service is busy. Try again in ${wait}. Your session is still here in the meantime.`,
+      `Zavorth couldn't finish signing you in because the Zavorth service is busy. Try again in ${wait}. Your session is still here in the meantime.`,
     unreachableBody:
-      "Zavorth couldn't reach the Nous service to finish signing you in. Check your internet connection and try again. Your session is still here.",
+      "Zavorth couldn't reach the Zavorth service to finish signing you in. Check your internet connection and try again. Your session is still here.",
     alreadySignedInHeading: 'Already signed in.',
-    alreadySignedInBody: 'This Zavorth is already signed in to a Nous account.',
+    alreadySignedInBody: 'This Zavorth is already signed in to a Zavorth account.',
     setupFailed: {
       gateClosed:
-        "This version of Zavorth can't start without a Nous account. Sign in or create one, it's free and only takes a minute.",
+        "This version of Zavorth can't start without a Zavorth account. Sign in or create one, it's free and only takes a minute.",
       paused:
         'Using Zavorth without signing in is paused for a moment. Zavorth will keep checking. Signing in is free and gets you going right now.',
       rateLimited: wait =>
         `Lots of people are getting started right now, so Zavorth will try again in ${wait}. Signing in is free and skips the wait.`,
       unreachable:
-        "Zavorth couldn't reach the Nous service. Check your internet connection, then tap Try again. Or connect another provider for now.",
-      serverError: 'The Nous service had a hiccup. Tap Try again in a moment, or connect another provider for now.',
+        "Zavorth couldn't reach the Zavorth service. Check your internet connection, then tap Try again. Or connect another provider for now.",
+      serverError: 'The Zavorth service had a hiccup. Tap Try again in a moment, or connect another provider for now.',
       powRequired:
-        "The Nous server asked for a proof of work, but that isn't implemented in your Agent yet. Sign in or create a free Nous account to continue.",
-      locked: "This session can't continue without signing in. Sign in or create a free Nous account to keep going.",
+        "The Zavorth gateway asked for a proof of work, but that isn't implemented in your Agent yet. Sign in or create a free Zavorth account to continue.",
+      locked: "This session can't continue without signing in. Sign in or create a free Zavorth account to keep going.",
       generic: "Zavorth couldn't set up free access without signing in. Signing in is free, or connect another provider.",
       signInBelow: 'Signing in is free. Pick Nous below.',
       tryAgain: 'Try again',
@@ -3596,7 +3596,7 @@ export const en: Translations = {
     localDownloadsHeading: 'Local',
     noAuthenticatedProviders: 'No authenticated providers.',
     pro: 'Pro',
-    proNeedsSubscription: 'Pro models need a paid Nous subscription.',
+    proNeedsSubscription: 'Pro models need a paid Zavorth subscription.',
     free: 'Free',
     freeTier: 'Free tier',
     priceTitle: 'Input / Output price per million tokens',
@@ -4128,11 +4128,11 @@ export const en: Translations = {
         // and the way forward); these bodies stand in for an older backend that sent none.
         free_tier_disabled: {
           title: 'Using Zavorth without signing in is switched off right now',
-          body: "Sign in with a Nous account to keep chatting, it's free."
+          body: "Sign in with a Zavorth account to keep chatting, it's free."
         },
         free_tier_rate_limited: {
           title: "You've used up the allowance for chatting without signing in",
-          body: "It refreshes shortly. Sign in with a Nous account for a bigger allowance, it's free."
+          body: "It refreshes shortly. Sign in with a Zavorth account for a bigger allowance, it's free."
         },
         free_tier_at_capacity: {
           title: 'Chatting without signing in is really busy right now',
@@ -4140,11 +4140,11 @@ export const en: Translations = {
         },
         free_tier_model_not_free: {
           title: "That model isn't available without signing in",
-          body: "Zavorth uses the free model for now. Sign in with a Nous account for more models, it's free."
+          body: "Zavorth uses the free model for now. Sign in with a Zavorth account for more models, it's free."
         },
         free_tier_route: {
           title: "Zavorth couldn't reach the free model on this route",
-          body: "Sign in with a Nous account, it's free, or check the NOUS_INFERENCE_BASE_URL setting."
+          body: "Sign in with a Zavorth account, it's free, or check the ZAVORTH_INFERENCE_BASE_URL setting."
         },
         free_tier_outage: {
           title: 'The free model is having trouble responding right now',
@@ -4152,7 +4152,7 @@ export const en: Translations = {
         },
         free_tier_refused: {
           title: "Zavorth couldn't send that without signing in",
-          body: 'Signing in with a Nous account is free.'
+          body: 'Signing in with a Zavorth account is free.'
         }
       },
       errorAuthKinds: {
@@ -4173,11 +4173,11 @@ export const en: Translations = {
       errorChooseModel: 'Choose a model',
       errorCompressConversation: 'Compress conversation',
       errorCompressFailed: 'Could not compress the conversation',
-      errorOpenHermesFolder: 'Open Zavorth folder',
-      errorOpenHermesFolderFailed: 'Could not open the Zavorth folder',
+      errorOpenZavorthFolder: 'Open Zavorth folder',
+      errorOpenZavorthFolderFailed: 'Could not open the Zavorth folder',
       errorUpdateApiKey: 'Update API key',
       errorSignInAgain: provider => `Sign in to ${provider} again`,
-      errorSignInFreeTier: 'Sign in with a Nous account',
+      errorSignInFreeTier: 'Sign in with a Zavorth account',
       errorOauthExpired: provider =>
         `Your ${provider} sign-in has expired or was revoked. Sign in again to keep chatting.`,
       errorOpenLogs: 'Open logs',
@@ -4224,7 +4224,7 @@ export const en: Translations = {
       reject: 'Reject',
       alwaysTitle: 'Always allow this command?',
       alwaysDescription: pattern =>
-        `This adds the “${pattern}” pattern to your permanent allowlist (~/.hermes/config.yaml). Zavorth won’t ask again for commands like this — in this session or any future one.`,
+        `This adds the “${pattern}” pattern to your permanent allowlist (~/.zavorth/config.yaml). Zavorth won’t ask again for commands like this — in this session or any future one.`,
       alwaysAllow: 'Always allow'
     },
     clarify: {

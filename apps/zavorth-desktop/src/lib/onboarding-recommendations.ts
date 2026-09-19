@@ -1,4 +1,4 @@
-import type { McpCatalogEntry } from '@/types/hermes'
+import type { McpCatalogEntry } from '@/types/zavorth'
 
 export interface OnboardingInterests {
   apps?: readonly string[]

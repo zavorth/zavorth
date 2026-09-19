@@ -7,7 +7,7 @@ import type {
   HermesReviewList,
   HermesReviewShipInfo
 } from '@/global'
-import { hermesApi } from '@/hermes'
+import { hermesApi } from '@/zavorth'
 
 import { desktopFsProfile, isDesktopFsRemoteMode } from './desktop-fs'
 

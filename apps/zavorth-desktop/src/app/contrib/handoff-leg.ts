@@ -4,7 +4,7 @@ import { JsonRpcGatewayError } from '@zavorth/shared'
 
 import type { ClientSessionState } from '@/app/types'
 import type { HandoffPlan } from '@/components/onboarding-chat/setup-profile'
-import type { SessionMessage } from '@/types/hermes'
+import type { SessionMessage } from '@/types/zavorth'
 
 import { markFirstBuildSession } from './handoff-receipt'
 import type { AmbientGatewayRequest } from './session-rpc-dispatcher'

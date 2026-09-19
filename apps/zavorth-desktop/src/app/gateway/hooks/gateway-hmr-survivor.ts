@@ -4,7 +4,7 @@
 // import.meta.hot → byte-for-byte unchanged live unmount.
 
 import type { HermesConnection } from '@/global'
-import type { HermesGateway } from '@/hermes'
+import type { HermesGateway } from '@/zavorth'
 
 export interface GatewaySurvivor {
   gateway: HermesGateway

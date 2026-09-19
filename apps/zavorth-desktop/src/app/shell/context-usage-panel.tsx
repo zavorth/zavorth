@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
-import type { ContextBreakdown, ContextUsageCategory, UsageStats } from '@/types/hermes'
+import type { ContextBreakdown, ContextUsageCategory, UsageStats } from '@/types/zavorth'
 
 interface ContextUsagePanelProps {
   breakdown: ContextBreakdown | null

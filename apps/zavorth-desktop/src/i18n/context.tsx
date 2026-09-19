@@ -1,7 +1,7 @@
 import { applyDocumentLocale, isRecord } from '@zavorth/shared/i18n'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { getHermesConfigRecord, type HermesConfigRecord, saveHermesConfig } from '@/hermes'
+import { getHermesConfigRecord, type HermesConfigRecord, saveHermesConfig } from '@/zavorth'
 
 import { bundledTranslations } from './catalog'
 import {

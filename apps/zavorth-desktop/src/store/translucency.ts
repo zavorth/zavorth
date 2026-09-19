@@ -15,7 +15,7 @@
  * The renderer owns the value and mirrors the resolved state to the main
  * process over IPC. Glass additionally needs page-level work, which lives
  * here: the field surfaces have to get out of the way for the platform
- * material underneath the web contents to read (see the `[data-hermes-glass]`
+ * material underneath the web contents to read (see the `[data-zavorth-glass]`
  * block in styles.css).
  */
 
@@ -90,8 +90,8 @@ export const GLASS_IS_WINDOWS = GLASS_SUPPORTED && !isMacPlatform()
 // Reading v1 as the seed is what carries an already-tuned window across the
 // upgrade — normalizeBook lands those values in `base`, which both appearances
 // inherit until one of them is edited.
-const KEY = 'hermes.desktop.translucency.v2'
-const LEGACY_KEY = 'hermes.desktop.translucency.v1'
+const KEY = 'zavorth.presentation.translucency.v2'
+const LEGACY_KEY = 'zavorth.presentation.translucency.v1'
 
 const read = (): TranslucencyBook =>
   normalizeBook(readJson<unknown>(KEY) ?? readJson<unknown>(LEGACY_KEY), GLASS_SUPPORTED)
@@ -253,10 +253,10 @@ const stopRailTracking = (): void => {
    overlay they stand in covers the very effect they're tuning — the scrim
    plus a deliberately near-opaque card ([data-glass-raised]). A peek ghosts
    the whole overlay layer so the live window IS the preview (see the
-   [data-hermes-translucency-peek] rules in styles.css). A counter rather
+   [data-zavorth-translucency-peek] rules in styles.css). A counter rather
    than a boolean: a held slider drag and a timed pulse from a picker click
    can overlap. */
-const PEEK_ATTR = 'data-hermes-translucency-peek'
+const PEEK_ATTR = 'data-zavorth-translucency-peek'
 
 export const $translucencyPeek = atom<number>(0)
 
@@ -320,9 +320,9 @@ const applyGlassSurfaces = ({ intensity, mode, scope }: TranslucencyState): void
   // no chat-window gate.
   const clearOn = mode === 'clear' && intensity > 0
 
-  root.toggleAttribute('data-hermes-glass-on', glassLive)
-  root.toggleAttribute('data-hermes-glass', glassOn)
-  root.toggleAttribute('data-hermes-clear', clearOn)
+  root.toggleAttribute('data-zavorth-glass-on', glassLive)
+  root.toggleAttribute('data-zavorth-glass', glassOn)
+  root.toggleAttribute('data-zavorth-clear', clearOn)
 
   if (glassLive) {
     root.style.setProperty('--translucency-glass-keep', `${glassSurfaceKeep(intensity)}%`)
@@ -331,9 +331,9 @@ const applyGlassSurfaces = ({ intensity, mode, scope }: TranslucencyState): void
   }
 
   if (glassOn) {
-    root.setAttribute('data-hermes-glass-scope', scope)
+    root.setAttribute('data-zavorth-glass-scope', scope)
   } else {
-    root.removeAttribute('data-hermes-glass-scope')
+    root.removeAttribute('data-zavorth-glass-scope')
   }
 
   if (glassOn && scope === 'sidebar') {

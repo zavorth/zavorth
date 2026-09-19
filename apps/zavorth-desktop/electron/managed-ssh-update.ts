@@ -68,8 +68,10 @@ interface RemoteUpdateTarget {
     exec: (command: string, options?: { timeoutMs?: number; stdinData?: string }) => Promise<string>
   }
   platform: 'Darwin' | 'Linux' | 'Windows'
-  hermesPath: string
-  hermesHome: string
+  hermesPath?: string
+  zavorthPath?: string
+  hermesHome?: string
+  zavorthHome?: string
   pythonPath?: string
 }
 
@@ -210,8 +212,8 @@ function windowsChildPath(home: string, name: string): string {
  */
 function buildPosixManagedUpdateLaunch(target: RemoteUpdateTarget, correlationId: string): string {
   const correlation = validateCorrelationId(correlationId)
-  const home = validateRemoteValue(target.hermesHome, 'Zavorth home')
-  const hermesPath = validateRemoteValue(target.hermesPath, 'launcher path')
+  const home = validateRemoteValue(target.zavorthHome || target.hermesHome, 'Zavorth home')
+  const hermesPath = validateRemoteValue(target.zavorthPath || target.hermesPath, 'launcher path')
   const statusPath = posixChildPath(home, `.update_exit_code.${correlation}`)
   const intentPath = posixChildPath(home, `.update_launch_intent.${correlation}`)
   const outputPath = posixChildPath(home, `logs/desktop-update-${correlation}.log`)
@@ -255,8 +257,8 @@ function buildPosixManagedUpdateLaunch(target: RemoteUpdateTarget, correlationId
 /** Windows equivalent of buildPosixManagedUpdateLaunch. */
 function buildWindowsManagedUpdateLaunch(target: RemoteUpdateTarget, correlationId: string): string {
   const correlation = validateCorrelationId(correlationId)
-  const home = validateRemoteValue(target.hermesHome, 'Zavorth home')
-  const hermesPath = validateRemoteValue(target.hermesPath, 'launcher path')
+  const home = validateRemoteValue(target.zavorthHome || target.hermesHome, 'Zavorth home')
+  const hermesPath = validateRemoteValue(target.zavorthPath || target.hermesPath, 'launcher path')
   const statusPath = windowsChildPath(home, `.update_exit_code.${correlation}`)
   const readyPath = windowsChildPath(home, `.update_coordinator_ready.${correlation}`)
   const intentPath = windowsChildPath(home, `.update_launch_intent.${correlation}`)
@@ -455,7 +457,7 @@ print(json.dumps({'marker':state['state'],'markerPid':state.get('pid'),'launchIn
 
 function buildRemoteUpdateObservationCommand(target: RemoteUpdateTarget, correlationId: string): string {
   const correlation = validateCorrelationId(correlationId)
-  const home = validateRemoteValue(target.hermesHome, 'Zavorth home')
+  const home = validateRemoteValue(target.zavorthHome || target.hermesHome, 'Zavorth home')
 
   if (target.platform === 'Windows') {
     const python = validateRemoteValue(target.pythonPath || '', 'Python path')

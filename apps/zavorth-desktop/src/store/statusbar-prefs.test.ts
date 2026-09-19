@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const LEGACY_VISIBLE_KEY = 'hermes.desktop.statusbarVisible'
+const LEGACY_VISIBLE_KEY = 'zavorth.workspace.statusbar_visible'
 
 const loadStore = () => import('./statusbar-prefs')
 
@@ -39,7 +39,7 @@ describe('statusbar hidden items', () => {
 
   it('surfaces the approval pill for installs that hid it under the v1 defaults, keeping their other choices', async () => {
     window.localStorage.setItem(
-      'hermes.desktop.statusbarHidden',
+      'zavorth.workspace.statusbar_hidden',
       JSON.stringify(['approval-mode', 'cron', 'gateway-health'])
     )
 

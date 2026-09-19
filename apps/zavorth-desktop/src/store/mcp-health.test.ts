@@ -38,7 +38,7 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/hermes', () => ({
+vi.mock('@/zavorth', () => ({
   getHermesConfigRecord: mocks.getHermesConfigRecord,
   setMcpServerEnabled: mocks.setMcpServerEnabled,
   testMcpServer: mocks.testMcpServer

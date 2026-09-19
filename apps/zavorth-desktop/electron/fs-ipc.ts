@@ -18,7 +18,8 @@ import { readDirForIpc } from './fs-read-dir'
 import { gitRootForIpc } from './git-root'
 
 export interface FsIpcDeps {
-  hermesHome: string
+  hermesHome?: string
+  zavorthHome?: string
   readActiveDesktopProfile: () => null | string
   expandUserPath: (value: string) => string
   resolveRequestedPathForIpc: (value: string, options: { purpose: string }) => string
@@ -28,12 +29,14 @@ export interface FsIpcDeps {
 
 export function registerFsIpc({
   hermesHome,
+  zavorthHome,
   readActiveDesktopProfile,
   expandUserPath,
   resolveRequestedPathForIpc,
   directoryExists,
   resolveGitBinary
 }: FsIpcDeps) {
+  const home = zavorthHome || hermesHome || ''
   ipcMain.handle('zavorth:fs:readDir', async (_event, dirPath) => readDirForIpc(dirPath))
 
   ipcMain.handle('zavorth:fs:gitRoot', async (_event, startPath) => gitRootForIpc(startPath))
@@ -89,7 +92,7 @@ export function registerFsIpc({
   // global root.
   async function localPluginsRoot(dirName: string): Promise<string> {
     const profile = readActiveDesktopProfile()
-    const base = profile && profile !== 'default' ? path.join(hermesHome, 'profiles', profile) : hermesHome
+    const base = profile && profile !== 'default' ? path.join(home, 'profiles', profile) : home
 
     return ensureDir(path.join(base, dirName))
   }
@@ -100,9 +103,9 @@ export function registerFsIpc({
   // Earlier builds scoped it per profile; anything left in those folders is
   // moved up once so it does not silently vanish on a profile switch.
   async function desktopPluginsRoot(): Promise<string> {
-    const root = await ensureDir(path.join(hermesHome, DESKTOP_PLUGINS_DIR))
-    await migrateProfileScopedDesktopPlugins(hermesHome, root)
-    await reconcileUnifiedDesktopHalves(hermesHome, root)
+    const root = await ensureDir(path.join(home, DESKTOP_PLUGINS_DIR))
+    await migrateProfileScopedDesktopPlugins(home, root)
+    await reconcileUnifiedDesktopHalves(home, root)
 
     return root
   }
@@ -113,9 +116,9 @@ export function registerFsIpc({
   // update / uninstall through the gateway) so the app-level copy tracks the
   // package without waiting for the next root resolution.
   ipcMain.handle('zavorth:fs:reconcileDesktopPlugins', async () => {
-    const root = await ensureDir(path.join(hermesHome, DESKTOP_PLUGINS_DIR))
+    const root = await ensureDir(path.join(home, DESKTOP_PLUGINS_DIR))
 
-    return reconcileUnifiedDesktopHalves(hermesHome, root)
+    return reconcileUnifiedDesktopHalves(home, root)
   })
 
   // The LOCAL logs root (`<HERMES_HOME>/logs`, profile-aware) — the error

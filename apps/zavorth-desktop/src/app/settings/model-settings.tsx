@@ -17,14 +17,14 @@ import {
   saveMoaModels,
   setEnvVar,
   setModelAssignment
-} from '@/hermes'
+} from '@/zavorth'
 import type {
   AuxiliaryModelsResponse,
   AuxiliaryTaskAssignment,
   MoaConfigResponse,
   MoaModelSlot,
   StaleAuxAssignment
-} from '@/hermes'
+} from '@/zavorth'
 import { useI18n } from '@/i18n'
 import { isCodeSkewRestartRequired } from '@/lib/code-skew-error'
 import { AlertTriangle, Cpu, Loader2 } from '@/lib/icons'

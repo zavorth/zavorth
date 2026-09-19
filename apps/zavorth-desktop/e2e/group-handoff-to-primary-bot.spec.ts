@@ -44,10 +44,10 @@ async function createAgent(page: Page, name: string, title: string): Promise<voi
   await expect(page.getByRole('button', { name: new RegExp(`^${title}\\b`) }).first()).toBeVisible({ timeout: 30_000 })
 }
 
-/** The plugin's persisted room log (`hermes.plugin.hermes-bots.group-chats`). */
+/** The plugin's persisted room log (`zavorth.plugin.agents.group_channels`). */
 async function roomLog(page: Page, group: string): Promise<RoomLogEntry[]> {
   return page.evaluate(name => {
-    const raw = window.localStorage.getItem('hermes.plugin.hermes-bots.group-chats')
+    const raw = window.localStorage.getItem('zavorth.plugin.agents.group_channels')
     const rooms = raw ? (JSON.parse(raw) as Record<string, { log?: RoomLogEntry[] }>) : {}
 
     return rooms[name]?.log ?? []

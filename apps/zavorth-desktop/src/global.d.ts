@@ -1,7 +1,7 @@
 import type { GatewayWsUrlResult } from '@zavorth/shared'
 import type { TranslucencyState } from '@zavorth/shared/translucency'
 
-import type { HermesNotification } from '../electron/notification-types'
+import type { ZavorthNotification } from '../electron/notification-types'
 import type { PoolLimits } from '../electron/pool-limits'
 
 import type { WakeIndicatorState } from './lib/wake-indicator'
@@ -25,14 +25,14 @@ declare global {
       getConnection: (
         profile?: string | null,
         opts?: { priority?: 'foreground' | 'background' }
-      ) => Promise<HermesConnection>
+      ) => Promise<ZavorthConnection>
       // Registry-scoped backend resolution: dial (connectionId, profile). An
       // empty/local connectionId delegates to the legacy getConnection path.
       getConnectionFor?: (payload: {
         connectionId?: null | string
         profile?: null | string
         priority?: 'foreground' | 'background'
-      }) => Promise<HermesConnection>
+      }) => Promise<ZavorthConnection>
       // Registry-scoped fresh WS URL (same result contract as getGatewayWsUrl).
       getGatewayWsUrlFor?: (payload: {
         connectionId?: null | string
@@ -265,7 +265,7 @@ declare global {
         // clear the preference.
         set: (name: string | null) => Promise<DesktopActiveProfile>
       }
-      api: <T>(request: HermesApiRequest) => Promise<T>
+      api: <T>(request: ZavorthApiRequest) => Promise<T>
       notify: (payload: HermesNotification) => Promise<boolean>
       requestMicrophoneAccess: () => Promise<boolean>
       /** read_window_below tool: metadata for the OS window directly underneath this one (never pixels). */
@@ -288,12 +288,12 @@ declare global {
         get: () => Promise<{ defaultMaxMb: number; maxBytes: number; maxMb: number }>
         set: (maxMb: number) => Promise<{ defaultMaxMb: number; maxBytes: number; maxMb: number }>
       }
-      readFileText: (filePath: string) => Promise<HermesReadFileTextResult>
+      readFileText: (filePath: string) => Promise<ZavorthReadFileTextResult>
       /** Full-source read for runtime desktop plugins (readFileText truncates
        *  at the 512 KiB preview cap). Absent on older shells — callers fall
        *  back to readFileText and must reject a `truncated` result. */
-      readPluginSource?: (filePath: string) => Promise<HermesReadFileTextResult>
-      selectPaths: (options?: HermesSelectPathsOptions) => Promise<string[]>
+      readPluginSource?: (filePath: string) => Promise<ZavorthReadFileTextResult>
+      selectPaths: (options?: ZavorthSelectPathsOptions) => Promise<string[]>
       /** Native save dialog; returns the chosen path or null on cancel. */
       selectSavePath?: (options?: {
         defaultPath?: string
@@ -340,15 +340,15 @@ declare global {
       savePastedText: (text: string) => Promise<string>
       saveClipboardImage: () => Promise<string>
       getPathForFile: (file: File) => string
-      normalizePreviewTarget: (target: string, baseDir?: string) => Promise<HermesPreviewTarget | null>
-      watchPreviewFile: (url: string) => Promise<HermesPreviewWatch>
+      normalizePreviewTarget: (target: string, baseDir?: string) => Promise<ZavorthPreviewTarget | null>
+      watchPreviewFile: (url: string) => Promise<ZavorthPreviewWatch>
       /** Watch a directory for entry churn (disk-plugin door); same watcher
        *  registry + onPreviewFileChanged channel as watchPreviewFile. Optional:
        *  older Electron shells predate it and fall back to the readdir poll. */
-      watchDirectory?: (dir: string) => Promise<HermesPreviewWatch>
+      watchDirectory?: (dir: string) => Promise<ZavorthPreviewWatch>
       stopPreviewFileWatch: (id: string) => Promise<boolean>
-      setActiveWork?: (payload: HermesActiveWork) => void
-      setTitleBarTheme?: (payload: HermesTitleBarTheme) => void
+      setActiveWork?: (payload: ZavorthActiveWork) => void
+      setTitleBarTheme?: (payload: ZavorthTitleBarTheme) => void
       setNativeTheme?: (mode: 'dark' | 'light' | 'system') => void
       /** Main-process fact: this OS can back glass with a native material. */
       glassSupported?: boolean
@@ -408,7 +408,7 @@ declare global {
         message: string
         componentStack: string
       }) => void
-      readDir: (path: string) => Promise<HermesReadDirResult>
+      readDir: (path: string) => Promise<ZavorthReadDirResult>
       gitRoot?: (path: string) => Promise<string | null>
       // Reveal a path in the OS file manager (Finder / Explorer).
       revealPath?: (path: string) => Promise<boolean>
@@ -430,7 +430,7 @@ declare global {
       trashPath?: (path: string) => Promise<boolean>
       // Git-driven worktree management for the "Start work" flow.
       git?: {
-        worktreeList: (repoPath: string) => Promise<HermesGitWorktree[]>
+        worktreeList: (repoPath: string) => Promise<ZavorthGitWorktree[]>
         worktreeAdd: (
           repoPath: string,
           options?: { name?: string; branch?: string; base?: string; existingBranch?: string }
@@ -443,25 +443,25 @@ declare global {
         branchSwitch: (repoPath: string, branch: string) => Promise<{ branch: string }>
         // The local branches, plus the remote-tracking refs that have no local
         // branch, for the "convert a branch into a worktree" picker.
-        branchList: (repoPath: string) => Promise<HermesGitBranch[]>
+        branchList: (repoPath: string) => Promise<ZavorthGitBranch[]>
         // Local + remote-tracking branches for the "base branch" picker in the
         // new-worktree dialog. The remote default (origin/HEAD) is flagged so
         // the UI can preselect it.
-        baseBranchList: (repoPath: string) => Promise<HermesGitBaseBranch[]>
+        baseBranchList: (repoPath: string) => Promise<ZavorthGitBaseBranch[]>
         // Compact working-tree status for the composer coding rail. Null on a
         // non-repo / remote backend (where the Electron probe can't run).
-        repoStatus: (repoPath: string) => Promise<HermesRepoStatus | null>
+        repoStatus: (repoPath: string) => Promise<ZavorthRepoStatus | null>
         // Working-tree-vs-HEAD unified diff for one file (the preview's diff
         // view). Empty string when the file is unchanged or not in a repo.
         fileDiff: (repoPath: string, filePath: string) => Promise<string>
         // Codex-style review pane: changed files per scope, per-file diff, and
         // stage / unstage / revert.
         review: {
-          list: (repoPath: string, scope: HermesReviewScope, baseRef?: null | string) => Promise<HermesReviewList>
+          list: (repoPath: string, scope: ZavorthReviewScope, baseRef?: null | string) => Promise<ZavorthReviewList>
           diff: (
             repoPath: string,
             filePath: string,
-            scope: HermesReviewScope,
+            scope: ZavorthReviewScope,
             baseRef?: null | string,
             staged?: boolean
           ) => Promise<string>
@@ -474,15 +474,15 @@ declare global {
           // commit message. Reads only; empty strings off-repo.
           commitContext: (repoPath: string) => Promise<{ diff: string; recent: string }>
           push: (repoPath: string) => Promise<{ ok: boolean }>
-          shipInfo: (repoPath: string) => Promise<HermesReviewShipInfo>
+          shipInfo: (repoPath: string) => Promise<ZavorthReviewShipInfo>
           // The PR on each of the given branches — plus any known only by
           // number — for badging a list of sessions in one request instead of
           // one `pr view` per checkout.
-          prList: (repoPath: string, branches: string[], numbers?: number[]) => Promise<HermesRepoPullRequests>
+          prList: (repoPath: string, branches: string[], numbers?: number[]) => Promise<ZavorthRepoPullRequests>
           // A pasted PR review/issue comment URL resolved to its structured
           // context (author, body, file + line anchor, diff hunk). Null when
           // gh can't answer — the paste stays a plain URL.
-          fetchPrComment: (repoPath: string, url: string) => Promise<HermesPrComment | null>
+          fetchPrComment: (repoPath: string, url: string) => Promise<ZavorthPrComment | null>
           createPr: (repoPath: string) => Promise<{ url: string }>
         }
         // Repo-first discovery: scan bounded roots for git repos (depth-capped).
@@ -499,9 +499,9 @@ declare global {
         cwd: (id: string) => Promise<string | null>
         dispose: (id: string) => Promise<boolean>
         onData: (id: string, callback: (payload: string) => void) => () => void
-        onExit: (id: string, callback: (payload: HermesTerminalExit) => void) => () => void
+        onExit: (id: string, callback: (payload: ZavorthTerminalExit) => void) => () => void
         resize: (id: string, size: { cols: number; rows: number }) => Promise<boolean>
-        start: (options?: { cols?: number; cwd?: string; rows?: number }) => Promise<HermesTerminalSession>
+        start: (options?: { cols?: number; cwd?: string; rows?: number }) => Promise<ZavorthTerminalSession>
         write: (id: string, data: string) => Promise<boolean>
       }
       reachPreviewUrl?: (url: string) => Promise<string>
@@ -535,14 +535,14 @@ declare global {
         repo?: string
         force?: boolean
       }) => Promise<{ ok: boolean; pluginName?: string; path?: string; error?: string }>
-      onWindowStateChanged?: (callback: (payload: HermesWindowState) => void) => () => void
+      onWindowStateChanged?: (callback: (payload: ZavorthWindowState) => void) => () => void
       onFocusSession?: (callback: (sessionId: string) => void) => () => void
       onNotificationAction?: (callback: (payload: { actionId: string; sessionId?: string }) => void) => () => void
       /** Plugin (and other session-less) notification body/action activation. */
       onNotificationActivate?: (
         callback: (payload: { actionId?: string; activate?: string; notifyId?: string; tag?: string }) => void
       ) => () => void
-      onPreviewFileChanged: (callback: (payload: HermesPreviewFileChanged) => void) => () => void
+      onPreviewFileChanged: (callback: (payload: ZavorthPreviewFileChanged) => void) => () => void
       onBackendExit: (callback: (payload: BackendExit) => void) => () => void
       // Soft gateway-mode apply: primary backend was torn down without a window
       // reload. Wipe session lists (skeletons) and re-dial.
@@ -629,13 +629,13 @@ export interface DesktopMarketplaceThemeResult {
   themes: DesktopMarketplaceThemeFile[]
 }
 
-export interface HermesTerminalSession {
+export interface ZavorthTerminalSession {
   cwd: string
   id: string
   shell: string
 }
 
-export interface HermesTerminalExit {
+export interface ZavorthTerminalExit {
   code: number | null
   signal: string | null
 }
@@ -815,7 +815,7 @@ export interface DesktopPluginProfileRoute {
   targetProfile: string
 }
 
-export interface HermesConnection {
+export interface ZavorthConnection {
   baseUrl: string
   darwinMajor?: number
   isFullscreen: boolean
@@ -854,18 +854,18 @@ export interface HermesConnection {
   windowButtonPosition: { x: number; y: number } | null
 }
 
-export interface HermesTitleBarTheme {
+export interface ZavorthTitleBarTheme {
   background: string
   foreground: string
 }
 
 /** Turns in flight, so the main process can confirm before a quit kills them. */
-export interface HermesActiveWork {
+export interface ZavorthActiveWork {
   count: number
   titles: string[]
 }
 
-export interface HermesWindowState {
+export interface ZavorthWindowState {
   darwinMajor?: number
   isFullscreen: boolean
   isMinimized?: boolean
@@ -1291,7 +1291,7 @@ export type DesktopBootstrapEvent =
       docsUrl: string
     }
 
-export interface HermesApiRequest {
+export interface ZavorthApiRequest {
   path: string
   method?: string
   body?: unknown
@@ -1321,7 +1321,7 @@ export interface HermesApiRequest {
   priority?: 'foreground'
 }
 
-export interface HermesPreviewTarget {
+export interface ZavorthPreviewTarget {
   binary?: boolean
   byteSize?: number
   kind: 'file' | 'url'
@@ -1336,7 +1336,7 @@ export interface HermesPreviewTarget {
   url: string
 }
 
-export interface HermesReadFileTextResult {
+export interface ZavorthReadFileTextResult {
   binary?: boolean
   byteSize?: number
   language?: string
@@ -1346,14 +1346,14 @@ export interface HermesReadFileTextResult {
   truncated?: boolean
 }
 
-export interface HermesPreviewWatch {
+export interface ZavorthPreviewWatch {
   id: string
   path: string
 }
 
 // A real git worktree as reported by `git worktree list` (source of truth for
 // the "Start work" flow), as opposed to the session-cwd-derived grouping above.
-export interface HermesGitWorktree {
+export interface ZavorthGitWorktree {
   path: string
   branch: null | string
   isMain: boolean
@@ -1367,7 +1367,7 @@ export interface HermesGitWorktree {
 // that a selection switches the main checkout, and does not make
 // `.worktrees/main`. `isRemote` means that a selection first makes a local
 // branch that tracks the remote one.
-export interface HermesGitBranch {
+export interface ZavorthGitBranch {
   name: string
   checkedOut: boolean
   isDefault: boolean
@@ -1379,7 +1379,7 @@ export interface HermesGitBranch {
 // refs. `isRemote` distinguishes `origin/main` from a local `main` (the UI
 // may show a remote glyph); `isDefault` flags origin/HEAD so the dialog can
 // preselect it.
-export interface HermesGitBaseBranch {
+export interface ZavorthGitBaseBranch {
   name: string
   isRemote: boolean
   isDefault: boolean
@@ -1387,7 +1387,7 @@ export interface HermesGitBaseBranch {
 
 // A single changed path from `git status --porcelain=v2`, classified by state
 // so the coding rail / switcher can group + open the right diff.
-export interface HermesRepoStatusFile {
+export interface ZavorthRepoStatusFile {
   path: string
   staged: boolean
   unstaged: boolean
@@ -1397,7 +1397,7 @@ export interface HermesRepoStatusFile {
 
 // Compact working-tree status for the composer coding rail (parsed from
 // `git status --porcelain=v2 --branch`).
-export interface HermesRepoStatus {
+export interface ZavorthRepoStatus {
   branch: null | string
   // The repo's trunk ("main" / "master" / …), so the UI can offer "branch off
   // the default" from anywhere. Null when no trunk is detected.
@@ -1416,16 +1416,16 @@ export interface HermesRepoStatus {
   added: number
   removed: number
   // Capped changed-file list (REPO_STATUS_FILE_CAP) for the diff/open actions.
-  files: HermesRepoStatusFile[]
+  files: ZavorthRepoStatusFile[]
 }
 
 // Diff scope for the review pane, mirroring Codex: uncommitted working-tree
 // changes, all changes vs the branch base, or everything since the current
 // turn began.
-export type HermesReviewScope = 'branch' | 'lastTurn' | 'uncommitted'
+export type ZavorthReviewScope = 'branch' | 'lastTurn' | 'uncommitted'
 
 // One changed file in the review pane (status letter, +/- lines, staged flag).
-export interface HermesReviewFile {
+export interface ZavorthReviewFile {
   path: string
   added: number
   removed: number
@@ -1434,15 +1434,15 @@ export interface HermesReviewFile {
   staged: boolean
 }
 
-export interface HermesReviewList {
-  files: HermesReviewFile[]
+export interface ZavorthReviewList {
+  files: ZavorthReviewFile[]
   // The resolved base ref the scope diffed against (branch merge-base / turn
   // baseline), or null for the uncommitted scope.
   base: null | string
 }
 
 // The branch's PR (if any) as reported by `gh pr view`.
-export interface HermesReviewPr {
+export interface ZavorthReviewPr {
   url: string
   state: string
   number: number
@@ -1450,7 +1450,7 @@ export interface HermesReviewPr {
 
 // One repo's PRs as reported by `gh pr list`, each tied to the branch it was
 // opened from — how a session row finds its own PR.
-export interface HermesBranchPullRequest {
+export interface ZavorthBranchPullRequest {
   branch: string
   draft: boolean
   number: number
@@ -1460,16 +1460,16 @@ export interface HermesBranchPullRequest {
   url: string
 }
 
-export interface HermesRepoPullRequests {
+export interface ZavorthRepoPullRequests {
   ghReady: boolean
-  prs: HermesBranchPullRequest[]
+  prs: ZavorthBranchPullRequest[]
 }
 
 // A PR review/issue comment resolved from a pasted GitHub URL — the composer's
 // review-comment attachment context. `path`/`line`/`diffHunk` are empty for
 // conversation-tab (issue) comments; `line` is null when the comment is
 // outdated and only `original_line` remained.
-export interface HermesPrComment {
+export interface ZavorthPrComment {
   author: string
   body: string
   diffHunk: string
@@ -1482,29 +1482,29 @@ export interface HermesPrComment {
 }
 // gh availability/auth + the current branch's PR — drives the review pane's PR
 // button (disabled when gh isn't ready, "Open PR" vs "Create PR" otherwise).
-export interface HermesReviewShipInfo {
+export interface ZavorthReviewShipInfo {
   ghReady: boolean
-  pr: HermesReviewPr | null
+  pr: ZavorthReviewPr | null
 }
 
-export interface HermesReadDirEntry {
+export interface ZavorthReadDirEntry {
   name: string
   path: string
   isDirectory: boolean
 }
 
-export interface HermesReadDirResult {
-  entries: HermesReadDirEntry[]
+export interface ZavorthReadDirResult {
+  entries: ZavorthReadDirEntry[]
   error?: string
 }
 
-export interface HermesPreviewFileChanged {
+export interface ZavorthPreviewFileChanged {
   id: string
   path: string
   url: string
 }
 
-export interface HermesSelectPathsOptions {
+export interface ZavorthSelectPathsOptions {
   title?: string
   defaultPath?: string
   directories?: boolean
@@ -1518,3 +1518,33 @@ export interface BackendExit {
   code: number | null
   signal: string | null
 }
+
+// Backward-compatibility aliases for legacy Hermes type symbols
+export type HermesTerminalSession = ZavorthTerminalSession
+export type HermesTerminalExit = ZavorthTerminalExit
+export type HermesConnection = ZavorthConnection
+export type HermesTitleBarTheme = ZavorthTitleBarTheme
+export type HermesActiveWork = ZavorthActiveWork
+export type HermesWindowState = ZavorthWindowState
+export type HermesApiRequest = ZavorthApiRequest
+export type HermesPreviewTarget = ZavorthPreviewTarget
+export type HermesReadFileTextResult = ZavorthReadFileTextResult
+export type HermesPreviewWatch = ZavorthPreviewWatch
+export type HermesGitWorktree = ZavorthGitWorktree
+export type HermesGitBranch = ZavorthGitBranch
+export type HermesGitBaseBranch = ZavorthGitBaseBranch
+export type HermesRepoStatusFile = ZavorthRepoStatusFile
+export type HermesRepoStatus = ZavorthRepoStatus
+export type HermesReviewFile = ZavorthReviewFile
+export type HermesReviewList = ZavorthReviewList
+export type HermesReviewPr = ZavorthReviewPr
+export type HermesBranchPullRequest = ZavorthBranchPullRequest
+export type HermesRepoPullRequests = ZavorthRepoPullRequests
+export type HermesPrComment = ZavorthPrComment
+export type HermesReviewShipInfo = ZavorthReviewShipInfo
+export type HermesReadDirEntry = ZavorthReadDirEntry
+export type HermesReadDirResult = ZavorthReadDirResult
+export type HermesPreviewFileChanged = ZavorthPreviewFileChanged
+export type HermesSelectPathsOptions = ZavorthSelectPathsOptions
+export type HermesReviewScope = ZavorthReviewScope
+export type HermesNotification = ZavorthNotification

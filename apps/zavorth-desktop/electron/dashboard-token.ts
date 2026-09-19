@@ -35,15 +35,15 @@ async function fetchPublicText(url, options: any = {}) {
   return text
 }
 
-function extractInjectedDashboardToken(html) {
-  const match = /window\.__HERMES_SESSION_TOKEN__\s*=\s*("(?:\\.|[^"\\])*")/.exec(String(html || ''))
+function extractInjectedDashboardToken(html: unknown): string | null {
+  const match = /window\.(?:__ZAVORTH_SESSION_TOKEN__|__HERMES_SESSION_TOKEN__)\s*=\s*("(?:\\.|[^"\\])*")/.exec(String(html || ''))
 
   if (!match) {
     return null
   }
 
   try {
-    return JSON.parse(match[1])
+    return JSON.parse(match[1]) as string
   } catch {
     return null
   }

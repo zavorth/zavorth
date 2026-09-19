@@ -1,5 +1,5 @@
 import type { GatewayPort, GatewayConnectionDescriptor, GatewayHealthStatus } from '@/domain/gateway'
-import { hermesApi } from '@/hermes'
+import { hermesApi } from '@/zavorth'
 
 export class DesktopGatewayApplicationService implements GatewayPort {
   async getConnection(): Promise<GatewayConnectionDescriptor> {

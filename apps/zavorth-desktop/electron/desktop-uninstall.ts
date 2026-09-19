@@ -139,8 +139,29 @@ function shouldRemoveAppBundle(isPackaged, appPath) {
  * resolves from the agent source. `q()` single-quote-escapes for the shell
  * (closes-escapes-reopens any embedded apostrophe), defending against spaces.
  */
-function buildPosixCleanupScript({ desktopPid, pythonExe, pythonPath, agentRoot, uninstallArgs, appPath, hermesHome }) {
-  const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`
+export interface CleanupScriptOptions {
+  desktopPid: number | string
+  pythonExe: string
+  pythonPath?: string
+  agentRoot: string
+  uninstallArgs: string[]
+  appPath?: string
+  hermesHome?: string
+  zavorthHome?: string
+}
+
+function buildPosixCleanupScript({
+  desktopPid,
+  pythonExe,
+  pythonPath,
+  agentRoot,
+  uninstallArgs,
+  appPath,
+  hermesHome,
+  zavorthHome
+}: CleanupScriptOptions) {
+  const home = zavorthHome || hermesHome || ''
+  const q = (s: unknown) => `'${String(s).replace(/'/g, `'\\''`)}'`
 
   const lines = [
     '#!/bin/bash',
@@ -154,7 +175,8 @@ function buildPosixCleanupScript({ desktopPid, pythonExe, pythonPath, agentRoot,
     '    sleep 0.5',
     '  done',
     'fi',
-    `export HERMES_HOME=${q(hermesHome)}`
+    `export ZAVORTH_HOME=${q(home)}`,
+    `export HERMES_HOME=${q(home)}`
   ]
 
   if (pythonPath) {
@@ -199,18 +221,21 @@ function buildWindowsCleanupScript({
   agentRoot,
   uninstallArgs,
   appPath,
-  hermesHome
-}) {
+  hermesHome,
+  zavorthHome
+}: CleanupScriptOptions) {
+  const home = zavorthHome || hermesHome || ''
   const pid = Number(desktopPid) || 0
   // cmd.exe has no string escaping inside quotes; strip embedded quotes (paths
   // under %LOCALAPPDATA% never contain them). `&`/`^` in a path would still be
   // a problem, but Zavorth install paths don't use them.
-  const q = s => `"${String(s).replace(/"/g, '')}"`
+  const q = (s: unknown) => `"${String(s).replace(/"/g, '')}"`
 
   const lines = [
     '@echo off',
     'setlocal enableextensions',
-    `set "HERMES_HOME=${String(hermesHome).replace(/"/g, '')}"`,
+    `set "ZAVORTH_HOME=${String(home).replace(/"/g, '')}"`,
+    `set "HERMES_HOME=${String(home).replace(/"/g, '')}"`,
     `set "PID=${pid}"`
   ]
 

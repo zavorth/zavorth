@@ -141,7 +141,7 @@ function reconcileLayout(id: string, tree: LayoutNode): void {
 
   undismissTreePanes(declared)
 
-  // plugins/hermes-bots/plugin.tsx enforces a dock onto Sessions; adoption
+  // plugins/zavorth-agents/plugin.tsx enforces a dock onto Sessions; adoption
   // otherwise adds its roster and a tab strip to the sidebar. Dismiss every
   // undeclared pane, including registry entries not placed yet, so subsequent
   // adoption cannot bring them back. Their own toggles still can.

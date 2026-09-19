@@ -7,7 +7,7 @@ import { formatRefValue } from '@/components/assistant-ui/directive-text'
 import { type ChatMessage, type ChatMessagePart, chatMessageText, textPart } from '@/lib/chat-messages'
 import { normalize } from '@/lib/text'
 import type { ComposerAttachment } from '@/store/composer'
-import type { SessionInfo } from '@/types/hermes'
+import type { SessionInfo } from '@/types/zavorth'
 
 export { BUILTIN_PERSONALITIES } from '@/lib/personalities'
 

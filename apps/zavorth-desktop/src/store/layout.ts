@@ -46,19 +46,19 @@ const SIDEBAR_ROW_META_STORAGE_KEY = 'hermes.desktop.sidebarRowMeta'
 const SIDEBAR_CARD_ROWS_STORAGE_KEY = 'hermes.desktop.sidebarCardRows'
 const SIDEBAR_SHOW_ALL_SESSIONS_STORAGE_KEY = 'hermes.desktop.sidebarShowAllSessions'
 const SIDEBAR_STATUS_FILTER_STORAGE_KEY = 'hermes.desktop.sidebarStatusFilter'
-const SIDEBAR_SHOW_ARCHIVED_STORAGE_KEY = 'hermes.desktop.sidebarShowArchived'
-const SIDEBAR_PROJECT_FILTER_STORAGE_KEY = 'hermes.desktop.sidebarProjectFilter'
-const SIDEBAR_PROFILE_FILTER_STORAGE_KEY = 'hermes.desktop.sidebarProfileFilter'
-const SIDEBAR_PR_FILTER_STORAGE_KEY = 'hermes.desktop.sidebarPrFilter'
-const SIDEBAR_WORKSPACE_ORDER_STORAGE_KEY = 'hermes.desktop.workspaceOrder'
-const SIDEBAR_WORKSPACE_PARENT_ORDER_STORAGE_KEY = 'hermes.desktop.workspaceParentOrder'
-const SIDEBAR_PROJECT_ORDER_STORAGE_KEY = 'hermes.desktop.projectOrder'
-const SIDEBAR_WORKSPACE_COLLAPSED_STORAGE_KEY = 'hermes.desktop.workspaceCollapsed'
-const SIDEBAR_WORKSPACE_NODE_OPEN_STORAGE_KEY = 'hermes.desktop.workspaceNodeOpen'
-const SIDEBAR_DISMISSED_AUTO_PROJECTS_STORAGE_KEY = 'hermes.desktop.dismissedAutoProjects'
-const SIDEBAR_DISMISSED_WORKTREES_STORAGE_KEY = 'hermes.desktop.dismissedWorktrees'
-const PANES_FLIPPED_STORAGE_KEY = 'hermes.desktop.panesFlipped'
-const RIGHT_RAIL_ACTIVE_TAB_STORAGE_KEY = 'hermes.desktop.rightRailActiveTab'
+const SIDEBAR_SHOW_ARCHIVED_STORAGE_KEY = 'zavorth.workspace.sidebar_show_archived'
+const SIDEBAR_PROJECT_FILTER_STORAGE_KEY = 'zavorth.workspace.sidebar_project_filter'
+const SIDEBAR_PROFILE_FILTER_STORAGE_KEY = 'zavorth.workspace.sidebar_profile_filter'
+const SIDEBAR_PR_FILTER_STORAGE_KEY = 'zavorth.workspace.sidebar_pr_filter'
+const SIDEBAR_WORKSPACE_ORDER_STORAGE_KEY = 'zavorth.workspace.order'
+const SIDEBAR_WORKSPACE_PARENT_ORDER_STORAGE_KEY = 'zavorth.workspace.parent_order'
+const SIDEBAR_PROJECT_ORDER_STORAGE_KEY = 'zavorth.projects.order'
+const SIDEBAR_WORKSPACE_COLLAPSED_STORAGE_KEY = 'zavorth.workspace.collapsed_nodes'
+const SIDEBAR_WORKSPACE_NODE_OPEN_STORAGE_KEY = 'zavorth.workspace.node_open'
+const SIDEBAR_DISMISSED_AUTO_PROJECTS_STORAGE_KEY = 'zavorth.projects.dismissed_auto'
+const SIDEBAR_DISMISSED_WORKTREES_STORAGE_KEY = 'zavorth.workspace.dismissed_worktrees'
+const PANES_FLIPPED_STORAGE_KEY = 'zavorth.workspace.panes_flipped'
+const RIGHT_RAIL_ACTIVE_TAB_STORAGE_KEY = 'zavorth.workspace.right_rail_tab'
 
 export const CHAT_SIDEBAR_PANE_ID = 'chat-sidebar'
 export const FILE_BROWSER_PANE_ID = 'file-browser'
@@ -213,7 +213,7 @@ export const $dismissedWorktreeIds = persistentAtom(
 )
 // Only successful git removals may reappear on discovery. Explicit hides,
 // including legacy dismissals without provenance, remain hidden.
-export const $removedWorktreeIds = persistentAtom('hermes.desktop.removedWorktrees', [] as string[], Codecs.stringArray)
+export const $removedWorktreeIds = persistentAtom('zavorth.workspace.removed_worktrees', [] as string[], Codecs.stringArray)
 export const $sidebarPinsOpen = atom(true)
 export const $sidebarRecentsOpen = atom(true)
 // Cron-job sessions live in their own section below recents, collapsed by

@@ -107,8 +107,8 @@ export interface PetGenProvider {
   default: boolean
 }
 
-const PROVIDER_KEY = 'hermes.desktop.petgen.provider'
-const REMIX_CONFIRMED_KEY = 'hermes.desktop.petgen.remixConfirmed'
+const PROVIDER_KEY = 'zavorth.companion.gen_provider'
+const REMIX_CONFIRMED_KEY = 'zavorth.companion.remix_confirmed'
 
 /** Reference-capable providers available to pick (from `pet.generate.status`). */
 export const $petGenProviders = atom<PetGenProvider[]>([])

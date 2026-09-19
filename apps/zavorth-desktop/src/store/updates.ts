@@ -14,7 +14,7 @@ import type {
   DesktopUpdateStatus,
   DesktopVersionInfo
 } from '@/global'
-import { checkHermesUpdate, getActionStatus, updateHermes } from '@/hermes'
+import { checkZavorthUpdate, getActionStatus, updateZavorth } from '@/zavorth'
 import { translateNow } from '@/i18n'
 import { persistString, storedString } from '@/lib/storage'
 import { $connectionsRegistry, refreshConnectionsRegistry } from '@/store/connections'
@@ -22,7 +22,7 @@ import { reconnectGateway } from '@/store/gateway-reconnect'
 import { dismissNotification, notify } from '@/store/notifications'
 import { onboardingSurfaceActive } from '@/store/onboarding-presence'
 import { $connection } from '@/store/session'
-import type { BackendUpdateCheckResponse } from '@/types/hermes'
+import type { BackendUpdateCheckResponse } from '@/types/zavorth'
 
 export interface UpdateApplyState {
   applying: boolean
@@ -168,7 +168,7 @@ export function reportBackendContract(contract: number | undefined): void {
 
   notify({
     action: {
-      label: translateNow('notifications.updateHermes'),
+      label: translateNow('notifications.updateZavorth'),
       onClick: () => {
         snoozeSkewToast()
         void applyBackendUpdate()
@@ -417,7 +417,7 @@ export async function checkBackendUpdates({
   $backendUpdateChecking.set(true)
 
   try {
-    const status = mapBackendCheck(await checkHermesUpdate(force))
+    const status = mapBackendCheck(await checkZavorthUpdate(force))
     $backendUpdateStatus.set(status)
     maybeNotifyUpdateAvailable(status, 'backend')
 
@@ -494,8 +494,8 @@ export async function applyUpdates(opts: DesktopUpdateApplyOptions = {}): Promis
         ...IDLE,
         applying: false,
         stage: 'manual',
-        message: result.command ?? 'hermes update',
-        command: result.command ?? 'hermes update'
+        message: result.command ?? 'zavorth update',
+        command: result.command ?? 'zavorth update'
       })
 
       return result
@@ -639,7 +639,7 @@ function completedAfterRestart(
   status: Awaited<ReturnType<typeof getActionStatus>>,
   actionId: string | undefined
 ): boolean {
-  return !!actionId && status.lines.some(line => line === `=== hermes-update completed ${actionId} ===`)
+  return !!actionId && status.lines.some(line => line === `=== zavorth-update completed ${actionId} ===` || line === `=== hermes-update completed ${actionId} ===`)
 }
 
 /** Whether the durable update receipt attached to the status proves the
@@ -698,12 +698,12 @@ async function runBackendUpdate(): Promise<DesktopUpdateApplyResult> {
       ? previousStatus.targetSha.slice('backend:'.length)
       : undefined
 
-    const started = await updateHermes()
+    const started = await updateZavorth()
     const applyStartedAtMs = Date.now()
 
     if (!started.ok) {
       const message = (started as { message?: string }).message || translateNow('updates.applyStatus.notAvailable')
-      const command = (started as { update_command?: string }).update_command || 'hermes update'
+      const command = (started as { update_command?: string }).update_command || 'zavorth update'
       $backendUpdateApply.set({ ...IDLE, applying: false, stage: 'manual', message, command })
 
       return { ok: false, error: 'manual', manual: true, message, command }
@@ -773,7 +773,7 @@ async function runBackendUpdate(): Promise<DesktopUpdateApplyResult> {
 
       if (!started.action_id && last.exit_code === null) {
         try {
-          const status = await checkHermesUpdate(true)
+          const status = await checkZavorthUpdate(true)
 
           if (legacyBackendReachedTarget(status, requestedTargetSha, previousVersion)) {
             return finishBackendApply(true)
@@ -1017,7 +1017,7 @@ let lastConnectionMode: string | undefined
 export const BACKGROUND_UPDATE_CHECK_MS = 24 * 60 * 60 * 1000
 // Focus re-checks are bounded by the same day-long cadence, tracked here so a
 // user who alt-tabs every minute never turns focus into a poll.
-const FOCUS_RECHECK_KEY = 'hermes.updates.last-passive-check'
+const FOCUS_RECHECK_KEY = 'zavorth.updates.last-passive-check'
 
 function passiveCheckDue(now: number): boolean {
   const last = Number(storedString(FOCUS_RECHECK_KEY) ?? 0)

@@ -10,7 +10,7 @@ export const DEFAULT_HEALTH_PROBE_TIMEOUT_MS = 5_000
 type FetchPublicJson = (url: string, options?: { timeoutMs?: number }) => Promise<unknown>
 type FetchJson = (url: string, token?: string | null, options?: { timeoutMs?: number }) => Promise<unknown>
 
-export interface HermesReadyOptions {
+export interface ZavorthReadyOptions {
   fetchPublicJson: FetchPublicJson
   fetchJson: FetchJson
   token?: string | null
@@ -22,18 +22,16 @@ export interface HermesReadyOptions {
   now?: () => number
   /**
    * Credentialed health probe. When supplied, readiness is probed with the
-   * connection's own credentials instead of anonymously — which is what lets
-   * a gated backend answer 404 for a genuinely missing /api/health, and what
-   * makes a 401 from this probe mean "session rejected" rather than "route
-   * behind a gate". Defaults to the credential-free `fetchPublicJson`.
+   * connection's own credentials instead of anonymously.
    */
   probeHealth?: (url: string, options?: { timeoutMs?: number }) => Promise<unknown>
   /**
-   * Whether `probeHealth` actually presents credentials. Distinguishes the
-   * two very different meanings of a 401 (see `waitForHermesReady`).
+   * Whether `probeHealth` actually presents credentials.
    */
   probeIsCredentialed?: boolean
 }
+
+export type HermesReadyOptions = ZavorthReadyOptions
 
 export const REMOTE_SESSION_EXPIRED_MESSAGE =
   'Your remote gateway session has expired. Open Settings → Gateway and click "Sign in" again.'
@@ -104,8 +102,8 @@ export function isServerSideHttpError(error: unknown): {
  * isCloudBackendDown, statusCode, detail, and the original cause. The renderer
  * overlay keys on isCloudBackendDown/statusCode; main owns the classification.
  */
-export function makeNousCloudBackendDownError(baseUrl: string, error: unknown): Error | null {
-  if (!isNousCloudAgentUrl(baseUrl)) {
+export function makeZavorthCloudBackendDownError(baseUrl: string, error: unknown): Error | null {
+  if (!isZavorthCloudAgentUrl(baseUrl)) {
     return null
   }
 
@@ -120,18 +118,21 @@ export function makeNousCloudBackendDownError(baseUrl: string, error: unknown): 
   try {
     hostname = new URL(baseUrl).hostname
   } catch {
-    // baseUrl is known to parse (isNousCloudAgentUrl already did); keep the raw
-    // value as a last resort rather than throwing.
+    // baseUrl is known to parse
   }
 
   const detail = error instanceof Error ? error.message : String(error ?? '')
+  const isNousHost = hostname.includes('nousresearch.com')
+  const brand = isNousHost ? 'Nous' : 'Zavorth'
+  const portal = isNousHost ? 'https://portal.nousresearch.com' : 'https://portal.zavorth.com'
+  const discord = isNousHost ? 'discord.gg/NousResearch' : 'discord.gg/zavorth'
 
   const err = new Error(
-    `Nous Cloud agent ${hostname} is down ` +
+    `${brand} Cloud agent ${hostname} is down ` +
       `(HTTP ${serverError.statusCode}: server-side fault). ` +
-      'Check https://portal.nousresearch.com for backend status, ' +
+      `Check ${portal} for backend status, ` +
       'or switch to Local mode in Settings → Gateway. ' +
-      'You can also reach out on Discord at discord.gg/NousResearch ' +
+      `You can also reach out on Discord at ${discord} ` +
       'for immediate assistance. ' +
       `Original detail: ${detail}`
   ) as any
@@ -144,21 +145,19 @@ export function makeNousCloudBackendDownError(baseUrl: string, error: unknown): 
   return err
 }
 
-/**
- * True when the backend URL points at a Nous-managed Zavorth Cloud instance
- * (e.g. ares-3009.agents.nousresearch.com). These are Fly.io-hosted machines
- * the user cannot restart themselves — a 503 from one means the server is down
- * and the recovery path is Portal/Discord/wait.
- */
-export function isNousCloudAgentUrl(baseUrl: string): boolean {
+export const makeNousCloudBackendDownError = makeZavorthCloudBackendDownError
+
+export function isZavorthCloudAgentUrl(baseUrl: string): boolean {
   try {
     const host = new URL(baseUrl).hostname
 
-    return host.endsWith('.agents.nousresearch.com')
+    return host.endsWith('.agents.zavorth.com') || host.endsWith('.agents.nousresearch.com')
   } catch {
     return false
   }
 }
+
+export const isNousCloudAgentUrl = isZavorthCloudAgentUrl
 
 export function isMissingHealthEndpointError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '')
@@ -230,7 +229,7 @@ function supersededError() {
   return error
 }
 
-export async function waitForHermesReady(baseUrl: string, options: HermesReadyOptions): Promise<void> {
+export async function waitForZavorthReady(baseUrl: string, options: ZavorthReadyOptions): Promise<void> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_BACKEND_READY_TIMEOUT_MS
   const pollMs = options.pollMs ?? DEFAULT_BACKEND_READY_POLL_MS
   const healthProbeTimeoutMs = options.healthProbeTimeoutMs ?? DEFAULT_HEALTH_PROBE_TIMEOUT_MS
@@ -317,3 +316,5 @@ export async function waitForHermesReady(baseUrl: string, options: HermesReadyOp
 
   throw new Error(`Zavorth backend did not become ready: ${detail}`)
 }
+
+export const waitForHermesReady = waitForZavorthReady

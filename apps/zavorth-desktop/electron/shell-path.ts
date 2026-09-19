@@ -24,12 +24,14 @@ import { appendUniquePathEntries, delimiterForPlatform, pathEnvKey } from './bac
 // Every attempt is bounded by a timeout, stdin is closed immediately, and any
 // failure leaves PATH untouched.
 
-const PATH_START = '__HERMES_LOGIN_PATH_START__'
-const PATH_END = '__HERMES_LOGIN_PATH_END__'
+const PATH_START = '__ZAVORTH_LOGIN_PATH_START__'
+const PATH_END = '__ZAVORTH_LOGIN_PATH_END__'
+const LEGACY_PATH_START = '__HERMES_LOGIN_PATH_START__'
+const LEGACY_PATH_END = '__HERMES_LOGIN_PATH_END__'
 const PROBE_COMMAND = "printf '%s' \"" + PATH_START + '${PATH}' + PATH_END + '"'
 const ATTEMPT_TIMEOUT_MS = 5000
 
-function loginShellExecutable(env: any = process.env, platform = process.platform) {
+function loginShellExecutable(env: Record<string, string | undefined> = process.env, platform = process.platform): string {
   const shell = typeof env?.SHELL === 'string' ? env.SHELL.trim() : ''
 
   if (shell) {
@@ -43,16 +45,24 @@ function loginShellExecutable(env: any = process.env, platform = process.platfor
 // Extract $PATH from between the sentinel markers. Uses the LAST start marker
 // so a profile that echoes the environment (or the command line itself) can't
 // poison the capture with an earlier partial match.
-function extractSentinelPath(stdout) {
+function extractSentinelPath(stdout: unknown): string | null {
   const text = String(stdout || '')
-  const start = text.lastIndexOf(PATH_START)
+  let start = text.lastIndexOf(PATH_START)
+  let markerLen = PATH_START.length
+  let endMarker = PATH_END
+
+  if (start === -1) {
+    start = text.lastIndexOf(LEGACY_PATH_START)
+    markerLen = LEGACY_PATH_START.length
+    endMarker = LEGACY_PATH_END
+  }
 
   if (start === -1) {
     return null
   }
 
-  const valueStart = start + PATH_START.length
-  const end = text.indexOf(PATH_END, valueStart)
+  const valueStart = start + markerLen
+  const end = text.indexOf(endMarker, valueStart)
 
   if (end === -1) {
     return null

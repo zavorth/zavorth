@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
-import { hermesApi } from '@/api/client'
+import { zavorthClient } from '@/api/client'
 
 import { bundledTranslations } from './catalog'
 import { isBundledLocale, normalizeDynamicTag } from './languages'
@@ -13,9 +13,9 @@ import {
 } from './remote-catalog'
 import type { Translations } from './types'
 
-vi.mock('@/api/client', () => ({ hermesApi: vi.fn() }))
+vi.mock('@/api/client', () => ({ zavorthClient: vi.fn() }))
 
-const apiMock = hermesApi as unknown as Mock
+const apiMock = zavorthClient as unknown as Mock
 
 function fakeTree(): Translations {
   return {

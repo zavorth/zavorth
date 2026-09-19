@@ -30,7 +30,7 @@ import {
   profileScopeKey,
   saveMcpServers,
   testMcpServer
-} from '@/hermes'
+} from '@/zavorth'
 import { type Translations, useI18n } from '@/i18n'
 import { startCompletionPoll } from '@/lib/completion-poll'
 import { brandFor } from '@/lib/mcp-brands'

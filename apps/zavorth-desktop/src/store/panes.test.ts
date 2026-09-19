@@ -12,7 +12,7 @@ import {
   togglePane
 } from './panes'
 
-const STORAGE_KEY = 'hermes.desktop.paneStates.v1'
+const STORAGE_KEY = 'zavorth.workspace.pane_states.v1'
 
 describe('panes store', () => {
   beforeEach(() => {

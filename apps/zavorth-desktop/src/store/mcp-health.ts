@@ -14,7 +14,7 @@
  * the other just learned.
  */
 
-import { getHermesConfigRecord, type McpTestResult, setMcpServerEnabled, testMcpServer } from '@/hermes'
+import { getHermesConfigRecord, type McpTestResult, setMcpServerEnabled, testMcpServer } from '@/zavorth'
 import { translateNow } from '@/i18n'
 import { classifyProbe, freshProbe, probeCache, probeKey } from '@/lib/mcp-probe-cache'
 import { getServers } from '@/lib/mcp-servers'

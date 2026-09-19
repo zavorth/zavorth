@@ -61,10 +61,10 @@ import {
 import { dashboardFallbackArgs } from './backend-command'
 import { createBackendConnectionState } from './backend-connection-state'
 import { BackendDialClaims } from './backend-dial-claim'
-import { buildDesktopBackendEnv, hermesManagedNodePathEntries, normalizeHermesHomeRoot } from './backend-env'
+import { buildDesktopBackendEnv, zavorthManagedNodePathEntries, normalizeZavorthHomeRoot } from './backend-env'
 import { isReauthRequiredError, waitForHermesReady } from './backend-health'
 import { backendCommandMatches, createBackendOwnership, createBackendShutdownCoordinator } from './backend-ownership'
-import { canImportHermesCli, PROBE_TIMEOUT_MS, shouldTrustHermesOverride, verifyHermesCli } from './backend-probes'
+import { canImportZavorthCli, PROBE_TIMEOUT_MS, shouldTrustZavorthOverride, verifyZavorthCli } from './backend-probes'
 import { waitForDashboardPortAnnouncement } from './backend-ready'
 import { recycleOwnedBackend } from './backend-recycle'
 import { isPidAliveWindows, waitForBackendRelease } from './backend-release-gate'
@@ -432,7 +432,7 @@ import {
   scanVenvBlockers,
   stopSafeVenvBlockers
 } from './venv-blocker-scan'
-import { isHermesOwnedVenvDaemon } from './venv-holder-select'
+import { isZavorthOwnedVenvDaemon } from './venv-holder-select'
 import { fetchMarketplaceThemes, searchMarketplaceThemes } from './vscode-marketplace'
 import { createWakeIndicatorWindowController } from './wake-indicator-window'
 import { enumerateWindowsFrontToBack, enumerationFailed, readWindowBelow } from './window-below'
@@ -457,8 +457,8 @@ import {
   buildPathExtCandidates,
   chooseUpdaterArgs,
   getVenvSitePackagesEntries,
-  resolveVenvHermesCommand
-} from './windows-hermes-path'
+  resolveVenvZavorthCommand
+} from './windows-zavorth-env'
 import {
   connectWindowsRemote,
   detectRemotePlatform,
@@ -796,8 +796,8 @@ if (INSTALL_STAMP) {
   )
 }
 
-// HERMES_HOME — the user-facing root for everything Zavorth-related. Mirrors
-// scripts/install.ps1's $HermesHome and scripts/install.sh's $HERMES_HOME.
+// ZAVORTH_HOME — the user-facing root for everything Zavorth-related. Mirrors
+// scripts/install.ps1's $HermesHome and scripts/install.sh's $ZAVORTH_HOME.
 //
 // Defaults:
 //   Windows: %LOCALAPPDATA%\hermes (matches install.ps1)
@@ -809,11 +809,11 @@ if (INSTALL_STAMP) {
 // existing config / sessions / .env. New installs go to %LOCALAPPDATA%.
 //
 // HERMES_DESKTOP_USER_DATA_DIR (used by test:desktop:fresh) puts the sandbox
-// HERMES_HOME beneath the throwaway userData dir so a fresh-install run never
+// ZAVORTH_HOME beneath the throwaway userData dir so a fresh-install run never
 // touches the user's real ~/.hermes / %LOCALAPPDATA%\hermes.
-function resolveHermesHome() {
+function resolveZavorthHome() {
   if (process.env.ZAVORTH_HOME) {
-    return normalizeHermesHomeRoot(process.env.ZAVORTH_HOME)
+    return normalizeZavorthHomeRoot(process.env.ZAVORTH_HOME)
   }
 
   if (USER_DATA_OVERRIDE) {
@@ -824,7 +824,7 @@ function resolveHermesHome() {
     const fromZavorth = readWindowsUserEnvVar('ZAVORTH_HOME')
 
     if (fromZavorth) {
-      return normalizeHermesHomeRoot(fromZavorth)
+      return normalizeZavorthHomeRoot(fromZavorth)
     }
   }
 
@@ -835,16 +835,16 @@ function resolveHermesHome() {
   return path.join(app.getPath('home'), '.zavorth')
 }
 
-const HERMES_HOME = resolveHermesHome()
+const ZAVORTH_HOME = resolveZavorthHome()
 
-function pathWithHermesManagedNode(...entries) {
-  const managed = hermesManagedNodePathEntries(HERMES_HOME).filter(directoryExists)
+function pathWithZavorthManagedNode(...entries) {
+  const managed = zavorthManagedNodePathEntries(ZAVORTH_HOME).filter(directoryExists)
 
   return [...managed, ...entries, process.env.PATH].filter(Boolean).join(path.delimiter)
 }
 
 // Canonical agent workspace install root. Defaults to %LOCALAPPDATA%\Zavorth\agent
-const ACTIVE_HERMES_ROOT = path.join(HERMES_HOME, 'agent')
+const ACTIVE_ZAVORTH_ROOT = path.join(ZAVORTH_HOME, 'agent')
 const DESKTOP_WORKSPACE_ROOT_CONFIG_PATH = path.join(app.getPath('userData'), 'workspace-root.json')
 
 function loadPersistedWorkspaceRoot(): string | null {
@@ -876,7 +876,7 @@ function persistWorkspaceRoot(newRoot: string) {
 let customAgentWorkspaceRoot: string | null = loadPersistedWorkspaceRoot()
 
 function getActiveWorkspaceRoot(): string {
-  return customAgentWorkspaceRoot || ACTIVE_HERMES_ROOT
+  return customAgentWorkspaceRoot || ACTIVE_ZAVORTH_ROOT
 }
 
 function getVenvRoot(): string {
@@ -891,7 +891,7 @@ function getBootstrapCompleteMarker(): string {
 // (Phase 1D) after install.ps1 has completed all stages and the user has
 // finished initial configuration. Presence of this marker means the install
 // is in a known-good state and we can skip the bootstrap flow on subsequent
-// boots, going straight to `resolveHermesBackend()`. Missing or stale marker
+// boots, going straight to `resolveZavorthBackend()`. Missing or stale marker
 // means we re-run the bootstrap; install.ps1's stages are idempotent so a
 // re-run on an already-good install just discovers everything in place.
 //
@@ -913,8 +913,8 @@ const DESKTOP_WINDOW_STATE_PATH = path.join(app.getPath('userData'), 'window-sta
 const DESKTOP_BACKEND_OWNERSHIP_PATH = path.join(app.getPath('userData'), 'backend-ownership.json')
 const DESKTOP_MANAGED_SSH_RECOVERY_PATH = path.join(app.getPath('userData'), 'managed-ssh-update-recovery.json')
 // active-profile.json records which Zavorth profile the desktop launches its
-// local backend as. When set, startHermes() passes `hermes --profile <name>
-// dashboard …`, which deterministically pins HERMES_HOME (see
+// local backend as. When set, startZavorth() passes `hermes --profile <name>
+// dashboard …`, which deterministically pins ZAVORTH_HOME (see
 // _apply_profile_override in hermes_cli/main.py) and bypasses the sticky
 // ~/.hermes/active_profile file. Unset (null) preserves the legacy behavior:
 // no --profile flag, so the backend honors active_profile / default.
@@ -926,10 +926,10 @@ const PROFILE_NAME_RE = DESKTOP_PROFILE_NAME_RE
 // tracks main. User can also override at runtime via
 // zavorthDesktop.updates.setBranch().
 const DEFAULT_UPDATE_BRANCH = 'main'
-// desktop.log lives under HERMES_HOME/logs/ so it sits next to agent.log,
+// desktop.log lives under ZAVORTH_HOME/logs/ so it sits next to agent.log,
 // errors.log, gateway.log produced by hermes_logging.setup_logging — one log
 // directory per user, regardless of which UI surface produced the line.
-const DESKTOP_LOG_PATH = path.join(HERMES_HOME, 'logs', 'desktop.log')
+const DESKTOP_LOG_PATH = path.join(ZAVORTH_HOME, 'logs', 'desktop.log')
 const DESKTOP_LOG_FLUSH_MS = 120
 const DESKTOP_LOG_BUFFER_MAX_CHARS = 64 * 1024
 // Bound desktop.log on disk. It is an append-only forensic log, so a boot loop
@@ -1394,7 +1394,7 @@ if (IS_WINDOWS) {
 // the seed here just covers the first open and any non-menu invocation path.
 app.setAboutPanelOptions({
   applicationName: APP_NAME,
-  applicationVersion: resolveHermesVersion(),
+  applicationVersion: resolveZavorthVersion(),
   copyright: 'Copyright © 2026 Nous Research'
 })
 
@@ -1501,7 +1501,7 @@ const backendDialClaims = new BackendDialClaims()
 let softRehomeInProgress = false
 // Additional per-profile backends, keyed by profile name. The PRIMARY backend
 // (the desktop's launch profile) stays managed by backendConnectionState +
-// startHermes(); this pool only holds EXTRA profile
+// startZavorth(); this pool only holds EXTRA profile
 // backends spawned lazily when a session belongs to a different profile. A user
 // with no named profiles never populates this map, so their experience is
 // byte-for-byte the single-backend behavior.
@@ -1563,7 +1563,7 @@ function persistPoolLimits(limits) {
 // readPersistedPoolLimits() call below, because that call logs during module
 // evaluation; declaring these later crashed launch with `undefined.push` in
 // the packaged build (esbuild lowers the TDZ to undefined instead of throwing).
-const hermesLog = []
+const zavorthLog = []
 let desktopLogBuffer = ''
 let desktopLogFlushTimer = null
 let desktopLogFlushPromise = Promise.resolve()
@@ -1720,7 +1720,7 @@ const RENDERER_RELOAD_WINDOW_MS = 60_000
 const RENDERER_RELOAD_MAX = 3
 const rendererReloadTimesRef: { current: number[] } = { current: [] }
 // Latched bootstrap failure: when the first-launch install fails, we hold
-// onto the error so subsequent startHermes() calls (e.g. the renderer's
+// onto the error so subsequent startZavorth() calls (e.g. the renderer's
 // ensureGatewayOpen retrying after the WS won't open) return the same error
 // instead of re-running install.ps1 in a hot loop. Cleared explicitly by
 // the renderer's "Reload and retry" path or by quitting the app.
@@ -1906,10 +1906,10 @@ function rememberLog(chunk) {
   // at the same moment.  ISO-8601 UTC, matching agent.log/gateway.log.
   const stamp = new Date().toISOString()
   const lines = text.split(/\r?\n/).map(line => formatDesktopLogLine(line, stamp))
-  hermesLog.push(...lines)
+  zavorthLog.push(...lines)
 
-  if (hermesLog.length > 300) {
-    hermesLog.splice(0, hermesLog.length - 300)
+  if (zavorthLog.length > 300) {
+    zavorthLog.splice(0, zavorthLog.length - 300)
   }
 
   desktopLogBuffer += `${lines.join('\n')}\n`
@@ -2395,7 +2395,7 @@ function directoryExists(filePath) {
 }
 
 // --- in-app update mutual exclusion (#50238) -------------------------------
-// The Tauri updater writes HERMES_HOME/.hermes-update-in-progress for the whole
+// The Tauri updater writes ZAVORTH_HOME/.hermes-update-in-progress for the whole
 // duration of an `--update` run (see update.rs UpdateMarkerGuard). If the user
 // relaunches the desktop mid-update — because the window vanished with no
 // progress and looks crashed — a fresh instance must NOT spawn its own local
@@ -2430,7 +2430,7 @@ const UPDATE_HANDOFF_DWELL_MS = 2500
 // reports as a blocker, aborting every update attempt.
 function updateGateDeps() {
   return {
-    hasLiveMarker: () => Boolean(readLiveUpdateMarker(HERMES_HOME)),
+    hasLiveMarker: () => Boolean(readLiveUpdateMarker(ZAVORTH_HOME)),
     isUpdateInFlight: () => updateInFlight
   }
 }
@@ -2519,7 +2519,7 @@ async function waitForUpdateToFinish() {
   // (previously a failed detached update was indistinguishable from
   // "nothing happened").
   try {
-    const result = readAndConsumeHandoffResult(HERMES_HOME)
+    const result = readAndConsumeHandoffResult(ZAVORTH_HOME)
 
     if (result && result.ok && result.manual) {
       // Update landed but the user must act (reopen/reinstall/sandbox). On
@@ -2536,7 +2536,7 @@ async function waitForUpdateToFinish() {
       rememberLog(`[updates] detached update finished OK (branch ${result.branch})`)
     } else if (result) {
       rememberLog(`[updates] detached update FAILED (exit ${result.exitCode}): ${result.message}`)
-      const handoffLogPath = path.join(HERMES_HOME, 'logs', 'desktop-update-handoff.log')
+      const handoffLogPath = path.join(ZAVORTH_HOME, 'logs', 'desktop-update-handoff.log')
 
       // Async so boot is not blocked behind the dialog; the response handlers
       // reuse the menu's open-updates path (queued until the renderer is ready)
@@ -2641,17 +2641,17 @@ function isCommandScript(command) {
   return IS_WINDOWS && /\.(cmd|bat)$/i.test(command || '')
 }
 
-async function unwrapWindowsVenvHermesCommand(command, backendArgs) {
-  return resolveVenvHermesCommand(command, backendArgs, {
+async function unwrapWindowsVenvZavorthCommand(command, backendArgs) {
+  return resolveVenvZavorthCommand(command, backendArgs, {
     isWindows: IS_WINDOWS,
     isCommandScript,
     fileExists,
     directoryExists,
-    canImportHermesCli,
+    canImportZavorthCli,
     getVenvPython,
     getVenvSitePackagesEntries,
     buildDesktopBackendEnv,
-    hermesHome: HERMES_HOME,
+    zavorthHome: ZAVORTH_HOME,
     resolvePath: (...segments) => path.resolve(...segments),
     dirname: p => path.dirname(p),
     basename: p => path.basename(p),
@@ -2665,7 +2665,7 @@ async function unwrapWindowsVenvHermesCommand(command, backendArgs) {
 // the legacy `dashboard --no-open` form instead of crashing on an unknown
 // subcommand (would brick every user mid-upgrade — #54568 follow-up).
 // Fast-path / probe / cache strategy: see backend-serve-support.ts header.
-const backendSupportsServe = createBackendServeSupportResolver(HERMES_HOME, rememberLog)
+const backendSupportsServe = createBackendServeSupportResolver(ZAVORTH_HOME, rememberLog)
 
 // Given a resolved backend whose args target `serve`, return the args the
 // runtime actually understands: unchanged when `serve` is supported, or
@@ -2728,14 +2728,8 @@ function isZavorthSourceRoot(root: string | null | undefined): boolean {
     fileExists(path.join(root, 'bin', 'zavorth.js')) ||
     fileExists(path.join(root, 'dist', 'index.js')) ||
     fileExists(path.join(root, 'src', 'index.ts')) ||
-    (fileExists(path.join(root, 'package.json')) && fileExists(path.join(root, 'src', 'host.ts')))
-  )
-}
-
-function isHermesSourceRoot(root: string | null | undefined): boolean {
-  return (
-    isZavorthSourceRoot(root) ||
-    Boolean(root && directoryExists(root) && fileExists(path.join(root, 'hermes_cli', 'main.py')))
+    (fileExists(path.join(root, 'package.json')) && fileExists(path.join(root, 'src', 'host.ts'))) ||
+    fileExists(path.join(root, 'hermes_cli', 'main.py'))
   )
 }
 
@@ -3039,8 +3033,8 @@ function resolveGhBinary() {
   return _ghBinaryCache
 }
 
-function recentHermesLog() {
-  return hermesLog.slice(-20).join('\n')
+function recentZavorthLog() {
+  return zavorthLog.slice(-20).join('\n')
 }
 
 // ─── Self-update (git-pull against the running backend's hermes root) ──────
@@ -3130,14 +3124,14 @@ function writeZoomState(zoomLevel) {
 }
 
 // Match the backend's source resolution but bias toward a real git checkout.
-// Dev → SOURCE_REPO_ROOT. Packaged/CLI install → ACTIVE_HERMES_ROOT.
+// Dev → SOURCE_REPO_ROOT. Packaged/CLI install → ACTIVE_ZAVORTH_ROOT.
 // HERMES_DESKTOP_HERMES_ROOT always wins so devs can pin a worktree.
 function resolveUpdateRoot() {
   const activeRoot = getActiveWorkspaceRoot()
   const candidates = [
     process.env.HERMES_DESKTOP_HERMES_ROOT && path.resolve(process.env.HERMES_DESKTOP_HERMES_ROOT),
-    !IS_PACKAGED && isHermesSourceRoot(SOURCE_REPO_ROOT) ? SOURCE_REPO_ROOT : null,
-    isHermesSourceRoot(activeRoot) ? activeRoot : null
+    !IS_PACKAGED && isZavorthSourceRoot(SOURCE_REPO_ROOT) ? SOURCE_REPO_ROOT : null,
+    isZavorthSourceRoot(activeRoot) ? activeRoot : null
   ].filter(Boolean)
 
   return candidates.find(c => directoryExists(path.join(c, '.git'))) || candidates[0] || activeRoot
@@ -3241,7 +3235,7 @@ async function checkUpdates({ force = false }: { force?: boolean } = {}) {
       message:
         "This copy of Zavorth can't update itself from inside the app. Download the latest version from the Zavorth website, " +
         `or reinstall Zavorth to enable in-app updates. Details: ${updateRoot} has no version-control metadata.`,
-      hermesRoot: updateRoot,
+      zavorthRoot: updateRoot,
       branch
     }
   }
@@ -3275,7 +3269,7 @@ async function checkUpdates({ force = false }: { force?: boolean } = {}) {
     currentBranch,
     currentSha,
     dirty: dirtyStr.length > 0,
-    hermesRoot: updateRoot,
+    zavorthRoot: updateRoot,
     fetchedAt: now,
     ...status
   }
@@ -3481,7 +3475,7 @@ let quitConfirmedWithActiveWork = false
 // see resolveStagedUpdaterBinary for the policy and for #74836. Returns null
 // whenever no hand-off applies; callers degrade gracefully.
 function resolveUpdaterBinary() {
-  return resolveStagedUpdaterBinary(HERMES_HOME, { fileExists, isWindows: IS_WINDOWS })
+  return resolveStagedUpdaterBinary(ZAVORTH_HOME, { fileExists, isWindows: IS_WINDOWS })
 }
 
 function repairMacUpdaterHelper(updater) {
@@ -3515,7 +3509,7 @@ function repairMacUpdaterHelper(updater) {
 // Path to the venv shim whose lock decides whether `hermes update` can write
 // fresh entry points. On Windows this is the file the running backend
 // `hermes.exe` holds open; on POSIX it's never mandatory-locked.
-function venvHermesShimPath(updateRoot) {
+function venvZavorthShimPath(updateRoot) {
   return IS_WINDOWS
     ? path.join(updateRoot, 'venv', 'Scripts', 'hermes.exe')
     : path.join(updateRoot, 'venv', 'bin', 'hermes')
@@ -3559,7 +3553,7 @@ function isShimLocked(shimPath) {
 // hand-off aborts, per existing design. Selection lives in the pure
 // venv-holder-select module (ordinal path-prefix, no PowerShell -like
 // wildcard hazards) so it's testable without Electron.
-function killHermesOwnedVenvDaemons(updateRoot) {
+function killZavorthOwnedVenvDaemons(updateRoot) {
   if (!IS_WINDOWS) {
     return
   }
@@ -3582,7 +3576,7 @@ function killHermesOwnedVenvDaemons(updateRoot) {
     const parsed = JSON.parse(String(out || '[]'))
 
     holders = (Array.isArray(parsed) ? parsed : [parsed]).filter(p =>
-      isHermesOwnedVenvDaemon(p?.ExecutablePath, p?.CommandLine, scriptsDir)
+      isZavorthOwnedVenvDaemon(p?.ExecutablePath, p?.CommandLine, scriptsDir)
     )
   } catch {
     // Best-effort: the venv-blocker scan downstream is the real backstop.
@@ -3854,7 +3848,7 @@ async function claimBackendChild(child, command, profile, nonce, outputTail: Bac
       parentStartMarker: await desktopParentStartMarker()
     })
 
-    child.hermesBackendIdentity = identity
+    child.zavorthBackendIdentity = identity
 
     return identity
   } catch (error) {
@@ -3867,7 +3861,7 @@ async function claimBackendChild(child, command, profile, nonce, outputTail: Bac
 }
 
 function releaseBackendChild(child) {
-  const identity = child?.hermesBackendIdentity
+  const identity = child?.zavorthBackendIdentity
 
   if (!identity) {
     return
@@ -3900,7 +3894,7 @@ function reapOrphanedBackendsOnce() {
 
 // Before handing off the update on Windows, the desktop MUST stop every backend
 // it spawned and WAIT for the venv shim to actually unlock. The old code did
-// `hermesProcess.kill('SIGTERM')` + `app.quit()` fire-and-forget: SIGTERM on
+// `zavorthProcess.kill('SIGTERM')` + `app.quit()` fire-and-forget: SIGTERM on
 // Windows doesn't reap the backend's grandchildren, and quit didn't wait for
 // teardown, so the updater raced a still-locked `hermes.exe`, the quarantine
 // rename failed, uv's `pip install` hit "Access is denied", and the git path
@@ -3933,7 +3927,7 @@ async function releaseBackendLock(updateRoot, tag) {
     return { unlocked: true }
   }
 
-  const hermesProcess = backendConnectionState.getProcess()
+  const zavorthProcess = backendConnectionState.getProcess()
 
   // Seed the release gate with every PID we are about to signal: the
   // supervised primary backend and all pool backends. The gate waits for
@@ -3943,8 +3937,8 @@ async function releaseBackendLock(updateRoot, tag) {
   // the shim at all (#74805 first-attempt race).
   const initialPids = []
 
-  if (hermesProcess && Number.isInteger(hermesProcess.pid)) {
-    initialPids.push(hermesProcess.pid)
+  if (zavorthProcess && Number.isInteger(zavorthProcess.pid)) {
+    initialPids.push(zavorthProcess.pid)
   }
 
   for (const entry of backendPool.values()) {
@@ -3953,7 +3947,7 @@ async function releaseBackendLock(updateRoot, tag) {
     }
   }
 
-  stopBackendTreesForUpdate(hermesProcess, {
+  stopBackendTreesForUpdate(zavorthProcess, {
     forceKillProcessTree,
     stopAllPoolBackends
   })
@@ -3970,16 +3964,16 @@ async function releaseBackendLock(updateRoot, tag) {
   // taskkill /T from the worker never reaches its parent), drains in-flight
   // agents, and force-kills survivors. Best-effort; abort paths restore via
   // startGatewaysAfterUpdateAbort. No-op off Windows.
-  stopGatewayBeforeUpdate(venvHermesShimPath(updateRoot), HERMES_HOME)
+  stopGatewayBeforeUpdate(venvZavorthShimPath(updateRoot), ZAVORTH_HOME)
 
   // Reap Zavorth-OWNED venv daemons the tree-kill above cannot reach: the
   // memory plugin's hindsight daemon is spawned DETACHED (it outlives the
   // backend) yet runs off venv\Scripts\pythonw.exe, keeping venv files
   // mapped past the backend teardown (#75477/#75478). Narrowly scoped
   // (venv-holder-select) — external holders are never killed here.
-  killHermesOwnedVenvDaemons(updateRoot)
+  killZavorthOwnedVenvDaemons(updateRoot)
 
-  const shim = venvHermesShimPath(updateRoot)
+  const shim = venvZavorthShimPath(updateRoot)
 
   const gate = await waitForBackendRelease(
     initialPids,
@@ -3989,10 +3983,10 @@ async function releaseBackendLock(updateRoot, tag) {
       collectStragglerPids: () => {
         const stragglers = []
 
-        const currentHermesProcess = backendConnectionState.getProcess()
+        const currentZavorthProcess = backendConnectionState.getProcess()
 
-        if (currentHermesProcess && Number.isInteger(currentHermesProcess.pid)) {
-          stragglers.push(currentHermesProcess.pid)
+        if (currentZavorthProcess && Number.isInteger(currentZavorthProcess.pid)) {
+          stragglers.push(currentZavorthProcess.pid)
         }
 
         for (const entry of backendPool.values()) {
@@ -4065,7 +4059,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
     if (!updater) {
       // No staged updater binary — this is a CLI-installed user (they ran
       // `hermes desktop`, never the Tauri installer that self-copies
-      // hermes-setup.exe into HERMES_HOME). On Windows the repo hand-off
+      // hermes-setup.exe into ZAVORTH_HOME). On Windows the repo hand-off
       // script serves them just as well as installer users — it only needs
       // PowerShell and the checkout — so fall through to the normal hand-off
       // when the script exists. Only when the checkout predates the script do
@@ -4100,13 +4094,13 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
         rememberLog(`[updates] no staged updater; surfacing manual \`${command}\` for CLI install at ${updateRoot}`)
         emitUpdateProgress({ stage: 'manual', message: command, percent: null })
 
-        return { ok: true, manual: true, command, hermesRoot: updateRoot }
+        return { ok: true, manual: true, command, zavorthRoot: updateRoot }
       }
 
       rememberLog('[updates] no staged updater; using repo hand-off script for CLI install')
     }
 
-    const handoffConflict = updateHandoffConflict(HERMES_HOME)
+    const handoffConflict = updateHandoffConflict(ZAVORTH_HOME)
 
     if (handoffConflict) {
       // A different updater already owns the marker — most often a previous
@@ -4142,7 +4136,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
     // ── Pre-flight state.db integrity guard (#68474) ─────────────────
     // Emergency backup and header verification before the update touches
     // anything.  Runs while the backend is still alive.
-    preflightStateDb(HERMES_HOME, rememberLog)
+    preflightStateDb(ZAVORTH_HOME, rememberLog)
 
     if (IS_WINDOWS && resolveUpdateScriptHandoff(updateRoot)) {
       const message = windowsUpdatePrerequisiteError(updateRoot)
@@ -4171,12 +4165,12 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
         '(a second Zavorth window or a terminal running hermes?). Close it and retry.'
 
       emitUpdateProgress({ stage: 'error', message, percent: null })
-      startHermes().catch(() => {})
+      startZavorth().catch(() => {})
 
       if (IS_WINDOWS) {
         // The pre-gate `gateway stop --all` (#70337) took every profile's
         // gateway down for an update that never happened — bring them back.
-        startGatewaysAfterUpdateAbort(venvHermesShimPath(updateRoot))
+        startGatewaysAfterUpdateAbort(venvZavorthShimPath(updateRoot))
       }
 
       return { ok: false, error: message }
@@ -4227,10 +4221,10 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
 
         rememberLog(`[updates] venv-blocked: ${scanOutcome.result.processes.length} process(es) hold the install`)
         emitUpdateProgress({ stage: 'error', message, percent: null })
-        startHermes().catch(() => {})
+        startZavorth().catch(() => {})
         // Restore the gateways the pre-gate stop took down (#70337 drain
         // semantics): the update aborted, so nothing else will relaunch them.
-        startGatewaysAfterUpdateAbort(venvHermesShimPath(updateRoot))
+        startGatewaysAfterUpdateAbort(venvZavorthShimPath(updateRoot))
 
         return { ok: false, error: 'venv-blocked', message, blockers: scanOutcome.result.processes }
       }
@@ -4240,9 +4234,9 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
 
         rememberLog(`[updates] venv-blocker probe failed: ${scanOutcome.error}`)
         emitUpdateProgress({ stage: 'error', message, percent: null })
-        startHermes().catch(() => {})
+        startZavorth().catch(() => {})
         // Same drain-semantics restore as the venv-blocked abort above.
-        startGatewaysAfterUpdateAbort(venvHermesShimPath(updateRoot))
+        startGatewaysAfterUpdateAbort(venvZavorthShimPath(updateRoot))
 
         return { ok: false, error: 'venv-probe-failed', message }
       }
@@ -4284,12 +4278,12 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
       ])
 
       child = spawnUpdaterProcess(wrapped.command, wrapped.args, {
-        cwd: HERMES_HOME,
+        cwd: ZAVORTH_HOME,
         env: {
           ...process.env,
-          HERMES_HOME,
-          HERMES_UPDATE_STARTED_AT: String(updateStartedAt),
-          PATH: pathWithHermesManagedNode(venvBin)
+          ZAVORTH_HOME,
+          ZAVORTH_UPDATE_STARTED_AT: String(updateStartedAt),
+          PATH: pathWithZavorthManagedNode(venvBin)
         },
         detached: true,
         stdio: 'ignore'
@@ -4303,7 +4297,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
       // The `hermes update` child adopts the SCRIPT's claim via
       // update_lock.py's process-ancestry rule; no mtime heuristics needed.
       if (Number.isInteger(child.pid)) {
-        writeUpdateMarker(HERMES_HOME, child.pid, { startedAt: updateStartedAt })
+        writeUpdateMarker(ZAVORTH_HOME, child.pid, { startedAt: updateStartedAt })
       }
 
       rememberLog(
@@ -4311,11 +4305,11 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
       )
     } else {
       child = spawnUpdaterProcess(updater, updaterArgs, {
-        cwd: HERMES_HOME,
+        cwd: ZAVORTH_HOME,
         env: {
           ...process.env,
-          HERMES_HOME,
-          PATH: pathWithHermesManagedNode(venvBin)
+          ZAVORTH_HOME,
+          PATH: pathWithZavorthManagedNode(venvBin)
         },
         detached: true,
         stdio: 'ignore'
@@ -4337,7 +4331,7 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
       // strictly better than never updating again, and the updater still writes
       // its own marker moments later.
       if (Number.isInteger(child.pid) && stagedUpdaterSupportsPrewrittenMarker(updater)) {
-        writeUpdateMarker(HERMES_HOME, child.pid)
+        writeUpdateMarker(ZAVORTH_HOME, child.pid)
       } else if (Number.isInteger(child.pid)) {
         rememberLog(
           `[updates] skipping marker pre-write: staged updater predates self-adopt (${updater}); it would refuse its own claim`
@@ -4369,11 +4363,11 @@ async function applyUpdates(opts: { stopSafeBlockers?: boolean } = {}) {
 
       rememberLog(`[updates] hand-off not viable, aborting quit: ${handoffOutcome.message}`)
       emitUpdateProgress({ stage: 'error', message, percent: null })
-      startHermes().catch(() => {})
+      startZavorth().catch(() => {})
 
       if (IS_WINDOWS) {
         // Same drain-semantics restore as the earlier abort paths (#70337).
-        startGatewaysAfterUpdateAbort(venvHermesShimPath(updateRoot))
+        startGatewaysAfterUpdateAbort(venvZavorthShimPath(updateRoot))
       }
 
       return { ok: false, error: 'updater-spawn-failed', message }
@@ -4404,7 +4398,7 @@ async function handOffWindowsBootstrapRecovery(reason) {
     return false
   }
 
-  const handoffConflict = updateHandoffConflict(HERMES_HOME)
+  const handoffConflict = updateHandoffConflict(ZAVORTH_HOME)
 
   if (handoffConflict) {
     // Same hazard as applyUpdates (#75778): a live foreign updater already
@@ -4430,7 +4424,7 @@ async function handOffWindowsBootstrapRecovery(reason) {
     : configuredBranch || DEFAULT_UPDATE_BRANCH
 
   const venvBin = path.join(updateRoot, 'venv', IS_WINDOWS ? 'Scripts' : 'bin')
-  const venvHermes = path.join(venvBin, IS_WINDOWS ? 'hermes.exe' : 'hermes')
+  const venvZavorth = path.join(venvBin, IS_WINDOWS ? 'hermes.exe' : 'hermes')
   const venvPython = path.join(venvBin, IS_WINDOWS ? 'python.exe' : 'python')
 
   // The updater invokes the venv's Zavorth launcher, which in turn requires the
@@ -4442,7 +4436,7 @@ async function handOffWindowsBootstrapRecovery(reason) {
   const updaterArgs = chooseUpdaterArgs(
     {
       hasBootstrapMarker: fileExists(path.join(updateRoot, '.hermes-bootstrap-complete')),
-      hasVenvHermes: fileExists(venvHermes),
+      hasVenvHermes: fileExists(venvZavorth),
       hasVenvPython: fileExists(venvPython)
     },
     branch
@@ -4454,11 +4448,11 @@ async function handOffWindowsBootstrapRecovery(reason) {
   localBackendLifecycle.assertCanStart()
 
   const child = spawnUpdaterProcess(updater, updaterArgs, {
-    cwd: HERMES_HOME,
+    cwd: ZAVORTH_HOME,
     env: {
       ...process.env,
-      HERMES_HOME,
-      PATH: pathWithHermesManagedNode(venvBin)
+      ZAVORTH_HOME,
+      PATH: pathWithZavorthManagedNode(venvBin)
     },
     detached: true,
     stdio: 'ignore'
@@ -4470,7 +4464,7 @@ async function handOffWindowsBootstrapRecovery(reason) {
   // exclusion: a pre-#74782 binary would refuse its own pre-written claim and
   // strand the very recovery meant to heal the install.
   if (Number.isInteger(child.pid) && stagedUpdaterSupportsPrewrittenMarker(updater)) {
-    writeUpdateMarker(HERMES_HOME, child.pid)
+    writeUpdateMarker(ZAVORTH_HOME, child.pid)
   } else if (Number.isInteger(child.pid)) {
     rememberLog(
       `[bootstrap] skipping marker pre-write: staged updater predates self-adopt (${updater}); it would refuse its own claim`
@@ -4528,8 +4522,8 @@ function runningAppBundle() {
 // desktop Electron process itself, before the backend is killed and
 // before the updater is spawned — a separate safety net from the
 // Python-level pre-update snapshot inside `hermes update`.
-function preflightStateDb(hermesHome, rememberLog) {
-  const stateDbPath = path.join(hermesHome, 'state.db')
+function preflightStateDb(zavorthHome, rememberLog) {
+  const stateDbPath = path.join(zavorthHome, 'state.db')
 
   if (!fileExists(stateDbPath)) {
     rememberLog('[updates] state.db pre-flight: not found (fresh install?)')
@@ -4565,7 +4559,7 @@ function preflightStateDb(hermesHome, rememberLog) {
       // Emergency timestamped backup, separate from the Python-level snapshot.
       const ts = new Date().toISOString().replace(/[:.]/g, '-')
 
-      const emergencyPath = path.join(hermesHome, `state.db.pre-update-emergency-${ts}.bak`)
+      const emergencyPath = path.join(zavorthHome, `state.db.pre-update-emergency-${ts}.bak`)
 
       try {
         fs.copyFileSync(stateDbPath, emergencyPath)
@@ -4575,7 +4569,7 @@ function preflightStateDb(hermesHome, rememberLog) {
 
         // Prune to the 2 most recent emergency backups.
         try {
-          const homeDir = fs.readdirSync(hermesHome)
+          const homeDir = fs.readdirSync(zavorthHome)
 
           const backups = homeDir
             .filter(
@@ -4589,7 +4583,7 @@ function preflightStateDb(hermesHome, rememberLog) {
 
           for (const old of backups.slice(2)) {
             try {
-              fs.unlinkSync(path.join(hermesHome, old))
+              fs.unlinkSync(path.join(zavorthHome, old))
             } catch {
               void 0
             }
@@ -4621,10 +4615,10 @@ async function applyUpdatesPosixHandoff(opts: any) {
   if (!handoff) {
     emitUpdateProgress({ stage: 'manual', message: 'hermes update', percent: null })
 
-    return { ok: true, manual: true, command: 'hermes update', hermesRoot: updateRoot }
+    return { ok: true, manual: true, command: 'hermes update', zavorthRoot: updateRoot }
   }
 
-  const handoffConflict = updateHandoffConflict(HERMES_HOME)
+  const handoffConflict = updateHandoffConflict(ZAVORTH_HOME)
 
   if (handoffConflict) {
     // Same hazard as the Windows path (#75778): a live foreign updater
@@ -4636,7 +4630,7 @@ async function applyUpdatesPosixHandoff(opts: any) {
   }
 
   // ── Pre-flight state.db integrity guard (#68474) ──
-  preflightStateDb(HERMES_HOME, rememberLog)
+  preflightStateDb(ZAVORTH_HOME, rememberLog)
 
   // Branch-pin so a non-main checkout doesn't get switched to main (and
   // self-heal to main when the pinned branch no longer exists on origin).
@@ -4683,12 +4677,12 @@ async function applyUpdatesPosixHandoff(opts: any) {
   }
 
   const child = spawnUpdaterProcess(handoff.command, args, {
-    cwd: HERMES_HOME,
+    cwd: ZAVORTH_HOME,
     env: {
       ...process.env,
-      HERMES_HOME,
-      HERMES_UPDATE_STARTED_AT: String(updateStartedAt),
-      PATH: pathWithHermesManagedNode(path.join(updateRoot, 'venv', 'bin'))
+      ZAVORTH_HOME,
+      ZAVORTH_UPDATE_STARTED_AT: String(updateStartedAt),
+      PATH: pathWithZavorthManagedNode(path.join(updateRoot, 'venv', 'bin'))
     },
     detached: true,
     stdio: 'ignore'
@@ -4698,7 +4692,7 @@ async function applyUpdatesPosixHandoff(opts: any) {
   // until the script claims the marker with its own pid as step 0. If the
   // script never starts, the dead pid reads as stale and self-deletes.
   if (Number.isInteger(child.pid)) {
-    writeUpdateMarker(HERMES_HOME, child.pid, { startedAt: updateStartedAt })
+    writeUpdateMarker(ZAVORTH_HOME, child.pid, { startedAt: updateStartedAt })
   }
 
   rememberLog(`[updates] launched posix hand-off: ${handoff.scriptPath} (branch ${branch}); quitting to hand off`)
@@ -4778,12 +4772,12 @@ async function isActiveRuntimeUsable() {
   const venvPython = getVenvPython(getVenvRoot())
 
   return (
-    isHermesSourceRoot(currentRoot) &&
+    isZavorthSourceRoot(currentRoot) &&
     fileExists(venvPython) &&
     // Explicit await: a bare promise as the last `&&` operand only works via
     // async-return flattening; any operand appended after it would make the
     // expression truthy regardless of the probe result.
-    (await canImportHermesCli(venvPython, {
+    (await canImportZavorthCli(venvPython, {
       env: {
         PYTHONPATH: [currentRoot, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter)
       }
@@ -4951,7 +4945,7 @@ function isPackagedInstallPath(dir) {
   })
 }
 
-function resolveHermesCwd() {
+function resolveZavorthCwd() {
   // In a packaged build, `process.cwd()` resolves to the install root (e.g.
   // `…/win-unpacked` on Windows or `/Applications/Zavorth.app/Contents/...`
   // on macOS). Sessions spawned there leave files inside the app bundle
@@ -4991,7 +4985,7 @@ function sanitizeWorkspaceCwd(cwd) {
   const trimmed = typeof cwd === 'string' ? cwd.trim() : ''
 
   if (!trimmed || isPackagedInstallPath(trimmed)) {
-    return { cwd: resolveHermesCwd(), sanitized: Boolean(trimmed) }
+    return { cwd: resolveZavorthCwd(), sanitized: Boolean(trimmed) }
   }
 
   try {
@@ -5004,7 +4998,7 @@ function sanitizeWorkspaceCwd(cwd) {
     // Fall through to the resolved default.
   }
 
-  return { cwd: resolveHermesCwd(), sanitized: Boolean(trimmed) }
+  return { cwd: resolveZavorthCwd(), sanitized: Boolean(trimmed) }
 }
 
 // Persisted "Default project directory" — surfaced as a setting in the
@@ -5077,7 +5071,7 @@ async function createNodeBackend(root: string, label: string, backendArgs: strin
     command: nodeExecutable,
     args: nodeArgs,
     env: {
-      ZAVORTH_HOME: HERMES_HOME,
+      ZAVORTH_HOME: ZAVORTH_HOME,
       PORT: '0',
       ZAVORTH_WEB_PORT: '0',
       ZAVORTH_WEB_HOST: '127.0.0.1',
@@ -5111,7 +5105,7 @@ async function createPythonBackend(root, label, backendArgs, options: any = {}) 
     command,
     args: ['-m', 'hermes_cli.main', ...backendArgs],
     env: buildDesktopBackendEnv({
-      hermesHome: HERMES_HOME,
+      zavorthHome: ZAVORTH_HOME,
       pythonPathEntries: [root, ...getVenvSitePackagesEntries(venvRoot)],
       venvRoot
     }),
@@ -5135,7 +5129,7 @@ async function createActiveBackend(backendArgs: string[]) {
   return createNodeBackend(activeRoot, `Zavorth at ${activeRoot}`, backendArgs, { bootstrap: true })
 }
 
-async function resolveHermesBackend(backendArgs: string[]) {
+async function resolveZavorthBackend(backendArgs: string[]) {
   // 1. Explicit override -- ZAVORTH_DESKTOP_BACKEND_ROOT / HERMES_DESKTOP_HERMES_ROOT
   const overrideRoot =
     (process.env.ZAVORTH_DESKTOP_BACKEND_ROOT || process.env.HERMES_DESKTOP_HERMES_ROOT) &&
@@ -5145,7 +5139,7 @@ async function resolveHermesBackend(backendArgs: string[]) {
     if (isZavorthSourceRoot(overrideRoot)) {
       const backend = await createNodeBackend(overrideRoot, `Zavorth source at ${overrideRoot}`, backendArgs)
       if (backend) return backend
-    } else if (isHermesSourceRoot(overrideRoot)) {
+    } else if (isZavorthSourceRoot(overrideRoot)) {
       const backend = await createPythonBackend(overrideRoot, `Zavorth source at ${overrideRoot}`, backendArgs)
       if (backend) return backend
     }
@@ -5155,7 +5149,7 @@ async function resolveHermesBackend(backendArgs: string[]) {
   if (isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
     const backend = await createNodeBackend(SOURCE_REPO_ROOT, `Zavorth source at ${SOURCE_REPO_ROOT}`, backendArgs)
     if (backend) return backend
-  } else if (!IS_PACKAGED && isHermesSourceRoot(SOURCE_REPO_ROOT)) {
+  } else if (!IS_PACKAGED && isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
     const backend = await createPythonBackend(SOURCE_REPO_ROOT, `Zavorth source at ${SOURCE_REPO_ROOT}`, backendArgs)
     if (backend) return backend
   }
@@ -5167,7 +5161,7 @@ async function resolveHermesBackend(backendArgs: string[]) {
     if (backend) return backend
   }
 
-  // 4. ACTIVE_HERMES_ROOT — the canonical install
+  // 4. ACTIVE_ZAVORTH_ROOT — the canonical install
   const activeRuntime = await activeRuntimeState()
 
   if (activeRuntime.shouldUseActiveRuntime && !bootstrapRepairRequested) {
@@ -5186,56 +5180,56 @@ async function resolveHermesBackend(backendArgs: string[]) {
 
   // 5. Existing CLI on PATH (zavorth or hermes)
   if (process.env.HERMES_DESKTOP_IGNORE_EXISTING !== '1') {
-    const zavorthCommand = findOnPath('zavorth')
-    if (zavorthCommand && !looksLikeDesktopAppBinary(zavorthCommand)) {
+    const existingZavorthCli = findOnPath('zavorth')
+    if (existingZavorthCli && !looksLikeDesktopAppBinary(existingZavorthCli)) {
       return {
-        label: `existing Zavorth CLI at ${zavorthCommand}`,
-        command: zavorthCommand,
+        label: `existing Zavorth CLI at ${existingZavorthCli}`,
+        command: existingZavorthCli,
         args: backendArgs,
         bootstrap: false,
         env: {},
         kind: 'node',
-        shell: isCommandScript(zavorthCommand)
+        shell: isCommandScript(existingZavorthCli)
       }
     }
 
-    let hermesCommand = null
-    const hermesOverride = process.env.HERMES_DESKTOP_HERMES
+    let zavorthCommand = null
+    const zavorthOverride = process.env.HERMES_DESKTOP_HERMES
 
-    if (hermesOverride) {
-      const resolvedOverride = findOnPath(hermesOverride)
+    if (zavorthOverride) {
+      const resolvedOverride = findOnPath(zavorthOverride)
 
       if (resolvedOverride) {
-        hermesCommand = resolvedOverride
-      } else if (!isWindowsBinaryPathInWsl(hermesOverride, { isWsl: IS_WSL })) {
-        hermesCommand = hermesOverride
+        zavorthCommand = resolvedOverride
+      } else if (!isWindowsBinaryPathInWsl(zavorthOverride, { isWsl: IS_WSL })) {
+        zavorthCommand = zavorthOverride
       }
     } else {
-      hermesCommand = findOnPath('hermes')
+      zavorthCommand = findOnPath('hermes')
     }
 
-    if (hermesCommand) {
-      if (looksLikeDesktopAppBinary(hermesCommand)) {
-        hermesCommand = null
+    if (zavorthCommand) {
+      if (looksLikeDesktopAppBinary(zavorthCommand)) {
+        zavorthCommand = null
       }
     }
 
-    if (hermesCommand) {
-      const unwrapped = await unwrapWindowsVenvHermesCommand(hermesCommand, backendArgs)
+    if (zavorthCommand) {
+      const unwrapped = await unwrapWindowsVenvZavorthCommand(zavorthCommand, backendArgs)
 
       if (unwrapped) {
         return unwrapped
       }
 
-      const shellForProbe = isCommandScript(hermesCommand)
+      const shellForProbe = isCommandScript(zavorthCommand)
 
       if (
-        shouldTrustHermesOverride(hermesOverride) ||
-        (await verifyHermesCli(hermesCommand, { shell: shellForProbe }))
+        shouldTrustZavorthOverride(zavorthOverride) ||
+        (await verifyZavorthCli(zavorthCommand, { shell: shellForProbe }))
       ) {
         return {
-          label: `existing Zavorth CLI at ${hermesCommand}`,
-          command: hermesCommand,
+          label: `existing Zavorth CLI at ${zavorthCommand}`,
+          command: zavorthCommand,
           args: backendArgs,
           bootstrap: false,
           env: {},
@@ -5250,7 +5244,7 @@ async function resolveHermesBackend(backendArgs: string[]) {
   const python = await findSystemPython()
 
   if (python) {
-    if (await canImportHermesCli(python)) {
+    if (await canImportZavorthCli(python)) {
       return {
         kind: 'python',
         label: `installed hermes_cli module via ${python}`,
@@ -5308,7 +5302,7 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
     return backend
   }
 
-  // backend.kind === 'bootstrap-needed' means resolveHermesBackend couldn't
+  // backend.kind === 'bootstrap-needed' means resolveZavorthBackend couldn't
   // find anything to spawn. Hand off to the bootstrap runner which drives the
   // platform installer, writes the bootstrap-complete marker on success, then
   // we re-resolve to get the now-installed backend.
@@ -5359,8 +5353,8 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
       installStamp: backend.installStamp,
       activeRoot: customAgentWorkspaceRoot || backend.activeRoot || getActiveWorkspaceRoot(),
       sourceRepoRoot: SOURCE_REPO_ROOT,
-      hermesHome: HERMES_HOME,
-      logRoot: path.join(HERMES_HOME, 'logs'),
+      zavorthHome: ZAVORTH_HOME,
+      logRoot: path.join(ZAVORTH_HOME, 'logs'),
       abortSignal: bootstrapAbortController.signal,
       onEvent: ev => {
         // Tee every bootstrap event to (a) the desktop log for forensics
@@ -5401,7 +5395,7 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
 
       bootstrapError.isBootstrapFailure = true
       bootstrapError.failedStage = bootstrapResult.failedStage || null
-      // Latch the failure so subsequent startHermes() calls return this
+      // Latch the failure so subsequent startZavorth() calls return this
       // same error without re-running install.ps1.  Cleared by the
       // hermes:bootstrap:reset IPC (renderer's "Reload and retry").
       bootstrapFailure = bootstrapError
@@ -5412,7 +5406,7 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
 
     // Re-resolve now that the install exists. The new resolution lands in
     // step 3 (bootstrap-complete marker) and we recurse to wire venvPython.
-    return ensureRuntime(await resolveHermesBackend(backend.args), assertStillOwned)
+    return ensureRuntime(await resolveZavorthBackend(backend.args), assertStillOwned)
   }
 
   // bootstrap=true with a real backend (createActiveBackend path) means we
@@ -5424,7 +5418,7 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
   const activeRoot = getActiveWorkspaceRoot()
   const venvRoot = getVenvRoot()
 
-  if (!isHermesSourceRoot(activeRoot)) {
+  if (!isZavorthSourceRoot(activeRoot)) {
     throw new Error(missingInstallPartMessage(`Zavorth source files are missing or incomplete at ${activeRoot}`))
   }
 
@@ -5442,7 +5436,7 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
     // No venv at the expected location AND no bootstrap-needed sentinel
     // means we have a half-installed checkout: .git exists, source files
     // exist, but venv is missing or broken. This shouldn't happen in
-    // normal flow because activeRuntimeState() requires isHermesSourceRoot()
+    // normal flow because activeRuntimeState() requires isZavorthSourceRoot()
     // plus an importable hermes_cli before it hands back the active runtime.
     // If we hit this, the user (or a deleted venv) broke the invariant; tell
     // them to re-run the install.
@@ -6389,7 +6383,7 @@ function expandUserPath(filePath) {
 
 async function previewFileTarget(rawTarget, baseDir) {
   const raw = String(rawTarget || '').trim()
-  const base = baseDir ? path.resolve(expandUserPath(baseDir)) : resolveHermesCwd()
+  const base = baseDir ? path.resolve(expandUserPath(baseDir)) : resolveZavorthCwd()
 
   let resolved = resolveRequestedPathForIpc(/^file:/i.test(raw) ? raw : expandUserPath(raw), {
     baseDir: base,
@@ -6670,7 +6664,7 @@ async function buildReadinessHealthProbe(baseUrl, authMode, token) {
   return { probeHealth: fetchPublicJson, probeIsCredentialed: false }
 }
 
-async function waitForHermes(baseUrl, token, signal?, authMode?, headers = {}) {
+async function waitForZavorth(baseUrl, token, signal?, authMode?, headers = {}) {
   const { probeHealth, probeIsCredentialed } = await buildReadinessHealthProbe(baseUrl, authMode, token)
 
   return waitForHermesReady(baseUrl, {
@@ -6961,7 +6955,7 @@ async function showPluginCompatNoticeOnce() {
   let notice
 
   try {
-    notice = pendingPluginCompatNotice(HERMES_HOME, app.getPath('userData'))
+    notice = pendingPluginCompatNotice(ZAVORTH_HOME, app.getPath('userData'))
   } catch (err) {
     rememberLog(`[plugins] compat notice check failed: ${err.message}`)
 
@@ -6991,7 +6985,7 @@ async function showPluginCompatNoticeOnce() {
     })
 
     if (response === 0) {
-      handleDeepLink(`${HERMES_PROTOCOL}://open/skills?tab=plugins`)
+      handleDeepLink(`${ZAVORTH_PROTOCOL}://open/skills?tab=plugins`)
     }
   } finally {
     try {
@@ -7602,7 +7596,7 @@ function getOauthSessionForUrl(url) {
 // cookies.get() on a fresh cold start can resolve BEFORE the jar has finished
 // hydrating from disk and return an empty array — even though the user is
 // signed in. That false-negative used to make hasLiveOauthSession() report
-// "not signed in", which on the initial boot path (startHermes → the renderer's
+// "not signed in", which on the initial boot path (startZavorth → the renderer's
 // single-shot boot() with no retry) surfaced as the "Zavorth couldn't start"
 // OAuth overlay that vanishes the instant the user clicks Retry.
 //
@@ -9728,7 +9722,7 @@ function sanitizeConnectionsRegistry(registry = readDesktopConnectionsRegistry()
 /**
  * Save (create or edit) a registry connection from a renderer payload.
  * Edits merge over the stored entry (mergeConnectionInput) so fields the
- * editor doesn't carry — cloud `org`, ssh `remoteHermesPath`/`remoteProfile` —
+ * editor doesn't carry — cloud `org`, ssh `remoteZavorthPath`/`remoteProfile` —
  * survive a rename. Token handling mirrors coerceDesktopConnectionConfig: an
  * incoming plaintext token is encrypted (honoring the same allowPlainTextToken
  * opt-in seam as Settings → Gateway); an absent token field inherits the
@@ -9828,7 +9822,7 @@ function writeActiveDesktopProfile(name) {
 // True when the given pid belongs to a running process whose command line
 // contains "hermes", avoiding false positives from stale gateway.pid files
 // whose PID was recycled by the OS to an unrelated process.
-function isHermesProcess(pid) {
+function isZavorthProcess(pid) {
   try {
     process.kill(pid, 0) // signal 0 = existence check, no signal sent
   } catch {
@@ -9867,14 +9861,14 @@ function isHermesProcess(pid) {
 // just wires Electron/Node fs into a MigrationDeps bag and delegates.
 function migrateActiveProfileIfMissing() {
   migrateActiveProfileIfMissingPure(DESKTOP_PROFILE_CONFIG_PATH, {
-    legacyActivePath: path.join(HERMES_HOME, 'active_profile'),
-    hermesHome: HERMES_HOME,
-    profilesRoot: path.join(HERMES_HOME, 'profiles'),
+    legacyActivePath: path.join(ZAVORTH_HOME, 'active_profile'),
+    zavorthHome: ZAVORTH_HOME,
+    profilesRoot: path.join(ZAVORTH_HOME, 'profiles'),
     existsSync: p => fs.existsSync(p),
     readFileSync: (p, enc) => fs.readFileSync(p, enc),
     statSync: p => fs.statSync(p),
     readdirSync: (p, opts) => fs.readdirSync(p, opts as { withFileTypes: true }),
-    isHermesProcess,
+    isZavorthProcess,
     now: () => Date.now(),
     writeJson: (target, decision) => {
       // Mirror writeActiveDesktopProfile's atomic-write + parent-dir-create
@@ -9956,7 +9950,7 @@ async function sanitizeDesktopConnectionConfig(config = readDesktopConnectionCon
     sshUser: (ssh || savedSsh)?.user || '',
     sshPort: (ssh || savedSsh)?.port || null,
     sshKeyPath: (ssh || savedSsh)?.keyPath || '',
-    sshRemoteHermesPath: (ssh || savedSsh)?.remoteHermesPath || '',
+    sshRemoteZavorthPath: (ssh || savedSsh)?.remoteZavorthPath || '',
     sshRemoteProfile: (ssh || savedSsh)?.remoteProfile || '',
     // The env override only forces the global/primary connection; a per-profile
     // scope is never overridden by HERMES_DESKTOP_REMOTE_URL.
@@ -10128,7 +10122,7 @@ function buildSshBlock(input: any, existingBlock: any = {}) {
     user: input.sshUser ?? existingBlock.user,
     port: input.sshPort ?? existingBlock.port,
     keyPath: input.sshKeyPath ?? existingBlock.keyPath,
-    remoteHermesPath: input.sshRemoteHermesPath ?? existingBlock.remoteHermesPath,
+    remoteZavorthPath: input.sshRemoteZavorthPath ?? existingBlock.remoteZavorthPath,
     remoteProfile: input.sshRemoteProfile ?? existingBlock.remoteProfile
   })
 
@@ -10671,7 +10665,7 @@ async function rollbackSshBootstrapResult(ssh, result, profile, sshConfig, bound
       spawnNonce: result.spawnNonce,
       profile: resolveRemoteSshDashboardProfile(sshConfig.remoteProfile, profile),
       hermesPath: result.hermesPath,
-      hermesHome: result.hermesHome,
+      zavorthHome: result.zavorthHome,
       startedAt: result.startedAt,
       creationTimeNs: result.creationTimeNs,
       creationTime: result.creationTime
@@ -10680,7 +10674,7 @@ async function rollbackSshBootstrapResult(ssh, result, profile, sshConfig, bound
     if (result.platform?.os === 'Windows') {
       await terminateOwnedWindowsDashboardForUpdate(
         ssh,
-        { hermesPath: result.hermesPath, hermesHome: result.hermesHome, python: result.pythonPath },
+        { hermesPath: result.hermesPath, zavorthHome: result.zavorthHome, python: result.pythonPath },
         expected
       )
     } else if (result.platform?.os === 'Linux' || result.platform?.os === 'Darwin') {
@@ -10769,19 +10763,19 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
       managedConnectionUpdateGate.assertCanDial(metadata.registryConnectionId, metadata.managedUpdateCorrelation || '')
     }
 
-    const platform = await detectRemotePlatform(ssh, sshConfig.remoteHermesPath || '')
+    const platform = await detectRemotePlatform(ssh, sshConfig.remoteZavorthPath || '')
     const lifecycle = platform.os === 'Windows' ? connectWindowsRemote : remoteLifecycle.connect
     result = await lifecycle({
       ssh,
       platform,
       profile: resolveRemoteSshDashboardProfile(sshConfig.remoteProfile, profile),
-      remoteHermesPath: sshConfig.remoteHermesPath || '',
+      remoteZavorthPath: sshConfig.remoteZavorthPath || '',
       ownershipId: sshOwnershipKey(profile),
       reuseToken: reuseToken || '',
       forward: (localPort, remotePort) => ssh.forward(localPort, remotePort),
       cancelForward: (localPort, remotePort) => ssh.cancelForward(localPort, remotePort),
       pickLocalPort,
-      waitForHermes: (baseUrl, token) => waitForHermes(baseUrl, token, lease.signal, 'token'),
+      waitForZavorth: (baseUrl, token) => waitForZavorth(baseUrl, token, lease.signal, 'token'),
       probeReuseProof: sshProbeReuseProof,
       adoptServedToken: adoptServedDashboardToken,
       rememberLog: sshRememberLog,
@@ -10847,7 +10841,7 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
         pid: result.pid,
         host: sshConfig.host,
         hostLabel,
-        hermesVersion: result.hermesVersion || '',
+        zavorthVersion: result.zavorthVersion || '',
         remotePlatform: result.platform?.os || '',
         reused: result.reused,
         spawnNonce: result.spawnNonce,
@@ -10855,14 +10849,14 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
         creationTime: result.creationTime,
         startedAt: result.startedAt,
         hermesPath: result.hermesPath,
-        hermesHome: result.hermesHome,
+        zavorthHome: result.zavorthHome,
         pythonPath: result.pythonPath,
         remoteProfile: resolveRemoteSshDashboardProfile(sshConfig.remoteProfile, profile),
         registryConnectionId:
           metadata.registryConnectionId ||
           (typeof source === 'string' && source.startsWith('registry:') ? source.slice('registry:'.length) : ''),
         // Never infer primary ownership from a non-composite scope key: legacy
-        // per-profile pools also use bare keys. Only startHermes' explicit call
+        // per-profile pools also use bare keys. Only startZavorth' explicit call
         // site may label a registry-qualified SSH scope as the primary backend.
         primaryRegistryScope: metadata.primaryRegistryScope === true
       })
@@ -10873,7 +10867,7 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
 
   sshRememberLog(
     `[ssh] connection ${result.reused ? 'REUSED' : 'spawned'} dashboard: ` +
-      `${result.hermesVersion || 'hermes (version unknown)'} at ${result.hermesPath || '?'}`
+      `${result.zavorthVersion || 'hermes (version unknown)'} at ${result.hermesPath || '?'}`
   )
 
   const connection = await buildRemoteConnection(
@@ -10888,13 +10882,13 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
 
   return {
     ...connection,
-    remoteHermesVersion: result.hermesVersion || '',
+    remoteZavorthVersion: result.zavorthVersion || '',
     ssh: {
       effectiveConfigFingerprint: sshConfig.effectiveConfigFingerprint,
       host: sshConfig.host,
       keyPath: sshConfig.keyPath,
       port: sshConfig.port,
-      remoteHermesPath: sshConfig.remoteHermesPath,
+      remoteZavorthPath: sshConfig.remoteZavorthPath,
       remoteProfile: sshConfig.remoteProfile,
       user: sshConfig.user
     }
@@ -11109,7 +11103,7 @@ function registryPrimaryIsRemote() {
 // True when the PRIMARY profile's backend resolves to a remote/cloud host —
 // i.e. resolveRemoteBackend(primaryProfileKey()) would return a descriptor
 // rather than null. Mirrors that function's precedence (per-profile override →
-// env → global) so a startHermes() failure can be classified as remote (never
+// env → global) so a startZavorth() failure can be classified as remote (never
 // latch — transient, must stay retryable) vs local (latch to break install
 // loops) BEFORE the throwing resolve/mint runs.
 function primaryBackendIsRemote() {
@@ -11208,7 +11202,7 @@ async function testDesktopConnectionConfig(input: any = {}) {
       user: input.sshUser,
       port: input.sshPort,
       keyPath: input.sshKeyPath,
-      remoteHermesPath: input.sshRemoteHermesPath
+      remoteZavorthPath: input.sshRemoteZavorthPath
     })
 
     if (!sshConfig) {
@@ -11229,20 +11223,20 @@ async function testDesktopConnectionConfig(input: any = {}) {
       for (;;) {
         try {
           await ssh.open()
-          const platform: any = await detectRemotePlatform(ssh, sshConfig.remoteHermesPath || '')
+          const platform: any = await detectRemotePlatform(ssh, sshConfig.remoteZavorthPath || '')
           let hermesPath
-          let hermesVersion
+          let zavorthVersion
           let supported
 
           if (platform.os === 'Windows') {
             const runtime = platform
             hermesPath = runtime.hermesPath
             const inspection = await helper(ssh, runtime, 'inspect', [runtime.hermesPath])
-            hermesVersion = inspection.version
+            zavorthVersion = inspection.version
             supported = inspection.supported
           } else {
-            hermesPath = await remoteLifecycle.locateHermes(ssh, sshConfig.remoteHermesPath || '')
-            hermesVersion = await remoteLifecycle.probeHermesVersion(ssh, hermesPath)
+            hermesPath = await remoteLifecycle.locateZavorth(ssh, sshConfig.remoteZavorthPath || '')
+            zavorthVersion = await remoteLifecycle.probeZavorthVersion(ssh, hermesPath)
             supported = await remoteLifecycle.remoteSupportsSshOwnership(ssh, hermesPath)
           }
 
@@ -11259,8 +11253,8 @@ async function testDesktopConnectionConfig(input: any = {}) {
             sshError: null,
             error: null,
             remotePlatform: `${platform.os}/${platform.arch}`,
-            remoteHermesPath: hermesPath,
-            remoteHermesVersion: hermesVersion,
+            remoteZavorthPath: hermesPath,
+            remoteZavorthVersion: zavorthVersion,
             host: sshConfig.user ? `${sshConfig.user}@${sshConfig.host}` : sshConfig.host
           }
         } catch (error: any) {
@@ -11313,7 +11307,7 @@ async function testDesktopConnectionConfig(input: any = {}) {
       token = decryptDesktopSecret(block.token)
     }
   } else {
-    const remote = (await resolveRemoteBackend(key)) || (await startHermes())
+    const remote = (await resolveRemoteBackend(key)) || (await startZavorth())
     baseUrl = remote.baseUrl
     token = remote.token
     authMode = normAuthMode(remote.authMode)
@@ -11394,14 +11388,14 @@ function stopBackendChild(child) {
 // reloading the renderer. The shell stays up; the renderer wipes session lists
 // (so skeletons retrigger) and re-dials. Distinct from hard re-home (profile
 // switch / crash recovery), which still resets boot progress + reloads.
-function resetHermesConnection({ soft = false } = {}) {
+function resetZavorthConnection({ soft = false } = {}) {
   backendStartFailure = null
   remoteReauthFailure = null
   remoteLiveness.clear()
-  // The next startHermes() re-reads active-profile.json for its launch profile.
+  // The next startZavorth() re-reads active-profile.json for its launch profile.
   primaryProfilePin.clear()
-  const hermesProcess = backendConnectionState.invalidate()
-  stopBackendChild(hermesProcess)
+  const zavorthProcess = backendConnectionState.invalidate()
+  stopBackendChild(zavorthProcess)
 
   if (!soft) {
     resetBootProgressForReconnect()
@@ -11410,19 +11404,19 @@ function resetHermesConnection({ soft = false } = {}) {
 
 // Re-home the primary backend: reset connection state, then wait for the live
 // dashboard process to actually exit (SIGKILL after 5s) so the next
-// startHermes() spawns fresh instead of racing the dying one. Shared by the
+// startZavorth() spawns fresh instead of racing the dying one. Shared by the
 // connection-config and profile switch flows.
 async function teardownPrimaryBackendAndWait({ soft = false } = {}) {
-  // Capture the reference before resetHermesConnection() invalidates it.
-  const hermesProcess = backendConnectionState.getProcess()
-  const dying = hermesProcess && !hermesProcess.killed ? hermesProcess : null
+  // Capture the reference before resetZavorthConnection() invalidates it.
+  const zavorthProcess = backendConnectionState.getProcess()
+  const dying = zavorthProcess && !zavorthProcess.killed ? zavorthProcess : null
 
   if (soft) {
     softRehomeInProgress = true
   }
 
   try {
-    resetHermesConnection({ soft })
+    resetZavorthConnection({ soft })
     await waitForBackendExit(dying)
   } finally {
     if (soft) {
@@ -11480,7 +11474,7 @@ function waitForBackendExit(child, timeoutMs = 5000) {
 }
 
 // The profile the primary (window) backend was actually LAUNCHED as. Pinned by
-// startHermes() and cleared when the primary is torn down; while a primary is
+// startZavorth() and cleared when the primary is torn down; while a primary is
 // live this must NOT follow active-profile.json (see primary-profile-pin.ts).
 const primaryProfilePin = new PrimaryProfilePin()
 
@@ -11527,7 +11521,7 @@ async function ensureBackend(profile, opts: { passive?: boolean; spawnPriority?:
   const route = resolveProfileBackendRoute(key, profileRouteOptions(key))
 
   if (route.backend === 'primary') {
-    const connection = await startHermes()
+    const connection = await startZavorth()
     setWslBridgeProfileState(key, connection.mode !== 'remote')
 
     // A shared backend still owes the caller its profile scope, so renderer-side
@@ -11544,7 +11538,7 @@ async function ensureBackend(profile, opts: { passive?: boolean; spawnPriority?:
 
   // A backend for this key may still be dying (idle reap, LRU eviction, a
   // just-finished delete). Wait for its bounded exit before reusing or
-  // spawning, so two children never share one profile's HERMES_HOME.
+  // spawning, so two children never share one profile's ZAVORTH_HOME.
   const stopping = poolStopper.inFlight(key)
 
   if (stopping) {
@@ -11648,7 +11642,7 @@ async function ensureRegistryBackend(
         user: source.user,
         port: source.port,
         keyPath: source.keyPath,
-        remoteHermesPath: source.remoteHermesPath,
+        remoteZavorthPath: source.remoteZavorthPath,
         remoteProfile: source.remoteProfile || (profileKey === 'default' ? '' : profileKey)
       })
     }
@@ -11907,7 +11901,7 @@ async function connectRegistryBackend(
       // is only the routing label. hermes:api uses it to translate explicit
       // self-profile query filters into the backend's namespace.
       remoteProfile: sshConfig.remoteProfile || '',
-      logs: hermesLog.slice(-80),
+      logs: zavorthLog.slice(-80),
       ...getWindowState()
     }
   }
@@ -11928,7 +11922,7 @@ async function connectRegistryBackend(
     source.headers
   )
 
-  await waitForHermes(connection.baseUrl, connection.token, undefined, connection.authMode, connection.headers)
+  await waitForZavorth(connection.baseUrl, connection.token, undefined, connection.authMode, connection.headers)
   poolEntry.remoteBaseUrl = connection.baseUrl
 
   return {
@@ -11938,7 +11932,7 @@ async function connectRegistryBackend(
     // One host, many profiles: REST paths must carry ?profile= (same contract
     // as the global-remote shared-primary route).
     sharedRemote: true,
-    logs: hermesLog.slice(-80),
+    logs: zavorthLog.slice(-80),
     ...getWindowState()
   }
 }
@@ -12004,7 +11998,7 @@ async function restoreManagedPrimarySshBackend(source, profile, correlationId) {
   backendConnectionState.invalidate()
 
   try {
-    return await startHermes()
+    return await startZavorth()
   } finally {
     if (managedPrimaryRestoreOwners.get(source.id)?.correlationId === correlationId) {
       managedPrimaryRestoreOwners.delete(source.id)
@@ -12021,7 +12015,7 @@ function managedSshConfig(source, profile = '') {
     user: source.user,
     port: source.port,
     keyPath: source.keyPath,
-    remoteHermesPath: source.remoteHermesPath,
+    remoteZavorthPath: source.remoteZavorthPath,
     remoteProfile: source.remoteProfile || (profileKey === 'default' ? '' : profileKey)
   })
 }
@@ -12147,7 +12141,7 @@ async function captureManagedSshScopes(source) {
 }
 
 function remoteUpdateTargetFromState(state): RemoteUpdateTarget {
-  if (!state?.ssh || !state?.hermesPath || !state?.hermesHome) {
+  if (!state?.ssh || !state?.hermesPath || !state?.zavorthHome) {
     throw new Error('The managed SSH scope does not carry a complete remote runtime identity.')
   }
 
@@ -12159,7 +12153,7 @@ function remoteUpdateTargetFromState(state): RemoteUpdateTarget {
     ssh: state.ssh,
     platform: state.remotePlatform,
     hermesPath: state.hermesPath,
-    hermesHome: state.hermesHome,
+    zavorthHome: state.zavorthHome,
     ...(state.pythonPath ? { pythonPath: state.pythonPath } : {})
   }
 }
@@ -12181,10 +12175,10 @@ async function openManagedSshUpdateTransport(
   await ssh.open()
 
   try {
-    const platform: any = await detectRemotePlatform(ssh, config.remoteHermesPath || '')
+    const platform: any = await detectRemotePlatform(ssh, config.remoteZavorthPath || '')
 
     if (platform.os === 'Windows') {
-      const runtime = platform.hermesPath ? platform : await probeWindowsRemote(ssh, config.remoteHermesPath || '')
+      const runtime = platform.hermesPath ? platform : await probeWindowsRemote(ssh, config.remoteZavorthPath || '')
 
       return {
         close: () => ssh.close(),
@@ -12192,18 +12186,18 @@ async function openManagedSshUpdateTransport(
           ssh,
           platform: 'Windows',
           hermesPath: runtime.hermesPath,
-          hermesHome: runtime.hermesHome,
+          zavorthHome: runtime.zavorthHome,
           pythonPath: runtime.python
         }
       }
     }
 
-    const hermesPath = await remoteLifecycle.locateHermes(ssh, config.remoteHermesPath || '')
-    const hermesHome = await remoteLifecycle.probeRemoteHermesHome(ssh)
+    const hermesPath = await remoteLifecycle.locateZavorth(ssh, config.remoteZavorthPath || '')
+    const zavorthHome = await remoteLifecycle.probeRemoteZavorthHome(ssh)
 
     return {
       close: () => ssh.close(),
-      target: { ssh, platform: platform.os, hermesPath, hermesHome }
+      target: { ssh, platform: platform.os, hermesPath, zavorthHome }
     }
   } catch (error) {
     await ssh.close()
@@ -12233,7 +12227,7 @@ async function drainManagedSshScope(scope) {
       spawnNonce: state.spawnNonce,
       profile: state.remoteProfile || '',
       hermesPath: state.hermesPath,
-      hermesHome: state.hermesHome,
+      zavorthHome: state.zavorthHome,
       startedAt: state.startedAt,
       creationTimeNs: state.creationTimeNs,
       creationTime: state.creationTime
@@ -12242,7 +12236,7 @@ async function drainManagedSshScope(scope) {
     if (state.remotePlatform === 'Windows') {
       await terminateOwnedWindowsDashboardForUpdate(
         state.ssh,
-        { hermesPath: state.hermesPath, hermesHome: state.hermesHome, python: state.pythonPath },
+        { hermesPath: state.hermesPath, zavorthHome: state.zavorthHome, python: state.pythonPath },
         expected
       )
     } else if (state.remotePlatform === 'Linux' || state.remotePlatform === 'Darwin') {
@@ -12262,10 +12256,10 @@ async function drainManagedSshScope(scope) {
         // exact token first; only recreate the forward when cancellation was
         // confirmed, avoiding a duplicate-bind attempt that masks recovery.
         if (!forwardClosed) {
-          await waitForHermes(`http://127.0.0.1:${state.localPort}`, scope.reuseToken, undefined, 'token')
+          await waitForZavorth(`http://127.0.0.1:${state.localPort}`, scope.reuseToken, undefined, 'token')
         } else {
           await state.ssh.forward(state.localPort, state.remotePort)
-          await waitForHermes(`http://127.0.0.1:${state.localPort}`, scope.reuseToken, undefined, 'token')
+          await waitForZavorth(`http://127.0.0.1:${state.localPort}`, scope.reuseToken, undefined, 'token')
         }
 
         scope.forwardRestored = true
@@ -12586,7 +12580,7 @@ function teardownFailedLocalBackend(poolKey: string, entry: any): Promise<void> 
 }
 
 // Spawn an additional dashboard backend pinned to a named profile. Mirrors the
-// local-spawn portion of startHermes() but without the boot-progress UI,
+// local-spawn portion of startZavorth() but without the boot-progress UI,
 // bootstrap, or remote handling (those belong to the primary backend only).
 // `opts.forceLocal` skips remote resolution entirely (the registry 'local'
 // entry means THIS machine regardless of the v1 routing table); `opts.poolKey`
@@ -12612,7 +12606,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
   profileDeletionGate.assertCanStart(profile)
 
   if (remote) {
-    await waitForHermes(remote.baseUrl, remote.token, undefined, remote.authMode, remote.headers)
+    await waitForZavorth(remote.baseUrl, remote.token, undefined, remote.authMode, remote.headers)
 
     // Recorded on the entry so revalidation can probe this descriptor without
     // awaiting connectionPromise, which may still be pending for a sibling.
@@ -12621,7 +12615,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
     return {
       ...remote,
       profile,
-      logs: hermesLog.slice(-80),
+      logs: zavorthLog.slice(-80),
       ...getWindowState()
     }
   }
@@ -12712,20 +12706,20 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
   profileDeletionGate.assertCanStart(profile)
   assertPoolEntryStillOwned(poolKey, entry)
 
-  // --profile wins over the inherited HERMES_HOME env (see _apply_profile_override
+  // --profile wins over the inherited ZAVORTH_HOME env (see _apply_profile_override
   // step 3 in hermes_cli/main.py), so the child re-homes to this profile.
   // --port 0: the OS assigns an ephemeral port; the child announces it on stdout.
   const backendArgs = ['--profile', profile, 'serve', '--host', '127.0.0.1', '--port', '0']
 
-  const backend = await ensureRuntime(await resolveHermesBackend(backendArgs), () =>
+  const backend = await ensureRuntime(await resolveZavorthBackend(backendArgs), () =>
     assertPoolEntryStillOwned(poolKey, entry)
   )
 
   // Route old runtimes (no `serve`) through the legacy `dashboard --no-open`.
   backend.args = await getBackendArgsForRuntime(backend)
   assertPoolEntryStillOwned(poolKey, entry)
-  const hermesCwd = resolveHermesCwd()
-  const backendCwd = backend.kind === 'node' ? (backend.root || SOURCE_REPO_ROOT) : hermesCwd
+  const zavorthCwd = resolveZavorthCwd()
+  const backendCwd = backend.kind === 'node' ? (backend.root || SOURCE_REPO_ROOT) : zavorthCwd
   const webDist = resolveWebDist()
   const readyFile = makeDashboardReadyFile()
 
@@ -12735,7 +12729,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
   // and no exit — the exact undiagnosable burst signature in remote-gateway
   // user bundles (Aug 2026, Dash's report).
   assertLocalProfileCanStart(profile, profileDeletionGate, key =>
-    directoryExists(path.join(HERMES_HOME, 'profiles', key))
+    directoryExists(path.join(ZAVORTH_HOME, 'profiles', key))
   )
   rememberLog(`Starting Zavorth backend for profile "${profile}" via ${backend.label}`)
 
@@ -12752,8 +12746,8 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
       env: desktopBackendSpawnEnv(
         {
           ...process.env,
-          HERMES_HOME,
-          ZAVORTH_HOME: HERMES_HOME,
+          HERMES_HOME: ZAVORTH_HOME,
+          ZAVORTH_HOME,
           ...backend.env,
           // Pin the gateway's tool/terminal cwd to the same directory we chose for
           // the child process.
@@ -12853,7 +12847,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
   entry.port = port
 
   const baseUrl = `http://127.0.0.1:${port}`
-  await Promise.race([waitForHermes(baseUrl, token), startFailed])
+  await Promise.race([waitForZavorth(baseUrl, token), startFailed])
   assertPoolEntryStillOwned(poolKey, entry, { releaseSlot: false })
   ready = true
 
@@ -12887,7 +12881,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
     token: authToken,
     profile,
     wsUrl,
-    logs: hermesLog.slice(-80),
+    logs: zavorthLog.slice(-80),
     ...getWindowState()
   }
 }
@@ -13006,7 +13000,7 @@ async function prepareProfileRenameRequest(request) {
       mainWindow?.reload()
     },
     restartPrimaryBackend: async () => {
-      await startHermes()
+      await startZavorth()
     },
     teardownPoolBackendAndWait,
     teardownPrimaryBackendAndWait,
@@ -13016,11 +13010,11 @@ async function prepareProfileRenameRequest(request) {
   })
 }
 
-function startHermes() {
-  return localBackendLifecycle.start(runHermesStart)
+function startZavorth() {
+  return localBackendLifecycle.start(runZavorthStart)
 }
 
-async function runHermesStart() {
+async function runZavorthStart() {
   // Only the single-instance lock holder may reap/spawn/claim the desktop
   // backend. A lock-losing instance must stay inert even if some path reaches
   // here (e.g. the deferred-quit window before `ready`): its reapOrphans()
@@ -13036,7 +13030,7 @@ async function runHermesStart() {
   localBackendLifecycle.assertCanStart()
 
   // Latched-failure short-circuit: once bootstrap has failed in this
-  // process, every subsequent startHermes() call re-throws the same error
+  // process, every subsequent startZavorth() call re-throws the same error
   // without re-running install.ps1. This prevents the renderer's
   // ensureGatewayOpen retries (and any other getConnection callers) from
   // restarting a 5-10 minute install loop while the user is still reading
@@ -13104,7 +13098,7 @@ async function runHermesStart() {
       backendConnectionState.assertCurrentAttempt(connectionAttempt)
 
       await advanceBootProgress('backend.remote', `Connecting to remote Zavorth backend at ${remote.baseUrl}`, 24)
-      await waitForHermes(remote.baseUrl, remote.token, undefined, remote.authMode, remote.headers)
+      await waitForZavorth(remote.baseUrl, remote.token, undefined, remote.authMode, remote.headers)
 
       // Second async boundary: the health probe itself can outlive the
       // attempt. A late success here must not publish a stale descriptor.
@@ -13118,7 +13112,7 @@ async function runHermesStart() {
         error: null
       })
 
-      return createPrimaryRemoteConnection(remote, hermesLog.slice(-80), getWindowState())
+      return createPrimaryRemoteConnection(remote, zavorthLog.slice(-80), getWindowState())
     }
 
     await advanceBootProgress('backend.resolve', 'Resolving Zavorth backend', 8)
@@ -13145,7 +13139,7 @@ async function runHermesStart() {
     const backendArgs = ['serve', '--host', '127.0.0.1', '--port', '0']
     // Pin the desktop's chosen profile via the global --profile flag. This is
     // deterministic (it wins over the sticky ~/.hermes/active_profile file) and
-    // resolves HERMES_HOME the same way `hermes -p <name>` does on the CLI. An
+    // resolves ZAVORTH_HOME the same way `hermes -p <name>` does on the CLI. An
     // unset preference keeps the legacy launch so existing installs are
     // unaffected.
     const activeProfile = readActiveDesktopProfile()
@@ -13163,7 +13157,7 @@ async function runHermesStart() {
       prepareLocalBackend: async () => {
         await advanceBootProgress('backend.runtime', 'Resolving Zavorth runtime', 28)
 
-        return resolveHermesBackend(backendArgs)
+        return resolveZavorthBackend(backendArgs)
       },
       resolveRemote: () => {
         // Classify immediately before each throwing resolve. This callback runs
@@ -13197,8 +13191,8 @@ async function runHermesStart() {
     // Route old runtimes (no `serve`) through the legacy `dashboard --no-open`.
     backend.args = await getBackendArgsForRuntime(backend)
     backendConnectionState.assertCurrentAttempt(connectionAttempt)
-    const hermesCwd = resolveHermesCwd()
-    const backendCwd = backend.kind === 'node' ? (backend.root || SOURCE_REPO_ROOT) : hermesCwd
+    const zavorthCwd = resolveZavorthCwd()
+    const backendCwd = backend.kind === 'node' ? (backend.root || SOURCE_REPO_ROOT) : zavorthCwd
     const webDist = resolveWebDist()
     const readyFile = makeDashboardReadyFile()
 
@@ -13212,7 +13206,7 @@ async function runHermesStart() {
 
     backendConnectionState.assertCurrentAttempt(connectionAttempt)
 
-    const hermesProcess = spawnOwnedBackend(
+    const zavorthProcess = spawnOwnedBackend(
       backend.command,
       backend.args,
       hiddenWindowsChildOptions({
@@ -13220,8 +13214,8 @@ async function runHermesStart() {
         env: desktopBackendSpawnEnv(
           {
             ...process.env,
-            HERMES_HOME,
-            ZAVORTH_HOME: HERMES_HOME,
+            HERMES_HOME: ZAVORTH_HOME,
+            ZAVORTH_HOME,
             ...backend.env,
             TERMINAL_CWD: backendCwd,
             HERMES_DASHBOARD_SESSION_TOKEN: token,
@@ -13231,7 +13225,6 @@ async function runHermesStart() {
             ZAVORTH_DESKTOP: '1',
             ...parentIdentityEnv,
             HERMES_WEB_DIST: webDist,
-            ZAVORTH_DESKTOP_READY_FILE: readyFile,
             ...(readyFile ? { HERMES_DESKTOP_READY_FILE: readyFile, ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
           },
           GUEST_ONBOARDING
@@ -13246,7 +13239,7 @@ async function runHermesStart() {
     // before-ready exit message shown by the boot UI. rememberLog attaches
     // later, after the claim, and would miss anything printed before it.
     const primaryOutputTail = createBackendOutputTail()
-    primaryOutputTail.attach(hermesProcess)
+    primaryOutputTail.attach(zavorthProcess)
 
     // Start watching for the READY announcement BEFORE any await (#60323):
     // claimBackendChild can take seconds (its Windows Get-Process probe cold
@@ -13256,7 +13249,7 @@ async function runHermesStart() {
     // window was lost forever — the wait then hit its 90s timeout and a
     // healthy backend was killed (deterministic on Windows, racy on
     // macOS/Linux). The tail-buffer accessor covers any residual gap.
-    const portAnnouncement = waitForDashboardPortAnnouncement(hermesProcess, {
+    const portAnnouncement = waitForDashboardPortAnnouncement(zavorthProcess, {
       bufferedOutput: () => primaryOutputTail.text(),
       describeOutputTail: () => primaryOutputTail.describe(),
       readyFile
@@ -13266,23 +13259,23 @@ async function runHermesStart() {
     // surface as an unhandled rejection before the Promise.race below attaches.
     portAnnouncement.catch(() => {})
     await claimBackendChild(
-      hermesProcess,
+      zavorthProcess,
       `${backend.command} ${backend.args.join(' ')}`,
       profile,
       backendNonce,
       primaryOutputTail
     )
-    const processOwner = backendConnectionState.attachProcess(connectionAttempt, hermesProcess)
+    const processOwner = backendConnectionState.attachProcess(connectionAttempt, zavorthProcess)
 
     if (!processOwner) {
-      stopBackendChild(hermesProcess)
-      await waitForBackendExit(hermesProcess)
-      releaseBackendChild(hermesProcess)
+      stopBackendChild(zavorthProcess)
+      await waitForBackendExit(zavorthProcess)
+      releaseBackendChild(zavorthProcess)
       throw new Error('Zavorth backend start was superseded by a newer connection attempt.')
     }
 
-    hermesProcess.stdout.on('data', rememberLog)
-    hermesProcess.stderr.on('data', rememberLog)
+    zavorthProcess.stdout.on('data', rememberLog)
+    zavorthProcess.stderr.on('data', rememberLog)
     let backendReady = false
     let rejectBackendStart = null
 
@@ -13290,8 +13283,8 @@ async function runHermesStart() {
       rejectBackendStart = reject
     })
 
-    hermesProcess.once('error', error => {
-      releaseBackendChild(hermesProcess)
+    zavorthProcess.once('error', error => {
+      releaseBackendChild(zavorthProcess)
 
       if (!backendConnectionState.clearForCurrentProcess(processOwner)) {
         rememberLog(`Ignoring stale Zavorth backend error: ${error.message}`)
@@ -13313,8 +13306,8 @@ async function runHermesStart() {
       sendBackendExit({ code: null, signal: null, error: error.message })
       rejectBackendStart?.(error)
     })
-    hermesProcess.once('exit', (code, signal) => {
-      releaseBackendChild(hermesProcess)
+    zavorthProcess.once('exit', (code, signal) => {
+      releaseBackendChild(zavorthProcess)
 
       if (!backendConnectionState.clearForCurrentProcess(processOwner)) {
         rememberLog(`Ignoring stale Zavorth backend exit (${signal || code})`)
@@ -13342,7 +13335,7 @@ async function runHermesStart() {
         )
         rejectBackendStart?.(
           new Error(
-            `Zavorth backend exited before it became ready (${signal || code}). Log: ${DESKTOP_LOG_PATH}\n${recentHermesLog()}`
+            `Zavorth backend exited before it became ready (${signal || code}). Log: ${DESKTOP_LOG_PATH}\n${recentZavorthLog()}`
           )
         )
       }
@@ -13362,13 +13355,13 @@ async function runHermesStart() {
     const baseUrl = `http://127.0.0.1:${port}`
     await advanceBootProgress('backend.wait', 'Waiting for Zavorth backend to become ready', 90)
     backendConnectionState.assertCurrentAttempt(connectionAttempt)
-    await Promise.race([waitForHermes(baseUrl, token), backendStartFailed])
+    await Promise.race([waitForZavorth(baseUrl, token), backendStartFailed])
     backendConnectionState.assertCurrentAttempt(connectionAttempt)
     backendReady = true
     backendStartFailure = null
 
     const authToken = await adoptServedDashboardToken(baseUrl, token, {
-      childAlive: () => hermesProcess.exitCode === null && !hermesProcess.killed,
+      childAlive: () => zavorthProcess.exitCode === null && !zavorthProcess.killed,
       rememberLog
     })
 
@@ -13400,7 +13393,7 @@ async function runHermesStart() {
     // accumulated count of the resolved episode.
     bootstrapRepairAttempt = 0
 
-    // The backend's plugin discovery just ran and refreshed HERMES_HOME/.plugin-compat-report.json.
+    // The backend's plugin discovery just ran and refreshed ZAVORTH_HOME/.plugin-compat-report.json.
     // Surface it once (per distinct set of affected plugins) after the window is up; never block boot.
     setTimeout(() => void showPluginCompatNoticeOnce(), 1500)
 
@@ -13412,7 +13405,7 @@ async function runHermesStart() {
       token: authToken,
       profile,
       wsUrl,
-      logs: hermesLog.slice(-80),
+      logs: zavorthLog.slice(-80),
       ...getWindowState()
     }
   })().catch(async error => {
@@ -13468,7 +13461,7 @@ async function runHermesStart() {
 
     // Every latch above is set BEFORE this first yield back to the event loop.
     // invalidate() already dropped the shared attempt promise, so a concurrent
-    // getConnection()/startHermes() caller arriving during the exit wait would
+    // getConnection()/startZavorth() caller arriving during the exit wait would
     // otherwise start a brand-new attempt, re-emit running:true over the
     // failure and re-drive the identical rejection. With the latch in place it
     // short-circuits on the cached failure instead: the first confirmed
@@ -15048,7 +15041,7 @@ function createWindow() {
   // shared (backendConnectionState), so the renderer's getConnection() joins
   // this in-flight boot instead of duplicating it; early boot-progress events
   // the renderer misses are recovered by its getBootProgress() pull on mount.
-  const startup = defaultRoute ? connectDesktopProfileRoute(defaultRoute) : startHermes()
+  const startup = defaultRoute ? connectDesktopProfileRoute(defaultRoute) : startZavorth()
   startup.catch(error => rememberLog(error.stack || error.message))
 
   mainWindow.webContents.once('did-finish-load', () => {
@@ -15169,7 +15162,7 @@ ipcMain.handle('zavorth:connection:revalidate', async () => {
         currentConnectionPromise: () => backendConnectionState.getPromise(),
         log: rememberLog,
         probe: (connection, path, options) => fetchJsonForBackend(connection, path, options),
-        resetConnection: () => resetHermesConnection({ soft: true }),
+        resetConnection: () => resetZavorthConnection({ soft: true }),
         tracker: remoteLiveness
       }),
       revalidatePool()
@@ -15313,7 +15306,7 @@ ipcMain.handle('zavorth:window:openInTerminal', async (_event, sessionId, opts) 
 
   try {
     const profile = typeof opts?.profile === 'string' ? opts.profile.trim() : ''
-    const backend = await resolveHermesBackend(tuiResumeArgs(sessionId.trim(), profile || undefined))
+    const backend = await resolveZavorthBackend(tuiResumeArgs(sessionId.trim(), profile || undefined))
 
     if (!backend.command) {
       return { ok: false, error: 'Backend runtime is not installed yet' }
@@ -15334,7 +15327,7 @@ ipcMain.handle('zavorth:window:openInTerminal', async (_event, sessionId, opts) 
         args: backend.args,
         command: backend.command,
         cwd,
-        env: terminalScriptEnv(backend.env, HERMES_HOME)
+        env: terminalScriptEnv(backend.env, ZAVORTH_HOME)
       }),
       { mode: 0o700 }
     )
@@ -15422,7 +15415,7 @@ ipcMain.handle('zavorth:backend:recycle', async (_event, profile) => {
 })
 ipcMain.handle('zavorth:bootstrap:reset', async () => {
   // Renderer's "Reload and retry" path. Clear the latched failure and
-  // reset connection state so the next startHermes() call restarts the
+  // reset connection state so the next startZavorth() call restarts the
   // full backend flow (including a fresh runBootstrap pass).
   rememberLog('[bootstrap] reset requested by renderer; clearing latched failure')
   await teardownPrimaryBackendAndWait()
@@ -15435,7 +15428,7 @@ ipcMain.handle('zavorth:bootstrap:reset', async () => {
   return { ok: true }
 })
 ipcMain.handle('zavorth:bootstrap:repair', async () => {
-  // Forceful repair: force the next startHermes() through the full installer
+  // Forceful repair: force the next startZavorth() through the full installer
   // (refreshing a broken/partial venv) and clear any latched failure + live
   // connection. The renderer reloads afterwards to re-drive the boot flow.
   //
@@ -15473,7 +15466,7 @@ ipcMain.handle('zavorth:bootstrap:repair', async () => {
   // The guard may decide the install is healthy enough that a restart
   // (without touching the venv) is the right answer. Translate that into
   // the existing flag: if the guard said "soft restart", we skip the
-  // "bypass active runtime" path inside startHermes() and fall through
+  // "bypass active runtime" path inside startZavorth() and fall through
   // to the normal restart branch, which just kills the current child
   // and respawns it against the same venv. See #74874 — this is what
   // breaks the infinite reinstall loop the user hit.
@@ -15482,7 +15475,7 @@ ipcMain.handle('zavorth:bootstrap:repair', async () => {
   backendStartFailure = null
   remoteReauthFailure = null
   getFirstRunSetupGate().resetForRepair()
-  resetHermesConnection()
+  resetZavorthConnection()
 
   return { ok: true }
 })
@@ -15759,7 +15752,7 @@ ipcMain.handle('zavorth:connections:test', async (_event, id) => {
       sshUser: entry.user,
       sshPort: entry.port,
       sshKeyPath: entry.keyPath,
-      sshRemoteHermesPath: entry.remoteHermesPath
+      sshRemoteZavorthPath: entry.remoteZavorthPath
     })
 
     if (result?.reachable) {
@@ -15784,7 +15777,7 @@ ipcMain.handle('zavorth:connections:test', async (_event, id) => {
   let testHeaders = {}
 
   if (entry.kind === 'local') {
-    const local = await startHermes()
+    const local = await startZavorth()
     baseUrl = local.baseUrl
     token = local.token
     authMode = normAuthMode(local.authMode)
@@ -15905,7 +15898,7 @@ async function probeSshProfileInventory(connection) {
     user: connection.user,
     port: connection.port,
     keyPath: connection.keyPath,
-    remoteHermesPath: connection.remoteHermesPath
+    remoteZavorthPath: connection.remoteZavorthPath
   })
 
   if (!sshConfig) {
@@ -15919,7 +15912,7 @@ async function probeSshProfileInventory(connection) {
 
   try {
     await ssh.open()
-    const profiles = await remoteLifecycle.listRemoteHermesProfiles(ssh)
+    const profiles = await remoteLifecycle.listRemoteZavorthProfiles(ssh)
 
     if (profiles.length > 0) {
       sshRosterCache.set(connection.id, profiles)
@@ -16056,7 +16049,7 @@ async function enumerateRegistryAgentSources(registry = readDesktopConnectionsRe
               )
             : undefined
 
-          // The root HERMES_HOME is an agent too; enumerations that omit it
+          // The root ZAVORTH_HOME is an agent too; enumerations that omit it
           // (older backends list only named profiles) still get a default row.
           if (!profiles.includes('default')) {
             profiles.unshift('default')
@@ -16230,7 +16223,7 @@ ipcMain.handle('zavorth:connections:update-all', async (_event, payload) => {
             ensureRegistryBackend(connection.id, null)
           )
 
-          const body: any = await postJsonForBackend(descriptor, '/api/hermes/update', {}, { timeoutMs: 15_000 })
+          const body: any = await postJsonForBackend(descriptor, '/api/zavorth/update', {}, { timeoutMs: 15_000 })
 
           if (body?.ok === false) {
             // The backend refused (docker/nix/externally-managed installs) —
@@ -16356,7 +16349,7 @@ ipcMain.handle('zavorth:connection-config:oauth-login', async (_event, rawUrl) =
 
       nativeAccessTokenCoordinator.storeTokens(baseUrl, tokens)
       // Confirmed sign-in — release the reauth latch so the next
-      // startHermes() re-dials instead of replaying the stale rejection.
+      // startZavorth() re-dials instead of replaying the stale rejection.
       remoteReauthFailure = null
 
       return { ok: true, baseUrl, connected: true }
@@ -16502,7 +16495,7 @@ ipcMain.handle('zavorth:profile:set', async (_event, name) => {
   const next = writeActiveDesktopProfile(name)
 
   // Switching profiles is a backend re-home: relaunch the dashboard under the
-  // new HERMES_HOME. Pool backends keep their own homes, so only the primary
+  // new ZAVORTH_HOME. Pool backends keep their own homes, so only the primary
   // is torn down.
   await teardownPrimaryBackendAndWait()
   mainWindow?.reload()
@@ -16927,7 +16920,7 @@ async function teardownConnectionScopedProfileBackend(connectionId, profile) {
   ])
 }
 
-async function handleHermesApiRequest(request) {
+async function handleZavorthApiRequest(request) {
   // Registry-pinned request (request.connectionId): the renderer is working
   // against a REGISTERED gateway connection, so the data — cron jobs and their
   // run sessions included — lives in THAT host's state.db, not any local
@@ -17016,7 +17009,7 @@ async function handleHermesApiRequest(request) {
 ipcMain.handle('zavorth:api', async (_event, request) => {
   // Hold the deletion gate for BOTH profile deletes and renames: a concurrent
   // renderer reconnect entering ensureBackend() mid-mutation would otherwise
-  // respawn the old-name backend and recreate its HERMES_HOME (#45474).
+  // respawn the old-name backend and recreate its ZAVORTH_HOME (#45474).
   const deletingProfile = profileNameFromDeleteRequest(request)
   const mutatingProfile = deletingProfile || profileRenameFromRequest(request)?.oldName || null
   const registryConnectionId = apiRequestRegistryConnectionId(request)
@@ -17038,12 +17031,12 @@ ipcMain.handle('zavorth:api', async (_event, request) => {
   }
 
   if (!mutatingProfile) {
-    return handleHermesApiRequest(request)
+    return handleZavorthApiRequest(request)
   }
 
   const releaseProfileDeletion = profileDeletionGate.acquire(mutatingProfile)
 
-  return handleHermesApiRequest(request).finally(releaseProfileDeletion)
+  return handleZavorthApiRequest(request).finally(releaseProfileDeletion)
 })
 
 // Main serializes cross-window ambient claims (see event-dedupe.ts for why a
@@ -17701,12 +17694,12 @@ ipcMain.handle('zavorth:openPreviewInBrowser', async (_event, url) => {
 
 // User-configurable default project directory. The renderer reads this on
 // settings mount and seeds the value into the picker; writing back persists
-// it via writeDefaultProjectDir so resolveHermesCwd picks it up on the next
+// it via writeDefaultProjectDir so resolveZavorthCwd picks it up on the next
 // session spawn (no app restart needed).
 ipcMain.handle('zavorth:setting:defaultProjectDir:get', async () => ({
   dir: readDefaultProjectDir(),
   defaultLabel: app.getPath('home'),
-  resolvedCwd: resolveHermesCwd()
+  resolvedCwd: resolveZavorthCwd()
 }))
 
 ipcMain.handle('zavorth:workspace:sanitize', async (_event, cwd) => sanitizeWorkspaceCwd(cwd))
@@ -17761,7 +17754,7 @@ ipcMain.handle('zavorth:logs:reveal', async () => {
   }
 })
 
-ipcMain.handle('zavorth:logs:recent', async () => ({ path: DESKTOP_LOG_PATH, lines: hermesLog.slice(-200) }))
+ipcMain.handle('zavorth:logs:recent', async () => ({ path: DESKTOP_LOG_PATH, lines: zavorthLog.slice(-200) }))
 
 // Renderer error-boundary catches (#79428 defect B): the component stack only
 // exists in renderer memory, so the boundary posts it here and we persist it
@@ -17776,7 +17769,7 @@ ipcMain.on('zavorth:logs:renderer-error', (_event, report) => {
 
 // Local filesystem + plugin-root IPC (readDir/reveal/rename/trash/…) — see fs-ipc.ts.
 registerFsIpc({
-  hermesHome: HERMES_HOME,
+  zavorthHome: ZAVORTH_HOME,
   readActiveDesktopProfile,
   expandUserPath,
   resolveRequestedPathForIpc,
@@ -17835,7 +17828,7 @@ ipcMain.handle('zavorth:updates:branch:set', async (_event, name) => {
 // real Zavorth version instead of the Electron app's own package.json version,
 // which historically drifted (stuck at 0.0.2). Falls back to app.getVersion()
 // when the source tree can't be read (e.g. a packaged build without the repo).
-function resolveHermesVersion() {
+function resolveZavorthVersion() {
   try {
     const root = resolveUpdateRoot()
     const initPath = path.join(root, 'hermes_cli', '__init__.py')
@@ -17877,8 +17870,8 @@ function showAboutPanelFresh() {
     app.setAboutPanelOptions({
       applicationName: APP_NAME,
       applicationVersion: skew.outOfSync
-        ? `${resolveHermesVersion()} — app build out of date, update the desktop app`
-        : resolveHermesVersion(),
+        ? `${resolveZavorthVersion()} — app build out of date, update the desktop app`
+        : resolveZavorthVersion(),
       copyright: 'Copyright © 2026 Nous Research'
     })
     app.showAboutPanel()
@@ -17889,11 +17882,11 @@ ipcMain.handle('zavorth:version', async () => {
   const skew = await detectRendererSkew()
 
   return {
-    appVersion: resolveHermesVersion(),
+    appVersion: resolveZavorthVersion(),
     electronVersion: process.versions.electron,
     nodeVersion: process.versions.node,
     platform: process.platform,
-    hermesRoot: resolveUpdateRoot(),
+    zavorthRoot: resolveUpdateRoot(),
     bundleOutOfSync: skew.outOfSync,
     bundleCommitsBehind: skew.desktopCommitsBehind,
     // True when the bundle on disk is not the one this process loaded — a
@@ -18017,8 +18010,8 @@ async function getUninstallSummary() {
   // Fast JS-side fallback used when the agent venv is gone (lite client) or the
   // probe fails — the renderer still needs *something* to render options from.
   const fallback = () => ({
-    hermes_home: HERMES_HOME,
-    agent_installed: isHermesSourceRoot(agentRoot) && fileExists(py),
+    hermes_home: ZAVORTH_HOME,
+    agent_installed: isZavorthSourceRoot(agentRoot) && fileExists(py),
     gui_installed: true,
     source_built_artifacts: [],
     packaged_app_paths: [],
@@ -18051,7 +18044,7 @@ async function getUninstallSummary() {
         ['-m', 'hermes_cli.main', 'uninstall', '--gui-summary'],
         hiddenWindowsChildOptions({
           cwd: agentRoot,
-          env: { ...process.env, HERMES_HOME, NO_COLOR: '1' },
+          env: { ...process.env, ZAVORTH_HOME, NO_COLOR: '1' },
           stdio: ['ignore', 'pipe', 'ignore']
         })
       )
@@ -18151,7 +18144,7 @@ async function runDesktopUninstall(mode) {
     agentRoot: getActiveWorkspaceRoot(),
     uninstallArgs,
     appPath: removeBundle,
-    hermesHome: HERMES_HOME
+    zavorthHome: ZAVORTH_HOME
   }
 
   let scriptPath
@@ -18225,7 +18218,7 @@ ipcMain.handle('zavorth:vscode-theme:search', async (_event, query) => searchMar
 // running app. Three delivery paths: macOS 'open-url',
 // Win/Linux running-app 'second-instance' (argv), Win/Linux cold-start argv.
 // ---------------------------------------------------------------------------
-const HERMES_PROTOCOL = DEV_SERVER ? 'hermes-dev' : 'hermes'
+const ZAVORTH_PROTOCOL = DEV_SERVER ? 'hermes-dev' : 'hermes'
 /** Schemes accepted when parsing inbound URLs (dev accepts both). */
 const DEEPLINK_SCHEMES = DEV_SERVER ? ['hermes-dev', 'hermes'] : ['hermes']
 let _pendingDeepLink = null
@@ -18306,7 +18299,7 @@ ipcMain.handle('zavorth:deep-link-ready', () => {
     const queued = _pendingDeepLink
     _pendingDeepLink = null
     handleDeepLink(
-      `${HERMES_PROTOCOL}://${queued.kind}/${encodeURIComponent(queued.name)}` +
+      `${ZAVORTH_PROTOCOL}://${queued.kind}/${encodeURIComponent(queued.name)}` +
         (Object.keys(queued.params).length ? '?' + new URLSearchParams(queued.params).toString() : '')
     )
   }
@@ -18321,12 +18314,12 @@ function registerDeepLinkProtocol() {
       // relaunch us with the URL. argv[1] is usually "." when launched via
       // `electron .` from apps/desktop — resolve against cwd.
       const entry = path.resolve(process.argv[1])
-      app.setAsDefaultProtocolClient(HERMES_PROTOCOL, process.execPath, [entry])
+      app.setAsDefaultProtocolClient(ZAVORTH_PROTOCOL, process.execPath, [entry])
     } else {
-      app.setAsDefaultProtocolClient(HERMES_PROTOCOL)
+      app.setAsDefaultProtocolClient(ZAVORTH_PROTOCOL)
     }
 
-    rememberLog(`[deeplink] registered ${HERMES_PROTOCOL}:// handler`)
+    rememberLog(`[deeplink] registered ${ZAVORTH_PROTOCOL}:// handler`)
   } catch (err) {
     rememberLog(`[deeplink] protocol registration failed: ${err.message}`)
   }
@@ -18342,7 +18335,7 @@ if (!isPrimaryInstance) {
   // Hard-exit, not app.quit(): the before-quit teardown coordinator defers a
   // plain quit (event.preventDefault + async backend shutdown), and in that
   // window `ready` still fires — the lock-losing instance then runs the full
-  // startup (shortcut registration, createWindow → startHermes), whose
+  // startup (shortcut registration, createWindow → startZavorth), whose
   // reapOrphans() SIGTERMs the running instance's live backend (#87295).
   // app.exit() terminates immediately, before `ready`, so a second launch
   // routes into the running window and never touches backend machinery.
@@ -18422,7 +18415,7 @@ app.whenReady().then(() => {
   keepAwake.set(readPersistedKeepAwake())
   f12Blocked = readPersistedDisableF12()
   // Seed this before the first window exists: a picker can open before
-  // startHermes() finishes resolving the configured backend.
+  // startZavorth() finishes resolving the configured backend.
   const primaryProfile = primaryProfileKey()
 
   setActiveGatewayProfile(primaryProfile)

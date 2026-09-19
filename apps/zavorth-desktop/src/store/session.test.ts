@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ClientSessionState } from '@/app/types'
 import { createClientSessionState } from '@/lib/chat-runtime'
-import type { SessionInfo } from '@/types/hermes'
+import type { SessionInfo } from '@/types/zavorth'
 
 const setUnreadRemote = vi.fn<(id: string, unread: boolean, profile?: null | string) => Promise<{ ok: boolean }>>(() =>
   Promise.resolve({ ok: true })
 )
 
-vi.mock('@/hermes', () => ({
+vi.mock('@/zavorth', () => ({
   // Opening a session now PATCHes its persisted unread flag (clearUnreadOnOpen
   // -> markSessionUnread); keep the REST mutation minimal for the suite.
   setApiRequestProfile: () => {},
@@ -117,16 +117,16 @@ describe('composer model persistence scope', () => {
 
   it('keeps inferred local-primary connections on the historical bare keys', () => {
     setComposerSelectionOwner('remote', 'default')
-    window.localStorage.setItem('hermes.desktop.composer.model', 'legacy-model')
-    window.localStorage.setItem('hermes.desktop.composer.provider', 'legacy-provider')
+    window.localStorage.setItem('zavorth.composer.model', 'legacy-model')
+    window.localStorage.setItem('zavorth.composer.provider', 'legacy-provider')
 
     setConnection({ baseUrl: '', connectionId: 'local', mode: 'local', profile: 'default' } as never)
 
     expect($currentModel.get()).toBe('legacy-model')
     expect($currentProvider.get()).toBe('legacy-provider')
     setCurrentModel('next-model')
-    expect(window.localStorage.getItem('hermes.desktop.composer.model')).toBe('next-model')
-    expect(window.localStorage.getItem('hermes.desktop.composer.model.registry.local.default')).toBeNull()
+    expect(window.localStorage.getItem('zavorth.composer.model')).toBe('next-model')
+    expect(window.localStorage.getItem('zavorth.composer.model.registry.local.default')).toBeNull()
   })
 
   it('uses the live registry owner when the connection descriptor is stale', () => {
@@ -236,7 +236,7 @@ describe('session owner hints', () => {
 
   it('ignores malformed persisted entries and never throws on hydrate', () => {
     window.localStorage.setItem(
-      'hermes.desktop.sessionOwnerHints.v1',
+      'zavorth.orchestration.session_profile_affinity.v1',
       JSON.stringify([
         'junk',
         ['no-route', null],

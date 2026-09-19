@@ -800,7 +800,7 @@ export function ContribController() {
           className="flex h-screen min-h-0 w-screen flex-col bg-(--ui-bg-chrome) text-(--ui-text-primary)"
           // Window-glass hook: this div and the sidebar-wrapper above it are
           // the app shell's two full-window opaque painters; the
-          // [data-hermes-glass] rules in styles.css clear them so the tint
+          // [data-zavorth-glass] rules in styles.css clear them so the tint
           // painted by <body> is the only thing between the page and the
           // vibrancy material.
           data-contrib-shell=""
