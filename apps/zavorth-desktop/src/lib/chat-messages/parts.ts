@@ -10,9 +10,9 @@ export function reasoningPart(text: string, timestamp?: number): ChatMessagePart
   return { type: 'reasoning', text, ...(timestamp !== undefined ? { timestamp } : {}) }
 }
 
-const MEDIA_LINE_RE = /(^|\n)[\t ]*[`"']?MEDIA:\s*(?<line>`[^`\n]+`|"[^"\n]+"|'[^'\n]+'|\S+)[`"']?[\t ]*(\n|$)/g
+const MEDIA_LINE_RE = /(^|\n)[\t ]*[`"']?MEDIA:\s*(?<line>`[^`\n]+`|"[^"\n]+"|'[^'\n]+'|[^\n`"']+?)[`"']?[\t ]*(?=\n|$)/g
 
-const MEDIA_TAG_RE = /[`"']?MEDIA:\s*(?<inline>`[^`\n]+`|"[^"\n]+"|'[^'\n]+'|\S+)[`"']?/g
+const MEDIA_TAG_RE = /[`"']?MEDIA:\s*(?<inline>`[^`\n]+`|"[^"\n]+"|'[^'\n]+'|[^\n`"'—]+?)[`"']?(?=[\t ]*(?:—|\n|$))/g
 
 function unquoteMediaPath(value: string): string {
   const trimmed = value.trim()
@@ -27,13 +27,30 @@ function mediaLink(value: string): string {
   return `[${mediaDisplayLabel(path)}](${mediaMarkdownHref(path)})`
 }
 
+export function revertRenderedMediaCards(text: string): string {
+  return text.replace(/\[File:\s*[^\]]+\]\(#media:([^)]+)\)/g, (_match, encodedPath: string) => {
+    return `MEDIA:${decodeURIComponent(encodedPath)}`
+  })
+}
+
 export function renderMediaTags(text: string): string {
   return text
     .replace(
       MEDIA_LINE_RE,
-      (_match, lead: string, value: string, trailer: string) => `${lead}${mediaLink(value)}${trailer}`
+      (_match, lead: string, value: string) => `${lead}${mediaLink(value)}`
     )
     .replace(MEDIA_TAG_RE, (_match, value: string) => mediaLink(value))
+}
+
+export function mediaTagValues(text: string): string[] {
+  const unrendered = revertRenderedMediaCards(text)
+  const values: string[] = []
+  for (const match of unrendered.matchAll(/(?:^|\n)[\t ]*[`"']?MEDIA:\s*([^\n`"']+?)[`"']?[\t ]*(?=\n|$)/g)) {
+    if (match[1]) {
+      values.push(unquoteMediaPath(match[1].trim()))
+    }
+  }
+  return values
 }
 
 export function assistantTextPart(text: string, timestamp?: number): ChatMessagePart {
@@ -282,7 +299,16 @@ export function appendAssistantTextPart(
   delta: string,
   timestamp?: number
 ): ChatMessagePart[] {
-  const { index, parts: next } = appendStreamPart(parts, 'text', delta, timestamp)
+  const lastIndex = parts.length - 1
+  const lastPart = parts[lastIndex]
+  let inputParts = parts
+  if (lastPart?.type === 'text' && lastPart.text.includes('(#media:')) {
+    const unrendered = revertRenderedMediaCards(lastPart.text)
+    inputParts = [...parts]
+    inputParts[lastIndex] = { ...lastPart, text: unrendered }
+  }
+
+  const { index, parts: next } = appendStreamPart(inputParts, 'text', delta, timestamp)
   const part = next[index]
 
   if (part?.type !== 'text') {

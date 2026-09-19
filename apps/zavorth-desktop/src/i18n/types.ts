@@ -475,6 +475,26 @@ export interface Translations {
 
   settings: {
     closeSettings: string
+    screenshot: {
+      enabledTitle: string
+      enabledDesc: string
+      statusTitle: string
+      errorTitle: string
+      disabled: string
+      starting: string
+      ready: string
+      inputPermission: string
+      screenPermission: string
+      unavailable: string
+      checking: string
+      loadFailed: string
+      saveFailed: string
+      permissionFailed: string
+      openSettings: string
+      retry: string
+      contextChanged: string
+      captureFailed: string
+    }
     exportConfig: string
     importConfig: string
     resetToDefaults: string

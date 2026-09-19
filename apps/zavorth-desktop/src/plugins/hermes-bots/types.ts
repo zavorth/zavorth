@@ -46,6 +46,10 @@ export interface CanonicalSession {
 }
 
 export interface SessionPreview {
+  id?: string
+  session_id?: string
+  title?: string
+  message_count?: number
   /** Unix seconds, not milliseconds. */
   last_active?: number
   preview?: string
@@ -167,6 +171,7 @@ export interface GroupChat {
   /** Immutable identity, so a rename doesn't fork the room. */
   roomId?: null | string
   running?: boolean
+  sectionId?: null | string
   /** The immutable owner descriptor captured beside each plumbing session,
    *  keyed the same way as `sessions`. Partial: legacy records hold a bare
    *  `{ name }`, and the sweep re-validates the route before trusting one. */

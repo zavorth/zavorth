@@ -58,7 +58,7 @@ export function ScreenshotSettings() {
       return
     }
 
-    const unsubscribe = api.onStatus(next => {
+    const unsubscribe = api.onStatus((next: ScreenshotStatus) => {
       statusVersion.current += 1
       setStatus(next)
       setError(null)

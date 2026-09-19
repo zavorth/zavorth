@@ -1,4 +1,4 @@
-import type { ConnectionState } from '@hermes/shared'
+import { type ConnectionState, LOCAL_CONNECTION_ID } from '@hermes/shared'
 import { atom, computed } from 'nanostores'
 
 import { setApiRequestLocalMode } from '@/api/client'
@@ -1063,6 +1063,49 @@ export function forgetSessionOwnerHintsForSession(sessionId: string): void {
     if (entry.id === id) {
       sessionOwnerHints.delete(key)
       changed = true
+    }
+  }
+
+  if (changed) {
+    persistSessionOwnerHints()
+  }
+}
+
+/** Migrate local-connection session owner hints when a profile is renamed. */
+export function migrateSessionOwnerHintsForProfile(fromProfile: string, toProfile: string): void {
+  const fromKey = fromProfile.trim()
+  const toKey = toProfile.trim()
+
+  if (!fromKey || !toKey || fromKey === toKey) {
+    return
+  }
+
+  hydrateSessionOwnerHints()
+
+  let changed = false
+
+  for (const [key, entry] of [...sessionOwnerHints]) {
+    const conn = entry.route.connectionId
+    if (conn === 'local' || conn === LOCAL_CONNECTION_ID || !conn) {
+      let routeChanged = false
+      const newRoute = { ...entry.route }
+
+      if (newRoute.profile === fromKey) {
+        newRoute.profile = toKey
+        routeChanged = true
+      }
+
+      if (newRoute.targetProfile === fromKey) {
+        newRoute.targetProfile = toKey
+        routeChanged = true
+      }
+
+      if (routeChanged) {
+        sessionOwnerHints.delete(key)
+        const newKey = sessionOwnerHintKey(entry.id, newRoute)
+        sessionOwnerHints.set(newKey, { id: entry.id, route: newRoute })
+        changed = true
+      }
     }
   }
 

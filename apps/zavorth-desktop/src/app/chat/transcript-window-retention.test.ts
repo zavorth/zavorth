@@ -26,8 +26,7 @@ describe('session transcript-window retention', () => {
 
     expect(first.window.windowed).toBe(true)
     expect(first.window.messages).not.toBe(messages)
-    expect(memo?.messages).toBeInstanceOf(WeakRef)
-    expect(memo?.messages.deref()).toBe(messages)
+    expect(memo?.messages).toBe(messages)
 
     const warm = advanceSessionTranscriptWindow(memos, 'session-a', messages)
 

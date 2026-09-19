@@ -1,6 +1,7 @@
 import {
   type ConnectionState,
   type GatewayEvent,
+  LOCAL_CONNECTION_ID,
   reconnectBackoffDelayMs,
   registryBackendScopeKey,
   resolveGatewayWsUrl,
@@ -2013,6 +2014,41 @@ export function disposeSecondariesForConnection(connectionId: string, opts: { re
     setActive(g.primaryProfile)
     g.config?.onActiveConnectionInvalidated?.(g.primaryProfile, gatewayActivationEpoch())
   }
+}
+
+/**
+ * Permanently tear down and remove any secondary gateways associated with a retired backend key (profile name).
+ * Disposes both the bare profile scope and the local registry scope, cancels reconnects,
+ * restores active to primary if evicted, and returns the list of disposed scopes.
+ */
+export function parkSecondariesForRetiredBackend(backendKey: string): string[] {
+  const profile = normKey(backendKey)
+  const targetScopes = new Set([
+    profile,
+    registryBackendScopeKey('local', profile),
+    registryBackendScopeKey(LOCAL_CONNECTION_ID, profile)
+  ])
+
+  const parkedScopes: string[] = []
+
+  for (const [scope, entry] of [...g.secondaries]) {
+    if (
+      targetScopes.has(scope) ||
+      (entry.profile === profile &&
+        (entry.connectionId === null ||
+          entry.connectionId === 'local' ||
+          entry.connectionId === LOCAL_CONNECTION_ID))
+    ) {
+      disposeSecondary(entry)
+      g.secondaries.delete(scope)
+      openedSecondaryScopes().delete(scope)
+      parkedScopes.push(scope)
+    }
+  }
+
+  restoreActiveToPrimaryIfEvicted()
+
+  return parkedScopes
 }
 
 // Self-accept so editing this module (or a fan-out that lands here) is an

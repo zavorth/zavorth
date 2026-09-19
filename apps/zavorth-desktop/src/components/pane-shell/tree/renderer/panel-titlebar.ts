@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useLayoutEffect, useState } from 'react'
 
+import { TITLEBAR_CHROME_CHANGED_EVENT } from '@/app/shell/titlebar'
 import { useResizeObserver } from '@/hooks/use-resize-observer'
 
 /** Reserve actual chrome intersections, including after a neighbor becomes a rail. */
@@ -43,18 +44,25 @@ export function usePanelTitlebar(ref: RefObject<HTMLElement | null>, enabled: bo
       return
     }
 
-    measure()
     const observer = new ResizeObserver(measure)
 
-    for (const element of document.querySelectorAll('[data-titlebar-cluster], [data-tree-group]')) {
-      observer.observe(element)
+    const syncTargets = () => {
+      observer.disconnect()
+      for (const element of document.querySelectorAll('[data-titlebar-cluster], [data-tree-group]')) {
+        observer.observe(element)
+      }
+      measure()
     }
 
+    syncTargets()
+
     window.addEventListener('resize', measure)
+    window.addEventListener(TITLEBAR_CHROME_CHANGED_EVENT, syncTargets)
 
     return () => {
       observer.disconnect()
       window.removeEventListener('resize', measure)
+      window.removeEventListener(TITLEBAR_CHROME_CHANGED_EVENT, syncTargets)
     }
   }, [enabled, measure])
 

@@ -12,6 +12,7 @@ import type {
   PetOverlayStatePayload
 } from './store/pet-overlay'
 import type { QuickEntryStatePush, QuickEntryStatus, QuickEntrySubmitPayload } from './store/quick-entry'
+import type { ScreenshotApi } from '../electron/command-screenshot-types'
 
 export {}
 
@@ -596,6 +597,12 @@ declare global {
       // renderer can still open the FindBar when the OS compositor has
       // already grabbed the chord (#81727, e.g. Pop!_OS / GNOME).
       onOpenFindBarRequested: (callback: () => void) => () => void
+      screenshot?: ScreenshotApi
+      windowControls?: {
+        minimize: () => void
+        toggleMaximize: () => void
+        close: () => void
+      }
     }
     zavorthDesktop: Window['hermesDesktop']
   }

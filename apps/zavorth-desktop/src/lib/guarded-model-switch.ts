@@ -1,4 +1,5 @@
-import { dismissNotification, notify, notifyError } from '@/store/notifications'
+import { confirm } from '@/store/confirm'
+import { notifyError } from '@/store/notifications'
 
 /** The gateway's model-switch handshake shape — shared by `config.set model`
  *  and `profiles.configure` (Bots editor). `confirm_required: true` means the
@@ -12,7 +13,7 @@ export interface GuardedModelSwitchResult {
 
 export interface SurfaceModelSwitchConfirmOptions<T extends GuardedModelSwitchResult> {
   /** Label for the confirm action button (and default title). */
-  confirmLabel: string
+  confirmLabel?: string
   /** The gateway's `confirm_message`, when present. */
   confirmMessage?: string
   /** Error-toast copy when the confirmed resend still fails. */
@@ -23,9 +24,10 @@ export interface SurfaceModelSwitchConfirmOptions<T extends GuardedModelSwitchRe
   finish?: (result: T | undefined) => void
   /** Staleness guard — the warning can linger while the user picks a
    *  different model or switches sessions. Return true to make Confirm a
-   *  no-op (the notification is dismissed) instead of clobbering the newer
-   *  choice. */
+   *  no-op instead of clobbering the newer choice. */
   isStale?: () => boolean
+  /** Target model name. */
+  model?: string
   /** Optimistically repaint the pending selection before the resend. */
   repaint?: () => void
   /** Resend the switch WITH `confirm_expensive_model: true`. */
@@ -42,49 +44,49 @@ export interface SurfaceModelSwitchConfirmOptions<T extends GuardedModelSwitchRe
  * it through here so there is exactly one applier and no forked confirm
  * logic per surface (#95293).
  *
- * Shows a warning notification whose Confirm action resends the switch with
+ * Shows the shell confirm dialog whose Confirm action resends the switch with
  * `confirm_expensive_model: true`, guarded against stale confirmations. A
  * resend that STILL answers `confirm_required` is treated as a failure — the
  * gateway asked twice, something is wrong; never loop.
  *
- * Returns the notification id.
+ * Returns a promise resolving to true if confirmed and applied, false otherwise.
  */
-export function surfaceModelSwitchConfirm<T extends GuardedModelSwitchResult>(
+export async function surfaceModelSwitchConfirm<T extends GuardedModelSwitchResult>(
   options: SurfaceModelSwitchConfirmOptions<T>
-): string {
-  const applyConfirmedSwitch = async () => {
-    if (options.isStale?.()) {
-      dismissNotification(notificationId)
-
-      return
-    }
-
-    dismissNotification(notificationId)
-    options.repaint?.()
-
-    try {
-      const result = await options.requestConfirmed()
-
-      if (result?.confirm_required) {
-        throw new Error(result.confirm_message?.trim() || options.failureMessage)
-      }
-
-      options.finish?.(result)
-    } catch (err) {
-      options.rollback?.()
-      notifyError(err, options.failureMessage)
-    }
-  }
-
-  const notificationId = notify({
-    action: {
-      label: options.confirmLabel,
-      onClick: applyConfirmedSwitch
-    },
-    kind: 'warning',
-    message: options.confirmMessage?.trim() || options.fallbackMessage || 'Confirm this model switch?',
-    title: options.title ?? options.confirmLabel
+): Promise<boolean> {
+  const confirmed = await confirm({
+    title:
+      options.title ??
+      (options.model ? `Switch to ${options.model}?` : options.confirmLabel ?? 'Confirm model switch?'),
+    description: options.confirmMessage?.trim() || options.fallbackMessage || 'Confirm this model switch?',
+    confirmLabel: options.confirmLabel ?? 'Switch anyway',
+    cancelLabel: 'Keep current model'
   })
 
-  return notificationId
+  if (!confirmed) {
+    return false
+  }
+
+  if (options.isStale?.()) {
+    return false
+  }
+
+  options.repaint?.()
+
+  try {
+    const result = await options.requestConfirmed()
+
+    if (result?.confirm_required) {
+      throw new Error(result.confirm_message?.trim() || options.failureMessage)
+    }
+
+    options.finish?.(result)
+
+    return true
+  } catch (err) {
+    options.rollback?.()
+    notifyError(err, options.failureMessage)
+
+    return false
+  }
 }

@@ -360,3 +360,102 @@ export function clearTranscriptTails(): void {
     // best effort
   }
 }
+
+/** Migrate local-connection transcript tails from an old profile name to a new one. */
+export function migrateTranscriptTailsForProfile(fromProfile: string, toProfile: string): void {
+  const from = fromProfile.trim()
+  const to = toProfile.trim()
+
+  if (!from || !to || from === to) {
+    return
+  }
+
+  const store = storage()
+
+  if (!store) {
+    return
+  }
+
+  const index = readIndex(store)
+  const nextIndex: string[] = []
+  let indexChanged = false
+
+  for (const suffix of index) {
+    if (suffix.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(suffix)
+
+        if (
+          Array.isArray(parsed) &&
+          parsed.length === 3 &&
+          (parsed[0] === 'local' || parsed[0] === '') &&
+          parsed[1] === from
+        ) {
+          const newSuffix = JSON.stringify([parsed[0], to, parsed[2]])
+          const data = store.getItem(PREFIX + suffix)
+
+          if (data !== null) {
+            store.setItem(PREFIX + newSuffix, data)
+            store.removeItem(PREFIX + suffix)
+          }
+
+          nextIndex.push(newSuffix)
+          indexChanged = true
+
+          continue
+        }
+      } catch {
+        // best effort
+      }
+    }
+
+    nextIndex.push(suffix)
+  }
+
+  if (indexChanged) {
+    writeIndex(store, nextIndex)
+  }
+
+  try {
+    const doomed: { key: string; newKey: string }[] = []
+
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i)
+
+      if (key && key.startsWith(PREFIX)) {
+        const suffix = key.slice(PREFIX.length)
+
+        if (suffix.startsWith('[')) {
+          try {
+            const parsed = JSON.parse(suffix)
+
+            if (
+              Array.isArray(parsed) &&
+              parsed.length === 3 &&
+              (parsed[0] === 'local' || parsed[0] === '') &&
+              parsed[1] === from
+            ) {
+              const newKey = PREFIX + JSON.stringify([parsed[0], to, parsed[2]])
+
+              doomed.push({ key, newKey })
+            }
+          } catch {
+            // best effort
+          }
+        }
+      }
+    }
+
+    for (const { key, newKey } of doomed) {
+      const data = store.getItem(key)
+
+      if (data !== null) {
+        store.setItem(newKey, data)
+        store.removeItem(key)
+      }
+    }
+  } catch {
+    // best effort
+  }
+}
+

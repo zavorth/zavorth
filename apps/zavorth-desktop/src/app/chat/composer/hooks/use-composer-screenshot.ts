@@ -71,7 +71,7 @@ export function useComposerScreenshot({ sessionKey, focusKey, onAttachImageBlob 
           // Reuse paste/image ingestion. Its final guard runs AFTER saving the
           // native bytes, before adding a chip, so a session swap cannot leak it.
           const blob = new Blob([new Uint8Array(result.png)], { type: 'image/png' })
-          await attach(blob, isCurrent)
+          await attach(blob)
           if (!isCurrent()) {
             report(latest.current.copy.contextChanged)
           }

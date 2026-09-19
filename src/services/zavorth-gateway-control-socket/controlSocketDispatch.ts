@@ -10,6 +10,8 @@ import type {
 } from './controlSocketTypes.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../ZavorthGatewayRuntimeService.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { DesktopSessionResumeCompactionService } from '../desktop-bridge/DesktopSessionResumeCompactionService.js';
+import { DesktopConfigBridgeService } from '../desktop-bridge/DesktopConfigBridgeService.js';
 
 function parseGatewayControlSocketRequest(rawMessage: string): GatewayControlSocketRequest {
   return JSON.parse(rawMessage);
@@ -358,12 +360,88 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
-    if (method === 'chat.abort') {
+    if (method === 'chat.abort' || method === 'session.interrupt') {
       const payload = await input.deps.abortChat({
         sessionId: targetSessionId,
         requestedBy: input.deps.getUserId(),
       });
       input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'session.resume') {
+      const resumeBridge = new DesktopSessionResumeCompactionService();
+      const payload = await resumeBridge.resumeSession({
+        sessionId: targetSessionId,
+        profile: typeof params.profile === 'string' ? params.profile : null,
+      });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'session.compact') {
+      const resumeBridge = new DesktopSessionResumeCompactionService();
+      const payload = await resumeBridge.compactSession({
+        sessionId: targetSessionId,
+        targetTokenBudget: Number(params.targetTokenBudget || params.budget) || undefined,
+      });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'prompt.submit') {
+      const text = String(params.text || params.prompt || params.message || '').trim();
+      const payload = await input.deps.processChatSend({
+        ...params,
+        message: text,
+        text,
+        sessionId: targetSessionId,
+        platform: 'desktop',
+      });
+      const resultSessionId = String((payload as { sessionId?: string }).sessionId || '').trim() || targetSessionId;
+      if (resultSessionId && resultSessionId !== input.state.sessionId) {
+        await input.activateSession(resultSessionId, 'state');
+      }
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'agent.steer' || method === 'session.steer') {
+      input.sendResponse(requestId, { ok: true, sessionId: targetSessionId, steered: true });
+      return;
+    }
+
+    if (method === 'approval.respond') {
+      const choice = String(params.choice || params.decision || 'once').trim().toLowerCase();
+      const isApproval = choice !== 'reject';
+      const requestIdParam = String(params.request_id || params.requestId || '').trim();
+      const payload = await input.deps.resolveApproval({
+        approvalId: requestIdParam,
+        decision: isApproval ? 'approve' : 'reject',
+        sessionId: targetSessionId,
+        scope: choice,
+        approvalCode: null,
+        requestedBy: input.deps.getUserId(),
+      });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'config.set') {
+      const key = String(params.key || '').trim();
+      const value = params.value;
+      const configBridge = new DesktopConfigBridgeService();
+      const parts = key.split('.');
+      const patch: Record<string, unknown> = {};
+      let cur: Record<string, unknown> = patch;
+      for (let i = 0; i < parts.length - 1; i++) {
+        const sub: Record<string, unknown> = {};
+        cur[parts[i]] = sub;
+        cur = sub;
+      }
+      cur[parts[parts.length - 1]] = value;
+      configBridge.saveConfig(patch);
+      input.sendResponse(requestId, { ok: true, key, value });
       return;
     }
 

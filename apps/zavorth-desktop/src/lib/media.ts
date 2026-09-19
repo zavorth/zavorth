@@ -56,13 +56,19 @@ export function mediaMime(path: string): string {
 }
 
 export function mediaName(path: string): string {
-  try {
-    const url = new URL(path)
+  if (!/^[a-zA-Z]:[\\/]/.test(path)) {
+    try {
+      const url = new URL(path)
 
-    return url.pathname.split('/').filter(Boolean).pop() || path
-  } catch {
-    return path.split(/[\\/]/).filter(Boolean).pop() || path
+      if (url.protocol === 'http:' || url.protocol === 'https:' || url.protocol === 'file:') {
+        return url.pathname.split('/').filter(Boolean).pop() || path
+      }
+    } catch {
+      // fall through
+    }
   }
+
+  return path.split(/[\\/]/).filter(Boolean).pop() || path
 }
 
 export function mediaMarkdownHref(path: string): string {

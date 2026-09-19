@@ -54,7 +54,7 @@ describe('mergeOverlayIntoTree', () => {
 
     expect(merged.common.save).toBe('Salvar')
     expect(merged.common.cancel).toBe('Cancel')
-    expect(typeof merged.common.count).toBe('function')
+    expect(typeof (merged.common as unknown as { count?: unknown }).count).toBe('function')
     expect(base.common.save).toBe('Save')
   })
 })

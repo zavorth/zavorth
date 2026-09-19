@@ -71,6 +71,61 @@ export function slugify(value: string) {
     .slice(0, 64)
 }
 
+export function slugifyProfileName(value: string): string {
+  const folded = value.replace(/[\u00C0-\u024F]/g, char =>
+    char.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  )
+
+  const tokens: string[] = []
+  let currentAscii = ''
+
+  for (const char of folded) {
+    if (/[a-zA-Z0-9]/.test(char)) {
+      currentAscii += char.toLowerCase()
+    } else {
+      if (currentAscii.length > 0) {
+        tokens.push(currentAscii)
+        currentAscii = ''
+      }
+      if (/\p{L}|\p{N}/u.test(char)) {
+        const code = char.codePointAt(0)
+        if (code !== undefined) {
+          tokens.push(`u${code.toString(16).toLowerCase()}`)
+        }
+      }
+    }
+  }
+
+  if (currentAscii.length > 0) {
+    tokens.push(currentAscii)
+  }
+
+  if (tokens.length === 0) {
+    return ''
+  }
+
+  const packed: string[] = []
+  let currentLen = 0
+
+  for (const token of tokens) {
+    const additionalLen = packed.length === 0 ? token.length : token.length + 1
+    if (currentLen + additionalLen > 64) {
+      break
+    }
+    packed.push(token)
+    currentLen += additionalLen
+  }
+
+  return packed.join('-')
+}
+
+export function botProfileIdentity(name: string, customTitle?: string): { slug: string; title: string } {
+  const trimmed = name.trim()
+  const slug = slugifyProfileName(trimmed)
+  const title = (customTitle ?? '').trim() || (trimmed.toLowerCase() !== slug ? trimmed : '')
+  return { slug, title }
+}
+
 /** Flatten markdown syntax out of a one-line roster preview so rows read
  *  like Discord's — no raw **bold**, `code`, > quotes, or [link](url)
  *  characters in the preview line. */

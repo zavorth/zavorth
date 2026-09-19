@@ -751,7 +751,8 @@ export function durableGroupChatRooms(all: Record<string, GroupChat> = $groupCha
       image: room.image || null,
       rosterOrder: room.rosterOrder,
       pinned: room.pinned,
-      syncRevision: Math.max(0, Number(room.syncRevision || 0))
+      syncRevision: Math.max(0, Number(room.syncRevision || 0)),
+      sectionId: room.sectionId ?? null
     }
   }
 
@@ -1352,7 +1353,8 @@ export function updateGroupChat(
         image: room.image || null,
         rosterOrder: room.rosterOrder,
         pinned: room.pinned,
-        syncRevision: Math.max(0, Number(room.syncRevision || 0))
+        syncRevision: Math.max(0, Number(room.syncRevision || 0)),
+        sectionId: room.sectionId ?? null
       }
     }
 

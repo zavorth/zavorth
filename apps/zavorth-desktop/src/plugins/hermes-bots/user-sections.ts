@@ -24,6 +24,7 @@
 import { atom } from 'nanostores'
 
 import { $botMeta, saveBotMeta } from './data'
+import { $groupChats, updateGroupChat } from './group-chat'
 import { botRosterMeta } from './routing'
 import { getPluginCtx } from './shared'
 import type { BotMeta, RosterRow } from './types'
@@ -185,6 +186,29 @@ export function botSectionId(bot: RosterRow, metaByName: Record<string, BotMeta>
   return id ? String(id) : null
 }
 
+export function groupChatSectionId(
+  name: string,
+  groups?: Record<string, { sectionId?: null | string }>
+): null | string {
+  const map = groups ?? $groupChats.get()
+  const id = map?.[name]?.sectionId
+
+  return id ? String(id) : null
+}
+
+export function moveGroupChatsToSection(names: string[], sectionId: null | string): void {
+  for (const name of names || []) {
+    if (!name) {
+      continue
+    }
+
+    updateGroupChat(name, current => ({
+      ...current,
+      sectionId: sectionId || null
+    }))
+  }
+}
+
 export interface SectionBlock<TRow> {
   id: null | string
   key: string
@@ -198,10 +222,11 @@ export interface SectionBlock<TRow> {
  * names a section that no longer exists lands in Unassigned rather than
  * vanishing, which is what makes deleting a section safe.
  */
-export function groupRowsBySection<TRow extends { bot?: RosterRow } | RosterRow>(
+export function groupRowsBySection<TRow extends { bot?: RosterRow; kind?: string; name?: string } | RosterRow>(
   rows: TRow[],
   sections: unknown,
-  metaByName: Record<string, BotMeta>
+  metaByName: Record<string, BotMeta>,
+  groupChats?: Record<string, { sectionId?: null | string }>
 ): SectionBlock<TRow>[] {
   const list = normalizeBotSections(sections)
   const known = new Set(list.map(s => s.id))
@@ -209,8 +234,15 @@ export function groupRowsBySection<TRow extends { bot?: RosterRow } | RosterRow>
   const loose: TRow[] = []
 
   for (const row of rows || []) {
-    const bot = ((row as { bot?: RosterRow })?.bot || row) as RosterRow
-    const id = bot ? botSectionId(bot, metaByName) : null
+    let id: null | string = null
+    const rowObj = row as { bot?: RosterRow; kind?: string; name?: string }
+
+    if (rowObj?.kind === 'group' && typeof rowObj.name === 'string') {
+      id = groupChatSectionId(rowObj.name, groupChats)
+    } else {
+      const bot = ((row as { bot?: RosterRow })?.bot || row) as RosterRow
+      id = bot ? botSectionId(bot, metaByName) : null
+    }
 
     if (id && known.has(id)) {
       byId.get(id)!.push(row)

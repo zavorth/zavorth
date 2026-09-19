@@ -21,7 +21,7 @@ import { activeGatewayConnectionId } from '@/store/gateway'
 import { machineDescription } from '@/store/machine'
 import type { OnboardingAnswers } from '@/store/onboarding-answers'
 import { readOnboardingCapabilities } from '@/store/onboarding-capabilities'
-import { PLAIN_SPEECH } from '@/store/onboarding-script'
+import { FIRST_USE_GUIDANCE, PLAIN_SPEECH } from '@/store/onboarding-script'
 import { getSessionOwnerHint } from '@/store/session'
 
 /** Profile name of the onboarding guide. Prefixed so it cannot collide with a profile the user named "setup". */
@@ -163,7 +163,7 @@ export function buildFirstTaskRunbook(
       ? `Apps they said they use, not an authorization or a requirement to connect them all: ${tools.map(slug => `${slug} (${connectorTitle(slug)})`).join(', ')}.`
       : '',
     'Their next message is the go signal. Do that task, not a demo inspired by it. If it needs account data, resolve the required connections before doing the work. A local task starts directly, without unrelated connection prompts.',
-    "As you start, tell them in one short sentence: you'll ask for permissions as you go, and they can say no to anything or redirect you.",
+    FIRST_USE_GUIDANCE,
     capabilities,
     ...planRunbook(plan, pluginRoot),
     ...(plan === 'machine-setup' ? [] : CONNECT_FOR_TASK_RUNBOOK),

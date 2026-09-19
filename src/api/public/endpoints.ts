@@ -6,6 +6,17 @@ import type {
   CanonicalRuntimeApiEnvelopeDTO,
 } from '../../contracts/public/rest/runtime-api-v1-dto.js';
 import type { PermissionStatus } from '../../contracts/PermissionRequest.js';
+import {
+  DesktopConfigBridgeService,
+  DesktopCatalogBridgeService,
+  DesktopToolSchemaSurfaceService,
+  DesktopMcpBridgeService,
+  DesktopMemoryBridgeService,
+  DesktopKanbanBridgeService,
+  DesktopVoiceBridgeService,
+  DesktopBillingBridgeService,
+  DesktopCommandBridgeService,
+} from '../../services/desktop-bridge/index.js';
 
 function resolveUrl(req: { url?: string | null; headers: { host?: string | null } }): URL {
   return new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -98,13 +109,43 @@ export function configureCanonicalPublicApi(
   router: PublicApiRouter,
   service: CanonicalPublicApiService,
 ) {
+  const configBridge = new DesktopConfigBridgeService();
+  const catalogBridge = new DesktopCatalogBridgeService();
+  const toolSchemaBridge = new DesktopToolSchemaSurfaceService();
+  const mcpBridge = new DesktopMcpBridgeService();
+  const memoryBridge = new DesktopMemoryBridgeService();
+  const kanbanBridge = new DesktopKanbanBridgeService();
+  const voiceBridge = new DesktopVoiceBridgeService();
+  const billingBridge = new DesktopBillingBridgeService();
+  const commandBridge = new DesktopCommandBridgeService();
+
   router.register('GET', /^\/(?:api\/v1\/status|api\/status)$/, async (_req, res) => {
-    sendEnvelope(res, service.readRuntimeStatus());
+    const runtimeStatus = service.readRuntimeStatus();
+    PublicApiRouter.sendJson(res, 200, {
+      ok: true,
+      status: 'ok',
+      version: '2.0.0',
+      contractVersion: '2.0.0',
+      runtime: 'zavorth-native',
+      uptime: Math.floor(process.uptime()),
+      install_id: 'zavorth-native-harness',
+      auth_required: false,
+      ready: true,
+      data: runtimeStatus,
+      traceId: createTraceId(),
+    });
   }, { access: 'public' });
 
   router.register('GET', /^\/(?:api\/v1\/health|api\/health)$/, async (req, res) => {
     const url = resolveUrl(req);
-    sendEnvelope(res, service.readRuntimeHealth(readBoolean(url, 'live') ? 'live' : 'fast'));
+    const healthData = service.readRuntimeHealth(readBoolean(url, 'live') ? 'live' : 'fast');
+    PublicApiRouter.sendJson(res, 200, {
+      ok: true,
+      status: 'ok',
+      uptime: Math.floor(process.uptime()),
+      data: healthData,
+      traceId: createTraceId(),
+    });
   }, { access: 'public' });
 
   router.register('GET', /^\/metrics$/, async (_req, res) => {
@@ -504,6 +545,200 @@ export function configureCanonicalPublicApi(
     },
     { access: 'public' },
   );
+
+  // --- Desktop 100% Zavorth Native Compatibility Routes (Phase 23) ---
+  // 1. Config & Environment
+  router.register('GET', /^\/api\/config$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const result = configBridge.getConfig({
+      includeDefaults: readBoolean(url, 'include_defaults') !== false,
+      profile: url.searchParams.get('profile'),
+    });
+    PublicApiRouter.sendJson(res, 200, result);
+  }, { access: 'public' });
+
+  router.register('PUT', /^\/api\/config$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const configData = (body.config as Record<string, unknown>) || body;
+    const result = configBridge.saveConfig(configData, {
+      preserveLanguage: readBoolean(url, 'preserve_language'),
+      profile: url.searchParams.get('profile'),
+    });
+    PublicApiRouter.sendJson(res, 200, result);
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/config\/defaults$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, configBridge.getDefaults());
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/config\/schema$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, configBridge.getSchema());
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/env$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, configBridge.getEnvVars());
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/env$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const key = String(body.key || '').trim();
+    const value = String(body.value || '').trim();
+    PublicApiRouter.sendJson(res, 200, configBridge.setEnvVar(key, value));
+  }, { access: 'public' });
+
+  // 2. Model Catalog & Pickers
+  router.register('GET', /^\/api\/model\/info$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, await catalogBridge.getModelInfo());
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/model\/options$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, await catalogBridge.getModelOptions());
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/models$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, await catalogBridge.getModelOptions());
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/model\/recommended-default$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const provider = url.searchParams.get('provider') || 'auto';
+    PublicApiRouter.sendJson(res, 200, catalogBridge.getRecommendedDefaultModel(provider));
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/model\/set$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const provider = String(body.provider || '').trim();
+    const model = String(body.model || '').trim();
+    PublicApiRouter.sendJson(res, 200, catalogBridge.setGlobalModel({ provider, model }));
+  }, { access: 'public' });
+
+  // 3. Toolsets & Tools
+  router.register('GET', /^\/api\/tools\/toolsets$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, toolSchemaBridge.getToolsets());
+  }, { access: 'public' });
+
+  router.register('PUT', /^\/api\/tools\/toolsets\/([^/]+)$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const name = readPathId(url.pathname, /^\/api\/tools\/toolsets\/([^/]+)$/);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    PublicApiRouter.sendJson(res, 200, toolSchemaBridge.setToolsetEnabled(name, Boolean(body.enabled)));
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/tools\/toolsets\/([^/]+)\/config$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const name = readPathId(url.pathname, /^\/api\/tools\/toolsets\/([^/]+)\/config$/);
+    PublicApiRouter.sendJson(res, 200, toolSchemaBridge.getToolsetConfig(name));
+  }, { access: 'public' });
+
+  // 4. MCP Management
+  router.register('GET', /^\/api\/mcp\/servers$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, await mcpBridge.listServers());
+  }, { access: 'public' });
+
+  router.register('PUT', /^\/api\/mcp\/servers\/([^/]+)\/enabled$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const name = readPathId(url.pathname, /^\/api\/mcp\/servers\/([^/]+)\/enabled$/);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    PublicApiRouter.sendJson(res, 200, await mcpBridge.setServerEnabled(name, Boolean(body.enabled)));
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/mcp\/servers\/([^/]+)\/test$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const name = readPathId(url.pathname, /^\/api\/mcp\/servers\/([^/]+)\/test$/);
+    PublicApiRouter.sendJson(res, 200, await mcpBridge.testServer(name));
+  }, { access: 'public' });
+
+  router.register('DELETE', /^\/api\/mcp\/servers\/([^/]+)$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const name = readPathId(url.pathname, /^\/api\/mcp\/servers\/([^/]+)$/);
+    PublicApiRouter.sendJson(res, 200, await mcpBridge.removeServer(name));
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/mcp\/catalog$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, await mcpBridge.getCatalog());
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/mcp\/catalog\/install$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const id = String(body.id || body.name || '').trim();
+    PublicApiRouter.sendJson(res, 200, await mcpBridge.installFromCatalog(id));
+  }, { access: 'public' });
+
+  // 5. Memory Plane
+  router.register('GET', /^\/api\/memory$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, await memoryBridge.getMemoryStatus());
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/memory\/reset$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const target = String(body.target || 'user').trim();
+    PublicApiRouter.sendJson(res, 200, await memoryBridge.resetMemory(target));
+  }, { access: 'public' });
+
+  // 6. Kanban Board
+  router.register('GET', /^\/api\/kanban\/board$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, kanbanBridge.getBoardState());
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/kanban\/tasks$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    PublicApiRouter.sendJson(res, 200, kanbanBridge.createTask({
+      title: String(body.title || 'Untitled Task').trim(),
+      description: body.description ? String(body.description) : undefined,
+      priority: (body.priority as 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT') || 'MEDIUM',
+      column: (body.column as 'TODO' | 'READY' | 'RUNNING' | 'REVIEW' | 'AUTO_REPAIR' | 'DONE') || 'READY',
+    }));
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/kanban\/tasks\/([^/]+)\/move$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const id = readPathId(url.pathname, /^\/api\/kanban\/tasks\/([^/]+)\/move$/);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    PublicApiRouter.sendJson(res, 200, kanbanBridge.moveTask(id, body.targetColumn as 'TODO' | 'READY' | 'RUNNING' | 'REVIEW' | 'AUTO_REPAIR' | 'DONE'));
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/kanban\/tasks\/([^/]+)\/assign$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const id = readPathId(url.pathname, /^\/api\/kanban\/tasks\/([^/]+)\/assign$/);
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    PublicApiRouter.sendJson(res, 200, kanbanBridge.assignTask(id, String(body.assigneeSubagentId || '')));
+  }, { access: 'public' });
+
+  // 7. Audio & Live Voice
+  router.register('GET', /^\/api\/audio\/status$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, await voiceBridge.getStatus());
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/audio\/session\/start$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    PublicApiRouter.sendJson(res, 200, await voiceBridge.startSession({
+      surface: 'desktop',
+      ttsEnabled: body.ttsEnabled !== false,
+    }));
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/audio\/session\/([^/]+)\/end$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const id = readPathId(url.pathname, /^\/api\/audio\/session\/([^/]+)\/end$/);
+    PublicApiRouter.sendJson(res, 200, await voiceBridge.endSession(id));
+  }, { access: 'public' });
+
+  // 8. Usage Analytics & Billing
+  router.register('GET', /^\/api\/analytics\/usage$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const days = readNullableNumber(url, 'days') || 30;
+    PublicApiRouter.sendJson(res, 200, billingBridge.getUsageAnalytics(days));
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/billing$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, billingBridge.getSnapshot());
+  }, { access: 'public' });
+
+  // 9. Slash Commands Palette
+  router.register('GET', /^\/api\/commands$/, async (_req, res) => {
+    PublicApiRouter.sendJson(res, 200, commandBridge.listCommands());
+  }, { access: 'public' });
 
   return router;
 }

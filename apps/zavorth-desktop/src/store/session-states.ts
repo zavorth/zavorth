@@ -44,15 +44,18 @@ import {
   $selectedStoredSessionId,
   $sessions,
   clearReadBaseline,
+  getRememberedSessionId,
   getSessionOwnerHint,
   knownSessionOwner,
   lineageAliases,
   markSessionRead,
+  migrateSessionOwnerHintsForProfile,
   ownerLookupSessionRows,
   sessionMatchesStoredId,
   setActiveSessionStoredIdRotation,
   setAwaitingResponse,
   setBusy,
+  setRememberedSessionId,
   setSessions
 } from './session'
 import { secondaryProfileOwnerForEvent } from './session-event-provenance'
@@ -65,6 +68,7 @@ import {
   type SessionProfileRoute
 } from './session-request-router'
 import { ackStoredSessionId, markSessionUnreadFinished } from './session-unread'
+import { migrateTranscriptTailsForProfile } from './transcript-tail-cache'
 import { isBrowserWindow, isSecondaryWindow } from './windows'
 
 // ---------------------------------------------------------------------------
@@ -972,6 +976,122 @@ if (!isSecondaryWindow() && !isBrowserWindow()) {
 
 export function patchSessionTile(storedSessionId: string, patch: Partial<SessionTile>) {
   saveTiles($sessionTiles.get().map(t => (t.storedSessionId === storedSessionId ? { ...t, ...patch } : t)))
+}
+
+/**
+ * Migrates session tiles, owner hints, transcript tails, and remembered session IDs
+ * when a profile is renamed (#111868).
+ */
+export function migrateTilesForProfile(fromProfile: string, toProfile: string): void {
+  const from = fromProfile.trim()
+  const to = toProfile.trim()
+
+  if (!from || !to || from === to) {
+    return
+  }
+
+  // 1. Migrate persisted sessionTiles in localStorage and in-memory cache
+  const storedTiles = readJson<Record<string, SessionTile[]>>(TILES_KEY) ?? {}
+  const nextStored: Record<string, SessionTile[]> = {}
+
+  for (const [key, list] of Object.entries(storedTiles)) {
+    const targetKey = key === from ? to : key
+    const mapped = (Array.isArray(list) ? list : []).map(tile => {
+      if (!tile || typeof tile !== 'object') {
+        return tile
+      }
+
+      if (tile.ownerRoute) {
+        const connId = tile.ownerRoute.connectionId
+        if (connId === 'local' || connId === LOCAL_CONNECTION_ID || !connId) {
+          const nextRoute = { ...tile.ownerRoute }
+
+          if (nextRoute.profile === from) {
+            nextRoute.profile = to
+          }
+
+          if (nextRoute.targetProfile === from) {
+            nextRoute.targetProfile = to
+          }
+
+          return { ...tile, ownerRoute: nextRoute }
+        }
+      }
+
+      return tile
+    })
+
+    nextStored[targetKey] = mapped
+  }
+
+  writeJson(TILES_KEY, nextStored)
+
+  // Update in-memory tilesByProfile cache
+  if (tilesByProfile[from]) {
+    tilesByProfile[to] = tilesByProfile[from]
+    delete tilesByProfile[from]
+  }
+
+  for (const [key, list] of Object.entries(tilesByProfile)) {
+    tilesByProfile[key] = list.map(tile => {
+      if (tile.ownerRoute) {
+        const connId = tile.ownerRoute.connectionId
+        if (connId === 'local' || connId === LOCAL_CONNECTION_ID || !connId) {
+          const nextRoute = { ...tile.ownerRoute }
+
+          if (nextRoute.profile === from) {
+            nextRoute.profile = to
+          }
+
+          if (nextRoute.targetProfile === from) {
+            nextRoute.targetProfile = to
+          }
+
+          return { ...tile, ownerRoute: nextRoute }
+        }
+      }
+
+      return tile
+    })
+  }
+
+  // Update live atom
+  $sessionTiles.set(
+    $sessionTiles.get().map(tile => {
+      if (tile.ownerRoute) {
+        const connId = tile.ownerRoute.connectionId
+        if (connId === 'local' || connId === LOCAL_CONNECTION_ID || !connId) {
+          const nextRoute = { ...tile.ownerRoute }
+
+          if (nextRoute.profile === from) {
+            nextRoute.profile = to
+          }
+
+          if (nextRoute.targetProfile === from) {
+            nextRoute.targetProfile = to
+          }
+
+          return { ...tile, ownerRoute: nextRoute }
+        }
+      }
+
+      return tile
+    })
+  )
+
+  // 2. Migrate transcript tails
+  migrateTranscriptTailsForProfile(from, to)
+
+  // 3. Migrate session owner hints
+  migrateSessionOwnerHintsForProfile(from, to)
+
+  // 4. Migrate remembered session ID
+  const remembered = getRememberedSessionId(from)
+
+  if (remembered) {
+    setRememberedSessionId(remembered, to)
+    setRememberedSessionId(null, from)
+  }
 }
 
 export function sessionTileOwnerRoute(storedSessionId: string): SessionOwnerRoute | undefined {
