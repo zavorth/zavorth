@@ -137,9 +137,19 @@ export class DesktopConfigBridgeService {
       'GROQ_API_KEY',
     ];
 
+    const sourceValues: Record<string, string | undefined> = {
+      ZAVORTH_DEFAULT_PROVIDER: process.env.ZAVORTH_DEFAULT_PROVIDER,
+      ZAVORTH_DEFAULT_MODEL: process.env.ZAVORTH_DEFAULT_MODEL,
+      GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+      OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+      ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+      OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL,
+      GROQ_API_KEY: process.env.GROQ_API_KEY,
+    };
+
     const result: Record<string, DesktopEnvVarInfo> = {};
     for (const key of knownKeys) {
-      const value = process.env[key];
+      const value = sourceValues[key];
       result[key] = {
         key,
         prompt: `Environment variable ${key}`,
@@ -157,7 +167,30 @@ export class DesktopConfigBridgeService {
     if (!cleanKey) {
       return { ok: false };
     }
-    process.env[cleanKey] = value;
-    return { ok: true };
+    switch (cleanKey) {
+      case 'ZAVORTH_DEFAULT_PROVIDER':
+        process.env.ZAVORTH_DEFAULT_PROVIDER = value;
+        return { ok: true };
+      case 'ZAVORTH_DEFAULT_MODEL':
+        process.env.ZAVORTH_DEFAULT_MODEL = value;
+        return { ok: true };
+      case 'GEMINI_API_KEY':
+        process.env.GEMINI_API_KEY = value;
+        return { ok: true };
+      case 'OPENAI_API_KEY':
+        process.env.OPENAI_API_KEY = value;
+        return { ok: true };
+      case 'ANTHROPIC_API_KEY':
+        process.env.ANTHROPIC_API_KEY = value;
+        return { ok: true };
+      case 'OLLAMA_BASE_URL':
+        process.env.OLLAMA_BASE_URL = value;
+        return { ok: true };
+      case 'GROQ_API_KEY':
+        process.env.GROQ_API_KEY = value;
+        return { ok: true };
+      default:
+        return { ok: false };
+    }
   }
 }

@@ -21,6 +21,7 @@ import {
 import type { IMemoryBacktestHarness } from '../contracts/memory/MemoryBacktestContract.js';
 import { MemoryBacktestHarness } from './memory/MemoryBacktestHarness.js';
 import type { IMemoryDialecticDebater } from '../contracts/memory/MemoryCausalLineageContract.js';
+import { PeerReviewAdvisoryService } from '../runtime/agent/advisory/PeerReviewAdvisoryService.js';
 import type {
   IMemoryEconomyGovernor,
   MemoryEconomyItem,
@@ -58,6 +59,7 @@ export class MnemosDreamCycleService {
   private readonly backtestHarness?: IMemoryBacktestHarness;
   private readonly dialecticDebater?: IMemoryDialecticDebater;
   private readonly economyGovernor?: IMemoryEconomyGovernor;
+  private cachedDefaultDebater: IMemoryDialecticDebater | null = null;
 
   public constructor(deps: MnemosDreamCycleDeps = {}) {
     this.now = deps.now || (() => new Date());
@@ -314,7 +316,7 @@ export class MnemosDreamCycleService {
     if (input.enableDialecticDebate !== true) {
       return snapshot;
     }
-    const debater = this.dialecticDebater || (await this.loadDefaultDebater());
+    const debater = this.dialecticDebater || this.defaultDebater();
     if (!debater) {
       return snapshot;
     }
@@ -398,13 +400,11 @@ export class MnemosDreamCycleService {
     };
   }
 
-  private async loadDefaultDebater(): Promise<IMemoryDialecticDebater | null> {
-    try {
-      const advisoryModule = await import('../runtime/agent/advisory/PeerReviewAdvisoryService.js');
-      return new advisoryModule.PeerReviewAdvisoryService();
-    } catch {
-      return null;
+  private defaultDebater(): IMemoryDialecticDebater {
+    if (!this.cachedDefaultDebater) {
+      this.cachedDefaultDebater = new PeerReviewAdvisoryService();
     }
+    return this.cachedDefaultDebater;
   }
 
   public executeReviewAction(

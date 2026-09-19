@@ -9,6 +9,7 @@ import {
   SessionContinuumService,
   resolveSessionContinuumStorePath,
 } from '../../services/SessionContinuumService.js';
+import { ProspectiveIntentionStore } from '../../services/memory/ProspectiveIntentionStore.js';
 import {
   firstArg,
   readFlag,
@@ -174,9 +175,8 @@ export async function runMnemos(root: string, args: string[]): Promise<{ exitCod
     return render(args, `Zavorth Mnemos ${action}`, lines, snapshot);
   }
   if (action === 'intention' || action === 'intentions') {
-    const { ProspectiveIntentionStore } = await import('../../services/memory/ProspectiveIntentionStore.js');
     const subcommand = args[1] || 'list';
-    const store = new ProspectiveIntentionStore();
+    const store = new ProspectiveIntentionStore(readFlag(args, 'db') || undefined);
     try {
       if (subcommand === 'add') {
         const description = readFlag(args, 'text')
