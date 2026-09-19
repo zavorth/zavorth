@@ -283,13 +283,13 @@ export const en: Translations = {
       diskFull: 'Disk full — free some space, then try again.',
       storageFailure: "Zavorth couldn't save to its data folder. Open Maintenance to check and repair it.",
       gatewayAuthFailed:
-        'This Zavorth no longer accepts your saved sign-in. Open Gateways and sign in again (or paste a new access token), then retry.',
-      methodNotAllowed: "Zavorth' background service is out of step with the app, probably after an update. Restart it to fix this.",
+        'Zavorth no longer accepts your saved sign-in. Open Gateways and sign in again (or paste a new access token), then retry.',
+      methodNotAllowed: 'The background service is out of step with the app, probably after an update. Restart it to fix this.',
       microphonePermission: 'Microphone permission was denied.',
       openaiRejectedApiKey: "OpenAI didn't accept your API key. Update it in Settings → Keys, then try again.",
       openaiTtsNeedsKey: 'Voice needs an OpenAI key. Add one in Settings → Keys.',
       codeSkewRestartRequired: 'Zavorth was updated but is still running the old version. Restart it to finish the update.',
-      restartHermesFailed: "Couldn't restart Zavorth"
+      restartHermesFailed: "Couldn't restart Zavorth."
     },
     actions: {
       restartHermes: 'Restart Zavorth',
