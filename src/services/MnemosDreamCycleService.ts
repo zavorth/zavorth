@@ -20,6 +20,12 @@ import {
 
 import type { IMemoryBacktestHarness } from '../contracts/memory/MemoryBacktestContract.js';
 import { MemoryBacktestHarness } from './memory/MemoryBacktestHarness.js';
+import type { IMemoryDialecticDebater } from '../contracts/memory/MemoryCausalLineageContract.js';
+import type {
+  IMemoryEconomyGovernor,
+  MemoryEconomyItem,
+} from '../contracts/memory/MemoryEconomyContract.js';
+import { MemoryEconomyGovernor } from './memory/MemoryEconomyGovernor.js';
 
 export type SemanticPolicyClassificationResult = {
   isPolicyChange: boolean;
@@ -35,6 +41,8 @@ export type MnemosDreamCycleDeps = {
   semanticClassifier?: MnemosDreamSemanticClassifier;
   dateAnchoringService?: ITemporalDateAnchoringService;
   backtestHarness?: IMemoryBacktestHarness;
+  dialecticDebater?: IMemoryDialecticDebater;
+  economyGovernor?: IMemoryEconomyGovernor;
 };
 
 type NormalizedMemoryBucket = {
@@ -48,12 +56,16 @@ export class MnemosDreamCycleService {
   private readonly semanticClassifier?: MnemosDreamSemanticClassifier;
   private readonly dateAnchoringService: ITemporalDateAnchoringService;
   private readonly backtestHarness?: IMemoryBacktestHarness;
+  private readonly dialecticDebater?: IMemoryDialecticDebater;
+  private readonly economyGovernor?: IMemoryEconomyGovernor;
 
   public constructor(deps: MnemosDreamCycleDeps = {}) {
     this.now = deps.now || (() => new Date());
     this.semanticClassifier = deps.semanticClassifier;
     this.dateAnchoringService = deps.dateAnchoringService || new TemporalDateAnchoringService();
     this.backtestHarness = deps.backtestHarness;
+    this.dialecticDebater = deps.dialecticDebater;
+    this.economyGovernor = deps.economyGovernor;
   }
 
   public buildCycle(input: MnemosDreamCycleInput): MnemosDreamCycleSnapshot {
@@ -199,6 +211,43 @@ export class MnemosDreamCycleService {
       }
     }
 
+    if (input.enableEconomyGovernance === true && memories.length > 0) {
+      const governor = this.economyGovernor || new MemoryEconomyGovernor();
+      const economyItems: MemoryEconomyItem[] = memories.map((memory) => ({
+        key: memory.id,
+        value: memory.text,
+        category: memory.kind,
+        trustScore: memory.confidence,
+        relevanceScore: memory.confidence,
+        lastRecalledAt: memory.updatedAt,
+      }));
+      const audit = governor.evaluateEconomy(economyItems, input.memoryEconomyBudget);
+      if (audit.archivedItems.length > 0) {
+        const archivedKeys = new Set(audit.archivedItems.map((item) => item.key));
+        for (let index = memories.length - 1; index >= 0; index -= 1) {
+          const memory = memories[index];
+          if (!memory || !archivedKeys.has(memory.id)) {
+            continue;
+          }
+          actions.push(
+            this.action(
+              'economy-archive',
+              memory.evidenceRefs,
+              `Economy governor archived candidate memory (low utility density; receipt ${audit.receipt.receiptId}; reclaimed ${audit.receipt.tokensReclaimed} token(s)).`,
+            ),
+          );
+          memories.splice(index, 1);
+        }
+      }
+      actions.push(
+        this.action(
+          'economy-retain',
+          [],
+          `Economy governor retained ${audit.retainedCount}/${audit.totalItemsEvaluated} candidate memories (budget: ${audit.budget.maxTotalTokens} tokens / ${audit.budget.maxEntries} entries).`,
+        ),
+      );
+    }
+
     // Anchor relative dates found in session summaries (transient context, not stored
     // memories). The refreshed text is intentionally not persisted: summaries are source
     // context by design (see collectObservations), but the anchoring evaluation still
@@ -258,6 +307,104 @@ export class MnemosDreamCycleService {
         redactionBeforeWrite: true,
       },
     };
+  }
+
+  public async buildCycleWithDebate(input: MnemosDreamCycleInput): Promise<MnemosDreamCycleSnapshot> {
+    const snapshot = this.buildCycle(input);
+    if (input.enableDialecticDebate !== true) {
+      return snapshot;
+    }
+    const debater = this.dialecticDebater || (await this.loadDefaultDebater());
+    if (!debater) {
+      return snapshot;
+    }
+
+    const actions: MnemosDreamAction[] = [...snapshot.actions];
+    const quarantine: MnemosDreamQuarantineItem[] = [...snapshot.quarantine];
+    const retained: MnemosDreamCandidateMemory[] = [];
+
+    for (const memory of snapshot.candidateStore.memories) {
+      const verdict = await debater.conductCandidateDebate({
+        key: memory.text.slice(0, 120),
+        value: memory.text,
+        confidence: memory.confidence,
+        category: memory.kind,
+      });
+
+      if (verdict.outcome === 'reject') {
+        quarantine.push({
+          id: stableId('quarantine', [input.storeId, memory.id, 'dialectic-rejected']),
+          kind: 'dialectic-rejected',
+          evidenceRefs: [...memory.evidenceRefs],
+          approvalRequired: true,
+          summary: `Dialectic debate rejected candidate memory: ${verdict.skepticArgument}`,
+        });
+        actions.push(
+          this.action(
+            'dialectic-reject',
+            memory.evidenceRefs,
+            `Dialectic debate rejected candidate memory (signature: ${verdict.signature}).`,
+          ),
+        );
+        continue;
+      }
+
+      if (verdict.outcome === 'refine') {
+        retained.push({ ...memory, confidence: verdict.finalConfidence, debateVerdict: verdict });
+        actions.push(
+          this.action(
+            'dialectic-refine',
+            memory.evidenceRefs,
+            `Dialectic debate refined candidate memory confidence to ${verdict.finalConfidence.toFixed(2)} (signature: ${verdict.signature}).`,
+          ),
+        );
+        continue;
+      }
+
+      retained.push({ ...memory, debateVerdict: verdict });
+      actions.push(
+        this.action(
+          'dialectic-adopt',
+          memory.evidenceRefs,
+          `Dialectic debate adopted candidate memory (signature: ${verdict.signature}).`,
+        ),
+      );
+    }
+
+    const candidateStoreId = stableId('mnemos-dream', [
+      input.storeId,
+      'debate',
+      this.now().toISOString(),
+      retained.length,
+      quarantine.length,
+    ]);
+
+    return {
+      ...snapshot,
+      status: quarantine.length > 0 ? 'needs-review' : 'ready',
+      candidateStore: {
+        storeId: candidateStoreId,
+        status: 'candidate',
+        memories: retained,
+      },
+      actions: this.dedupeActions(actions),
+      quarantine,
+      review: {
+        applyCommand: `mnemos dream apply ${candidateStoreId}`,
+        rejectCommand: `mnemos dream reject ${candidateStoreId}`,
+        rollbackAvailable: true,
+        receiptId: stableId('receipt', [candidateStoreId, 'dream-cycle-debate']),
+      },
+    };
+  }
+
+  private async loadDefaultDebater(): Promise<IMemoryDialecticDebater | null> {
+    try {
+      const advisoryModule = await import('../runtime/agent/advisory/PeerReviewAdvisoryService.js');
+      return new advisoryModule.PeerReviewAdvisoryService();
+    } catch {
+      return null;
+    }
   }
 
   public executeReviewAction(

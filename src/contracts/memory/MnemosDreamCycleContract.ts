@@ -1,4 +1,6 @@
 import type { MemoryBacktestReceipt } from './MemoryBacktestContract.js';
+import type { MemoryDialecticVerdict } from './MemoryCausalLineageContract.js';
+import type { MemoryEconomyBudget } from './MemoryEconomyContract.js';
 
 export const MNEMOS_DREAM_CYCLE_VERSION = 'mnemos-dream-cycle/v1' as const;
 
@@ -43,6 +45,9 @@ export type MnemosDreamCycleInput = {
   promotionThresholds?: MnemosDreamPromotionThresholds;
   requireBacktestLift?: boolean;
   minLiftThreshold?: number;
+  enableDialecticDebate?: boolean;
+  enableEconomyGovernance?: boolean;
+  memoryEconomyBudget?: Partial<MemoryEconomyBudget>;
 };
 
 export type MnemosDreamCandidateMemory = {
@@ -54,6 +59,7 @@ export type MnemosDreamCandidateMemory = {
   updatedAt: string;
   expiry: string | null;
   backtestReceipt?: MemoryBacktestReceipt;
+  debateVerdict?: MemoryDialecticVerdict;
 };
 
 export type MnemosDreamActionKind =
@@ -64,7 +70,12 @@ export type MnemosDreamActionKind =
   | 'resolve-contradiction'
   | 'quarantine-secret'
   | 'backtest-promoted'
-  | 'quarantine-unproven-lift';
+  | 'quarantine-unproven-lift'
+  | 'dialectic-adopt'
+  | 'dialectic-reject'
+  | 'dialectic-refine'
+  | 'economy-archive'
+  | 'economy-retain';
 
 export type MnemosDreamAction = {
   actionId: string;
@@ -75,7 +86,7 @@ export type MnemosDreamAction = {
 
 export type MnemosDreamQuarantineItem = {
   id: string;
-  kind: 'sensitive-user-model' | 'policy-change' | 'secret' | 'unproven-lift';
+    kind: 'sensitive-user-model' | 'policy-change' | 'secret' | 'unproven-lift' | 'dialectic-rejected';
   evidenceRefs: string[];
   approvalRequired: true;
   summary: string;
