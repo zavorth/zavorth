@@ -1,4 +1,4 @@
-export { TRANSLATIONS } from './catalog'
+export { bundledTranslations, TRANSLATIONS } from './catalog'
 export {
   getConfigDisplayLanguage,
   type I18nConfigClient,
@@ -9,11 +9,14 @@ export {
   withConfigDisplayLanguage
 } from './context'
 export {
+  BUNDLED_LOCALES,
   DEFAULT_LOCALE,
+  isBundledLocale,
   isLocale,
   isSupportedLocaleValue,
   LOCALE_OPTIONS,
   localeConfigValue,
+  normalizeDynamicTag,
   normalizeLocale
 } from './languages'
 export {
@@ -28,4 +31,13 @@ export {
   usePluginI18n
 } from './plugin-i18n'
 export { setRuntimeI18nLocale, translateNow } from './runtime'
-export type { Locale, ToolTitleKey, Translations } from './types'
+export {
+  ensureRemoteCatalog,
+  flattenStringLeaves,
+  getDisplayTranslations,
+  getOverlayEpoch,
+  mergeOverlayIntoTree,
+  REMOTE_CATALOG_VERSION,
+  translateRemoteOverlay
+} from './remote-catalog'
+export type { BundledLocale, Locale, ToolTitleKey, Translations } from './types'

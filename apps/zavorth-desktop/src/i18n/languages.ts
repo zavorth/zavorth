@@ -2,7 +2,7 @@ import { LOCALE_ENDONYMS } from '@hermes/shared/i18n'
 
 import { normalize } from '@/lib/text'
 
-import type { Locale } from './types'
+import type { BundledLocale, Locale } from './types'
 
 export const DEFAULT_LOCALE: Locale = 'en'
 
@@ -143,4 +143,29 @@ export function resolveInitialLocale(saved: string | null | undefined, osLocale:
 
 export function localeConfigValue(locale: Locale): string {
   return LOCALE_OPTIONS.find(item => item.id === locale)?.configValue ?? DEFAULT_LOCALE
+}
+
+export const BUNDLED_LOCALES: readonly BundledLocale[] = ['en', 'zh', 'zh-hant', 'ja', 'ar', 'ru']
+
+export function isBundledLocale(value: unknown): value is BundledLocale {
+  return typeof value === 'string' && (BUNDLED_LOCALES as readonly string[]).includes(value)
+}
+
+const DYNAMIC_TAG_PATTERN = /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$/
+
+/** Accept any well-formed language tag for on-demand resolution (37+ locales
+ *  via backend AI synthesis). Unknown or malformed tags fall back to English —
+ *  the language is never forced, just resolved. */
+export function normalizeDynamicTag(value: unknown): Locale {
+  if (typeof value !== 'string') {
+    return DEFAULT_LOCALE
+  }
+
+  const tag = value.trim().toLowerCase().replaceAll('_', '-')
+
+  if (!tag || !DYNAMIC_TAG_PATTERN.test(tag)) {
+    return DEFAULT_LOCALE
+  }
+
+  return tag
 }

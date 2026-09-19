@@ -1,6 +1,7 @@
 import { isRecord } from '@hermes/shared/i18n'
 
-import { TRANSLATIONS } from './catalog'
+import { bundledTranslations } from './catalog'
+import { translateRemoteOverlay } from './remote-catalog'
 import { DEFAULT_LOCALE } from './languages'
 import type { Locale } from './types'
 
@@ -60,5 +61,11 @@ export function getRuntimeI18nLocale(): Locale {
 }
 
 export function translateNow(key: string, ...args: unknown[]): string {
-  return translateFrom(locale => TRANSLATIONS[locale], runtimeLocale, key, args)
+  const remote = translateRemoteOverlay(runtimeLocale, key)
+
+  if (remote !== null) {
+    return remote
+  }
+
+  return translateFrom(locale => bundledTranslations(locale), runtimeLocale, key, args)
 }

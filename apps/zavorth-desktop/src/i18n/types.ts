@@ -8,7 +8,12 @@
 import type { ErrorCodeKey } from '@/lib/error-surface'
 import type { TipId } from '@/lib/tips/catalog'
 
-export type Locale = 'en' | 'zh' | 'zh-hant' | 'ja' | 'ar' | 'ru'
+export type BundledLocale = 'en' | 'zh' | 'zh-hant' | 'ja' | 'ar' | 'ru'
+
+// Dynamic locales resolved on demand through the Zavorth localization backend
+// (AI synthesis with disk persistence). Bundled locales ship in the app;
+// anything else resolves through the remote overlay with English fallback.
+export type Locale = BundledLocale | (string & {})
 
 /** One error-card entry: a short title and one plain sentence. Either may
  *  take the failing provider's display name (falls back to "the AI service"). */

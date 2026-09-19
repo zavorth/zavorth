@@ -3,14 +3,17 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { getHermesConfigRecord, type HermesConfigRecord, saveHermesConfig } from '@/hermes'
 
-import { TRANSLATIONS } from './catalog'
+import { bundledTranslations } from './catalog'
 import {
   DEFAULT_LOCALE,
+  isBundledLocale,
   isSupportedLocaleValue,
   localeConfigValue,
+  normalizeDynamicTag,
   normalizeLocale,
   resolveInitialLocale
 } from './languages'
+import { ensureRemoteCatalog, getDisplayTranslations } from './remote-catalog'
 import { setRuntimeI18nLocale } from './runtime'
 import type { Locale, Translations } from './types'
 
@@ -51,7 +54,9 @@ export function withConfigDisplayLanguage(config: HermesConfigRecord, locale: Lo
     ...config,
     display: {
       ...display,
-      language: localeConfigValue(locale)
+      // Bundled locales keep their config values; dynamic tags persist raw so
+      // a synthesized language survives restarts instead of collapsing to 'en'.
+      language: isBundledLocale(locale) ? localeConfigValue(locale) : locale
     }
   }
 }
@@ -77,7 +82,7 @@ const I18nContext = createContext<I18nContextValue>({
   locale: DEFAULT_LOCALE,
   saveError: null,
   setLocale: async () => {},
-  t: TRANSLATIONS[DEFAULT_LOCALE]
+  t: bundledTranslations(DEFAULT_LOCALE)
 })
 
 export interface I18nProviderProps {
@@ -92,6 +97,9 @@ export function I18nProvider({ children, configClient = defaultConfigClient, ini
   const [isSavingLocale, setIsSavingLocale] = useState(false)
   const [configLoadError, setConfigLoadError] = useState<Error | null>(null)
   const [saveError, setSaveError] = useState<Error | null>(null)
+  // Bumped only when a remote catalog actually arrives, so the merged tree
+  // below keeps reference identity otherwise and never re-renders for nothing.
+  const [remoteVersion, setRemoteVersion] = useState(0)
   const localeRef = useRef(locale)
   // Set once the user picks a language through setLocale: a startup read that
   // resolves (or fails) after that must never overwrite an explicit choice.
@@ -102,6 +110,24 @@ export function I18nProvider({ children, configClient = defaultConfigClient, ini
     localeRef.current = locale
     setRuntimeI18nLocale(locale)
     applyDocumentLocale(locale)
+  }, [locale])
+
+  // Dynamic locales resolve through backend AI synthesis with local cache.
+  // Bundled locales skip the fetch; any failure keeps bundled copy.
+  useEffect(() => {
+    let cancelled = false
+
+    ensureRemoteCatalog(locale)
+      .then(arrived => {
+        if (arrived && !cancelled) {
+          setRemoteVersion(version => version + 1)
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
   }, [locale])
 
   useEffect(() => {
@@ -136,8 +162,16 @@ export function I18nProvider({ children, configClient = defaultConfigClient, ini
           const saved = getConfigDisplayLanguage(config)
 
           // A saved choice needs no machine probe and always takes precedence.
+          // Bundled values keep alias resolution; anything else well-formed is
+          // a dynamic tag for on-demand synthesis — never forced to English.
           if (isSupportedLocaleValue(saved)) {
             setLocaleState(normalizeLocale(saved))
+
+            return
+          }
+
+          if (typeof saved === 'string' && saved.trim()) {
+            setLocaleState(normalizeDynamicTag(saved))
 
             return
           }
@@ -226,9 +260,9 @@ export function I18nProvider({ children, configClient = defaultConfigClient, ini
       locale,
       saveError,
       setLocale,
-      t: TRANSLATIONS[locale]
+      t: getDisplayTranslations(locale)
     }),
-    [configLoadError, isLoadingConfig, isSavingLocale, locale, saveError, setLocale]
+    [configLoadError, isLoadingConfig, isSavingLocale, locale, remoteVersion, saveError, setLocale]
   )
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
