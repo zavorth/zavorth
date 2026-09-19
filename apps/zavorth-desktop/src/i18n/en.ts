@@ -174,15 +174,15 @@ export const en: Translations = {
     ready: 'Zavorth Desktop is ready',
     desktopBootFailedWithMessage: message => `Desktop boot failed: ${message}`,
     steps: {
-      connectingGateway: 'Connecting live desktop gateway',
+      connectingGateway: 'Connecting to the gateway',
       loadingSettings: 'Loading Zavorth settings',
       loadingSessions: 'Loading recent sessions',
       retryingRemoteBackend: 'Reconnecting to the remote Zavorth backend…',
-      startingDesktopConnection: 'Starting desktop connection',
+      startingDesktopConnection: 'Starting connection',
       startingHermesDesktop: 'Starting Zavorth Desktop…'
     },
     errors: {
-      backgroundExited: 'The service that runs your sessions closed unexpectedly. Restart it to keep going — your sessions and settings are safe.',
+      backgroundExited: 'The background service closed unexpectedly. Restart it — your sessions and settings are safe.',
       backgroundExitedDuringStartup: 'Zavorth stopped right after starting.',
       backendStopped: 'Zavorth stopped working in the background',
       restartHermes: 'Restart Zavorth',
@@ -193,7 +193,7 @@ export const en: Translations = {
         'Still trying to reconnect. You can keep reading and drafting. If this keeps up, reconnect now or check your connection settings.',
       reconnectNow: 'Reconnect now',
       connectionSettings: 'Connection settings',
-      gatewaySignInRequired: 'Your remote Zavorth signed you out',
+      gatewaySignInRequired: 'Your remote gateway signed you out',
       gatewaySignInRequiredDetail: 'Sign in again to reconnect. Your sessions and settings are safe.',
       signInAgain: 'Sign in again',
       ipcBridgeUnavailable: "Zavorth Desktop couldn't communicate with its background runtime. Restart the app."
