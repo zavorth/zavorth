@@ -7,6 +7,10 @@ import {
   type ZavorthSkillForgeInput,
 } from '../contracts/native/ZavorthNativeAutonomySpineContract.js';
 import { MnemosDreamCycleService } from './MnemosDreamCycleService.js';
+import type {
+  MnemosDreamCycleInput,
+  MnemosDreamCycleSnapshot,
+} from '../contracts/MnemosDreamCycleContract.js';
 
 import { ZavorthChannelLiveCertificationService } from './ZavorthChannelLiveCertificationService.js';
 import { ZavorthDynamicMissionHarnessService } from './ZavorthDynamicMissionHarnessService.js';
@@ -73,7 +77,7 @@ export class ZavorthNativeAutonomySpineService {
       sourceSurface: input.turn.sourceSurface || 'runtime',
     });
     const dynamicMission = input.mission ? this.dynamicMission.buildPreview(input.mission) : null;
-    const dreamCycle = input.dreamCycle ? this.dreamCycle.buildCycle(input.dreamCycle) : null;
+    const dreamCycle = input.dreamCycle ? await this.runDreamCycle(input.dreamCycle) : null;
     const channel = input.channel ? this.channelCertification.certify(input.channel) : null;
     const backend = input.backend ? this.backendProvider.certify(input.backend) : null;
     const organicLearningReady = learning.status === 'ready';
@@ -203,6 +207,21 @@ export class ZavorthNativeAutonomySpineService {
         reviewAndForgetAvailable: true,
       },
     };
+  }
+
+  /**
+   * Runs the Mnemos dream cycle with production governance gates enabled by default:
+   * counterfactual backtest lift (F21.1), dialectic candidate debate (F21.5) and
+   * economy knapsack budgeting (F21.4). Callers may override each gate explicitly.
+   */
+  private async runDreamCycle(input: MnemosDreamCycleInput): Promise<MnemosDreamCycleSnapshot> {
+    const merged: MnemosDreamCycleInput = {
+      ...input,
+      requireBacktestLift: input.requireBacktestLift ?? true,
+      enableDialecticDebate: input.enableDialecticDebate ?? true,
+      enableEconomyGovernance: input.enableEconomyGovernance ?? true,
+    };
+    return this.dreamCycle.buildCycleWithDebate(merged);
   }
 
   private skillInputFromTurn(turn: ZavorthNativeAutonomySpineInput['turn']): ZavorthSkillForgeInput {

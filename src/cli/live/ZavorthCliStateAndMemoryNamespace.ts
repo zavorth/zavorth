@@ -173,8 +173,84 @@ export async function runMnemos(root: string, args: string[]): Promise<{ exitCod
     ];
     return render(args, `Zavorth Mnemos ${action}`, lines, snapshot);
   }
+  if (action === 'intention' || action === 'intentions') {
+    const { ProspectiveIntentionStore } = await import('../../services/memory/ProspectiveIntentionStore.js');
+    const subcommand = args[1] || 'list';
+    const store = new ProspectiveIntentionStore();
+    try {
+      if (subcommand === 'add') {
+        const description = readFlag(args, 'text')
+          || readFlag(args, 'description')
+          || args.slice(2).filter((arg) => !arg.startsWith('--')).join(' ');
+        if (!description.trim()) {
+          return render(args, 'Zavorth Mnemos intention', ['Missing intention text. Usage: mnemos intention add "text" --at <ISO8601>|--event <name>|--context kw1,kw2'], { ok: false });
+        }
+        const at = readFlag(args, 'at');
+        const eventName = readFlag(args, 'event');
+        const contextKws = readFlag(args, 'context');
+        const trigger = at
+          ? { type: 'time' as const, timeThreshold: at }
+          : eventName
+            ? { type: 'event' as const, eventName }
+            : { type: 'context' as const, contextKeywords: (contextKws || '').split(',').map((kw) => kw.trim()).filter(Boolean) };
+        const intention = await store.createIntention({
+          description,
+          trigger,
+          isIncognito: args.includes('--incognito'),
+        });
+        return render(args, 'Zavorth Mnemos intention', [
+          `created: ${intention.id}`,
+          `trigger: ${intention.trigger.type}`,
+          `status: ${intention.status}`,
+        ], intention);
+      }
+      if (subcommand === 'trigger') {
+        const contextText = readFlag(args, 'context') || args.slice(2).filter((arg) => !arg.startsWith('--')).join(' ');
+        const due = await store.getPendingTriggeredIntentions({
+          currentTime: new Date(),
+          events: [],
+          contextText,
+        });
+        return render(args, 'Zavorth Mnemos intention trigger', [
+          `due: ${due.length}`,
+          ...due.map((intention) => `- ${intention.id}: ${intention.description}`),
+        ], { due });
+      }
+      if (subcommand === 'complete' || subcommand === 'cancel') {
+        const id = readFlag(args, 'id') || args[2] || '';
+        if (!id) {
+          return render(args, 'Zavorth Mnemos intention', [`Missing intention id for ${subcommand}.`], { ok: false });
+        }
+        const changed = subcommand === 'complete'
+          ? await store.markCompleted(id)
+          : await store.cancelIntention(id);
+        return render(args, `Zavorth Mnemos intention ${subcommand}`, [
+          changed ? `${subcommand}: applied (${id})` : `${subcommand}: intention not found or not pending (${id})`,
+        ], { ok: changed, id });
+      }
+      if (subcommand === 'list') {
+        const status = args.includes('--completed')
+          ? 'completed' as const
+          : args.includes('--cancelled')
+            ? 'cancelled' as const
+            : args.includes('--all')
+              ? undefined
+              : 'pending' as const;
+        const intentions = await store.listIntentions({ status });
+        return render(args, 'Zavorth Mnemos intentions', [
+          `count: ${intentions.length}`,
+          ...intentions.map((intention) => `- [${intention.status}] ${intention.id}: ${intention.description} (${intention.trigger.type})`),
+        ], { intentions });
+      }
+      return render(args, 'Zavorth Mnemos intention', [
+        'Subcommands: add, list, trigger, complete, cancel',
+      ], { ok: true });
+    } finally {
+      store.close();
+    }
+  }
   return render(args, 'Zavorth Mnemos', [
-    'Supported: recall, unify, forget, correct, promote',
+    'Supported: recall, unify, forget, correct, promote, intention',
   ], { ok: true });
 }
 

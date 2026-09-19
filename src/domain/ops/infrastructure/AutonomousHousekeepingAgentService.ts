@@ -7,6 +7,13 @@ import {
   ArchitectureRefactorScorecardService,
   type ArchitectureRefactorSnapshot,
 } from '../../../observability/ArchitectureRefactorScorecardService.js';
+import type {
+  IMnemosRemReplayService,
+  RemReplayCurrentFact,
+  RemReplayEpisode,
+} from '../../../contracts/memory/MnemosRemReplayContract.js';
+import type { IProspectiveIntentionStore } from '../../../contracts/memory/ProspectiveIntentionContract.js';
+import { ProspectiveIntentionStore } from '../../../services/memory/ProspectiveIntentionStore.js';
 
 type MaintenanceAutomationPort = {
   triggerNow: (updatedBy?: string | null, note?: string | null) => { lastActionId?: string | null; note?: string | null };
@@ -47,6 +54,11 @@ export class AutonomousHousekeepingAgentService {
   private readonly artifactMaintenance: Pick<RuntimeArtifactMaintenanceService, 'cleanupVisualSmokeProfiles'>;
   private readonly maintenanceAutomation: MaintenanceAutomationPort | null;
   private readonly selfmodService: Pick<SelfModificationCommandService, 'createGoalPreview'> | null;
+  private readonly remReplayService: IMnemosRemReplayService | null;
+  private readonly remReplayEpisodesProvider: (() => Promise<readonly RemReplayEpisode[]> | readonly RemReplayEpisode[]) | null;
+  private readonly memoryFactsProvider: (() => Promise<readonly RemReplayCurrentFact[]> | readonly RemReplayCurrentFact[]) | null;
+  private readonly intentionStore: Pick<IProspectiveIntentionStore, 'getPendingTriggeredIntentions'> | null;
+  private defaultIntentionStore: IProspectiveIntentionStore | null = null;
   private readonly now: () => Date;
 
   constructor(options: {
@@ -56,6 +68,10 @@ export class AutonomousHousekeepingAgentService {
     artifactMaintenanceService?: Pick<RuntimeArtifactMaintenanceService, 'cleanupVisualSmokeProfiles'>;
     maintenanceAutomationService?: MaintenanceAutomationPort | null;
     selfModificationCommandService?: Pick<SelfModificationCommandService, 'createGoalPreview'> | null;
+    remReplayService?: IMnemosRemReplayService | null;
+    remReplayEpisodesProvider?: (() => Promise<readonly RemReplayEpisode[]> | readonly RemReplayEpisode[]) | null;
+    memoryFactsProvider?: (() => Promise<readonly RemReplayCurrentFact[]> | readonly RemReplayCurrentFact[]) | null;
+    intentionStore?: Pick<IProspectiveIntentionStore, 'getPendingTriggeredIntentions'> | null;
     now?: () => Date;
   } = {}) {
     this.canonicalExecution = options.canonicalExecutionPipeline || new CanonicalExecutionPipelineService();
@@ -64,6 +80,10 @@ export class AutonomousHousekeepingAgentService {
     this.artifactMaintenance = options.artifactMaintenanceService || new RuntimeArtifactMaintenanceService();
     this.maintenanceAutomation = options.maintenanceAutomationService || null;
     this.selfmodService = options.selfModificationCommandService || null;
+    this.remReplayService = options.remReplayService || null;
+    this.remReplayEpisodesProvider = options.remReplayEpisodesProvider || null;
+    this.memoryFactsProvider = options.memoryFactsProvider || null;
+    this.intentionStore = options.intentionStore || null;
     this.now = options.now || (() => new Date());
   }
 
@@ -72,6 +92,7 @@ export class AutonomousHousekeepingAgentService {
     triggerMaintenance?: boolean;
     prepareRefactorPreview?: boolean;
     refactorGoal?: string | null;
+    runMemoryMaintenance?: boolean;
   } = {}): Promise<AutonomousHousekeepingSnapshot> {
     const requestedBy = String(input.requestedBy || '').trim() || 'housekeeping-agent';
     const architecture = this.architectureScorecard.buildSnapshot();
@@ -159,6 +180,28 @@ export class AutonomousHousekeepingAgentService {
       });
     }
 
+    if (input.runMemoryMaintenance === false) {
+      operations.push({
+        id: 'memory-rem-replay',
+        label: 'Memory REM Replay',
+        status: 'skipped',
+        summary: 'Memory maintenance was disabled for this run (runMemoryMaintenance=false).',
+        command: null,
+        artifactId: null,
+      });
+      operations.push({
+        id: 'prospective-intentions',
+        label: 'Prospective Intentions Trigger Check',
+        status: 'skipped',
+        summary: 'Memory maintenance was disabled for this run (runMemoryMaintenance=false).',
+        command: null,
+        artifactId: null,
+      });
+    } else {
+      operations.push(await this.runMemoryRemReplay());
+      operations.push(await this.runProspectiveIntentionCheck());
+    }
+
     const posture = this.resolvePosture(architecture, operations);
     const link = this.canonicalExecution.buildLink([
       {
@@ -204,6 +247,84 @@ export class AutonomousHousekeepingAgentService {
       summary: this.buildSummary(architecture, operations),
       execution_lifecycle: link.lifecycle,
     };
+  }
+
+  private async runMemoryRemReplay(): Promise<AutonomousHousekeepingOperation> {
+    const operationBase = {
+      id: 'memory-rem-replay',
+      label: 'Memory REM Replay',
+    };
+    try {
+      if (!this.remReplayService) {
+        return {
+          ...operationBase,
+          status: 'skipped',
+          summary: 'REM replay service not wired; skipping memory replay for this cycle.',
+          command: null,
+          artifactId: null,
+        };
+      }
+      const episodes = this.remReplayEpisodesProvider ? await this.remReplayEpisodesProvider() : [];
+      const currentFacts = this.memoryFactsProvider ? await this.memoryFactsProvider() : [];
+      const result = await this.remReplayService.runRemReplay(episodes, currentFacts);
+      return {
+        ...operationBase,
+        status: 'completed',
+        summary:
+          `REM replay evaluated ${result.episodesReplayed} episode(s); ` +
+          `${result.contradictions.length} contradiction(s); ${result.invalidatedCount} fact(s) invalidated. ` +
+          `Receipt: ${result.receipt.receiptId}.`,
+        command: null,
+        artifactId: null,
+      };
+    } catch (error: unknown) {
+      return {
+        ...operationBase,
+        status: 'skipped',
+        summary: `REM replay unavailable: ${errorMessage(error, 'unknown error')}`,
+        command: null,
+        artifactId: null,
+      };
+    }
+  }
+
+  private async runProspectiveIntentionCheck(): Promise<AutonomousHousekeepingOperation> {
+    const operationBase = {
+      id: 'prospective-intentions',
+      label: 'Prospective Intentions Trigger Check',
+    };
+    try {
+      const store = this.intentionStore ?? this.getDefaultIntentionStore();
+      const triggered = await store.getPendingTriggeredIntentions({
+        currentTime: this.now(),
+        events: [],
+        contextText: '',
+      });
+      return {
+        ...operationBase,
+        status: 'completed',
+        summary: triggered.length > 0
+          ? `${triggered.length} prospective intention(s) are due and awaiting execution.`
+          : 'No prospective intentions are currently due.',
+        command: null,
+        artifactId: null,
+      };
+    } catch (error: unknown) {
+      return {
+        ...operationBase,
+        status: 'skipped',
+        summary: `Prospective intention check unavailable: ${errorMessage(error, 'unknown error')}`,
+        command: null,
+        artifactId: null,
+      };
+    }
+  }
+
+  private getDefaultIntentionStore(): IProspectiveIntentionStore {
+    if (!this.defaultIntentionStore) {
+      this.defaultIntentionStore = new ProspectiveIntentionStore();
+    }
+    return this.defaultIntentionStore;
   }
 
   private deriveRefactorGoal(architecture: ArchitectureRefactorSnapshot): string {
