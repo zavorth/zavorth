@@ -30,6 +30,10 @@ export type ObservedToolCallingEvidence = {
   track: ToolCallingTrack;
   observedAtMs: number;
   expiresAtMs: number;
+  /** Dominant-signal ratio from the tracker; 0..1, when provided. */
+  confidence?: number | null;
+  /** Last emulated dialect signature observed for this identity, if any. */
+  dialect?: string | null;
 };
 
 export type ToolCallingCapabilityAssessment = {
@@ -60,6 +64,7 @@ export class ToolCallingCapabilityPolicy {
     const observedAt = (this.deps.now ?? (() => new Date()))().toISOString();
     const observed = this.observe(input.providerId, input.modelId);
     if (observed && observed.track !== 'unknown' && observed.expiresAtMs > Date.parse(observedAt)) {
+      const confidence = observed.confidence ?? 0.95;
       return {
         mode: observed.track,
         tools: true,
@@ -68,7 +73,7 @@ export class ToolCallingCapabilityPolicy {
             capability: 'tools',
             value: true,
             source: 'observed',
-            confidence: 0.95,
+            confidence,
             observedAt: toIso(observed.observedAtMs),
             expiresAt: toIso(observed.expiresAtMs),
           },
@@ -76,7 +81,7 @@ export class ToolCallingCapabilityPolicy {
             capability: 'toolCallingMode',
             value: observed.track,
             source: 'observed',
-            confidence: 0.95,
+            confidence,
             observedAt: toIso(observed.observedAtMs),
             expiresAt: toIso(observed.expiresAtMs),
           },

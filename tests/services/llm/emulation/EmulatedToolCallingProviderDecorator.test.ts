@@ -1,6 +1,7 @@
 import { EmulatedToolCallingProviderDecorator } from '../../../../src/providers/EmulatedToolCallingProviderDecorator.js';
 import type { ILlmProvider, LlmResponse, LlmStreamEvent } from '../../../../src/providers/ILlmProvider.js';
 import { ModelToolCallingCapabilityTracker } from '../../../../src/services/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../../../../src/services/llm/emulation/DialectLearningService.js';
 
 function baseResponse(overrides: Partial<LlmResponse> = {}): LlmResponse {
   return {
@@ -21,9 +22,15 @@ function innerProvider(handler: (messages: unknown, tools?: unknown) => Promise<
 describe('EmulatedToolCallingProviderDecorator', () => {
   beforeEach(() => {
     ModelToolCallingCapabilityTracker.resetForTests();
+    DialectLearningService.resetForTests();
     delete process.env.ZAVORTH_TOOL_CALLING_MODE;
     delete process.env.ZAVORTH_CAPABILITY_STATE_FILE;
     ModelToolCallingCapabilityTracker.getInstance({ stateFilePath: null });
+    DialectLearningService.getInstance({ stateFilePath: null, learnedDir: null });
+  });
+
+  afterEach(() => {
+    DialectLearningService.resetForTests();
   });
 
   it('passes through native tool_calls untouched (zero regression)', async () => {
@@ -89,7 +96,9 @@ describe('EmulatedToolCallingProviderDecorator', () => {
 
   it('does not inject any hint when the model is classified as native', async () => {
     const tracker = ModelToolCallingCapabilityTracker.getInstance({ stateFilePath: null });
-    tracker.record({ providerName: 'test-provider', modelName: null, hadNativeToolCalls: true, hadEmulatedToolCalls: false });
+    for (let i = 0; i < 3; i += 1) {
+      tracker.record({ providerName: 'test-provider', modelName: null, hadNativeToolCalls: true, hadEmulatedToolCalls: false });
+    }
 
     let capturedMessages: unknown = null;
     const provider = innerProvider(async (messages) => {
@@ -266,5 +275,110 @@ describe('EmulatedToolCallingProviderDecorator', () => {
     expect(doneEvent).toBeDefined();
     expect(doneEvent?.response?.content).toBe('real answer text');
     expect(doneEvent?.response?.metadata?.emulatedToolCallingStreamFallback).toBe(true);
+  });
+
+  it('recognizes the tool_name alias in inline JSON (Nemotron dialect)', async () => {
+    const provider = innerProvider(async () => baseResponse({
+      content: 'Ok. {"tool_name": "get_time", "parameters": {}}',
+    }));
+    const decorator = new EmulatedToolCallingProviderDecorator(provider);
+
+    const result = await decorator.chat(
+      [{ role: 'user', content: 'time?' }],
+      [{ name: 'get_time', description: 'Time', parameters: { type: 'object', properties: {} } }],
+    );
+
+    expect(result.toolCalls).toHaveLength(1);
+    expect(result.toolCalls[0].name).toBe('get_time');
+    expect(result.metadata?.emulatedDialect).toBe('inline-json');
+  });
+
+  it('coerces extracted arguments against the tool schema and reports a provenance receipt', async () => {
+    const provider = innerProvider(async () => baseResponse({
+      content: 'Lendo. {"tool_name": "read_file", "parameters": {"path": "a.txt", "limit": "30"}}',
+    }));
+    const decorator = new EmulatedToolCallingProviderDecorator(provider);
+
+    const result = await decorator.chat(
+      [{ role: 'user', content: 'read a.txt' }],
+      [{
+        name: 'read_file',
+        description: 'r',
+        parameters: {
+          type: 'object',
+          properties: {
+            path: { type: 'string', description: 'p' },
+            limit: { type: 'number', description: 'n' },
+          },
+          required: ['path'],
+        },
+      }],
+    );
+
+    expect(result.toolCalls[0].arguments.limit).toBe(30);
+    const receipts = result.metadata?.emulatedCallReceipts as Array<{ name: string; coercedFields: string[]; schemaViolations: string[] }> | undefined;
+    expect(receipts).toHaveLength(1);
+    expect(receipts?.[0].name).toBe('read_file');
+    expect(receipts?.[0].coercedFields).toContain('limit');
+    expect(receipts?.[0].schemaViolations).toEqual([]);
+  });
+
+  it('drops emulated candidates whose name was not offered as a tool (grounding)', async () => {
+    const provider = innerProvider(async () => baseResponse({
+      content: 'Sure. {"tool": "not_offered", "arguments": {}}',
+    }));
+    const decorator = new EmulatedToolCallingProviderDecorator(provider);
+
+    const result = await decorator.chat(
+      [{ role: 'user', content: 'do it' }],
+      [{ name: 'read_file', description: 'r', parameters: { type: 'object', properties: {} } }],
+    );
+
+    expect(result.toolCalls).toHaveLength(0);
+    expect(result.metadata?.emulatedToolCalling).toBeUndefined();
+  });
+
+  it('runs one repair retry when intent is detected but the dialect is unrecognized', async () => {
+    let callCount = 0;
+    let sawRepairInstruction = false;
+    const provider = innerProvider(async (messages) => {
+      callCount += 1;
+      const last = (messages as Array<{ role: string; content: string | null }>)[
+        (messages as unknown[]).length - 1
+      ];
+      if (callCount === 2 && last.role === 'user' && (last.content || '').includes('format was not recognized')) {
+        sawRepairInstruction = true;
+        return baseResponse({ content: '{"tool": "read_file", "arguments": {"path": "b.txt"}}' });
+      }
+      return baseResponse({ content: 'Vou chamar a ferramenta agora: {"ferramenta": "read_file", "parametros": {}}' });
+    });
+    const decorator = new EmulatedToolCallingProviderDecorator(provider);
+
+    const result = await decorator.chat(
+      [{ role: 'user', content: 'read b.txt' }],
+      [{ name: 'read_file', description: 'r', parameters: { type: 'object', properties: {} } }],
+    );
+
+    expect(callCount).toBe(2);
+    expect(sawRepairInstruction).toBe(true);
+    expect(result.toolCalls).toHaveLength(1);
+    expect(result.toolCalls[0].name).toBe('read_file');
+    expect(result.metadata?.repairedViaPromptRerun).toBe(true);
+  });
+
+  it('marks a repair attempt without forcing a phantom call when the retry still fails', async () => {
+    const provider = innerProvider(async () => baseResponse({
+      content: 'tento read_file com formato inventado',
+    }));
+    const decorator = new EmulatedToolCallingProviderDecorator(provider);
+
+    const result = await decorator.chat(
+      [{ role: 'user', content: 'read' }],
+      [{ name: 'read_file', description: 'r', parameters: { type: 'object', properties: {} } }],
+    );
+
+    expect(result.toolCalls).toHaveLength(0);
+    expect(result.metadata?.repairRetryAttempted).toBe(true);
+    expect(result.content).toContain('read_file');
   });
 });

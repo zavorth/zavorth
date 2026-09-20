@@ -72,7 +72,9 @@ describe('ToolCallingCapabilityPolicy (Phase 3)', () => {
 
     it('reflects a learned emulated behavior on the next assessment', () => {
       const tracker = ModelToolCallingCapabilityTracker.getInstance();
-      tracker.record({ providerName: 'p', modelName: 'm', hadNativeToolCalls: false, hadEmulatedToolCalls: true });
+      for (let i = 0; i < 3; i += 1) {
+        tracker.record({ providerName: 'p', modelName: 'm', hadNativeToolCalls: false, hadEmulatedToolCalls: true });
+      }
       const policy = new ToolCallingCapabilityPolicy();
       const assessment = policy.assess({ providerId: 'p', modelId: 'm', protocol: 'openai_compatible' });
       expect(assessment.mode).toBe('emulated');
@@ -83,7 +85,9 @@ describe('ToolCallingCapabilityPolicy (Phase 3)', () => {
 
     it('drops learned behavior once past the tracker TTL window', () => {
       const tracker = ModelToolCallingCapabilityTracker.getInstance();
-      tracker.record({ providerName: 'p', modelName: 'm', hadNativeToolCalls: false, hadEmulatedToolCalls: true });
+      for (let i = 0; i < 3; i += 1) {
+        tracker.record({ providerName: 'p', modelName: 'm', hadNativeToolCalls: false, hadEmulatedToolCalls: true });
+      }
       const future = new Date(Date.now() + 60 * 60 * 1000);
       const policy = new ToolCallingCapabilityPolicy({ now: () => future });
       const assessment = policy.assess({ providerId: 'p', modelId: 'm', protocol: 'openai_compatible' });

@@ -103,9 +103,12 @@ export class DesktopCatalogBridgeService {
       (c) => c.providerId.toLowerCase() === cleanProvider
     );
 
+    const firstModel = catalogMatch?.models[0];
+    const firstModelId = typeof firstModel === 'string' ? firstModel : firstModel?.id;
+
     return {
       provider: cleanProvider,
-      model: catalogMatch?.models[0] || 'auto',
+      model: firstModelId || 'auto',
       free_tier: null,
     };
   }

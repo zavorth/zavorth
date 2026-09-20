@@ -499,7 +499,10 @@ export class AgentRunNativeToolLoopService {
         let emulatedToolCalls: ToolCall[] = [];
         let emulatedCleanContent = result.response.content || '';
         if (declaredToolCalls.length === 0 && fallbackToolCalls.length === 0 && this.emulationAdapter) {
-          const parsed = this.emulationAdapter.extractToolInvocations(result.response.content || '');
+          const parsed = this.emulationAdapter.extractToolInvocations(result.response.content || '', {
+            offeredTools: [...knownToolNames],
+            offeredToolSchemas: new Map(input.tools.map((tool) => [tool.name.toLowerCase(), tool.parameters])),
+          });
           if (parsed.hasToolCalls) {
             emulatedToolCalls = parsed.toolCalls.map((invocation) => ({
               id: invocation.id,

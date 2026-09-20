@@ -4,6 +4,7 @@ import { EmulatedToolCallingProviderDecorator } from '../../../src/providers/Emu
 import { LlmRuntimeService } from '../../../src/services/llm/LlmRuntimeService.js';
 import { RuntimeRouteResolver, type RuntimeRouteResolverDeps } from '../../../src/services/llm/RuntimeRouteResolver.js';
 import { ModelToolCallingCapabilityTracker } from '../../../src/services/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../../../src/services/llm/emulation/DialectLearningService.js';
 import { ProviderHotPathCircuitBreaker } from '../../../src/services/llm/ProviderHotPathCircuitBreaker.js';
 import { defaultLlmRuntimeTelemetryService } from '../../../src/services/llm/LlmRuntimeTelemetryService.js';
 import { config } from '../../../src/config/index.js';
@@ -96,9 +97,11 @@ describe('CanonicalModelRuntime tool calling (Phase 3 integration)', () => {
     savedOpenRouterModel = config.openRouterModel;
     (asPartial(config)).openRouterModel = 'openrouter-default-model';
     ModelToolCallingCapabilityTracker.resetForTests();
+    DialectLearningService.resetForTests();
     delete process.env.ZAVORTH_TOOL_CALLING_MODE;
     delete process.env.ZAVORTH_CAPABILITY_STATE_FILE;
     ModelToolCallingCapabilityTracker.getInstance({ stateFilePath: null });
+    DialectLearningService.getInstance({ stateFilePath: null, learnedDir: null });
     defaultLlmRuntimeTelemetryService.clear();
     ProviderHotPathCircuitBreaker.resetInstanceForTests();
   });
@@ -108,6 +111,7 @@ describe('CanonicalModelRuntime tool calling (Phase 3 integration)', () => {
     jest.restoreAllMocks();
     process.env = { ...envBackup };
     ModelToolCallingCapabilityTracker.resetForTests();
+    DialectLearningService.resetForTests();
     defaultLlmRuntimeTelemetryService.clear();
     ProviderHotPathCircuitBreaker.resetInstanceForTests();
   });
@@ -296,9 +300,14 @@ describe('CanonicalModelRuntime tool calling (Phase 3 integration)', () => {
     const runtime = buildService('openrouter');
     jest.spyOn(runtime, 'isProviderAvailable').mockReturnValue(true);
 
+    // The tracker resolves a track only after the minimum sample count, so
+    // the same emulated behavior must be observed repeatedly to learn it.
+    await runtime.chatDetailed(messages, undefined, canonicalRequest({ tools: [weatherTool] }));
+    await runtime.chatDetailed(messages, undefined, canonicalRequest({ tools: [weatherTool] }));
     await runtime.chatDetailed(messages, undefined, canonicalRequest({ tools: [weatherTool] }));
 
-    // The decorator's observation is now the route's evidence (provider+model keyed).
+    // The decorator's observations are now the route's evidence, shared by
+    // canonical model identity across providers.
     const learnedRoute = runtime.resolveRoute({ providerName: 'openrouter', modelName: 'openrouter-default-model' });
     expect(learnedRoute.toolCalling).toBe('emulated');
     expect(learnedRoute.capabilities.tools).toBe(true);

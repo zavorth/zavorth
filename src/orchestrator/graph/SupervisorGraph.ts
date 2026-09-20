@@ -282,7 +282,10 @@ async function callSupervisorModel(
   let toolCalls = response.toolCalls;
   let emulated = false;
   if (toolCalls.length === 0 && input.step !== 'critic') {
-    const parsed = GRAPH_EMULATION_ADAPTER.extractToolInvocations(response.content || '');
+    const parsed = GRAPH_EMULATION_ADAPTER.extractToolInvocations(response.content || '', {
+      offeredTools: (input.tools || []).map((tool) => tool.name),
+      offeredToolSchemas: new Map((input.tools || []).map((tool) => [tool.name.toLowerCase(), tool.parameters])),
+    });
     if (parsed.hasToolCalls) {
       emulated = true;
       toolCalls = parsed.toolCalls.map((invocation) => ({

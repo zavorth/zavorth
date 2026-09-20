@@ -6,9 +6,15 @@ import type {
   ProviderChatOptions,
   ToolDefinition,
 } from './ILlmProvider.js';
-import { ZavorthUniversalToolCallingAdapterService } from '../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
+import {
+  ZavorthUniversalToolCallingAdapterService,
+  hasLikelyToolIntent,
+  type ExtractionOptions,
+} from '../services/llm/emulation/ZavorthUniversalToolCallingAdapterService.js';
 import { ModelToolCallingCapabilityTracker } from '../services/llm/ModelToolCallingCapabilityTracker.js';
+import { DialectLearningService } from '../services/llm/emulation/DialectLearningService.js';
 import { ContextImageCompressor } from '../services/llm/compression/ContextImageCompressor.js';
+import { logger } from '../logger.js';
 
 import { DynamicModelCatalogService, type ModelDefinition } from '../services/providers/catalog/DynamicModelCatalogService.js';
 
@@ -36,6 +42,7 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
   private readonly emulationAdapter = new ZavorthUniversalToolCallingAdapterService();
   private readonly tracker: ModelToolCallingCapabilityTracker;
   private readonly compressor = new ContextImageCompressor();
+  private readonly dialectLearner: DialectLearningService;
 
   constructor(
     private readonly inner: ILlmProvider,
@@ -45,10 +52,30 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
       injectMinimalHint?: boolean;
       compressContext?: boolean;
       modelResolver?: (modelName?: string) => ModelDefinition | null;
+      /** When false, the one-turn self-repair retry is disabled (default: true). */
+      repairRetry?: boolean;
+      /** When false, unparseable tool intent is not recorded for dialect learning (default: true). */
+      dialectLearning?: boolean;
     } = {},
   ) {
     this.name = inner.name;
     this.tracker = ModelToolCallingCapabilityTracker.getInstance();
+    this.dialectLearner = DialectLearningService.getInstance();
+  }
+
+  /**
+   * Extraction grounding + typed coercion inputs for one turn: the tool
+   * names gate which extracted candidates survive; the parameter schemas
+   * drive type coercion and receipt-level schema violation reporting.
+   */
+  private buildExtractionOptions(tools?: ToolDefinition[]): ExtractionOptions | undefined {
+    if (!tools || tools.length === 0) {
+      return undefined;
+    }
+    return {
+      offeredTools: tools.map((tool) => tool.name),
+      offeredToolSchemas: new Map(tools.map((tool) => [tool.name.toLowerCase(), tool.parameters])),
+    };
   }
 
   public async chat(
@@ -58,10 +85,83 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
   ): Promise<LlmResponse> {
     const providerName = this.name;
     const modelName = options?.modelName || null;
+    const extraction = this.buildExtractionOptions(tools);
     const injectedMessages = this.maybeInjectEmulationPrompt(messages, tools, providerName, modelName);
     const finalMessages = await this.maybeCompressContext(injectedMessages, options);
     const response = await this.inner.chat(finalMessages, tools, options);
-    return this.processResponse(response, providerName, modelName);
+    const processed = this.processResponse(response, providerName, modelName, extraction);
+
+    if (
+      processed.toolCalls.length === 0
+      && tools && tools.length > 0
+      && this.runtime.repairRetry !== false
+      && hasLikelyToolIntent(processed.content || response.content || '', extraction?.offeredTools)
+    ) {
+      return this.attemptRepairRetry({
+        processed,
+        finalMessages,
+        tools,
+        options,
+        providerName,
+        modelName,
+        extraction,
+      });
+    }
+    return processed;
+  }
+
+  /**
+   * One-turn self-repair: when the model intended a tool call but used an
+   * unsupported dialect, ask the inner model to re-emit the call in the
+   * canonical emulation format. Exactly one attempt; failure degrades to
+   * the original parsed response, never to a phantom call.
+   */
+  private async attemptRepairRetry(args: {
+    processed: LlmResponse;
+    finalMessages: ChatMessage[];
+    tools: ToolDefinition[];
+    options?: ProviderChatOptions;
+    providerName: string;
+    modelName: string | null;
+    extraction?: ExtractionOptions;
+  }): Promise<LlmResponse> {
+    const toolNames = (args.extraction?.offeredTools || args.tools.map((tool) => tool.name)).join(', ');
+    const retryMessages: ChatMessage[] = [
+      ...args.finalMessages,
+      { role: 'assistant', content: args.processed.content || '' },
+      {
+        role: 'user',
+        content: [
+          'Your previous reply intended to call a tool but the format was not recognized.',
+          'Re-emit ONLY the tool call in this exact format: {"tool": "tool_name", "arguments": {...}}',
+          `Available tools: ${toolNames}`,
+        ].join('\n'),
+      },
+    ];
+
+    try {
+      const retryResponse = await this.inner.chat(retryMessages, args.tools, args.options);
+      const processedRetry = this.processResponse(retryResponse, args.providerName, args.modelName, args.extraction);
+      if (processedRetry.toolCalls.length > 0) {
+        return {
+          ...processedRetry,
+          metadata: {
+            ...(processedRetry.metadata || {}),
+            repairedViaPromptRerun: true,
+          },
+        };
+      }
+    } catch (err: unknown) {
+      logger.warn('[EmulatedToolCallingProviderDecorator] Repair retry failed; returning original response:', err);
+    }
+
+    return {
+      ...args.processed,
+      metadata: {
+        ...(args.processed.metadata || {}),
+        repairRetryAttempted: true,
+      },
+    };
   }
 
   public async *streamChat(
@@ -71,6 +171,7 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
   ): AsyncIterable<LlmStreamEvent> {
     const providerName = this.name;
     const modelName = options?.modelName || null;
+    const extraction = this.buildExtractionOptions(tools);
     const injectedMessages = this.maybeInjectEmulationPrompt(messages, tools, providerName, modelName);
     const finalMessages = await this.maybeCompressContext(injectedMessages, options);
     if (!this.inner.streamChat) {
@@ -88,7 +189,7 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
       yield {
         type: 'done',
         done: true,
-        response: this.processResponse(response, providerName, modelName),
+        response: this.processResponse(response, providerName, modelName, extraction),
       };
       return;
     }
@@ -98,7 +199,7 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
     for await (const event of stream) {
       if (event.type === 'done' && event.response) {
         terminalDoneEmitted = true;
-        yield { ...event, response: this.processResponse(event.response, providerName, modelName) };
+        yield { ...event, response: this.processResponse(event.response, providerName, modelName, extraction) };
         continue;
       }
       if (event.response) {
@@ -110,7 +211,7 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
       yield {
         type: 'done',
         done: true,
-        response: this.processResponse(fallbackResponse, providerName, modelName),
+        response: this.processResponse(fallbackResponse, providerName, modelName, extraction),
       };
     }
   }
@@ -190,17 +291,43 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
     response: LlmResponse,
     providerName: string,
     modelName: string | null,
+    extraction?: ExtractionOptions,
   ): LlmResponse {
+    const offeredNames = extraction?.offeredTools;
     const hadNative = response.toolCalls.length > 0;
     if (hadNative) {
       this.tracker.record({ providerName, modelName, hadNativeToolCalls: true, hadEmulatedToolCalls: false });
       return response;
     }
     const content = response.content || '';
-    const parsed = this.emulationAdapter.extractToolInvocations(content);
+    const parsed = this.emulationAdapter.extractToolInvocations(content, extraction);
     const hadEmulated = parsed.hasToolCalls;
-    this.tracker.record({ providerName, modelName, hadNativeToolCalls: false, hadEmulatedToolCalls: hadEmulated });
+    this.tracker.record({
+      providerName,
+      modelName,
+      hadNativeToolCalls: false,
+      hadEmulatedToolCalls: hadEmulated,
+      dialect: parsed.dialects[0] ?? null,
+    });
     if (!hadEmulated) {
+      if (offeredNames && hasLikelyToolIntent(content, offeredNames)) {
+        // Unrecognized dialect evidence: signature only (keys, never values).
+        if (this.runtime.dialectLearning !== false) {
+          try {
+            this.dialectLearner.recordObservation({ providerName, modelName, rawText: content });
+          } catch (err: unknown) {
+            logger.warn('[EmulatedToolCallingProviderDecorator] Failed to record dialect observation:', err);
+          }
+        }
+        return {
+          ...response,
+          metadata: {
+            ...(response.metadata || {}),
+            toolIntentUnparsed: true,
+            toolIntentDroppedByGrounding: parsed.droppedByGrounding,
+          },
+        };
+      }
       return response;
     }
     return {
@@ -216,6 +343,9 @@ export class EmulatedToolCallingProviderDecorator implements ILlmProvider {
         ...(response.metadata || {}),
         emulatedToolCalling: true,
         emulatedToolCount: parsed.toolCalls.length,
+        emulatedDialect: parsed.dialects[0] ?? null,
+        emulatedDroppedByGrounding: parsed.droppedByGrounding,
+        emulatedCallReceipts: parsed.receipts,
       },
     };
   }

@@ -1,4 +1,6 @@
 import { ZavorthJsonSchemaRepairService } from '../repair/ZavorthJsonSchemaRepairService.js';
+import { DialectPackRegistry } from './DialectPackRegistry.js';
+import { coerceToolArguments } from './ToolArgumentCoercion.js';
 import type { ToolDefinition } from '../../../providers/ILlmProvider.js';
 
 export interface ExtractedToolCall {
@@ -8,10 +10,100 @@ export interface ExtractedToolCall {
   readonly rawInvocationSnippet: string;
 }
 
+/** Provenance receipt for one extracted call: how it was understood. */
+export interface ToolCallReceipt {
+  readonly id: string;
+  readonly name: string;
+  readonly dialect: string;
+  /** Argument fields whose types were coerced to match the tool schema. */
+  readonly coercedFields: readonly string[];
+  /** Schema requirements the call violates after coercion (call is still kept). */
+  readonly schemaViolations: readonly string[];
+  /** True when the tool-name JSON needed deterministic repair to parse. */
+  readonly jsonRepaired: boolean;
+}
+
 export interface EmulatedToolParsingResult {
   readonly hasToolCalls: boolean;
   readonly toolCalls: readonly ExtractedToolCall[];
   readonly cleanConversationalText: string;
+  /** Which extraction channels matched, in match order (e.g. 'xml', 'inline-json', 'pack:legacy-func'). */
+  readonly dialects: readonly string[];
+  /** Candidates discarded because their name is not among the offered tools. */
+  readonly droppedByGrounding: number;
+  /** Per-call receipts, aligned with toolCalls; empty when nothing extracted. */
+  readonly receipts: readonly ToolCallReceipt[];
+}
+
+export interface ExtractionOptions {
+  /**
+   * Tool names valid for this turn. When provided, candidates that name
+   * anything outside this set are discarded instead of producing phantom
+   * tool calls. When omitted, extraction keeps legacy behavior (accept all).
+   */
+  readonly offeredTools?: readonly string[];
+  /** Dialect pack source for the extra pass; defaults to the shared registry. */
+  readonly packRegistry?: DialectPackRegistry;
+  /**
+   * Parameter schemas of the offered tools, keyed by lowercased tool name.
+   * When provided, extracted arguments are coerced to the declared types and
+   * schema violations are recorded in the per-call receipt.
+   */
+  readonly offeredToolSchemas?: ReadonlyMap<string, ToolDefinition['parameters']>;
+}
+
+/**
+ * Name keys that unambiguously announce a tool invocation and are trusted
+ * without grounding; keys in UNTRUSTED_NAME_KEYS collide with ordinary JSON
+ * payloads and require grounding against the offered tools.
+ */
+const TRUSTED_NAME_KEYS: readonly string[] = ['tool', 'tool_name'];
+const UNTRUSTED_NAME_KEYS: readonly string[] = ['name', 'function', 'function_name', 'action'];
+const ARGS_KEYS: readonly string[] = ['arguments', 'parameters', 'args', 'input'];
+
+/**
+ * Cheap intent probe: true when the text plausibly tried to invoke a tool
+ * but no supported dialect matched — the signal that triggers the one-turn
+ * self-repair upstream. Offered names make a raw mention count as intent.
+ */
+export function hasLikelyToolIntent(rawText: string, offeredTools?: readonly string[]): boolean {
+  if (!rawText) {
+    return false;
+  }
+  const lowered = rawText.toLowerCase();
+  if (lowered.includes('<tool') || lowered.includes('"tool') || lowered.includes('tool_call')) {
+    return true;
+  }
+  if (offeredTools) {
+    for (const name of offeredTools) {
+      if (name && lowered.includes(name.toLowerCase())) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+const ALL_NAME_KEYS: readonly string[] = [...TRUSTED_NAME_KEYS, ...UNTRUSTED_NAME_KEYS];
+
+function resolveField(data: Record<string, unknown>, keys: readonly string[]): string | null {
+  for (const key of keys) {
+    const value = data[key];
+    if (typeof value === 'string' && value.trim().length > 0) {
+      return value.trim();
+    }
+  }
+  return null;
+}
+
+function resolveArgsValue(data: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  for (const key of keys) {
+    const value = data[key];
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      return value as Record<string, unknown>;
+    }
+  }
+  return {};
 }
 
 export interface ProviderCapabilityProfile {
@@ -93,19 +185,39 @@ export class ZavorthUniversalToolCallingAdapterService {
     return lines.join('\n');
   }
 
-  public extractToolInvocations(rawText: string): EmulatedToolParsingResult {
+  public extractToolInvocations(rawText: string, options?: ExtractionOptions): EmulatedToolParsingResult {
     if (!rawText || rawText.trim().length === 0) {
       return {
         hasToolCalls: false,
         toolCalls: [],
         cleanConversationalText: '',
+        dialects: [],
+        droppedByGrounding: 0,
+        receipts: [],
       };
     }
 
     const text = rawText;
     const toolCalls: ExtractedToolCall[] = [];
     const rawSnippets: string[] = [];
+    const dialects: string[] = [];
+    let droppedByGrounding = 0;
     let callCounter = 0;
+    const callMeta: Array<{ dialect: string; jsonRepaired: boolean }> = [];
+
+    const offeredSet = options?.offeredTools
+      ? new Set(options.offeredTools.map((name) => String(name).toLowerCase()))
+      : null;
+    const acceptCall = (name: string, trusted: boolean): boolean => {
+      if (!offeredSet) {
+        return trusted;
+      }
+      if (offeredSet.has(name.toLowerCase())) {
+        return true;
+      }
+      droppedByGrounding += 1;
+      return false;
+    };
 
     // 1. Extract XML <tool_call> blocks (canonical emulation format).
     let searchStart = 0;
@@ -135,7 +247,7 @@ export class ZavorthUniversalToolCallingAdapterService {
         rawParamString = innerContent.substring(paramStart + 12, paramEnd).trim();
       }
 
-      if (toolName) {
+      if (toolName && acceptCall(toolName, true)) {
         const repairRes = this.jsonRepair.parseSafe<Record<string, unknown>>(rawParamString, {});
         toolCalls.push({
           id: `call-emulated-${Date.now()}-${callCounter++}`,
@@ -144,6 +256,8 @@ export class ZavorthUniversalToolCallingAdapterService {
           rawInvocationSnippet: blockSnippet,
         });
         rawSnippets.push(blockSnippet);
+        if (!dialects.includes('xml')) dialects.push('xml');
+        callMeta.push({ dialect: 'xml', jsonRepaired: repairRes.repaired });
       }
 
       searchStart = closeTagIdx + 12;
@@ -162,7 +276,7 @@ export class ZavorthUniversalToolCallingAdapterService {
       if (jsonStart < 0) break;
       const balanced = extractBalancedJson(text, jsonStart);
       if (!balanced) break;
-      if (toolName) {
+      if (toolName && acceptCall(toolName, true)) {
         const repairRes = this.jsonRepair.parseSafe<Record<string, unknown>>(balanced.json, {});
         toolCalls.push({
           id: `call-emulated-${Date.now()}-${callCounter++}`,
@@ -171,6 +285,8 @@ export class ZavorthUniversalToolCallingAdapterService {
           rawInvocationSnippet: text.substring(openIdx, balanced.endIndex),
         });
         rawSnippets.push(text.substring(openIdx, balanced.endIndex));
+        if (!dialects.includes('function-block')) dialects.push('function-block');
+        callMeta.push({ dialect: 'function-block', jsonRepaired: repairRes.repaired });
       }
       functionSearch = balanced.endIndex;
     }
@@ -188,23 +304,26 @@ export class ZavorthUniversalToolCallingAdapterService {
         const snippet = text.substring(fenceStart, fenceEnd + 3);
         const jsonContent = text.substring(fenceStart + 7, fenceEnd).trim();
         const parsed = this.jsonRepair.parseSafe<Record<string, unknown>>(jsonContent);
+        const data = parsed.success ? parsed.data : null;
+        const name = data ? resolveField(data, ALL_NAME_KEYS) : null;
 
-        if (parsed.success && parsed.data && typeof parsed.data.tool === 'string') {
-          const params = (parsed.data.parameters as Record<string, unknown>) || {};
+        if (name && acceptCall(name, true)) {
           toolCalls.push({
             id: `call-emulated-${Date.now()}-${callCounter++}`,
-            name: parsed.data.tool,
-            parameters: params,
+            name,
+            parameters: resolveArgsValue(data as Record<string, unknown>, ARGS_KEYS),
             rawInvocationSnippet: snippet,
           });
           rawSnippets.push(snippet);
+          if (!dialects.includes('fenced-json')) dialects.push('fenced-json');
+          callMeta.push({ dialect: 'fenced-json', jsonRepaired: parsed.repaired });
         }
 
         codeSearch = fenceEnd + 3;
       }
     }
 
-    // 4. Extract inline JSON tool invocations (Nemotron-style {"tool": "...", "arguments": {...}}).
+    // 4. Extract inline JSON tool invocations ({"tool|name|action": "...", "arguments|parameters|args|input": {...}}).
     if (toolCalls.length === 0) {
       let jsonSearch = 0;
       while (jsonSearch < text.length) {
@@ -214,26 +333,85 @@ export class ZavorthUniversalToolCallingAdapterService {
         if (!balanced) break;
         const parsed = this.jsonRepair.parseSafe<Record<string, unknown>>(balanced.json);
         const data = parsed.success ? parsed.data : null;
-        const name = data && (typeof data.tool === 'string'
-          ? data.tool
-          : typeof data.name === 'string' ? data.name : null);
-        if (name) {
-          const argumentsValue = data && (
-            (data.arguments && typeof data.arguments === 'object' ? data.arguments : null)
-            || (data.parameters && typeof data.parameters === 'object' ? data.parameters : null)
-            || (data.args && typeof data.args === 'object' ? data.args : null)
-            || {}
-          );
+        const name = data ? resolveField(data, ALL_NAME_KEYS) : null;
+        if (name && acceptCall(name, true)) {
           toolCalls.push({
             id: `call-emulated-${Date.now()}-${callCounter++}`,
             name,
-            parameters: argumentsValue as Record<string, unknown>,
+            parameters: resolveArgsValue(data as Record<string, unknown>, ARGS_KEYS),
             rawInvocationSnippet: balanced.json,
           });
           rawSnippets.push(balanced.json);
+          if (!dialects.includes('inline-json')) dialects.push('inline-json');
+          callMeta.push({ dialect: 'inline-json', jsonRepaired: parsed.repaired });
         }
         jsonSearch = balanced.endIndex;
       }
+    }
+
+    // 5. Dialect packs from the user config directory: JSON scans with
+    //    pack-provided key sets. Untrusted packs only act when grounding is
+    //    available; markers restrict a pack to text that shows its signal.
+    if (toolCalls.length === 0) {
+      const registry = options?.packRegistry ?? DialectPackRegistry.getInstance();
+      for (const pack of registry.getPacks()) {
+        if (pack.markers.length > 0 && !pack.markers.some((marker) => text.includes(marker))) {
+          continue;
+        }
+        let packSearch = 0;
+        while (packSearch < text.length) {
+          const jsonStart = text.indexOf('{', packSearch);
+          if (jsonStart < 0) break;
+          const balanced = extractBalancedJson(text, jsonStart);
+          if (!balanced) break;
+          const parsed = this.jsonRepair.parseSafe<Record<string, unknown>>(balanced.json);
+          const data = parsed.success ? parsed.data : null;
+          const name = data ? resolveField(data, pack.nameKeys) : null;
+          if (name && acceptCall(name, pack.trusted)) {
+            toolCalls.push({
+              id: `call-emulated-${Date.now()}-${callCounter++}`,
+              name,
+              parameters: resolveArgsValue(data as Record<string, unknown>, pack.argsKeys),
+              rawInvocationSnippet: balanced.json,
+            });
+            rawSnippets.push(balanced.json);
+            const tag = `pack:${pack.id}`;
+            if (!dialects.includes(tag)) dialects.push(tag);
+            callMeta.push({ dialect: tag, jsonRepaired: parsed.repaired });
+          }
+          packSearch = balanced.endIndex;
+        }
+      }
+    }
+
+    // 6. Typed forgiveness: coerce extracted arguments to the declared tool
+    //    schemas and build per-call provenance receipts.
+    const receipts: ToolCallReceipt[] = [];
+    for (let i = 0; i < toolCalls.length; i += 1) {
+      const call = toolCalls[i];
+      if (!call) {
+        continue;
+      }
+      const meta = callMeta[i] ?? { dialect: 'unknown', jsonRepaired: false };
+      const schema = options?.offeredToolSchemas?.get(call.name.toLowerCase());
+      let parameters = call.parameters;
+      let coercedFields: readonly string[] = [];
+      let schemaViolations: readonly string[] = [];
+      if (schema) {
+        const coerced = coerceToolArguments(parameters, schema);
+        parameters = coerced.parameters;
+        coercedFields = coerced.coercedFields;
+        schemaViolations = coerced.schemaViolations;
+      }
+      toolCalls[i] = { ...call, parameters };
+      receipts.push({
+        id: call.id,
+        name: call.name,
+        dialect: meta.dialect,
+        coercedFields,
+        schemaViolations,
+        jsonRepaired: meta.jsonRepaired,
+      });
     }
 
     // Remove raw tool call snippets to produce clean conversational text.
@@ -246,6 +424,9 @@ export class ZavorthUniversalToolCallingAdapterService {
       hasToolCalls: toolCalls.length > 0,
       toolCalls,
       cleanConversationalText: cleanText.trim(),
+      dialects,
+      droppedByGrounding,
+      receipts,
     };
   }
 
