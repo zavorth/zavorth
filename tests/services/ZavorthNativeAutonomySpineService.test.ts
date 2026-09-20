@@ -476,9 +476,16 @@ describe('Zavorth native autonomy spine', () => {
     expect(snapshot.summary.organicLearningReady).toBe(true);
     expect(snapshot.summary.skillForgeReady).toBe(true);
     expect(snapshot.summary.dynamicMissionReady).toBe(false);
-    expect(snapshot.summary.dreamCycleReady).toBe(true);
+    expect(snapshot.summary.dreamCycleReady).toBe(false);
     expect(snapshot.dynamicMission?.status).toBe('needs-approval');
     expect(snapshot.dynamicMission?.safety.previewOnly).toBe(true);
+    expect(snapshot.dreamCycle?.status).toBe('needs-review');
+    expect(snapshot.dreamCycle?.quarantine).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'unproven-lift',
+        approvalRequired: true,
+      }),
+    ]));
     expect(snapshot.dreamCycle?.candidateStore.status).toBe('candidate');
     expect(snapshot.summary.liveChannelReady).toBe(true);
     expect(snapshot.summary.backendProviderReady).toBe(true);
