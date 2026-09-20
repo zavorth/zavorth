@@ -816,9 +816,9 @@ describe('workspaceCwdForNewSession', () => {
     $connection.set(null)
     $currentCwd.set('')
     $activeSessionId.set(null)
-    window.localStorage.removeItem('hermes.desktop.workspace-cwd')
-    window.localStorage.removeItem('hermes.desktop.workspace-cwd.remote.http%3A%2F%2Fbackend-a.default')
-    window.localStorage.removeItem('hermes.desktop.workspace-cwd.remote.http%3A%2F%2Fbackend-b.default')
+    window.localStorage.removeItem('zavorth.workspace.working_directory')
+    window.localStorage.removeItem('zavorth.workspace.working_directory.remote.http%3A%2F%2Fbackend-a.default')
+    window.localStorage.removeItem('zavorth.workspace.working_directory.remote.http%3A%2F%2Fbackend-b.default')
     delete (window as { zavorthDesktop?: unknown }).zavorthDesktop
   })
 
@@ -873,7 +873,7 @@ describe('workspaceCwdForNewSession', () => {
   })
 
   it('prefers the configured default over the sticky remembered workspace', () => {
-    window.localStorage.setItem('hermes.desktop.workspace-cwd', '/home/user/sticky')
+    window.localStorage.setItem('zavorth.workspace.working_directory', '/home/user/sticky')
     applyConfiguredDefaultProjectDir('/home/user/configured')
 
     expect(workspaceCwdForNewSession()).toBe('/home/user/configured')
@@ -892,7 +892,7 @@ describe('workspaceCwdForNewSession', () => {
     // A bare new chat must NOT inherit the sticky/remembered or live workspace —
     // that's the "why is my new session already on a branch" bug. Only an
     // explicit configured default pre-attaches.
-    window.localStorage.setItem('hermes.desktop.workspace-cwd', '/home/user/sticky')
+    window.localStorage.setItem('zavorth.workspace.working_directory', '/home/user/sticky')
     $currentCwd.set('/home/user/live')
 
     expect(workspaceCwdForNewSession()).toBe('')
@@ -908,7 +908,7 @@ describe('workspaceCwdForNewSession', () => {
   })
 
   it('keeps remote workspace memory separate from local and other remotes', () => {
-    window.localStorage.setItem('hermes.desktop.workspace-cwd', '/local/project')
+    window.localStorage.setItem('zavorth.workspace.working_directory', '/local/project')
     $currentCwd.set('/live/session/path')
     $connection.set({ baseUrl: 'http://backend-a', mode: 'remote' } as never)
 
@@ -1253,14 +1253,14 @@ describe('remembered session id (per profile)', () => {
 
   it('discards legacy unsuffixed keys on first read (zero-migration, refuse-to-guess)', () => {
     // An existing install remembered its session under the pre-per-profile key.
-    localStorage.setItem('hermes.desktop.lastSessionId', 'legacy-session')
+    localStorage.setItem('zavorth.workspace.last_session_id', 'legacy-session')
 
     // Reading from any profile discards the legacy key — ownership is unknowable.
     expect(getRememberedSessionId('default')).toBeNull()
     expect(getRememberedSessionId('coder')).toBeNull()
 
     // The legacy key must be cleared.
-    expect(localStorage.getItem('hermes.desktop.lastSessionId')).toBeNull()
+    expect(localStorage.getItem('zavorth.workspace.last_session_id')).toBeNull()
   })
 
   it('uses encodeURIComponent so profile names with reserved chars are isolated', () => {
@@ -1268,7 +1268,7 @@ describe('remembered session id (per profile)', () => {
 
     expect(getRememberedSessionId('research/ops')).toBe('ops-session')
     // Verify the storage key uses encoded form.
-    expect(localStorage.getItem('hermes.desktop.lastSessionId.profile.research%2Fops')).toBe('ops-session')
+    expect(localStorage.getItem('zavorth.workspace.last_session_id.profile.research%2Fops')).toBe('ops-session')
     // Another profile with a different encoding cannot read it.
     expect(getRememberedSessionId('research')).toBeNull()
   })
@@ -1306,20 +1306,20 @@ describe('remembered route (per profile)', () => {
   })
 
   it('discards legacy unsuffixed keys on first read (zero-migration, refuse-to-guess)', () => {
-    localStorage.setItem('hermes.desktop.lastRoute', '/skills')
+    localStorage.setItem('zavorth.workspace.last_active_route', '/skills')
 
     // Reading from any profile discards the legacy key.
     expect(getRememberedRoute('default')).toBeNull()
     expect(getRememberedRoute('coder')).toBeNull()
 
-    expect(localStorage.getItem('hermes.desktop.lastRoute')).toBeNull()
+    expect(localStorage.getItem('zavorth.workspace.last_active_route')).toBeNull()
   })
 
   it('uses encodeURIComponent so profile names with reserved chars are isolated', () => {
     setRememberedRoute('/cron', 'research/ops')
 
     expect(getRememberedRoute('research/ops')).toBe('/cron')
-    expect(localStorage.getItem('hermes.desktop.lastRoute.profile.research%2Fops')).toBe('/cron')
+    expect(localStorage.getItem('zavorth.workspace.last_active_route.profile.research%2Fops')).toBe('/cron')
     expect(getRememberedRoute('research')).toBeNull()
   })
 

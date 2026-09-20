@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const GESTURES_KEY = 'hermes.desktop.composerPopout.gesturesEnabled'
-const ZONES_KEY = 'hermes.desktop.composerPopout.zones.v1'
+const GESTURES_KEY = 'zavorth.composer.popout_gestures_enabled'
+const ZONES_KEY = 'zavorth.composer.popout_zones.v1'
 
 const loadStore = () => import('./composer-popout')
 

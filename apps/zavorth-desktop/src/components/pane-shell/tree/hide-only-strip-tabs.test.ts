@@ -81,7 +81,7 @@ describe('hide-only strip tabs', () => {
     sessionsBotsTree()
     setStripTabHidden('zavorth-agents:pane', true)
 
-    const persisted = JSON.parse(window.localStorage.getItem('hermes.desktop.hiddenStripTabs.v1') ?? '[]')
+    const persisted = JSON.parse(window.localStorage.getItem('zavorth.workspace.hidden_strip_tabs') ?? '[]')
 
     expect(persisted).toContain('zavorth-agents:pane')
 
@@ -90,7 +90,7 @@ describe('hide-only strip tabs', () => {
     // next launch while visibly on screen now.
     revealTreePane('zavorth-agents:pane')
     expect($hiddenTreePanes.get()).not.toContain('zavorth-agents:pane')
-    expect(window.localStorage.getItem('hermes.desktop.hiddenStripTabs.v1')).toBeNull()
+    expect(window.localStorage.getItem('zavorth.workspace.hidden_strip_tabs')).toBeNull()
   })
 
   it('lists the zone hide-only tabs with live hidden state for the menu', () => {

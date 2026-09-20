@@ -106,6 +106,18 @@ function setTranscriptTailEntry(key: string, state: TranscriptTailState): void {
   transcriptTailOrder = transcriptTailOrder.filter(candidate => candidate !== key && existing.has(candidate))
   transcriptTailOrder.push(key)
 
+  const previous = current[key]
+  // Identical re-record (same offsets/truncation/scope): refresh MRU position,
+  // but skip the publish so listeners are not spammed (#113842).
+  if (
+    previous &&
+    previous.nextOffset === state.nextOffset &&
+    previous.possiblyTruncated === state.possiblyTruncated &&
+    JSON.stringify(previous.profile) === JSON.stringify(state.profile)
+  ) {
+    return
+  }
+
   const next = { ...current, [key]: state }
 
   while (transcriptTailOrder.length > TRANSCRIPT_TAIL_LIMIT) {

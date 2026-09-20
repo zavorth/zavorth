@@ -11,9 +11,9 @@ import {
   resetInFlightTurnJournalStateForTests
 } from '@/lib/inflight-turn-journal'
 
-const STORAGE_KEY = 'hermes.desktop.inflightTurnJournal.v1'
-const STORAGE_PREFIX = 'hermes.desktop.inflightTurnJournal.v2:'
-const MIGRATION_KEY = 'hermes.desktop.inflightTurnJournal.v2.migrated'
+const STORAGE_KEY = 'zavorth.ledger.inflight_turn_journal.v1'
+const STORAGE_PREFIX = 'zavorth.ledger.inflight_turn_journal.v2:'
+const MIGRATION_KEY = 'zavorth.ledger.inflight_turn_journal.v2_migrated'
 
 const sessionStorageKey = (storedSessionId: string) => `${STORAGE_PREFIX}${encodeURIComponent(storedSessionId)}`
 

@@ -2,6 +2,14 @@ import { type RefObject, useCallback, useLayoutEffect, useState } from 'react'
 
 import { TITLEBAR_CHROME_CHANGED_EVENT } from '@/app/shell/titlebar'
 import { useResizeObserver } from '@/hooks/use-resize-observer'
+import { $connection } from '@/store/session'
+
+/** Fields that move native chrome — only these justify a cluster re-measure. */
+function chromeKey(conn: { isFullscreen?: boolean; windowButtonPosition?: { x: number; y: number } | null } | null) {
+  if (!conn) return 'none'
+  const pos = conn.windowButtonPosition
+  return `${Boolean(conn.isFullscreen)}:${pos ? `${pos.x},${pos.y}` : 'none'}`
+}
 
 /** Reserve actual chrome intersections, including after a neighbor becomes a rail. */
 export function usePanelTitlebar(ref: RefObject<HTMLElement | null>, enabled: boolean, minimized: boolean) {
@@ -56,11 +64,22 @@ export function usePanelTitlebar(ref: RefObject<HTMLElement | null>, enabled: bo
 
     syncTargets()
 
+    let lastChromeKey = chromeKey($connection.get())
+    const unsubscribeConnection = $connection.subscribe(conn => {
+      const nextKey = chromeKey(conn)
+      if (nextKey === lastChromeKey) {
+        return
+      }
+      lastChromeKey = nextKey
+      syncTargets()
+    })
+
     window.addEventListener('resize', measure)
     window.addEventListener(TITLEBAR_CHROME_CHANGED_EVENT, syncTargets)
 
     return () => {
       observer.disconnect()
+      unsubscribeConnection()
       window.removeEventListener('resize', measure)
       window.removeEventListener(TITLEBAR_CHROME_CHANGED_EVENT, syncTargets)
     }

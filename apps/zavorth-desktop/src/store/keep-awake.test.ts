@@ -4,7 +4,7 @@ import { storedBoolean } from '@/lib/storage'
 
 import { $keepAwake, setKeepAwake } from './keep-awake'
 
-const KEY = 'hermes.desktop.keepAwake.v1'
+const KEY = 'zavorth.presentation.keep_awake.v1'
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
 const initialHermesDesktop = desktopWindow.zavorthDesktop
 const setKeepAwakeBridge = vi.fn()

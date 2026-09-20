@@ -355,7 +355,7 @@ afterEach(() => {
   vi.useRealTimers()
   ;(globalThis as { WebSocket: unknown }).WebSocket = originalWebSocket
   delete (window as { zavorthDesktop?: unknown }).zavorthDesktop
-  window.localStorage.removeItem('hermes.desktop.workspace-cwd')
+  window.localStorage.removeItem('zavorth.workspace.working_directory')
   $currentCwd.set('')
   $busy.set(false)
   $awaitingResponse.set(false)

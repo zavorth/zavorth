@@ -900,7 +900,7 @@ describe('selectConnection', () => {
     $connection.set({ connectionId: 'local', mode: 'local', profile: 'mac', registryScoped: true })
     $activeGatewayProfile.set('mac')
 
-    expect(JSON.parse(localStorage.getItem('hermes.desktop.lastProfileByConnection') || '{}')).toEqual({
+    expect(JSON.parse(localStorage.getItem('zavorth.orchestration.last_profile_by_connection') || '{}')).toEqual({
       local: 'mac'
     })
 

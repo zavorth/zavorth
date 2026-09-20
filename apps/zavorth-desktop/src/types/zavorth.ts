@@ -1017,7 +1017,7 @@ export interface ProfileDesktopOverlay {
   themes?: Record<string, unknown>
   /** Rail color override for this profile. */
   profileColor?: null | string
-  /** Layout tree (hermes.desktop.layoutTree.v2 shape). */
+  /** Layout tree (zavorth.workspace.layout_tree.v2 shape). */
   layoutTree?: unknown
   /** Active layout preset id. */
   layoutPreset?: string

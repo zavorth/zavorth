@@ -187,7 +187,7 @@ interface GatewayRegistryState {
   $activeProfile: ReturnType<typeof atom<string>>
 }
 
-const STATE_KEY = Symbol.for('hermes.desktop.gatewayRegistryState')
+const STATE_KEY = Symbol.for('zavorth.runtime.gateway_registry_state')
 
 function createRegistryState(): GatewayRegistryState {
   return {
