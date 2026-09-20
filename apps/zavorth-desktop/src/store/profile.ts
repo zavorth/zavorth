@@ -2,7 +2,7 @@ import { LOCAL_CONNECTION_ID, registryBackendScopeKey } from '@zavorth/shared'
 import { atom, batch, computed } from 'nanostores'
 
 import type { ZavorthConnection } from '@/global'
-import { getProfiles, hermesApi, setApiRequestProfile, STARTUP_REQUEST_TIMEOUT_MS } from '@/zavorth'
+import { getProfiles, zavorthApi, setApiRequestProfile, STARTUP_REQUEST_TIMEOUT_MS } from '@/zavorth'
 import { sortByProfileOrder as sortProfilesByOrder } from '@/lib/profile-order'
 import { invalidateProfileScopedQueries } from '@/lib/query-client'
 import {
@@ -248,7 +248,7 @@ export async function refreshActiveProfile(): Promise<void> {
   const epoch = profileListEpoch
 
   try {
-    const res = await hermesApi<ActiveProfileResponse>({
+    const res = await zavorthApi<ActiveProfileResponse>({
       path: '/api/profiles/active',
       timeoutMs: STARTUP_REQUEST_TIMEOUT_MS
     })

@@ -52,7 +52,7 @@ export function windowsQuote(value: string): string {
  */
 export function terminalScriptEnv(
   backendEnv: Record<string, string | undefined> = {},
-  hermesHome?: string
+  zavorthHome?: string
 ): Record<string, string> {
   const out: Record<string, string> = {}
 
@@ -64,8 +64,8 @@ export function terminalScriptEnv(
     out[key] = value
   }
 
-  if (hermesHome) {
-    out.HERMES_HOME = hermesHome
+  if (zavorthHome) {
+    out.HERMES_HOME = zavorthHome
   }
 
   return out

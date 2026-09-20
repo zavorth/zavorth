@@ -1,4 +1,4 @@
-import { hermesApi } from '@/api/client'
+import { zavorthApi } from '@/api/client'
 import type {
   ZavorthConnection,
   ZavorthReadDirResult,
@@ -66,7 +66,7 @@ function bridge() {
 }
 
 function remoteFsApi<T>(path: string, body?: Record<string, unknown>): Promise<T> {
-  return hermesApi<T>(
+  return zavorthApi<T>(
     body ? { body, method: 'POST', path, profile: desktopFsProfile() } : { path, profile: desktopFsProfile() }
   )
 }

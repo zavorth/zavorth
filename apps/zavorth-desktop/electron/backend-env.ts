@@ -89,18 +89,18 @@ function zavorthManagedNodePathEntries(
   return platform === 'win32' ? [root, bin] : [bin, root]
 }
 
-export const hermesManagedNodePathEntries = zavorthManagedNodePathEntries
+export const zavorthManagedNodePathEntries = zavorthManagedNodePathEntries
 
 interface DesktopBackendPathOptions extends PathOptions {
-  hermesHome?: string | null
+  zavorthHome?: string | null
   zavorthHome?: string | null
   venvRoot?: string | null
   currentPath?: string
 }
 
 function buildDesktopBackendPath({
-  hermesHome,
-  zavorthHome = hermesHome,
+  zavorthHome,
+  zavorthHome = zavorthHome,
   venvRoot,
   currentPath = '',
   platform = process.platform,
@@ -135,7 +135,7 @@ function normalizeZavorthHomeRoot(
 export const normalizeHermesHomeRoot = normalizeZavorthHomeRoot
 
 interface DesktopBackendEnvOptions extends PathOptions {
-  hermesHome?: string | null
+  zavorthHome?: string | null
   zavorthHome?: string | null
   pythonPathEntries?: string[]
   venvRoot?: string | null
@@ -143,8 +143,8 @@ interface DesktopBackendEnvOptions extends PathOptions {
 }
 
 function buildDesktopBackendEnv({
-  hermesHome,
-  zavorthHome = hermesHome,
+  zavorthHome,
+  zavorthHome = zavorthHome,
   pythonPathEntries = [],
   venvRoot,
   currentEnv = process.env,

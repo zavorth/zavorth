@@ -7,7 +7,7 @@ import type {
   ZavorthReviewList,
   ZavorthReviewShipInfo
 } from '@/global'
-import { hermesApi } from '@/zavorth'
+import { zavorthApi } from '@/zavorth'
 
 import { desktopFsProfile, isDesktopFsRemoteMode } from './desktop-fs'
 
@@ -26,7 +26,7 @@ function desktopApi<T>(path: string, body?: Record<string, unknown>): Promise<T>
     throw new Error('Zavorth Desktop bridge is unavailable')
   }
 
-  return hermesApi<T>(
+  return zavorthApi<T>(
     body ? { body, method: 'POST', path, profile: desktopFsProfile() } : { path, profile: desktopFsProfile() }
   )
 }

@@ -44,11 +44,11 @@ export const GATEWAY_STOP_TIMEOUT_MS = 20_000
  * with the injected spy), false when skipped (non-Windows / missing CLI).
  */
 export function stopGatewayBeforeUpdate(
-  hermesCliPath: string,
-  hermesHome: string,
+  zavorthCliPath: string,
+  zavorthHome: string,
   deps: StopGatewayBeforeUpdateDeps = {}
 ): boolean {
-  return runGatewayLifecycleCommand(hermesCliPath, ['gateway', 'stop', '--all'], deps)
+  return runGatewayLifecycleCommand(zavorthCliPath, ['gateway', 'stop', '--all'], deps)
 }
 
 /**
@@ -59,11 +59,11 @@ export function stopGatewayBeforeUpdate(
  * must mirror that on its abort paths, or a failed update strands every
  * profile's gateway stopped. Best-effort, never throws.
  */
-export function startGatewaysAfterUpdateAbort(hermesCliPath: string, deps: StopGatewayBeforeUpdateDeps = {}): boolean {
-  return runGatewayLifecycleCommand(hermesCliPath, ['gateway', 'start', '--all'], deps)
+export function startGatewaysAfterUpdateAbort(zavorthCliPath: string, deps: StopGatewayBeforeUpdateDeps = {}): boolean {
+  return runGatewayLifecycleCommand(zavorthCliPath, ['gateway', 'start', '--all'], deps)
 }
 
-function runGatewayLifecycleCommand(hermesCliPath: string, args: string[], deps: StopGatewayBeforeUpdateDeps): boolean {
+function runGatewayLifecycleCommand(zavorthCliPath: string, args: string[], deps: StopGatewayBeforeUpdateDeps): boolean {
   const isWindows = deps.isWindows ?? process.platform === 'win32'
 
   if (!isWindows) {
@@ -74,15 +74,15 @@ function runGatewayLifecycleCommand(hermesCliPath: string, args: string[], deps:
   const exec = deps.execFileSync ?? execFileSync
 
   if (deps.spy) {
-    deps.spy(hermesCliPath, args)
+    deps.spy(zavorthCliPath, args)
   }
 
-  if (!existsSync(hermesCliPath)) {
+  if (!existsSync(zavorthCliPath)) {
     return false
   }
 
   try {
-    exec(hermesCliPath, args, {
+    exec(zavorthCliPath, args, {
       timeout: GATEWAY_STOP_TIMEOUT_MS,
       windowsHide: true,
       stdio: 'ignore',

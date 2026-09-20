@@ -23,7 +23,7 @@ const ownershipId = '0123456789abcdef0123456789abcdef'
 
 test('Windows spawn holds the update mutex across marker check and helper spawn', () => {
   const command = atomicWindowsSpawnCommand({
-    hermesHome: 'C:\\Users\\andre\\.hermes',
+    zavorthHome: 'C:\\Users\\andre\\.hermes',
     python: 'C:\\Users\\andre\\.hermes\\python.exe'
   })
 
@@ -39,15 +39,15 @@ test('Windows spawn holds the update mutex across marker check and helper spawn'
 test('Windows spawn publishes the initial ownership record before releasing the mutex', () => {
   const command = atomicWindowsSpawnCommand(
     {
-      hermesHome: 'C:\\Users\\andre\\.hermes',
+      zavorthHome: 'C:\\Users\\andre\\.hermes',
       python: 'C:\\Users\\andre\\.hermes\\python.exe'
     },
     {
       ownershipId,
       spawnNonce: '0123456789abcdef',
       profile: 'default',
-      hermesPath: 'C:\\Hermes\\hermes.exe',
-      hermesHome: 'C:\\Users\\andre\\.hermes',
+      zavorthPath: 'C:\\Hermes\\hermes.exe',
+      zavorthHome: 'C:\\Users\\andre\\.hermes',
       tokenFingerprint: 'a'.repeat(32),
       startedAt: '2026-07-14T00:00:00.000Z'
     }
@@ -83,8 +83,8 @@ test('Windows relaunch gate refuses live and uncertain markers before executing 
         return JSON.stringify({
           os: 'Windows',
           arch: 'AMD64',
-          hermesHome: 'C:\\Users\\alice\\.hermes',
-          hermesPath: 'C:\\Hermes\\hermes.exe',
+          zavorthHome: 'C:\\Users\\alice\\.hermes',
+          zavorthPath: 'C:\\Hermes\\hermes.exe',
           python: 'C:\\Hermes\\python.exe'
         })
       }
@@ -143,8 +143,8 @@ test('Windows probe validates Hermes and Python topology before selection', asyn
       return JSON.stringify({
         os: 'Windows',
         arch: 'AMD64',
-        hermesHome: 'C:\\\\h',
-        hermesPath: 'C:\\\\h\\\\hermes.exe',
+        zavorthHome: 'C:\\\\h',
+        zavorthPath: 'C:\\\\h\\\\hermes.exe',
         python: 'C:\\\\h\\\\python.exe'
       })
     }),
@@ -153,7 +153,7 @@ test('Windows probe validates Hermes and Python topology before selection', asyn
 
   const explicitCheck = script.indexOf('if($explicit){Assert-NoReparse $explicit $false;')
   const explicitPythonCheck = script.indexOf('Assert-NoReparse $explicitPython $false')
-  const fallbackJoin = script.indexOf('Join-Path $hermesHome')
+  const fallbackJoin = script.indexOf('Join-Path $zavorthHome')
   const candidatePythonCheck = script.indexOf('Assert-NoReparse $candidatePython $true')
   const candidateSelection = script.indexOf('Get-Item -LiteralPath $candidate')
   const pythonJoin = script.indexOf('$python=[IO.Path]::Combine')
@@ -185,8 +185,8 @@ test('platform detection preserves POSIX and falls back to Windows PowerShell', 
       return JSON.stringify({
         os: 'Windows',
         arch: 'ARM64',
-        hermesHome: 'C:\\h',
-        hermesPath: 'C:\\h\\hermes.exe',
+        zavorthHome: 'C:\\h',
+        zavorthPath: 'C:\\h\\hermes.exe',
         python: 'C:\\h\\python.exe'
       })
     })
@@ -247,8 +247,8 @@ test('Windows lock validation is scoped and exact', () => {
     creationTimeNs: '1784219690452757504',
     port: 1234,
     tokenFingerprint: 'a'.repeat(32),
-    hermesPath: 'C:\\h\\hermes.exe',
-    hermesHome: 'C:\\h'
+    zavorthPath: 'C:\\h\\hermes.exe',
+    zavorthHome: 'C:\\h'
   }
 
   assert.equal(validLock(lock, ownershipId), true)
@@ -273,12 +273,12 @@ test('Windows SSH reuse requires the requested remote profile to match the lock'
     port: 1234,
     profile: 'default',
     tokenFingerprint: crypto.createHash('sha256').update(token).digest('hex').slice(0, 32),
-    hermesPath: 'C:\\h\\hermes.exe',
-    hermesHome: 'C:\\h'
+    zavorthPath: 'C:\\h\\hermes.exe',
+    zavorthHome: 'C:\\h'
   }
 
   const state = { alive: true, owned: true }
-  const runtime = { hermesPath: lock.hermesPath, hermesHome: lock.hermesHome }
+  const runtime = { zavorthPath: lock.zavorthPath, zavorthHome: lock.zavorthHome }
 
   assert.equal(reusableWindowsLock(lock, state, 'default', token, runtime), true)
   assert.equal(reusableWindowsLock(lock, state, 'desktop-work', token, runtime), false)
@@ -303,8 +303,8 @@ test('managed update drain preserves a Windows owner when creation time does not
     port: 1234,
     profile: 'default',
     tokenFingerprint: 'a'.repeat(32),
-    hermesPath: 'C:\\h\\hermes.exe',
-    hermesHome: 'C:\\h'
+    zavorthPath: 'C:\\h\\hermes.exe',
+    zavorthHome: 'C:\\h'
   }
 
   const operations: string[] = []
@@ -345,8 +345,8 @@ test('managed update drain rechecks Windows PID/create-time ownership before exa
     port: 1234,
     profile: 'default',
     tokenFingerprint: 'a'.repeat(32),
-    hermesPath: 'C:\\h\\hermes.exe',
-    hermesHome: 'C:\\h'
+    zavorthPath: 'C:\\h\\hermes.exe',
+    zavorthHome: 'C:\\h'
   }
 
   const operations: string[] = []

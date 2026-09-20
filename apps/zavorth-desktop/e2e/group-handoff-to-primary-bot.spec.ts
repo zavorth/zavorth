@@ -85,7 +85,7 @@ test.afterEach(async ({}, info) => {
     contentType: 'application/json'
   })
   await info.attach('desktop-log', {
-    body: readFileSync(join(fixture.sandbox.hermesHome, 'logs/desktop.log')),
+    body: readFileSync(join(fixture.sandbox.zavorthHome, 'logs/desktop.log')),
     contentType: 'text/plain'
   })
 })

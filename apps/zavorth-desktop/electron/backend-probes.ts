@@ -112,7 +112,7 @@ function zavorthRuntimeImportProbe(): string {
   return 'import yaml; import dotenv; try:\n import zavorth.config\nexcept ImportError:\n import hermes_cli.config'
 }
 
-export const hermesRuntimeImportProbe = zavorthRuntimeImportProbe
+export const zavorthRuntimeImportProbe = zavorthRuntimeImportProbe
 
 /**
  * Return true iff the backend runtime import probe exits 0.

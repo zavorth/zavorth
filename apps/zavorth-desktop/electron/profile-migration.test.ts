@@ -140,7 +140,7 @@ function baseDeps(overrides: Record<string, unknown> = {}) {
 
   return {
     legacyActivePath: '/home/u/.hermes/active_profile',
-    hermesHome: '/home/u/.hermes',
+    zavorthHome: '/home/u/.hermes',
     profilesRoot: '/home/u/.hermes/profiles',
     existsSync: fs.existsSync,
     readFileSync: fs.readFileSync,
@@ -527,7 +527,7 @@ test('migrateActiveProfileIfMissing prefers a single running gateway over heuris
 // Production layout: default is ~/.hermes, not ~/.hermes/profiles/default
 // ---------------------------------------------------------------------------
 
-test('profileStateDbPath puts default at hermesHome, named under profilesRoot', () => {
+test('profileStateDbPath puts default at zavorthHome, named under profilesRoot', () => {
   assert.equal(profileStateDbPath('default', '/home/u/.hermes', '/home/u/.hermes/profiles'), '/home/u/.hermes/state.db')
   assert.equal(
     profileStateDbPath('conduit', '/home/u/.hermes', '/home/u/.hermes/profiles'),
@@ -535,7 +535,7 @@ test('profileStateDbPath puts default at hermesHome, named under profilesRoot', 
   )
 })
 
-test('profileGatewayPidPath puts default at hermesHome', () => {
+test('profileGatewayPidPath puts default at zavorthHome', () => {
   assert.equal(
     profileGatewayPidPath('default', '/home/u/.hermes', '/home/u/.hermes/profiles'),
     '/home/u/.hermes/gateway.pid'
@@ -552,7 +552,7 @@ test('withDefaultCandidate always leads with default and dedupes', () => {
   assert.deepEqual(withDefaultCandidate(['default', 'conduit']), ['default', 'conduit'])
 })
 
-test('findRunningGatewayProfiles sees default gateway.pid at hermesHome', () => {
+test('findRunningGatewayProfiles sees default gateway.pid at zavorthHome', () => {
   const fs = makeFs({
     '/home/u/.hermes/gateway.pid': { content: '{"pid":99}' },
     '/home/u/.hermes/profiles/coder/gateway.pid': { content: '{"pid":11}' }
@@ -561,7 +561,7 @@ test('findRunningGatewayProfiles sees default gateway.pid at hermesHome', () => 
   assert.deepEqual(
     findRunningGatewayProfiles('/home/u/.hermes/profiles', ['default', 'coder'], {
       ...fs,
-      hermesHome: '/home/u/.hermes',
+      zavorthHome: '/home/u/.hermes',
       isHermesProcess: pid => pid === 99
     }),
     ['default']

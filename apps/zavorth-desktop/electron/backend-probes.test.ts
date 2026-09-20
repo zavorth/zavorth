@@ -17,7 +17,7 @@ import {
   canImportHermesCli,
   DEFAULT_PROBE_TIMEOUT_MS,
   execProbe,
-  hermesRuntimeImportProbe,
+  zavorthRuntimeImportProbe,
   PROBE_TIMEOUT_MS,
   resolveProbeTimeoutMs,
   shouldTrustHermesOverride,
@@ -99,7 +99,7 @@ test('canImportHermesCli returns false when binary does not exist', async () => 
 })
 
 test('hermes runtime import probe checks config dependencies', () => {
-  const probe = hermesRuntimeImportProbe()
+  const probe = zavorthRuntimeImportProbe()
   assert.match(probe, /\bimport yaml\b/)
   // dotenv is the first third-party import on the CLI boot path
   // (hermes_cli/env_loader.py); a mid-update venv missing python-dotenv

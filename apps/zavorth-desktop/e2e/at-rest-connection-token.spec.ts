@@ -612,7 +612,7 @@ test.describe('remote gateway session token at rest', () => {
       'the gateway session token leaked into a userData file',
     ).toEqual([])
     expect(
-      scanTreeForSecret(sandbox.hermesHome, needles),
+      scanTreeForSecret(sandbox.zavorthHome, needles),
       'the gateway session token leaked into a HERMES_HOME file (logs included)',
     ).toEqual([])
 

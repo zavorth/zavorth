@@ -4,7 +4,7 @@ import { type ProfileScope, saveHermesConfigRecord } from '@/zavorth'
 import { useI18n } from '@/i18n'
 import { notify, notifyError } from '@/store/notifications'
 
-import { hermesConfigCacheWriter, useHermesConfigRecord } from '../hooks/use-config-record'
+import { zavorthConfigCacheWriter, useHermesConfigRecord } from '../hooks/use-config-record'
 
 import { ToggleRow } from './primitives'
 
@@ -43,7 +43,7 @@ export function BrowserRealProfilePanel({ profile }: BrowserRealProfilePanelProp
   const { t } = useI18n()
   const copy = t.settings.toolsets.browserRealProfile
   const { data: config } = useHermesConfigRecord(profile)
-  const setConfig = hermesConfigCacheWriter(profile)
+  const setConfig = zavorthConfigCacheWriter(profile)
   const [busy, setBusy] = useState(false)
 
   const enabled = readUseRealProfile(config)

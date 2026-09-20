@@ -1,5 +1,5 @@
 import type { GatewayPort, GatewayConnectionDescriptor, GatewayHealthStatus } from '@/domain/gateway'
-import { hermesApi } from '@/zavorth'
+import { zavorthApi } from '@/zavorth'
 
 export class DesktopGatewayApplicationService implements GatewayPort {
   async getConnection(): Promise<GatewayConnectionDescriptor> {
@@ -17,7 +17,7 @@ export class DesktopGatewayApplicationService implements GatewayPort {
 
   async checkHealth(): Promise<GatewayHealthStatus> {
     try {
-      const status = await hermesApi<any>({ path: '/api/v1/status' })
+      const status = await zavorthApi<any>({ path: '/api/v1/status' })
       return {
         ok: Boolean(status?.ok ?? status?.status === 'ready'),
         version: String(status?.data?.version ?? status?.version ?? '2.0.0'),
@@ -26,7 +26,7 @@ export class DesktopGatewayApplicationService implements GatewayPort {
         platform: String(status?.platform ?? process.platform)
       }
     } catch {
-      const fallback = await hermesApi<any>({ path: '/api/status' })
+      const fallback = await zavorthApi<any>({ path: '/api/status' })
       return {
         ok: Boolean(fallback?.ok),
         version: String(fallback?.version ?? '2.0.0'),
@@ -38,7 +38,7 @@ export class DesktopGatewayApplicationService implements GatewayPort {
   }
 
   async sendRequest<TResult>(method: string, params?: Record<string, unknown>): Promise<TResult> {
-    return hermesApi<TResult>({
+    return zavorthApi<TResult>({
       path: '/api/rpc',
       method: 'POST',
       body: { method, params }

@@ -10664,7 +10664,7 @@ async function rollbackSshBootstrapResult(ssh, result, profile, sshConfig, bound
       pid: result.pid,
       spawnNonce: result.spawnNonce,
       profile: resolveRemoteSshDashboardProfile(sshConfig.remoteProfile, profile),
-      hermesPath: result.hermesPath,
+      zavorthPath: result.zavorthPath,
       zavorthHome: result.zavorthHome,
       startedAt: result.startedAt,
       creationTimeNs: result.creationTimeNs,
@@ -10674,7 +10674,7 @@ async function rollbackSshBootstrapResult(ssh, result, profile, sshConfig, bound
     if (result.platform?.os === 'Windows') {
       await terminateOwnedWindowsDashboardForUpdate(
         ssh,
-        { hermesPath: result.hermesPath, zavorthHome: result.zavorthHome, python: result.pythonPath },
+        { zavorthPath: result.zavorthPath, zavorthHome: result.zavorthHome, python: result.pythonPath },
         expected
       )
     } else if (result.platform?.os === 'Linux' || result.platform?.os === 'Darwin') {
@@ -10848,7 +10848,7 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
         creationTimeNs: result.creationTimeNs,
         creationTime: result.creationTime,
         startedAt: result.startedAt,
-        hermesPath: result.hermesPath,
+        zavorthPath: result.zavorthPath,
         zavorthHome: result.zavorthHome,
         pythonPath: result.pythonPath,
         remoteProfile: resolveRemoteSshDashboardProfile(sshConfig.remoteProfile, profile),
@@ -10867,7 +10867,7 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
 
   sshRememberLog(
     `[ssh] connection ${result.reused ? 'REUSED' : 'spawned'} dashboard: ` +
-      `${result.zavorthVersion || 'hermes (version unknown)'} at ${result.hermesPath || '?'}`
+      `${result.zavorthVersion || 'hermes (version unknown)'} at ${result.zavorthPath || '?'}`
   )
 
   const connection = await buildRemoteConnection(
@@ -11224,20 +11224,20 @@ async function testDesktopConnectionConfig(input: any = {}) {
         try {
           await ssh.open()
           const platform: any = await detectRemotePlatform(ssh, sshConfig.remoteZavorthPath || '')
-          let hermesPath
+          let zavorthPath
           let zavorthVersion
           let supported
 
           if (platform.os === 'Windows') {
             const runtime = platform
-            hermesPath = runtime.hermesPath
-            const inspection = await helper(ssh, runtime, 'inspect', [runtime.hermesPath])
+            zavorthPath = runtime.zavorthPath
+            const inspection = await helper(ssh, runtime, 'inspect', [runtime.zavorthPath])
             zavorthVersion = inspection.version
             supported = inspection.supported
           } else {
-            hermesPath = await remoteLifecycle.locateZavorth(ssh, sshConfig.remoteZavorthPath || '')
-            zavorthVersion = await remoteLifecycle.probeZavorthVersion(ssh, hermesPath)
-            supported = await remoteLifecycle.remoteSupportsSshOwnership(ssh, hermesPath)
+            zavorthPath = await remoteLifecycle.locateZavorth(ssh, sshConfig.remoteZavorthPath || '')
+            zavorthVersion = await remoteLifecycle.probeZavorthVersion(ssh, zavorthPath)
+            supported = await remoteLifecycle.remoteSupportsSshOwnership(ssh, zavorthPath)
           }
 
           if (!supported) {
@@ -11253,7 +11253,7 @@ async function testDesktopConnectionConfig(input: any = {}) {
             sshError: null,
             error: null,
             remotePlatform: `${platform.os}/${platform.arch}`,
-            remoteZavorthPath: hermesPath,
+            remoteZavorthPath: zavorthPath,
             remoteZavorthVersion: zavorthVersion,
             host: sshConfig.user ? `${sshConfig.user}@${sshConfig.host}` : sshConfig.host
           }
@@ -12141,7 +12141,7 @@ async function captureManagedSshScopes(source) {
 }
 
 function remoteUpdateTargetFromState(state): RemoteUpdateTarget {
-  if (!state?.ssh || !state?.hermesPath || !state?.zavorthHome) {
+  if (!state?.ssh || !state?.zavorthPath || !state?.zavorthHome) {
     throw new Error('The managed SSH scope does not carry a complete remote runtime identity.')
   }
 
@@ -12152,7 +12152,7 @@ function remoteUpdateTargetFromState(state): RemoteUpdateTarget {
   return {
     ssh: state.ssh,
     platform: state.remotePlatform,
-    hermesPath: state.hermesPath,
+    zavorthPath: state.zavorthPath,
     zavorthHome: state.zavorthHome,
     ...(state.pythonPath ? { pythonPath: state.pythonPath } : {})
   }
@@ -12178,26 +12178,26 @@ async function openManagedSshUpdateTransport(
     const platform: any = await detectRemotePlatform(ssh, config.remoteZavorthPath || '')
 
     if (platform.os === 'Windows') {
-      const runtime = platform.hermesPath ? platform : await probeWindowsRemote(ssh, config.remoteZavorthPath || '')
+      const runtime = platform.zavorthPath ? platform : await probeWindowsRemote(ssh, config.remoteZavorthPath || '')
 
       return {
         close: () => ssh.close(),
         target: {
           ssh,
           platform: 'Windows',
-          hermesPath: runtime.hermesPath,
+          zavorthPath: runtime.zavorthPath,
           zavorthHome: runtime.zavorthHome,
           pythonPath: runtime.python
         }
       }
     }
 
-    const hermesPath = await remoteLifecycle.locateZavorth(ssh, config.remoteZavorthPath || '')
+    const zavorthPath = await remoteLifecycle.locateZavorth(ssh, config.remoteZavorthPath || '')
     const zavorthHome = await remoteLifecycle.probeRemoteZavorthHome(ssh)
 
     return {
       close: () => ssh.close(),
-      target: { ssh, platform: platform.os, hermesPath, zavorthHome }
+      target: { ssh, platform: platform.os, zavorthPath, zavorthHome }
     }
   } catch (error) {
     await ssh.close()
@@ -12226,7 +12226,7 @@ async function drainManagedSshScope(scope) {
       pid: state.pid,
       spawnNonce: state.spawnNonce,
       profile: state.remoteProfile || '',
-      hermesPath: state.hermesPath,
+      zavorthPath: state.zavorthPath,
       zavorthHome: state.zavorthHome,
       startedAt: state.startedAt,
       creationTimeNs: state.creationTimeNs,
@@ -12236,7 +12236,7 @@ async function drainManagedSshScope(scope) {
     if (state.remotePlatform === 'Windows') {
       await terminateOwnedWindowsDashboardForUpdate(
         state.ssh,
-        { hermesPath: state.hermesPath, zavorthHome: state.zavorthHome, python: state.pythonPath },
+        { zavorthPath: state.zavorthPath, zavorthHome: state.zavorthHome, python: state.pythonPath },
         expected
       )
     } else if (state.remotePlatform === 'Linux' || state.remotePlatform === 'Darwin') {

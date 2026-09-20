@@ -14,7 +14,7 @@ vi.mock('@/components/pane-shell/tree/store', async () => {
   return { $narrowViewport: atom(false) }
 })
 vi.mock('@/contrib/events', () => ({ onGatewayEvent: vi.fn() }))
-vi.mock('@/zavorth', () => ({ deleteProfile: vi.fn(), getLogs: vi.fn(), getStatus: vi.fn(), hermesApi: vi.fn() }))
+vi.mock('@/zavorth', () => ({ deleteProfile: vi.fn(), getLogs: vi.fn(), getStatus: vi.fn(), zavorthApi: vi.fn() }))
 vi.mock('@/store/notifications', () => ({ notify: vi.fn(), notifyError: vi.fn() }))
 vi.mock('@/store/system-actions', () => ({ runGatewayRestart: vi.fn() }))
 vi.mock('@/store/session', async () => {
@@ -125,7 +125,7 @@ vi.mock('@/store/gateway', async () => {
 const { BOT_CHAT_SESSION_HYDRATION_TIMEOUT_MS, DEFAULT_SESSION_HYDRATION_TIMEOUT_MS, host } = await import('./index')
 
 const { openSession: openSessionCore } = await import('@/app/open-session')
-const { deleteProfile, hermesApi } = await import('@/zavorth')
+const { deleteProfile, zavorthApi } = await import('@/zavorth')
 
 const {
   activeGatewayConnectionId,
@@ -311,7 +311,7 @@ describe('connection-aware plugin host APIs', () => {
       targetProfile: 'backend-worker'
     }
 
-    vi.mocked(hermesApi)
+    vi.mocked(zavorthApi)
       .mockResolvedValueOnce({ sessions: [{ id: 'bot-chat', profile: 'backend-worker', title: 'Bot Chat' }] })
       .mockResolvedValueOnce({ ok: true, hidden: true })
 
@@ -322,20 +322,20 @@ describe('connection-aware plugin host APIs', () => {
       host.setPersistedSessionHidden(route, { sessionId: 'bot-chat', profile: 'backend-worker', hidden: true })
     ).resolves.toMatchObject({ ok: true, hidden: true })
 
-    expect(hermesApi).toHaveBeenNthCalledWith(
+    expect(zavorthApi).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
         connectionId: 'source-a',
         path: expect.stringContaining('/api/profiles/sessions?')
       })
     )
-    expect(hermesApi).toHaveBeenNthCalledWith(2, {
+    expect(zavorthApi).toHaveBeenNthCalledWith(2, {
       connectionId: 'source-a',
       path: '/api/sessions/bot-chat',
       method: 'PATCH',
       body: { hidden: true, profile: 'backend-worker' }
     })
-    expect(vi.mocked(hermesApi).mock.calls.every(([request]) => !('profile' in request))).toBe(true)
+    expect(vi.mocked(zavorthApi).mock.calls.every(([request]) => !('profile' in request))).toBe(true)
     expect(requestGatewayForAgent).not.toHaveBeenCalled()
     expect(requestGatewayForProfile).not.toHaveBeenCalled()
   })

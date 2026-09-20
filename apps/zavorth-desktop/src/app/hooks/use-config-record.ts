@@ -21,7 +21,7 @@ export const HERMES_CONFIG_KEY = ['hermes-config-record'] as const
 // AGENTS.md scope-in-key rule). profileScopeKey folds a remote pin's
 // connection id into the suffix, so two gateways' same-named profiles never
 // share a cache row.
-export const hermesConfigKey = (profile?: ProfileScope) =>
+export const zavorthConfigKey = (profile?: ProfileScope) =>
   profile == null ? HERMES_CONFIG_KEY : ([...HERMES_CONFIG_KEY, profileScopeKey(profile)] as const)
 
 // staleTime 0 → serve cache instantly, background-revalidate on every mount.
@@ -29,7 +29,7 @@ export const hermesConfigKey = (profile?: ProfileScope) =>
 // exact app-wide behavior (base key, `profileScoped(undefined)` fallback).
 export const useHermesConfigRecord = (profile?: ProfileScope) =>
   useQuery({
-    queryKey: hermesConfigKey(profile),
+    queryKey: zavorthConfigKey(profile),
     // null/undefined both mean "no override" → fetch with undefined so
     // capabilityScoped falls back to the app-wide active profile (passing null
     // would wrongly target the primary backend).
@@ -41,8 +41,8 @@ export const useHermesConfigRecord = (profile?: ProfileScope) =>
 // write the suffixed per-profile cache instead — keeps the selector's optimistic
 // write-through landing on the same key its query reads.
 export const setHermesConfigCache = writeCache<ZavorthConfigRecord>(HERMES_CONFIG_KEY)
-export const hermesConfigCacheWriter = (profile?: ProfileScope) =>
-  writeCache<ZavorthConfigRecord>(hermesConfigKey(profile))
+export const zavorthConfigCacheWriter = (profile?: ProfileScope) =>
+  writeCache<ZavorthConfigRecord>(zavorthConfigKey(profile))
 
 export const invalidateHermesConfig = (profile?: ProfileScope) =>
-  queryClient.invalidateQueries({ queryKey: hermesConfigKey(profile) })
+  queryClient.invalidateQueries({ queryKey: zavorthConfigKey(profile) })

@@ -36,15 +36,15 @@ export interface HandoffResult {
   branch: string
 }
 
-export function handoffResultPath(hermesHome: string): string {
-  return path.join(hermesHome, '.hermes-update-result.json')
+export function handoffResultPath(zavorthHome: string): string {
+  return path.join(zavorthHome, '.hermes-update-result.json')
 }
 
 export function readAndConsumeHandoffResult(
-  hermesHome: string,
+  zavorthHome: string,
   { now = Date.now, maxAgeMs = HANDOFF_RESULT_MAX_AGE_MS }: { now?: () => number; maxAgeMs?: number } = {}
 ): HandoffResult | null {
-  const file = handoffResultPath(hermesHome)
+  const file = handoffResultPath(zavorthHome)
   let raw: string
 
   try {

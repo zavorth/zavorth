@@ -7,14 +7,13 @@
 export {
   getApiRequestConnection,
   getApiRequestProfile,
-  hermesApi,
+  zavorthApi,
   ZavorthGateway,
   profileScopeKey,
   PROMPT_SUBMIT_REQUEST_TIMEOUT_MS,
   setApiRequestConnection,
   setApiRequestProfile,
   STARTUP_REQUEST_TIMEOUT_MS,
-  zavorthApi,
   zavorthClient,
   ZavorthGatewayClient
 } from './api/client'

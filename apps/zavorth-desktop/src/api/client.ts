@@ -121,7 +121,6 @@ export function zavorthClient<T>(request: ZavorthApiRequest): Promise<T> {
 }
 
 export const zavorthApi = zavorthClient
-export const hermesApi = zavorthClient
 
 // ── Capability scope: (connection, profile) routing for the Capabilities
 // surface (skills / toolsets / MCP / hub / env / toolset config) ────────────

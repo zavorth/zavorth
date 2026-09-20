@@ -18,7 +18,7 @@ import { readDirForIpc } from './fs-read-dir'
 import { gitRootForIpc } from './git-root'
 
 export interface FsIpcDeps {
-  hermesHome?: string
+  zavorthHome?: string
   zavorthHome?: string
   readActiveDesktopProfile: () => null | string
   expandUserPath: (value: string) => string
@@ -28,7 +28,7 @@ export interface FsIpcDeps {
 }
 
 export function registerFsIpc({
-  hermesHome,
+  zavorthHome,
   zavorthHome,
   readActiveDesktopProfile,
   expandUserPath,
@@ -36,7 +36,7 @@ export function registerFsIpc({
   directoryExists,
   resolveGitBinary
 }: FsIpcDeps) {
-  const home = zavorthHome || hermesHome || ''
+  const home = zavorthHome || zavorthHome || ''
   ipcMain.handle('zavorth:fs:readDir', async (_event, dirPath) => readDirForIpc(dirPath))
 
   ipcMain.handle('zavorth:fs:gitRoot', async (_event, startPath) => gitRootForIpc(startPath))

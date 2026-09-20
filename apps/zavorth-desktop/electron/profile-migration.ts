@@ -16,7 +16,7 @@ export const PROFILE_SCORE_MIN_SIZE_BYTES = 1024
 export interface MigrationDeps {
   legacyActivePath: string
   /** Default profile home (`~/.hermes` or `~/.zavorth`). Default's state.db and gateway.pid live here. */
-  hermesHome?: string
+  zavorthHome?: string
   zavorthHome?: string
   /** Named-profile root (`~/.hermes/profiles`). Does not contain `default`. */
   profilesRoot: string
@@ -38,23 +38,23 @@ export interface MigrationDecision {
 }
 
 /**
- * Production layout: default IS `hermesHome`; named profiles are children of
+ * Production layout: default IS `zavorthHome`; named profiles are children of
  * `profilesRoot`. There is no `profiles/default` directory on a normal install.
  */
-export function profileStateDbPath(name: string, hermesHome: string, profilesRoot: string): string {
-  return name === 'default' ? `${hermesHome}/state.db` : `${profilesRoot}/${name}/state.db`
+export function profileStateDbPath(name: string, zavorthHome: string, profilesRoot: string): string {
+  return name === 'default' ? `${zavorthHome}/state.db` : `${profilesRoot}/${name}/state.db`
 }
 
-export function profileGatewayPidPath(name: string, hermesHome: string, profilesRoot: string): string {
-  return name === 'default' ? `${hermesHome}/gateway.pid` : `${profilesRoot}/${name}/gateway.pid`
+export function profileGatewayPidPath(name: string, zavorthHome: string, profilesRoot: string): string {
+  return name === 'default' ? `${zavorthHome}/gateway.pid` : `${profilesRoot}/${name}/gateway.pid`
 }
 
-function resolveHermesHome(profilesRoot: string, hermesHome?: string): string {
-  if (hermesHome) {
-    return hermesHome
+function resolveHermesHome(profilesRoot: string, zavorthHome?: string): string {
+  if (zavorthHome) {
+    return zavorthHome
   }
 
-  // Tests that predate hermesHome pass only profilesRoot.
+  // Tests that predate zavorthHome pass only profilesRoot.
   for (const suffix of ['/profiles', '\\profiles']) {
     if (profilesRoot.endsWith(suffix)) {
       return profilesRoot.slice(0, -suffix.length)
@@ -103,20 +103,20 @@ export function readLegacyActiveProfile(
  * Tolerates missing/malformed pid files and stale-but-recycled PIDs (the latter is
  * the whole reason we check both liveness AND cmdline identity).
  *
- * `hermesHome` is optional so existing call sites that only pass `profilesRoot`
+ * `zavorthHome` is optional so existing call sites that only pass `profilesRoot`
  * still work: it is derived as the parent of `…/profiles`.
  */
 export function findRunningGatewayProfiles(
   profilesRoot: string,
   allProfiles: string[],
   deps: Pick<MigrationDeps, 'existsSync' | 'readFileSync'> & {
-    hermesHome?: string
+    zavorthHome?: string
     zavorthHome?: string
     isHermesProcess?: (pid: number) => boolean
     isZavorthProcess?: (pid: number) => boolean
   }
 ): string[] {
-  const home = resolveHermesHome(profilesRoot, deps.zavorthHome || deps.hermesHome)
+  const home = resolveHermesHome(profilesRoot, deps.zavorthHome || deps.zavorthHome)
   const isProcess = deps.isZavorthProcess || deps.isHermesProcess || (() => false)
   const running: string[] = []
 
@@ -198,7 +198,7 @@ export function decideMigration(
   let maxScore = -Infinity
 
   for (const name of candidates) {
-    const s = score(profileStateDbPath(name, deps.hermesHome, deps.profilesRoot))
+    const s = score(profileStateDbPath(name, deps.zavorthHome, deps.profilesRoot))
 
     if (s == null) {
       continue

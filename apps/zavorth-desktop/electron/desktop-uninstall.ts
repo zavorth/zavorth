@@ -146,7 +146,7 @@ export interface CleanupScriptOptions {
   agentRoot: string
   uninstallArgs: string[]
   appPath?: string
-  hermesHome?: string
+  zavorthHome?: string
   zavorthHome?: string
 }
 
@@ -157,10 +157,10 @@ function buildPosixCleanupScript({
   agentRoot,
   uninstallArgs,
   appPath,
-  hermesHome,
+  zavorthHome,
   zavorthHome
 }: CleanupScriptOptions) {
-  const home = zavorthHome || hermesHome || ''
+  const home = zavorthHome || zavorthHome || ''
   const q = (s: unknown) => `'${String(s).replace(/'/g, `'\\''`)}'`
 
   const lines = [
@@ -221,10 +221,10 @@ function buildWindowsCleanupScript({
   agentRoot,
   uninstallArgs,
   appPath,
-  hermesHome,
+  zavorthHome,
   zavorthHome
 }: CleanupScriptOptions) {
-  const home = zavorthHome || hermesHome || ''
+  const home = zavorthHome || zavorthHome || ''
   const pid = Number(desktopPid) || 0
   // cmd.exe has no string escaping inside quotes; strip embedded quotes (paths
   // under %LOCALAPPDATA% never contain them). `&`/`^` in a path would still be

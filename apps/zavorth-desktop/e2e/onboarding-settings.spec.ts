@@ -12,7 +12,7 @@ const { prepareWindowForInput } = createRequire(import.meta.url)(
 test('input setup survives a fresh-install zoom restore before onboarding', async () => {
   const sandbox = createSandbox('cold-input')
   unlinkSync(path.join(sandbox.userDataDir, 'zoom-state.json'))
-  writeFileSync(path.join(sandbox.hermesHome, 'config.yaml'), '# no provider\n', 'utf8')
+  writeFileSync(path.join(sandbox.zavorthHome, 'config.yaml'), '# no provider\n', 'utf8')
   let app: ElectronApplication | undefined
 
   try {
