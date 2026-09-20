@@ -28,7 +28,7 @@ const reconnectStateMocks = vi.hoisted(() => ({
 
 vi.mock('@/zavorth', () => ({
   setApiRequestConnection: vi.fn(),
-  HermesGateway: class {
+  ZavorthGateway: class {
     connectionState = 'closed'
     close = vi.fn(() => {
       this.connectionState = 'closed'

@@ -20,7 +20,7 @@ const gatewayMocks = vi.hoisted(() => ({
 
 vi.mock('@/zavorth', () => ({
   setApiRequestConnection: vi.fn(),
-  HermesGateway: class {
+  ZavorthGateway: class {
     connectionState = 'closed'
     connect = async (wsUrl: string): Promise<void> => {
       await gatewayMocks.connect(wsUrl)

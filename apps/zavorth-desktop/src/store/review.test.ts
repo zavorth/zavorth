@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { HermesReviewFile, HermesReviewShipInfo } from '@/global'
+import type { ZavorthReviewFile, ZavorthReviewShipInfo } from '@/global'
 
 import {
   $reviewCommitDefault,
@@ -52,8 +52,8 @@ vi.mock('@/lib/oneshot', () => ({ requestOneShot: (args: unknown) => requestOneS
 // branch either.
 vi.mock('./coding-status', () => ({ refreshRepoStatus: vi.fn(), repoStatusForCwd: () => ({ get: () => null }) }))
 
-function file(path: string, over: Partial<HermesReviewFile> = {}): HermesReviewFile {
-  return { path, status: 'modified', staged: false, added: 1, removed: 0, ...over } as HermesReviewFile
+function file(path: string, over: Partial<ZavorthReviewFile> = {}): ZavorthReviewFile {
+  return { path, status: 'modified', staged: false, added: 1, removed: 0, ...over } as ZavorthReviewFile
 }
 
 type ReviewStub = Record<string, ReturnType<typeof vi.fn>>
@@ -431,7 +431,7 @@ describe('ship flow', () => {
 
   it('createOrOpenPr opens the existing PR without creating a new one', async () => {
     const review = stubReview()
-    $reviewShipInfo.set({ ghReady: true, pr: { url: 'https://example.com/pr/9' } } as HermesReviewShipInfo)
+    $reviewShipInfo.set({ ghReady: true, pr: { url: 'https://example.com/pr/9' } } as ZavorthReviewShipInfo)
 
     await createOrOpenPr()
 
@@ -456,10 +456,10 @@ describe('ship flow', () => {
 
 describe('refreshShipInfo', () => {
   it('populates ship info from the bridge', async () => {
-    const info: HermesReviewShipInfo = {
+    const info: ZavorthReviewShipInfo = {
       ghReady: true,
       pr: { url: 'https://example.com/pr/3' }
-    } as HermesReviewShipInfo
+    } as ZavorthReviewShipInfo
 
     stubReview({ shipInfo: vi.fn(async () => info) })
 
@@ -470,7 +470,7 @@ describe('refreshShipInfo', () => {
 
   it('resets ship info when there is no bridge', async () => {
     delete (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop
-    $reviewShipInfo.set({ ghReady: true, pr: { url: 'x' } } as HermesReviewShipInfo)
+    $reviewShipInfo.set({ ghReady: true, pr: { url: 'x' } } as ZavorthReviewShipInfo)
 
     await refreshShipInfo()
 
@@ -483,7 +483,7 @@ describe('refreshShipInfo', () => {
         throw new Error('gh missing')
       })
     })
-    $reviewShipInfo.set({ ghReady: true, pr: { url: 'x' } } as HermesReviewShipInfo)
+    $reviewShipInfo.set({ ghReady: true, pr: { url: 'x' } } as ZavorthReviewShipInfo)
 
     await refreshShipInfo()
 

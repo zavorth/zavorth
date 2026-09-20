@@ -13,7 +13,6 @@
  */
 
 export type ZavorthOpenTarget = string | { href: string } | { path: string; params?: Record<string, string> }
-export type HermesOpenTarget = ZavorthOpenTarget
 
 const ZAVORTH_PROTOCOL = 'zavorth:'
 

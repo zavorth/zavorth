@@ -48,11 +48,11 @@ function normalizeConfigEffort(value: unknown): string {
   return effort === 'false' || effort === 'disabled' ? 'none' : effort
 }
 
-interface HermesConfigOptions {
+interface ZavorthConfigOptions {
   activeSessionIdRef: MutableRefObject<string | null>
 }
 
-export function useZavorthRuntimeConfig({ activeSessionIdRef }: HermesConfigOptions) {
+export function useZavorthRuntimeConfig({ activeSessionIdRef }: ZavorthConfigOptions) {
   const [voiceMaxRecordingSeconds, setVoiceMaxRecordingSeconds] = useState(DEFAULT_VOICE_SECONDS)
   const [sttEnabled, setSttEnabled] = useState(true)
   const profileRefreshEpochRef = useRef(0)

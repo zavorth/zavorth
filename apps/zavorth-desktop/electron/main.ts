@@ -797,7 +797,7 @@ if (INSTALL_STAMP) {
 }
 
 // ZAVORTH_HOME — the user-facing root for everything Zavorth-related. Mirrors
-// scripts/install.ps1's $HermesHome and scripts/install.sh's $ZAVORTH_HOME.
+// scripts/install.ps1's $ZavorthHome and scripts/install.sh's $ZAVORTH_HOME.
 //
 // Defaults:
 //   Windows: %LOCALAPPDATA%\hermes (matches install.ps1)

@@ -22,7 +22,7 @@ import {
   getLogs,
   getMcpCatalog,
   getUsageAnalytics,
-  type HermesGateway,
+  type ZavorthGateway,
   installMcpCatalogEntry,
   type McpCatalogEntry,
   type McpTestResult,
@@ -347,7 +347,7 @@ function scanServerBlocks(text: string): ServerBlock[] {
   return blocks
 }
 
-export function McpTab({ gateway, profile }: { gateway: HermesGateway | null; profile?: ProfileScope }) {
+export function McpTab({ gateway, profile }: { gateway: ZavorthGateway | null; profile?: ProfileScope }) {
   const { t } = useI18n()
   const m = t.settings.mcp
   const activeSessionId = useStore($activeSessionId)

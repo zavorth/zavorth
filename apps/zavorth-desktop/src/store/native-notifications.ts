@@ -17,7 +17,6 @@ import { $activeSessionId } from './session'
 import { storedSessionIdForRuntimeId } from './session-states'
 
 export type { ZavorthOpenTarget }
-export type HermesOpenTarget = ZavorthOpenTarget
 
 // Native OS notifications (Electron `Notification`), separate from the in-app
 // toast feed in `notifications.ts`. Each kind toggles independently.

@@ -67,7 +67,7 @@ class FakeHermesGateway {
 
 vi.mock('@/zavorth', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  HermesGateway: FakeHermesGateway,
+  ZavorthGateway: FakeHermesGateway,
   setApiRequestConnection: vi.fn()
 }))
 

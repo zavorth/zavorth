@@ -16,7 +16,7 @@
  * authoring/activating a skin from a prompt, or `/skin` elsewhere) repaints.
  */
 
-import type { HermesSkin } from '@zavorth/shared/skin'
+import type { ZavorthSkin } from '@zavorth/shared/skin'
 import { atom } from 'nanostores'
 
 import { readJson, writeJson } from '@/lib/storage'
@@ -66,7 +66,7 @@ export function __resetBackendSkinSync(): void {
  * records the baseline; `apply: true` (runtime change / poll) repaints on a name
  * change. Built-in names keep the desktop's own palette but can still be applied.
  */
-export function ingestBackendSkin(skin: HermesSkin | undefined | null, { apply }: { apply: boolean }): void {
+export function ingestBackendSkin(skin: ZavorthSkin | undefined | null, { apply }: { apply: boolean }): void {
   const name = (skin && typeof skin === 'object' ? (skin.name ?? '') : '').trim()
 
   if (!name) {
@@ -81,7 +81,7 @@ export function ingestBackendSkin(skin: HermesSkin | undefined | null, { apply }
   // Built-in names (mono/slate/…) already have a hand-tuned desktop palette — we
   // never shadow it, but the name is still a valid apply target.
   if (name !== 'default' && !BUILTIN_THEMES[name]) {
-    const theme = skinToDesktopTheme(skin as HermesSkin)
+    const theme = skinToDesktopTheme(skin as ZavorthSkin)
 
     if (!theme) {
       return
@@ -97,14 +97,14 @@ export function ingestBackendSkin(skin: HermesSkin | undefined | null, { apply }
   if (!apply) {
     // Connect-time seed: record without painting. A reconnect re-seed keeps an
     // earlier real apply's flag so repeat events can't override a manual switch.
-    if (lastSynced?.name !== name || !lastSynced.applied) {
+    if (lastSynced?.name !== name || !lastSynced?.applied) {
       lastSynced = { applied: false, name }
     }
 
     return
   }
 
-  if (name !== lastSynced?.name || !lastSynced.applied) {
+  if (name !== lastSynced?.name || !lastSynced?.applied) {
     lastSynced = { applied: true, name }
     $pendingSkinApply.set(name)
   }

@@ -12,7 +12,7 @@
  * the row label must opt out of the auto minimum width.
  */
 
-import type * as HermesSdk from '@zavorth/plugin-sdk'
+import type * as ZavorthSdk from '@zavorth/plugin-sdk'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
@@ -20,7 +20,7 @@ import { translateBots } from './i18n-test-helper'
 import type { RosterRow } from './types'
 
 vi.mock('@zavorth/plugin-sdk', async importOriginal => {
-  const original = await importOriginal<typeof HermesSdk>()
+  const original = await importOriginal<typeof ZavorthSdk>()
 
   return {
     ...original,

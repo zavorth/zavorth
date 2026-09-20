@@ -91,8 +91,8 @@ export type SkinColors = Partial<Record<SkinColorToken, string>> & { [key: strin
 /** Branding strings per token. Open-ended for the same reason. */
 export type SkinBranding = Partial<Record<SkinBrandingToken, string>> & { [key: string]: string | undefined }
 
-/** The resolved skin payload (matches Python's `resolve_skin()`). */
-export interface HermesSkin {
+/** The resolved skin payload (matches the backend `resolve_skin()` contract). */
+export interface ZavorthSkin {
   name?: string
   description?: string
   colors?: SkinColors

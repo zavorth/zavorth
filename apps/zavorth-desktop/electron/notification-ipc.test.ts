@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
 import { beforeEach, expect, it, vi } from 'vitest'
 
-import type { HermesNotification } from './notification-types'
+import type { ZavorthNotification } from './notification-types'
 
 const host = vi.hoisted(() => ({
   handle: vi.fn(),
@@ -46,7 +46,7 @@ it('returns native clicks and approval actions to the emitting window, not the p
   host.fromWebContents.mockReturnValue(source)
   const focusWindow = vi.fn()
   registerNativeNotifications({ getMainWindow: () => primary as unknown as BrowserWindow, focusWindow })
-  const notify = host.handle.mock.calls[0][1] as (event: IpcMainInvokeEvent, payload: HermesNotification) => boolean
+  const notify = host.handle.mock.calls[0][1] as (event: IpcMainInvokeEvent, payload: ZavorthNotification) => boolean
 
   const payload = {
     kind: 'approval',
@@ -86,7 +86,7 @@ it('delivers plugin callbacks to their source and falls back only for navigation
   host.fromWebContents.mockReturnValue(source)
   const focusWindow = vi.fn()
   registerNativeNotifications({ getMainWindow: () => primary as unknown as BrowserWindow, focusWindow })
-  const notify = host.handle.mock.calls[0][1] as (event: IpcMainInvokeEvent, payload: HermesNotification) => boolean
+  const notify = host.handle.mock.calls[0][1] as (event: IpcMainInvokeEvent, payload: ZavorthNotification) => boolean
   notify({ sender: source.webContents } as unknown as IpcMainInvokeEvent, {
     kind: 'plugin',
     notifyId: 'source-callback',

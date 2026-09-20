@@ -1,4 +1,4 @@
-import type { HermesGitWorktree } from '@/global'
+import type { ZavorthGitWorktree } from '@/global'
 import type { ProjectInfo, SessionInfo } from '@/zavorth'
 import { normalize } from '@/lib/text'
 
@@ -183,7 +183,7 @@ export function sortWorktreeGroups(groups: SidebarSessionGroup[]): SidebarSessio
  */
 export function mergeRepoWorktreeGroups(
   repo: Pick<SidebarWorkspaceTree, 'groups' | 'id' | 'path'>,
-  discoveredWorktrees?: HermesGitWorktree[]
+  discoveredWorktrees?: ZavorthGitWorktree[]
 ): SidebarSessionGroup[] {
   // Branch-primary labels: a linked worktree's identity in every git UI (VS
   // Code, JetBrains, lazygit, …) is its CHECKED-OUT BRANCH, not the directory it

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { getHermesConfigRecord, type ProfileScope, profileScopeKey } from '@/zavorth'
 import { queryClient, writeCache } from '@/lib/query-client'
-import type { HermesConfigRecord } from '@/types/zavorth'
+import type { ZavorthConfigRecord } from '@/types/zavorth'
 
 // One shared cache for the whole profile config record (`GET /api/config`).
 // Every settings surface (MCP, model, config) reads and writes through this key
@@ -40,9 +40,9 @@ export const useHermesConfigRecord = (profile?: ProfileScope) =>
 // setHermesConfigCache writes the app-wide (base-key) record. Pass a profile to
 // write the suffixed per-profile cache instead — keeps the selector's optimistic
 // write-through landing on the same key its query reads.
-export const setHermesConfigCache = writeCache<HermesConfigRecord>(HERMES_CONFIG_KEY)
+export const setHermesConfigCache = writeCache<ZavorthConfigRecord>(HERMES_CONFIG_KEY)
 export const hermesConfigCacheWriter = (profile?: ProfileScope) =>
-  writeCache<HermesConfigRecord>(hermesConfigKey(profile))
+  writeCache<ZavorthConfigRecord>(hermesConfigKey(profile))
 
 export const invalidateHermesConfig = (profile?: ProfileScope) =>
   queryClient.invalidateQueries({ queryKey: hermesConfigKey(profile) })

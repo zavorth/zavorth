@@ -16,7 +16,7 @@
  */
 
 import { ensureContrast, mix } from '@zavorth/shared/color'
-import type { HermesSkin, SkinColors } from '@zavorth/shared/skin'
+import type { ZavorthSkin, SkinColors } from '@zavorth/shared/skin'
 
 import { luminance, normalizeHex, readableInk } from './color'
 import type { DesktopTheme, DesktopThemeColors } from './types'
@@ -44,7 +44,7 @@ const titleCase = (name: string): string => name.charAt(0).toUpperCase() + name.
  * Convert a resolved skin into a `DesktopTheme`, or null when it carries no
  * usable colors (so a broken/empty skin never registers junk).
  */
-export function skinToDesktopTheme(skin: HermesSkin): DesktopTheme | null {
+export function skinToDesktopTheme(skin: ZavorthSkin): DesktopTheme | null {
   const name = (skin.name ?? '').trim()
   const colors = skin.colors
 

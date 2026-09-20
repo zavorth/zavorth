@@ -449,11 +449,9 @@ export interface ZavorthRuntimeConfig {
 }
 
 export type ZavorthConfig = ZavorthRuntimeConfig
-export type HermesConfig = ZavorthRuntimeConfig
 
 export type ZavorthRuntimeConfigRecord = Record<string, unknown>
 export type ZavorthConfigRecord = ZavorthRuntimeConfigRecord
-export type HermesConfigRecord = ZavorthRuntimeConfigRecord
 
 export interface ModelInfoResponse {
   auto_context_length?: number

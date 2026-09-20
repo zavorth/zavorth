@@ -3,7 +3,7 @@ import { BrowserWindow, ipcMain, Notification } from 'electron'
 import { createEventDeduper } from './event-dedupe'
 import { resolveNotificationAction } from './notification-actions'
 import { createNotificationRegistry } from './notification-registry'
-import type { HermesNotification } from './notification-types'
+import type { ZavorthNotification } from './notification-types'
 
 interface NotificationHost {
   getMainWindow: () => BrowserWindow | null
@@ -14,7 +14,7 @@ export function registerNativeNotifications({ getMainWindow, focusWindow }: Noti
   const isDuplicateNotification = createEventDeduper()
   const notifications = createNotificationRegistry()
 
-  ipcMain.handle('zavorth:notify', (event, payload: HermesNotification) => {
+  ipcMain.handle('zavorth:notify', (event, payload: ZavorthNotification) => {
     // The source renderer owns runtime bindings and plugin callbacks.
     const sourceWindow = BrowserWindow.fromWebContents(event.sender)
     const targetWindow = () => (sourceWindow && !sourceWindow.isDestroyed() ? sourceWindow : getMainWindow())

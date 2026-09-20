@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/zavorth', () => ({
   setApiRequestConnection: vi.fn(),
-  HermesGateway: class {
+  ZavorthGateway: class {
     connectionState = 'closed'
     connect = async (): Promise<void> => {
       this.connectionState = 'open'

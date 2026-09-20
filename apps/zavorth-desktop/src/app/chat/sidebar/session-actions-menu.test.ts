@@ -31,7 +31,7 @@ vi.mock('@/zavorth', () => ({
   // profile.ts calls this at import (its $activeGatewayProfile subscribe fires
   // immediately), pulled in transitively via session-states.
   setApiRequestProfile: () => {},
-  HermesGateway: class {}
+  ZavorthGateway: class {}
 }))
 
 vi.mock('@/store/gateway', () => ({

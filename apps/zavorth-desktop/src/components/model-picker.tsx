@@ -13,7 +13,7 @@ import { $localModelsEnabled } from '@/store/local-models-flag'
 import { $localRuntimeJobs, runningModelDownloads, watchLocalRuntimeJobs } from '@/store/local-runtime-jobs'
 import type { LocalModelLoadProgress } from '@/types/zavorth'
 
-import type { HermesGateway } from '../zavorth'
+import type { ZavorthGateway } from '../zavorth'
 import { cn } from '../lib/utils'
 import { startManualOnboarding } from '../store/onboarding'
 
@@ -27,7 +27,7 @@ import { Skeleton } from './ui/skeleton'
 interface ModelPickerDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  gw?: HermesGateway
+  gw?: ZavorthGateway
   sessionId?: string | null
   currentModel: string
   currentProvider: string

@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { saveHermesConfig } from '@/zavorth'
 import { useI18n } from '@/i18n'
 import { notifyError } from '@/store/notifications'
-import type { HermesConfigRecord } from '@/types/zavorth'
+import type { ZavorthConfigRecord } from '@/types/zavorth'
 
 import { setHermesConfigCache, useHermesConfigRecord } from '../hooks/use-config-record'
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
@@ -22,7 +22,7 @@ import { ListRow } from './primitives'
 
 const AUTOSAVE_DELAY_MS = 550
 
-function fontFamilyFromConfig(config: HermesConfigRecord): string {
+function fontFamilyFromConfig(config: ZavorthConfigRecord): string {
   return normalizeTerminalFontFamily(getNested(config, 'terminal.font_family'))
 }
 

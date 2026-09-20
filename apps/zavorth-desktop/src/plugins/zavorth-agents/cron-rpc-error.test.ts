@@ -10,13 +10,13 @@
  * the private helper behind it.
  */
 
-import type * as HermesSdk from '@zavorth/plugin-sdk'
+import type * as ZavorthSdk from '@zavorth/plugin-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const request = vi.fn()
 
 vi.mock('@zavorth/plugin-sdk', async importOriginal => {
-  const sdk = await importOriginal<typeof HermesSdk>()
+  const sdk = await importOriginal<typeof ZavorthSdk>()
 
   return { ...sdk, host: { ...sdk.host, request } }
 })

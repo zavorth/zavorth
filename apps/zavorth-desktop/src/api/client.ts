@@ -37,7 +37,7 @@ export class ZavorthGatewayClient extends JsonRpcGatewayClient {
   }
 }
 
-export { ZavorthGatewayClient as HermesGateway }
+export { ZavorthGatewayClient as ZavorthGateway }
 
 // Profile that profile-scoped REST settings (config/env/skills/tools/model/…)
 // should target. Mirrors $activeGatewayProfile, pushed in from the store via

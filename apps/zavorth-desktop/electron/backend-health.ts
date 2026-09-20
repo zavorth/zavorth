@@ -31,7 +31,7 @@ export interface ZavorthReadyOptions {
   probeIsCredentialed?: boolean
 }
 
-export type HermesReadyOptions = ZavorthReadyOptions
+export type ZavorthReadyOptions = ZavorthReadyOptions
 
 export const REMOTE_SESSION_EXPIRED_MESSAGE =
   'Your remote gateway session has expired. Open Settings → Gateway and click "Sign in" again.'

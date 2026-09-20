@@ -13,7 +13,7 @@
  * under `vm`.
  */
 
-import type * as HermesSdk from '@zavorth/plugin-sdk'
+import type * as ZavorthSdk from '@zavorth/plugin-sdk'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProfileRoute, RosterRow } from './types'
@@ -51,7 +51,7 @@ const { forgetSessionUnread, invalidateQueries, newChat, overrides, request, sta
 })
 
 vi.mock('@zavorth/plugin-sdk', async importOriginal => {
-  const sdk = await importOriginal<typeof HermesSdk>()
+  const sdk = await importOriginal<typeof ZavorthSdk>()
 
   overrides.newChat = newChat
   overrides.request = request

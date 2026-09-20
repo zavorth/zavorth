@@ -4,8 +4,8 @@ import type {
   CustomEndpointUpdate,
   CustomEndpointValidationResponse,
   EnvVarInfo,
-  HermesConfig,
-  HermesConfigRecord,
+  ZavorthConfig,
+  ZavorthConfigRecord,
   LogsResponse,
   OAuthPollResponse,
   OAuthProvidersResponse,
@@ -67,8 +67,8 @@ export function getLogs(params: {
   })
 }
 
-export function getZavorthConfig(profile?: string): Promise<HermesConfig> {
-  return zavorthClient<HermesConfig>({
+export function getZavorthConfig(profile?: string): Promise<ZavorthConfig> {
+  return zavorthClient<ZavorthConfig>({
     ...profileScoped(profile),
     path: '/api/config',
     timeoutMs: STARTUP_REQUEST_TIMEOUT_MS
@@ -78,16 +78,16 @@ export function getZavorthConfig(profile?: string): Promise<HermesConfig> {
 export function getZavorthConfigRecord(
   profile?: ProfileScope,
   { includeDefaults = true }: { includeDefaults?: boolean } = {}
-): Promise<HermesConfigRecord> {
-  return window.zavorthDesktop.api<HermesConfigRecord>({
+): Promise<ZavorthConfigRecord> {
+  return window.zavorthDesktop.api<ZavorthConfigRecord>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),
     path: includeDefaults ? '/api/config' : '/api/config?include_defaults=false'
   })
 }
 
-export function getZavorthConfigDefaults(): Promise<HermesConfigRecord> {
-  return zavorthClient<HermesConfigRecord>({
+export function getZavorthConfigDefaults(): Promise<ZavorthConfigRecord> {
+  return zavorthClient<ZavorthConfigRecord>({
     ...profileScoped(),
     path: '/api/config/defaults',
     timeoutMs: STARTUP_REQUEST_TIMEOUT_MS
@@ -103,7 +103,7 @@ export function getZavorthConfigSchema(profile?: null | string): Promise<ConfigS
 }
 
 export function saveZavorthConfig(
-  config: HermesConfigRecord,
+  config: ZavorthConfigRecord,
   profile?: null | string,
   { preserveLanguage = false }: { preserveLanguage?: boolean } = {}
 ): Promise<{ ok: boolean }> {
@@ -119,7 +119,7 @@ export function saveZavorthConfig(
 /** Capability-scoped counterpart of saveHermesConfig — writes the config of
  *  the profile/connection the Capabilities scope selector points at (possibly
  *  on another registered gateway), mirroring getHermesConfigRecord. */
-export function saveZavorthConfigRecord(config: HermesConfigRecord, profile?: ProfileScope): Promise<{ ok: boolean }> {
+export function saveZavorthConfigRecord(config: ZavorthConfigRecord, profile?: ProfileScope): Promise<{ ok: boolean }> {
   return window.zavorthDesktop.api<{ ok: boolean }>({
     ...capabilityScoped(profile),
     ...scopedDialPriority(profile),

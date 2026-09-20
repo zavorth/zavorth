@@ -4,7 +4,7 @@ import { atom, computed } from 'nanostores'
 import { setApiRequestLocalMode } from '@/api/client'
 import { lastVisibleMessageIsUser } from '@/app/chat/thread-loading'
 import type { ContextSuggestion } from '@/app/types'
-import type { HermesConnection } from '@/global'
+import type { ZavorthConnection } from '@/global'
 import type { ChatMessage } from '@/lib/chat-messages'
 import {
   activeConnectionScopeSuffix,
@@ -42,7 +42,7 @@ const COMPOSER_FAST_KEY = 'zavorth.composer.fast_mode'
 // paint, but must not be written through the previous backend's storage key.
 let composerSelectionScope: string | null = ''
 
-function composerScopeForConnection(connection: HermesConnection | null): string | null {
+function composerScopeForConnection(connection: ZavorthConnection | null): string | null {
   if (!connection) {
     return null
   }
@@ -254,7 +254,7 @@ export function setRememberedRoute(path: null | string, profile: string): void {
 
 let configuredDefaultProjectDir = ''
 
-function workspaceCwdKey(connection: HermesConnection | null = $connection.get()): string {
+function workspaceCwdKey(connection: ZavorthConnection | null = $connection.get()): string {
   if (connection?.mode !== 'remote') {
     return WORKSPACE_CWD_KEY
   }
@@ -765,7 +765,7 @@ export function touchSessionActivity(
   })
 }
 
-export const $connection = atom<HermesConnection | null>(null)
+export const $connection = atom<ZavorthConnection | null>(null)
 export const $gatewayState = atom<ConnectionState>('idle')
 export const $sessions = atom<SessionInfo[]>([])
 // Cron-job sessions (source === 'cron') are fetched as their own list so the
@@ -1241,7 +1241,7 @@ function rescopeComposerSelection(nextScope: string | null): void {
 
 /** Publish an exact registry route before active-profile effects can persist a
  * forced default. A registry id is authority even while its descriptive
- * HermesConnection lookup is unavailable. */
+ * ZavorthConnection lookup is unavailable. */
 export function setComposerSelectionOwner(connectionId: string, profile: string): void {
   rescopeComposerSelection(
     `.registry.${encodeURIComponent(connectionId)}.${encodeURIComponent(profile.trim() || 'default')}`
@@ -1253,7 +1253,7 @@ export function clearComposerSelectionOwner(): void {
   rescopeComposerSelection(null)
 }
 
-export const setConnection = (next: Updater<HermesConnection | null>) => {
+export const setConnection = (next: Updater<ZavorthConnection | null>) => {
   updateAtom($connection, next)
   // Repoint connection-scoped persistence (pins, manual session order,
   // remembered navigation) at the new backend's storage scope before any

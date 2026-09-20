@@ -15,7 +15,7 @@
  * under `vm`.
  */
 
-import type * as HermesSdk from '@zavorth/plugin-sdk'
+import type * as ZavorthSdk from '@zavorth/plugin-sdk'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { RosterRow } from './types'
@@ -27,7 +27,7 @@ const { markSessionUnreadFinished, notify, request } = vi.hoisted(() => ({
 }))
 
 vi.mock('@zavorth/plugin-sdk', async importOriginal => {
-  const sdk = await importOriginal<typeof HermesSdk>()
+  const sdk = await importOriginal<typeof ZavorthSdk>()
 
   return {
     ...sdk,

@@ -266,7 +266,7 @@ declare global {
         set: (name: string | null) => Promise<DesktopActiveProfile>
       }
       api: <T>(request: ZavorthApiRequest) => Promise<T>
-      notify: (payload: HermesNotification) => Promise<boolean>
+      notify: (payload: ZavorthNotification) => Promise<boolean>
       requestMicrophoneAccess: () => Promise<boolean>
       /** read_window_below tool: metadata for the OS window directly underneath this one (never pixels). */
       readWindowBelow?: () => Promise<{
@@ -1520,31 +1520,31 @@ export interface BackendExit {
 }
 
 // Backward-compatibility aliases for legacy Hermes type symbols
-export type HermesTerminalSession = ZavorthTerminalSession
-export type HermesTerminalExit = ZavorthTerminalExit
-export type HermesConnection = ZavorthConnection
-export type HermesTitleBarTheme = ZavorthTitleBarTheme
-export type HermesActiveWork = ZavorthActiveWork
-export type HermesWindowState = ZavorthWindowState
-export type HermesApiRequest = ZavorthApiRequest
-export type HermesPreviewTarget = ZavorthPreviewTarget
-export type HermesReadFileTextResult = ZavorthReadFileTextResult
-export type HermesPreviewWatch = ZavorthPreviewWatch
-export type HermesGitWorktree = ZavorthGitWorktree
-export type HermesGitBranch = ZavorthGitBranch
-export type HermesGitBaseBranch = ZavorthGitBaseBranch
-export type HermesRepoStatusFile = ZavorthRepoStatusFile
-export type HermesRepoStatus = ZavorthRepoStatus
-export type HermesReviewFile = ZavorthReviewFile
-export type HermesReviewList = ZavorthReviewList
-export type HermesReviewPr = ZavorthReviewPr
-export type HermesBranchPullRequest = ZavorthBranchPullRequest
-export type HermesRepoPullRequests = ZavorthRepoPullRequests
-export type HermesPrComment = ZavorthPrComment
-export type HermesReviewShipInfo = ZavorthReviewShipInfo
-export type HermesReadDirEntry = ZavorthReadDirEntry
-export type HermesReadDirResult = ZavorthReadDirResult
-export type HermesPreviewFileChanged = ZavorthPreviewFileChanged
-export type HermesSelectPathsOptions = ZavorthSelectPathsOptions
-export type HermesReviewScope = ZavorthReviewScope
-export type HermesNotification = ZavorthNotification
+export type ZavorthTerminalSession = ZavorthTerminalSession
+export type ZavorthTerminalExit = ZavorthTerminalExit
+export type ZavorthConnection = ZavorthConnection
+export type ZavorthTitleBarTheme = ZavorthTitleBarTheme
+export type ZavorthActiveWork = ZavorthActiveWork
+export type ZavorthWindowState = ZavorthWindowState
+export type ZavorthApiRequest = ZavorthApiRequest
+export type ZavorthPreviewTarget = ZavorthPreviewTarget
+export type ZavorthReadFileTextResult = ZavorthReadFileTextResult
+export type ZavorthPreviewWatch = ZavorthPreviewWatch
+export type ZavorthGitWorktree = ZavorthGitWorktree
+export type ZavorthGitBranch = ZavorthGitBranch
+export type ZavorthGitBaseBranch = ZavorthGitBaseBranch
+export type ZavorthRepoStatusFile = ZavorthRepoStatusFile
+export type ZavorthRepoStatus = ZavorthRepoStatus
+export type ZavorthReviewFile = ZavorthReviewFile
+export type ZavorthReviewList = ZavorthReviewList
+export type ZavorthReviewPr = ZavorthReviewPr
+export type ZavorthBranchPullRequest = ZavorthBranchPullRequest
+export type ZavorthRepoPullRequests = ZavorthRepoPullRequests
+export type ZavorthPrComment = ZavorthPrComment
+export type ZavorthReviewShipInfo = ZavorthReviewShipInfo
+export type ZavorthReadDirEntry = ZavorthReadDirEntry
+export type ZavorthReadDirResult = ZavorthReadDirResult
+export type ZavorthPreviewFileChanged = ZavorthPreviewFileChanged
+export type ZavorthSelectPathsOptions = ZavorthSelectPathsOptions
+export type ZavorthReviewScope = ZavorthReviewScope
+export type ZavorthNotification = ZavorthNotification

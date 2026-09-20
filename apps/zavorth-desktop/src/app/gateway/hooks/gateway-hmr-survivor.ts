@@ -3,13 +3,13 @@
 // self-accept so this module's own reload doesn't reset the cache. Prod strips
 // import.meta.hot → byte-for-byte unchanged live unmount.
 
-import type { HermesConnection } from '@/global'
-import type { HermesGateway } from '@/zavorth'
+import type { ZavorthConnection } from '@/global'
+import type { ZavorthGateway } from '@/zavorth'
 
 export interface GatewaySurvivor {
-  gateway: HermesGateway
+  gateway: ZavorthGateway
   profile: string
-  connection: HermesConnection | null
+  connection: ZavorthConnection | null
 }
 
 // One slot on globalThis, keyed by a process-stable Symbol so repeated imports

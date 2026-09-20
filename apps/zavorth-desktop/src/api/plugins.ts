@@ -1,6 +1,6 @@
 import { reconnectBackoffDelayMs } from '@zavorth/shared'
 
-import type { HermesConnection } from '@/global'
+import type { ZavorthConnection } from '@/global'
 import { RECONNECT_ATTEMPT_TIMEOUT_MS, withTimeout } from '@/lib/with-timeout'
 
 import { getApiRequestConnection, getApiRequestProfile, zavorthClient, profileScoped } from './client'
@@ -19,7 +19,7 @@ import { getApiRequestConnection, getApiRequestProfile, zavorthClient, profileSc
  *  openSecondary bounds the same *For/plain pair.
  *
  *  Exported for tests. */
-export async function activeConnection(): Promise<HermesConnection> {
+export async function activeConnection(): Promise<ZavorthConnection> {
   const getConnectionFor = window.zavorthDesktop.getConnectionFor
   const connectionId = getApiRequestConnection()
   const profile = getApiRequestProfile()
@@ -44,7 +44,7 @@ export async function activeConnection(): Promise<HermesConnection> {
 export interface PluginRestOptions {
   method?: string
   body?: unknown
-  /** Single-file multipart upload (see HermesApiRequest.upload). */
+  /** Single-file multipart upload (see ZavorthApiRequest.upload). */
   upload?: { filename: string; contentType?: string; bytes: ArrayBuffer }
   timeoutMs?: number
 }

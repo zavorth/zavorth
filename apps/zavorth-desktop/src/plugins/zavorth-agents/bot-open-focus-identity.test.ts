@@ -17,7 +17,7 @@
  * Ported from tests/bot-open-focus-identity.test.mjs.
  */
 
-import type * as HermesSdk from '@zavorth/plugin-sdk'
+import type * as ZavorthSdk from '@zavorth/plugin-sdk'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { RosterRow } from './types'
@@ -28,7 +28,7 @@ const { ackStoredSessionId, openBotCanonicalChat } = vi.hoisted(() => ({
 }))
 
 vi.mock('@zavorth/plugin-sdk', async importOriginal => {
-  const sdk = await importOriginal<typeof HermesSdk>()
+  const sdk = await importOriginal<typeof ZavorthSdk>()
 
   return { ...sdk, ackStoredSessionId }
 })

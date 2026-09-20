@@ -6,7 +6,7 @@ import { saveHermesConfig } from '@/zavorth'
 import { useI18n } from '@/i18n'
 import { notifyError } from '@/store/notifications'
 import { CHAT_FONT_SUGGESTIONS, normalizeChatFontFamily, setChatFontFamilyFromConfig } from '@/themes/chat-font'
-import type { HermesConfigRecord } from '@/types/zavorth'
+import type { ZavorthConfigRecord } from '@/types/zavorth'
 
 import { setHermesConfigCache, useHermesConfigRecord } from '../hooks/use-config-record'
 import { useOnProfileSwitch } from '../hooks/use-on-profile-switch'
@@ -18,7 +18,7 @@ import { ListRow } from './primitives'
 const AUTOSAVE_DELAY_MS = 550
 const CONFIG_PATH = 'desktop.font_family'
 
-function fontFamilyFromConfig(config: HermesConfigRecord): string {
+function fontFamilyFromConfig(config: ZavorthConfigRecord): string {
   return normalizeChatFontFamily(getNested(config, CONFIG_PATH))
 }
 

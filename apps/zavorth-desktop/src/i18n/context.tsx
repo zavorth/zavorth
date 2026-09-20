@@ -1,7 +1,7 @@
 import { applyDocumentLocale, isRecord } from '@zavorth/shared/i18n'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { getHermesConfigRecord, type HermesConfigRecord, saveHermesConfig } from '@/zavorth'
+import { getHermesConfigRecord, type ZavorthConfigRecord, saveHermesConfig } from '@/zavorth'
 
 import { bundledTranslations } from './catalog'
 import {
@@ -20,8 +20,8 @@ import type { Locale, Translations } from './types'
 export { LOCALE_META } from './languages'
 
 export interface I18nConfigClient {
-  getConfig: () => Promise<HermesConfigRecord>
-  saveConfig: (config: HermesConfigRecord) => Promise<{ ok: boolean }>
+  getConfig: () => Promise<ZavorthConfigRecord>
+  saveConfig: (config: ZavorthConfigRecord) => Promise<{ ok: boolean }>
 }
 
 const defaultConfigClient: I18nConfigClient = {
@@ -43,11 +43,11 @@ const defaultConfigClient: I18nConfigClient = {
   }
 }
 
-export function getConfigDisplayLanguage(config: HermesConfigRecord): unknown {
+export function getConfigDisplayLanguage(config: ZavorthConfigRecord): unknown {
   return isRecord(config.display) ? config.display.language : undefined
 }
 
-export function withConfigDisplayLanguage(config: HermesConfigRecord, locale: Locale): HermesConfigRecord {
+export function withConfigDisplayLanguage(config: ZavorthConfigRecord, locale: Locale): ZavorthConfigRecord {
   const display = isRecord(config.display) ? config.display : {}
 
   return {

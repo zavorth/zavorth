@@ -47,11 +47,11 @@ vi.mock('@/zavorth', async importOriginal => {
     }
   }
 
-  return { ...actual, HermesGateway: FakeHermesGateway }
+  return { ...actual, ZavorthGateway: FakeHermesGateway }
 })
 
 import type * as ZavorthModule from '@/zavorth'
-import type { HermesGateway } from '@/zavorth'
+import type { ZavorthGateway } from '@/zavorth'
 import {
   $gateway,
   closeSecondaryGateways,
@@ -71,7 +71,7 @@ interface TestGateway {
   wsUrl?: string
 }
 
-const fakeGateway = { connectionState: 'open' } as unknown as HermesGateway
+const fakeGateway = { connectionState: 'open' } as unknown as ZavorthGateway
 
 const remoteConnection = {
   authMode: 'oauth' as const,
@@ -168,8 +168,8 @@ async function activateRemoteGateway() {
   const desktop = installRemoteDesktop()
   const primary = makePrimaryGateway()
 
-  setPrimaryGateway(primary as unknown as HermesGateway, 'default')
-  $gateway.set(primary as unknown as HermesGateway)
+  setPrimaryGateway(primary as unknown as ZavorthGateway, 'default')
+  $gateway.set(primary as unknown as ZavorthGateway)
   await ensureGatewayForAgent('ssh-source', 'research')
 
   const gateway = $gateway.get() as unknown as TestGateway
@@ -343,8 +343,8 @@ describe('useGatewayRequest', () => {
     const primary = makePrimaryGateway()
     primary.request.mockRejectedValueOnce(new Error('connection closed')).mockResolvedValueOnce({ recovered: true })
 
-    setPrimaryGateway(primary as unknown as HermesGateway, 'default')
-    $gateway.set(primary as unknown as HermesGateway)
+    setPrimaryGateway(primary as unknown as ZavorthGateway, 'default')
+    $gateway.set(primary as unknown as ZavorthGateway)
     $gatewayState.set('closed')
 
     const { result } = renderHook(() => useGatewayRequest())
@@ -371,7 +371,7 @@ describe('useGatewayRequest', () => {
     const dropped = {
       connectionState: 'closed',
       request: vi.fn().mockRejectedValue(new Error('connection closed'))
-    } as unknown as HermesGateway
+    } as unknown as ZavorthGateway
 
     const getConnection = vi.fn(() => new Promise(() => undefined))
 

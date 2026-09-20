@@ -1,6 +1,5 @@
-﻿import { HermesGateway, hermesApi } from '@/zavorth'
+﻿import { ZavorthGateway, zavorthApi } from '@/zavorth'
 
-export class ZavorthGatewayClient extends HermesGateway {}
+export class ZavorthGatewayClient extends ZavorthGateway {}
 
-export const zavorthApi = hermesApi
-export const ZavorthGateway = HermesGateway
+export { ZavorthGateway, zavorthApi }

@@ -1,5 +1,5 @@
 import type { GatewayEvent } from '@zavorth/shared'
-import type { HermesSkin } from '@zavorth/shared/skin'
+import type { ZavorthSkin } from '@zavorth/shared/skin'
 
 import {
   notifyCronChanged,
@@ -53,7 +53,7 @@ export function handleLifecycleEvent(ctx: GatewayEventContext): boolean {
     // A runtime skin switch (Zavorth activating an authored skin, or `/skin`
     // on another surface). Only the active source+profile's change repaints.
     if (fromActiveSource()) {
-      ingestBackendSkin(payload as HermesSkin | undefined, { apply: true })
+      ingestBackendSkin(payload as ZavorthSkin | undefined, { apply: true })
     }
 
     return true

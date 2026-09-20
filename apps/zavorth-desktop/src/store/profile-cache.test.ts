@@ -2,7 +2,7 @@ import { atom } from 'nanostores'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { setApiRequestConnection } from '@/api/client'
-import type { DesktopAgentRoster, HermesConnection } from '@/global'
+import type { DesktopAgentRoster, ZavorthConnection } from '@/global'
 import { $fleetRoster, _resetFleetRosterForTests } from '@/store/fleet-roster'
 import type { ProfileInfo } from '@/types/zavorth'
 
@@ -25,13 +25,13 @@ const profile = (name: string): ProfileInfo => ({
   skill_count: 0
 })
 
-const descriptor = (connectionId: string): HermesConnection =>
+const descriptor = (connectionId: string): ZavorthConnection =>
   ({
     connectionId,
     baseUrl: `https://${connectionId}.example.com`,
     mode: 'remote',
     profile: 'default'
-  }) as HermesConnection
+  }) as ZavorthConnection
 
 function activate(connectionId: string) {
   setApiRequestConnection(connectionId)

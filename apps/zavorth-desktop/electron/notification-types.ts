@@ -16,5 +16,3 @@ export interface ZavorthNotification {
   notifyId?: string
   actions?: { id: string; text: string; activate?: string }[]
 }
-
-export type HermesNotification = ZavorthNotification
