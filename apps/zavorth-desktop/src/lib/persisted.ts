@@ -2,14 +2,16 @@ import { atom, type WritableAtom } from 'nanostores'
 
 import { readKey, writeKey } from './storage'
 
-// A nanostore that auto-persists. Reads its seed from localStorage through the
-// storage choke point (so every read/write is observable in one place) and
-// writes back on every change — no per-atom subscribe boilerplate.
+// Reactive atoms backed by localStorage: each atom seeds itself through the
+// single storage choke point (keeping every access observable) and flushes on
+// change, eliminating hand-wired subscribe calls at every consumer.
 //
-//   export const $foo = persistentAtom('zavorth.presentation.example_flag', false, Codecs.bool)
+//   export const $darkHud = persistentAtom('zavorth.showcase.dark_hud', false, Codecs.bool)
 
-// Maps a value to/from its stored string form. `decode` only ever sees a real
-// stored string (absence falls back); `encode` returning null removes the key.
+// Bidirectional shape adapter between the runtime value and its durable string
+// form. `decode` is guaranteed to receive an actual stored string (missing keys
+// resolve to the caller's default beforehand); when `encode` yields null the
+// entry is erased rather than persisted.
 export interface Codec<T> {
   decode(raw: string): T
   encode(value: T): null | string
@@ -19,7 +21,8 @@ export const Codecs = {
   bool: { decode: raw => raw === 'true', encode: (value: boolean) => String(value) } as Codec<boolean>,
   nullableText: { decode: raw => raw, encode: value => value } as Codec<null | string>,
   text: { decode: raw => raw, encode: (value: string) => value } as Codec<string>,
-  // Mirrors storedStringArray/persistStringArray: drops non-strings, empty → removed.
+  // Matches the string[] helpers in ./storage: non-string members are dropped
+  // and an empty list wipes the entry instead of writing "[]".
   stringArray: {
     decode: raw => {
       const parsed = JSON.parse(raw) as unknown
@@ -30,7 +33,8 @@ export const Codecs = {
     },
     encode: value => (value.length === 0 ? null : JSON.stringify(value))
   } as Codec<string[]>,
-  // Mirrors storedStringRecord/persistStringRecord: keeps only string values.
+  // Matches the record helpers in ./storage: anything that isn't a plain
+  // string-valued object decodes to an empty record.
   stringRecord: {
     decode: raw => {
       const parsed = JSON.parse(raw) as unknown

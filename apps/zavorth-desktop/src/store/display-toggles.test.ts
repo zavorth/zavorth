@@ -11,7 +11,7 @@ vi.mock('@/store/gateway', () => ({
 
 const { mirrorDisplayToggle } = await import('./display-toggles')
 
-const STORAGE_KEY = 'zavorth.presentation.test_toggle.v1'
+const STORAGE_KEY = 'zavorth.showcase.toggle_probe.v1'
 
 const $enabled = atom(true)
 
