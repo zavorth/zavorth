@@ -12,6 +12,14 @@ ZavorthPersonalOpsAdapter,
   ZavorthPersonalOpsAdapterResult,
 } from './ZavorthPersonalOpsRuntimeService.js';
 
+import {
+  PERSONAL_OPS_CAPABILITY_CATALOG,
+} from './personal-ops/PersonalOpsCapabilityContract.js';
+
+import type {
+  ZavorthPersonalOpsCapabilityDescriptor,
+} from './personal-ops/PersonalOpsCapabilityContract.js';
+
 type SecureStorageLike = Pick<SecureStorageService, 'readSecret' | 'writeSecret'>;
 
 export type ZavorthPersonalOpsLiveAdapterOptions = {
@@ -47,6 +55,10 @@ abstract class PersonalOpsRestAdapter {
   }
 
   protected abstract provider(): ZavorthPersonalOpsOAuthProvider;
+
+  public capabilities(): readonly ZavorthPersonalOpsCapabilityDescriptor[] {
+    return PERSONAL_OPS_CAPABILITY_CATALOG;
+  }
 
   protected async requestJson(
     input: ZavorthPersonalOpsAdapterInput,

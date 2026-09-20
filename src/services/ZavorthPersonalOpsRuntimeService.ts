@@ -15,6 +15,16 @@ ZavorthPersonalOpsGoogleAdapter,
 } from './ZavorthPersonalOpsLiveAdapters.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
+import {
+  adapterSupportsCapability,
+  PERSONAL_OPS_CAPABILITY_CATALOG,
+  resolvePersonalOpsCapability,
+} from './personal-ops/PersonalOpsCapabilityContract.js';
+
+import type {
+  ZavorthPersonalOpsCapabilityDescriptor,
+} from './personal-ops/PersonalOpsCapabilityContract.js';
+
 export type ZavorthPersonalOpsKind = 'email' | 'calendar' | 'task';
 
 export type ZavorthPersonalOpsProfile =
@@ -49,7 +59,7 @@ export type ZavorthPersonalOpsAdapterInput = {
   connector: ZavorthRuntimePersonalConnector;
   connectorId: string;
   provider: string;
-  operation: ZavorthPersonalOpsOperation;
+  operation: string;
   payload: Record<string, unknown>;
   approvalId: string;
   credentialRefs: string[];
@@ -58,17 +68,23 @@ export type ZavorthPersonalOpsAdapterInput = {
 
 export type ZavorthPersonalOpsAdapterResult = Record<string, unknown>;
 
+export type ZavorthPersonalOpsAdapterMethod = (
+  input: ZavorthPersonalOpsAdapterInput,
+) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
+
 export type ZavorthPersonalOpsAdapter = Partial<{
-  readEmail: (input: ZavorthPersonalOpsAdapterInput) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
-  draftEmail: (input: ZavorthPersonalOpsAdapterInput) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
-  sendEmail: (input: ZavorthPersonalOpsAdapterInput) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
-  readCalendar: (input: ZavorthPersonalOpsAdapterInput) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
-  createCalendarEvent: (input: ZavorthPersonalOpsAdapterInput) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
-  updateCalendarEvent: (input: ZavorthPersonalOpsAdapterInput) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
-  readTasks: (input: ZavorthPersonalOpsAdapterInput) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
-  createTask: (input: ZavorthPersonalOpsAdapterInput) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
-  updateTask: (input: ZavorthPersonalOpsAdapterInput) => Promise<ZavorthPersonalOpsAdapterResult> | ZavorthPersonalOpsAdapterResult;
-}>;
+  readEmail: ZavorthPersonalOpsAdapterMethod;
+  draftEmail: ZavorthPersonalOpsAdapterMethod;
+  sendEmail: ZavorthPersonalOpsAdapterMethod;
+  readCalendar: ZavorthPersonalOpsAdapterMethod;
+  createCalendarEvent: ZavorthPersonalOpsAdapterMethod;
+  updateCalendarEvent: ZavorthPersonalOpsAdapterMethod;
+  readTasks: ZavorthPersonalOpsAdapterMethod;
+  createTask: ZavorthPersonalOpsAdapterMethod;
+  updateTask: ZavorthPersonalOpsAdapterMethod;
+}> & {
+  capabilities?: () => readonly ZavorthPersonalOpsCapabilityDescriptor[];
+};
 
 export type ZavorthPersonalOpsConnectAccountInput = {
   kind: ZavorthPersonalOpsKind | string;
@@ -86,8 +102,10 @@ export type ZavorthPersonalOpsConnectAccountInput = {
   profile?: ZavorthPersonalOpsProfile | null;
 };
 
+export type ZavorthPersonalOpsOperationId = ZavorthPersonalOpsOperation | (string & {});
+
 export type ZavorthPersonalOpsExecuteInput = {
-  operation: ZavorthPersonalOpsOperation;
+  operation: ZavorthPersonalOpsOperationId;
   connectorId: string;
   payload?: Record<string, unknown> | null;
   approved?: boolean | null;
@@ -103,7 +121,7 @@ export type ZavorthPersonalOpsVisibility = {
 
 export type ZavorthPersonalOpsPreview = {
   previewId: string;
-  operation: ZavorthPersonalOpsOperation | 'connect-account';
+  operation: ZavorthPersonalOpsOperationId | 'connect-account';
   requiresApproval: true;
   reason: string;
   payloadSummary: {
@@ -118,7 +136,7 @@ export type ZavorthPersonalOpsReceipt = {
   id: string;
   createdAt: string;
   source: 'ZavorthPersonalOpsRuntimeService';
-  operation: ZavorthPersonalOpsOperation | 'connect-account';
+  operation: ZavorthPersonalOpsOperationId | 'connect-account';
   connectorId: string;
   provider: string;
   status: 'configured' | 'pending-approval' | 'applied' | 'blocked' | 'failed';
@@ -179,22 +197,6 @@ export type ZavorthPersonalOpsRuntimeOptions = {
   secureIntegration?: SecureIntegrationLike;
   secureStorage?: Pick<SecureStorageService, 'readSecret' | 'writeSecret'>;
   adapters?: Record<string, ZavorthPersonalOpsAdapter | undefined>;
-};
-
-const OPERATION_METHODS: Record<ZavorthPersonalOpsOperation, {
-  kind: ZavorthPersonalOpsKind;
-  method: keyof ZavorthPersonalOpsAdapter;
-  label: string;
-}> = {
-  'email.read': { kind: 'email', method: 'readEmail', label: 'read email' },
-  'email.draft': { kind: 'email', method: 'draftEmail', label: 'create email draft' },
-  'email.send': { kind: 'email', method: 'sendEmail', label: 'send email' },
-  'calendar.read': { kind: 'calendar', method: 'readCalendar', label: 'read calendar' },
-  'calendar.create-event': { kind: 'calendar', method: 'createCalendarEvent', label: 'create calendar event' },
-  'calendar.update-event': { kind: 'calendar', method: 'updateCalendarEvent', label: 'update calendar event' },
-  'task.read': { kind: 'task', method: 'readTasks', label: 'read tasks' },
-  'task.create': { kind: 'task', method: 'createTask', label: 'create task' },
-  'task.update': { kind: 'task', method: 'updateTask', label: 'update task' },
 };
 
 export class ZavorthPersonalOpsRuntimeService {
@@ -312,16 +314,43 @@ export class ZavorthPersonalOpsRuntimeService {
   }
 
   public async executeOperation(input: ZavorthPersonalOpsExecuteInput): Promise<ZavorthPersonalOpsExecuteResult> {
-    const definition = OPERATION_METHODS[input.operation];
+    const capability = this.resolveCapability(input.operation);
     const profile = normalizeProfile(input.profile);
     const payload = record(input.payload) || {};
     const connectorId = safeId(input.connectorId);
     const connector = findConnector(this.runtimeStateBus.buildSnapshot(), connectorId);
     const provider = this.providersByConnectorId.get(connectorId) || inferProvider(connector);
+    if (!capability) {
+      const connectorKind = connector ? connector.kind : 'unknown';
+      const preview = this.buildPreview({
+        operation: input.operation,
+        payload,
+        reason: `${input.operation} is not declared by any personal ops adapter or the canonical capability catalog.`,
+      });
+      return this.operationResult({
+        operation: input.operation,
+        connectorId,
+        connectorKind,
+        provider,
+        status: 'blocked',
+        phase: 'preview',
+        preview,
+        approval: {
+          required: true,
+          approved: false,
+          approvalId: clean(input.approvalId) || this.nextId('personal-ops-approval'),
+        },
+        attempted: false,
+        adapterMethod: null,
+        result: null,
+        profile,
+        error: 'personal_ops_operation_unsupported',
+      });
+    }
     const preview = this.buildPreview({
       operation: input.operation,
       payload,
-      reason: `${definition.label} touches personal data and must pass approval before adapter execution.`,
+      reason: `${capability.label} touches personal data and must pass approval before adapter execution.`,
     });
     const approvalId = clean(input.approvalId) || this.nextId('personal-ops-approval');
     const verifiedApproval = input.approved === true
@@ -340,20 +369,20 @@ export class ZavorthPersonalOpsRuntimeService {
       return this.operationResult({
         operation: input.operation,
         connectorId,
-        connectorKind: definition.kind,
+        connectorKind: capability.kind as ZavorthPersonalOpsKind,
         provider,
         status: 'blocked',
         phase: 'preview',
         preview,
         approval,
         attempted: false,
-        adapterMethod: definition.method,
+        adapterMethod: capability.adapterMethod,
         result: null,
         profile,
         error: 'personal_connector_not_configured',
       });
     }
-    if (connector.kind !== definition.kind) {
+    if (connector.kind !== capability.kind) {
       return this.operationResult({
         operation: input.operation,
         connectorId,
@@ -364,7 +393,7 @@ export class ZavorthPersonalOpsRuntimeService {
         preview,
         approval,
         attempted: false,
-        adapterMethod: definition.method,
+        adapterMethod: capability.adapterMethod,
         result: null,
         profile,
         error: 'personal_connector_kind_mismatch',
@@ -381,7 +410,7 @@ export class ZavorthPersonalOpsRuntimeService {
         preview,
         approval,
         attempted: false,
-        adapterMethod: definition.method,
+        adapterMethod: capability.adapterMethod,
         result: null,
         profile,
         error: 'approval_required',
@@ -389,8 +418,7 @@ export class ZavorthPersonalOpsRuntimeService {
     }
 
     const adapter = this.adapters[provider] || this.adapters.custom || this.adapters.local;
-    const adapterMethod = adapter?.[definition.method];
-    if (!adapter || typeof adapterMethod !== 'function') {
+    if (!adapter || !adapterSupportsCapability(adapter, capability)) {
       return this.operationResult({
         operation: input.operation,
         connectorId,
@@ -401,13 +429,14 @@ export class ZavorthPersonalOpsRuntimeService {
         preview,
         approval,
         attempted: false,
-        adapterMethod: definition.method,
+        adapterMethod: capability.adapterMethod,
         result: null,
         profile,
         error: 'personal_ops_adapter_not_available',
       });
     }
 
+    const adapterMethod = (adapter as unknown as Record<string, unknown>)[capability.adapterMethod] as ZavorthPersonalOpsAdapterMethod;
     try {
       const result = await adapterMethod.call(adapter, {
         connector,
@@ -430,15 +459,15 @@ export class ZavorthPersonalOpsRuntimeService {
         preview,
         approval,
         attempted: true,
-        adapterMethod: definition.method,
+        adapterMethod: capability.adapterMethod,
         result: record(result) || {},
         profile,
         error: null,
       });
     } catch (error: unknown) {
       const err = asErrorLike(error);
-      logger.warn('[Zavorth Personal Ops Runtime] connection failed', error);
-    return this.operationResult({
+      logger.warn('[Zavorth Personal Ops Runtime] adapter execution failed', error);
+      return this.operationResult({
         operation: input.operation,
         connectorId,
         connectorKind: connector.kind,
@@ -448,17 +477,17 @@ export class ZavorthPersonalOpsRuntimeService {
         preview,
         approval,
         attempted: true,
-        adapterMethod: definition.method,
+        adapterMethod: capability.adapterMethod,
         result: null,
         profile,
         error: error instanceof Error ? err.message : 'personal_ops_adapter_failed',
       });
-  }
+    }
   }
 
   private hasVerifiedApproval(input: {
     approvalId: string;
-    operation: ZavorthPersonalOpsOperation;
+    operation: string;
     connectorId: string;
   }): boolean {
     const approvalId = clean(input.approvalId);
@@ -480,16 +509,16 @@ export class ZavorthPersonalOpsRuntimeService {
   }
 
   private operationResult(input: {
-    operation: ZavorthPersonalOpsOperation;
+    operation: ZavorthPersonalOpsOperationId;
     connectorId: string;
-    connectorKind: ZavorthPersonalOpsKind;
+    connectorKind: ZavorthPersonalOpsKind | 'unknown';
     provider: string;
     status: ZavorthPersonalOpsExecuteResult['status'];
     phase: ZavorthPersonalOpsReceipt['phase'];
     preview: ZavorthPersonalOpsPreview;
     approval: ZavorthPersonalOpsReceipt['approval'];
     attempted: boolean;
-    adapterMethod: keyof ZavorthPersonalOpsAdapter;
+    adapterMethod: string | null;
     result: ZavorthPersonalOpsAdapterResult | null;
     profile: string;
     error: string | null;
@@ -523,7 +552,7 @@ export class ZavorthPersonalOpsRuntimeService {
   }
 
   private buildPreview(input: {
-    operation: ZavorthPersonalOpsOperation | 'connect-account';
+    operation: ZavorthPersonalOpsOperationId | 'connect-account';
     payload: Record<string, unknown>;
     reason: string;
   }): ZavorthPersonalOpsPreview {
@@ -537,7 +566,7 @@ export class ZavorthPersonalOpsRuntimeService {
   }
 
   private buildReceipt(input: {
-    operation: ZavorthPersonalOpsOperation | 'connect-account';
+    operation: ZavorthPersonalOpsOperationId | 'connect-account';
     connectorId: string;
     connectorKind: ZavorthPersonalOpsKind | 'unknown';
     provider: string;
@@ -547,7 +576,7 @@ export class ZavorthPersonalOpsRuntimeService {
     approved: boolean;
     approvalId: string | null;
     attempted: boolean;
-    adapterMethod: keyof ZavorthPersonalOpsAdapter | null;
+    adapterMethod: string | null;
     result: ZavorthPersonalOpsAdapterResult | null;
     profile: string;
     error: string | null;
@@ -596,7 +625,7 @@ export class ZavorthPersonalOpsRuntimeService {
   }
 
   private publishOperationState(
-    operation: ZavorthPersonalOpsOperation,
+    operation: string,
     connector: ZavorthRuntimePersonalConnector,
     provider: string,
   ): void {
@@ -624,6 +653,34 @@ export class ZavorthPersonalOpsRuntimeService {
   private nextId(prefix: string): string {
     this.sequence += 1;
     return `${prefix}-${this.now().getTime().toString(36)}-${this.sequence}`;
+  }
+
+  public listCapabilities(): readonly ZavorthPersonalOpsCapabilityDescriptor[] {
+    const merged = new Map<string, ZavorthPersonalOpsCapabilityDescriptor>();
+    for (const capability of PERSONAL_OPS_CAPABILITY_CATALOG) {
+      merged.set(capability.operation, capability);
+    }
+    for (const adapter of Object.values(this.adapters)) {
+      for (const declared of adapter?.capabilities?.() || []) {
+        if (!merged.has(declared.operation)) {
+          merged.set(declared.operation, declared);
+        }
+      }
+    }
+    return [...merged.values()];
+  }
+
+  private resolveCapability(operation: string): ZavorthPersonalOpsCapabilityDescriptor | null {
+    const canonical = resolvePersonalOpsCapability(operation);
+    if (canonical) return canonical;
+    for (const adapter of Object.values(this.adapters)) {
+      const declared = adapter?.capabilities?.();
+      if (declared) {
+        const match = declared.find((entry) => entry.operation === operation);
+        if (match) return match;
+      }
+    }
+    return null;
   }
 }
 
