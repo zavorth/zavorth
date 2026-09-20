@@ -150,7 +150,7 @@ test('resolveStagedUpdaterBinary returns null off Windows even when hermes-setup
   let probes = 0
 
   const resolved = resolveStagedUpdaterBinary(home, {
-    // The installer stages hermes-setup on macOS/Linux too, so "it exists" is
+    // The installer stages zavorth-setup on macOS/Linux too, so "it exists" is
     // the normal case — and precisely the one that must not win.
     fileExists: () => {
       probes += 1

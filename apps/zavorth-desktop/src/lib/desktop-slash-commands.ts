@@ -75,7 +75,7 @@ export type DesktopActionId =
 /** A command fulfilled by opening a desktop overlay picker. */
 export type DesktopPickerId = 'model' | 'session'
 
-/** Why a known Hermes command has no desktop UI surface. */
+/** Why a known Zavorth command has no desktop UI surface. */
 export type DesktopUnavailableReason = 'advanced' | 'composer-voice' | 'messaging' | 'settings' | 'terminal'
 
 /**
@@ -171,7 +171,7 @@ const rpc = (
  * Local desktop overlay — actions, pickers, and dedicated RPCs the Electron
  * client owns. Registry commands without a row here are `exec` unless the
  * catalog marks them unavailable/hidden. New commands and plugins declare
- * `argument_mode` / `desktop` on the Python registry instead of adding a row.
+ * `argument_mode` / `desktop` on the the legacy Python toolchain registry instead of adding a row.
  */
 const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
   // Local client actions
@@ -284,17 +284,17 @@ const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
 
 /**
  * Offline fallback for the registry's `desktop=` metadata, dumped from
- * `hermes_cli/commands.py::desktop_surface_registry` by
+ * `the legacy CLI module (commands.py)::desktop_surface_registry` by
  * `scripts/dump_desktop_slash_registry.py`. The live `commands.catalog` answers
  * first (`specFromCatalog`); this copy only covers the gap before the backend
- * replies. A Python test and `desktop-slash-commands.test.ts` both fail when
- * the JSON drifts from either side, so the Python registry stays the single
+ * replies. A the legacy Python toolchain test and `desktop-slash-commands.test.ts` both fail when
+ * the JSON drifts from either side, so the the legacy Python toolchain registry stays the single
  * place a command's desktop disposition is authored.
  */
 const REGISTRY_DESKTOP_SURFACE: Readonly<Record<string, string>> = desktopSlashRegistry
 
 /**
- * Commands the Python registry has never heard of, so they cannot ride the
+ * Commands the the legacy Python toolchain registry has never heard of, so they cannot ride the
  * dump above. `/density`, `/details`, `/logs`, `/mouse` are Ink-process-local
  * display toggles handled inside `ui-tui/src/app/slash/commands/core.ts`
  * (three are advertised through `tui_gateway/server.py::_TUI_EXTRA`); `/pets`

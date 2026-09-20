@@ -1,15 +1,15 @@
 /**
  * In-app update mutual-exclusion marker (#50238).
  *
- * The Tauri updater writes HERMES_HOME/.hermes-update-in-progress for the whole
+ * The Tauri updater writes HERMES_HOME/.zavorth-update-in-progress for the whole
  * duration of an `--update` run (see apps/bootstrap-installer/src-tauri/src/
  * update.rs `UpdateMarkerGuard`). The marker body is two lines: the updater's
  * pid and the unix-seconds it started.
  *
  * Why: if the user relaunches the desktop mid-update — the window vanished with
  * no progress and looks crashed — a fresh instance must NOT spawn its own local
- * backend. That backend re-locks the venv shim, the updater's straggler cleanup
- * (`force_kill_other_hermes`, taskkill /IM hermes.exe) kills it, the launch
+ * backend. That backend re-locks the legacy virtualenv shim, the updater's straggler cleanup
+ * (`force_kill_other_hermes`, taskkill /IM zavorth.exe) kills it, the launch
  * fails with the 45s "backend didn't come up" timeout, and the user relaunches
  * into the same trap — an infinite respawn/kill loop. The desktop gates local
  * backend startup on this marker and parks until the update finishes.
@@ -107,14 +107,14 @@ export function readLiveUpdateMarker(
  * Write the update-in-progress marker *from the desktop* before handing off
  * to the detached updater.
  *
- * The Tauri-based hermes-setup.exe takes several seconds to initialise its
+ * The Tauri-based zavorth-setup.exe takes several seconds to initialise its
  * window and reach the Rust `run_update` entry point where it writes the
  * marker itself. During that gap the desktop's `app.quit()` teardown kills
  * the backend child, the renderer's WebSocket drops, and the renderer
  * immediately calls `ensureBackend()` → `waitForUpdateToFinish()`. Because
  * the updater hasn't written the marker yet, the gate sees no live update
- * and spawns a *new* backend — which re-locks `.pyd` files in the venv.
- * When the updater finally reaches the venv-rebuild stage it finds those
+ * and spawns a *new* backend — which re-locks `.pyd` files in the legacy virtualenv.
+ * When the updater finally reaches the legacy virtualenv-rebuild stage it finds those
  * files locked and the update bricks.
  *
  * Fix: the desktop writes the marker itself, using the spawned updater's

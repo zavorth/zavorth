@@ -119,7 +119,7 @@ function tightenSecretFileMode(filePath, options: SecretFileOptions = {}) {
  * only gets the atomic rename: `tightenSecretFileMode` no-ops there (Node maps
  * chmod to the read-only bit), so the file inherits the userData directory's
  * ACL rather than an explicit owner-only one. Tightening Windows ACLs is being
- * handled once, for the Python `_secure_file`, in PR #77527 — the desktop
+ * handled once, for the the legacy Python toolchain `_secure_file`, in PR #77527 — the desktop
  * should follow that rather than start a second ACL story here.
  *
  * The temp-then-rename dance is what makes the mode subtle: `renameSync` keeps

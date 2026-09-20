@@ -2,7 +2,7 @@
  * desktop-uninstall.ts
  *
  * Pure, electron-free helpers for the desktop Chat GUI uninstaller. These map
- * the three user-facing uninstall modes to the `hermes uninstall` CLI flags,
+ * the three user-facing uninstall modes to the `zavorth uninstall` CLI flags,
  * resolve the running app bundle/exe so a detached cleanup script can remove
  * it after the app quits, and build that cleanup script for each OS.
  *
@@ -12,17 +12,17 @@
  *
  * The three modes mirror the CLI's options exactly:
  *   - 'gui'  → remove ONLY the Chat GUI, keep the agent + all user data.
- *              `hermes uninstall --gui --yes`
+ *              `zavorth uninstall --gui --yes`
  *   - 'lite' → remove the GUI + agent code, KEEP user data (config / sessions
- *              / .env) for a future reinstall. `hermes uninstall --yes`
+ *              / .env) for a future reinstall. `zavorth uninstall --yes`
  *   - 'full' → remove everything: GUI + agent + all user data.
- *              `hermes uninstall --full --yes`
+ *              `zavorth uninstall --full --yes`
  *
- * Why a detached cleanup script: 'lite'/'full' delete the very venv the
- * `hermes` command runs from, and every mode may need to delete the running
+ * Why a detached cleanup script: 'lite'/'full' delete the very legacy virtualenv the
+ * `zavorth` command runs from, and every mode may need to delete the running
  * app bundle (locked on macOS/Windows while the process is alive). So we hand
  * the work to a detached child that waits for this app's PID to exit, runs the
- * Python uninstall, then removes the app bundle — then the app quits. Same
+ * the legacy Python toolchain uninstall, then removes the app bundle — then the app quits. Same
  * shape as the self-update swap-and-relaunch flow already in main.ts.
  */
 
@@ -31,9 +31,9 @@ import path from 'node:path'
 const UNINSTALL_MODES = ['gui', 'lite', 'full']
 
 /**
- * Map an uninstall mode to the `python -m hermes_cli.uninstall` argv (after the
- * python executable). Uses the dedicated lightweight module entrypoint (not
- * `hermes_cli.main`) so it can run under a system Python OUTSIDE the venv that
+ * Map an uninstall mode to the `the legacy Python toolchain -m the legacy CLI runtime.uninstall` argv (after the
+ * the legacy Python toolchain executable). Uses the dedicated lightweight module entrypoint (not
+ * `the legacy CLI runtime.main`) so it can run under a system the legacy Python toolchain OUTSIDE the legacy virtualenv that
  * lite/full delete — see the Finding-3 note in buildWindowsCleanupScript.
  * Throws on an unknown mode so a typo can't silently become a full wipe.
  */

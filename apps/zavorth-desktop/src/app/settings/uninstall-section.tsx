@@ -14,7 +14,7 @@ interface ModeOption {
   description: string
   /** Shown in the confirm step so people know exactly what disappears. */
   consequence: string
-  /** True when the option removes the Python agent (hidden if no agent). */
+  /** True when the option removes the the legacy Python toolchain agent (hidden if no agent). */
   needsAgent: boolean
 }
 

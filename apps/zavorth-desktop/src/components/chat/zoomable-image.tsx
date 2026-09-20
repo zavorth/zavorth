@@ -1,11 +1,12 @@
 'use client'
 
-import { type ComponentProps, useState } from 'react'
+import { type ComponentProps, useEffect, useState } from 'react'
 
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { useImageDownload } from '@/hooks/use-image-download'
 import { useI18n } from '@/i18n'
 import { Download } from '@/lib/icons'
+import { resolveMediaDisplaySrc } from '@/lib/media'
 import { cn } from '@/lib/utils'
 
 export interface ZoomableImageProps extends ComponentProps<'img'> {
@@ -21,9 +22,61 @@ export interface ImageActionCopy {
 export function ZoomableImage({ className, containerClassName, src, alt, slot, ...props }: ZoomableImageProps) {
   const { t } = useI18n()
   const copy = t.desktop
-  const { download, saving } = useImageDownload(src)
+  // A filesystem path can't paint until the desktop bridge resolves it into a
+  // data URL; only http(s)/data: are inline-safe.
+  const [resolved, setResolved] = useState<string | undefined>(() =>
+    src && /^(?:https?|data):/i.test(src) ? src : undefined
+  )
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (!src) {
+      return
+    }
+
+    let cancelled = false
+
+    if (/^(?:https?|data):/i.test(src)) {
+      setResolved(src)
+      setFailed(false)
+      return
+    }
+
+    setResolved(undefined)
+    setFailed(false)
+
+    resolveMediaDisplaySrc(src)
+      .then(value => {
+        if (!cancelled) {
+          setResolved(value)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFailed(true)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [src])
+
+  const { download, saving } = useImageDownload(resolved)
   const [lightboxOpen, setLightboxOpen] = useState(false)
-  const canOpen = Boolean(src)
+  const canOpen = Boolean(resolved)
+
+  if (failed) {
+    return (
+      <span className="block text-xs text-muted-foreground" data-slot={slot ?? 'aui_zoomable-image'}>
+        Couldn&apos;t load the image.
+      </span>
+    )
+  }
+
+  if (!resolved) {
+    return null
+  }
 
   return (
     <>
@@ -38,13 +91,13 @@ export function ZoomableImage({ className, containerClassName, src, alt, slot, .
           title={canOpen ? copy.openImage : undefined}
           type="button"
         >
-          <img alt={alt ?? ''} className={className} src={src} {...props} />
+          <img alt={alt ?? ''} className={className} src={resolved} {...props} />
         </button>
-        {src && (
+        {resolved && (
           <ImageActionButton className="group-hover/image:opacity-100" copy={copy} onClick={download} saving={saving} />
         )}
       </span>
-      {src && (
+      {resolved && (
         <ImageLightbox
           alt={alt}
           copy={copy}
@@ -52,7 +105,7 @@ export function ZoomableImage({ className, containerClassName, src, alt, slot, .
           onOpenChange={setLightboxOpen}
           open={lightboxOpen}
           saving={saving}
-          src={src}
+          src={resolved}
         />
       )}
     </>

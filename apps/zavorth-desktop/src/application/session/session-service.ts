@@ -3,7 +3,7 @@ import type { SessionRepository } from '@/domain/session'
 
 export class DesktopSessionApplicationService implements SessionRepository {
   async getById(sessionId: string) {
-    // Adapter to underlying store/hermes client
+    // Adapter to underlying store/zavorth client
     return null
   }
 

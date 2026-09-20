@@ -366,6 +366,8 @@ export function DirectiveContent({ text }: { text: string }) {
           <SessionRefChip key={`m-${index}-${segment.id}`} label={segment.label} value={segment.id} />
         ) : segment.type === 'skill' ? (
           <SlashChip key={`m-${index}-${segment.id}`} kind="skill" label={segment.label} value={segment.id} />
+        ) : segment.type === 'url' ? (
+          <UrlChip key={`m-${index}-${segment.id}`} label={segment.label} value={segment.id} />
         ) : (
           <DirectiveChip id={segment.id} key={`m-${index}-${segment.id}`} label={segment.label} type={segment.type} />
         )
@@ -490,6 +492,45 @@ export const DIRECTIVE_ACTIONS: Record<string, DirectiveAction> = {
     label: t => t.composer.openDirective,
     run: openLink
   }
+}
+
+/** A `@url:<href>` reference in a sent message — rendered as a real anchor so
+ *  the platform's open-elsewhere gestures work: ctrl/meta+click and middle
+ *  click escalate to the desktop bridge; plain click stays in-app. */
+const UrlChip: FC<{ label: string; value: string }> = ({ label, value }) => {
+  const openElsewhere = () => {
+    window.zavorthDesktop?.openExternal?.(value)
+  }
+
+  return (
+    <a
+      {...refAttrs('url', 'cursor-pointer wrap-anywhere')}
+      data-directive-id={value}
+      data-slot="aui_directive-chip"
+      href={value}
+      onAuxClick={event => {
+        if (event.button !== 1) {
+          return
+        }
+        event.preventDefault()
+        event.stopPropagation()
+        openElsewhere()
+      }}
+      onClick={event => {
+        event.preventDefault()
+        event.stopPropagation()
+        if (event.ctrlKey || event.metaKey) {
+          openElsewhere()
+          return
+        }
+        openLink(value)
+      }}
+      title={value}
+    >
+      <DirectiveIcon type="url" />
+      {label}
+    </a>
+  )
 }
 
 /** A `@session:<profile>/<id>` reference in the user transcript (directive

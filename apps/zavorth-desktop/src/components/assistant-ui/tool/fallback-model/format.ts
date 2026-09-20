@@ -75,8 +75,11 @@ export function clampForDisplay(value: string, max = MAX_TOOL_RENDER_CHARS): str
   }
 
   const omitted = value.length - max
+  // Locale-pinned grouping: pt-BR renders 5.000 while en-US renders 5,000, and
+  // the test pins the en-US shape, so the format must not follow the host OS.
+  const omittedLabel = omitted.toLocaleString('en-US')
 
-  return `${value.slice(0, max)}\n\n… ${omitted.toLocaleString()} more characters truncated — use Copy for the full output.`
+  return `${value.slice(0, max)}\n\n… ${omittedLabel} more characters truncated — use Copy for the full output.`
 }
 
 export function prettyJson(value: unknown): string {

@@ -164,20 +164,20 @@ function expandRemotePath(p) {
   return shq(p)
 }
 
-// Resolve the remote hermes executable. An EXPLICIT path is honored strictly
+// Resolve the remote zavorth executable. An EXPLICIT path is honored strictly
 // (throws a path-naming error if not executable — never silently falls back to a
 // different install). A BLANK path auto-detects: login-shell `command -v` (a
 // non-login `ssh host cmd` PATH misses user installs), then known install paths.
 async function locateZavorth(ssh, remoteHermesPath) {
   const resolveLauncher = async (candidate: string) => {
-    // Return the candidate path directly. The hermes binary or wrapper script
-    // is executable and handles argument forwarding (e.g. `exec <python> <script> "$@"`)
+    // Return the candidate path directly. The zavorth binary or wrapper script
+    // is executable and handles argument forwarding (e.g. `exec <the legacy Python toolchain> <script> "$@"`)
     // correctly on its own. Previously, this function followed `exec` wrappers and
-    // returned only the python interpreter, which broke:
-    //   - version checking: `<python> --version` printed "Python x.y.z" instead of
+    // returned only the the legacy Python toolchain interpreter, which broke:
+    //   - version checking: `<the legacy Python toolchain> --version` printed "the legacy Python toolchain x.y.z" instead of
     //     the Zavorth version, and
-    //   - capability probing: `<python> serve --help` failed entirely.
-    // See https://github.com/NousResearch/hermes-agent/issues/74411
+    //   - capability probing: `<the legacy Python toolchain> serve --help` failed entirely.
+    // See https://github.com/NousResearch/zavorth-agent/issues/74411
     return candidate
   }
 
@@ -345,7 +345,7 @@ else:
 /**
  * Refuse normal SSH reuse/spawn while the remote install is being mutated.
  *
- * This probe intentionally uses only the host's system Python and raw marker
+ * This probe intentionally uses only the host's system the legacy Python toolchain and raw marker
  * bytes; it never imports or executes code from the changing Zavorth checkout.
  * Absence or a well-formed, confirmed-dead owner is clear. Every parse, read,
  * probe, or transport uncertainty fails closed so a Desktop relaunch cannot

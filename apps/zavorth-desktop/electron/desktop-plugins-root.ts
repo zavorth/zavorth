@@ -13,7 +13,7 @@
 //   2. `plugins/<name>/desktop/plugin.js` (default home AND every profile) —
 //      the desktop half of a unified agent+desktop package. The agent half
 //      stays where it is (it runs in that profile's gateway); the desktop half
-//      is COPIED out as `<root>/<name>/` with a `.hermes-package.json` marker
+//      is COPIED out as `<root>/<name>/` with a `.zavorth-package.json` marker
 //      so the UI can pair it back to the agent row and re-copy on update.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -88,7 +88,7 @@ async function listDirs(dir: string): Promise<string[]> {
   }
 }
 
-/** Every hermes home the app knows about locally: the default plus each profile. */
+/** Every zavorth home the app knows about locally: the default plus each profile. */
 export async function localHomes(zavorthHome: string): Promise<string[]> {
   const profiles = await listDirs(path.join(zavorthHome, 'profiles'))
 

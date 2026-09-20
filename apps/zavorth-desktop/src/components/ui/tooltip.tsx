@@ -161,9 +161,19 @@ function TooltipContent({
   const anchor = React.useContext(TooltipAnchor)
   const [pane, setPane] = React.useState<Element | null>(null)
 
+  // Resolve lazily on every open, not at trigger mount: the composer host can
+  // be display:contents (zero-rect) at first and only gain layout later, so a
+  // stale capture would clip every tip into visibility:hidden forever. A
+  // zero-rect host also means the shell wasn't laid out for that mount yet —
+  // fall back to the viewport instead of clipping to nothing.
   React.useLayoutEffect(() => {
-    setPane(boundary === 'pane' ? (anchor?.current?.closest('[data-tree-group]') ?? null) : null)
-  }, [anchor, boundary])
+    if (boundary !== 'pane') {
+      return
+    }
+    const host = anchor?.current?.closest('[data-tree-group]') ?? null
+    const rect = host?.getBoundingClientRect()
+    setPane(rect && (rect.width > 0 || rect.height > 0) ? host : null)
+  })
 
   return (
     <TooltipPrimitive.Portal>

@@ -595,7 +595,7 @@ export async function migrateBotMeta(storage: BotMetaStorage | undefined = getPl
 // ── data ─────────────────────────────────────────────────────────────────────
 
 /** True once profiles.list reports the backend injects the bot-to-bot
- *  protocol into the system prompt itself (hermes-agent bot_mode_probe).
+ *  protocol into the system prompt itself (zavorth-agent bot_mode_probe).
  *  Gates every SOUL.md protocol append below. */
 export let serverInjectsProtocol = false
 
@@ -674,7 +674,7 @@ export function useRoster() {
       // carry a second copy. Older gateways lack the flag: keep appending.
       serverInjectsProtocol = Boolean(local?.bot_mode_protocol)
 
-      // Multi-source desktops (hermes-agent #86875) also expose the union
+      // Multi-source desktops (zavorth-agent #86875) also expose the union
       // agent roster across every registered connection. Merge agents from
       // OTHER sources in as additional rows. Feature-detected + best-effort:
       // an older Desktop build (no host.agents) or a roster hiccup leaves

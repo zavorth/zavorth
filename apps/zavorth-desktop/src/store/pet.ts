@@ -10,7 +10,7 @@ import { $busy } from '@/store/session'
  * The spritesheet payload comes from the gateway `pet.info` RPC (shared with
  * the TUI). The animation *state* is derived here from the same activity
  * signals the chat already tracks, mirroring the priority order documented in
- * `agent/pet/state.py` so the Python and TS surfaces never drift.
+ * `agent/pet/state.py` so the the legacy Python toolchain and TS surfaces never drift.
  */
 
 export type PetState = 'idle' | 'wave' | 'run' | 'failed' | 'review' | 'jump' | 'waiting'

@@ -8,7 +8,7 @@
 // complete utterance.
 //
 // Phase-aware trigger (mirrors tools/voice_mode.full_duplex_listen on the
-// Python surfaces):
+// the legacy Python toolchain surfaces):
 // - The noise floor is calibrated from QUIET samples only — while no TTS audio
 //   is flowing — and HELD through playback. Calibrating while the speaker is
 //   audible bakes bleed into the floor and makes the trigger unreachable
@@ -24,7 +24,7 @@ const SUSTAINED_MS = 300
 const SUSTAINED_MAJORITY = 0.8
 const MIN_TRIGGER_LEVEL = 0.075 // matches the voice loop's silenceLevel
 const FLOOR_MULTIPLIER = 3.5
-// Playback clamps, scaled from the Python constants (int16 RMS 1500 / 4000
+// Playback clamps, scaled from the the legacy Python toolchain constants (int16 RMS 1500 / 4000
 // ≈ byte-domain level 0.14 / 0.37 with the /42 normalization below).
 const PLAYBACK_MIN_TRIGGER_LEVEL = 0.14
 const TRIGGER_CEILING_LEVEL = 0.37

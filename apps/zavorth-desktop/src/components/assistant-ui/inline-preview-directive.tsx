@@ -33,8 +33,8 @@ import { localPreviewTarget } from '@/lib/local-preview'
  * app. The page's own styles override all of it, so a full page keeps its
  * own design.
  *
- * WIDGETS TALK BACK OFF-SCREEN. `window.hermes.send(prompt)` (or declarative
- * `data-hermes-send` on any clickable element) routes the prompt through the
+ * WIDGETS TALK BACK OFF-SCREEN. `window.zavorth.send(prompt)` (or declarative
+ * `data-zavorth-send` on any clickable element) routes the prompt through the
  * composer's send path as a user turn typed `display_kind=hidden`: the agent
  * wakes and the durable row exists (context, resume, audit via the DB), but
  * no bubble renders — the widget updating is the visible response. Token-
@@ -74,12 +74,12 @@ const MAX_INTENT_LENGTH = 500
 /** One intent per frame per second; clicks are human-speed. */
 const INTENT_THROTTLE_MS = 1000
 
-/** The script that gives the widget its ONE voice: `hermes.send(prompt)`.
+/** The script that gives the widget its ONE voice: `zavorth.send(prompt)`.
  *  Posts the prompt up tagged with the mount token; the parent validates,
  *  throttles, and routes it through the composer as a normal user message —
  *  the widget speaks WITH the user's voice, visibly, never silently. Also
- *  wires `data-hermes-send` so declarative HTML works with zero script:
- *  `<button data-hermes-send="get-price eth">ETH</button>`. */
+ *  wires `data-zavorth-send` so declarative HTML works with zero script:
+ *  `<button data-zavorth-send="get-price eth">ETH</button>`. */
 export function intentScript(token: string): string {
   return (
     '<script>(function(){var t=' +

@@ -1,6 +1,6 @@
 /**
  * The Skills Hub picker embeds the real hub page in an iframe; the page posts
- * `{type:'hermes-skill-pick'}` back and the plugin installs via skills.manage.
+ * `{type:'zavorth-skill-pick'}` back and the plugin installs via skills.manage.
  *
  * The handler used to check only `event.origin`, so ANY window on the hub
  * origin — an OAuth popup that had navigated back there, for instance — could

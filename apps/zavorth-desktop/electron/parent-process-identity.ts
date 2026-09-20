@@ -2,9 +2,9 @@ export type ParentWatchdogEnv = {
   HERMES_PARENT_PID: string
   HERMES_PARENT_START_MARKER?: string
   HERMES_PARENT_NONCE?: string
-  /** Spawn tag consumed by hermes_cli.process_identity (`v1:<install>:<purpose>:<spawner_pid>:<spawner_create_s>`).
-   *  Install is `-` (unknown) from the Desktop — the Python side scopes by
-   *  venv membership, so the tag only needs lineage, not install identity. */
+  /** Spawn tag consumed by the legacy CLI runtime.process_identity (`v1:<install>:<purpose>:<spawner_pid>:<spawner_create_s>`).
+   *  Install is `-` (unknown) from the Desktop — the the legacy Python toolchain side scopes by
+   *  legacy virtualenv membership, so the tag only needs lineage, not install identity. */
   HERMES_SPAWN?: string
 }
 
@@ -15,7 +15,7 @@ export interface ParentStartMarkerResolverOptions {
 
 /**
  * Build the cross-runtime marker for Electron's own process without spawning
- * an OS helper. Electron reports milliseconds since the Unix epoch; the Python
+ * an OS helper. Electron reports milliseconds since the Unix epoch; the the legacy Python toolchain
  * watchdog converts its exact Windows FILETIME to the same representation.
  */
 export function electronProcessStartMarker(pid: number, ownPid: number, creationTime: unknown): string | null {

@@ -191,7 +191,7 @@ describe('mergeRepoWorktreeGroups (visual enhancer)', () => {
   })
 
   it('relabels a dir-named linked worktree lane to its live checked-out branch', () => {
-    // Backend labels the lane by the worktree dir (`hermes-agent-ci`); the live
+    // Backend labels the lane by the worktree dir (`zavorth-agent-ci`); the live
     // `git worktree list` says HEAD there is `bb/ci-affected-only` → branch wins.
     const repo = {
       id: '/repo',
@@ -947,7 +947,7 @@ describe('overlayLiveLanes', () => {
   })
 
   it('places a session into an out-of-tree (sibling) worktree lane by its path', () => {
-    // `hermes-agent-ci` is a linked worktree living BESIDE the repo, not under
+    // `zavorth-agent-ci` is a linked worktree living BESIDE the repo, not under
     // it — repo-root nesting fails, but the existing lane carries its real path.
     const existing = makeCwdSession('/www/app-ci', { id: 'old' })
 

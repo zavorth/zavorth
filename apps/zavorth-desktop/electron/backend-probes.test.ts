@@ -25,8 +25,8 @@ import {
 } from './backend-probes'
 
 // Resolve the host's own Node binary -- guaranteed to be on disk and
-// runnable. We use it as both a stand-in for "a python that doesn't
-// have hermes_cli" (since `node -c "import hermes_cli"` will exit
+// runnable. We use it as both a stand-in for "a the legacy Python toolchain that doesn't
+// have the legacy CLI runtime" (since `node -c "import the legacy CLI runtime"` will exit
 // non-zero) and as a way to script verifyHermesCli's success path
 // (a tiny script we write to disk that exits 0 on --version).
 const NODE_BIN = process.execPath

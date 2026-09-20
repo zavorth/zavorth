@@ -44,6 +44,13 @@ export function CardStack<T>({
 }: CardStackProps<T>) {
   const [height, setHeight] = useState(0)
   const [frontKey, setFrontKey] = useState<string | undefined>(() => items[0] && getKey(items[0]))
+  // The exit-complete callback is scheduled when the departure STARTS, so it
+  // must read the live item list through a ref — a closed-over `items` would
+  // zero the measured height even though a next card is already up.
+  const itemsRef = useRef(items)
+  useLayoutEffect(() => {
+    itemsRef.current = items
+  }, [items])
   // Keep the item being read when newer items arrive. Cursor's live projection
   // keeps its previous entry id until that entry leaves the pending list.
   const front = items.find(item => getKey(item) === frontKey) ?? items[0]
@@ -54,6 +61,10 @@ export function CardStack<T>({
 
   const shown = expanded ? items : front ? [front] : []
   const reduced = useReducedMotion()
+  // When the last card starts departing the stack, retire the footprint at once
+  // — the outgoing card still paints its exit on top, but the parent must not
+  // keep reserving its layout height (a bottom-locked chat would snap).
+  const retireFootprint = !expanded && items.length === 0
 
   return (
     <div
@@ -63,7 +74,8 @@ export function CardStack<T>({
       data-stack-count={items.length}
       style={{
         paddingTop: !expanded && items.length ? 8 : 0,
-        minHeight: items.length || height ? height + (expanded ? 0 : 8) : undefined
+        minHeight: retireFootprint ? 0 : items.length || height ? height + (expanded ? 0 : 8) : undefined,
+        transition: retireFootprint ? 'min-height 0.18s ease' : undefined
       }}
     >
       {!expanded && items.length > 1 && (
@@ -87,7 +99,7 @@ export function CardStack<T>({
       <AnimatePresence
         initial={false}
         onExitComplete={() => {
-          if (!items.length) {
+          if (!itemsRef.current.length) {
             setHeight(0)
           }
         }}

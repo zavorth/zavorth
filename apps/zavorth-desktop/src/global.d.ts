@@ -72,7 +72,7 @@ declare global {
         sessionId: string,
         opts?: { profile?: null | string; watch?: boolean }
       ) => Promise<{ ok: boolean; error?: string }>
-      // Resume this session in the user's own terminal emulator (`hermes --tui
+      // Resume this session in the user's own terminal emulator (`zavorth --tui
       // --resume <id>`) — the external terminal, not the in-app pane.
       openSessionInTerminal: (
         sessionId: string,
@@ -223,7 +223,7 @@ declare global {
         // Drain/update/restore one Desktop-managed SSH install. External URL
         // and cloud sources are refused without touching their processes.
         updateManaged?: (id: string) => Promise<DesktopManagedConnectionUpdateResult>
-        // Fan out `hermes update` to every eligible registered connection;
+        // Fan out `zavorth update` to every eligible registered connection;
         // cloud entries are skipped (platform-managed), each row independent.
         // excludeIds skips connections the caller updates through another
         // path (the everything-update flow's active backend + local client).
@@ -754,7 +754,7 @@ export interface DesktopUpdateApplyResult {
   message?: string
   blockers?: DesktopUpdateBlocker[]
   /** True when no staged updater exists (CLI install) and the user should run
-   *  `hermes update` themselves. `command` is the exact line to run. */
+   *  `zavorth update` themselves. `command` is the exact line to run. */
   manual?: boolean
   command?: string
   zavorthRoot?: string
@@ -1155,7 +1155,7 @@ export interface DesktopCloudStatus {
   portalBaseUrl: string
   // Whether the OAuth partition holds a live Nous portal (Privy) session — the
   // portal authenticates via Privy, so this reflects the privy-token cookie, NOT
-  // the hermes gateway session cookies. See cookiesHavePrivySession.
+  // the zavorth gateway session cookies. See cookiesHavePrivySession.
   signedIn: boolean
 }
 
@@ -1519,7 +1519,7 @@ export interface BackendExit {
   signal: string | null
 }
 
-// Backward-compatibility aliases for legacy Hermes type symbols
+// Backward-compatibility aliases for legacy Zavorth type symbols
 export type ZavorthTerminalSession = ZavorthTerminalSession
 export type ZavorthTerminalExit = ZavorthTerminalExit
 export type ZavorthConnection = ZavorthConnection

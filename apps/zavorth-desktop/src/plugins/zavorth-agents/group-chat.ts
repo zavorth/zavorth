@@ -46,8 +46,8 @@ export const $groupClarify = atom<Record<string, GroupPrompt>>({})
 
 const GROUP_CHAT_SYNC_META_KEY = 'zavorth-agents-groups'
 const LEGACY_GROUP_CHAT_SYNC_META_KEY = 'hermes-bots-groups'
-// Gateway ui_meta is capped after Python JSON serialization. Keep a healthy
-// margin below that limit because Python escapes Unicode while JS does not.
+// Gateway ui_meta is capped after the legacy Python toolchain JSON serialization. Keep a healthy
+// margin below that limit because the legacy Python toolchain escapes Unicode while JS does not.
 const GROUP_CHAT_SYNC_MAX_BYTES = 48000
 const GROUP_CHAT_SYNC_MESSAGES = 16
 const GROUP_CHAT_SYNC_TEXT_CHARS = 1200
@@ -65,7 +65,7 @@ interface GroupChatSyncRoom {
   roomId?: string
 }
 
-/** The v3 envelope stored under the default profile's `hermes-bots-groups`
+/** The v3 envelope stored under the default profile's `zavorth-bots-groups`
  *  ui_meta key. `deleted` maps a room key to its tombstone revision. */
 interface GroupChatSyncSnapshot {
   deleted?: Record<string, number>
@@ -91,7 +91,7 @@ const groupChatSyncRetryCounts = new Map<string, number>()
 export let groupChatSyncDisposed = false
 
 /** Conservative byte count for the gateway's ensure_ascii JSON encoding.
- *  Python also inserts separator spaces, so reserve one extra byte per JS
+ *  the legacy Python toolchain also inserts separator spaces, so reserve one extra byte per JS
  *  structural separator on top of escaped Unicode code-point widths. */
 export function groupChatGatewayJsonSize(value: unknown) {
   const json = JSON.stringify(value)

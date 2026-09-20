@@ -318,7 +318,7 @@ describe('the mention middleware', () => {
   it('annotates the resolvable handle for a local row whose UI alias differs', async () => {
     // The reporter's shape (#97678 / Discord video): the LOCAL twin carries
     // the 'default-this-device' alias when the remote gateway is active.
-    // The local resolver only knows bare profile names / 'hermes'.
+    // The local resolver only knows bare profile names / 'zavorth'.
     const { handler } = await contributions({
       focused: 'ops',
       profiles: [
@@ -359,7 +359,7 @@ describe('the mention middleware', () => {
 
   it('teaches no shellout and forbids forwarding the user’s text verbatim', async () => {
     // The class behind #91397 / #91304 / #91339: the renderer used to compose
-    // a `hermes -p …` handoff, giving the model a second send path and a way
+    // a `zavorth -p …` handoff, giving the model a second send path and a way
     // to relay the raw draft.
     const { handler } = await contributions({ focused: 'research', profiles: [{ name: 'research' }, { name: 'ops' }] })
     const result = await handler({ text: 'ask @ops to summarize' })
@@ -373,7 +373,7 @@ describe('the mention middleware', () => {
 
   it('keeps a poisoned bot title inert prose', async () => {
     // Nothing here is a command line, so there is nothing to break out of —
-    // the invariant that matters is that no hermes command is ever emitted.
+    // the invariant that matters is that no zavorth command is ever emitted.
     const { handler } = await contributions({
       focused: 'ops',
       profiles: [

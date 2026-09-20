@@ -228,7 +228,7 @@ const desktopBridge = {
     setLastUsed: id => ipcRenderer.invoke('zavorth:connections:set-last-used', id),
     test: id => ipcRenderer.invoke('zavorth:connections:test', id),
     updateManaged: id => ipcRenderer.invoke('zavorth:connections:update-managed', id),
-    // Fan out `hermes update` to every eligible registered connection.
+    // Fan out `zavorth update` to every eligible registered connection.
     // Optional excludeIds skips rows the caller updates through another path.
     updateAll: options => ipcRenderer.invoke('zavorth:connections:update-all', options),
     // Registry lifecycle push (main → renderer): a connection was removed or

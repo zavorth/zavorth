@@ -124,21 +124,87 @@ export function preserveLocalAssistantErrors(
 ): ChatMessage[] {
   nextMessages = reconcileLocalAssistantTimeline(nextMessages, currentMessages)
   const localById = new Map(currentMessages.map(message => [message.id, message]))
+  const absorbed = new Set<string>()
+
+  const normalizeForMatch = (message: ChatMessage) => normalizedTimelineText(message)
+  const attachmentRefsOf = (message: ChatMessage) => (message.attachmentRefs ?? []).join('\n')
+
+  // The user row immediately preceding item `index` in `list` (hidden rows
+  // don't count; they belong to the same visible turn).
+  const precedingUser = (list: ChatMessage[], index: number): ChatMessage | undefined => {
+    for (let i = index - 1; i >= 0; i -= 1) {
+      const candidate = list[i]
+      if (candidate.role === 'user' && !candidate.hidden) {
+        return candidate
+      }
+      if (candidate.role === 'assistant' && !candidate.hidden) {
+        return undefined
+      }
+    }
+    return undefined
+  }
+
+  const lastVisibleUserInNext = [...nextMessages].reverse().find(
+    message => message.role === 'user' && !message.hidden
+  )
+
+  const findRepresentedLocalFailure = (stored: ChatMessage): ChatMessage | undefined => {
+    const nextTailAssistant = [...nextMessages]
+      .filter(message => message.role === 'assistant' && !message.hidden)
+      .at(-1)
+
+    if (stored.id !== nextTailAssistant?.id) {
+      return undefined
+    }
+    if (localById.has(stored.id)) {
+      return undefined
+    }
+    const matched = currentMessages.filter(
+      message =>
+        message.role === 'assistant' &&
+        message.error &&
+        !message.hidden &&
+        assistantTimelineMatch(stored, message) &&
+        (message.rowId === undefined || stored.rowId === undefined || message.rowId === stored.rowId)
+    )
+
+    if (matched.length === 1) {
+      const local = matched[0]
+      const localIndex = currentMessages.findIndex(message => message.id === local.id)
+      const localPrecedingUser = precedingUser(currentMessages, localIndex)
+      // The failure must shadow the same visible turn in both timelines;
+      // different attachments or prompt text mean a different turn, and the
+      // failed row must survive on its own (see #payload-preservation cases).
+      const sameTurn =
+        !localPrecedingUser ||
+        !lastVisibleUserInNext ||
+        (normalizeForMatch(localPrecedingUser) === normalizeForMatch(lastVisibleUserInNext) &&
+          attachmentRefsOf(localPrecedingUser) === attachmentRefsOf(lastVisibleUserInNext))
+
+      if (sameTurn) {
+        return local
+      }
+    }
+    return undefined
+  }
 
   const mergedNextMessages = nextMessages.map(message => {
     if (message.role !== 'assistant' || message.error || message.hidden) {
       return message
     }
 
-    const local = localById.get(message.id)
+    const local = localById.get(message.id) ?? findRepresentedLocalFailure(message)
 
     if (!local || local.role !== 'assistant' || !local.error || local.hidden) {
       return message
     }
 
+    absorbed.add(local.id)
+
     return {
       ...message,
       error: local.error,
+      errorSurface: local.errorSurface,
       pending: false
     }
   })
@@ -158,7 +224,13 @@ export function preserveLocalAssistantErrors(
   for (let index = 0; index < currentMessages.length; index += 1) {
     const message = currentMessages[index]
 
-    if (message.role !== 'assistant' || !message.error || message.hidden || existingIds.has(message.id)) {
+    if (
+      message.role !== 'assistant'
+      || !message.error
+      || message.hidden
+      || existingIds.has(message.id)
+      || absorbed.has(message.id)
+    ) {
       continue
     }
 

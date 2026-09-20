@@ -5,7 +5,7 @@
  * dashboard basic-auth) remote gateways (#92183).
  *
  * Historically every cookie-mode remote rode ONE Electron session partition
- * (`persist:hermes-remote-oauth`) — the jar was keyed on the auth *mode*, not
+ * (`persist:zavorth-remote-oauth`) — the jar was keyed on the auth *mode*, not
  * on the connection's identity. Chromium cookie jars scope by host and ignore
  * the port, so two registered gateways on the same host (the #92183 VPN
  * setup: one box, two dashboards) fought over the same `hermes_session*`
@@ -49,7 +49,7 @@ export const LEGACY_OAUTH_PARTITION = 'persist:hermes-remote-oauth'
 // The name used to be `${LEGACY_OAUTH_PARTITION}:conn:<id>` (#92183). That
 // jar never worked on Windows; on macOS/Linux a non-primary remote signed in
 // under the old name is re-prompted ONCE after this change (the old
-// `Partitions/hermes-remote-oauth%3Aconn%3A<id>` folder is left on disk,
+// `Partitions/zavorth-remote-oauth%3Aconn%3A<id>` folder is left on disk,
 // inert). One name on every platform beats a per-OS partition scheme.
 const CONNECTION_PARTITION_PREFIX = `${LEGACY_OAUTH_PARTITION}-conn-`
 

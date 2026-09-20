@@ -7,7 +7,19 @@ import { previewMarkdownHref } from '@/lib/preview-targets'
 import { stripPreviewTargets } from '@/lib/preview-targets'
 import { linkifySessionRefs } from '@/lib/session-refs'
 
-const REASONING_BLOCK_RE = /<(think|thinking|reasoning|scratchpad|analysis)>[\s\S]*?<\/\1>\s*/gi
+// Reasoning tags the models may emit; `thought` and `reasoning_scratchpad`
+// show up in transcripts often enough to deserve the same hygiene.
+// A run of adjacent reasoning blocks collapses with their gap whitespace,
+// but a run that sat between two word chars must leave one space behind so
+// "no<thinking>…</thinking>Hermes" renders as "no Hermes", not "noHermes".
+const REASONING_BLOCK_RE =
+  /(?:<(think|thinking|reasoning|scratchpad|analysis|thought|reasoning_scratchpad)>[\s\S]*?<\/\1>\s*)+/gi
+// A reasoning tag line that opens and never closes still counts as reasoning:
+// the visible stream answers so far stays, the thinking tail is hidden.
+const UNTERMINATED_REASONING_OPEN_RE = /^<(think|thinking|reasoning|scratchpad|analysis|thought|reasoning_scratchpad)>[\s\S]*$/m
+// A dangling `<abc` at stream end only hides when it is the prefix of a known
+// reasoning tag — an unrelated element like `<div` must paint as-is.
+const REASONING_TAG_PREFIXES = ['think', 'thinking', 'reasoning', 'scratchpad', 'analysis', 'thought', 'reasoning_scratchpad']
 const PREVIEW_MARKER_RE = /\[Preview:[^\]]+\]\(#preview[:/][^)]+\)/gi
 
 const FENCE_LINE_RE = /^([ \t]*)(`{3,}|~{3,})([^\n]*)$/
@@ -648,8 +660,37 @@ function normalizeFenceBlocks(text: string): string {
   return out.join('\n')
 }
 
+/**
+ * A reasoning tag that opened at a line boundary and never closed means the
+ * model is still mid-thought: everything from that open on is hidden from the
+ * visible answer until the close tag lands. A mid-line mention is prose, not a
+ * block, and is left alone.
+ */
+function stripUnterminatedReasoning(text: string): string {
+  const open = UNTERMINATED_REASONING_OPEN_RE.exec(text)
+  if (open) {
+    const tag = open[1]!
+    if (!text.includes(`</${tag}>`, open.index + open[0].length)) {
+      return text.slice(0, open.index)
+    }
+  }
+  // Dangling partial tag at end of stream whose fragment prefixes a known
+  // reasoning tag (e.g. `<th` while the model types `<thinking>`).
+  const tail = /<([a-z_]*)$/.exec(text)
+  if (tail && REASONING_TAG_PREFIXES.some(name => name === tail[1] || (tail[1] !== '' && name.startsWith(tail[1]!)))) {
+    return text.slice(0, tail.index)
+  }
+  return text
+}
+
 export function preprocessMarkdown(text: string): string {
-  const cleaned = text.replace(REASONING_BLOCK_RE, '').replace(PREVIEW_MARKER_RE, '')
+  const cleaned = stripUnterminatedReasoning(text
+    .replace(REASONING_BLOCK_RE, (match, _tag, offset: number, str: string) => {
+      const before = offset > 0 ? str[offset - 1] : ''
+      const after = str[(offset as number) + (match as string).length] ?? ''
+      return before && after && /\S/.test(before) && /\S/.test(after) ? ' ' : ''
+    })
+    .replace(PREVIEW_MARKER_RE, ''))
   const scrubbed = scrubBacktickNoise(cleaned)
   const normalizedFences = normalizeFenceBlocks(scrubbed)
   const strippedEmptyFences = stripEmptyFenceBlocks(normalizedFences)

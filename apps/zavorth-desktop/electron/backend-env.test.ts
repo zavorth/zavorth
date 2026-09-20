@@ -23,7 +23,7 @@ test('desktop backend PATH adds Hermes-managed bins and missing POSIX sane entri
   })
 
   const entries = result.split(':')
-  // Both managed-Node layouts lead, POSIX-native shape first, then the venv.
+  // Both managed-Node layouts lead, POSIX-native shape first, then the legacy virtualenv.
   assert.deepEqual(entries.slice(0, 3), [
     '/Users/test/.hermes/node/bin',
     '/Users/test/.hermes/node',

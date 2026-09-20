@@ -5,12 +5,12 @@
  * backends, decide when it is actually safe to hand off to the updater.
  *
  * Why this exists (#74805): `taskkill /T /F` returns once termination is
- * INITIATED, not completed. A dying `python.exe -m hermes_cli.main serve`
+ * INITIATED, not completed. A dying `the legacy Python toolchain.exe -m the legacy CLI runtime.main serve`
  * stays in the process table while it unmaps .pyd files (AV / NTFS filter
- * drivers stretch this out), and it need not hold the venv `hermes.exe` shim
+ * drivers stretch this out), and it need not hold the legacy virtualenv `zavorth.exe` shim
  * at all — so a gate that only probes the shim can pass on its very first
  * iteration, with zero dwell, while the killed pythons are still
- * terminating. The venv-blocker scan downstream has no liveness filter; it
+ * terminating. The legacy virtualenv-blocker scan downstream has no liveness filter; it
  * enumerates those dying processes as holders and aborts the hand-off.
  * Result: the FIRST update attempt from the footbar always failed, and the
  * manual retry (by which time the table had settled) succeeded.
@@ -18,7 +18,7 @@
  * The gate therefore requires BOTH: the shim unlocked AND every PID we have
  * ever signalled to have actually left the process table. On deadline, the
  * old shim-only criterion is kept as the escape hatch — lingering PIDs past
- * 15s are the venv-blocker re-scan's job, not a new failure mode.
+ * 15s are the legacy virtualenv-blocker re-scan's job, not a new failure mode.
  *
  * Extracted into its own dependency-free module (no electron import) so the
  * gate's decision logic can be asserted directly with fake clocks and fake
@@ -26,7 +26,7 @@
  */
 
 export interface ReleaseGateDeps {
-  /** Probe the venv hermes.exe shim (real: O_RDWR open attempt). */
+  /** Probe the legacy virtualenv zavorth.exe shim (real: O_RDWR open attempt). */
   isShimLocked: () => boolean
   /** True while `pid` is still enumerable in the process table. */
   isPidAlive: (pid: number) => boolean

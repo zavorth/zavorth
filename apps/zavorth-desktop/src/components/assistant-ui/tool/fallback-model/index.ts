@@ -781,14 +781,14 @@ function toolImageUrl(args: Record<string, unknown>, result: Record<string, unkn
     return ''
   }
 
-  // Only inline-render images the renderer can actually fetch: data URLs or
-  // remote http(s). A bare filesystem path (e.g. vision_analyze's input image)
-  // resolves against the dev-server origin and 404s — fall back to the tool's
-  // codicon instead of a broken <img>.
+  // Accept inline data:/http(s) directly AND plain filesystem paths — those
+  // resolve through the desktop image bridge (readFileDataUrl local, or the
+  // profile-scoped gateway fs read on remote) at paint time.
   const isDataImage = candidate.toLowerCase().startsWith('data:image/')
   const isRemoteImage = /^https?:\/\//i.test(candidate) && /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i.test(candidate)
+  const isLocalImage = /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(candidate)
 
-  return isDataImage || isRemoteImage ? candidate : ''
+  return isDataImage || isRemoteImage || isLocalImage ? candidate : ''
 }
 
 export function stripInlineDiffChrome(value: string): string {

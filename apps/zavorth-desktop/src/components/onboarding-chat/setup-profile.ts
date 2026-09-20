@@ -1,7 +1,7 @@
 /**
  * The welcome chat that guided onboarding runs in, and the seed prompts for the first build session.
  *
- * The chat belongs to a persistent `hermes-setup` profile, so it survives onboarding and can be found again. `setup`
+ * The chat belongs to a persistent `zavorth-setup` profile, so it survives onboarding and can be found again. `setup`
  * is the internal name throughout this module (the profile key, the atoms, the hidden `[setup]` notes); the user sees
  * only Zavorth and the title `Welcome to Zavorth`.
  *

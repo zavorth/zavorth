@@ -8,19 +8,19 @@ import { test } from 'vitest'
 // ── Regression guard: backend interpreter / site-packages coherence ─────────
 //
 // Live repro (2026-08-23, macOS dev run): the checkout had BOTH venvs —
-//   .venv/  → Python 3.12 (dev tooling)
-//   venv/   → Python 3.11 (the CLI install venv, owns the real deps)
+//   .legacy virtualenv/  → the legacy Python toolchain 3.12 (dev tooling)
+//   legacy virtualenv/   → the legacy Python toolchain 3.11 (the CLI install legacy virtualenv, owns the real deps)
 //
-// findPythonForRoot() prefers `.venv/bin/python` (3.12), but
-// createPythonBackend() hardcodes `venvRoot = path.join(root, 'venv')` and
-// puts venv/lib/python3.11/site-packages on PYTHONPATH. The 3.12 interpreter
+// findPythonForRoot() prefers `.legacy virtualenv/bin/the legacy Python toolchain` (3.12), but
+// createPythonBackend() hardcodes `venvRoot = path.join(root, 'legacy virtualenv')` and
+// puts legacy virtualenv/lib/the legacy Python toolchain.11/site-packages on PYTHONPATH. The 3.12 interpreter
 // then imports 3.11-compiled native wheels and dies on the FIRST import:
 //   ImportError: No module named 'pydantic_core._pydantic_core'
 // → backend exits(1) before ready → "Gateway offline" → renderer falls back
 // to a dead 127.0.0.1:9119 and every profile fails to activate.
 //
-// The invariant these tests pin down: the venv whose interpreter is selected
-// and the venv whose site-packages go on PYTHONPATH must be THE SAME venv.
+// The invariant these tests pin down: the legacy virtualenv whose interpreter is selected
+// and the legacy virtualenv whose site-packages go on PYTHONPATH must be THE SAME legacy virtualenv.
 // One resolver must own that decision (AGENTS.md "observable ladder" rule 6).
 
 const here = path.dirname(fileURLToPath(import.meta.url))

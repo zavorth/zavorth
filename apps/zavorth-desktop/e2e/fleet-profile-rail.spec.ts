@@ -2,14 +2,14 @@
  * E2E: the fleet profile rail with two registered gateways.
  *
  * "This device" is the Electron-managed local backend (mock inference). The
- * second gateway, "Homelab", is a REAL second `hermes serve` this spec spawns
+ * second gateway, "Homelab", is a REAL second `the legacy backend's serve entrypoint` this spec spawns
  * with its own HERMES_HOME, profiles and session token, registered in the v2
  * connections.json as a remote URL connection. A click on an at-rest square
  * therefore performs the same dial → commit → re-home the statusbar switcher
  * does, against a real backend — not a stub.
  *
  * Prerequisite: `npm run build` must have been run so dist/ exists, and the
- * repo's Python venv (`.venv`) must exist for both backends.
+ * repo's the legacy Python toolchain legacy virtualenv (`.legacy virtualenv`) must exist for both backends.
  */
 
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
@@ -81,7 +81,7 @@ function seedProfiles(home: string, names: string[]): void {
 }
 
 /**
- * Spawn a second, fully real `hermes serve` as the remote gateway. Its
+ * Spawn a second, fully real `the legacy backend's serve entrypoint` as the remote gateway. Its
  * session token is pinned through HERMES_DASHBOARD_SESSION_TOKEN so the
  * registry entry can carry a plaintext token envelope.
  */

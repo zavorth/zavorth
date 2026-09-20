@@ -9,7 +9,7 @@ import { connectWindowsRemote } from './windows-remote-lifecycle'
 // your test rig; skipped everywhere else (CI, other machines).
 //   HERMES_WIN_SSH_HOST   ssh alias/host of the Windows box
 //   HERMES_WIN_SSH_USER   remote user
-//   HERMES_WIN_SSH_HERMES absolute path to the remote hermes.exe under test
+//   HERMES_WIN_SSH_HERMES absolute path to the remote zavorth.exe under test
 const liveHost = process.env.HERMES_WIN_SSH_HOST || ''
 const liveUser = process.env.HERMES_WIN_SSH_USER || ''
 const configuredHermes = process.env.HERMES_WIN_SSH_HERMES || ''

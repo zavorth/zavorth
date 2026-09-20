@@ -3,8 +3,8 @@
  *
  * The reported bug: configuring a remote gateway persisted the dashboard
  * session token as PLAINTEXT into `connection.json` under the app's userData
- * dir (macOS `~/Library/Application Support/Hermes/connection.json`, Windows
- * `AppData\Roaming\Hermes\connection.json`). Anything that can read the file
+ * dir (macOS `~/Library/Application Support/Zavorth/connection.json`, Windows
+ * `AppData\Roaming\Zavorth\connection.json`). Anything that can read the file
  * — a backup, a sync client, another local process, a support bundle — got a
  * live gateway credential.
  *
@@ -26,7 +26,7 @@
  * satisfied by a "fix" that drops the token on the floor; (2) alone is
  * satisfied by the bug itself. So (2) is verified through the app's own
  * connection test against a fake gateway that records the
- * `X-Hermes-Session-Token` header it receives — a dropped or mangled token
+ * `X-Zavorth-Session-Token` header it receives — a dropped or mangled token
  * cannot produce that header.
  *
  * (3) is orthogonal to (1) and invisible to it: safeStorage keeps the token
@@ -72,7 +72,7 @@
  * `d3d177283` exists only on `upstream/bb/gui-mainmerge-tmp`,
  * `brooklyn/gui-installer-prereqs`, and the `desktop-pr20059-installers`
  * pre-release tag. Mainline NEVER shipped a code path that wrote a plaintext
- * gateway token: `51c68d4ab` ("Add Hermes desktop app (#20059)"), the commit
+ * gateway token: `51c68d4ab` ("Add Zavorth desktop app (#20059)"), the commit
  * that brought the desktop app to mainline, already contained the strict
  * throw ("Secure token storage is unavailable, …") in `hardening.cjs`.
  *
@@ -150,13 +150,13 @@ const STABLE_APP_NAME = 'HermesE2EAtRestStorage'
 
 interface FakeGateway {
   url: string
-  /** Every `X-Hermes-Session-Token` value the app has sent us. */
+  /** Every `X-Zavorth-Session-Token` value the app has sent us. */
   sessionTokens: string[]
   close: () => Promise<void>
 }
 
 /**
- * A minimal stand-in for a remote Hermes gateway. It serves the public
+ * A minimal stand-in for a remote Zavorth gateway. It serves the public
  * `/api/status` probe (which the desktop connection test hits first, with the
  * session token in a header) and refuses the WebSocket upgrade immediately so
  * the second leg of the connection test fails fast instead of burning the

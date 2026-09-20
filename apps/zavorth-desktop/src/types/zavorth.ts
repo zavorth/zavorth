@@ -156,7 +156,7 @@ export interface FreeTierStatus {
   notice_pending: boolean
   /** Present only while `enabled` and no identity exists: why the last attempt
    *  to create one failed. `error_code` is one of the backend's `anon_*` codes
-   *  (`hermes_cli/anon_auth.py`), `error` its sentence, `retryable` whether a
+   *  (`the legacy CLI module (anon_auth.py)`), `error` its sentence, `retryable` whether a
    *  later attempt can succeed, `retry_after` the seconds still to wait. */
   error?: string
   error_code?: string
@@ -182,8 +182,8 @@ export interface EnvVarInfo {
   is_password: boolean
   is_set: boolean
   // Backend-derived provider grouping hints (from the unified provider catalog
-  // in hermes_cli/provider_catalog.py). When present, the Keys tab groups by
-  // this provider identity — the SAME one `hermes model` uses — instead of
+  // in the legacy CLI module (provider_catalog.py)). When present, the Keys tab groups by
+  // this provider identity — the SAME one `zavorth model` uses — instead of
   // desktop-only env-var prefix guesses. Empty for non-provider env vars.
   provider?: string
   provider_label?: string
@@ -1023,7 +1023,7 @@ export interface ProfileDesktopOverlay {
 
 // ── Projects ───────────────────────────────────────────────────────────────
 // A first-class, per-profile, human-named workspace spanning one or more
-// folders. Mirrors hermes_cli/projects_db.Project.to_dict().
+// folders. Mirrors the legacy CLI module (projects_db.Project.to_dict)().
 export interface ProjectFolder {
   path: string
   label: null | string
@@ -1110,7 +1110,7 @@ export interface ToolProvider {
   post_setup: string | null
   requires_nous_auth: boolean
   /** True when this is the provider currently written to config (mirrors the
-   *  CLI `hermes tools` active-provider detection). */
+   *  CLI `zavorth tools` active-provider detection). */
   is_active: boolean
   /** Honest readiness computed server-side (keys ∧ Nous entitlement ∧
    *  post-setup install state). Optional for older backends. */
@@ -1399,9 +1399,9 @@ export interface ActionStatusResponse {
   name: string
   pid: number | null
   running: boolean
-  /** hermes-update only: durable completion identity recovered from update.log. */
+  /** zavorth-update only: durable completion identity recovered from update.log. */
   action_id?: string
-  /** hermes-update only: summary of the durable update receipt (#91277 bullet 3) —
+  /** zavorth-update only: summary of the durable update receipt (#91277 bullet 3) —
    *  the authoritative outcome record, present even when the dashboard
    *  restarted itself mid-action and lost its in-memory registries. */
   receipt?: UpdateReceiptSummary
@@ -1414,7 +1414,7 @@ export interface BackendUpdateCommit {
   at: number
 }
 
-/** Shape of `GET /api/hermes/update/check` — the backend's own update state.
+/** Shape of `GET /api/zavorth/update/check` — the backend's own update state.
  *  Used by the desktop's remote update overlay so the backend version (not the
  *  Electron client clone) drives "what's changed + Install" in remote mode. */
 export interface BackendUpdateCheckResponse {

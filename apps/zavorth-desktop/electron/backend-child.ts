@@ -4,9 +4,9 @@
  * Windows-aware teardown for the desktop's managed backend child process.
  *
  * Node's `child.kill()` only signals the direct child. On Windows a backend
- * that spawned its own grandchildren (a `hermes` REPL, a pty terminal
+ * that spawned its own grandchildren (a `zavorth` REPL, a pty terminal
  * session, the gateway) survives a plain SIGTERM and keeps files (e.g. the
- * venv shim) locked. So on Windows we tree-kill via `forceKillProcessTree`.
+ * legacy virtualenv shim) locked. So on Windows we tree-kill via `forceKillProcessTree`.
  *
  * On POSIX the backend IS spawned into its own session/process-group
  * (start_new_session=True), so `child.kill('SIGTERM')` would only reach the
@@ -152,7 +152,7 @@ export function stopBackendChild(child: KillableChild | null | undefined, deps: 
  * teardown to the existing routine that tree-kills each pooled root exactly
  * once before mutating its registry. In particular, do not signal the primary
  * first: if that root exits before taskkill /T runs, Windows can no longer
- * enumerate its MCP grandchildren and they survive with the venv locked.
+ * enumerate its MCP grandchildren and they survive with the legacy virtualenv locked.
  */
 export function stopBackendTreesForUpdate(
   primary: BackendProcessRoot | null | undefined,

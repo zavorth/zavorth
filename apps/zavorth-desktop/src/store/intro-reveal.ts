@@ -3,7 +3,7 @@
  * animation frames in the hidden main window are throttled. Native skip and close events come back here, so
  * every exit records the seen key and restores the main window.
  *
- * This store is the only writer of hermes-intro-reveal-seen-v1. First-run eligibility is guest onboarding
+ * This store is the only writer of zavorth-intro-reveal-seen-v1. First-run eligibility is guest onboarding
  * enabled, not explicitly skipped, and not seen. The gate observes completion to queue the guided chat, so
  * this store does not depend on the gate.
  */

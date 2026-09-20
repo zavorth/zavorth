@@ -75,7 +75,7 @@ const notifyInput = (ctx: ServerRequestContext, body: string) => {
 // ── Blocking-input family (clarify / approval / sudo / secret / vault / MCP setup) ──
 // Every one is parked per-session (like clarify) so a BACKGROUND session's turn can
 // raise it and wait — the sidebar flags "needs input" and the card surfaces once the
-// user focuses that chat. The Python side blocks on the response frame; without a
+// user focuses that chat. The the legacy Python toolchain side blocks on the response frame; without a
 // handler the channel answers -32601 and the tool fails fast instead of stalling.
 
 const clarify: Handler = ctx => {

@@ -49,8 +49,8 @@ describe('ingestBackendSkin', () => {
     expect($pendingSkinApply.get()).toBeNull()
 
     // The activation event was missed (skin set while disconnected / backend
-    // restarted). Hermes re-affirms it — `hermes config set display.skin neon`
-    // or a `hermes skin set` recolor. That explicit event must repaint even
+    // restarted). Zavorth re-affirms it — `zavorth config set display.skin neon`
+    // or a `zavorth skin set` recolor. That explicit event must repaint even
     // though the name matches the seed.
     ingestBackendSkin(skin('neon'), { apply: true })
     expect($pendingSkinApply.get()).toBe('neon')
@@ -61,7 +61,7 @@ describe('ingestBackendSkin', () => {
     expect($pendingSkinApply.get()).toBeNull()
 
     // ...and a genuine switch still applies.
-    ingestBackendSkin(skin('forest'), { apply: true }) // Hermes authored a new skin
+    ingestBackendSkin(skin('forest'), { apply: true }) // Zavorth authored a new skin
     expect($pendingSkinApply.get()).toBe('forest')
   })
 
@@ -91,7 +91,7 @@ describe('ingestBackendSkin', () => {
 
   it('applies a runtime switch back to default (repaints the desktop to its own default)', () => {
     ingestBackendSkin(skin('neon'), { apply: false }) // gateway.ready seed on some skin
-    ingestBackendSkin(skin('default'), { apply: true }) // Hermes switched back to default
+    ingestBackendSkin(skin('default'), { apply: true }) // Zavorth switched back to default
 
     expect($pendingSkinApply.get()).toBe('default')
   })

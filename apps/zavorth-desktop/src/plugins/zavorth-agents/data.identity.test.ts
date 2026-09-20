@@ -82,7 +82,7 @@ describe('the @handle a bot answers to', () => {
 })
 
 describe('renamed bots stay taggable', () => {
-  // Discord report, Aug 2026: renaming a bot — Bot Mode title or `hermes
+  // Discord report, Aug 2026: renaming a bot — Bot Mode title or `zavorth
   // profile rename` display_name — must change what you can @-tag it with,
   // while the old profile handle keeps resolving.
   it('reduces a friendly name to its slugged and collapsed forms', () => {
@@ -102,7 +102,7 @@ describe('renamed bots stay taggable', () => {
     expect(botMentionTag(row({ name: 'writer' }))).toBe('research-buddy')
     expect(botMentionTag(row({ name: 'ops' }))).toBe('ops')
     expect(botMentionTag(row({ name: 'default' }))).toBe('hermes')
-    // display_name (`hermes profile rename`) drives the tag too.
+    // display_name (`zavorth profile rename`) drives the tag too.
     expect(botMentionTag(row({ display_name: 'Deal Finder', name: 'scout' }))).toBe('deal-finder')
   })
 

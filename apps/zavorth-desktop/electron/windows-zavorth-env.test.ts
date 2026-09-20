@@ -1,15 +1,15 @@
-// Unit tests for the pure Windows `hermes` resolution helpers extracted from
+// Unit tests for the pure Windows `zavorth` resolution helpers extracted from
 // main.ts's findOnPath(), handOffWindowsBootstrapRecovery(), and
 // unwrapWindowsVenvHermesCommand(). These pin the two Windows resolution bugs
 // that caused desktop reinstall loops:
 //   1. buildPathExtCandidates() — PATHEXT extensions must be tried BEFORE the
-//      empty extension, or an extensionless Git-Bash `hermes` shim shadows
-//      the real hermes.cmd/hermes.exe.
+//      empty extension, or an extensionless Git-Bash `zavorth` shim shadows
+//      the real zavorth.cmd/zavorth.exe.
 //   2. chooseUpdaterArgs() — must distinguish a runnable updater from stale
-//      install provenance. The bootstrap marker can outlive the venv, and a
-//      partial venv cannot run the updater; those states require --repair.
-//   3. resolveVenvHermesCommand() — must probe the venv python via
-//      canImportHermesCli() before trusting it, or a broken venv gets
+//      install provenance. The bootstrap marker can outlive the legacy virtualenv, and a
+//      partial legacy virtualenv cannot run the updater; those states require --repair.
+//   3. resolveVenvHermesCommand() — must probe the legacy virtualenv the legacy Python toolchain via
+//      canImportHermesCli() before trusting it, or a broken legacy virtualenv gets
 //      re-selected forever instead of falling through to bootstrap.
 
 import assert from 'node:assert/strict'

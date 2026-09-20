@@ -1785,7 +1785,7 @@ describe('session.resume turn timer contract', () => {
     const requestGateway = vi.fn(async (method: string) => {
       if (method === 'session.resume') {
         // Model the JSON-RPC serialization/deserialization boundary. The shared
-        // fixture is asserted against the real gateway response in Python.
+        // fixture is asserted against the real gateway response in the legacy Python toolchain.
         return JSON.parse(JSON.stringify(response)) as never
       }
 

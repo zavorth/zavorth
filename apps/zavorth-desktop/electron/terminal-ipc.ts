@@ -1,5 +1,5 @@
 // The embedded terminal's PTY host: shell resolution, env scrubbing, session
-// registry, and the hermes:terminal:* IPC surface. Extracted from main.ts; the
+// registry, and the zavorth:terminal:* IPC surface. Extracted from main.ts; the
 // factory owns the session map and returns the dispose helpers main.ts needs
 // for SSH teardown. findOnPath / logging / connection routing stay injected.
 import { execFile } from 'node:child_process'
@@ -164,7 +164,7 @@ export function registerTerminalIpc({
 
     // Strip color/theme-detection vars that ride along when Electron is launched
     // from a non-tty agent shell (Cursor's runner sets NO_COLOR/FORCE_COLOR=0
-    // /TERM=dumb; some terminals set COLORFGBG which would flip Hermes' TUI into
+    // /TERM=dumb; some terminals set COLORFGBG which would flip Zavorth' TUI into
     // light-mode). Our PTY is a real xterm-compat terminal — force truecolor.
     delete env.NO_COLOR
     delete env.FORCE_COLOR
@@ -176,7 +176,7 @@ export function registerTerminalIpc({
     env.TERM_PROGRAM = 'Hermes'
     env.TERM_PROGRAM_VERSION = app.getVersion()
 
-    // Let a hermes/--tui launched in this pane know it's embedded in the desktop
+    // Let a zavorth/--tui launched in this pane know it's embedded in the desktop
     // GUI (build_environment_hints surfaces this). Distinct from HERMES_DESKTOP,
     // which marks the agent *backend* and gates cron/gateway behavior.
     env.HERMES_DESKTOP_TERMINAL = '1'

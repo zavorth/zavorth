@@ -4,12 +4,12 @@ import { join } from 'node:path'
 import { type MockBackendFixture, setupMockBackend, waitForAppReady } from './fixtures'
 import { expect, test } from './test'
 
-// #100406: in a Bot Mode group room a teammate's `@hermes` handoff must give
+// #100406: in a Bot Mode group room a teammate's `@zavorth` handoff must give
 // the primary profile (internal name `default`) its turn, exactly like
-// `@hermes → @code-farmer` already does. The live roster stamps the primary
+// `@zavorth → @code-farmer` already does. The live roster stamps the primary
 // row's handle as the bare profile id ("default"), and the mention parser let
-// that stamped handle shadow the `@hermes` alias — so the room settled with
-// Hermes never driven. The mock inference server scripts each member's line
+// that stamped handle shadow the `@zavorth` alias — so the room settled with
+// Zavorth never driven. The mock inference server scripts each member's line
 // from the user's send (`E2E_SAY(<handle>)[…]`), so the assertion is on the
 // persisted room log: an entry authored by `default` saying "B".
 

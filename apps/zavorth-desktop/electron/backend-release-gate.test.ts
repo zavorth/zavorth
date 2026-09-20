@@ -3,8 +3,8 @@
  *
  * The #74805 first-attempt race, pinned as a contract on the extracted gate:
  * the desktop must not hand off to the updater while PIDs it signalled are
- * still in the process table, even when the venv shim probe reads unlocked
- * (the backend `python.exe -m hermes_cli.main serve` need not hold the shim
+ * still in the process table, even when the legacy virtualenv shim probe reads unlocked
+ * (the backend `the legacy Python toolchain.exe -m the legacy CLI runtime.main serve` need not hold the shim
  * at all). On merge-base main.ts the gate was shim-only and passed on its
  * first iteration with zero dwell — the sabotage A/B run proves these tests
  * bite on that behavior.
@@ -54,7 +54,7 @@ function makeDeps(overrides: Partial<ReleaseGateDeps> = {}): ReleaseGateDeps & {
 describe('waitForBackendRelease (#74805 first-attempt race)', () => {
   it('does NOT pass while a signalled PID is still in the process table, even with the shim unlocked', async () => {
     // The exact #74805 shape: shim unlocked from tick 0 (serve backend never
-    // held it), but the killed python is still tearing down for ~1.2s.
+    // held it), but the killed the legacy Python toolchain is still tearing down for ~1.2s.
     let aliveUntil = 4 * RELEASE_GATE_POLL_MS
     const clock = fakeClock()
 
@@ -92,7 +92,7 @@ describe('waitForBackendRelease (#74805 first-attempt race)', () => {
   })
 
   it('proceeds at the deadline when the shim is unlocked but PIDs still linger (pre-#74805 escape hatch)', async () => {
-    // Lingering PIDs past the deadline are the venv-blocker re-scan's job —
+    // Lingering PIDs past the deadline are the legacy virtualenv-blocker re-scan's job —
     // the gate must not invent a new failure mode for them.
     const deps = makeDeps({ isPidAlive: () => true })
 

@@ -12,19 +12,35 @@ export function reasoningPart(text: string, timestamp?: number): ChatMessagePart
 
 const MEDIA_LINE_RE = /(^|\n)[\t ]*[`"']?MEDIA:\s*(?<line>`[^`\n]+`|"[^"\n]+"|'[^'\n]+'|[^\n`"']+?)[`"']?[\t ]*(?=\n|$)/g
 
-const MEDIA_TAG_RE = /[`"']?MEDIA:\s*(?<inline>`[^`\n]+`|"[^"\n]+"|'[^'\n]+'|[^\n`"'—]+?)[`"']?(?=[\t ]*(?:—|\n|$))/g
+const MEDIA_TAG_RE = /[`"']?MEDIA:\s*(?<inline>`[^`\n]+`|"[^"\n]+"|'[^'\n]+'|[^\n`"']+?)[`"']?(?=\s*—|\n|$)/g
+
+function mediaLink(value: string): string {
+  let path = unquoteMediaPath(value)
+
+  // An unquoted path ends at prose: a trailing bare word with no extension
+  // ("MEDIA:/tmp/x.mp3 done") is narration after the card. Names with " - "
+  // segments ("Artist - Track.mp3") keep their interior spaces as authored.
+  if (!path.includes(' - ')) {
+    const split = /^(?<path>.*?)(?<tail> [^.\s/\\]*)$/.exec(path)
+
+    if (split?.groups?.tail && !split.groups.tail.includes('.') && /\./.test(split.groups.path ?? '')) {
+      path = split.groups.path
+      return `${mediaLinkInner(path)}${split.groups.tail}`
+    }
+  }
+
+  return mediaLinkInner(path)
+}
+
+function mediaLinkInner(path: string): string {
+  return `[${mediaDisplayLabel(path)}](${mediaMarkdownHref(path)})`
+}
 
 function unquoteMediaPath(value: string): string {
   const trimmed = value.trim()
   const quote = trimmed[0]
 
   return quote && quote === trimmed.at(-1) && ['"', "'", '`'].includes(quote) ? trimmed.slice(1, -1) : trimmed
-}
-
-function mediaLink(value: string): string {
-  const path = unquoteMediaPath(value)
-
-  return `[${mediaDisplayLabel(path)}](${mediaMarkdownHref(path)})`
 }
 
 export function revertRenderedMediaCards(text: string): string {

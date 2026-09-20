@@ -1963,6 +1963,13 @@ export function useSessionActions({
               })
             : undefined
 
+        // The live-prompt patch (a restored in-flight clarify/connection prompt)
+        // outranks the resume baseline: with one present, the row waits on the
+        // user, not on the model.
+        const livePromptPatch = livePromptStreamId(pendingConnectionProjection, pendingClarifyProjection)
+        const resumeAwaitingResponse =
+          'streamId' in livePromptPatch ? false : resumedRunning && !recoveredInFlightTail
+
         updateSessionState(
           resumed.session_id,
           state => ({
@@ -1971,7 +1978,6 @@ export function useSessionActions({
             messages: visibleMessagesForView,
             transcriptProvenance,
             busy: resumedRunning,
-            awaitingResponse: resumedRunning && !recoveredInFlightTail,
             // Backend reported this turn running at resume time — live proof.
             turnLive: state.turnLive || resumedRunning,
             needsInput:
@@ -1991,12 +1997,13 @@ export function useSessionActions({
               : {
                   turnStartedAt: resumedRunning && resumedTurnStartedAt !== null ? resumedTurnStartedAt : null
                 }),
-            ...livePromptStreamId(pendingConnectionProjection, pendingClarifyProjection),
             ...(clearedClarifyProjection
               ? {
                   streamId: resumedRunning ? (clearedClarifyProjection.streamId ?? state.streamId) : null
                 }
-              : {})
+              : {}),
+            ...livePromptPatch,
+            awaitingResponse: resumeAwaitingResponse
           }),
           storedSessionId
         )

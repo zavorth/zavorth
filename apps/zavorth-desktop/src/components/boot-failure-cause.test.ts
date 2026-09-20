@@ -12,7 +12,7 @@ const CAUSES = {
 }
 
 // The red box on the boot-failure overlay must lead with ONE plain sentence;
-// exit codes, millisecond values and Python tracebacks belong under Details.
+// exit codes, millisecond values and the legacy Python toolchain tracebacks belong under Details.
 describe('local boot failure classification', () => {
   it('classifies the raw main-process failures into plain causes', () => {
     expect(
