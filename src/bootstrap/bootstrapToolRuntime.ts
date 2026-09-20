@@ -165,6 +165,7 @@ import { ZavorthEdgeComputingTool } from '../tools/ZavorthEdgeComputingTool.js';
 import { ZavorthBrowserAutomationTool } from '../tools/ZavorthBrowserAutomationTool.js';
 import { ZavorthCliToolsTool } from '../tools/ZavorthCliToolsTool.js';
 import { ZavorthIntegrationsTool } from '../tools/ZavorthIntegrationsTool.js';
+import { registerPersonalOpsCapabilityTools } from '../tools/PersonalOpsToolFactory.js';
 import { ZavorthToolAvailabilityTool } from '../tools/ZavorthToolAvailabilityTool.js';
 import { ZavorthToolPolicyTool } from '../tools/ZavorthToolPolicyTool.js';
 import { ZavorthCodeFormatterTool } from '../tools/ZavorthCodeFormatterTool.js';
@@ -668,6 +669,8 @@ export function createBootstrapToolRuntime(logRepo: LogRepository) {
     );
     commandToolsRegistered += 1;
   }
+
+  registerPersonalOpsCapabilityTools(toolRegistry);
 
   toolRegistry.assertNoFallbackSecurityDefinitions();
 

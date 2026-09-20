@@ -16,10 +16,28 @@ import {
 } from './ZavorthCliSharedHelpers.js';
 import { spawnCommandLine } from '../security/SafeProcessExec.js';
 
+async function serveMcpToolsOverStdio(): Promise<void> {
+  const { LogRepository } = await import('../storage/LogRepository.js');
+  const { createBootstrapToolRuntime } = await import('../bootstrap/bootstrapToolRuntime.js');
+  const { McpPluginToolsServer } = await import('../mcp/McpPluginToolsServer.js');
+  const logRepo = new LogRepository();
+  await logRepo.init();
+  const runtime = createBootstrapToolRuntime(logRepo);
+  const server = new McpPluginToolsServer(runtime.toolRegistry, { toolExecutor: runtime.toolRuntime });
+  await server.start();
+  await new Promise<void>((resolve) => {
+    process.stdin.on('end', () => resolve());
+  });
+}
+
 export async function runMcp(root: string, args: string[]) {
   const file = path.join(stateDir(root), 'mcp.json');
   const action = firstArg(args, 'list');
   const servers = await readArray(file);
+  if (action === 'serve') {
+    await serveMcpToolsOverStdio();
+    return render(args, 'Zavorth mcp serve', ['MCP tools server stopped.'], { ok: true });
+  }
   if (action === 'add') {
     const name = args[1];
     const command = args.slice(2).join(' ');
