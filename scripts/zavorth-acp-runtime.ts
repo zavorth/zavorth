@@ -60,8 +60,10 @@ async function bootstrapAcpRuntimeServer() {
   await logRepository.init();
   const toolExecutor = new ToolExecutor(toolRegistry, logRepository);
 
-  // Create the ACP server with live tool execution
+  // Create the ACP server with the full governed ToolRegistry exposure
   const server = new ZavorthAcpServer({
+    toolRegistry,
+    toolExecutor,
     onToolCall: async (name: string, args: Record<string, unknown>) => {
       console.error(`[TOOL] Executing: ${name} with ${JSON.stringify(args).slice(0, 200)}`);
       try {

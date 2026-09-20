@@ -3,6 +3,9 @@ import { Readable, Writable } from 'node:stream';
 import { asErrorLike } from '../utils/errorLike';
 import { ZAVORTH_ACP_SERVER_CONTRACT_VERSION, buildDefaultManifest } from './AcpServerManifest.js';
 
+import type { ToolRegistry } from '../tools/ToolRegistry.js';
+import type { ToolExecutor } from '../execution/ToolExecutor.js';
+
 import type {
   AcpServerManifest,
   AcpServerSnapshot,
@@ -48,6 +51,8 @@ type ZavorthAcpServerOptions = {
   stderr?: Writable;
   now?: () => Date;
   onToolCall?: (name: string, args: Record<string, unknown>) => Promise<string>;
+  toolRegistry?: Pick<ToolRegistry, 'getTool' | 'getAllTools' | 'getToolSecurityDefinition'>;
+  toolExecutor?: Pick<ToolExecutor, 'executeTool'>;
 };
 
 const JSONRPC_PARSE_ERROR = -32700;
@@ -64,7 +69,8 @@ export class ZavorthAcpServer {
   private readonly stderr: Writable;
   private readonly now: () => Date;
   private readonly onToolCall?: (name: string, args: Record<string, unknown>) => Promise<string>;
-  private readonly sessions: Map<string, AcpServerSession> = new Map();
+  private readonly toolRegistry?: Pick<ToolRegistry, 'getTool' | 'getAllTools' | 'getToolSecurityDefinition'>;
+  private readonly toolExecutor?: Pick<ToolExecutor, 'executeTool'>;  private readonly sessions: Map<string, AcpServerSession> = new Map();
   private readonly tools: Map<string, AcpServerToolDef> = new Map();
   private readonly pendingRequests = new Map<
     string | number,
@@ -83,6 +89,8 @@ export class ZavorthAcpServer {
     this.stderr = options.stderr || process.stderr;
     this.now = options.now || (() => new Date());
     this.onToolCall = options.onToolCall;
+    this.toolRegistry = options.toolRegistry;
+    this.toolExecutor = options.toolExecutor;
 
     for (const entry of this.manifest.entries) {
       if (entry.enabled !== false) {
@@ -178,7 +186,7 @@ export class ZavorthAcpServer {
       status: this.status,
       activeSessions: [...this.sessions.values()].filter((s) => s.status === 'active').length,
       totalSessions: this.totalSessions,
-      toolsRegistered: [...this.tools.keys()],
+      toolsRegistered: this.listMergedTools().map((tool) => tool.name),
       capabilities: this.getCapabilities(),
       lastError: this.lastError,
     };
@@ -360,7 +368,7 @@ export class ZavorthAcpServer {
   }
 
   private handleToolsList(id: string | number): void {
-    const tools = [...this.tools.values()].map((tool) => ({
+    const tools = this.listMergedTools().map((tool) => ({
       name: tool.name,
       description: tool.description,
       requiresApproval: tool.requiresApproval,
@@ -371,6 +379,21 @@ export class ZavorthAcpServer {
     }));
 
     this.sendResult(id, { tools });
+  }
+
+  private listMergedTools(): AcpServerToolDef[] {
+    const manifestTools = [...this.tools.values()];
+    if (!this.toolRegistry) return manifestTools;
+
+    const names = new Set(manifestTools.map((tool) => tool.name));
+    const registryTools: AcpServerToolDef[] = this.toolRegistry.getAllTools().map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      requiresApproval: this.toolRegistry?.getToolSecurityDefinition(tool.name)?.requiresConfirmation ?? true,
+      parameters: this.toolRegistry!.getTool(tool.name)?.parameters as Record<string, unknown> | undefined,
+    }));
+
+    return [...manifestTools, ...registryTools.filter((tool) => !names.has(tool.name))];
   }
 
   private async handleToolsCall(id: string | number, params?: Record<string, unknown>): Promise<void> {
@@ -465,9 +488,11 @@ export class ZavorthAcpServer {
     args: Record<string, unknown>,
     session: AcpServerSession,
   ): Promise<string> {
-    const tool = this.tools.get(toolName);
-    if (!tool) {
-      return `Tool not found: ${toolName}. Available: ${[...this.tools.keys()].join(', ')}`;
+    const manifestTool = this.tools.get(toolName);
+    const registryTool = this.toolRegistry?.getTool(toolName);
+    if (!manifestTool && !registryTool) {
+      const available = this.listMergedTools().map((tool) => tool.name).join(', ');
+      return `Tool not found: ${toolName}. Available: ${available}`;
     }
 
     const startTime = Date.now();
@@ -481,7 +506,12 @@ export class ZavorthAcpServer {
 
     try {
       let result: string;
-      if (this.onToolCall) {
+      if (registryTool && !manifestTool) {
+        if (!this.toolExecutor) {
+          throw new Error(`Tool "${toolName}" is registered in the ToolRegistry but no executor is wired to this ACP server.`);
+        }
+        result = await this.toolExecutor.executeTool(toolName, args);
+      } else if (this.onToolCall) {
         result = await this.onToolCall(toolName, args);
       } else {
         result = await this.defaultToolExecution(toolName, args);
@@ -490,7 +520,7 @@ export class ZavorthAcpServer {
       const durationMs = Date.now() - startTime;
       session.toolCalls.push({
         name: toolName,
-        approved: !tool.requiresApproval,
+        approved: !(manifestTool?.requiresApproval ?? false),
         result: result.slice(0, 1000),
         durationMs,
       });

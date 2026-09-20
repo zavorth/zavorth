@@ -2,6 +2,29 @@ import { PassThrough } from 'stream';
 
 import { ZavorthAcpServer } from '../../src/acp/ZavorthAcpServer.js';
 import { buildDefaultManifest, ZAVORTH_ACP_SERVER_CONTRACT_VERSION } from '../../src/acp/AcpServerManifest.js';
+import { BaseTool } from '../../src/tools/BaseTool.js';
+import { ToolRegistry } from '../../src/tools/ToolRegistry.js';
+import type { AgentToolSecurityDefinition } from '../../src/security/AgentSecurityPolicyEngine.js';
+
+class DummyRegistryTool extends BaseTool {
+  readonly name = 'registry_only_tool';
+  readonly description = 'Registry-only tool for ACP unification.';
+  readonly parameters = { type: 'object' as const, properties: { query: { type: 'string', description: 'Query.' } } };
+  async execute(args: Record<string, unknown>): Promise<string> {
+    return `registry:${String(args.query ?? '')}`;
+  }
+}
+
+function makeSecurityDef(name: string): AgentToolSecurityDefinition {
+  return {
+    toolName: name,
+    surface: 'native-tool',
+    capabilities: ['local-observation'],
+    defaultRisk: 'safe',
+    requiresConfirmation: false,
+    description: 'Test tool.',
+  };
+}
 
 function createServerPair() {
   const stdin = new PassThrough();
@@ -72,8 +95,7 @@ describe('ZavorthAcpServer', () => {
   });
 
   describe('JSON-RPC protocol', () => {
-    it('should handle initialize', async () => {
-      const { server, stdin, _stdout, _stderr, outputLines } = createServerPair();
+    it('should handle initialize', async () => {      const { server, stdin, _stdout, _stderr, outputLines } = createServerPair();
 
       server.start();
       stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { clientInfo: { name: 'vscode' } } }) + '\n');
@@ -197,6 +219,59 @@ describe('ZavorthAcpServer', () => {
       expect(snapshot.capabilities.length).toBeGreaterThan(0);
       server.stop();
       stdin.destroy();
+    });
+
+    it('should merge ToolRegistry tools into tools/list and route them through the executor', async () => {
+      const stdin = new PassThrough();
+      const stdout = new PassThrough();
+      const stderr = new PassThrough();
+      const outputLines: string[] = [];
+      stdout.on('data', (chunk: Buffer) => {
+        outputLines.push(...chunk.toString().split('\n').filter(Boolean));
+      });
+
+      const registry = new ToolRegistry();
+      registry.register(new DummyRegistryTool(), makeSecurityDef('registry_only_tool'));
+
+      const executed: Array<{ name: string; args: Record<string, unknown> }> = [];
+      const toolExecutor = {
+        executeTool: async (name: string, args: unknown) => {
+          executed.push({ name, args: args as Record<string, unknown> });
+          return 'executed-via-registry';
+        },
+      };
+
+      const server = new ZavorthAcpServer({ stdin, stdout, stderr, toolRegistry: registry, toolExecutor });
+      server.start();
+
+      stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) + '\n');
+      stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'session/start', params: { sessionId: 'reg-session' } }) + '\n');
+      stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'registry_only_tool', arguments: { query: 'hello' } } }) + '\n');
+
+      await new Promise((r) => setTimeout(r, 200));
+      server.stop();
+      stdin.destroy();
+
+      const listResponse = outputLines.find((line) => {
+        try { return (JSON.parse(line) as Record<string, unknown>).id === 1; } catch { return false; }
+      });
+      expect(listResponse).toBeDefined();
+      const tools = ((JSON.parse(listResponse!).result as { tools: Array<{ name: string; requiresApproval?: boolean }> }).tools);
+      const names = tools.map((tool) => tool.name);
+      expect(names).toContain('Read');
+      expect(names).toContain('registry_only_tool');
+      expect(tools.find((tool) => tool.name === 'registry_only_tool')?.requiresApproval).toBe(false);
+
+      const callResponse = outputLines.find((line) => {
+        try { return (JSON.parse(line) as Record<string, unknown>).id === 3; } catch { return false; }
+      });
+      expect(callResponse).toBeDefined();
+      const result = (JSON.parse(callResponse!).result as { content: Array<{ text: string }> });
+      expect(result.content[0].text).toBe('executed-via-registry');
+      expect(executed).toEqual([{ name: 'registry_only_tool', args: { query: 'hello' } }]);
+
+      const snapshot = server.getSnapshot();
+      expect(snapshot.toolsRegistered).toContain('registry_only_tool');
     });
   });
 });
