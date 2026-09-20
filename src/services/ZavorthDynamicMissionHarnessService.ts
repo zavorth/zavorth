@@ -168,7 +168,7 @@ export class ZavorthDynamicMissionHarnessService {
     return this.adaptiveMctsHarness;
   }
 
-  public buildPreview(input: ZavorthDynamicMissionHarnessInput): ZavorthDynamicMissionHarnessSnapshot {
+  public async buildPreview(input: ZavorthDynamicMissionHarnessInput): Promise<ZavorthDynamicMissionHarnessSnapshot> {
     const requestedEffects = this.normalizeEffects(input.requestedEffects || []);
     const mode = this.depthModes.resolve({
       mode: input.mode,
@@ -200,7 +200,9 @@ export class ZavorthDynamicMissionHarnessService {
       estimatedTokens: task.modelPreference === 'fast' ? 500 : 1800,
     }));
     const mctsSimulation = actionCandidates.length > 0
-      ? this.adaptiveMctsHarness.planMission(missionId, objectivePreview, actionCandidates)
+      ? await this.adaptiveMctsHarness.planMission(missionId, objectivePreview, actionCandidates, {
+          hasDestructiveToolIntent: requestedEffects.some((effect) => MUTATION_EFFECTS.has(effect)),
+        })
       : null;
 
     return {

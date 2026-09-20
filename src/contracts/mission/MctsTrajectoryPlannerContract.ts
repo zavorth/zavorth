@@ -34,6 +34,12 @@ export interface MctsSimulationResult {
   readonly projectedSuccessProbability: number;
   readonly recommendedTopology: 'fanout' | 'adversarial' | 'tournament' | 'loop';
   readonly planId: string;
+  /** Nodes dropped before simulation because the step-level reward model rejected them. */
+  readonly prunedBranchesCount?: number;
+  /** Cognitive effort bucket that governed this simulation, when one was assigned. */
+  readonly computeEffort?: string;
+  /** Number of nodes whose rollout ended early because physical verification failed. */
+  readonly earlyTerminated?: number;
 }
 
 export interface MissionTopologyAdaptationReceipt {

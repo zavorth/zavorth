@@ -76,7 +76,7 @@ export class ZavorthNativeAutonomySpineService {
       skillForge,
       sourceSurface: input.turn.sourceSurface || 'runtime',
     });
-    const dynamicMission = input.mission ? this.dynamicMission.buildPreview(input.mission) : null;
+    const dynamicMission = input.mission ? await this.dynamicMission.buildPreview(input.mission) : null;
     const dreamCycle = input.dreamCycle ? await this.runDreamCycle(input.dreamCycle) : null;
     const channel = input.channel ? this.channelCertification.certify(input.channel) : null;
     const backend = input.backend ? this.backendProvider.certify(input.backend) : null;

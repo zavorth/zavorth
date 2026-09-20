@@ -5,6 +5,7 @@ import type {
   MissionTopologyAdaptationReceipt,
 } from '../../contracts/mission/MctsTrajectoryPlannerContract.js';
 import { MctsTrajectoryPlanner } from './MctsTrajectoryPlanner.js';
+import { DualSystemComputeGovernorService, type MissionObservables } from './DualSystemComputeGovernorService.js';
 
 export interface MissionState {
   readonly missionId: string;
@@ -15,19 +16,30 @@ export interface MissionState {
 
 export class AdaptiveMctsMissionHarness {
   private readonly planner: MctsTrajectoryPlanner;
+  private readonly governor: DualSystemComputeGovernorService;
   private readonly missions = new Map<string, MissionState>();
   private readonly receipts: MissionTopologyAdaptationReceipt[] = [];
 
-  constructor(planner?: MctsTrajectoryPlanner) {
+  constructor(planner?: MctsTrajectoryPlanner, governor?: DualSystemComputeGovernorService) {
     this.planner = planner ?? new MctsTrajectoryPlanner();
+    this.governor = governor ?? new DualSystemComputeGovernorService();
   }
 
-  public planMission(
+  public async planMission(
     missionId: string,
     objective: string,
     candidates: readonly MctsActionCandidate[],
-  ): MctsSimulationResult {
-    const simulation = this.planner.planTrajectory(objective, candidates);
+    observables?: MissionObservables,
+  ): Promise<MctsSimulationResult> {
+    const effort = this.governor.assess({
+      objectiveText: objective,
+      ...observables,
+    });
+    const simulation = await this.planner.planTrajectory(
+      objective,
+      candidates,
+      effort.allocatedIterations,
+    );
 
     this.missions.set(missionId, {
       missionId,
@@ -36,7 +48,10 @@ export class AdaptiveMctsMissionHarness {
       anomalyDetected: false,
     });
 
-    return simulation;
+    return {
+      ...simulation,
+      computeEffort: effort.effort,
+    };
   }
 
   public getMissionState(missionId: string): MissionState | null {

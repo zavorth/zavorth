@@ -2,27 +2,27 @@ import { AdaptiveMctsMissionHarness } from '../../../src/services/mission/Adapti
 import { ZavorthDynamicMissionHarnessService } from '../../../src/services/ZavorthDynamicMissionHarnessService.js';
 import type { MctsActionCandidate } from '../../../src/contracts/mission/MctsTrajectoryPlannerContract.js';
 
-describe('AdaptiveMctsMissionHarness (F18.5 - MCTS Trajectory & Dynamic Topology)', () => {
+describe('AdaptiveMctsMissionHarness (MCTS Trajectory & Dynamic Topology)', () => {
   let harness: AdaptiveMctsMissionHarness;
 
   beforeEach(() => {
     harness = new AdaptiveMctsMissionHarness();
   });
 
-  it('selects the path of highest reward and lowest risk among simulated trajectories', () => {
+  it('selects the path of highest reward and lowest risk among simulated trajectories', async () => {
     const candidates: MctsActionCandidate[] = [
       {
         actionName: 'direct_unsafe_sql_exec',
         actionParams: { mode: 'raw' },
         baseSuccessProbability: 0.9,
-        riskScore: 0.85, // High risk of destructive side-effects
+        riskScore: 0.85,
         estimatedTokens: 200,
       },
       {
         actionName: 'parameterized_orm_query',
         actionParams: { mode: 'safe_orm' },
         baseSuccessProbability: 0.85,
-        riskScore: 0.05, // Extremely safe
+        riskScore: 0.05,
         estimatedTokens: 350,
       },
       {
@@ -34,21 +34,21 @@ describe('AdaptiveMctsMissionHarness (F18.5 - MCTS Trajectory & Dynamic Topology
       },
     ];
 
-    const result = harness.planMission(
+    const result = await harness.planMission(
       'mission-db-query',
       'Execute query against user table',
       candidates,
     );
 
     expect(result.selectedNode).toBeDefined();
-    // Parameterized safe query must win over raw SQL due to risk discount in MCTS
     expect(result.selectedNode.actionName).toBe('parameterized_orm_query');
-    expect(result.totalSimulations).toBe(50);
+    expect(result.totalSimulations).toBe(3);
+    expect(result.computeEffort).toBe('system1_fast');
     expect(result.projectedSuccessProbability).toBeGreaterThan(0.6);
     expect(result.planId).toMatch(/^plan_mcts_[a-f0-9]{12}$/);
   });
 
-  it('adapts mission topology dynamically from fanout to adversarial upon runtime error', () => {
+  it('adapts mission topology dynamically from fanout to adversarial upon runtime error', async () => {
     const lowRiskCandidates: MctsActionCandidate[] = [
       {
         actionName: 'parallel_fetch_a',
@@ -66,14 +66,12 @@ describe('AdaptiveMctsMissionHarness (F18.5 - MCTS Trajectory & Dynamic Topology
       },
     ];
 
-    // Initial plan resolves to fanout
-    const plan = harness.planMission('mission-parallel', 'Fetch telemetry data', lowRiskCandidates);
+    const plan = await harness.planMission('mission-parallel', 'Fetch telemetry data', lowRiskCandidates);
     expect(plan.recommendedTopology).toBe('fanout');
 
     const stateBefore = harness.getMissionState('mission-parallel')!;
     expect(stateBefore.currentTopology).toBe('fanout');
 
-    // Simulate unexpected runtime failure
     const receipt = harness.handleRuntimeAnomaly(
       'mission-parallel',
       new Error('Connection reset by remote peer during parallel fanout'),
@@ -91,22 +89,64 @@ describe('AdaptiveMctsMissionHarness (F18.5 - MCTS Trajectory & Dynamic Topology
     expect(stateAfter.consecutiveErrors).toBe(1);
   });
 
-  it('integrates cleanly into ZavorthDynamicMissionHarnessService preview workflow', () => {
+  it('integrates cleanly into ZavorthDynamicMissionHarnessService preview workflow', async () => {
     const service = new ZavorthDynamicMissionHarnessService({
       adaptiveMctsHarness: harness,
     });
 
     expect(service.getAdaptiveMctsHarness()).toBe(harness);
 
-    const snapshot = service.buildPreview({
+    const snapshot = await service.buildPreview({
       objective: 'Optimize database indexes and run safe query analysis',
       mode: 'normal',
       requestedEffects: ['read'],
     });
 
     expect(snapshot.workflow.mctsSimulation).toBeDefined();
-    expect(snapshot.workflow.mctsSimulation?.totalSimulations).toBe(50);
     expect(snapshot.workflow.mctsSimulation?.planId).toMatch(/^plan_mcts_[a-f0-9]{12}$/);
     expect(snapshot.workflow.mctsSimulation?.selectedNode).toBeDefined();
+  });
+
+  it('assigns deep compute to missions with destructive side effects', async () => {
+    const candidates: MctsActionCandidate[] = [
+      {
+        actionName: 'wipe_and_rebuild',
+        actionParams: {},
+        baseSuccessProbability: 0.6,
+        riskScore: 0.3,
+        estimatedTokens: 100,
+      },
+    ];
+
+    const result = await harness.planMission(
+      'mission-destructive',
+      'Migrate the payments ledger to the new schema',
+      candidates,
+      { hasDestructiveToolIntent: true },
+    );
+
+    expect(result.computeEffort).toBe('system2_deep');
+    expect(result.totalSimulations).toBe(120);
+  });
+
+  it('assigns balanced compute to missions with moderate verification language', async () => {
+    const candidates: MctsActionCandidate[] = [
+      {
+        actionName: 'run_suite',
+        actionParams: {},
+        baseSuccessProbability: 0.7,
+        riskScore: 0.2,
+        estimatedTokens: 100,
+      },
+    ];
+
+    const result = await harness.planMission(
+      'mission-verify',
+      'Run the test suite and validate the whole migration',
+      candidates,
+    );
+
+    expect(result.computeEffort).toBe('system2_balanced');
+    expect(result.totalSimulations).toBe(50);
   });
 });

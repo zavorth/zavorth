@@ -372,7 +372,7 @@ export class LazyCommandRegistry {
         const harness = new AdaptiveMctsMissionHarness();
         return async (params: CommandExecutionParams): Promise<CliExecutionResult> => {
           const objective = params.args[0] || 'Execute safe operational task';
-          const simulation = harness.planMission(`mission_${Date.now()}`, objective, [
+          const simulation = await harness.planMission(`mission_${Date.now()}`, objective, [
             { actionName: 'safe_path', actionParams: {}, baseSuccessProbability: 0.85, riskScore: 0.1, estimatedTokens: 300 },
             { actionName: 'fast_path', actionParams: {}, baseSuccessProbability: 0.70, riskScore: 0.4, estimatedTokens: 150 },
           ]);

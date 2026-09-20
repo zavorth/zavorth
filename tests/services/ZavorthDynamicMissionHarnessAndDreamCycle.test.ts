@@ -1,4 +1,4 @@
-import { MnemosDreamCycleService } from '../../src/services/MnemosDreamCycleService.js';
+﻿import { MnemosDreamCycleService } from '../../src/services/MnemosDreamCycleService.js';
 import { ZavorthDepthModeService } from '../../src/services/ZavorthDepthModeService.js';
 import { ZavorthDynamicMissionHarnessService } from '../../src/services/ZavorthDynamicMissionHarnessService.js';
 import { WorkflowRunService } from '../../src/services/WorkflowRunService.js';
@@ -35,10 +35,10 @@ describe('Zavorth dynamic mission harness and Mnemos dream cycle', () => {
     expect(adversarial.safety.budgetsHardCapped).toBe(true);
   });
 
-  it('builds a preview-only adversarial mission plan with checkpoints, caps and redacted secrets', () => {
+  it('builds a preview-only adversarial mission plan with checkpoints, caps and redacted secrets', async () => {
     const service = new ZavorthDynamicMissionHarnessService({ now });
 
-    const snapshot = service.buildPreview({
+    const snapshot = await service.buildPreview({
       objective: 'Audite o repo e use api_key=secret-value sk-test-123 para testar provider',
       mode: 'adversarial',
       requestedEffects: ['read', 'write', 'network', 'shell'],
@@ -88,10 +88,10 @@ describe('Zavorth dynamic mission harness and Mnemos dream cycle', () => {
     expect(JSON.stringify(snapshot)).not.toContain('sk-test-123');
   });
 
-  it('blocks mission plans that exceed hard caps before any execution can be proposed', () => {
+  it('blocks mission plans that exceed hard caps before any execution can be proposed', async () => {
     const service = new ZavorthDynamicMissionHarnessService({ now });
 
-    const snapshot = service.buildPreview({
+    const snapshot = await service.buildPreview({
       objective: 'Rodar uma investigacao enorme',
       mode: 'normal',
       requestedEffects: ['read'],
@@ -110,10 +110,10 @@ describe('Zavorth dynamic mission harness and Mnemos dream cycle', () => {
     expect(snapshot.safety.depthCapsEnforced).toBe(true);
   });
 
-  it('materializes an approved mission preview into a durable workflow run without executing workers', () => {
+  it('materializes an approved mission preview into a durable workflow run without executing workers', async () => {
     const workflowRuns = new WorkflowRunService({ persist: false, now });
     const service = new ZavorthDynamicMissionHarnessService({ now });
-    const snapshot = service.buildPreview({
+    const snapshot = await service.buildPreview({
       objective: 'Audite release com token=secret-value sk-test-123',
       mode: 'adversarial',
       requestedEffects: ['read', 'write', 'shell'],
