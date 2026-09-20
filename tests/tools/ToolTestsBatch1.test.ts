@@ -31,7 +31,6 @@ const TOOL_SPECS: ToolModuleSpec[] = [
   { toolName: 'ZavorthAgentGovernanceTool', modulePath: '../../src/tools/ZavorthAgentGovernanceTool', exportName: 'ZavorthAgentGovernanceTool', expectedId: 'zavorth_agent_governance' },
   { toolName: 'ZavorthApiBuilderTool', modulePath: '../../src/tools/ZavorthApiBuilderTool', exportName: 'ZavorthApiBuilderTool', expectedId: 'zavorth_api_builder' },
   { toolName: 'ZavorthBrowserAutomationTool', modulePath: '../../src/tools/ZavorthBrowserAutomationTool', exportName: 'ZavorthBrowserAutomationTool', expectedId: 'zavorth_browser_automation' },
-  { toolName: 'ZavorthCalendarAdvancedTool', modulePath: '../../src/tools/ZavorthCalendarAdvancedTool', exportName: 'ZavorthCalendarAdvancedTool', expectedId: 'zavorth_calendar_advanced' },
   { toolName: 'ZavorthCloudStorageTool', modulePath: '../../src/tools/ZavorthCloudStorageTool', exportName: 'ZavorthCloudStorageTool', expectedId: 'zavorth_cloud_storage' },
   { toolName: 'ZavorthCodeFormatterTool', modulePath: '../../src/tools/ZavorthCodeFormatterTool', exportName: 'ZavorthCodeFormatterTool', expectedId: 'zavorth_code_formatter' },
   { toolName: 'ZavorthContainerManagerTool', modulePath: '../../src/tools/ZavorthContainerManagerTool', exportName: 'ZavorthContainerManagerTool', expectedId: 'zavorth_container_manager' },

@@ -101,8 +101,6 @@ export const BOOTSTRAP_NATIVE_TOOL_SECURITY_MANIFEST = [
   { className: 'ZavorthNetworkDiagnosticsTool', toolName: 'zavorth_network_diagnostics' },
   { className: 'ZavorthSecurityScannerTool', toolName: 'zavorth_security_scanner' },
   { className: 'ZavorthCloudStorageTool', toolName: 'zavorth_cloud_storage' },
-  { className: 'ZavorthEmailAdvancedTool', toolName: 'zavorth_email_advanced' },
-  { className: 'ZavorthCalendarAdvancedTool', toolName: 'zavorth_calendar_advanced' },
   { className: 'ZavorthNotificationTool', toolName: 'zavorth_notification' },
   { className: 'ZavorthApiBuilderTool', toolName: 'zavorth_api_builder' },
   { className: 'ZavorthTerminalBackendsTool', toolName: 'terminal_backends' },

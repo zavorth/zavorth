@@ -16,11 +16,22 @@ describe('PersonalOpsCapabilityContract', () => {
   it('resolves every canonical operation with the legacy method mapping', () => {
     const expected: Record<string, string> = {
       'email.read': 'readEmail',
+      'email.move': 'moveEmail',
+      'email.delete': 'deleteEmail',
+      'email.mark-read': 'markEmailRead',
+      'email.mark-unread': 'markEmailUnread',
+      'email.flag': 'flagEmail',
+      'email.unflag': 'unflagEmail',
+      'email.list-folders': 'listEmailFolders',
+      'email.create-folder': 'createEmailFolder',
       'email.draft': 'draftEmail',
       'email.send': 'sendEmail',
       'calendar.read': 'readCalendar',
       'calendar.create-event': 'createCalendarEvent',
       'calendar.update-event': 'updateCalendarEvent',
+      'calendar.delete-event': 'deleteCalendarEvent',
+      'calendar.get-event': 'getCalendarEvent',
+      'calendar.list-calendars': 'listCalendars',
       'task.read': 'readTasks',
       'task.create': 'createTask',
       'task.update': 'updateTask',
@@ -32,7 +43,7 @@ describe('PersonalOpsCapabilityContract', () => {
       expect(capability).not.toBeNull();
       expect(capability!.adapterMethod).toBe(adapterMethod);
       expect(capability!.previewPolicy).toBe('redacted-summary');
-      expect(capability!.parameters.length).toBeGreaterThan(0);
+      expect(Array.isArray(capability!.parameters)).toBe(true);
     }
   });
 

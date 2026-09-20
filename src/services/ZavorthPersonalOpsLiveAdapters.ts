@@ -279,6 +279,145 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
       status: clean(json.status),
     };
   }
+
+  public async moveEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const messageId = required(input.payload.messageId, 'google_message_id_required');
+    const targetFolder = required(input.payload.targetFolder, 'google_target_folder_required');
+    const json = await this.requestJson(
+      input,
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}/modify`,
+      {
+        method: 'POST',
+        body: {
+          addLabelIds: [targetFolder],
+          removeLabelIds: ['INBOX'],
+        },
+      },
+    );
+    return {
+      messageId: clean(json.id) || messageId,
+      labelIds: Array.isArray(json.labelIds) ? json.labelIds : [],
+    };
+  }
+
+  public async deleteEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const messageId = required(input.payload.messageId, 'google_message_id_required');
+    await this.requestJson(
+      input,
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}/trash`,
+      { method: 'POST' },
+    );
+    return { messageId, deleted: true };
+  }
+
+  public async markEmailRead(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    return this.modifyEmailLabels(input, 'google', [], ['UNREAD'], 'read');
+  }
+
+  public async markEmailUnread(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    return this.modifyEmailLabels(input, 'google', ['UNREAD'], [], 'unread');
+  }
+
+  public async flagEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    return this.modifyEmailLabels(input, 'google', ['STARRED'], [], 'flagged');
+  }
+
+  public async unflagEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    return this.modifyEmailLabels(input, 'google', [], ['STARRED'], 'unflagged');
+  }
+
+  public async listEmailFolders(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const json = await this.requestJson(input, 'https://gmail.googleapis.com/gmail/v1/users/me/labels');
+    const labels = Array.isArray(json.labels) ? json.labels : [];
+    return {
+      folders: labels
+        .map((label) => ({
+          id: readId(label),
+          name: clean(record(label)?.name),
+          type: clean(record(label)?.type),
+        }))
+        .filter((folder) => folder.id),
+      count: labels.length,
+    };
+  }
+
+  public async createEmailFolder(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const name = required(input.payload.name, 'google_folder_name_required');
+    const json = await this.requestJson(input, 'https://gmail.googleapis.com/gmail/v1/users/me/labels', {
+      method: 'POST',
+      body: {
+        name,
+        labelListVisibility: 'labelShow',
+        messageListVisibility: 'show',
+      },
+    });
+    return {
+      folderId: clean(json.id),
+      name: clean(json.name) || name,
+    };
+  }
+
+  public async deleteCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const eventId = required(input.payload.eventId, 'google_calendar_event_id_required');
+    const calendarId = encodeURIComponent(clean(input.payload.calendarId) || 'primary');
+    await this.requestJson(
+      input,
+      `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events/${encodeURIComponent(eventId)}`,
+      { method: 'DELETE' },
+    );
+    return { eventId, deleted: true };
+  }
+
+  public async getCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const eventId = required(input.payload.eventId, 'google_calendar_event_id_required');
+    const calendarId = encodeURIComponent(clean(input.payload.calendarId) || 'primary');
+    const json = await this.requestJson(
+      input,
+      `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events/${encodeURIComponent(eventId)}`,
+    );
+    return {
+      eventId: clean(json.id) || eventId,
+      title: clean(json.summary),
+      startsAt: clean(record(json.start)?.dateTime) || clean(record(json.start)?.date),
+      endsAt: clean(record(json.end)?.dateTime) || clean(record(json.end)?.date),
+      htmlLink: clean(json.htmlLink),
+      status: clean(json.status),
+    };
+  }
+
+  public async listCalendars(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const json = await this.requestJson(input, 'https://www.googleapis.com/calendar/v3/users/me/calendarList');
+    const items = Array.isArray(json.items) ? json.items : [];
+    return {
+      calendars: items
+        .map((calendar) => ({
+          id: readId(calendar),
+          name: clean(record(calendar)?.summary),
+          primary: record(calendar)?.primary === true,
+        }))
+        .filter((calendar) => calendar.id),
+      count: items.length,
+    };
+  }
+
+  private async modifyEmailLabels(
+    input: ZavorthPersonalOpsAdapterInput,
+    providerPrefix: string,
+    addLabelIds: string[],
+    removeLabelIds: string[],
+    state: string,
+  ): Promise<ZavorthPersonalOpsAdapterResult> {
+    const messageId = required(input.payload.messageId, `${providerPrefix}_message_id_required`);
+    const json = await this.requestJson(
+      input,
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(messageId)}/modify`,
+      {
+        method: 'POST',
+        body: { addLabelIds, removeLabelIds },
+      },
+    );
+    return { messageId: clean(json.id) || messageId, state };
+  }
 }
 
 export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdapter implements ZavorthPersonalOpsAdapter {
@@ -408,6 +547,159 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
       taskId: clean(json.id) || taskId,
       status: clean(json.status),
     };
+  }
+
+  public async moveEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const messageId = required(input.payload.messageId, 'microsoft_message_id_required');
+    const targetFolder = required(input.payload.targetFolder, 'microsoft_target_folder_required');
+    const json = await this.requestJson(
+      input,
+      `https://graph.microsoft.com/v1.0/me/messages/${encodeURIComponent(messageId)}/move`,
+      {
+        method: 'POST',
+        body: { destinationId: targetFolder },
+      },
+    );
+    return {
+      messageId: clean(json.id) || messageId,
+      folderId: clean(json.parentFolderId) || targetFolder,
+    };
+  }
+
+  public async deleteEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const messageId = required(input.payload.messageId, 'microsoft_message_id_required');
+    await this.requestJson(
+      input,
+      `https://graph.microsoft.com/v1.0/me/messages/${encodeURIComponent(messageId)}`,
+      { method: 'DELETE' },
+    );
+    return { messageId, deleted: true };
+  }
+
+  public async markEmailRead(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    return this.patchEmailReadState(input, true, 'read');
+  }
+
+  public async markEmailUnread(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    return this.patchEmailReadState(input, false, 'unread');
+  }
+
+  public async flagEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    return this.patchEmailFlag(input, 'flagged', 'flagged');
+  }
+
+  public async unflagEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    return this.patchEmailFlag(input, 'notFlagged', 'unflagged');
+  }
+
+  public async listEmailFolders(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const json = await this.requestJson(input, 'https://graph.microsoft.com/v1.0/me/mailFolders');
+    const items = Array.isArray(json.value) ? json.value : [];
+    return {
+      folders: items
+        .map((folder) => ({
+          id: readId(folder),
+          name: clean(record(folder)?.displayName),
+          totalItems: Number(record(folder)?.totalItemCount) || 0,
+          unreadItems: Number(record(folder)?.unreadItemCount) || 0,
+        }))
+        .filter((folder) => folder.id),
+      count: items.length,
+    };
+  }
+
+  public async createEmailFolder(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const name = required(input.payload.name, 'microsoft_folder_name_required');
+    const json = await this.requestJson(input, 'https://graph.microsoft.com/v1.0/me/mailFolders', {
+      method: 'POST',
+      body: {
+        displayName: name,
+        isHidden: false,
+      },
+    });
+    return {
+      folderId: clean(json.id),
+      name: clean(json.displayName) || name,
+    };
+  }
+
+  public async deleteCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const eventId = required(input.payload.eventId, 'microsoft_calendar_event_id_required');
+    await this.requestJson(
+      input,
+      `https://graph.microsoft.com/v1.0/me/events/${encodeURIComponent(eventId)}`,
+      { method: 'DELETE' },
+    );
+    return { eventId, deleted: true };
+  }
+
+  public async getCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const eventId = required(input.payload.eventId, 'microsoft_calendar_event_id_required');
+    const json = await this.requestJson(
+      input,
+      `https://graph.microsoft.com/v1.0/me/events/${encodeURIComponent(eventId)}`,
+    );
+    return {
+      eventId: clean(json.id) || eventId,
+      title: clean(json.subject),
+      startsAt: clean(record(json.start)?.dateTime),
+      endsAt: clean(record(json.end)?.dateTime),
+      webLink: clean(json.webLink),
+      status: clean(json.showAs),
+    };
+  }
+
+  public async listCalendars(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+    const json = await this.requestJson(input, 'https://graph.microsoft.com/v1.0/me/calendars');
+    const items = Array.isArray(json.value) ? json.value : [];
+    return {
+      calendars: items
+        .map((calendar) => ({
+          id: readId(calendar),
+          name: clean(record(calendar)?.name),
+          primary: record(calendar)?.canEdit === true && clean(record(calendar)?.owner)?.includes('@') === false,
+        }))
+        .filter((calendar) => calendar.id),
+      count: items.length,
+    };
+  }
+
+  private async patchEmailReadState(
+    input: ZavorthPersonalOpsAdapterInput,
+    isRead: boolean,
+    state: string,
+  ): Promise<ZavorthPersonalOpsAdapterResult> {
+    const messageId = required(input.payload.messageId, 'microsoft_message_id_required');
+    const json = await this.requestJson(
+      input,
+      `https://graph.microsoft.com/v1.0/me/messages/${encodeURIComponent(messageId)}`,
+      {
+        method: 'PATCH',
+        body: { isRead },
+      },
+    );
+    return { messageId: clean(json.id) || messageId, state };
+  }
+
+  private async patchEmailFlag(
+    input: ZavorthPersonalOpsAdapterInput,
+    flagStatus: string,
+    state: string,
+  ): Promise<ZavorthPersonalOpsAdapterResult> {
+    const messageId = required(input.payload.messageId, 'microsoft_message_id_required');
+    const json = await this.requestJson(
+      input,
+      `https://graph.microsoft.com/v1.0/me/messages/${encodeURIComponent(messageId)}`,
+      {
+        method: 'PATCH',
+        body: {
+          flag: {
+            flagStatus,
+          },
+        },
+      },
+    );
+    return { messageId: clean(json.id) || messageId, state };
   }
 }
 

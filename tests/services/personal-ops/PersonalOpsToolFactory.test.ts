@@ -66,14 +66,25 @@ describe('PersonalOpsToolFactory', () => {
     const { runtime } = makeRuntimeWithAdapter();
     const tools = buildPersonalOpsTools(() => runtime);
 
-    expect(tools).toHaveLength(9);
+    expect(tools).toHaveLength(20);
     expect(tools.map((tool) => tool.name)).toEqual([
       'personalops_email_read',
+      'personalops_email_move',
+      'personalops_email_delete',
+      'personalops_email_mark_read',
+      'personalops_email_mark_unread',
+      'personalops_email_flag',
+      'personalops_email_unflag',
+      'personalops_email_list_folders',
+      'personalops_email_create_folder',
       'personalops_email_draft',
       'personalops_email_send',
       'personalops_calendar_read',
       'personalops_calendar_create_event',
       'personalops_calendar_update_event',
+      'personalops_calendar_delete_event',
+      'personalops_calendar_get_event',
+      'personalops_calendar_list_calendars',
       'personalops_task_read',
       'personalops_task_create',
       'personalops_task_update',
@@ -128,12 +139,12 @@ describe('PersonalOpsToolFactory', () => {
 
     const registered = registerPersonalOpsCapabilityTools(registry, () => runtime);
 
-    expect(registered).toHaveLength(9);
+    expect(registered).toHaveLength(20);
     expect(registry.getTool('personalops_email_send')).toBeDefined();
     const generationBefore = registry.generation;
     registerPersonalOpsCapabilityTools(registry, () => runtime);
     expect(registry.generation).toBeGreaterThan(generationBefore);
-    expect(registry.size).toBe(9);
+    expect(registry.size).toBe(20);
   });
 
   it('exposes registered personal ops tools through the MCP plugin tools server', async () => {

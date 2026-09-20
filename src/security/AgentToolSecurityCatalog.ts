@@ -1017,22 +1017,6 @@ export const NATIVE_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition
     description: 'Cloud storage — S3, GCS, Azure Blob operations.',
   },
   {
-    toolName: 'zavorth_email_advanced',
-    surface: 'native-tool',
-    capabilities: ['network', 'external-send'],
-    defaultRisk: 'review',
-    requiresConfirmation: true,
-    description: 'Advanced email — IMAP read, SMTP send, templates, bulk.',
-  },
-  {
-    toolName: 'zavorth_calendar_advanced',
-    surface: 'native-tool',
-    capabilities: ['network'],
-    defaultRisk: 'review',
-    requiresConfirmation: true,
-    description: 'Advanced calendar — Google, Outlook, recurring events.',
-  },
-  {
     toolName: 'zavorth_notification',
     surface: 'native-tool',
     capabilities: ['network', 'external-send'],

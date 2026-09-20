@@ -15,7 +15,6 @@ type ToolModuleSpec = {
 
 const TOOL_SPECS: ToolModuleSpec[] = [
   { toolName: 'ZavorthEdgeComputingTool', modulePath: '../../src/tools/ZavorthEdgeComputingTool', exportName: 'ZavorthEdgeComputingTool', expectedId: 'zavorth_edge_computing' },
-  { toolName: 'ZavorthEmailAdvancedTool', modulePath: '../../src/tools/ZavorthEmailAdvancedTool', exportName: 'ZavorthEmailAdvancedTool', expectedId: 'zavorth_email_advanced' },
   { toolName: 'ZavorthFileSystemAdvancedTool', modulePath: '../../src/tools/ZavorthFileSystemAdvancedTool', exportName: 'ZavorthFileSystemAdvancedTool', expectedId: 'zavorth_file_system_advanced' },
   { toolName: 'ZavorthGitAdvancedTool', modulePath: '../../src/tools/ZavorthGitAdvancedTool', exportName: 'ZavorthGitAdvancedTool', expectedId: 'zavorth_git_advanced' },
   { toolName: 'ZavorthMcpMarketplaceTool', modulePath: '../../src/tools/ZavorthMcpMarketplaceTool', exportName: 'ZavorthMcpMarketplaceTool', expectedId: 'zavorth_mcp_marketplace' },

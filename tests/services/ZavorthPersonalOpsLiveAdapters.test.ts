@@ -229,4 +229,147 @@ describe('ZavorthPersonalOps live adapters', () => {
     expect(calls[0].method).toBe('PATCH');
     expect(calls[0].body).toContain('"title":"Done"');
   });
+
+  it('maps the expanded governed email and calendar operations to Gmail endpoints', async () => {
+    const storage = new MemorySecureStorage();
+    storage.writeSecret('personal.email.email-ana-example-com.accessToken', 'google-access-token');
+    const calls: Array<{ url: string; method: string; body: string }> = [];
+    const google = new ZavorthPersonalOpsGoogleAdapter({
+      secureStorage: storage,
+      fetchImpl: async (url, init) => {
+        calls.push({
+          url: String(url),
+          method: String(init?.method || 'GET'),
+          body: String(init?.body || ''),
+        });
+        return jsonResponse({
+          id: 'resp-1',
+          labels: [{ id: 'label-1', name: 'INBOX', type: 'system' }],
+          items: [{ id: 'cal-1', summary: 'Primary', primary: true }],
+          labelIds: ['INBOX', 'STARRED'],
+        });
+      },
+    });
+    const baseInput = {
+      connector: { id: 'email:ana-example-com', kind: 'email' as const, label: 'Gmail', status: 'configured' as const, enabled: true, readAllowed: true, draftAllowed: true, sendRequiresApproval: true, writeRequiresApproval: true, lastReceiptId: null },
+      connectorId: 'email:ana-example-com',
+      provider: 'google',
+      approvalId: 'approval-batch',
+      credentialRefs: ['personal.email.email-ana-example-com.accessToken'],
+      requestedAt: '2026-06-10T16:30:00.000Z',
+    };
+
+    const moved = await google.moveEmail({ ...baseInput, operation: 'email.move', payload: { messageId: 'msg-1', targetFolder: 'Archive' } });
+    expect(calls[calls.length - 1].url).toContain('/messages/msg-1/modify');
+    expect(calls[calls.length - 1].body).toContain('"addLabelIds":["Archive"]');
+    expect(moved.messageId).toBe('resp-1');
+
+    const deleted = await google.deleteEmail({ ...baseInput, operation: 'email.delete', payload: { messageId: 'msg-2' } });
+    expect(calls[calls.length - 1].url).toContain('/messages/msg-2/trash');
+    expect(deleted).toMatchObject({ messageId: 'msg-2', deleted: true });
+
+    await google.markEmailRead({ ...baseInput, operation: 'email.mark-read', payload: { messageId: 'msg-3' } });
+    expect(calls[calls.length - 1].body).toContain('"removeLabelIds":["UNREAD"]');
+    await google.markEmailUnread({ ...baseInput, operation: 'email.mark-unread', payload: { messageId: 'msg-3' } });
+    expect(calls[calls.length - 1].body).toContain('"addLabelIds":["UNREAD"]');
+
+    await google.flagEmail({ ...baseInput, operation: 'email.flag', payload: { messageId: 'msg-4' } });
+    expect(calls[calls.length - 1].body).toContain('"addLabelIds":["STARRED"]');
+    await google.unflagEmail({ ...baseInput, operation: 'email.unflag', payload: { messageId: 'msg-4' } });
+    expect(calls[calls.length - 1].body).toContain('"removeLabelIds":["STARRED"]');
+
+    const folders = await google.listEmailFolders({ ...baseInput, operation: 'email.list-folders', payload: {} });
+    expect(calls[calls.length - 1].url).toContain('/gmail/v1/users/me/labels');
+    expect(folders.folders).toEqual([{ id: 'label-1', name: 'INBOX', type: 'system' }]);
+
+    const createdFolder = await google.createEmailFolder({ ...baseInput, operation: 'email.create-folder', payload: { name: 'Finance' } });
+    expect(calls[calls.length - 1].url).toContain('/gmail/v1/users/me/labels');
+    expect(calls[calls.length - 1].method).toBe('POST');
+    expect(createdFolder.folderId).toBe('resp-1');
+
+    const deletedEvent = await google.deleteCalendarEvent({ ...baseInput, operation: 'calendar.delete-event', payload: { eventId: 'evt-1' } });
+    expect(calls[calls.length - 1].url).toContain('/calendars/primary/events/evt-1');
+    expect(calls[calls.length - 1].method).toBe('DELETE');
+    expect(deletedEvent).toMatchObject({ eventId: 'evt-1', deleted: true });
+
+    await google.getCalendarEvent({ ...baseInput, operation: 'calendar.get-event', payload: { eventId: 'evt-2' } });
+    expect(calls[calls.length - 1].url).toContain('/calendars/primary/events/evt-2');
+    expect(calls[calls.length - 1].method).toBe('GET');
+
+    const calendars = await google.listCalendars({ ...baseInput, operation: 'calendar.list-calendars', payload: {} });
+    expect(calls[calls.length - 1].url).toContain('/calendar/v3/users/me/calendarList');
+    expect(calendars.calendars).toEqual([{ id: 'cal-1', name: 'Primary', primary: true }]);
+  });
+
+  it('maps the expanded governed email and calendar operations to Microsoft Graph endpoints', async () => {
+    const storage = new MemorySecureStorage();
+    storage.writeSecret('personal.email.email-ana-example-com.accessToken', 'graph-access-token');
+    const calls: Array<{ url: string; method: string; body: string }> = [];
+    const microsoft = new ZavorthPersonalOpsMicrosoftGraphAdapter({
+      secureStorage: storage,
+      fetchImpl: async (url, init) => {
+        calls.push({
+          url: String(url),
+          method: String(init?.method || 'GET'),
+          body: String(init?.body || ''),
+        });
+        return jsonResponse({
+          id: 'graph-1',
+          parentFolderId: 'dst-folder',
+          value: [
+            { id: 'fld-1', displayName: 'Archive', totalItemCount: 4, unreadItemCount: 1 },
+          ],
+        });
+      },
+    });
+    const baseInput = {
+      connector: { id: 'email:ana-example-com', kind: 'email' as const, label: 'Outlook', status: 'configured' as const, enabled: true, readAllowed: true, draftAllowed: true, sendRequiresApproval: true, writeRequiresApproval: true, lastReceiptId: null },
+      connectorId: 'email:ana-example-com',
+      provider: 'microsoft',
+      approvalId: 'approval-batch',
+      credentialRefs: ['personal.email.email-ana-example-com.accessToken'],
+      requestedAt: '2026-06-10T16:30:00.000Z',
+    };
+
+    const moved = await microsoft.moveEmail({ ...baseInput, operation: 'email.move', payload: { messageId: 'msg-1', targetFolder: 'dst-folder' } });
+    expect(calls[calls.length - 1].url).toContain('/me/messages/msg-1/move');
+    expect(calls[calls.length - 1].body).toContain('"destinationId":"dst-folder"');
+    expect(moved.folderId).toBe('dst-folder');
+
+    const deleted = await microsoft.deleteEmail({ ...baseInput, operation: 'email.delete', payload: { messageId: 'msg-2' } });
+    expect(calls[calls.length - 1].url).toContain('/me/messages/msg-2');
+    expect(calls[calls.length - 1].method).toBe('DELETE');
+    expect(deleted).toMatchObject({ messageId: 'msg-2', deleted: true });
+
+    await microsoft.markEmailRead({ ...baseInput, operation: 'email.mark-read', payload: { messageId: 'msg-3' } });
+    expect(calls[calls.length - 1].body).toContain('"isRead":true');
+    await microsoft.markEmailUnread({ ...baseInput, operation: 'email.mark-unread', payload: { messageId: 'msg-3' } });
+    expect(calls[calls.length - 1].body).toContain('"isRead":false');
+
+    await microsoft.flagEmail({ ...baseInput, operation: 'email.flag', payload: { messageId: 'msg-4' } });
+    expect(calls[calls.length - 1].body).toContain('"flagStatus":"flagged"');
+    await microsoft.unflagEmail({ ...baseInput, operation: 'email.unflag', payload: { messageId: 'msg-4' } });
+    expect(calls[calls.length - 1].body).toContain('"flagStatus":"notFlagged"');
+
+    const folders = await microsoft.listEmailFolders({ ...baseInput, operation: 'email.list-folders', payload: {} });
+    expect(calls[calls.length - 1].url).toContain('/me/mailFolders');
+    expect(folders.folders).toEqual([{ id: 'fld-1', name: 'Archive', totalItems: 4, unreadItems: 1 }]);
+
+    const createdFolder = await microsoft.createEmailFolder({ ...baseInput, operation: 'email.create-folder', payload: { name: 'Finance' } });
+    expect(calls[calls.length - 1].method).toBe('POST');
+    expect(calls[calls.length - 1].body).toContain('"displayName":"Finance"');
+    expect(createdFolder.folderId).toBe('graph-1');
+
+    const deletedEvent = await microsoft.deleteCalendarEvent({ ...baseInput, operation: 'calendar.delete-event', payload: { eventId: 'evt-1' } });
+    expect(calls[calls.length - 1].url).toContain('/me/events/evt-1');
+    expect(calls[calls.length - 1].method).toBe('DELETE');
+    expect(deletedEvent).toMatchObject({ eventId: 'evt-1', deleted: true });
+
+    await microsoft.getCalendarEvent({ ...baseInput, operation: 'calendar.get-event', payload: { eventId: 'evt-2' } });
+    expect(calls[calls.length - 1].url).toContain('/me/events/evt-2');
+    expect(calls[calls.length - 1].method).toBe('GET');
+
+    await microsoft.listCalendars({ ...baseInput, operation: 'calendar.list-calendars', payload: {} });
+    expect(calls[calls.length - 1].url).toContain('/me/calendars');
+  });
 });
