@@ -1977,6 +1977,12 @@ body.guest-pointer-lock :is(webview, iframe) {
   mask-image: linear-gradient(to bottom, black 0%, black calc(100% - 1.5rem), rgb(0 0 0 / 64%) 100%);
 }
 
+/* The group-chat room renders through the shell's message renderer rooted at
+   `group-chat-message-content` (no assistant-message ancestor), so its inline
+   code must not fall back to the un-themed default ink (#114086). The bare
+   `.aui-md` selector covers the plugin's raw-Streamdown fallback. */
+.aui-md :not(pre) > code,
+[data-slot='group-chat-message-content'] :not(pre) > code,
 [data-slot='aui_assistant-message-content'] .aui-md :not(pre) > code {
   background: var(--ui-inline-code-background);
   color: var(--ui-inline-code-foreground);

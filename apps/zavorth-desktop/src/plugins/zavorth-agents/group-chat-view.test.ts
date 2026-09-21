@@ -283,7 +283,7 @@ describe('disband', () => {
     const configure = room.gateway.rpcFor('profiles.configure').at(-1)
 
     const envelope = (configure?.params.ui_meta as Record<string, { deleted?: Record<string, number> }>)[
-      'hermes-bots-groups'
+      'zavorth-agents-groups'
     ]
 
     expect(envelope.deleted?.['name:Gone']).toBeGreaterThan(0)

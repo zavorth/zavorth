@@ -49,7 +49,9 @@ describe('direct vs delegated execution', () => {
 })
 
 describe('delegated arguments stay literal shell values', () => {
-  it('passes substitutions, backticks and quotes through as text', () => {
+  // Spawns `sh` to prove what the shell passes; no POSIX shell exists on
+  // Windows, where this assertion class is covered by the CI linux lane.
+  it.skipIf(process.platform === 'win32')('passes substitutions, backticks and quotes through as text', () => {
     const title = "Audit $(printf TITLE_EXPANDED) `printf TITLE_TICK` 'quoted'"
     const instruction = "Line one $(printf TASK_EXPANDED) `printf TASK_TICK`\nLine two 'quoted'"
 

@@ -632,7 +632,7 @@ export function mergeRemoteGroupChatSnapshotIntoRooms(
 
     const isPreserved = preserved.has(displayName) || (localName && preserved.has(localName))
 
-    if (!isPreserved) {
+    if (!isPreserved && remoteRevision >= localRevision) {
       if (remoteRevision > localRevision) {
         members.clear()
       }

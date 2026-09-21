@@ -57,7 +57,7 @@ const durable = (room: Room) => (room.gateway.storage.get('group-chats') || {}) 
 function published(room: Room) {
   const configure = room.gateway.rpcFor('profiles.configure').at(-1)
 
-  return (configure?.params.ui_meta as Record<string, Record<string, unknown>>)?.['hermes-bots-groups']
+  return (configure?.params.ui_meta as Record<string, Record<string, unknown>>)?.['zavorth-agents-groups']
 }
 
 beforeEach(() => {
@@ -932,7 +932,7 @@ describe('sync worker', () => {
     // rejects the CAS, and the retry has to merge rather than overwrite.
     const room = await loadRoom({
       conflictOnce: {
-        key: 'hermes-bots-groups',
+        key: 'zavorth-agents-groups',
         value: {
           rooms: {
             'name:Shared': {
@@ -957,13 +957,13 @@ describe('sync worker', () => {
     } as unknown as Record<string, GroupChat>)
 
     room.chat.scheduleGroupChatServerSync(room.chat.$groupChats.get(), { changedRooms: ['Shared'] })
-    await drain(() => (room.gateway.uiMetaRevisions['hermes-bots-groups'] || 0) < 2, 60)
+    await drain(() => (room.gateway.uiMetaRevisions['zavorth-agents-groups'] || 0) < 2, 60)
 
-    const stored = room.gateway.uiMeta['hermes-bots-groups'] as {
+    const stored = room.gateway.uiMeta['zavorth-agents-groups'] as {
       rooms: Record<string, { log: GroupMessage[] }>
     }
 
-    expect(room.gateway.uiMetaRevisions['hermes-bots-groups']).toBe(2)
+    expect(room.gateway.uiMetaRevisions['zavorth-agents-groups']).toBe(2)
     expect(stored.rooms['name:Shared'].log.map(entry => entry.id).sort()).toEqual(['writer-a:1', 'writer-b:1'])
     expect(room.gateway.rpcFor('profiles.configure')).toHaveLength(2)
   })
@@ -985,7 +985,7 @@ describe('sync worker', () => {
       }
 
       if (method === 'profiles.configure') {
-        return { applied: { ui_meta: true, ui_meta_revisions: { 'hermes-bots-groups': 1 } } }
+        return { applied: { ui_meta: true, ui_meta_revisions: { 'zavorth-agents-groups': 1 } } }
       }
 
       return {}
