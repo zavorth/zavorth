@@ -917,7 +917,7 @@ export interface DesktopConnectionConfig {
   sshUser: string
   sshPort: number | null
   sshKeyPath: string
-  sshRemoteHermesPath: string
+  sshRemoteZavorthPath: string
   sshRemoteProfile: string
 }
 
@@ -941,7 +941,7 @@ export interface DesktopConnectionConfigInput {
   sshUser?: string
   sshPort?: number | null
   sshKeyPath?: string
-  sshRemoteHermesPath?: string
+  sshRemoteZavorthPath?: string
   sshRemoteProfile?: string
 }
 
@@ -962,7 +962,7 @@ export interface DesktopConnectionTestResult {
     | null
   error?: string | null
   host?: string
-  remoteHermesPath?: string
+  remoteZavorthPath?: string
   remoteHermesVersion?: string
   remotePlatform?: string
 }
@@ -985,7 +985,7 @@ export interface DesktopRegistryConnection {
   user?: string
   port?: number
   keyPath?: string
-  remoteHermesPath?: string
+  remoteZavorthPath?: string
   remoteProfile?: string
   tokenSet: boolean
   tokenPreview: null | string
@@ -1036,7 +1036,7 @@ export interface DesktopRegistryConnectionInput {
   user?: string
   port?: null | number
   keyPath?: string
-  remoteHermesPath?: string
+  remoteZavorthPath?: string
   remoteProfile?: string
 }
 

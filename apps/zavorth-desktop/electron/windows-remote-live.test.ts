@@ -35,11 +35,11 @@ test.skipIf(!liveHost || !liveUser || !configuredHermes)(
       ssh,
       ownershipId,
       profile: '',
-      remoteHermesPath: configuredHermes,
+      remoteZavorthPath: configuredHermes,
       pickLocalPort,
       forward: (local, remote) => ssh.forward(local, remote),
       cancelForward: (local, remote) => ssh.cancelForward(local, remote),
-      waitForHermes: async (baseUrl, token) => {
+      waitForZavorth: async (baseUrl, token) => {
         for (let i = 0; i < 40; i++) {
           try {
             await fetchJson(baseUrl, token, '/api/status')

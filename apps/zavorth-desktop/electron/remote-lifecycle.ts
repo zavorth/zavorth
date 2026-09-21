@@ -16,7 +16,7 @@
  *   - clean up a stale dashboard only when it is provably ours.
  *
  * No `import 'electron'` so it's unit-testable with `node --test`. main.ts wires
- * the real SshConnection, fetch, adoptServedDashboardToken, and waitForHermes in.
+ * the real SshConnection, fetch, adoptServedDashboardToken, and waitForZavorth in.
  *
  * The minted HERMES_DASHBOARD_SESSION_TOKEN is the SPAWN credential. After
  * readiness the caller runs served-token adoption against the tunneled baseUrl
@@ -168,7 +168,7 @@ function expandRemotePath(p) {
 // (throws a path-naming error if not executable — never silently falls back to a
 // different install). A BLANK path auto-detects: login-shell `command -v` (a
 // non-login `ssh host cmd` PATH misses user installs), then known install paths.
-async function locateZavorth(ssh, remoteHermesPath) {
+async function locateZavorth(ssh, remoteZavorthPath) {
   const resolveLauncher = async (candidate: string) => {
     // Return the candidate path directly. The zavorth binary or wrapper script
     // is executable and handles argument forwarding (e.g. `exec <the legacy Python toolchain> <script> "$@"`)
@@ -192,13 +192,13 @@ async function locateZavorth(ssh, remoteHermesPath) {
     }
   }
 
-  if (remoteHermesPath) {
-    if (await isExecutable(remoteHermesPath)) {
-      return resolveLauncher(remoteHermesPath)
+  if (remoteZavorthPath) {
+    if (await isExecutable(remoteZavorthPath)) {
+      return resolveLauncher(remoteZavorthPath)
     }
 
     const err: any = new Error(
-      `The Zavorth path you set is not an executable on the remote host: "${remoteHermesPath}". ` +
+      `The Zavorth path you set is not an executable on the remote host: "${remoteZavorthPath}". ` +
         'Check the path (it must be the full path to the `hermes` binary on the remote, e.g. ' +
         '~/hermes-agent/.venv/bin/hermes), or clear it to auto-detect.'
     )
@@ -257,8 +257,6 @@ async function locateZavorth(ssh, remoteHermesPath) {
   throw err
 }
 
-const locateHermes = locateZavorth
-
 // Probe the resolved binary's version string (first line of `<hermes> --version`,
 // e.g. "Zavorth Agent v0.18.2 ..."), or '' on failure.
 async function probeZavorthVersion(ssh, zavorthPath) {
@@ -270,8 +268,6 @@ async function probeZavorthVersion(ssh, zavorthPath) {
     return ''
   }
 }
-
-const probeHermesVersion = probeZavorthVersion
 
 async function probeRemotePlatform(ssh) {
   const out = (await ssh.exec('uname -s; uname -m')).trim().split('\n')
@@ -302,8 +298,6 @@ async function probeRemoteZavorthHome(ssh) {
     throw error
   }
 }
-
-const probeRemoteHermesHome = probeRemoteZavorthHome
 
 const REMOTE_UPDATE_MARKER_PROBE = String.raw`
 import errno,os,re,sys
@@ -384,8 +378,8 @@ async function assertRemoteInstallUpdateClear(ssh, zavorthHome) {
   throw error
 }
 
-async function listRemoteHermesProfiles(ssh) {
-  const home = assertSafeRemoteHome(await probeRemoteHermesHome(ssh))
+async function listRemoteZavorthProfiles(ssh) {
+  const home = assertSafeRemoteHome(await probeRemoteZavorthHome(ssh))
   const dir = expandRemotePath(`${home}/profiles`)
   let listing = ''
 
@@ -400,8 +394,6 @@ async function listRemoteHermesProfiles(ssh) {
 
   return parseRemoteProfileListing(listing)
 }
-
-const listRemoteZavorthProfiles = listRemoteHermesProfiles
 
 function assertSafeRemoteHome(home) {
   const value = String(home || '').trim()
@@ -1399,7 +1391,7 @@ async function openForward(deps, remotePort, attempts = 3) {
 
 /**
  * Establish (or reuse) a remote dashboard and a tunnel to it. `deps` injects the
- * opened SshConnection, forward/pickLocalPort/waitForHermes, a token-gated
+ * opened SshConnection, forward/pickLocalPort/waitForZavorth, a token-gated
  * probeReuseProof, and adoptServedToken. Returns the connection descriptor
  * { baseUrl, token, tokenFingerprint, remotePort, localPort, pid, reused, platform }.
  */
@@ -1444,11 +1436,11 @@ async function connect(deps) {
   const {
     ssh,
     profile = '',
-    remoteHermesPath = '',
+    remoteZavorthPath = '',
     ownershipId,
     forward,
     pickLocalPort,
-    waitForHermes,
+    waitForZavorth,
     probeReuseProof,
     adoptServedToken,
     rememberLog = () => {},
@@ -1462,11 +1454,11 @@ async function connect(deps) {
   assertBootstrapNotSuperseded(signal)
   const platform = deps.platform ?? (await probeRemotePlatform(ssh))
   log(`remote platform ${platform.os}/${platform.arch}`)
-  const zavorthHome = await probeRemoteHermesHome(ssh)
+  const zavorthHome = await probeRemoteZavorthHome(ssh)
   await assertRemoteInstallUpdateClear(ssh, zavorthHome)
-  const zavorthPath = await locateHermes(ssh, remoteHermesPath)
+  const zavorthPath = await locateZavorth(ssh, remoteZavorthPath)
   log(`located hermes at ${zavorthPath}`)
-  const zavorthVersion = await probeHermesVersion(ssh, zavorthPath)
+  const zavorthVersion = await probeZavorthVersion(ssh, zavorthPath)
 
   if (zavorthVersion) {
     log(`remote hermes version: ${zavorthVersion}`)
@@ -1670,7 +1662,7 @@ async function connect(deps) {
     localPort = await openForward(deps, remotePort)
     assertBootstrapNotSuperseded(signal)
     const baseUrl = `http://127.0.0.1:${localPort}`
-    await waitForHermes(baseUrl, spawnToken)
+    await waitForZavorth(baseUrl, spawnToken)
     assertBootstrapNotSuperseded(signal)
 
     const token = await adoptOwnedServedToken(adoptServedToken, baseUrl, spawnToken, ssh, pid, 'remote dashboard')
@@ -1741,9 +1733,7 @@ export {
   fingerprintToken,
   isForwardBindCollision,
   isLockfileSkew,
-  listRemoteHermesProfiles,
   listRemoteZavorthProfiles,
-  locateHermes,
   locateZavorth,
   LOCKFILE_SCHEMA_VERSION,
   lockfilePath,
@@ -1751,9 +1741,7 @@ export {
   openForward,
   ownershipDirectory,
   pidIsOurDashboard,
-  probeHermesVersion,
   probeZavorthVersion,
-  probeRemoteHermesHome,
   probeRemoteZavorthHome,
   probeRemotePlatform,
   PROTOCOL_VERSION,

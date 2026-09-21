@@ -69,8 +69,6 @@ interface RemoteUpdateTarget {
   }
   platform: 'Darwin' | 'Linux' | 'Windows'
   zavorthPath?: string
-  zavorthPath?: string
-  zavorthHome?: string
   zavorthHome?: string
   pythonPath?: string
 }

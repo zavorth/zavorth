@@ -31,8 +31,6 @@ export interface ZavorthReadyOptions {
   probeIsCredentialed?: boolean
 }
 
-export type ZavorthReadyOptions = ZavorthReadyOptions
-
 export const REMOTE_SESSION_EXPIRED_MESSAGE =
   'Your remote gateway session has expired. Open Settings → Gateway and click "Sign in" again.'
 
@@ -95,7 +93,7 @@ export function isServerSideHttpError(error: unknown): {
  *
  *  - OAuth WS-ticket mint (buildRemoteConnection → mintGatewayWsTicket), which
  *    runs BEFORE the readiness loop; and
- *  - readiness-probe exhaustion in waitForHermesReady().
+ *  - readiness-probe exhaustion in waitForZavorthReady().
  *
  * Returns null unless the backend is a *.agents.nousresearch.com host AND the
  * error classifies as 502/503/504. When it matches, returns an error carrying:
@@ -317,4 +315,3 @@ export async function waitForZavorthReady(baseUrl: string, options: ZavorthReady
   throw new Error(`Zavorth backend did not become ready: ${detail}`)
 }
 
-export const waitForHermesReady = waitForZavorthReady

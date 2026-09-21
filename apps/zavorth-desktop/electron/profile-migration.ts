@@ -17,7 +17,6 @@ export interface MigrationDeps {
   legacyActivePath: string
   /** Default profile home (`~/.zavorth` or `~/.zavorth`). Default's state.db and gateway.pid live here. */
   zavorthHome?: string
-  zavorthHome?: string
   /** Named-profile root (`~/.zavorth/profiles`). Does not contain `default`. */
   profilesRoot: string
   existsSync: (path: string) => boolean
@@ -110,7 +109,6 @@ export function findRunningGatewayProfiles(
   profilesRoot: string,
   allProfiles: string[],
   deps: Pick<MigrationDeps, 'existsSync' | 'readFileSync'> & {
-    zavorthHome?: string
     zavorthHome?: string
     isHermesProcess?: (pid: number) => boolean
     isZavorthProcess?: (pid: number) => boolean

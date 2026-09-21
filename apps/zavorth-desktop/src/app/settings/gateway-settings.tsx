@@ -64,7 +64,7 @@ export interface GatewaySettingsState {
   sshUser: string
   sshPort: number | null
   sshKeyPath: string
-  sshRemoteHermesPath: string
+  sshRemoteZavorthPath: string
   sshRemoteProfile: string
 }
 
@@ -85,7 +85,7 @@ const EMPTY_STATE: GatewaySettingsState = {
   sshUser: '',
   sshPort: null,
   sshKeyPath: '',
-  sshRemoteHermesPath: '',
+  sshRemoteZavorthPath: '',
   sshRemoteProfile: ''
 }
 
@@ -476,7 +476,7 @@ export function GatewaySettings({ embedded = false }: { embedded?: boolean } = {
     state.sshUser,
     state.sshPort,
     state.sshKeyPath,
-    state.sshRemoteHermesPath,
+    state.sshRemoteZavorthPath,
     state.sshRemoteProfile
   ])
 
@@ -503,7 +503,7 @@ export function GatewaySettings({ embedded = false }: { embedded?: boolean } = {
     sshUser: state.sshUser.trim() || undefined,
     sshPort: state.sshPort,
     sshKeyPath: state.sshKeyPath.trim() || undefined,
-    sshRemoteHermesPath: state.sshRemoteHermesPath.trim(),
+    sshRemoteZavorthPath: state.sshRemoteZavorthPath.trim(),
     // Preserve an intentional blank so an existing remote-profile mapping can
     // be cleared instead of being mistaken for an omitted field.
     sshRemoteProfile: state.sshRemoteProfile.trim(),
@@ -1552,9 +1552,9 @@ export function GatewaySettings({ embedded = false }: { embedded?: boolean } = {
             action={
               <Input
                 className={cn('h-8 font-mono', CONTROL_TEXT)}
-                onChange={event => setState(current => ({ ...current, sshRemoteHermesPath: event.target.value }))}
+                onChange={event => setState(current => ({ ...current, sshRemoteZavorthPath: event.target.value }))}
                 placeholder={g.sshZavorthPathPlaceholder}
-                value={state.sshRemoteHermesPath}
+                value={state.sshRemoteZavorthPath}
               />
             }
             description={g.sshZavorthPathDesc}

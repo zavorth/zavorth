@@ -470,10 +470,12 @@ function normalizeSshConfig(entry) {
     out.keyPath = keyPath
   }
 
-  const remoteHermesPath = String(entry.remoteHermesPath || '').trim()
+  // Legacy registries (pre-rename saves) carry the path as `remoteHermesPath`;
+  // read it once and re-persist under the new key on the next save.
+  const remoteZavorthPath = String(entry.remoteZavorthPath || entry.remoteHermesPath || '').trim()
 
-  if (remoteHermesPath) {
-    out.remoteHermesPath = remoteHermesPath
+  if (remoteZavorthPath) {
+    out.remoteZavorthPath = remoteZavorthPath
   }
 
   // A Desktop profile can be a local routing label rather than the profile

@@ -19,7 +19,6 @@ import { gitRootForIpc } from './git-root'
 
 export interface FsIpcDeps {
   zavorthHome?: string
-  zavorthHome?: string
   readActiveDesktopProfile: () => null | string
   expandUserPath: (value: string) => string
   resolveRequestedPathForIpc: (value: string, options: { purpose: string }) => string
@@ -28,7 +27,6 @@ export interface FsIpcDeps {
 }
 
 export function registerFsIpc({
-  zavorthHome,
   zavorthHome,
   readActiveDesktopProfile,
   expandUserPath,

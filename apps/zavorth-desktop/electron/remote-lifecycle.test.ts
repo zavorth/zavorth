@@ -19,14 +19,14 @@ import {
   fingerprintToken,
   isForwardBindCollision,
   isLockfileSkew,
-  listRemoteHermesProfiles,
-  locateHermes,
+  listRemoteZavorthProfiles,
+  locateZavorth,
   LOCKFILE_SCHEMA_VERSION,
   lockfilePath,
   openForward,
   ownershipDirectory,
   pidIsOurDashboard,
-  probeHermesVersion,
+  probeZavorthVersion,
   probeRemotePlatform,
   PROTOCOL_VERSION,
   readLockfile,
@@ -237,24 +237,24 @@ test('POSIX relaunch gate rechecks after token upload immediately before process
   )
 })
 
-test('listRemoteHermesProfiles inventories Mini-style profile dirs without spawning a dashboard', async () => {
+test('listRemoteZavorthProfiles inventories Mini-style profile dirs without spawning a dashboard', async () => {
   const ssh = fakeSsh([
     [/HERMES_HOME/, '/Users/zillajr/.hermes\n'],
     [/ls -1/, 'bob\ndixie\ngoose\nrambo\nbob.rollback-old\n']
   ])
 
-  assert.deepEqual(await listRemoteHermesProfiles(ssh), ['default', 'bob', 'dixie', 'goose', 'rambo'])
+  assert.deepEqual(await listRemoteZavorthProfiles(ssh), ['default', 'bob', 'dixie', 'goose', 'rambo'])
   assert.equal(
     ssh.calls.some(cmd => cmd.includes('serve') || cmd.includes('dashboard')),
     false
   )
 })
 
-test('listRemoteHermesProfiles rejects a hostile HERMES_HOME', async () => {
+test('listRemoteZavorthProfiles rejects a hostile HERMES_HOME', async () => {
   const ssh = fakeSsh([[/HERMES_HOME/, '/tmp/x; echo pwned\n']])
 
   await assert.rejects(
-    () => listRemoteHermesProfiles(ssh),
+    () => listRemoteZavorthProfiles(ssh),
     (err: any) => {
       assert.equal(err.kind, 'unsafe-path')
 
@@ -267,12 +267,12 @@ test('listRemoteHermesProfiles rejects a hostile HERMES_HOME', async () => {
   )
 })
 
-test('locateHermes prefers the explicit profile path when executable', async () => {
+test('locateZavorth prefers the explicit profile path when executable', async () => {
   const ssh = fakeSsh([[/\[ -x .*\/opt\/hermes/, 'OK']])
-  assert.equal(await locateHermes(ssh, '/opt/hermes'), '/opt/hermes')
+  assert.equal(await locateZavorth(ssh, '/opt/hermes'), '/opt/hermes')
 })
 
-test('locateHermes throws (no silent fallback) when an EXPLICIT path is not executable', async () => {
+test('locateZavorth throws (no silent fallback) when an EXPLICIT path is not executable', async () => {
   // command -v WOULD find a different install, but an explicit path must not
   // silently fall back to it — that is the "connected to the wrong hermes" bug.
   const ssh = fakeSsh([
@@ -281,7 +281,7 @@ test('locateHermes throws (no silent fallback) when an EXPLICIT path is not exec
   ])
 
   await assert.rejects(
-    () => locateHermes(ssh, '/bad/path/hermes'),
+    () => locateZavorth(ssh, '/bad/path/hermes'),
     (err: any) => {
       assert.equal(err.kind, 'runtime-not-installed')
       assert.match(err.message, /\/bad\/path\/hermes/)
@@ -291,16 +291,16 @@ test('locateHermes throws (no silent fallback) when an EXPLICIT path is not exec
   )
 })
 
-test('locateHermes falls back to the login-shell command -v probe', async () => {
+test('locateZavorth falls back to the login-shell command -v probe', async () => {
   const ssh = fakeSsh([
     [/command -v hermes/, '/home/u/.local/bin/hermes\n'],
     [/\[ -x .*\.local\/bin\/hermes/, 'OK']
   ])
 
-  assert.equal(await locateHermes(ssh, ''), '/home/u/.local/bin/hermes')
+  assert.equal(await locateZavorth(ssh, ''), '/home/u/.local/bin/hermes')
 })
 
-test('locateHermes preserves an installer wrapper instead of resolving its interpreter', async () => {
+test('locateZavorth preserves an installer wrapper instead of resolving its interpreter', async () => {
   // install.sh venv mode writes: exec "$HERMES_BIN" "$HERMES_ENTRYPOINT" "$@",
   // where $HERMES_BIN is the venv python. The old canonicalization returned
   // that interpreter, so `<python> --version` printed "Python x.y.z" and
@@ -314,15 +314,15 @@ test('locateHermes preserves an installer wrapper instead of resolving its inter
     [/python3 -c/, '/home/u/.hermes/hermes-agent/venv/bin/python\n']
   ])
 
-  assert.equal(await locateHermes(ssh, ''), '/home/u/.local/bin/hermes')
+  assert.equal(await locateZavorth(ssh, ''), '/home/u/.local/bin/hermes')
   assert.ok(
     !ssh.calls.some(cmd => cmd.includes('python3 -c')),
-    'locateHermes must not shell out to a python3 parser to rewrite the launcher'
+    'locateZavorth must not shell out to a python3 parser to rewrite the launcher'
   )
 })
 
-test('locateHermes returns an explicit remoteHermesPath unchanged', async () => {
-  // The override half of #74411: an explicit remoteHermesPath pointing at a
+test('locateZavorth returns an explicit remoteZavorthPath unchanged', async () => {
+  // The override half of #74411: an explicit remoteZavorthPath pointing at a
   // wrapper was also canonicalized to its interpreter, so overriding to
   // ~/.local/bin/hermes changed nothing for affected users.
   const ssh = fakeSsh([
@@ -330,29 +330,29 @@ test('locateHermes returns an explicit remoteHermesPath unchanged', async () => 
     [/python3 -c/, '/home/u/.hermes/hermes-agent/venv/bin/python\n']
   ])
 
-  assert.equal(await locateHermes(ssh, '~/.local/bin/hermes'), '~/.local/bin/hermes')
-  assert.ok(!ssh.calls.some(cmd => cmd.includes('python3 -c')), 'an explicit remoteHermesPath must never be rewritten')
+  assert.equal(await locateZavorth(ssh, '~/.local/bin/hermes'), '~/.local/bin/hermes')
+  assert.ok(!ssh.calls.some(cmd => cmd.includes('python3 -c')), 'an explicit remoteZavorthPath must never be rewritten')
 })
 
-test('locateHermes falls back to ~/.local/bin/hermes when the login-shell probe misses', async () => {
+test('locateZavorth falls back to ~/.local/bin/hermes when the login-shell probe misses', async () => {
   // ~/.local/bin is the non-root installer's command location (scripts/install.sh).
   const ssh = fakeSsh([
     [/command -v hermes/, ''],
     [/\[ -x .*\.local\/bin\/hermes/, 'OK']
   ])
 
-  assert.equal(await locateHermes(ssh, ''), '~/.local/bin/hermes')
+  assert.equal(await locateZavorth(ssh, ''), '~/.local/bin/hermes')
 })
 
-test('locateHermes tries the conventional venv path last', async () => {
+test('locateZavorth tries the conventional venv path last', async () => {
   const ssh = fakeSsh([[/\[ -x .*venv\/bin\/hermes/, 'OK']])
-  assert.equal(await locateHermes(ssh, ''), '~/.hermes/hermes-agent/venv/bin/hermes')
+  assert.equal(await locateZavorth(ssh, ''), '~/.hermes/hermes-agent/venv/bin/hermes')
 })
 
-test('locateHermes throws a runtime-not-installed error with an install hint', async () => {
+test('locateZavorth throws a runtime-not-installed error with an install hint', async () => {
   const ssh = fakeSsh([]) // nothing is executable
   await assert.rejects(
-    () => locateHermes(ssh, ''),
+    () => locateZavorth(ssh, ''),
     (err: any) => {
       assert.equal(err.kind, 'runtime-not-installed')
       assert.match(err.message, /install/i)
@@ -362,13 +362,13 @@ test('locateHermes throws a runtime-not-installed error with an install hint', a
   )
 })
 
-test('locateHermes uses a login shell for the command -v probe', async () => {
+test('locateZavorth uses a login shell for the command -v probe', async () => {
   const ssh = fakeSsh([
     [/command -v hermes/, '/x/hermes'],
     [/\[ -x/, 'OK']
   ])
 
-  await locateHermes(ssh, '')
+  await locateZavorth(ssh, '')
   assert.ok(
     ssh.calls.some(c => /bash -lc/.test(c)),
     'must probe in a login shell (PATH pitfall)'
@@ -980,7 +980,7 @@ function connectDeps(ssh, over: any = {}) {
     forward: async () => {},
     cancelForward: async () => {},
     pickLocalPort: async () => 50001,
-    waitForHermes: async () => {},
+    waitForZavorth: async () => {},
     probeReuseProof: async () => 'authenticated-ok',
     adoptServedToken: async (_baseUrl, spawn) => spawn || 'served-token',
     rememberLog: () => {},
@@ -1133,7 +1133,7 @@ test('connect() respawns when the lockfile zavorthPath differs from the resolved
   ])
 
   const result = await connect(
-    connectDeps(ssh, { reuseToken, remoteHermesPath: '/new/zavorth', adoptServedToken: async () => 'fresh' })
+    connectDeps(ssh, { reuseToken, remoteZavorthPath: '/new/zavorth', adoptServedToken: async () => 'fresh' })
   )
 
   assert.equal(result.reused, false, 'must respawn, not reuse the old-path dashboard')
@@ -1855,7 +1855,7 @@ test('probes run under the remote watchdog so a hung CLI cannot orphan (#110478)
     ]
   ])
 
-  assert.equal(await probeHermesVersion(versionSsh, '/x/zavorth'), 'Zavorth Agent v0.18.2 (abc123)')
+  assert.equal(await probeZavorthVersion(versionSsh, '/x/zavorth'), 'Zavorth Agent v0.18.2 (abc123)')
   assert.ok(versionProbe.includes('kill -9'), 'version probe wrapped in the remote watchdog')
 
   let helpProbe = ''
@@ -2056,7 +2056,7 @@ test('connect() post-spawn cleanup that cannot prove ownership keeps the origina
   ])
 
   await assert.rejects(
-    connect(connectDeps(ssh, { platform: { os: 'Linux', arch: 'x86_64' }, waitForHermes: async () => { throw boot } })),
+    connect(connectDeps(ssh, { platform: { os: 'Linux', arch: 'x86_64' }, waitForZavorth: async () => { throw boot } })),
     (error: any) => error === boot && error.cleanupCause?.kind === 'transient-transport-error'
   )
 

@@ -177,11 +177,9 @@ export interface ResolveVenvZavorthCommandDeps {
   getVenvSitePackagesEntries: (venvRoot: string) => string[]
   buildDesktopBackendEnv: (opts: {
     zavorthHome?: string
-    zavorthHome?: string
     pythonPathEntries: string[]
     venvRoot: string
   }) => Record<string, string>
-  zavorthHome?: string
   zavorthHome?: string
   resolvePath: (...segments: string[]) => string
   dirname: (p: string) => string
@@ -269,7 +267,6 @@ export async function resolveVenvZavorthCommand(
     args: ['-m', 'hermes_cli.main', ...backendArgs],
     bootstrap: false,
     env: buildDesktopBackendEnv({
-      zavorthHome: home,
       zavorthHome: home,
       pythonPathEntries: [...(directoryExists(root) ? [root] : []), ...getVenvSitePackagesEntries(venvRoot)],
       venvRoot

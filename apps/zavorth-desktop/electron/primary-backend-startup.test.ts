@@ -78,7 +78,7 @@ test('primary remote descriptor preserves the effective SSH dialing identity', (
   const ssh = {
     effectiveConfigFingerprint: 'effective-config',
     host: 'build-host',
-    remoteHermesPath: '/srv/hermes',
+    remoteZavorthPath: '/srv/hermes',
     remoteProfile: 'default',
     user: 'alice'
   }

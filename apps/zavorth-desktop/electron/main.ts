@@ -62,7 +62,7 @@ import { dashboardFallbackArgs } from './backend-command'
 import { createBackendConnectionState } from './backend-connection-state'
 import { BackendDialClaims } from './backend-dial-claim'
 import { buildDesktopBackendEnv, zavorthManagedNodePathEntries, normalizeZavorthHomeRoot } from './backend-env'
-import { isReauthRequiredError, waitForHermesReady } from './backend-health'
+import { isReauthRequiredError, waitForZavorthReady } from './backend-health'
 import { backendCommandMatches, createBackendOwnership, createBackendShutdownCoordinator } from './backend-ownership'
 import { canImportZavorthCli, PROBE_TIMEOUT_MS, shouldTrustZavorthOverride, verifyZavorthCli } from './backend-probes'
 import { waitForDashboardPortAnnouncement } from './backend-ready'
@@ -5089,21 +5089,21 @@ async function createPythonBackend(root, label, backendArgs, options: any = {}) 
     return createNodeBackend(root, label, backendArgs, options)
   }
 
-  const the legacy Python toolchain = await findPythonForRoot(root)
+  const python = await findPythonForRoot(root)
 
-  if (!the legacy Python toolchain) {
+  if (!python) {
     return null
   }
 
-  const venvRoot = venvRootForPython(the legacy Python toolchain, root) ?? path.join(root, 'legacy virtualenv')
+  const venvRoot = venvRootForPython(python, root) ?? path.join(root, 'legacy virtualenv')
   const venvPython = getVenvPython(venvRoot)
-  const command = IS_WINDOWS && fileExists(venvPython) ? venvPython : the legacy Python toolchain
+  const command = IS_WINDOWS && fileExists(venvPython) ? venvPython : python
 
   return {
-    kind: 'the legacy Python toolchain',
+    kind: 'python',
     label,
     command,
-    args: ['-m', 'the legacy CLI runtime.main', ...backendArgs],
+    args: ['-m', 'hermes_cli.main', ...backendArgs],
     env: buildDesktopBackendEnv({
       zavorthHome: ZAVORTH_HOME,
       pythonPathEntries: [root, ...getVenvSitePackagesEntries(venvRoot)],
@@ -5241,15 +5241,15 @@ async function resolveZavorthBackend(backendArgs: string[]) {
   }
 
   // 6. Last-ditch: pip-installed the legacy CLI runtime module via system the legacy Python toolchain.
-  const the legacy Python toolchain = await findSystemPython()
+  const python = await findSystemPython()
 
-  if (the legacy Python toolchain) {
-    if (await canImportZavorthCli(the legacy Python toolchain)) {
+  if (python) {
+    if (await canImportZavorthCli(python)) {
       return {
-        kind: 'the legacy Python toolchain',
-        label: `installed the legacy CLI runtime module via ${the legacy Python toolchain}`,
-        command: the legacy Python toolchain,
-        args: ['-m', 'the legacy CLI runtime.main', ...backendArgs],
+        kind: 'python',
+        label: `installed hermes_cli module via ${python}`,
+        command: python,
+        args: ['-m', 'hermes_cli.main', ...backendArgs],
         bootstrap: false,
         env: {},
         shell: false
@@ -6638,7 +6638,7 @@ async function gatewayAuthProviders(baseUrl, headers = {}) {
 // an anonymous probe 401s forever against a live session, and it can never
 // see the 404 that identifies a backend predating /api/health (the auth gate
 // answers before the SPA catch-all). `probeIsCredentialed` tells
-// waitForHermesReady how to read a 401 — rejected session vs gated route.
+// waitForZavorthReady how to read a 401 — rejected session vs gated route.
 async function buildReadinessHealthProbe(baseUrl, authMode, token) {
   if (authMode === 'oauth') {
     return {
@@ -6667,7 +6667,7 @@ async function buildReadinessHealthProbe(baseUrl, authMode, token) {
 async function waitForZavorth(baseUrl, token, signal?, authMode?, headers = {}) {
   const { probeHealth, probeIsCredentialed } = await buildReadinessHealthProbe(baseUrl, authMode, token)
 
-  return waitForHermesReady(baseUrl, {
+  return waitForZavorthReady(baseUrl, {
     token,
     signal,
     fetchPublicJson,

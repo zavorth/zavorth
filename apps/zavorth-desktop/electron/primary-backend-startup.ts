@@ -29,7 +29,7 @@ interface ResolvedPrimaryRemote {
     host?: string
     keyPath?: string
     port?: number
-    remoteHermesPath?: string
+    remoteZavorthPath?: string
     remoteProfile?: string
     user?: string
   }

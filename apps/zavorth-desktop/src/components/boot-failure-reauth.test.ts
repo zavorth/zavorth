@@ -29,7 +29,7 @@ function config(overrides: Partial<DesktopConnectionConfig> = {}): DesktopConnec
     sshUser: '',
     sshPort: null,
     sshKeyPath: '',
-    sshRemoteHermesPath: '',
+    sshRemoteZavorthPath: '',
     sshRemoteProfile: '',
     ...overrides
   }

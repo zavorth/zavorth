@@ -6,7 +6,7 @@ export interface ProfileRouteConfig {
   remoteUrl: string
   sshHost: string
   sshPort: null | number
-  sshRemoteHermesPath: string
+  sshRemoteZavorthPath: string
   sshRemoteProfile: string
   sshUser: string
 }
@@ -159,7 +159,7 @@ async function connectionScope(
         effective.user.trim(),
         effective.hostname.trim().toLowerCase(),
         effective.port ?? 22,
-        config.sshRemoteHermesPath.trim()
+        config.sshRemoteZavorthPath.trim()
       ].join('\0'),
       mode: 'remote'
     }
