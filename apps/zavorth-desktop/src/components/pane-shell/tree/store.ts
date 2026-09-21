@@ -2113,5 +2113,5 @@ if ((import.meta.env.DEV || import.meta.env.VITE_PERF_PROBE === '1') && typeof w
     reveal: revealTreePane
   }
   ;(window as unknown as Record<string, unknown>).__ZAVORTH_LAYOUT_TREE__ = layoutTreeHook
-  ;(window as unknown as Record<string, unknown>).__HERMES_LAYOUT_TREE__ = layoutTreeHook
+  ;(window as unknown as Record<string, unknown>).__ZAVORTH_LAYOUT_TREE__ = layoutTreeHook
 }

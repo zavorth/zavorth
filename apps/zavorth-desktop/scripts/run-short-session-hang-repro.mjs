@@ -29,7 +29,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const DESKTOP_ROOT = resolve(HERE, '..')
 const REPO_ROOT = resolve(DESKTOP_ROOT, '..', '..')
 const HARNESS_SOURCE = resolve(DESKTOP_ROOT, 'src/app/chat/short-session-hang-repro.tsx')
-const UPSTREAM_URL = 'https://github.com/NousResearch/hermes-agent.git'
+const UPSTREAM_URL = 'https://github.com/zavorth/zavorth.git'
 const DEFAULT_BASELINE = '3651627d88858912e8460e6f949b7125725600c3'
 const DEFAULT_CANDIDATE = '3651627d88858912e8460e6f949b7125725600c3'
 const FREEZE_MS = 5_000
@@ -1283,7 +1283,7 @@ async function executeRunInSandboxAttempt(target, index, warmup, mock, output, s
     {
       cwd: target.targetDesktop,
       env: sanitizedEnv({
-        HERMES_DESKTOP_APP_NAME: `HermesShortSession-${target.label}-${process.pid}-${index}-${warmup ? 'w' : 'm'}-${attempt}`,
+        HERMES_DESKTOP_APP_NAME: `ZavorthShortSession-${target.label}-${process.pid}-${index}-${warmup ? 'w' : 'm'}-${attempt}`,
         HERMES_DESKTOP_HERMES_ROOT: target.targetRoot,
         HERMES_DESKTOP_IGNORE_EXISTING: '1',
         HERMES_DESKTOP_USER_DATA_DIR: userData,

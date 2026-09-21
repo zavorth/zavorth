@@ -9,7 +9,7 @@
  *   import { runBootstrap }from './bootstrap-runner'
  *   const result = await runBootstrap({
  *     installStamp,        // INSTALL_STAMP from main.ts (may be null in dev)
- *     activeRoot,          // ACTIVE_HERMES_ROOT
+  *     activeRoot,          // ACTIVE_ZAVORTH_ROOT
  *     sourceRepoRoot,      // SOURCE_REPO_ROOT (for dev install.ps1 lookup)
  *     zavorthHome,          // HERMES_HOME
  *     logRoot,             // HERMES_HOME/logs
@@ -233,7 +233,7 @@ function downloadInstallScript(ref, destPath) {
   // ref so local builds can still bootstrap without pretending the all-zero
   // placeholder is a real GitHub commit.
   const scriptName = installScriptName()
-  const url = `https://raw.githubusercontent.com/NousResearch/zavorth-agent/${ref}/scripts/${scriptName}`
+  const url = `https://raw.githubusercontent.com/zavorth/zavorth/${ref}/scripts/${scriptName}`
 
   return new Promise((resolve, reject) => {
     fs.mkdirSync(path.dirname(destPath), { recursive: true })
@@ -677,7 +677,7 @@ function buildPinArgs(installStamp, { pinCommit = true } = {}) {
 }
 
 function buildPosixPinArgs({ installStamp, activeRoot, zavorthHome, pinCommit = true }) {
-  const args = ['--dir', activeRoot, '--hermes-home', zavorthHome]
+  const args = ['--dir', activeRoot, '--zavorth-home', zavorthHome]
 
   if (installStamp && installStamp.branch) {
     args.push('--branch', installStamp.branch)

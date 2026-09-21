@@ -7,19 +7,15 @@
  */
 
 import { Button, host, Input } from '@zavorth/plugin-sdk'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { useBots } from './i18n'
 
-// ── skills hub section: the REAL hub page (docs) embedded as a picker ──────
-// https://zavorth-agent.nousresearch.com/docs/skills?embed=picker hides the
-// docs chrome and adds "+ Add to this Agent" per card, posting
-// {type: 'zavorth-skill-pick', ...} to us (zavorth-agent#86243). We validate
-// the origin, install via skills.manage, and bubble onInstalled so the
-// checklist above gains the row. Search-box fallback kept for offline use.
-
-const HUB_ORIGIN = 'https://hermes-agent.nousresearch.com'
-const HUB_PICKER_URL = HUB_ORIGIN + '/docs/skills?embed=picker'
+/**
+ * Skills hub section: search the backend skill catalog and install into the
+ * target profile via skills.manage. Search and install share the same backend
+ * call; installs bubble onInstalled so the list above gains the row.
+ */
 /** One `skills.manage action=search` hit. */
 interface HubSkillResult {
   description?: string
@@ -39,51 +35,6 @@ export function HubSkillsSection({ forProfile, onInstalled }: HubSkillsSectionPr
   const [searching, setSearching] = useState(false)
   const [installing, setInstalling] = useState<null | string>(null)
   const [installed, setInstalled] = useState<Record<string, boolean>>({})
-  const [browseHub, setBrowseHub] = useState(false)
-  const installRef = useRef<((name: string, displayName?: string) => Promise<void>) | null>(null)
-  const frameRef = useRef<HTMLIFrameElement | null>(null)
-
-  // Picker messages from the embedded hub page. Origin- AND source-checked —
-  // only OUR frame may ask for an install (the hub origin alone would let any
-  // other window on it, e.g. an OAuth popup, trigger installs too); installs
-  // route through the same install() the search fallback uses.
-  useEffect(() => {
-    if (!browseHub) {
-      return undefined
-    }
-
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== HUB_ORIGIN) {
-        return
-      }
-
-      if (!frameRef.current || event.source !== frameRef.current.contentWindow) {
-        return
-      }
-
-      const data = event.data
-
-      if (!data || data.type !== 'hermes-skill-pick' || !data.name) {
-        return
-      }
-
-      const target = String(data.identifier || data.name)
-
-      // Skill identifiers are slugs / owner-name paths — keep anything
-      // else out of skills.manage.
-      if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(target)) {
-        return
-      }
-
-      if (installRef.current) {
-        void installRef.current(target, String(data.name))
-      }
-    }
-
-    window.addEventListener('message', onMessage)
-
-    return () => window.removeEventListener('message', onMessage)
-  }, [browseHub])
 
   const search = async () => {
     const q = query.trim()
@@ -150,59 +101,9 @@ export function HubSkillsSection({ forProfile, onInstalled }: HubSkillsSectionPr
     }
   }
 
-  installRef.current = install
-
   return (
     <div className="grid gap-1.5 border-t border-(--ui-stroke-secondary) pt-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <div className="text-[0.7rem] font-medium text-(--ui-text-secondary)">Skills Hub</div>
-        <Button
-          className="text-[0.65rem] text-(--ui-text-quaternary) hover:text-(--ui-text-secondary)"
-          onClick={() => setBrowseHub(v => !v)}
-          size="inline"
-          variant="text"
-        >
-          {browseHub ? 'hide the hub browser' : 'browse the full hub ▾'}
-        </Button>
-      </div>
-      {browseHub ? (
-        <div className="grid gap-1">
-          {/* Resizable viewport: native CSS resize handle (bottom-right */
-          /* corner) lets the user drag it larger/smaller. The iframe */
-          /* inside is rendered oversized and scaled DOWN (133% × 0.75) */
-          /* so the hub page starts zoomed out — we can't style the */
-          /* cross-origin page itself, but scaling the frame is ours. */}
-          <div
-            className="relative w-full max-w-full resize overflow-hidden border border-(--ui-stroke-secondary)"
-            style={{
-              height: 560,
-              minHeight: 240,
-              minWidth: 320,
-              borderRadius: 8
-            }}
-          >
-            <iframe
-              ref={frameRef}
-              sandbox="allow-scripts allow-same-origin"
-              src={HUB_PICKER_URL}
-              style={{
-                width: '133.34%',
-                height: '133.34%',
-                border: 'none',
-                background: 'transparent',
-                transform: 'scale(0.75)',
-                transformOrigin: 'top left'
-              }}
-              title={b.tools.skillsHub}
-            />
-          </div>
-          <div className="px-1 text-[0.65rem] leading-4 text-(--ui-text-quaternary)">
-            {installing
-              ? `Installing "${installing}"…`
-              : 'Hit "+ Add to this Agent" on any skill — it installs and appears in the list above. Drag the corner to resize.'}
-          </div>
-        </div>
-      ) : null}
+      <div className="text-[0.7rem] font-medium text-(--ui-text-secondary)">Skills Hub</div>
       <div className="flex gap-1.5">
         <Input
           className="h-7 flex-1 text-xs"

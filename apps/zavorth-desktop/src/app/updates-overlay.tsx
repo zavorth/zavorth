@@ -42,8 +42,8 @@ import {
 
 import { SETTINGS_ROUTE } from './routes'
 
-/** Same installer page Settings → About links to. */
-const INSTALLER_URL = 'https://hermes-agent.nousresearch.com/'
+/** Release builds publish installers on the repository releases page. */
+const INSTALLER_URL = 'https://github.com/zavorth/zavorth/releases'
 
 /** Main puts the raw cause after "Details:" — show it as the dimmed line. */
 function splitDetails(text: string): [string, string | null] {
@@ -211,8 +211,8 @@ function IdleView({
   }
 
   if (!status.supported) {
-    // A copy without version-control metadata can't self-update; the website
-    // carries the current installer (same URL as Settings → About).
+    // A copy without version-control metadata can't self-update; the releases
+    // page carries the current installer (same URL as Settings → About).
     const [lead, detail] = splitDetails(status.message ?? u.unsupportedMessage)
 
     return (

@@ -2197,5 +2197,5 @@ if ((import.meta.env.DEV || import.meta.env.VITE_PERF_PROBE === '1') && typeof w
       sessionTileDelegate()?.updateSession(runtimeId, updater)
   }
   ;(window as unknown as Record<string, unknown>).__ZAVORTH_SESSION_CARDS__ = sessionCardsHook
-  ;(window as unknown as Record<string, unknown>).__HERMES_SESSION_TILES__ = sessionCardsHook
+  ;(window as unknown as Record<string, unknown>).__ZAVORTH_SESSION_TILES__ = sessionCardsHook
 }
