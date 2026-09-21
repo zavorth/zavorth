@@ -29,6 +29,41 @@ function rememberCaret(editor: EventTarget | null) {
 
 const trackBlur = (event: FocusEvent) => rememberCaret(event.target)
 
+// The inline edit composer lives inside the transcript, not under
+// [data-composer-owner] — but it belongs to the same chat surface. Its focus
+// is deliberate, never stray: redirecting it back to the pane composer cancels
+// the edit through the blur guard right after it opens (#112935).
+function isInlineEditTarget(element: Element | null): boolean {
+  return element instanceof Element && Boolean(element.closest('[data-slot="aui_edit-composer-root"]'))
+}
+
+// Composer editors keep normal focus-follow semantics (pane switching while
+// typing must still work); everything else editable in the transcript — a
+// clarify answer box, the inline edit — owns its caret (#114245).
+function isGuardedEditable(element: Element | null): boolean {
+  if (!(element instanceof HTMLElement)) {
+    return false
+  }
+
+  if (isInlineEditTarget(element)) {
+    return true
+  }
+
+  if (element.dataset.slot === 'composer-rich-input') {
+    return false
+  }
+
+  return element instanceof HTMLTextAreaElement || element instanceof HTMLInputElement || element.isContentEditable
+}
+
+// A non-collapsed selection is the user reading/copying transcript text; the
+// focus-follow must never replace it with a caret in the composer (#112934).
+function hasTranscriptSelection(): boolean {
+  const selection = window.getSelection()
+
+  return Boolean(selection && !selection.isCollapsed)
+}
+
 const releasePointer = () => {
   pointerDownTarget = null
 }
@@ -136,7 +171,14 @@ function trackPointer(event: PointerEvent) {
     active.dataset.slot === 'composer-rich-input' &&
     active.closest<HTMLElement>('[data-composer-owner]')?.dataset.composerOwner === id
 
-  if (event.type === 'pointermove' && !alreadyTyping) {
+  // Focus halts at any open overlay surface (a radix popover, a dialog): the
+  // pointer moving over a message underneath must not yank the caret out of
+  // the live content, or we close the picker mid-gesture.
+  const activeInOverlay =
+    active instanceof HTMLElement &&
+    Boolean(active.closest('[data-radix-popper-content-wrapper], [role="dialog"], [data-slot="popover-content"]'))
+
+  if (event.type === 'pointermove' && !alreadyTyping && !activeInOverlay && !isGuardedEditable(active) && !hasTranscriptSelection()) {
     focusSelectedComposer()
   }
 }
@@ -148,7 +190,7 @@ function trackKey(event: KeyboardEvent) {
 function trackFocus(event: FocusEvent) {
   const target = event.target instanceof Element ? event.target : null
 
-  if (!target) {
+  if (!target || isGuardedEditable(target) || hasTranscriptSelection()) {
     return
   }
 
