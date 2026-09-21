@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "description": "i18n CI Ratchet: freezes locale-debt counters so the unified registry stays the single owner of the language list and the canonical catalog stays the single owner of the text. Ceilings are monotonic: they may only decrease.",
+  "intent": "One registry declares the languages (src/services/localization/localeContracts.ts); one canonical catalog owns the text (src/services/localization/catalogs). Surface adapters may detect the locale their own way but must not re-declare the list, hardcode locale tags, nor author locale data files outside the catalog.",
+  "ignoredPaths": [
+    "node_modules",
+    ".git",
+    ".agents",
+    ".zavorth",
+    "dist",
+    "dist-ops",
+    "build",
+    "coverage",
+    ".next",
+    ".turbo",
+    ".tmp",
+    "tests",
+    "__tests__"
+  ],
+  "ignoredPathPrefixes": [
+    "assets/",
+    "src/ai-gateway/public/",
+    "src/zavorth-control/public/"
+  ],
+  "allowlistPaths": [
+    "src/services/localization/localeContracts.ts",
+    "src/services/localization/catalogs/",
+    "src/i18n/",
+    "src/ai-gateway/i18n/",
+    "src/services/plugins/locales/",
+    "apps/zavorth-desktop/src/i18n/",
+    "apps/zavorth-desktop-legacy/src/i18n/",
+    "apps/zavorth-control-vite-shell/src/shell/locales/",
+    "packages/code/ui/src/i18n/"
+  ],
+  "canonicalDataPaths": [
+    "src/services/localization/catalogs/",
+    "src/ai-gateway/i18n/messages/"
+  ],
+  "localeDataDirNames": [
+    "locales",
+    "i18n",
+    "catalogs",
+    "messages",
+    "languages",
+    "translations"
+  ],
+  "localeInfraBasenames": [
+    "cli"
+  ],
+  "noiseBaseCodes": [
+    "no"
+  ],
+  "scriptSubtags": [
+    "arab",
+    "cyrl",
+    "deva",
+    "grek",
+    "hans",
+    "hant",
+    "hebr",
+    "jpan",
+    "kore",
+    "latn",
+    "thaa"
+  ],
+  "metric": "files",
+  "ceilings": {
+    "registryLocales": 37,
+    "registryDuplicateBaseGroups": 3,
+    "localeInventories": 10,
+    "parallelCatalogFiles": 46,
+    "localeDataFiles": 46,
+    "hardcodedLocaleTags": 116,
+    "undeclaredBaseLanguages": 6,
+    "rtlGaps": 1
+  },
+  "updatedAt": "2026-09-21T10:15:51.049Z"
+}
