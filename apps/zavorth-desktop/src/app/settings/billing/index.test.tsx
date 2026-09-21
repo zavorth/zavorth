@@ -87,7 +87,7 @@ describe('BillingSettings', () => {
     expect(screen.getByText('Visa •••• 3206')).toBeTruthy()
     expect(
       screen.getByText(
-        "Remote spending is off for this account — a billing admin can turn it on from the portal's Hermes Agent page."
+        "Remote spending is off for this account — a billing admin can turn it on from the portal's Zavorth Agent page."
       )
     ).toBeTruthy()
     expect(screen.queryByRole('button', { name: '$100' })).toBeNull()
@@ -169,7 +169,12 @@ describe('BillingSettings', () => {
       target: { value: '7.50' }
     })
 
-    expect(screen.getByText(`Threshold: minimum is ${formatMoney(10)}.`)).toBeTruthy()
+    // NBSP-tolerant: the currency formatter emits non-breaking spaces whose
+    // exact variant varies across ICU builds.
+    const thresholdMinError = (content: string) =>
+      content.replace(/\s+/g, ' ') === `Threshold: minimum is ${formatMoney(10)}.`.replace(/\s+/g, ' ')
+
+    expect(screen.getByText(thresholdMinError)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -593,7 +598,13 @@ describe('BillingSettings', () => {
       ok: true
     })
 
-    await waitFor(() => expect(screen.getByText(`${formatMoney(25)} added. Balance is refreshing.`)).toBeTruthy())
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          content => content.replace(/\s+/g, ' ') === `${formatMoney(25)} added. Balance is refreshing.`.replace(/\s+/g, ' ')
+        )
+      ).toBeTruthy()
+    )
   })
 
   it('renders logged-out as a connect card without normal account rows', async () => {
