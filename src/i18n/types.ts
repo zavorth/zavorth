@@ -37,12 +37,12 @@ export type LocaleSource = {
   header?: string | null;
 };
 
-export const DEFAULT_LOCALE = 'en-US';
+import { SUPPORTED_LOCALES } from '../services/localization/localeContracts.js';
 
-export const KNOWN_LOCALES: readonly string[] = [
-  'en-US', 'pt-BR', 'es-ES', 'fr-FR', 'de-DE',
-  'it-IT', 'ja-JP', 'zh-CN', 'ko-KR', 'ru-RU', 'ar-SA',
-] as const;
+export const DEFAULT_LOCALE = 'en';
+
+/** Derived from the unified registry — never re-declared here. */
+export const KNOWN_LOCALES: readonly string[] = SUPPORTED_LOCALES;
 
 export const NAMESPACE_LIST: readonly LocaleNamespace[] = [
   'common', 'cli', 'errors', 'zavorthControl',

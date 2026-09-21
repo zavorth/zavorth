@@ -164,8 +164,8 @@ describe('ZavorthI18nService', () => {
     it('should detect available locales', () => {
       const svc = new ZavorthI18nService();
       const locales = svc.getAvailableLocales();
-      expect(locales).toContain('en-US');
-      expect(locales).toContain('pt-BR');
+      expect(locales).toContain('en');
+      expect(locales).toContain('pt');
     });
 
     it('should detect loaded namespaces', () => {
@@ -186,7 +186,7 @@ describe('ZavorthI18nService', () => {
       const svc = new ZavorthI18nService();
       svc.t('common.app.name');
       svc.clearCache();
-      expect(svc.getLocale()).toBe('en-US');
+      expect(svc.getLocale()).toBe('en');
     });
 
     it('resolves product-mode desktop labels without leaking raw keys', () => {

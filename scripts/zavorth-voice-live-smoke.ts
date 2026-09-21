@@ -218,7 +218,7 @@ async function main(): Promise<number> {
     return 1;
   }
   console.log('  ✓ webrtc auto-answer');
-  console.log(`  language sample: ${normalizeVoiceLanguage('pt-BR').whisper}`);
+  console.log(`  language sample: ${normalizeVoiceLanguage('pt').whisper}`);
   console.log('');
 
   if (!live) {

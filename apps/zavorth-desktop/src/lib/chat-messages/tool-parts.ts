@@ -315,6 +315,32 @@ function completeOpenStreamParts(parts: ChatMessagePart[], completedAt: number):
   return next
 }
 
+export function toolCallOwnerMessageId(
+  messages: ChatMessage[],
+  payload: GatewayEventPayload | undefined
+): string | null {
+  const stableId = toolId(payload)
+
+  if (!stableId) {
+    return null
+  }
+
+  // Newest-first among unresolved parts: interim boundaries append bubbles,
+  // so the owner of an in-flight call is the most recent message that carries
+  // the id without a result.
+  for (let messageIndex = messages.length - 1; messageIndex >= 0; messageIndex -= 1) {
+    const message = messages[messageIndex]
+
+    for (const part of message.parts) {
+      if (part.type === 'tool-call' && part.toolCallId === stableId && !Object.hasOwn(part, 'result')) {
+        return message.id
+      }
+    }
+  }
+
+  return null
+}
+
 export function upsertToolPart(
   parts: ChatMessagePart[],
   payload: GatewayEventPayload | undefined,

@@ -1,7 +1,11 @@
 /**
- * Zavorth Plugin SDK - Sandbox Permission Guard.
- * Enforces declarative permission boundaries for all plugins, preventing unauthorized
- * hardware, network, memory, and filesystem access.
+ * Zavorth Plugin SDK - Sandbox Permission Guard (cooperative).
+ * Checks declarative permission boundaries for plugins that route privileged
+ * actions through this guard. It is NOT process isolation: enforcement happens
+ * only where call sites invoke assertPermission (currently network fetch).
+ * Install-time gating lives in PluginSandboxPolicyService; every new
+ * PluginPermission must gain either a call site or an explicit unenforced
+ * entry in the sandbox coverage test.
  */
 
 import { logger } from '../logger.js';
