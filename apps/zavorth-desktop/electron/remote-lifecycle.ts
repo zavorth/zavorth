@@ -37,7 +37,7 @@ const LOCKFILE_SCHEMA_VERSION = 2
 // args, served-token reconciliation). A mismatch forces a clean respawn.
 const PROTOCOL_VERSION = 1
 const READY_RE = READY_IN_MERGED_OUTPUT_RE // the remote log is `>> log 2>&1`: merged, not line-accurate
-const REMOTE_LOCK_DIR = '~/.hermes/desktop-ssh'
+const REMOTE_LOCK_DIR = '~/.zavorth/desktop-ssh'
 const SUPPORTED_REMOTE_OS = new Set(['Linux', 'Darwin'])
 const DEFAULT_READY_TIMEOUT_MS = 45_000
 const READY_POLL_INTERVAL_MS = 750
@@ -203,7 +203,7 @@ async function locateZavorth(ssh, remoteHermesPath) {
         '~/hermes-agent/.venv/bin/hermes), or clear it to auto-detect.'
     )
 
-    err.kind = 'hermes-not-found'
+    err.kind = 'runtime-not-installed'
     throw err
   }
 
@@ -253,7 +253,7 @@ async function locateZavorth(ssh, remoteHermesPath) {
       '— or set the Zavorth path explicitly in the SSH connection settings.'
   )
 
-  err.kind = 'hermes-not-found'
+  err.kind = 'runtime-not-installed'
   throw err
 }
 
@@ -1774,3 +1774,4 @@ export {
   validateRemotePath,
   writeLockfile
 }
+

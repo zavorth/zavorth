@@ -72,8 +72,8 @@ function ownedLock(over: any = {}) {
     pid: 333,
     port: 40000,
     profile: '',
-    zavorthPath: '~/.local/bin/hermes',
-    zavorthHome: '~/.hermes',
+    zavorthPath: '~/.local/bin/zavorth',
+    zavorthHome: '~/.zavorth',
     logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE),
     tokenFingerprint: fingerprintToken('stored-token'),
     startedAt: '2026-07-14T00:00:00.000Z',
@@ -283,7 +283,7 @@ test('locateHermes throws (no silent fallback) when an EXPLICIT path is not exec
   await assert.rejects(
     () => locateHermes(ssh, '/bad/path/hermes'),
     (err: any) => {
-      assert.equal(err.kind, 'hermes-not-found')
+      assert.equal(err.kind, 'runtime-not-installed')
       assert.match(err.message, /\/bad\/path\/hermes/)
 
       return true
@@ -349,12 +349,12 @@ test('locateHermes tries the conventional venv path last', async () => {
   assert.equal(await locateHermes(ssh, ''), '~/.hermes/hermes-agent/venv/bin/hermes')
 })
 
-test('locateHermes throws a hermes-not-found error with an install hint', async () => {
+test('locateHermes throws a runtime-not-installed error with an install hint', async () => {
   const ssh = fakeSsh([]) // nothing is executable
   await assert.rejects(
     () => locateHermes(ssh, ''),
     (err: any) => {
-      assert.equal(err.kind, 'hermes-not-found')
+      assert.equal(err.kind, 'runtime-not-installed')
       assert.match(err.message, /install/i)
 
       return true
@@ -398,9 +398,9 @@ test('probeRemotePlatform rejects unsupported remote platforms', async () => {
 })
 
 test('ownership paths are isolated by ownership ID and spawn nonce', () => {
-  assert.equal(ownershipDirectory(OWNERSHIP_ID), `~/.hermes/desktop-ssh/${OWNERSHIP_ID}`)
-  assert.equal(lockfilePath(OWNERSHIP_ID), `~/.hermes/desktop-ssh/${OWNERSHIP_ID}/backend.lock.json`)
-  assert.equal(spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE), `~/.hermes/desktop-ssh/${OWNERSHIP_ID}/${SPAWN_NONCE}.log`)
+  assert.equal(ownershipDirectory(OWNERSHIP_ID), `~/.zavorth/desktop-ssh/${OWNERSHIP_ID}`)
+  assert.equal(lockfilePath(OWNERSHIP_ID), `~/.zavorth/desktop-ssh/${OWNERSHIP_ID}/backend.lock.json`)
+  assert.equal(spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE), `~/.zavorth/desktop-ssh/${OWNERSHIP_ID}/${SPAWN_NONCE}.log`)
 })
 
 test('readLockfile returns null ONLY for a missing/empty lockfile', async () => {
@@ -882,7 +882,7 @@ done
 test('spawnRemoteDashboard returns exact ownership artifacts', async () => {
   const ssh = fakeSsh([
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/printf '%s\\n'/, ''],
     [/setsid|nohup/, '4242\n']
   ])
@@ -902,7 +902,7 @@ test('spawnRemoteDashboard returns exact ownership artifacts', async () => {
 test('spawnRemoteDashboard always spawns serve (legacy dashboard path removed)', async () => {
   const ssh = fakeSsh([
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/printf '%s\\n'/, ''],
     [/setsid|nohup/, '4242\n']
   ])
@@ -914,16 +914,16 @@ test('spawnRemoteDashboard always spawns serve (legacy dashboard path removed)',
 })
 
 test('READY_RE accepts both serve and dashboard sentinels', () => {
-  assert.equal(READY_RE.exec('HERMES_BACKEND_READY port=4321')?.[1], '4321')
-  assert.equal(READY_RE.exec('HERMES_DASHBOARD_READY port=8765')?.[1], '8765')
+  assert.equal(READY_RE.exec('ZAVORTH_BACKEND_READY port=4321')?.[1], '4321')
+  assert.equal(READY_RE.exec('ZAVORTH_DASHBOARD_READY port=8765')?.[1], '8765')
   // The remote log is `>> log 2>&1`, so a stderr chunk without a newline can be spliced onto the sentinel.
-  assert.equal(READY_RE.exec('INFO  Started server process [4711]HERMES_BACKEND_READY port=65238')?.[1], '65238')
+  assert.equal(READY_RE.exec('INFO  Started server process [4711]ZAVORTH_BACKEND_READY port=65238')?.[1], '65238')
 })
 
 test('spawnRemoteDashboard rejects when no pid is returned', async () => {
   const ssh = fakeSsh([
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/printf '%s\\n'/, ''],
     [/setsid|nohup/, 'not-a-pid']
   ])
@@ -940,7 +940,7 @@ test('spawnRemoteDashboard rejects when no pid is returned', async () => {
 
 test('scrapeReadyPort reads only the named spawn log', async () => {
   const logPath = spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE)
-  const ssh = fakeSsh([[/cat/, 'some noise\nHERMES_DASHBOARD_READY port=51234\n']])
+  const ssh = fakeSsh([[/cat/, 'some noise\nZAVORTH_DASHBOARD_READY port=51234\n']])
   const port = await scrapeReadyPort(ssh, logPath, { timeoutMs: 1000 })
   assert.equal(port, 51234)
   assert.ok(ssh.calls.every(call => !call.includes('desktop-ssh.log')))
@@ -995,11 +995,11 @@ test('connect() spawns fresh when there is no lockfile, adopts the served token'
     [/\[ -x/, 'OK'],
     [/cat .*lock\.json/, ''], // no lockfile
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''], // token file write
+    [/python3 -c/, ''], // token file write
     [/printf '%s\\n'/, ''],
     [/setsid/, '777\n'],
     [/kill -0 777/, 'ALIVE'],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=51999\n']
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=51999\n']
   ])
 
   const result = await connect(
@@ -1042,11 +1042,11 @@ test('managed SSH maps a local scope to a different non-default remote profile',
     [/\[ -x/, 'OK'],
     [/cat .*lock\.json/, ''],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/printf '%s\\n'/, ''],
     [/setsid/, '778\n'],
     [/kill -0 778/, 'ALIVE'],
-    [/cat .*\.log/, 'HERMES_BACKEND_READY port=52000\n']
+    [/cat .*\.log/, 'ZAVORTH_BACKEND_READY port=52000\n']
   ])
 
   await connect(
@@ -1098,10 +1098,10 @@ test('connect() respawns when the requested remote profile differs from the lock
     [/kill 333/, ''],
     [/--version/, 'Zavorth Agent v0.18.2\n'],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/setsid/, '890\n'],
     [/kill -0 890/, 'ALIVE'],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=52050\n']
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=52050\n']
   ])
 
   const result = await connect(
@@ -1127,9 +1127,9 @@ test('connect() respawns when the lockfile zavorthPath differs from the resolved
     [/print\("OWNED"/, 'FOREIGN\n'],
     [/--version/, 'Zavorth Agent v0.18.2\n'],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/setsid/, '890\n'],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=52050\n']
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=52050\n']
   ])
 
   const result = await connect(
@@ -1158,10 +1158,10 @@ test('connect() respawns when the lockfile protocolVersion is incompatible', asy
     [/kill -0 333/, 'ALIVE'],
     [/print\("OWNED"/, 'FOREIGN\n'],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/setsid/, '901\n'],
     [/kill -0 901/, 'ALIVE'],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=44100\n']
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=44100\n']
   ])
 
   const result = await connect(connectDeps(ssh, { reuseToken, adoptServedToken: async () => 'fresh' }))
@@ -1178,11 +1178,11 @@ test('connect() fresh spawn writes zavorthHome + protocolVersion into the lockfi
     [/cat .*lock\.json/, ''], // no lockfile
     [/HERMES_HOME/, '/home/alice/.zavorth\n'],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/printf '%s\\n'/, ''],
     [/setsid/, '700\n'],
     [/kill -0 700/, 'ALIVE'],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=45500\n'],
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=45500\n'],
     [
       /printf '%s' '/,
       c => {
@@ -1209,10 +1209,10 @@ test('connect() respawns when the lockfile pid is dead (killed dashboard)', asyn
     [/kill -0 333/, 'DEAD'],
     [/print\("OWNED"/, 'FOREIGN\n'],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/setsid/, '888\n'],
     [/kill -0 888/, 'ALIVE'],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=42000\n']
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=42000\n']
   ])
 
   const result = await connect(connectDeps(ssh, { reuseToken: 't', adoptServedToken: async () => 'fresh' }))
@@ -1312,10 +1312,10 @@ test('connect() respawns when the dashboard is wedged (alive pid, probe fails)',
     [/kill -0/, 'ALIVE'],
     [/print\("OWNED"/, 'FOREIGN\n'],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/setsid/, '999\n'],
     [/kill -0 999/, 'ALIVE'],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=43000\n']
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=43000\n']
   ])
 
   const result = await connect(
@@ -1523,7 +1523,7 @@ test('spawnRemoteDashboard removes a token file when upload reporting fails', as
 
   const ssh = fakeSsh([
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [command => /the legacy Python toolchain -c/.test(command) && !/rm -f/.test(command), failure],
+    [command => /python3 -c/.test(command) && !/rm -f/.test(command), failure],
     [/rm -f/, '']
   ])
 
@@ -1551,7 +1551,7 @@ test('spawnRemoteDashboard streams the token over stdin, not argv/env', async ()
         return 'YES\n'
       }
 
-      if (/the legacy Python toolchain -c/.test(cmd) && !/fcntl\.flock/.test(cmd)) {
+      if (/python3 -c/.test(cmd) && !/fcntl\.flock/.test(cmd)) {
         return ''
       }
 
@@ -1598,7 +1598,7 @@ test('spawnRemoteDashboard upload uses exclusive-create and O_NOFOLLOW', async (
         return 'YES\n'
       }
 
-      if (/the legacy Python toolchain -c/.test(cmd) && !/fcntl\.flock/.test(cmd)) {
+      if (/python3 -c/.test(cmd) && !/fcntl\.flock/.test(cmd)) {
         return ''
       }
 
@@ -1620,8 +1620,8 @@ test('spawnRemoteDashboard upload uses exclusive-create and O_NOFOLLOW', async (
     token: 'tk',
     ownershipId: OWNERSHIP_ID
   })
-  const uploadCmd = calls.find(c => /the legacy Python toolchain -c/.test(c) && !/fcntl\.flock/.test(c))
-  assert.ok(uploadCmd, 'must use the legacy Python toolchain -c for token upload')
+  const uploadCmd = calls.find(c => /python3 -c/.test(c) && !/fcntl\.flock/.test(c))
+  assert.ok(uploadCmd, 'must use python3 -c for token upload')
   assert.match(uploadCmd, /O_EXCL/, 'upload must use O_EXCL to reject existing files')
   assert.match(uploadCmd, /O_NOFOLLOW/, 'upload must use O_NOFOLLOW to reject symlinks')
   assert.match(uploadCmd, /O_WRONLY/, 'upload must open write-only')
@@ -1713,7 +1713,7 @@ test('connect removes the token file when a fresh backend fails after returning 
     [/\[ -x/, 'OK'],
     [/cat .*lock\.json/, ''],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/setsid/, '999\n'],
     [/kill -0 999/, 'DEAD']
   ])
@@ -1762,10 +1762,10 @@ test('connect replaces an exact-owned backend only after authenticated stale pro
     [/print\("OWNED"/, 'OWNED\n'],
     [cmd => /pidfd_open/.test(cmd), 'TERMINATED\n'],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/setsid/, '999\n'],
     [/kill -0 999/, 'ALIVE'],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=43000\n']
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=43000\n']
   ])
 
   const result = await connect(
@@ -2001,11 +2001,11 @@ test('connect() does not declare a live dashboard dead when the liveness probe a
     [/\[ -x/, 'OK'],
     [/cat .*lock\.json/, ''],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/printf '%s\\n'/, ''],
     [/setsid/, '777\n'],
     [(cmd: string) => /kill -0 777/.test(cmd) && !cmd.includes('while'), () => (liveness++ === 0 ? '' : 'ALIVE\n')],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=51999\n']
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=51999\n']
   ])
 
   const result = await connect(connectDeps(ssh, { platform: { os: 'Linux', arch: 'x86_64' } }))
@@ -2047,11 +2047,11 @@ test('connect() post-spawn cleanup that cannot prove ownership keeps the origina
     [/\[ -x/, 'OK'],
     [/cat .*lock\.json/, ''],
     [/grep -q ssh-session-token-file/, 'YES\n'],
-    [/the legacy Python toolchain -c/, ''],
+    [/python3 -c/, ''],
     [/printf '%s\\n'/, ''],
     [/setsid/, '777\n'],
     [/kill -0 777/, 'ALIVE\n'],
-    [/cat .*\.log/, 'HERMES_DASHBOARD_READY port=51999\n'],
+    [/cat .*\.log/, 'ZAVORTH_DASHBOARD_READY port=51999\n'],
     [/print\("OWNED"/, '']
   ])
 
@@ -2062,3 +2062,6 @@ test('connect() post-spawn cleanup that cannot prove ownership keeps the origina
 
   assert.ok(!ssh.calls.some(c => /rm -f .*backend\.lock\.json/.test(c)), 'record must survive for the next connect to reap')
 })
+
+
+

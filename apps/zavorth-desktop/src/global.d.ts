@@ -952,7 +952,7 @@ export interface DesktopConnectionTestResult {
   reachable?: boolean
   sshError?:
     | 'auth-failed'
-    | 'hermes-not-found'
+    | 'runtime-not-installed'
     | 'host-key-changed'
     | 'timeout'
     | 'unreachable'

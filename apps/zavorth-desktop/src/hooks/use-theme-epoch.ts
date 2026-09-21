@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 // can't, since a child's effect runs before the provider's applyTheme. A
 // MutationObserver fires post-mutation, so the next getComputedStyle is fresh.
 // One observer, fanned out to every listener.
-const ATTRS = ['class', 'style', 'data-hermes-mode', 'data-hermes-theme']
+const ATTRS = ['class', 'style', 'data-zavorth-mode', 'data-zavorth-theme']
 const listeners = new Set<() => void>()
 let observer: MutationObserver | null = null
 
