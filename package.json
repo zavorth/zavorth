@@ -319,6 +319,7 @@
     "qa:zavorthControl-dashboard-visual": "npm run zavorth-control-vite:build --silent && node scripts/zavorth-control-responsive-visual-qa-check.mjs",
     "test:zavorth-control:e2e": "node apps/zavorth-control-vite-shell/e2e/run-e2e.mjs",
     "i18n:sync-gateway-catalogs": "node scripts/sync-gateway-i18n-catalogs.mjs",
+    "i18n:inventory": "node scripts/i18n-inventory.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
     "qa:i18n": "npm run i18n:check",
     "zavorth:provider-readiness": "npx tsx scripts/zavorth-provider-readiness-matrix.ts",
