@@ -329,9 +329,9 @@
       "script": "scripts/owner-gated-live-activation-check.mjs",
       "description": "QA verification for owner gated live activation"
     },
-    "personal-ops-autopilot": {
-      "script": "scripts/personal-ops-autopilot-check.mjs",
-      "description": "QA verification for personal ops autopilot"
+    "capability-autopilot": {
+      "script": "scripts/capability-autopilot-check.mjs",
+      "description": "QA verification for capability autopilot"
     },
     "plugin-os": {
       "script": "scripts/plugin-os-check.mjs",

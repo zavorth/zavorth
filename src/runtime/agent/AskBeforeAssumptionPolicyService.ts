@@ -51,7 +51,7 @@ export type AskBeforeAssumptionReceipt = {
     | 'risk-audit'
     | 'cross-channel-continuity'
     | 'agent-team-compiler'
-    | 'personal-ops-autopilot'
+    | 'capability-autopilot'
     | 'policy'
     | 'surface';
   source: string;

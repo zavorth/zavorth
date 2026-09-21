@@ -146,6 +146,7 @@ export class ZavorthPluginSdkTool extends BaseTool {
           action: 'validate_manifest',
           valid: result.valid,
           errors: result.errors,
+          warnings: result.warnings,
           manifest: result.manifest,
         });
       }

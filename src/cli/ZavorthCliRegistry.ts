@@ -158,7 +158,7 @@ export async function executeZavorthCliCommand(params: {
     commandName === 'config' ||
     commandName === 'selfing' ||
     commandName === 'artifact-memory' ||
-    commandName === 'personal-ops' ||
+    commandName === 'capabilities' ||
     commandName === 'agent-team-compiler' ||
     commandName === 'blueprint-completion' ||
     commandName === 'pre-canary' ||

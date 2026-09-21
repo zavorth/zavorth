@@ -492,7 +492,7 @@ export function buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnaps
     memoryWithReceipts: runMetadata.memoryWithReceipts || null,
     agentSelfConfig: normalizeAgentSelfConfig(runMetadata.agentSelfConfig),
     artifactMemory: runMetadata.artifactMemory || null,
-    personalOpsAutopilot: runMetadata.personalOpsAutopilot || null,
+    capabilityAutopilot: runMetadata.capabilityAutopilot || null,
     agentTeamCompiler: mapAgentTeamCompiler(activeRun),
     dynamicWorkflow: mapDynamicWorkflow(activeRun),
     effortControl: mapEffortControl(activeRun),

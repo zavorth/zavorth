@@ -328,15 +328,15 @@ export type {
   ArtifactMemorySnapshot,
   ArtifactMemoryStatus,
 } from './ArtifactMemoryService.js';
-export { PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION, PersonalOpsAutopilotService } from './PersonalOpsAutopilotService.js';
+export { CAPABILITY_AUTOPILOT_CONTRACT_VERSION, CapabilityAutopilotService } from './CapabilityAutopilotService.js';
 export type {
-  PersonalOpsAutopilotCategory,
-  PersonalOpsAutopilotInput,
-  PersonalOpsAutopilotReceipt,
-  PersonalOpsAutopilotSnapshot,
-  PersonalOpsAutopilotStatus,
-  PersonalOpsAutopilotSuggestion,
-} from './PersonalOpsAutopilotService.js';
+  CapabilityAutopilotCategory,
+  CapabilityAutopilotInput,
+  CapabilityAutopilotReceipt,
+  CapabilityAutopilotSnapshot,
+  CapabilityAutopilotStatus,
+  CapabilityAutopilotSuggestion,
+} from './CapabilityAutopilotService.js';
 export { AGENT_TEAM_COMPILER_CONTRACT_VERSION, AgentTeamCompilerService } from './AgentTeamCompilerService.js';
 export type {
   AgentTeamCompilerInput,

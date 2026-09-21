@@ -1,5 +1,5 @@
-import { LiveImapSmtpMailboxAdapter } from '../../services/personal-ops/adapters/LiveImapSmtpMailboxAdapter.js';
-import { LiveCaldavCalendarAdapter } from '../../services/personal-ops/adapters/LiveCaldavCalendarAdapter.js';
+import { LiveImapSmtpMailboxAdapter } from '../../runtime/capability/packs/office/adapters/LiveImapSmtpMailboxAdapter.js';
+import { LiveCaldavCalendarAdapter } from '../../runtime/capability/packs/office/adapters/LiveCaldavCalendarAdapter.js';
 import { BaileysWhatsAppChannelAdapter } from '../../gateways/channels/whatsapp/BaileysWhatsAppChannelAdapter.js';
 import { GatewayEventBus } from '../../gateways/events/GatewayEventBus.js';
 import { ChannelPolicyManager } from '../../channels/policies/ChannelPolicyManager.js';
@@ -9,7 +9,7 @@ import {
   OpenBankingPaymentConnector,
 } from '../../services/transaction/adapters/index.js';
 import { ZavorthTransactionConnectorRegistryService } from '../../services/ZavorthTransactionConnectorRegistryService.js';
-import { PhysicalAdapterRegistry } from '../../services/personal-ops/PhysicalAdapterRegistry.js';
+import { PhysicalAdapterRegistry } from '../../runtime/capability/packs/office/PhysicalAdapterRegistry.js';
 import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthCliContract.js';
 
 export interface ConnectTargetStatus {

@@ -16,8 +16,7 @@ import {
   normalizeRisk,
   normalizeKnowledgeKind,
   normalizeWorkspaceIsolation,
-  normalizePersonalConnectorKind,
-  normalizePersonalConnectorStatus,
+  normalizeCapabilityConnectionStatus,
   normalizeProviderConnectionStatus,
   normalizeMcpTrustState,
   normalizeStreamStatus,
@@ -32,7 +31,7 @@ import type {
   ZavorthRuntimeDynamicRoute,
   ZavorthRuntimeMcpTrustServer,
   ZavorthRuntimePermissionsMatrix,
-  ZavorthRuntimePersonalConnector,
+  ZavorthRuntimeCapabilityConnection,
   ZavorthRuntimeProviderConnection,
   ZavorthRuntimeSkillHistoryEntry,
   ZavorthRuntimeStreamSession,
@@ -167,18 +166,16 @@ export function coerceWorkspaceKnowledge(value: unknown, fallback: ZavorthRuntim
   };
 }
 
-export function coercePersonalConnector(value: unknown): ZavorthRuntimePersonalConnector | null {
+export function coerceCapabilityConnection(value: unknown): ZavorthRuntimeCapabilityConnection | null {
   const raw = record(value);
   const id = safeId(raw?.id);
   if (!raw || !id) return null;
-  const kind = normalizePersonalConnectorKind(raw.kind);
   return {
     id,
-    kind,
     label: clean(raw.label) || id,
-    provider: safeId(raw.provider) || null,
+    provider: safeId(raw.provider) || 'custom',
     accountEmailDomain: clean(raw.accountEmailDomain) || emailDomain(raw.accountEmail),
-    status: normalizePersonalConnectorStatus(raw.status),
+    status: normalizeCapabilityConnectionStatus(raw.status),
     enabled: raw.enabled === true,
     readAllowed: raw.readAllowed === true,
     draftAllowed: raw.draftAllowed === true,
@@ -273,10 +270,10 @@ export function upsertProviderConnection(
   return [entry, ...entries.filter((candidate) => candidate.id !== entry.id)].slice(0, 30);
 }
 
-export function upsertPersonalConnector(
-  entries: ZavorthRuntimePersonalConnector[],
-  entry: ZavorthRuntimePersonalConnector,
-): ZavorthRuntimePersonalConnector[] {
+export function upsertCapabilityConnection(
+  entries: ZavorthRuntimeCapabilityConnection[],
+  entry: ZavorthRuntimeCapabilityConnection,
+): ZavorthRuntimeCapabilityConnection[] {
   return [entry, ...entries.filter((candidate) => candidate.id !== entry.id)].slice(0, 20);
 }
 

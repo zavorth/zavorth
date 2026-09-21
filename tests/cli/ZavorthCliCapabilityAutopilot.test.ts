@@ -1,9 +1,9 @@
 import { handleZavorthCliRegistryOpsCommand } from '../../src/cli/ZavorthCliRegistryOps.js';
 import {
-  buildPersonalOpsAutopilotCliSnapshot,
-  formatPersonalOpsAutopilotSnapshot,
-  resolvePersonalOpsAutopilotCliText,
-} from '../../src/cli/ZavorthCliPersonalOpsAutopilotRenderer.js';
+  buildCapabilityAutopilotCliSnapshot,
+  formatCapabilityAutopilotSnapshot,
+  resolveCapabilityAutopilotCliText,
+} from '../../src/cli/ZavorthCliCapabilityAutopilotRenderer.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -29,7 +29,7 @@ function createFlags(json: boolean) {
 
 describe('Zavorth CLI Personal Ops Autopilot', () => {
   it('parses personal-ops text after subcommands', () => {
-    expect(resolvePersonalOpsAutopilotCliText('preview "provider e budget"')).toBe('provider e budget');
+    expect(resolveCapabilityAutopilotCliText('preview "provider e budget"')).toBe('provider e budget');
   });
 
   it('renders personal-ops JSON through the registry command', async () => {
@@ -54,7 +54,7 @@ describe('Zavorth CLI Personal Ops Autopilot', () => {
     const payload = JSON.parse(writes[0] || '{}');
     expect(payload).toEqual(expect.objectContaining({
       contractVersion: '2026-05-03.personal-ops',
-      source: 'PersonalOpsAutopilotService',
+      source: 'CapabilityAutopilotService',
       summary: expect.objectContaining({
         suggestionCount: expect.any(Number),
         approvalRequiredCount: expect.any(Number),
@@ -70,13 +70,13 @@ describe('Zavorth CLI Personal Ops Autopilot', () => {
   });
 
   it('formats a compact human summary', () => {
-    const snapshot = buildPersonalOpsAutopilotCliSnapshot({
+    const snapshot = buildCapabilityAutopilotCliSnapshot({
       text: 'diagnostique provider',
       userId: 'grey',
       sessionId: 'session-cli-personal-ops-human',
     });
 
-    const text = formatPersonalOpsAutopilotSnapshot(snapshot);
+    const text = formatCapabilityAutopilotSnapshot(snapshot);
 
     expect(text).toContain('Personal Ops Autopilot - Personal Ops Autopilot');
 expect(text).toContain('Suggestions');

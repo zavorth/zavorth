@@ -1,6 +1,6 @@
 import {
   AgentRunService,
-  PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION,
+  CAPABILITY_AUTOPILOT_CONTRACT_VERSION,
 } from '../../../src/runtime/agent/index.js';
 
 type AnyAsPartial = {
@@ -20,7 +20,7 @@ function createIdFactory() {
 jest.setTimeout(120000);
 
 describe('AgentRunService Personal Ops Autopilot Personal Ops Autopilot', () => {
-  it('publishes run.metadata.personalOpsAutopilot during the agent run lifecycle', async () => {
+  it('publishes run.metadata.CapabilityAutopilot during the agent run lifecycle', async () => {
     const service = new AgentRunService({
       now: () => new Date('2026-05-04T00:39:00.000Z'),
       idFactory: createIdFactory(),
@@ -59,11 +59,11 @@ describe('AgentRunService Personal Ops Autopilot Personal Ops Autopilot', () => 
       requestedTools: ['workspace.read'],
     });
 
-    const autopilot = asPartial(result.run.metadata.personalOpsAutopilot);
+    const autopilot = asPartial(result.run.metadata.CapabilityAutopilot);
     expect(result.run.status).toBe('completed');
     expect(autopilot).toEqual(expect.objectContaining({
-      contractVersion: PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION,
-      source: 'PersonalOpsAutopilotService',
+      contractVersion: CAPABILITY_AUTOPILOT_CONTRACT_VERSION,
+      source: 'CapabilityAutopilotService',
       status: 'waiting-approval',
       summary: expect.objectContaining({
         suggestionCount: expect.any(Number),

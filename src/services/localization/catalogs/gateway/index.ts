@@ -30,9 +30,9 @@ import { gateway_sk } from './sk.js';
 import { gateway_sv } from './sv.js';
 import { gateway_th } from './th.js';
 import { gateway_tr } from './tr.js';
-import { gateway_uk_ua } from './uk-ua.js';
+import { gateway_uk } from './uk.js';
 import { gateway_vi } from './vi.js';
-import { gateway_zh_cn } from './zh-cn.js';
+import { gateway_zh } from './zh.js';
 
 export interface GatewayCatalogExtension {
   gateway?: GatewayCatalogSection;
@@ -69,27 +69,44 @@ export const GATEWAY_SEED_CATALOGS: Record<string, GatewayCatalogSection> = {
   'sv': gateway_sv,
   'th': gateway_th,
   'tr': gateway_tr,
-  'uk-ua': gateway_uk_ua,
+  'uk': gateway_uk,
   'vi': gateway_vi,
-  'zh-cn': gateway_zh_cn,
+  'zh': gateway_zh,
 };
 
 /** Gateway sections layered onto builtin locale catalogs (base-language match). */
 export const GATEWAY_CATALOG_EXTENSIONS: Partial<Record<SupportedLocale, GatewayCatalogExtension>> = {
   'ar': { gateway: gateway_ar },
+  'bg': { gateway: gateway_bg },
+  'cs': { gateway: gateway_cs },
+  'da': { gateway: gateway_da },
   'de': { gateway: gateway_de },
   'en': { gateway: gateway_en },
   'es': { gateway: gateway_es },
+  'fi': { gateway: gateway_fi },
   'fr': { gateway: gateway_fr },
+  'he': { gateway: gateway_he },
+  'hi': { gateway: gateway_hi },
   'hu': { gateway: gateway_hu },
+  'id': { gateway: gateway_id },
   'it': { gateway: gateway_it },
   'ja': { gateway: gateway_ja },
   'ko': { gateway: gateway_ko },
+  'ms': { gateway: gateway_ms },
+  'nl': { gateway: gateway_nl },
+  'no': { gateway: gateway_no },
+  'phi': { gateway: gateway_phi },
+  'pl': { gateway: gateway_pl },
   'pt': { gateway: gateway_pt },
+  'ro': { gateway: gateway_ro },
   'ru': { gateway: gateway_ru },
+  'sk': { gateway: gateway_sk },
+  'sv': { gateway: gateway_sv },
+  'th': { gateway: gateway_th },
   'tr': { gateway: gateway_tr },
-  'uk': { gateway: gateway_uk_ua },
-  'zh': { gateway: gateway_zh_cn },
+  'uk': { gateway: gateway_uk },
+  'vi': { gateway: gateway_vi },
+  'zh': { gateway: gateway_zh },
 };
 
 /**
@@ -97,22 +114,5 @@ export const GATEWAY_CATALOG_EXTENSIONS: Partial<Record<SupportedLocale, Gateway
  * must not shadow their base builtin catalog; resolved under exact tags.
  */
 export const GATEWAY_DYNAMIC_CATALOG_TAGS: readonly string[] = [
-  'bg',
-  'cs',
-  'da',
-  'fi',
-  'he',
-  'hi',
-  'id',
-  'ms',
-  'nl',
-  'no',
-  'phi',
-  'pl',
   'pt-br',
-  'ro',
-  'sk',
-  'sv',
-  'th',
-  'vi',
 ];

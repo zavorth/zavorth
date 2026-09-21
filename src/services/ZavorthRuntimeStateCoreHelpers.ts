@@ -5,7 +5,7 @@ import {
   type ZavorthRuntimeDynamicRoute,
   type ZavorthRuntimeMcpTrustServer,
   type ZavorthRuntimePermissionsMatrix,
-  type ZavorthRuntimePersonalConnector,
+  type ZavorthRuntimeCapabilityConnection,
   type ZavorthRuntimeProviderConnection,
   type ZavorthRuntimeSkillHistoryEntry,
   type ZavorthRuntimeStreamSession,
@@ -32,7 +32,7 @@ export function domainForAction(input: ZavorthRuntimeStateBusActionInput): Zavor
   if (input.type === 'set-workspace') return 'workspace';
   if (input.type === 'select-model-spec' || input.type === 'route-model' || input.type === 'set-provider-connection') return 'model';
   if (input.type === 'set-workspace-knowledge') return 'context';
-  if (input.type === 'register-personal-connector') return 'context';
+  if (input.type === 'register-capability-connection') return 'context';
   if (input.type === 'set-mcp-trust') return 'skills';
   if (input.type === 'recover-scheduled-jobs') return 'cron';
   if (input.type === 'resume-stream') return 'session';
@@ -198,23 +198,8 @@ export function buildDefaultPermissionsMatrix(): ZavorthRuntimePermissionsMatrix
   };
 }
 
-export function buildDefaultPersonalConnectors(): ZavorthRuntimePersonalConnector[] {
-  return [personalConnector('email:primary', 'email', 'Email'), personalConnector('calendar:primary', 'calendar', 'Calendar'), personalConnector('tasks:primary', 'task', 'Tasks')];
-}
-
-export function personalConnector(id: string, kind: ZavorthRuntimePersonalConnector['kind'], label: string): ZavorthRuntimePersonalConnector {
-  return {
-    id,
-    kind,
-    label,
-    status: 'disabled',
-    enabled: false,
-    readAllowed: false,
-    draftAllowed: false,
-    sendRequiresApproval: true,
-    writeRequiresApproval: true,
-    lastReceiptId: null,
-  };
+export function buildDefaultCapabilityConnections(): ZavorthRuntimeCapabilityConnection[] {
+  return [];
 }
 
 export function buildCapabilitiesProjection(state: ZavorthRuntimeStateBusState, pendingApprovals: number): ZavorthRuntimeCapabilitiesProjection {
@@ -226,9 +211,9 @@ export function buildCapabilitiesProjection(state: ZavorthRuntimeStateBusState, 
   ];
   const blocked = [...state.mcpTrust.servers.filter((server) => server.exposedToModel === false).map((server) => ({ id: server.id, label: server.label, reason: 'MCP server is not trusted yet.' }))];
   const configurable = [
-    ...state.personalOps.connectors
-      .filter((connector) => connector.status === 'disabled' || connector.status === 'needs-setup')
-      .map((connector) => ({ id: connector.id, label: connector.label, reason: 'Connector requires explicit setup.' })),
+    ...state.capabilityPlane.connections
+      .filter((connection) => connection.status === 'disabled' || connection.status === 'needs-setup')
+      .map((connection) => ({ id: connection.id, label: connection.label, reason: 'Capability connection requires explicit setup.' })),
     ...state.dynamicRouting.providerConnections.filter((provider) => provider.status === 'needs-setup').map((provider) => ({ id: provider.id, label: provider.label, reason: 'Provider requires connection details.' })),
   ];
   const pending = pendingApprovals > 0 ? [{ id: 'approvals.pending', label: 'Pending approvals', reason: `${pendingApprovals} approval(s) waiting.` }] : [];
@@ -315,18 +300,16 @@ export function coerceWorkspaceKnowledge(value: unknown, fallback: ZavorthRuntim
   };
 }
 
-export function coercePersonalConnector(value: unknown): ZavorthRuntimePersonalConnector | null {
+export function coerceCapabilityConnection(value: unknown): ZavorthRuntimeCapabilityConnection | null {
   const raw = normalizationHelpers.record(value);
   const id = normalizationHelpers.safeId(raw?.id);
   if (!raw || !id) return null;
-  const kind = normalizationHelpers.normalizePersonalConnectorKind(raw.kind);
   return {
     id,
-    kind,
     label: normalizationHelpers.clean(raw.label) || id,
-    provider: normalizationHelpers.safeId(raw.provider) || null,
+    provider: normalizationHelpers.safeId(raw.provider) || 'custom',
     accountEmailDomain: normalizationHelpers.clean(raw.accountEmailDomain) || emailDomain(raw.accountEmail),
-    status: normalizationHelpers.normalizePersonalConnectorStatus(raw.status),
+    status: normalizationHelpers.normalizeCapabilityConnectionStatus(raw.status),
     enabled: raw.enabled === true,
     readAllowed: raw.readAllowed === true,
     draftAllowed: raw.draftAllowed === true,

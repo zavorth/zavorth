@@ -1,8 +1,8 @@
 import net from 'node:net';
 import {
   LiveImapSmtpMailboxAdapter,
-} from '../../../src/services/personal-ops/adapters/LiveImapSmtpMailboxAdapter.js';
-import { MimeCodec } from '../../../src/services/personal-ops/adapters/MimeCodec.js';
+} from '../../../src/runtime/capability/packs/office/adapters/LiveImapSmtpMailboxAdapter.js';
+import { MimeCodec } from '../../../src/runtime/capability/packs/office/adapters/MimeCodec.js';
 
 describe('LiveImapSmtpMailboxAdapter & MimeCodec (Production Grade F16.2)', () => {
   describe('MimeCodec Unit Tests', () => {

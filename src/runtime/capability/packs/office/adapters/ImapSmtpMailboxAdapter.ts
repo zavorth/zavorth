@@ -6,7 +6,7 @@ import type {
   UniversalMailboxAdapter,
 } from '../UniversalMailboxContract.js';
 import { EmailThreadHydratorService } from '../EmailThreadHydratorService.js';
-import { logger } from '../../../logger.js';
+import { logger } from '../../../../../logger.js';
 
 export interface ImapSmtpConfig {
   imapHost: string;

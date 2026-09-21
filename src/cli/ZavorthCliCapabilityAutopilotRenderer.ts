@@ -1,24 +1,24 @@
 import {
   AgentRunService,
-  PersonalOpsAutopilotService,
-  type PersonalOpsAutopilotSnapshot,
+  CapabilityAutopilotService,
+  type CapabilityAutopilotSnapshot,
   type UniversalAgentRun,
 } from '../runtime/agent/index.js';
 
-export function resolvePersonalOpsAutopilotCliText(args: string): string {
+export function resolveCapabilityAutopilotCliText(args: string): string {
   return String(args || '')
     .trim()
-    .replace(/^(?:personal-ops|ops-autopilot|autopilot|run|preview|review|inspect|latest)\b/i, '')
+    .replace(/^(?:capabilities|capability|ops-autopilot|autopilot|run|preview|review|inspect|latest)\b/i, '')
     .trim()
     .replace(/^["']|["']$/g, '')
     .trim();
 }
 
-export function buildPersonalOpsAutopilotCliSnapshot(input: {
+export function buildCapabilityAutopilotCliSnapshot(input: {
   text: string;
   userId: string;
   sessionId: string;
-}): PersonalOpsAutopilotSnapshot {
+}): CapabilityAutopilotSnapshot {
   const text = input.text || 'observe the runtime and suggest safe fixes';
   const service = new AgentRunService({
     now: () => new Date('2026-05-04T00:39:00.000Z'),
@@ -84,11 +84,11 @@ export function buildPersonalOpsAutopilotCliSnapshot(input: {
         },
         entries: [
           {
-            artifactId: 'artifact-plan-personal-ops',
+            artifactId: 'artifact-plan-capabilities',
             title: 'Ops autopilot plan',
           },
           {
-            artifactId: 'artifact-report-personal-ops',
+            artifactId: 'artifact-report-capabilities',
             title: 'Diagnostic report',
           },
         ],
@@ -96,20 +96,20 @@ export function buildPersonalOpsAutopilotCliSnapshot(input: {
     },
   });
   run.summary = 'Personal Ops Autopilot prepared suggestions without running repairs.';
-  return buildPersonalOpsAutopilotSnapshotFromRun(run);
+  return buildCapabilityAutopilotSnapshotFromRun(run);
 }
 
-export function buildPersonalOpsAutopilotSnapshotFromRun(
+export function buildCapabilityAutopilotSnapshotFromRun(
   run: UniversalAgentRun,
-): PersonalOpsAutopilotSnapshot {
-  return new PersonalOpsAutopilotService().buildSnapshot({
+): CapabilityAutopilotSnapshot {
+  return new CapabilityAutopilotService().buildSnapshot({
     run,
     generatedAt: run.updatedAt,
   });
 }
 
-export function formatPersonalOpsAutopilotSnapshot(
-  snapshot: PersonalOpsAutopilotSnapshot,
+export function formatCapabilityAutopilotSnapshot(
+  snapshot: CapabilityAutopilotSnapshot,
 ): string {
   const lines = [
     'Personal Ops Autopilot - Personal Ops Autopilot',

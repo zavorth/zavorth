@@ -10,6 +10,11 @@
  * plugin OS, web control, AI gateway). Adding a language requires only a new
  * entry here plus its metadata records below; catalog content arrives through
  * build-time seeds or one-shot AI translation persisted at runtime.
+ *
+ * Tag policy: canonical tags are short lowercase BCP-47 (base plus optional
+ * variant, e.g. 'en', 'pt', 'zh-hant'). Historical/regional forms such as
+ * 'en-US', 'pt-BR' or 'zh-CN' never appear in this list — they resolve onto it
+ * through LOCALE_ALIASES at lookup time.
  */
 export const SUPPORTED_LOCALES = [
   'en',
@@ -46,14 +51,91 @@ export const SUPPORTED_LOCALES = [
   'sv',
   'th',
   'vi',
-  'pt-BR',
-  'uk-UA',
-  'zh-CN',
+  'bn',
+  'el',
+  'fa',
 ] as const;
 
 export type SupportedLocale = typeof SUPPORTED_LOCALES[number];
 
-export const RTL_LOCALES = new Set<SupportedLocale>(['ar', 'he']);
+/**
+ * Historical and regional tags accepted as input and resolved onto the
+ * canonical list. Keys are lowercase; script-aware Chinese variants map onto
+ * 'zh-hant'. This table is the only place aliases may be declared.
+ */
+export const LOCALE_ALIASES: Record<string, SupportedLocale> = {
+  'en-us': 'en',
+  'en-gb': 'en',
+  'en-ca': 'en',
+  'en-au': 'en',
+  'en-za': 'en',
+  'en-in': 'en',
+  'pt-br': 'pt',
+  'pt-pt': 'pt',
+  'es-es': 'es',
+  'es-mx': 'es',
+  'es-ar': 'es',
+  'es-419': 'es',
+  'fr-fr': 'fr',
+  'fr-ca': 'fr',
+  'de-de': 'de',
+  'de-at': 'de',
+  'de-ch': 'de',
+  'it-it': 'it',
+  'ja-jp': 'ja',
+  'ko-kr': 'ko',
+  'ru-ru': 'ru',
+  'ru-by': 'ru',
+  'ar-sa': 'ar',
+  'ar-eg': 'ar',
+  'ar-ae': 'ar',
+  'zh-cn': 'zh',
+  'zh-sg': 'zh',
+  'zh-hans': 'zh',
+  'zh-hans-cn': 'zh',
+  'zh-tw': 'zh-hant',
+  'zh-hk': 'zh-hant',
+  'zh-mo': 'zh-hant',
+  'zh-hant-tw': 'zh-hant',
+  'zh-hant-hk': 'zh-hant',
+  'uk-ua': 'uk',
+  'tr-tr': 'tr',
+  'pl-pl': 'pl',
+  'th-th': 'th',
+  'vi-vn': 'vi',
+  'nl-nl': 'nl',
+  'id-id': 'id',
+  'hi-in': 'hi',
+  'ms-my': 'ms',
+  'bg-bg': 'bg',
+  'cs-cz': 'cs',
+  'da-dk': 'da',
+  'fi-fi': 'fi',
+  'he-il': 'he',
+  'el-gr': 'el',
+  'bn-bd': 'bn',
+  'fa-ir': 'fa',
+  'ro-ro': 'ro',
+  'sk-sk': 'sk',
+  'sv-se': 'sv',
+  'hu-hu': 'hu',
+  'af-za': 'af',
+  'ga-ie': 'ga',
+  'no-no': 'no',
+  'nb-no': 'no',
+  'nn-no': 'no',
+  'fil-ph': 'phi',
+};
+
+/**
+ * Locales maintained as product languages: human-reviewed, parity-gated by
+ * `npm run i18n:check`, and the only pair the compatibility facade advertises
+ * as fully curated. Every other registry locale is best-effort (AI-translated
+ * on demand, may be partial without breaking anything).
+ */
+export const PRODUCT_LOCALES = ['en', 'pt'] as const;
+
+export const RTL_LOCALES = new Set<SupportedLocale>(['ar', 'he', 'fa']);
 
 export const LOCALE_ENDONYMS: Record<SupportedLocale, string> = {
   en: 'English',
@@ -90,9 +172,9 @@ export const LOCALE_ENDONYMS: Record<SupportedLocale, string> = {
   sv: 'Svenska',
   th: 'ไทย',
   vi: 'Tiếng Việt',
-  'pt-BR': 'Português (Brasil)',
-  'uk-UA': 'Українська',
-  'zh-CN': '简体中文',
+  bn: 'বাংলা',
+  el: 'Ελληνικά',
+  fa: 'فارسی',
 };
 
 /** Regional flag codes paired with each registry tag for display surfaces. */
@@ -131,10 +213,34 @@ export const LOCALE_FLAGS: Record<SupportedLocale, string> = {
   sv: 'SE',
   th: 'TH',
   vi: 'VN',
-  'pt-BR': 'BR',
-  'uk-UA': 'UA',
-  'zh-CN': 'CN',
+  bn: 'BD',
+  el: 'GR',
+  fa: 'IR',
 };
+
+/**
+ * Resolve any accepted input tag (canonical, alias, or plain base) onto the
+ * canonical registry list. Returns null for tags the registry does not own so
+ * callers keep their own fallback policy.
+ */
+export function resolveLocaleTag(tag: string): SupportedLocale | null {
+  const clean = tag.trim().toLowerCase().split('.')[0]?.replaceAll('_', '-') ?? '';
+  if (!clean) {
+    return null;
+  }
+  const aliased = LOCALE_ALIASES[clean];
+  if (aliased) {
+    return aliased;
+  }
+  if ((SUPPORTED_LOCALES as readonly string[]).includes(clean)) {
+    return clean as SupportedLocale;
+  }
+  const base = clean.split('-')[0] ?? '';
+  if ((SUPPORTED_LOCALES as readonly string[]).includes(base)) {
+    return base as SupportedLocale;
+  }
+  return null;
+}
 
 export interface CommonTranslations {
   save: string;

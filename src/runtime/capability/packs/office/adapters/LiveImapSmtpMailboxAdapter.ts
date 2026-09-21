@@ -10,7 +10,7 @@ import type {
 } from '../UniversalMailboxContract.js';
 import { EmailThreadHydratorService } from '../EmailThreadHydratorService.js';
 import { MimeCodec } from './MimeCodec.js';
-import { logger } from '../../../logger.js';
+import { logger } from '../../../../../logger.js';
 
 export interface LiveImapSmtpConfig {
   imapHost: string;

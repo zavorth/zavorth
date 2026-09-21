@@ -67,11 +67,11 @@ import {
   resolveArtifactMemoryCliText,
 } from './ZavorthCliArtifactMemoryRenderer.js';
 import {
-  buildPersonalOpsAutopilotCliSnapshot,
-  buildPersonalOpsAutopilotSnapshotFromRun,
-  formatPersonalOpsAutopilotSnapshot,
-  resolvePersonalOpsAutopilotCliText,
-} from './ZavorthCliPersonalOpsAutopilotRenderer.js';
+  buildCapabilityAutopilotCliSnapshot,
+  buildCapabilityAutopilotSnapshotFromRun,
+  formatCapabilityAutopilotSnapshot,
+  resolveCapabilityAutopilotCliText,
+} from './ZavorthCliCapabilityAutopilotRenderer.js';
 import {
   buildAgentTeamCompilerCliLaunchResult,
   buildAgentTeamCompilerCliSnapshot,
@@ -743,21 +743,21 @@ export async function handleZavorthCliRegistryOpsCommand(params: RegistryCommand
   }
 
   if (
-    commandName === 'personal-ops'
+    commandName === 'capabilities'
     || commandName === 'ops-autopilot'
     || commandName === 'autopilot'
   ) {
     const activeRun = resolveGatewayActiveRun(runtime, effectiveFlags.sessionId);
     const snapshot = activeRun
-      ? buildPersonalOpsAutopilotSnapshotFromRun(activeRun)
-      : buildPersonalOpsAutopilotCliSnapshot({
-        text: resolvePersonalOpsAutopilotCliText(args) || resolvePersonalOpsAutopilotCliText(String(effectiveFlags.commandText || '')),
+      ? buildCapabilityAutopilotSnapshotFromRun(activeRun)
+      : buildCapabilityAutopilotCliSnapshot({
+        text: resolveCapabilityAutopilotCliText(args) || resolveCapabilityAutopilotCliText(String(effectiveFlags.commandText || '')),
         userId: effectiveFlags.userId,
         sessionId: effectiveFlags.sessionId,
       });
     const body = effectiveFlags.json
       ? JSON.stringify(snapshot, null, 2)
-      : formatPersonalOpsAutopilotSnapshot(snapshot);
+      : formatCapabilityAutopilotSnapshot(snapshot);
     writer.line(body);
     return { ok: true, handled: true, output: [body], error: null };
   }

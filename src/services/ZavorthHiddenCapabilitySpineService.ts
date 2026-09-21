@@ -81,8 +81,8 @@ const CANDIDATES: CandidateTemplate[] = [
     domain: 'google',
     summary: 'Expose Gmail, Google Drive, Calendar and Tasks through native governed Personal Ops and Google metadata actions.',
     sourceFiles: [
-      'src/services/ZavorthPersonalOpsRuntimeService.ts',
-      'src/services/ZavorthPersonalOpsLiveAdapters.ts',
+      'src/runtime/capability/ZavorthCapabilityRuntime.ts',
+      'src/runtime/capability/ZavorthCapabilityLiveAdapters.ts',
       'src/services/ZavorthNativePowerPackService.ts',
     ],
     desiredActionIds: [

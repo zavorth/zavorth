@@ -35,7 +35,7 @@ export type ZavorthRuntimeStateActionType =
   | 'route-model'
   | 'set-provider-connection'
   | 'set-workspace-knowledge'
-  | 'register-personal-connector'
+  | 'register-capability-connection'
   | 'set-mcp-trust'
   | 'recover-scheduled-jobs'
   | 'resume-stream'
@@ -214,11 +214,10 @@ export type ZavorthRuntimeWorkspaceKnowledge = {
   untrustedContextWrapping: true;
 };
 
-export type ZavorthRuntimePersonalConnector = {
+export type ZavorthRuntimeCapabilityConnection = {
   id: string;
-  kind: 'email' | 'calendar' | 'task';
   label: string;
-  provider?: string | null;
+  provider: string;
   accountEmailDomain?: string | null;
   status: 'disabled' | 'configured' | 'needs-setup' | 'blocked';
   enabled: boolean;
@@ -340,8 +339,8 @@ export type ZavorthRuntimeStateBusState = {
     providerConnections: ZavorthRuntimeProviderConnection[];
   };
   workspaceKnowledge: ZavorthRuntimeWorkspaceKnowledge;
-  personalOps: {
-    connectors: ZavorthRuntimePersonalConnector[];
+  capabilityPlane: {
+    connections: ZavorthRuntimeCapabilityConnection[];
   };
   mcpTrust: {
     servers: ZavorthRuntimeMcpTrustServer[];
@@ -394,8 +393,8 @@ export type ZavorthRuntimeStateBusProjection = {
     providerConnections: ZavorthRuntimeProviderConnection[];
   };
   workspaceKnowledge: ZavorthRuntimeWorkspaceKnowledge;
-  personalOps: {
-    connectors: ZavorthRuntimePersonalConnector[];
+  capabilityPlane: {
+    connections: ZavorthRuntimeCapabilityConnection[];
   };
   mcpTrust: {
     servers: ZavorthRuntimeMcpTrustServer[];
@@ -443,7 +442,7 @@ export type ZavorthRuntimeStateBusActionInput = {
     dynamicRouting?: unknown;
     providerConnection?: unknown;
     workspaceKnowledge?: unknown;
-    personalConnector?: unknown;
+    capabilityConnection?: unknown;
     mcpTrust?: unknown;
     scheduledJobs?: unknown;
     streamSession?: unknown;

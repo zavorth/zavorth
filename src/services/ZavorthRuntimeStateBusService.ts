@@ -10,7 +10,7 @@ import {
   type ZavorthRuntimeStateBusState,
   type ZavorthRuntimeDynamicRoute,
   type ZavorthRuntimeMcpTrustServer,
-  type ZavorthRuntimePersonalConnector,
+  type ZavorthRuntimeCapabilityConnection,
   type ZavorthRuntimeProviderConnection,
   type ZavorthRuntimeSkillHistoryEntry,
   type ZavorthRuntimeStreamSession,
@@ -447,18 +447,18 @@ export class ZavorthRuntimeStateBusService {
       return { ok: true, pathValidated: false, error: null };
     }
 
-    if (input.type === 'register-personal-connector') {
-      const connector = this.readPersonalConnector(payload.personalConnector, now);
+    if (input.type === 'register-capability-connection') {
+      const connector = this.readCapabilityConnection(payload.capabilityConnection, now);
       if (!connector) {
-        return { ok: false, pathValidated: false, error: 'personal_connector_payload_required' };
+        return { ok: false, pathValidated: false, error: 'capability_connection_payload_required' };
       }
-      state.personalOps = {
-        connectors: runtimeStateHelpers.upsertPersonalConnector(state.personalOps.connectors, connector),
+      state.capabilityPlane = {
+        connections: runtimeStateHelpers.upsertCapabilityConnection(state.capabilityPlane.connections, connector),
       };
       state.context = {
         ...state.context,
         status: connector.status === 'configured' ? 'ready' : 'attention',
-        summary: `${connector.label} is registered as a governed ${connector.kind} connector.`,
+        summary: `${connector.label} is registered as a governed capability connection.`,
         updatedAt: now,
       };
       return { ok: true, pathValidated: false, error: null };
@@ -673,14 +673,14 @@ export class ZavorthRuntimeStateBusService {
         pathValidated: false,
       };
     }
-    if (input.type === 'register-personal-connector') {
+    if (input.type === 'register-capability-connection') {
       return {
-        mutation: 'register governed personal connector',
+        mutation: 'register governed capability connection',
         requiresApproval: true,
-        reason: 'Personal connectors can expose email, calendar or task data and start disabled.',
-        blockedReason: this.readPersonalConnector(input.payload?.personalConnector, this.now().toISOString())
+        reason: 'Capability connections can expose external account data and start disabled.',
+        blockedReason: this.readCapabilityConnection(input.payload?.capabilityConnection, this.now().toISOString())
           ? null
-          : 'personal_connector_payload_required',
+          : 'capability_connection_payload_required',
         pathValidated: false,
       };
     }
@@ -816,7 +816,7 @@ export class ZavorthRuntimeStateBusService {
           providerConnections: store.state.dynamicRouting.providerConnections,
         },
         workspaceKnowledge: store.state.workspaceKnowledge,
-        personalOps: store.state.personalOps,
+        capabilityPlane: store.state.capabilityPlane,
         mcpTrust: store.state.mcpTrust,
         skillHistory: store.state.skillHistory,
         streamSession: store.state.streamSession,
@@ -936,12 +936,12 @@ export class ZavorthRuntimeStateBusService {
           : fallback.dynamicRouting.providerConnections,
       },
       workspaceKnowledge: runtimeStateHelpers.coerceWorkspaceKnowledge(current.workspaceKnowledge, fallback.workspaceKnowledge),
-      personalOps: {
-        connectors: Array.isArray(runtimeStateHelpers.record(current.personalOps)?.connectors)
-          ? (runtimeStateHelpers.record(current.personalOps)?.connectors as unknown[])
-              .map((entry) => runtimeStateHelpers.coercePersonalConnector(entry))
-              .filter((entry): entry is ZavorthRuntimePersonalConnector => Boolean(entry))
-          : fallback.personalOps.connectors,
+      capabilityPlane: {
+        connections: Array.isArray(runtimeStateHelpers.record(current.capabilityPlane)?.connections)
+          ? (runtimeStateHelpers.record(current.capabilityPlane)?.connections as unknown[])
+              .map((entry) => runtimeStateHelpers.coerceCapabilityConnection(entry))
+              .filter((entry): entry is ZavorthRuntimeCapabilityConnection => Boolean(entry))
+          : fallback.capabilityPlane.connections,
       },
       mcpTrust: {
         ...fallback.mcpTrust,
@@ -1034,8 +1034,8 @@ export class ZavorthRuntimeStateBusService {
         ragSources: [],
         untrustedContextWrapping: true,
       },
-      personalOps: {
-        connectors: runtimeStateHelpers.buildDefaultPersonalConnectors(),
+      capabilityPlane: {
+        connections: runtimeStateHelpers.buildDefaultCapabilityConnections(),
       },
       mcpTrust: {
         servers: [],
@@ -1255,26 +1255,25 @@ export class ZavorthRuntimeStateBusService {
     };
   }
 
-  private readPersonalConnector(value: unknown, now: string): ZavorthRuntimePersonalConnector | null {
+  private readCapabilityConnection(value: unknown, now: string): ZavorthRuntimeCapabilityConnection | null {
     const raw = runtimeStateHelpers.record(value);
     if (!raw) return null;
-    const kind = runtimeStateHelpers.normalizePersonalConnectorKind(raw.kind);
-    const id = runtimeStateHelpers.safeId(raw.id || `${kind}:primary`);
-    if (!id) return null;
     const configured = raw.configured === true || raw.status === 'configured';
+    const provider = runtimeStateHelpers.safeId(raw.provider) || 'custom';
+    const id = runtimeStateHelpers.safeId(raw.id || `${provider}:primary`);
+    if (!id) return null;
     return {
       id,
-      kind,
       label: runtimeStateHelpers.clean(raw.label || raw.name) || runtimeStateHelpers.formatModelLabel(id.replace(/[:_-]+/g, ' ')),
-      provider: runtimeStateHelpers.safeId(raw.provider) || null,
+      provider,
       accountEmailDomain: runtimeStateHelpers.emailDomain(raw.accountEmail),
-      status: configured ? 'configured' : runtimeStateHelpers.normalizePersonalConnectorStatus(raw.status),
+      status: configured ? 'configured' : runtimeStateHelpers.normalizeCapabilityConnectionStatus(raw.status),
       enabled: raw.enabled === true && configured,
       readAllowed: configured,
       draftAllowed: configured,
       sendRequiresApproval: true,
       writeRequiresApproval: true,
-      lastReceiptId: runtimeStateHelpers.clean(raw.lastReceiptId) || `personal-connector:${id}:${now}`,
+      lastReceiptId: runtimeStateHelpers.clean(raw.lastReceiptId) || `capability-connection:${id}:${now}`,
     };
   }
 

@@ -100,7 +100,7 @@ import {
 import type { ZavorthLlmBrainSnapshot } from '../../contracts/ZavorthLlmBrainContract.js';
 import type { ZavorthNativeAutonomySpineService } from '../../services/ZavorthNativeAutonomySpineService.js';
 import { SkillPromotionGate } from '../../services/SkillPromotionGate.js';
-import { PersonalOpsAutopilotService } from './PersonalOpsAutopilotService.js';
+import { CapabilityAutopilotService } from './CapabilityAutopilotService.js';
 import { AgentTeamCompilerService } from './AgentTeamCompilerService.js';
 import { CrossChannelContinuityService } from './CrossChannelContinuityService.js';
 import { AskBeforeAssumptionPolicyService } from './AskBeforeAssumptionPolicyService.js';
@@ -194,7 +194,7 @@ export type AgentRunServiceRuntime = {
   selfingZavorthControl?: AgentSelfConfigService | null;
   agentSelfConfig?: AgentSelfConfigService | null;
   artifactMemory?: ArtifactMemoryService | null;
-  personalOpsAutopilot?: PersonalOpsAutopilotService | null;
+  capabilityAutopilot?: CapabilityAutopilotService | null;
   agentTeamCompiler?: AgentTeamCompilerService | null;
   crossChannelContinuity?: CrossChannelContinuityService | null;
   askBeforeAssumptionPolicy?: AskBeforeAssumptionPolicyService | null;
@@ -294,7 +294,7 @@ export class AgentRunService {
   declare public applyProviderArena: (...args: unknown[]) => unknown;
   declare public applyProviderMeshConsolidation: (...args: unknown[]) => unknown;
   declare public applyArtifactMemory: (...args: unknown[]) => unknown;
-  declare public applyPersonalOpsAutopilot: (...args: unknown[]) => unknown;
+  declare public applycapabilityAutopilot: (...args: unknown[]) => unknown;
   declare public applyAgentTeamCompiler: (...args: unknown[]) => unknown;
   declare public applyAskBeforeAssumptionPolicy: (...args: unknown[]) => unknown;
   declare public applyCrossChannelContinuity: (...args: unknown[]) => unknown;
@@ -402,7 +402,7 @@ export class AgentRunService {
   public readonly selfingZavorthControl: AgentSelfConfigService;
   public readonly agentSelfConfig: AgentSelfConfigService;
   public readonly artifactMemory: ArtifactMemoryService;
-  public readonly personalOpsAutopilot: PersonalOpsAutopilotService;
+  public readonly capabilityAutopilot: CapabilityAutopilotService;
   public readonly agentTeamCompiler: AgentTeamCompilerService;
   public readonly crossChannelContinuity: CrossChannelContinuityService;
   public readonly askBeforeAssumptionPolicy: AskBeforeAssumptionPolicyService;
@@ -501,7 +501,7 @@ export class AgentRunService {
     this.artifactMemory = runtime.artifactMemory || new ArtifactMemoryService({
       now: this.now,
     });
-    this.personalOpsAutopilot = runtime.personalOpsAutopilot || new PersonalOpsAutopilotService({
+    this.capabilityAutopilot = runtime.capabilityAutopilot || new CapabilityAutopilotService({
       now: this.now,
     });
     this.agentTeamCompiler = runtime.agentTeamCompiler || new AgentTeamCompilerService({
@@ -782,8 +782,8 @@ export class AgentRunService {
         apply: ({ run, generatedAt }) => this.applyArtifactMemory(run, generatedAt),
       },
       {
-        id: 'personalOpsAutopilot',
-        apply: ({ run, generatedAt }) => this.applyPersonalOpsAutopilot(run, generatedAt),
+        id: 'capabilityAutopilot',
+        apply: ({ run, generatedAt }) => this.applycapabilityAutopilot(run, generatedAt),
       },
       {
         id: 'selfingZavorthControl',

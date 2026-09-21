@@ -1077,7 +1077,7 @@ export function buildZavorthControlZavorthControlViewModel(input: AnyRecord = {}
     memoryWithReceipts: input.memoryWithReceipts || runtime.memoryWithReceipts || metadata.memoryWithReceipts || null,
     agentSelfConfig: normalizeAgentSelfConfig(input.agentSelfConfig || runtime.agentSelfConfig || metadata.agentSelfConfig),
     artifactMemory: input.artifactMemory || runtime.artifactMemory || metadata.artifactMemory || null,
-    personalOpsAutopilot: input.personalOpsAutopilot || runtime.personalOpsAutopilot || metadata.personalOpsAutopilot || null,
+    capabilityAutopilot: input.capabilityAutopilot || runtime.capabilityAutopilot || metadata.capabilityAutopilot || null,
     agentTeamCompiler: buildAgentTeamCompiler({ ...input, agentRun }),
     dynamicWorkflow: runtimeMetadataSurface({ ...input, agentRun }, 'dynamicWorkflow'),
     effortControl: runtimeMetadataSurface({ ...input, agentRun }, 'effortControl'),

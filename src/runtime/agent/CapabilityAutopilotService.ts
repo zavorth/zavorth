@@ -2,11 +2,11 @@ import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 import { queryUniversalAgentRuns } from './RunObservatory.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 
-export const PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION = '2026-05-03.personal-ops' as const;
+export const CAPABILITY_AUTOPILOT_CONTRACT_VERSION = '2026-05-03.capability' as const;
 
-export type PersonalOpsAutopilotStatus = 'idle' | 'suggesting' | 'waiting-approval' | 'blocked';
+export type CapabilityAutopilotStatus = 'idle' | 'suggesting' | 'waiting-approval' | 'blocked';
 
-export type PersonalOpsAutopilotCategory =
+export type CapabilityAutopilotCategory =
   | 'provider'
   | 'budget'
   | 'memory'
@@ -20,9 +20,9 @@ export type PersonalOpsAutopilotCategory =
   | 'runtime'
   | 'automation';
 
-export type PersonalOpsAutopilotSuggestion = {
+export type CapabilityAutopilotSuggestion = {
   id: string;
-  category: PersonalOpsAutopilotCategory;
+  category: CapabilityAutopilotCategory;
   title: string;
   cause: string;
   impact: string;
@@ -48,7 +48,7 @@ export type PersonalOpsAutopilotSuggestion = {
   };
 };
 
-export type PersonalOpsAutopilotReceipt = {
+export type CapabilityAutopilotReceipt = {
   id: string;
   kind:
     | 'run-observatory'
@@ -65,9 +65,9 @@ export type PersonalOpsAutopilotReceipt = {
   status: 'ready' | 'needs-review' | 'missing';
 };
 
-export type PersonalOpsAutopilotSnapshot = {
-  contractVersion: typeof PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION;
-  source: 'PersonalOpsAutopilotService';
+export type CapabilityAutopilotSnapshot = {
+  contractVersion: typeof CAPABILITY_AUTOPILOT_CONTRACT_VERSION;
+  source: 'CapabilityAutopilotService';
   generatedAt: string;
   identifiers: {
     runId: string;
@@ -75,7 +75,7 @@ export type PersonalOpsAutopilotSnapshot = {
     requestId: string;
     sessionId: string;
   };
-  status: PersonalOpsAutopilotStatus;
+  status: CapabilityAutopilotStatus;
   summary: {
     suggestionCount: number;
     attentionCount: number;
@@ -88,8 +88,8 @@ export type PersonalOpsAutopilotSnapshot = {
     naturalIntentObserved: boolean;
     runObservatoryLinked: boolean;
   };
-  suggestions: PersonalOpsAutopilotSuggestion[];
-  receipts: PersonalOpsAutopilotReceipt[];
+  suggestions: CapabilityAutopilotSuggestion[];
+  receipts: CapabilityAutopilotReceipt[];
   policy: {
     noMutableActionExecuted: true;
     noAutorepairStarted: true;
@@ -108,7 +108,7 @@ export type PersonalOpsAutopilotSnapshot = {
   nextSafeAction: string;
 };
 
-export type PersonalOpsAutopilotInput = {
+export type CapabilityAutopilotInput = {
   run: UniversalAgentRun;
   generatedAt?: string | null;
 };
@@ -160,7 +160,7 @@ function redactText(value: unknown, fallback = '', maxLength = 260): string {
   return text.length > maxLength ? `${text.slice(0, maxLength - 3)}...` : text;
 }
 
-function severityRank(severity: PersonalOpsAutopilotSuggestion['severity']): number {
+function severityRank(severity: CapabilityAutopilotSuggestion['severity']): number {
   if (severity === 'danger') {
     return 3;
   }
@@ -183,14 +183,14 @@ function clampConfidence(value: number): number {
   return Number(value.toFixed(2));
 }
 
-export class PersonalOpsAutopilotService {
+export class CapabilityAutopilotService {
   private readonly now: () => Date;
 
   constructor(options: { now?: () => Date } = {}) {
     this.now = options.now || (() => new Date());
   }
 
-  public buildSnapshot(input: PersonalOpsAutopilotInput): PersonalOpsAutopilotSnapshot {
+  public buildSnapshot(input: CapabilityAutopilotInput): CapabilityAutopilotSnapshot {
     const { run } = input;
     const generatedAt = normalizeText(input.generatedAt, this.now().toISOString());
     const observatory = queryUniversalAgentRuns({
@@ -208,8 +208,8 @@ export class PersonalOpsAutopilotService {
     const receipts = this.buildReceipts(run, suggestions, observatory.receipts.length);
 
     return {
-      contractVersion: PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION,
-      source: 'PersonalOpsAutopilotService',
+      contractVersion: CAPABILITY_AUTOPILOT_CONTRACT_VERSION,
+      source: 'CapabilityAutopilotService',
       generatedAt,
       identifiers: {
         runId: run.id,
@@ -242,7 +242,7 @@ export class PersonalOpsAutopilotService {
         secretsSerialized: false,
       },
       surface: {
-        cliCommand: `zavorth personal-ops run ${run.id} --json`,
+        cliCommand: `zavorth capability run ${run.id} --json`,
         zavorthControlPath: '/zavorthControl...sector=overview',
         previewHint: 'Use preview before any autorepair, reconnect, provider switch, or channel repair.',
         approvalHint: 'Mutable actions require explicit operator approval.',
@@ -251,7 +251,7 @@ export class PersonalOpsAutopilotService {
     };
   }
 
-  private buildSuggestions(run: UniversalAgentRun, runObservatoryLinked: boolean): PersonalOpsAutopilotSuggestion[] {
+  private buildSuggestions(run: UniversalAgentRun, runObservatoryLinked: boolean): CapabilityAutopilotSuggestion[] {
     return [
       ...this.providerSuggestions(run),
       ...this.budgetSuggestions(run),
@@ -264,7 +264,7 @@ export class PersonalOpsAutopilotService {
     ];
   }
 
-  private providerSuggestions(run: UniversalAgentRun): PersonalOpsAutopilotSuggestion[] {
+  private providerSuggestions(run: UniversalAgentRun): CapabilityAutopilotSuggestion[] {
     const providerArena = recordOrNull(run.metadata.providerArena);
     const summary = recordOrNull(providerArena?.summary);
     const selected = recordOrNull(providerArena?.selected);
@@ -308,7 +308,7 @@ export class PersonalOpsAutopilotService {
     ];
   }
 
-  private budgetSuggestions(run: UniversalAgentRun): PersonalOpsAutopilotSuggestion[] {
+  private budgetSuggestions(run: UniversalAgentRun): CapabilityAutopilotSuggestion[] {
     const budget = recordOrNull(run.metadata.runBudget);
     if (!budget) {
       return [];
@@ -347,7 +347,7 @@ export class PersonalOpsAutopilotService {
     ];
   }
 
-  private artifactMemorySuggestions(run: UniversalAgentRun): PersonalOpsAutopilotSuggestion[] {
+  private artifactMemorySuggestions(run: UniversalAgentRun): CapabilityAutopilotSuggestion[] {
     const artifactMemory = recordOrNull(run.metadata.artifactMemory);
     if (!artifactMemory) {
       return [];
@@ -388,7 +388,7 @@ export class PersonalOpsAutopilotService {
     ];
   }
 
-  private capabilitySuggestions(run: UniversalAgentRun): PersonalOpsAutopilotSuggestion[] {
+  private capabilitySuggestions(run: UniversalAgentRun): CapabilityAutopilotSuggestion[] {
     const discovery = recordOrNull(run.metadata.naturalCapabilityDiscovery);
     const negotiation = recordOrNull(run.metadata.capabilityNegotiation);
     const safety = recordOrNull(discovery?.safety) || {};
@@ -425,7 +425,7 @@ export class PersonalOpsAutopilotService {
     ];
   }
 
-  private skillSuggestions(run: UniversalAgentRun): PersonalOpsAutopilotSuggestion[] {
+  private skillSuggestions(run: UniversalAgentRun): CapabilityAutopilotSuggestion[] {
     const quarantine = recordOrNull(run.metadata.skillMcpQuarantine);
     const summary = recordOrNull(quarantine?.summary) || {};
     const reviewRequired = numberOrNull(summary.reviewRequired) ?? 0;
@@ -456,7 +456,7 @@ export class PersonalOpsAutopilotService {
     ];
   }
 
-  private safetySuggestions(run: UniversalAgentRun): PersonalOpsAutopilotSuggestion[] {
+  private safetySuggestions(run: UniversalAgentRun): CapabilityAutopilotSuggestion[] {
     const safety = recordOrNull(run.metadata.safetyNarrative);
     if (!safety) {
       return [];
@@ -488,7 +488,7 @@ export class PersonalOpsAutopilotService {
     ];
   }
 
-  private approvalSuggestions(run: UniversalAgentRun): PersonalOpsAutopilotSuggestion[] {
+  private approvalSuggestions(run: UniversalAgentRun): CapabilityAutopilotSuggestion[] {
     const pendingApprovals = run.approvals.filter((approval) => approval.status === 'pending');
     if (pendingApprovals.length === 0) {
       return [];
@@ -523,7 +523,7 @@ export class PersonalOpsAutopilotService {
     ];
   }
 
-  private runtimeSuggestions(run: UniversalAgentRun, runObservatoryLinked: boolean): PersonalOpsAutopilotSuggestion[] {
+  private runtimeSuggestions(run: UniversalAgentRun, runObservatoryLinked: boolean): CapabilityAutopilotSuggestion[] {
     if (run.status !== 'failed' && runObservatoryLinked) {
       return [];
     }
@@ -582,21 +582,21 @@ export class PersonalOpsAutopilotService {
 
   private suggestion(input: {
     id: string;
-    category: PersonalOpsAutopilotCategory;
+    category: CapabilityAutopilotCategory;
     title: string;
     cause: string;
     impact: string;
     nextStep: string;
-    severity: PersonalOpsAutopilotSuggestion['severity'];
+    severity: CapabilityAutopilotSuggestion['severity'];
     confidence: number;
     requiresApproval: boolean;
     mutableAction: boolean;
-    evidence: PersonalOpsAutopilotSuggestion['evidence'];
+    evidence: CapabilityAutopilotSuggestion['evidence'];
     relatedArtifactIds?: string[];
     relatedToolIds?: string[];
     run: UniversalAgentRun;
-  }): PersonalOpsAutopilotSuggestion {
-    const id = `personal-ops:${normalizeKey(input.id)}`;
+  }): CapabilityAutopilotSuggestion {
+    const id = `capability:${normalizeKey(input.id)}`;
     return {
       id,
       category: input.category,
@@ -617,45 +617,45 @@ export class PersonalOpsAutopilotService {
           ...(entry.receiptId ? { receiptId: entry.receiptId } : {}),
         }))
         : [{
-          source: 'PersonalOpsAutopilotService',
+          source: 'CapabilityAutopilotService',
           ref: input.run.id,
           detail: 'Suggestion derived from the current run snapshot.',
         }],
       relatedArtifactIds: Array.from(new Set(input.relatedArtifactIds || [])).slice(0, 8),
       relatedToolIds: Array.from(new Set(input.relatedToolIds || [])).slice(0, 8),
       actions: {
-        previewCommand: `zavorth personal-ops preview ${normalizeKey(input.id)} --run ${input.run.id}`,
-        approvalCommand: input.requiresApproval ? `zavorth personal-ops approve ${normalizeKey(input.id)} --run ${input.run.id}`
-          : `zavorth personal-ops review ${normalizeKey(input.id)} --run ${input.run.id}`,
-        runCommand: input.mutableAction ? `zavorth personal-ops run ${normalizeKey(input.id)} --requires-approval`
-          : `zavorth personal-ops inspect ${normalizeKey(input.id)}`,
-        dismissCommand: `zavorth personal-ops dismiss ${normalizeKey(input.id)} --run ${input.run.id}`,
+        previewCommand: `zavorth capability preview ${normalizeKey(input.id)} --run ${input.run.id}`,
+        approvalCommand: input.requiresApproval ? `zavorth capability approve ${normalizeKey(input.id)} --run ${input.run.id}`
+          : `zavorth capability review ${normalizeKey(input.id)} --run ${input.run.id}`,
+        runCommand: input.mutableAction ? `zavorth capability run ${normalizeKey(input.id)} --requires-approval`
+          : `zavorth capability inspect ${normalizeKey(input.id)}`,
+        dismissCommand: `zavorth capability dismiss ${normalizeKey(input.id)} --run ${input.run.id}`,
       },
     };
   }
 
   private buildReceipts(
     run: UniversalAgentRun,
-    suggestions: PersonalOpsAutopilotSuggestion[],
+    suggestions: CapabilityAutopilotSuggestion[],
     observatoryReceiptCount: number,
-  ): PersonalOpsAutopilotReceipt[] {
-    const receipts: PersonalOpsAutopilotReceipt[] = [
+  ): CapabilityAutopilotReceipt[] {
+    const receipts: CapabilityAutopilotReceipt[] = [
       {
-        id: 'personal-ops:receipt:run-observatory',
+        id: 'capability:receipt:run-observatory',
         kind: 'run-observatory',
         source: 'RunObservatory',
         detail: `${observatoryReceiptCount} observability receipt(s) used for context.`,
         status: observatoryReceiptCount > 0 ? 'ready' : 'missing',
       },
       {
-        id: 'personal-ops:receipt:policy',
+        id: 'capability:receipt:policy',
         kind: 'policy',
-        source: 'PersonalOpsAutopilotService',
+        source: 'CapabilityAutopilotService',
         detail: 'Autopilot only suggests; mutations require preview and approval.',
         status: 'ready',
       },
       {
-        id: 'personal-ops:receipt:surface',
+        id: 'capability:receipt:surface',
         kind: 'surface',
         source: '/zavorthControl',
         detail: 'Personal Ops Autopilot projected into /zavorthControl and CLI.',
@@ -664,7 +664,7 @@ export class PersonalOpsAutopilotService {
     ];
     if (recordOrNull(run.metadata.naturalCapabilityDiscovery)) {
       receipts.push({
-        id: 'personal-ops:receipt:natural-capability-discovery',
+        id: 'capability:receipt:natural-capability-discovery',
         kind: 'natural-capability-discovery',
         source: 'NaturalCapabilityDiscoveryService',
         detail: 'Discovery used to suggest operational scope.',
@@ -673,7 +673,7 @@ export class PersonalOpsAutopilotService {
     }
     if (recordOrNull(run.metadata.runBudget)) {
       receipts.push({
-        id: 'personal-ops:receipt:budget',
+        id: 'capability:receipt:budget',
         kind: 'budget',
         source: 'RunBudgetPolicy',
         detail: 'Budget/cost used as autopilot evidence.',
@@ -682,7 +682,7 @@ export class PersonalOpsAutopilotService {
     }
     if (recordOrNull(run.metadata.providerArena)) {
       receipts.push({
-        id: 'personal-ops:receipt:provider-arena',
+        id: 'capability:receipt:provider-arena',
         kind: 'provider-arena',
         source: 'ProviderArenaService',
         detail: 'Provider Arena used for route recommendation.',
@@ -691,7 +691,7 @@ export class PersonalOpsAutopilotService {
     }
     if (recordOrNull(run.metadata.artifactMemory)) {
       receipts.push({
-        id: 'personal-ops:receipt:artifact-memory',
+        id: 'capability:receipt:artifact-memory',
         kind: 'artifact-memory',
         source: 'ArtifactMemoryService',
         detail: 'Artifact Memory used for reuse opportunities.',
@@ -700,7 +700,7 @@ export class PersonalOpsAutopilotService {
     }
     if (recordOrNull(run.metadata.skillMcpQuarantine)) {
       receipts.push({
-        id: 'personal-ops:receipt:skill-quarantine',
+        id: 'capability:receipt:skill-quarantine',
         kind: 'skill-quarantine',
         source: 'SkillMcpQuarantineService',
         detail: 'Quarantine used to suggest review.',
@@ -709,7 +709,7 @@ export class PersonalOpsAutopilotService {
     }
     if (suggestions.some((suggestion) => suggestion.requiresApproval)) {
       receipts.push({
-        id: 'personal-ops:receipt:approval',
+        id: 'capability:receipt:approval',
         kind: 'approval',
         source: 'AgentRunService',
         detail: 'One or more suggestions require approval before mutation.',
@@ -721,8 +721,8 @@ export class PersonalOpsAutopilotService {
 
   private resolveStatus(
     run: UniversalAgentRun,
-    suggestions: PersonalOpsAutopilotSuggestion[],
-  ): PersonalOpsAutopilotStatus {
+    suggestions: CapabilityAutopilotSuggestion[],
+  ): CapabilityAutopilotStatus {
     if (run.status === 'failed' && suggestions.some((suggestion) => suggestion.severity === 'danger')) {
       return 'blocked';
     }
@@ -736,8 +736,8 @@ export class PersonalOpsAutopilotService {
   }
 
   private nextSafeAction(
-    status: PersonalOpsAutopilotStatus,
-    suggestions: PersonalOpsAutopilotSuggestion[],
+    status: CapabilityAutopilotStatus,
+    suggestions: CapabilityAutopilotSuggestion[],
   ): string {
     if (status === 'blocked') {
       return 'Open read-only diagnostics and choose preview before any autorepair.';

@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 import type { UniversalMailboxAdapter } from './UniversalMailboxContract.js';
 import type { UniversalCalendarAdapter } from './UniversalCalendarContract.js';
-import type { GatewayChannelAdapter } from '../../gateways/GatewayChannelAdapter.js';
+import type { GatewayChannelAdapter } from '../../../../gateways/GatewayChannelAdapter.js';
 
 export type PhysicalAdapterType = 'email' | 'calendar' | 'whatsapp';
 
@@ -223,9 +223,9 @@ export class PhysicalAdapterRegistry {
   private async instantiate(entry: AdapterEntry): Promise<LiveAdapters> {
     if (entry.type === 'email') {
       const { LiveImapSmtpMailboxAdapter } = await import('./adapters/LiveImapSmtpMailboxAdapter.js');
-      const { PersonalOpsEventWatcher } = await import('./PersonalOpsEventWatcher.js');
+      const { CapabilityEventWatcher } = await import('./CapabilityEventWatcher.js');
       const mailbox = new LiveImapSmtpMailboxAdapter(entry.config as never);
-      const watcher = new PersonalOpsEventWatcher({ mailboxAdapter: mailbox });
+      const watcher = new CapabilityEventWatcher({ mailboxAdapter: mailbox });
       watcher.start();
       const idle = await mailbox.startIdle((message) => {
         void watcher.handleIncomingMessage(message);
@@ -237,9 +237,9 @@ export class PhysicalAdapterRegistry {
       const calendar = new LiveCaldavCalendarAdapter(entry.config as never);
       return { mailbox: null, calendar, channel: null, watcherStop: null };
     }
-    const { BaileysWhatsAppChannelAdapter } = await import('../../gateways/channels/whatsapp/BaileysWhatsAppChannelAdapter.js');
-    const { GatewayEventBus } = await import('../../gateways/events/GatewayEventBus.js');
-    const { ChannelPolicyManager } = await import('../../channels/policies/ChannelPolicyManager.js');
+    const { BaileysWhatsAppChannelAdapter } = await import('../../../../gateways/channels/whatsapp/BaileysWhatsAppChannelAdapter.js');
+    const { GatewayEventBus } = await import('../../../../gateways/events/GatewayEventBus.js');
+    const { ChannelPolicyManager } = await import('../../../../channels/policies/ChannelPolicyManager.js');
     const bus = new GatewayEventBus();
     const policy = new ChannelPolicyManager();
     const channel = new BaileysWhatsAppChannelAdapter(bus, policy, entry.config as never);

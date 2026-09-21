@@ -54,7 +54,7 @@ const RUNTIME_STATE_ACTION_TYPES = new Set<ZavorthRuntimeStateActionType>([
   'route-model',
   'set-provider-connection',
   'set-workspace-knowledge',
-  'register-personal-connector',
+  'register-capability-connection',
   'set-mcp-trust',
   'recover-scheduled-jobs',
   'resume-stream',

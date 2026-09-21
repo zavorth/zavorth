@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-16T05:06:22.605Z",
+  "generatedAt": "2026-09-21T18:12:49.825Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [
@@ -1098,6 +1098,12 @@
       "AcpLiveSessionTransportKind",
       "ZAVORTH_ACP_LIVE_BRIDGE_CONTRACT_VERSION"
     ],
+    "src/contracts/core/AcpSessionContract.ts": [
+      "SessionInteractionMode",
+      "SessionLineageMeta",
+      "redactAuthString",
+      "redactStructuredAuth"
+    ],
     "src/contracts/core/AiFirstFinalActivationGateContract.ts": [
       "AI_FIRST_FINAL_ACTIVATION_GATE_CONTRACT_VERSION",
       "AiFirstFinalActivationAction",
@@ -1534,6 +1540,14 @@
       "createBoundaryCorrelation",
       "createBoundaryError"
     ],
+    "src/contracts/core/ISalesIntelligenceEngine.ts": [
+      "EvaluateSalesSignalInput",
+      "GenerateSalesReplyInput",
+      "ISalesIntelligenceEngine",
+      "SalesClassificationContext",
+      "SalesIntentClassificationResult",
+      "SalesReplyResult"
+    ],
     "src/contracts/core/LearningStyleContract.ts": [
       "ZavorthLearningPreferences",
       "ZavorthLearningStyle"
@@ -1641,6 +1655,8 @@
       "ZavorthMultiModalPolicy"
     ],
     "src/contracts/core/NodeMeshContract.ts": [
+      "FleetCertificationReceipt",
+      "NodeCertificationReceipt",
       "NodeInvocationCompletion",
       "NodeInvocationOutput",
       "NodeInvocationPolicyDecision",
@@ -2458,6 +2474,11 @@
       "ZavorthSubagentSkillLiveCompletionSnapshot",
       "ZavorthSubagentSkillReadinessProof"
     ],
+    "src/contracts/evolution/SelfRefiningExecutionLoopContract.ts": [
+      "RefinementCycleResult",
+      "RefiningMutationProposal",
+      "ToolFailureObservation"
+    ],
     "src/contracts/execution/SwarmScalePlaneContract.ts": [
       "SwarmScaleControlSurface",
       "SwarmScaleExecutionBackendId",
@@ -2807,6 +2828,16 @@
       "MemoryWikiUpsertRequest",
       "MemoryWikiUpsertResult"
     ],
+    "src/contracts/memory/KnowledgeGraphMemoryContract.ts": [
+      "ContradictionReconciliationReceipt",
+      "HybridGraphSearchResult",
+      "KnowledgeEntity",
+      "KnowledgeEntityType",
+      "KnowledgePredicate",
+      "KnowledgeRelation",
+      "MemoryTriadTier",
+      "SubgraphResult"
+    ],
     "src/contracts/memory/KnowledgeInjectionContract.ts": [
       "ZavorthKnowledgeCategory",
       "ZavorthKnowledgeEntry",
@@ -2840,6 +2871,33 @@
       "MemoryArtifactsRuntimeLiveTargetId",
       "ZAVORTH_MEMORY_ARTIFACTS_RUNTIME_LIVE_CLOSURE_CONTRACT_VERSION"
     ],
+    "src/contracts/memory/MemoryBacktestContract.ts": [
+      "BacktestCandidateInput",
+      "BacktestCorpus",
+      "BacktestEvaluationEpisode",
+      "IMemoryBacktestHarness",
+      "MemoryBacktestOptions",
+      "MemoryBacktestReceipt",
+      "MemoryBacktestResult"
+    ],
+    "src/contracts/memory/MemoryCausalLineageContract.ts": [
+      "IMemoryDialecticDebater",
+      "MemoryDialecticArgument",
+      "MemoryDialecticOutcome",
+      "MemoryDialecticVerdict",
+      "RecallCausalLineage",
+      "RecallCausalTrace"
+    ],
+    "src/contracts/memory/MemoryEconomyContract.ts": [
+      "IMemoryEconomyGovernor",
+      "MemoryEconomyArchiveReceipt",
+      "MemoryEconomyAuditResult",
+      "MemoryEconomyBudget",
+      "MemoryEconomyDecision",
+      "MemoryEconomyEvaluation",
+      "MemoryEconomyItem",
+      "MemoryEconomyOptions"
+    ],
     "src/contracts/memory/MemoryPrivacyContract.ts": [
       "MEMORY_PRIVACY_CONSENT_STATES",
       "MEMORY_PRIVACY_CONTRACT_VERSION",
@@ -2849,6 +2907,21 @@
       "MemoryPrivacyItemView",
       "MemoryPrivacyOrigin",
       "MemoryPrivacySnapshot"
+    ],
+    "src/contracts/memory/MemoryRecallScorerContract.ts": [
+      "DimensionScores",
+      "IMemoryRecallScorer",
+      "MemoryCandidate",
+      "MemoryCandidateSource",
+      "MemoryRecallWeights",
+      "RecallAuditReceipt",
+      "ScoredMemoryResult"
+    ],
+    "src/contracts/memory/MemoryTrustLedgerContract.ts": [
+      "IMemoryTrustLedger",
+      "MemoryFeedbackSignal",
+      "MemoryFeedbackType",
+      "MemoryTrustEntry"
     ],
     "src/contracts/memory/MnemosDreamCycleContract.ts": [
       "MNEMOS_DREAM_CYCLE_VERSION",
@@ -2861,6 +2934,7 @@
       "MnemosDreamCycleSnapshot",
       "MnemosDreamMemoryKind",
       "MnemosDreamObservation",
+      "MnemosDreamPromotionThresholds",
       "MnemosDreamQuarantineItem",
       "MnemosDreamReviewActionInput",
       "MnemosDreamReviewActionResult",
@@ -2871,6 +2945,26 @@
       "MnemosEventBusManifest",
       "MnemosEventType",
       "MnemosSessionEvent"
+    ],
+    "src/contracts/memory/MnemosRemReplayContract.ts": [
+      "IMnemosRemReplayService",
+      "RemReplayContradiction",
+      "RemReplayContradictionAction",
+      "RemReplayCurrentFact",
+      "RemReplayEpisode",
+      "RemReplayOptions",
+      "RemReplayReceipt",
+      "RemReplayResult"
+    ],
+    "src/contracts/memory/ProspectiveIntentionContract.ts": [
+      "CreateIntentionInput",
+      "IProspectiveIntentionStore",
+      "IntentionQueryFilter",
+      "IntentionStatus",
+      "IntentionTrigger",
+      "IntentionTriggerEvaluationContext",
+      "IntentionTriggerType",
+      "ProspectiveIntention"
     ],
     "src/contracts/memory/ZavorthDataLifecycleContract.ts": [
       "ZAVORTH_DATA_LIFECYCLE_VERSION",
@@ -2988,6 +3082,12 @@
       "WorkspaceMigrationProfileRequest",
       "WorkspaceMigrationReport",
       "WorkspaceMigrationSignal"
+    ],
+    "src/contracts/mission/MctsTrajectoryPlannerContract.ts": [
+      "MctsActionCandidate",
+      "MctsNode",
+      "MctsSimulationResult",
+      "MissionTopologyAdaptationReceipt"
     ],
     "src/contracts/native/IntelligenceFabricContract.ts": [
       "INTELLIGENCE_FABRIC_CONTRACT_VERSION",
@@ -4173,6 +4273,9 @@
       "capabilityTierLabel"
     ],
     "src/contracts/runtime/CodexRuntimeContract.ts": [
+      "CodexResumeReceipt",
+      "CodexResumeStepRecord",
+      "CodexResumeThreadInput",
       "CodexRuntimeApprovalBridge",
       "CodexRuntimeArtifactKind",
       "CodexRuntimeEventProjection",
@@ -4784,13 +4887,13 @@
     "src/contracts/runtime/ZavorthRuntimeStateBusContract.ts": [
       "ZAVORTH_RUNTIME_STATE_BUS_CONTRACT_VERSION",
       "ZavorthRuntimeCapabilitiesProjection",
+      "ZavorthRuntimeCapabilityConnection",
       "ZavorthRuntimeDynamicRoute",
       "ZavorthRuntimeMcpTrustServer",
       "ZavorthRuntimeModelSpec",
       "ZavorthRuntimePermissionDecision",
       "ZavorthRuntimePermissionRule",
       "ZavorthRuntimePermissionsMatrix",
-      "ZavorthRuntimePersonalConnector",
       "ZavorthRuntimeProviderConnection",
       "ZavorthRuntimeSkillHistoryEntry",
       "ZavorthRuntimeStateActionType",
@@ -5307,6 +5410,7 @@
       "ZavorthSkillIrProvenance"
     ],
     "src/contracts/skill/ZavorthSkillMarketplaceContract.ts": [
+      "CuratedFirstTask",
       "ZAVORTH_SKILL_MARKETPLACE_CONTRACT_VERSION",
       "ZavorthMarketplaceCategory",
       "ZavorthMarketplaceIndexCategory",
@@ -5446,6 +5550,21 @@
       "ZavorthUniversalSkillScaleHardeningStatus",
       "ZavorthUniversalSkillZavorthControlReviewItem"
     ],
+    "src/contracts/skills/UniversalSemanticToolSynthesizerContract.ts": [
+      "CurlSynthesisInput",
+      "NaturalLanguageSynthesisInput",
+      "OpenApiSynthesisInput",
+      "RawScriptSynthesisInput",
+      "SupportedScriptLanguage",
+      "SynthesizedToolDefinition",
+      "SynthesizedToolReceipt",
+      "SynthesizedToolSchema",
+      "ToolParameterProperty",
+      "ToolSynthesisInput",
+      "ToolSynthesisResult",
+      "ToolSynthesisSourceKind",
+      "UnstructuredDocSynthesisInput"
+    ],
     "src/contracts/surface/index.ts": [
       "RegisterSurfaceProfileInput",
       "SURFACE_AFFORDANCE_CONTRACT_VERSION",
@@ -5498,6 +5617,14 @@
       "formatSurfaceAgentContractPitch",
       "normalizeSurfaceAgentPlatform"
     ],
+    "src/contracts/swarm/AgentSwarmMeshContract.ts": [
+      "AgentPeerDescriptor",
+      "SwarmConsolidationReceipt",
+      "TaskAuctionRequest",
+      "TaskBid",
+      "TaskExecutionEnvelope",
+      "TaskExecutionResult"
+    ],
     "src/contracts/SystemOverlordAdapterContract.ts": [
       "SystemOverlordAdapterResult",
       "SystemOverlordRuntimeAdapter"
@@ -5525,6 +5652,28 @@
       "SystemOverlordProfileDescriptor",
       "SystemOverlordRiskLevel",
       "SystemOverlordRuntimeTarget"
+    ],
+    "src/contracts/transaction/UniversalAssetSettlementContract.ts": [
+      "CardLifecycleMode",
+      "CardPolicyRule",
+      "MultiCurrencyBalanceSummary",
+      "SettlementRail",
+      "SettlementTransactionCandidate",
+      "SettlementTransactionReceipt",
+      "SupportedCurrency",
+      "UniversalCardRecord"
+    ],
+    "src/contracts/transaction/ZavorthPaymentConnectorContract.ts": [
+      "NeedsConnectorError",
+      "PAYMENT_CONNECTOR_CONTRACT_VERSION",
+      "PaymentConnectorMode",
+      "PaymentExecutionInput",
+      "PaymentExecutionResult",
+      "PaymentIntentInput",
+      "PaymentIntentResult",
+      "PaymentPreviewResult",
+      "PaymentReconciliationResult",
+      "ZavorthPaymentConnector"
     ],
     "src/contracts/transaction/ZavorthTransactionApprovalContract.ts": [
       "ZAVORTH_TRANSACTION_APPROVAL_CONTRACT_VERSION",
@@ -6332,8 +6481,6 @@
       "TranslationOptions",
       "ZavorthI18nService",
       "detectCliLanguage",
-      "getAvailableLocaleLabels",
-      "getAvailableLocales",
       "getI18nService",
       "getTelegramLocale",
       "initCliLocale",
@@ -6649,6 +6796,7 @@
       "BlueprintCompletionGateService",
       "BlueprintCompletionGateSnapshot",
       "BlueprintCompletionGateStatus",
+      "CAPABILITY_AUTOPILOT_CONTRACT_VERSION",
       "CAPABILITY_NEGOTIATION_CONTRACT_VERSION",
       "CROSS_CHANNEL_CONTINUITY_CONTRACT_VERSION",
       "CanonicalColdContextInput",
@@ -6661,6 +6809,13 @@
       "CanonicalSessionContextSnapshot",
       "CanonicalWarmContextInput",
       "CanonicalWarmContextSnapshot",
+      "CapabilityAutopilotCategory",
+      "CapabilityAutopilotInput",
+      "CapabilityAutopilotReceipt",
+      "CapabilityAutopilotService",
+      "CapabilityAutopilotSnapshot",
+      "CapabilityAutopilotStatus",
+      "CapabilityAutopilotSuggestion",
       "CapabilityLoopGovernanceInput",
       "CapabilityLoopGovernanceService",
       "CapabilityNegotiationCapability",
@@ -6807,7 +6962,6 @@
       "NaturalFirstRunRisk",
       "NaturalFirstRuntimeContext",
       "NormalizedInboundMessage",
-      "PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION",
       "PRODUCTIZATION_EVIDENCE_CONTRACT_VERSION",
       "PRODUCT_ENTRY_RUNTIME_CONTRACT_VERSION",
       "PROVIDER_ARENA_CONTRACT_VERSION",
@@ -6819,13 +6973,6 @@
       "PUBLIC_ECOSYSTEM_CONTRACT_VERSION",
       "PUBLIC_SITE_DOCS_DEMO_SYNC_CONTRACT_VERSION",
       "PUBLIC_SITE_DOCS_DEMO_SYNC_METADATA_KEY",
-      "PersonalOpsAutopilotCategory",
-      "PersonalOpsAutopilotInput",
-      "PersonalOpsAutopilotReceipt",
-      "PersonalOpsAutopilotService",
-      "PersonalOpsAutopilotSnapshot",
-      "PersonalOpsAutopilotStatus",
-      "PersonalOpsAutopilotSuggestion",
       "ProductEntryRuntimeGate",
       "ProductEntryRuntimeGateStatus",
       "ProductEntryRuntimeInput",

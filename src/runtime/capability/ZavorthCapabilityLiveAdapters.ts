@@ -1,34 +1,33 @@
-import { logger } from '../logger.js';
-import { SecureStorageService } from './SecureStorageService.js';
-import { globalSurrogateTokenService } from '../security/sentinel/SurrogateTokenService.js';
+import { logger } from '../../logger.js';
+import { SecureStorageService } from '../../services/SecureStorageService.js';
+import { globalSurrogateTokenService } from '../../security/sentinel/SurrogateTokenService.js';
 import {
-  ZavorthPersonalOpsOAuthService,
-  type ZavorthPersonalOpsOAuthProvider,
-} from './ZavorthPersonalOpsOAuthService.js';
+  ZavorthCapabilityOAuthService,
+  type ZavorthCapabilityOAuthProvider,
+} from './ZavorthCapabilityOAuthService.js';
 
 import type {
-ZavorthPersonalOpsAdapter,
-  ZavorthPersonalOpsAdapterInput,
-  ZavorthPersonalOpsAdapterResult,
-} from './ZavorthPersonalOpsRuntimeService.js';
-
+CapabilityProviderInput,
+  CapabilityProviderResult,
+} from './ZavorthCapabilityRuntime.js';
 import {
-  PERSONAL_OPS_CAPABILITY_CATALOG,
-} from './personal-ops/PersonalOpsCapabilityContract.js';
+  buildNamespacedCapabilities,
+} from './ZavorthCapabilityContract.js';
 
 import type {
-  ZavorthPersonalOpsCapabilityDescriptor,
-} from './personal-ops/PersonalOpsCapabilityContract.js';
+  ZavorthCapabilityDescriptor,
+} from './ZavorthCapabilityContract.js';
 
 type SecureStorageLike = Pick<SecureStorageService, 'readSecret' | 'writeSecret'>;
 
-export type ZavorthPersonalOpsLiveAdapterOptions = {
+export type ZavorthCapabilityLiveProviderOptions = {
   secureStorage?: SecureStorageLike;
   fetchImpl?: typeof fetch;
-  oauth?: ZavorthPersonalOpsOAuthService;
+  oauth?: ZavorthCapabilityOAuthService;
   oauthClientId?: string | null;
   oauthClientSecret?: string | null;
   tenantId?: string | null;
+  namespace?: string | null;
 };
 
 type RequestOptions = {
@@ -37,31 +36,39 @@ type RequestOptions = {
   headers?: Record<string, string>;
 };
 
-abstract class PersonalOpsRestAdapter {
+abstract class RestCapabilityProviderAdapter {
   protected readonly secureStorage: SecureStorageLike;
   protected readonly fetchImpl: typeof fetch;
-  protected readonly oauth: ZavorthPersonalOpsOAuthService;
+  protected readonly oauth: ZavorthCapabilityOAuthService;
   protected readonly oauthClientId: string | null;
   protected readonly oauthClientSecret: string | null;
   protected readonly tenantId: string | null;
 
-  protected constructor(options: ZavorthPersonalOpsLiveAdapterOptions = {}) {
+  private readonly namespace: string | null;
+
+  protected constructor(options: ZavorthCapabilityLiveProviderOptions = {}) {
     this.secureStorage = options.secureStorage || new SecureStorageService();
     this.fetchImpl = options.fetchImpl || fetch;
-    this.oauth = options.oauth || new ZavorthPersonalOpsOAuthService({ fetchImpl: this.fetchImpl });
+    this.oauth = options.oauth || new ZavorthCapabilityOAuthService({ fetchImpl: this.fetchImpl });
     this.oauthClientId = clean(options.oauthClientId);
     this.oauthClientSecret = clean(options.oauthClientSecret);
     this.tenantId = clean(options.tenantId);
+    this.namespace = clean(options.namespace);
   }
 
-  protected abstract provider(): ZavorthPersonalOpsOAuthProvider;
+  protected abstract provider(): ZavorthCapabilityOAuthProvider;
 
-  public capabilities(): readonly ZavorthPersonalOpsCapabilityDescriptor[] {
-    return PERSONAL_OPS_CAPABILITY_CATALOG;
+  /** Stable identifier for this provider instance given its namespace/provider identity. */
+  public get id(): string {
+    return this.namespace || this.provider();
+  }
+
+  public capabilities(): readonly ZavorthCapabilityDescriptor[] {
+    return buildNamespacedCapabilities(this.namespace || this.provider());
   }
 
   protected async requestJson(
-    input: ZavorthPersonalOpsAdapterInput,
+    input: CapabilityProviderInput,
     url: string,
     options: RequestOptions = {},
   ): Promise<Record<string, unknown>> {
@@ -103,7 +110,7 @@ abstract class PersonalOpsRestAdapter {
     return readJson(response);
   }
 
-  private readAccessToken(input: ZavorthPersonalOpsAdapterInput): string {
+  private readAccessToken(input: CapabilityProviderInput): string {
     if (typeof input.payload?.surrogateToken === 'string') {
       return input.payload.surrogateToken;
     }
@@ -116,7 +123,7 @@ abstract class PersonalOpsRestAdapter {
     return token;
   }
 
-  private async tryRefreshToken(input: ZavorthPersonalOpsAdapterInput): Promise<string | null> {
+  private async tryRefreshToken(input: CapabilityProviderInput): Promise<string | null> {
     if (!this.oauthClientId) {
       return null;
     }
@@ -143,16 +150,16 @@ abstract class PersonalOpsRestAdapter {
   }
 }
 
-export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter implements ZavorthPersonalOpsAdapter {
-  public constructor(options: ZavorthPersonalOpsLiveAdapterOptions = {}) {
+export class GoogleMailCapabilityProvider extends RestCapabilityProviderAdapter {
+  public constructor(options: ZavorthCapabilityLiveProviderOptions = {}) {
     super(options);
   }
 
-  protected provider(): ZavorthPersonalOpsOAuthProvider {
+  protected provider(): ZavorthCapabilityOAuthProvider {
     return 'google';
   }
 
-  public async readEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async readEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const url = new URL('https://gmail.googleapis.com/gmail/v1/users/me/messages');
     const maxResults = positiveInt(input.payload.maxResults, 10);
     url.searchParams.set('maxResults', String(maxResults));
@@ -169,7 +176,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async draftEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async draftEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const json = await this.requestJson(input, 'https://gmail.googleapis.com/gmail/v1/users/me/drafts', {
       method: 'POST',
       body: {
@@ -184,7 +191,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async sendEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async sendEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const json = await this.requestJson(input, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
       method: 'POST',
       body: {
@@ -197,7 +204,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async readCalendar(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async readCalendar(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const calendarId = encodeURIComponent(clean(input.payload.calendarId) || 'primary');
     const url = new URL(`https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`);
     appendUrlParam(url, 'timeMin', input.payload.timeMin);
@@ -212,7 +219,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async createCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async createCalendarEvent(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const calendarId = encodeURIComponent(clean(input.payload.calendarId) || 'primary');
     const json = await this.requestJson(input, `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`, {
       method: 'POST',
@@ -224,7 +231,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async updateCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async updateCalendarEvent(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const eventId = required(input.payload.eventId, 'google_calendar_event_id_required');
     const calendarId = encodeURIComponent(clean(input.payload.calendarId) || 'primary');
     const json = await this.requestJson(
@@ -241,7 +248,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async readTasks(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async readTasks(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const taskListId = encodeURIComponent(clean(input.payload.taskListId) || '@default');
     const json = await this.requestJson(input, `https://tasks.googleapis.com/tasks/v1/lists/${taskListId}/tasks`);
     const items = Array.isArray(json.items) ? json.items : [];
@@ -251,7 +258,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async createTask(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async createTask(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const taskListId = encodeURIComponent(clean(input.payload.taskListId) || '@default');
     const json = await this.requestJson(input, `https://tasks.googleapis.com/tasks/v1/lists/${taskListId}/tasks`, {
       method: 'POST',
@@ -263,7 +270,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async updateTask(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async updateTask(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const taskId = required(input.payload.taskId, 'google_task_id_required');
     const taskListId = encodeURIComponent(clean(input.payload.taskListId) || '@default');
     const json = await this.requestJson(
@@ -280,7 +287,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async moveEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async moveEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const messageId = required(input.payload.messageId, 'google_message_id_required');
     const targetFolder = required(input.payload.targetFolder, 'google_target_folder_required');
     const json = await this.requestJson(
@@ -300,7 +307,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async deleteEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async deleteEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const messageId = required(input.payload.messageId, 'google_message_id_required');
     await this.requestJson(
       input,
@@ -310,23 +317,23 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     return { messageId, deleted: true };
   }
 
-  public async markEmailRead(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async markEmailRead(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     return this.modifyEmailLabels(input, 'google', [], ['UNREAD'], 'read');
   }
 
-  public async markEmailUnread(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async markEmailUnread(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     return this.modifyEmailLabels(input, 'google', ['UNREAD'], [], 'unread');
   }
 
-  public async flagEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async flagEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     return this.modifyEmailLabels(input, 'google', ['STARRED'], [], 'flagged');
   }
 
-  public async unflagEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async unflagEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     return this.modifyEmailLabels(input, 'google', [], ['STARRED'], 'unflagged');
   }
 
-  public async listEmailFolders(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async listEmailFolders(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const json = await this.requestJson(input, 'https://gmail.googleapis.com/gmail/v1/users/me/labels');
     const labels = Array.isArray(json.labels) ? json.labels : [];
     return {
@@ -341,7 +348,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async createEmailFolder(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async createEmailFolder(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const name = required(input.payload.name, 'google_folder_name_required');
     const json = await this.requestJson(input, 'https://gmail.googleapis.com/gmail/v1/users/me/labels', {
       method: 'POST',
@@ -357,7 +364,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async deleteCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async deleteCalendarEvent(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const eventId = required(input.payload.eventId, 'google_calendar_event_id_required');
     const calendarId = encodeURIComponent(clean(input.payload.calendarId) || 'primary');
     await this.requestJson(
@@ -368,7 +375,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     return { eventId, deleted: true };
   }
 
-  public async getCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async getCalendarEvent(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const eventId = required(input.payload.eventId, 'google_calendar_event_id_required');
     const calendarId = encodeURIComponent(clean(input.payload.calendarId) || 'primary');
     const json = await this.requestJson(
@@ -385,7 +392,7 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
     };
   }
 
-  public async listCalendars(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async listCalendars(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const json = await this.requestJson(input, 'https://www.googleapis.com/calendar/v3/users/me/calendarList');
     const items = Array.isArray(json.items) ? json.items : [];
     return {
@@ -401,12 +408,12 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
   }
 
   private async modifyEmailLabels(
-    input: ZavorthPersonalOpsAdapterInput,
+    input: CapabilityProviderInput,
     providerPrefix: string,
     addLabelIds: string[],
     removeLabelIds: string[],
     state: string,
-  ): Promise<ZavorthPersonalOpsAdapterResult> {
+  ): Promise<CapabilityProviderResult> {
     const messageId = required(input.payload.messageId, `${providerPrefix}_message_id_required`);
     const json = await this.requestJson(
       input,
@@ -420,16 +427,16 @@ export class ZavorthPersonalOpsGoogleAdapter extends PersonalOpsRestAdapter impl
   }
 }
 
-export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdapter implements ZavorthPersonalOpsAdapter {
-  public constructor(options: ZavorthPersonalOpsLiveAdapterOptions = {}) {
+export class MsGraphCapabilityProvider extends RestCapabilityProviderAdapter {
+  public constructor(options: ZavorthCapabilityLiveProviderOptions = {}) {
     super(options);
   }
 
-  protected provider(): ZavorthPersonalOpsOAuthProvider {
+  protected provider(): ZavorthCapabilityOAuthProvider {
     return 'microsoft';
   }
 
-  public async readEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async readEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const url = new URL('https://graph.microsoft.com/v1.0/me/messages');
     url.searchParams.set('$top', String(positiveInt(input.payload.maxResults, 10)));
     appendUrlParam(url, '$search', input.payload.search);
@@ -441,7 +448,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async draftEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async draftEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const json = await this.requestJson(input, 'https://graph.microsoft.com/v1.0/me/messages', {
       method: 'POST',
       body: microsoftMailMessage(input.payload),
@@ -452,7 +459,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async sendEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async sendEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const json = await this.requestJson(input, 'https://graph.microsoft.com/v1.0/me/sendMail', {
       method: 'POST',
       body: {
@@ -466,7 +473,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async readCalendar(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async readCalendar(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const url = new URL('https://graph.microsoft.com/v1.0/me/events');
     url.searchParams.set('$top', String(positiveInt(input.payload.maxResults, 10)));
     const json = await this.requestJson(input, url.toString());
@@ -477,7 +484,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async createCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async createCalendarEvent(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const json = await this.requestJson(input, 'https://graph.microsoft.com/v1.0/me/events', {
       method: 'POST',
       body: microsoftCalendarEvent(input.payload),
@@ -488,7 +495,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async updateCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async updateCalendarEvent(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const eventId = required(input.payload.eventId, 'microsoft_calendar_event_id_required');
     const json = await this.requestJson(
       input,
@@ -504,7 +511,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async readTasks(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async readTasks(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const listId = clean(input.payload.taskListId);
     const url = listId ? `https://graph.microsoft.com/v1.0/me/todo/lists/${encodeURIComponent(listId)}/tasks`
       : 'https://graph.microsoft.com/v1.0/me/todo/lists';
@@ -516,7 +523,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async createTask(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async createTask(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const listId = required(input.payload.taskListId, 'microsoft_task_list_id_required');
     const json = await this.requestJson(
       input,
@@ -532,7 +539,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async updateTask(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async updateTask(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const listId = required(input.payload.taskListId, 'microsoft_task_list_id_required');
     const taskId = required(input.payload.taskId, 'microsoft_task_id_required');
     const json = await this.requestJson(
@@ -549,7 +556,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async moveEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async moveEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const messageId = required(input.payload.messageId, 'microsoft_message_id_required');
     const targetFolder = required(input.payload.targetFolder, 'microsoft_target_folder_required');
     const json = await this.requestJson(
@@ -566,7 +573,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async deleteEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async deleteEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const messageId = required(input.payload.messageId, 'microsoft_message_id_required');
     await this.requestJson(
       input,
@@ -576,23 +583,23 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     return { messageId, deleted: true };
   }
 
-  public async markEmailRead(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async markEmailRead(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     return this.patchEmailReadState(input, true, 'read');
   }
 
-  public async markEmailUnread(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async markEmailUnread(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     return this.patchEmailReadState(input, false, 'unread');
   }
 
-  public async flagEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async flagEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     return this.patchEmailFlag(input, 'flagged', 'flagged');
   }
 
-  public async unflagEmail(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async unflagEmail(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     return this.patchEmailFlag(input, 'notFlagged', 'unflagged');
   }
 
-  public async listEmailFolders(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async listEmailFolders(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const json = await this.requestJson(input, 'https://graph.microsoft.com/v1.0/me/mailFolders');
     const items = Array.isArray(json.value) ? json.value : [];
     return {
@@ -608,7 +615,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async createEmailFolder(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async createEmailFolder(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const name = required(input.payload.name, 'microsoft_folder_name_required');
     const json = await this.requestJson(input, 'https://graph.microsoft.com/v1.0/me/mailFolders', {
       method: 'POST',
@@ -623,7 +630,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async deleteCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async deleteCalendarEvent(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const eventId = required(input.payload.eventId, 'microsoft_calendar_event_id_required');
     await this.requestJson(
       input,
@@ -633,7 +640,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     return { eventId, deleted: true };
   }
 
-  public async getCalendarEvent(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async getCalendarEvent(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const eventId = required(input.payload.eventId, 'microsoft_calendar_event_id_required');
     const json = await this.requestJson(
       input,
@@ -649,7 +656,7 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
     };
   }
 
-  public async listCalendars(input: ZavorthPersonalOpsAdapterInput): Promise<ZavorthPersonalOpsAdapterResult> {
+  public async listCalendars(input: CapabilityProviderInput): Promise<CapabilityProviderResult> {
     const json = await this.requestJson(input, 'https://graph.microsoft.com/v1.0/me/calendars');
     const items = Array.isArray(json.value) ? json.value : [];
     return {
@@ -665,10 +672,10 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
   }
 
   private async patchEmailReadState(
-    input: ZavorthPersonalOpsAdapterInput,
+    input: CapabilityProviderInput,
     isRead: boolean,
     state: string,
-  ): Promise<ZavorthPersonalOpsAdapterResult> {
+  ): Promise<CapabilityProviderResult> {
     const messageId = required(input.payload.messageId, 'microsoft_message_id_required');
     const json = await this.requestJson(
       input,
@@ -682,10 +689,10 @@ export class ZavorthPersonalOpsMicrosoftGraphAdapter extends PersonalOpsRestAdap
   }
 
   private async patchEmailFlag(
-    input: ZavorthPersonalOpsAdapterInput,
+    input: CapabilityProviderInput,
     flagStatus: string,
     state: string,
-  ): Promise<ZavorthPersonalOpsAdapterResult> {
+  ): Promise<CapabilityProviderResult> {
     const messageId = required(input.payload.messageId, 'microsoft_message_id_required');
     const json = await this.requestJson(
       input,
@@ -711,7 +718,7 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
     }
     const parsed = JSON.parse(text) as unknown;
     return record(parsed) || {};
-  } catch (error: unknown) {logger.warn('[Zavorth Personal Ops Live Adapters] JSON parse failed', error); return {}; }
+  } catch (error: unknown) {logger.warn('[Zavorth Capability Live Providers] JSON parse failed', error); return {}; }
 }
 
 function buildGmailRaw(payload: Record<string, unknown>): string {

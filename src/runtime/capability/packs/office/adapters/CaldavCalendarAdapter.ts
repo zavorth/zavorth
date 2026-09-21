@@ -3,7 +3,7 @@ import type {
   UnifiedCalendarEvent,
   UniversalCalendarAdapter,
 } from '../UniversalCalendarContract.js';
-import { logger } from '../../../logger.js';
+import { logger } from '../../../../../logger.js';
 
 export interface CaldavConfig {
   caldavUrl: string;

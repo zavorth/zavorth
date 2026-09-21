@@ -1,7 +1,13 @@
 import fs from 'fs';
 import path from 'path';
 
-export type SupportedLocale = 'en' | 'pt' | 'es' | 'fr' | 'de' | 'ja' | 'zh' | 'ko' | 'ru' | 'ar';
+/**
+ * Locale tags are owned by the unified registry; this loader re-exports the
+ * type so bundled file coverage (currently ten catalogs) stays a data
+ * concern, never a second language list.
+ */
+export type { SupportedLocale } from '../localization/localeContracts.js';
+import type { SupportedLocale } from '../localization/localeContracts.js';
 
 export interface I18nMessages {
   [key: string]: string;

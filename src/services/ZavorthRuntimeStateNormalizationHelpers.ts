@@ -5,7 +5,7 @@ import {
   type ZavorthRuntimeStateBusActionInput,
   type ZavorthRuntimeMcpTrustServer,
   type ZavorthRuntimeModelSpec,
-  type ZavorthRuntimePersonalConnector,
+  type ZavorthRuntimeCapabilityConnection,
   type ZavorthRuntimeProviderConnection,
   type ZavorthRuntimeSkillHistoryEntry,
   type ZavorthRuntimeStreamSession,
@@ -61,13 +61,7 @@ export function normalizeWorkspaceIsolation(value: unknown, fallback: ZavorthRun
   return fallback;
 }
 
-export function normalizePersonalConnectorKind(value: unknown): ZavorthRuntimePersonalConnector['kind'] {
-  const normalized = clean(value)?.toLowerCase();
-  if (normalized === 'calendar' || normalized === 'task') return normalized;
-  return 'email';
-}
-
-export function normalizePersonalConnectorStatus(value: unknown): ZavorthRuntimePersonalConnector['status'] {
+export function normalizeCapabilityConnectionStatus(value: unknown): ZavorthRuntimeCapabilityConnection['status'] {
   const normalized = clean(value)?.toLowerCase();
   if (normalized === 'configured' || normalized === 'needs-setup' || normalized === 'blocked') return normalized;
   return 'disabled';
@@ -113,7 +107,7 @@ export function upsertProviderConnection(entries: ZavorthRuntimeProviderConnecti
   return [entry, ...entries.filter((candidate) => candidate.id !== entry.id)].slice(0, 30);
 }
 
-export function upsertPersonalConnector(entries: ZavorthRuntimePersonalConnector[], entry: ZavorthRuntimePersonalConnector): ZavorthRuntimePersonalConnector[] {
+export function upsertCapabilityConnection(entries: ZavorthRuntimeCapabilityConnection[], entry: ZavorthRuntimeCapabilityConnection): ZavorthRuntimeCapabilityConnection[] {
   return [entry, ...entries.filter((candidate) => candidate.id !== entry.id)].slice(0, 20);
 }
 

@@ -16,7 +16,7 @@ export type AgentRunEvidenceStepId =
   | 'agentTeamCompiler'
   | 'askBeforeAssumptionPolicy'
   | 'artifactMemory'
-  | 'personalOpsAutopilot'
+  | 'capabilityAutopilot'
   | 'selfingZavorthControl'
   | 'runArtifactReceiptReplay'
   | 'productizationEvidence'
@@ -135,7 +135,7 @@ const DEFAULT_COLLECTORS: AgentRunEvidenceCollector[] = [
     label: 'Collaboration Evidence Collector',
     stepIds: [
       'agentTeamCompiler',
-      'personalOpsAutopilot',
+      'capabilityAutopilot',
       'selfingZavorthControl',
     ],
   },
@@ -175,7 +175,7 @@ const INITIAL_STEP_IDS = flattenCollectors(DEFAULT_COLLECTORS, [
   'agentTeamCompiler',
   'askBeforeAssumptionPolicy',
   'artifactMemory',
-  'personalOpsAutopilot',
+  'capabilityAutopilot',
   'selfingZavorthControl',
   'runArtifactReceiptReplay',
   'productizationEvidence',
@@ -200,7 +200,7 @@ const SECONDARY_STEP_IDS: AgentRunEvidenceStepId[] = [
   'agentTeamCompiler',
   'askBeforeAssumptionPolicy',
   'artifactMemory',
-  'personalOpsAutopilot',
+  'capabilityAutopilot',
   'selfingZavorthControl',
   'runArtifactReceiptReplay',
   'productizationEvidence',
@@ -227,7 +227,7 @@ const POST_EXECUTOR_STEP_IDS: AgentRunEvidenceStepId[] = [
   'agentTeamCompiler',
   'askBeforeAssumptionPolicy',
   'artifactMemory',
-  'personalOpsAutopilot',
+  'capabilityAutopilot',
 ];
 
 export class AgentRunEvidencePipeline {

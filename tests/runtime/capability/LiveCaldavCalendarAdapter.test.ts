@@ -1,9 +1,9 @@
 import http from 'node:http';
 import {
   LiveCaldavCalendarAdapter,
-} from '../../../src/services/personal-ops/adapters/LiveCaldavCalendarAdapter.js';
-import { RFC5545Engine } from '../../../src/services/personal-ops/adapters/RFC5545Engine.js';
-import type { UnifiedCalendarEvent } from '../../../src/services/personal-ops/UniversalCalendarContract.js';
+} from '../../../src/runtime/capability/packs/office/adapters/LiveCaldavCalendarAdapter.js';
+import { RFC5545Engine } from '../../../src/runtime/capability/packs/office/adapters/RFC5545Engine.js';
+import type { UnifiedCalendarEvent } from '../../../src/runtime/capability/packs/office/UniversalCalendarContract.js';
 
 describe('LiveCaldavCalendarAdapter & RFC5545Engine (Production Grade F16.2)', () => {
   describe('RFC5545Engine Unit Tests', () => {

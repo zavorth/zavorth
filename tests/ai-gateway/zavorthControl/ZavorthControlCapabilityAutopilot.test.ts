@@ -2,7 +2,7 @@ import { buildZavorthControlZavorthControlViewModel } from '../../../src/ai-gate
 import { buildZavorthControlRuntimeProjectionFromZavorthAgentGatewaySnapshot } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.js';
 import {
   AgentRunService,
-  PersonalOpsAutopilotService,
+  CapabilityAutopilotService,
   ZavorthAgentGateway,
 } from '../../../src/runtime/agent/index.js';
 
@@ -19,7 +19,7 @@ function createIdFactory() {
 }
 
 describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
-  it('projects personalOpsAutopilot metadata into the zavorthControl view model', () => {
+  it('projects CapabilityAutopilot metadata into the zavorthControl view model', () => {
     const run = new AgentRunService({
       now: () => new Date('2026-05-04T00:39:00.000Z'),
       idFactory: createIdFactory(),
@@ -37,7 +37,7 @@ describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
         },
       },
     });
-    run.metadata.personalOpsAutopilot = new PersonalOpsAutopilotService().buildSnapshot({
+    run.metadata.CapabilityAutopilot = new CapabilityAutopilotService().buildSnapshot({
       run,
       generatedAt: run.updatedAt,
     });
@@ -52,10 +52,10 @@ describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
         status: 'completed',
         metadata: run.metadata,
       },
-      personalOpsAutopilot: asPartial(run.metadata.personalOpsAutopilot),
+      CapabilityAutopilot: asPartial(run.metadata.CapabilityAutopilot),
     });
 
-    expect(viewModel.personalOpsAutopilot).toEqual(expect.objectContaining({
+    expect(viewModel.CapabilityAutopilot).toEqual(expect.objectContaining({
       contractVersion: '2026-05-03.personal-ops',
       status: 'waiting-approval',
       summary: expect.objectContaining({
@@ -68,7 +68,7 @@ describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
         approvalsRequiredForMutation: true,
       }),
     }));
-    expect(viewModel.personalOpsAutopilot?.suggestions[0]?.actions.previewCommand).toContain('zavorth personal-ops preview');
+    expect(viewModel.CapabilityAutopilot?.suggestions[0]?.actions.previewCommand).toContain('zavorth personal-ops preview');
   });
 
   it('maps gateway snapshots with Personal Ops Autopilot into runtime projection', async () => {
@@ -101,7 +101,7 @@ describe('ZavorthControl Personal Ops Autopilot Personal Ops Autopilot', () => {
       gateway.buildSnapshot({ activeRunId: result.run.id }),
     );
 
-    expect(projection.personalOpsAutopilot).toEqual(expect.objectContaining({
+    expect(projection.CapabilityAutopilot).toEqual(expect.objectContaining({
       contractVersion: '2026-05-03.personal-ops',
       summary: expect.objectContaining({
         budgetIssueCount: 1,

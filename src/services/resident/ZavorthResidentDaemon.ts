@@ -6,7 +6,7 @@ import { logger } from '../../logger.js';
 import {
   PhysicalAdapterRegistry,
   type PhysicalAdapterRuntimeStatus,
-} from '../personal-ops/PhysicalAdapterRegistry.js';
+} from '../../runtime/capability/packs/office/PhysicalAdapterRegistry.js';
 
 export interface ResidentDaemonSubsystemStatus {
   sentinel: 'running' | 'disabled' | 'failed' | 'stopped';

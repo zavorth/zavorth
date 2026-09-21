@@ -1,4 +1,4 @@
-import { ZavorthPersonalOpsOAuthService } from '../../src/services/ZavorthPersonalOpsOAuthService.js';
+import { ZavorthCapabilityOAuthService } from '../../../src/runtime/capability/ZavorthCapabilityOAuthService.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return {
@@ -10,9 +10,9 @@ function jsonResponse(body: unknown, status = 200): Response {
   } as Response;
 }
 
-describe('ZavorthPersonalOpsOAuthService', () => {
+describe('ZavorthCapabilityOAuthService', () => {
   it('builds provider-specific OAuth authorization URLs without secrets', () => {
-    const service = new ZavorthPersonalOpsOAuthService();
+    const service = new ZavorthCapabilityOAuthService();
 
     const google = service.buildAuthorizationUrl({
       provider: 'google',
@@ -43,7 +43,7 @@ describe('ZavorthPersonalOpsOAuthService', () => {
 
   it('exchanges an OAuth code and normalizes token expiry', async () => {
     const calls: Array<{ url: string; body: string }> = [];
-    const service = new ZavorthPersonalOpsOAuthService({
+    const service = new ZavorthCapabilityOAuthService({
       fetchImpl: async (url, init) => {
         calls.push({ url: String(url), body: String(init?.body || '') });
         return jsonResponse({
@@ -80,7 +80,7 @@ describe('ZavorthPersonalOpsOAuthService', () => {
 
   it('refreshes access tokens without exposing refresh tokens in the result', async () => {
     const calls: Array<{ url: string; body: string }> = [];
-    const service = new ZavorthPersonalOpsOAuthService({
+    const service = new ZavorthCapabilityOAuthService({
       fetchImpl: async (url, init) => {
         calls.push({ url: String(url), body: String(init?.body || '') });
         return jsonResponse({
@@ -110,7 +110,7 @@ describe('ZavorthPersonalOpsOAuthService', () => {
   });
 
   it('fails closed for unsupported OAuth providers', () => {
-    const service = new ZavorthPersonalOpsOAuthService();
+    const service = new ZavorthCapabilityOAuthService();
 
     expect(() => service.buildAuthorizationUrl({
       provider: 'unknown-provider',
@@ -118,6 +118,6 @@ describe('ZavorthPersonalOpsOAuthService', () => {
       redirectUri: 'http://127.0.0.1/callback',
       scopes: [],
       state: 'state',
-    })).toThrow('personal_ops_oauth_provider_unsupported');
+    })).toThrow('capability_oauth_provider_unsupported');
   });
 });

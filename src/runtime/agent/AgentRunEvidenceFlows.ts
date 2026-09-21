@@ -59,19 +59,19 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
     });
   };
 
-  proto.applyPersonalOpsAutopilot = function (this: AgentRunFlowHost,
+  proto.applycapabilityAutopilot = function (this: AgentRunFlowHost,
     run: UniversalAgentRun,
     generatedAt: string = run.updatedAt || this.now().toISOString(),
   ) {
-    return this.applyCachedEvidenceSnapshot(run, 'personalOpsAutopilot', () => (
-      this.personalOpsAutopilot.buildSnapshot({
+    return this.applyCachedEvidenceSnapshot(run, 'capabilityAutopilot', () => (
+      this.capabilityAutopilot.buildSnapshot({
         run,
         generatedAt,
       })
     ), (snapshot: Record<string, unknown>) => {
       run.metadata = {
         ...run.metadata,
-        personalOpsAutopilot: snapshot,
+        capabilityAutopilot: snapshot,
       };
     });
   };

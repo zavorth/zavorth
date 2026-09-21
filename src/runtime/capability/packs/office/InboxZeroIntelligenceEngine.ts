@@ -2,7 +2,7 @@ import type {
   UnifiedEmailMessage,
   UnifiedEmailThread,
 } from './UniversalMailboxContract.js';
-import { logger } from '../../logger.js';
+import { logger } from '../../../../logger.js';
 
 export type EmailCategory =
   | 'ActionRequired'

@@ -1,7 +1,7 @@
-import { logger } from '../logger.js';
-export type ZavorthPersonalOpsOAuthProvider = 'google' | 'microsoft' | string;
+import { logger } from '../../logger.js';
+export type ZavorthCapabilityOAuthProvider = 'google' | 'microsoft' | string;
 
-export type ZavorthPersonalOpsOAuthTokenResult = {
+export type ZavorthCapabilityOAuthTokenResult = {
   accessToken: string;
   refreshToken: string | null;
   expiresAt: string | null;
@@ -9,13 +9,13 @@ export type ZavorthPersonalOpsOAuthTokenResult = {
   tokenType: string;
 };
 
-export type ZavorthPersonalOpsOAuthRuntime = {
+export type ZavorthCapabilityOAuthRuntime = {
   fetchImpl?: typeof fetch;
   now?: () => Date;
 };
 
-export type ZavorthPersonalOpsAuthorizationUrlInput = {
-  provider: ZavorthPersonalOpsOAuthProvider;
+export type ZavorthCapabilityAuthorizationUrlInput = {
+  provider: ZavorthCapabilityOAuthProvider;
   clientId: string;
   redirectUri: string;
   scopes: string[];
@@ -25,8 +25,8 @@ export type ZavorthPersonalOpsAuthorizationUrlInput = {
   prompt?: string | null;
 };
 
-export type ZavorthPersonalOpsExchangeCodeInput = {
-  provider: ZavorthPersonalOpsOAuthProvider;
+export type ZavorthCapabilityExchangeCodeInput = {
+  provider: ZavorthCapabilityOAuthProvider;
   code: string;
   clientId: string;
   clientSecret?: string | null;
@@ -35,24 +35,24 @@ export type ZavorthPersonalOpsExchangeCodeInput = {
   tenantId?: string | null;
 };
 
-export type ZavorthPersonalOpsRefreshTokenInput = {
-  provider: ZavorthPersonalOpsOAuthProvider;
+export type ZavorthCapabilityRefreshTokenInput = {
+  provider: ZavorthCapabilityOAuthProvider;
   refreshToken: string;
   clientId: string;
   clientSecret?: string | null;
   tenantId?: string | null;
 };
 
-export class ZavorthPersonalOpsOAuthService {
+export class ZavorthCapabilityOAuthService {
   private readonly fetchImpl: typeof fetch;
   private readonly now: () => Date;
 
-  public constructor(runtime: ZavorthPersonalOpsOAuthRuntime = {}) {
+  public constructor(runtime: ZavorthCapabilityOAuthRuntime = {}) {
     this.fetchImpl = runtime.fetchImpl || fetch;
     this.now = runtime.now || (() => new Date());
   }
 
-  public buildAuthorizationUrl(input: ZavorthPersonalOpsAuthorizationUrlInput): URL {
+  public buildAuthorizationUrl(input: ZavorthCapabilityAuthorizationUrlInput): URL {
     const provider = normalizeProvider(input.provider);
     const url = new URL(provider === 'microsoft'
       ? `https://login.microsoftonline.com/${safeTenant(input.tenantId)}/oauth2/v2.0/authorize`
@@ -80,7 +80,7 @@ export class ZavorthPersonalOpsOAuthService {
     return url;
   }
 
-  public async exchangeCode(input: ZavorthPersonalOpsExchangeCodeInput): Promise<ZavorthPersonalOpsOAuthTokenResult> {
+  public async exchangeCode(input: ZavorthCapabilityExchangeCodeInput): Promise<ZavorthCapabilityOAuthTokenResult> {
     const provider = normalizeProvider(input.provider);
     const body = new URLSearchParams();
     body.set('grant_type', 'authorization_code');
@@ -97,7 +97,7 @@ export class ZavorthPersonalOpsOAuthService {
     return this.normalizeTokenResult(json);
   }
 
-  public async refreshAccessToken(input: ZavorthPersonalOpsRefreshTokenInput): Promise<ZavorthPersonalOpsOAuthTokenResult> {
+  public async refreshAccessToken(input: ZavorthCapabilityRefreshTokenInput): Promise<ZavorthCapabilityOAuthTokenResult> {
     const provider = normalizeProvider(input.provider);
     const body = new URLSearchParams();
     body.set('grant_type', 'refresh_token');
@@ -129,15 +129,15 @@ export class ZavorthPersonalOpsOAuthService {
     });
     const json = await readJson(response);
     if (!response.ok) {
-      throw new Error(`personal_ops_oauth_token_failed:${response.status}`);
+      throw new Error(`capability_oauth_token_failed:${response.status}`);
     }
     return json;
   }
 
-  private normalizeTokenResult(json: Record<string, unknown>): ZavorthPersonalOpsOAuthTokenResult {
+  private normalizeTokenResult(json: Record<string, unknown>): ZavorthCapabilityOAuthTokenResult {
     const accessToken = clean(json.access_token || json.accessToken);
     if (!accessToken) {
-      throw new Error('personal_ops_oauth_access_token_missing');
+      throw new Error('capability_oauth_access_token_missing');
     }
     const expiresIn = Number(json.expires_in || json.expiresIn || 0);
     return {
@@ -158,7 +158,7 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
     return json && typeof json === 'object' && !Array.isArray(json)
       ? json as Record<string, unknown>
       : {};
-  } catch (error: unknown) {logger.warn('[Zavorth Personal Ops O Auth] operation failed', error); return {}; }
+  } catch (error: unknown) {logger.warn('[Zavorth Capability OAuth] operation failed', error); return {}; }
 }
 
 function normalizeProvider(value: unknown): 'google' | 'microsoft' {
@@ -169,7 +169,7 @@ function normalizeProvider(value: unknown): 'google' | 'microsoft' {
   if (provider === 'google' || provider === 'gmail') {
     return 'google';
   }
-  throw new Error('personal_ops_oauth_provider_unsupported');
+  throw new Error('capability_oauth_provider_unsupported');
 }
 
 function safeTenant(value: unknown): string {

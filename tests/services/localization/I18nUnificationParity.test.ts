@@ -79,9 +79,9 @@ describe('i18n unification parity contracts', () => {
     expect(svc.t('nonexistent.key', { fallback: 'Default Text' })).toBe('Default Text');
   });
 
-  it('reports availability metadata consistent with the pre-unification service', () => {
-    const svc = new ZavorthI18nService();
-    expect(svc.getAvailableLocales()).toEqual(['en-US', 'pt-BR']);
+    it('reports availability metadata consistent with the unified product locales', () => {
+      const svc = new ZavorthI18nService();
+      expect(svc.getAvailableLocales()).toEqual(['en', 'pt']);
 
     const namespaces = svc.getLoadedNamespaces();
     expect(namespaces).toContain('common');

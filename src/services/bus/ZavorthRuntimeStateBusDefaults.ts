@@ -3,7 +3,7 @@ import type {
   ZavorthRuntimeCapabilitiesProjection,
   ZavorthRuntimeModelSpec,
   ZavorthRuntimePermissionsMatrix,
-  ZavorthRuntimePersonalConnector,
+  ZavorthRuntimeCapabilityConnection,
   ZavorthRuntimeStateDomain,
   ZavorthRuntimeStateDomainState,
   ZavorthRuntimeStateStatus,
@@ -197,31 +197,8 @@ export function buildDefaultPermissionsMatrix(): ZavorthRuntimePermissionsMatrix
   };
 }
 
-export function buildDefaultPersonalConnectors(): ZavorthRuntimePersonalConnector[] {
-  return [
-    personalConnector('email:primary', 'email', 'Email'),
-    personalConnector('calendar:primary', 'calendar', 'Calendar'),
-    personalConnector('tasks:primary', 'task', 'Tasks'),
-  ];
-}
-
-export function personalConnector(
-  id: string,
-  kind: ZavorthRuntimePersonalConnector['kind'],
-  label: string,
-): ZavorthRuntimePersonalConnector {
-  return {
-    id,
-    kind,
-    label,
-    status: 'disabled',
-    enabled: false,
-    readAllowed: false,
-    draftAllowed: false,
-    sendRequiresApproval: true,
-    writeRequiresApproval: true,
-    lastReceiptId: null,
-  };
+export function buildDefaultCapabilityConnections(): ZavorthRuntimeCapabilityConnection[] {
+  return [];
 }
 
 export function buildCapabilitiesProjection(
@@ -240,7 +217,7 @@ export function buildCapabilitiesProjection(
       .map((server) => ({ id: server.id, label: server.label, reason: 'MCP server is not trusted yet.' })),
   ];
   const configurable = [
-    ...state.personalOps.connectors
+    ...state.capabilityPlane.connections
       .filter((connector) => connector.status === 'disabled' || connector.status === 'needs-setup')
       .map((connector) => ({ id: connector.id, label: connector.label, reason: 'Connector requires explicit setup.' })),
     ...state.dynamicRouting.providerConnections

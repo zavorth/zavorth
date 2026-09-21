@@ -43,7 +43,7 @@ export type RunArtifactReceiptReplayFeatureId =
   | 'tool-rehearsal'
   | 'selfing-zavorthControl'
   | 'artifact-memory'
-  | 'personal-ops-autopilot'
+  | 'capability-autopilot'
   | 'agent-team-compiler'
   | 'cross-channel-continuity'
   | 'ask-before-assumption'
@@ -210,7 +210,7 @@ const FEATURE_DEFINITIONS: Array<{
   { featureId: 'tool-rehearsal', metadataKey: 'toolRehearsal', label: 'Tool Rehearsal' },
   { featureId: 'selfing-zavorthControl', metadataKey: 'selfingZavorthControl', label: 'Selfing ZavorthControl' },
   { featureId: 'artifact-memory', metadataKey: 'artifactMemory', label: 'Artifact Memory' },
-  { featureId: 'personal-ops-autopilot', metadataKey: 'personalOpsAutopilot', label: 'Personal Ops Autopilot' },
+  { featureId: 'capability-autopilot', metadataKey: 'capabilityAutopilot', label: 'Personal Ops Autopilot' },
   { featureId: 'agent-team-compiler', metadataKey: 'agentTeamCompiler', label: 'Agent Team Compiler' },
   { featureId: 'cross-channel-continuity', metadataKey: 'crossChannelContinuity', label: 'Cross-Channel Continuity' },
   { featureId: 'ask-before-assumption', metadataKey: 'askBeforeAssumptionPolicy', label: 'Ask Before Assumption' },

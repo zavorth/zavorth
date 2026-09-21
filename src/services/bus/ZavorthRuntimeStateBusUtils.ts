@@ -6,7 +6,7 @@ import type {
 ZavorthRuntimeStateBusActionInput,
   ZavorthRuntimeMcpTrustServer,
   ZavorthRuntimeModelSpec,
-  ZavorthRuntimePersonalConnector,
+  ZavorthRuntimeCapabilityConnection,
   ZavorthRuntimeProviderConnection,
   ZavorthRuntimeSkillHistoryEntry,
   ZavorthRuntimeStreamSession,
@@ -33,7 +33,7 @@ export function domainForAction(input: ZavorthRuntimeStateBusActionInput): Zavor
   if (input.type === 'set-workspace') return 'workspace';
   if (input.type === 'select-model-spec' || input.type === 'route-model' || input.type === 'set-provider-connection') return 'model';
   if (input.type === 'set-workspace-knowledge') return 'context';
-  if (input.type === 'register-personal-connector') return 'context';
+  if (input.type === 'register-capability-connection') return 'context';
   if (input.type === 'set-mcp-trust') return 'skills';
   if (input.type === 'recover-scheduled-jobs') return 'cron';
   if (input.type === 'resume-stream') return 'session';
@@ -122,13 +122,7 @@ export function normalizeWorkspaceIsolation(
   return fallback;
 }
 
-export function normalizePersonalConnectorKind(value: unknown): ZavorthRuntimePersonalConnector['kind'] {
-  const normalized = clean(value)?.toLowerCase();
-  if (normalized === 'calendar' || normalized === 'task') return normalized;
-  return 'email';
-}
-
-export function normalizePersonalConnectorStatus(value: unknown): ZavorthRuntimePersonalConnector['status'] {
+export function normalizeCapabilityConnectionStatus(value: unknown): ZavorthRuntimeCapabilityConnection['status'] {
   const normalized = clean(value)?.toLowerCase();
   if (normalized === 'configured' || normalized === 'needs-setup' || normalized === 'blocked') return normalized;
   return 'disabled';

@@ -1,12 +1,12 @@
-import { EmailThreadHydratorService } from '../../../src/services/personal-ops/EmailThreadHydratorService.js';
-import { ImapSmtpMailboxAdapter } from '../../../src/services/personal-ops/adapters/ImapSmtpMailboxAdapter.js';
-import { CaldavCalendarAdapter } from '../../../src/services/personal-ops/adapters/CaldavCalendarAdapter.js';
+import { EmailThreadHydratorService } from '../../../src/runtime/capability/packs/office/EmailThreadHydratorService.js';
+import { ImapSmtpMailboxAdapter } from '../../../src/runtime/capability/packs/office/adapters/ImapSmtpMailboxAdapter.js';
+import { CaldavCalendarAdapter } from '../../../src/runtime/capability/packs/office/adapters/CaldavCalendarAdapter.js';
 import {
   InboxZeroIntelligenceEngine,
   type EmailCategory,
-} from '../../../src/services/personal-ops/InboxZeroIntelligenceEngine.js';
-import { PersonalOpsEventWatcher } from '../../../src/services/personal-ops/PersonalOpsEventWatcher.js';
-import type { UnifiedEmailMessage } from '../../../src/services/personal-ops/UniversalMailboxContract.js';
+} from '../../../src/runtime/capability/packs/office/InboxZeroIntelligenceEngine.js';
+import { CapabilityEventWatcher } from '../../../src/runtime/capability/packs/office/CapabilityEventWatcher.js';
+import type { UnifiedEmailMessage } from '../../../src/runtime/capability/packs/office/UniversalMailboxContract.js';
 
 describe('Universal Personal Ops 2.0 (F13.5, F13.6, F13.7)', () => {
   describe('F13.5: EmailThreadHydratorService & Open Protocol Adapters', () => {
@@ -203,7 +203,7 @@ describe('Universal Personal Ops 2.0 (F13.5, F13.6, F13.7)', () => {
         deliverOutbound: jest.fn().mockResolvedValue({ ok: true, messageId: 'out-123' }),
       };
 
-      const watcher = new PersonalOpsEventWatcher({
+      const watcher = new CapabilityEventWatcher({
         mailboxAdapter: mailbox,
         channelRuntime: mockChannelRuntime,
         notificationChannelId: 'telegram',

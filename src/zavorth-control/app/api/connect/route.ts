@@ -1,6 +1,6 @@
-import { PhysicalAdapterRegistry } from "../../../../services/personal-ops/PhysicalAdapterRegistry.js";
-import { LiveImapSmtpMailboxAdapter } from "../../../../services/personal-ops/adapters/LiveImapSmtpMailboxAdapter.js";
-import { LiveCaldavCalendarAdapter } from "../../../../services/personal-ops/adapters/LiveCaldavCalendarAdapter.js";
+import { PhysicalAdapterRegistry } from "../../../../runtime/capability/packs/office/PhysicalAdapterRegistry.js";
+import { LiveImapSmtpMailboxAdapter } from "../../../../runtime/capability/packs/office/adapters/LiveImapSmtpMailboxAdapter.js";
+import { LiveCaldavCalendarAdapter } from "../../../../runtime/capability/packs/office/adapters/LiveCaldavCalendarAdapter.js";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 
 type ConnectTarget = "email" | "calendar" | "whatsapp";

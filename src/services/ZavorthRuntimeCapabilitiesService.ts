@@ -3,7 +3,7 @@ import {
   type ZavorthRuntimeMcpTrustServer,
   type ZavorthRuntimeModelSpec,
   type ZavorthRuntimePermissionsMatrix,
-  type ZavorthRuntimePersonalConnector,
+  type ZavorthRuntimeCapabilityConnection,
   type ZavorthRuntimeProviderConnection,
   type ZavorthRuntimeStateReceipt,
   type ZavorthRuntimeStateBusSnapshot,
@@ -42,8 +42,8 @@ export type ZavorthRuntimeCapabilitiesSnapshot = {
     untrustedContextWrapping: true;
   };
   workspaceKnowledge: ZavorthRuntimeWorkspaceKnowledge;
-  personalOps: {
-    connectors: Array<ZavorthRuntimePersonalConnector & {
+  capabilityPlane: {
+    connections: Array<ZavorthRuntimeCapabilityConnection & {
       sendRequiresApproval: true;
       writeRequiresApproval: true;
       operations: Array<{
@@ -130,12 +130,12 @@ export class ZavorthRuntimeCapabilitiesService {
         untrustedContextWrapping: true,
       },
       workspaceKnowledge: projections.workspaceKnowledge,
-      personalOps: {
-        connectors: projections.personalOps.connectors.map((connector) => ({
-          ...connector,
+      capabilityPlane: {
+        connections: projections.capabilityPlane.connections.map((connection) => ({
+          ...connection,
           sendRequiresApproval: true,
           writeRequiresApproval: true,
-          operations: personalConnectorOperations(connector),
+          operations: capabilityConnectionOperations(connection),
           profilePriority: 'primary-for-personal',
         })),
         policy: {
@@ -167,31 +167,31 @@ export class ZavorthRuntimeCapabilitiesService {
   }
 }
 
-function personalConnectorOperations(connector: ZavorthRuntimePersonalConnector): Array<{
+function safeId(value: unknown): string {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_.:/-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 120);
+}
+
+export function capabilityConnectionOperations(connection: ZavorthRuntimeCapabilityConnection): Array<{
   id: string;
   label: string;
   requiresApproval: true;
   enabled: boolean;
 }> {
-  if (connector.kind === 'calendar') {
-    return [
-      personalOperation('calendar.read', 'Read calendar', connector.enabled && connector.readAllowed),
-      personalOperation('calendar.create-event', 'Create event', connector.enabled),
-      personalOperation('calendar.update-event', 'Update event', connector.enabled),
-    ];
-  }
-  if (connector.kind === 'task') {
-    return [
-      personalOperation('task.read', 'Read tasks', connector.enabled && connector.readAllowed),
-      personalOperation('task.create', 'Create task', connector.enabled),
-      personalOperation('task.update', 'Update task', connector.enabled),
-    ];
-  }
+  const namespace = connection.provider || 'custom';
   return [
-    personalOperation('email.read', 'Read email', connector.enabled && connector.readAllowed),
-    personalOperation('email.draft', 'Create draft', connector.enabled && connector.draftAllowed),
-    personalOperation('email.send', 'Send email', connector.enabled),
+    capabilityOperation(`${namespace}.read`, 'Read', connection.enabled && connection.readAllowed),
+    capabilityOperation(`${namespace}.draft`, 'Draft', connection.enabled && connection.draftAllowed),
+    capabilityOperation(`${namespace}.send`, 'Send', connection.enabled),
   ];
+}
+
+function capabilityOperation(id: string, label: string, enabled: boolean): { id: string; label: string; requiresApproval: true; enabled: boolean } {
+  return { id, label, requiresApproval: true, enabled };
 }
 
 function withBlockedProviderReceipts(
@@ -234,25 +234,3 @@ function clean(value: unknown): string | null {
   return normalized || null;
 }
 
-function safeId(value: unknown): string {
-  return String(value || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_.:/-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 120);
-}
-
-function personalOperation(id: string, label: string, enabled: boolean): {
-  id: string;
-  label: string;
-  requiresApproval: true;
-  enabled: boolean;
-} {
-  return {
-    id,
-    label,
-    requiresApproval: true,
-    enabled,
-  };
-}

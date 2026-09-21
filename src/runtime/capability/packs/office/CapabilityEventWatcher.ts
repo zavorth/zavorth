@@ -1,10 +1,10 @@
 import EventEmitter from 'node:events';
 import type { UnifiedEmailMessage, UniversalMailboxAdapter } from './UniversalMailboxContract.js';
 import { InboxZeroIntelligenceEngine, type EmailTriageResult } from './InboxZeroIntelligenceEngine.js';
-import type { CentralChannelRuntimeService } from '../../runtime/channel-core/CentralChannelRuntimeService.js';
-import { logger } from '../../logger.js';
+import type { CentralChannelRuntimeService } from '../../../../runtime/channel-core/CentralChannelRuntimeService.js';
+import { logger } from '../../../../logger.js';
 
-export interface PersonalOpsWatcherOptions {
+export interface CapabilityEventWatcherOptions {
   mailboxAdapter: UniversalMailboxAdapter;
   triageEngine?: InboxZeroIntelligenceEngine;
   channelRuntime?: Pick<CentralChannelRuntimeService, 'deliverOutbound'> | null;
@@ -18,18 +18,18 @@ export interface NewEmailNotificationEvent {
 }
 
 /**
- * Reactive Personal Ops Event Watcher (F13.7).
+ * Reactive Capability Event Watcher (F13.7).
  * Provides event-driven reactive push (IMAP IDLE / Webhook events)
  * eliminating blind polling and waking the agent immediately on new messages.
  */
-export class PersonalOpsEventWatcher extends EventEmitter {
+export class CapabilityEventWatcher extends EventEmitter {
   private readonly adapter: UniversalMailboxAdapter;
   private readonly triageEngine: InboxZeroIntelligenceEngine;
   private readonly channelRuntime: Pick<CentralChannelRuntimeService, 'deliverOutbound'> | null;
   private readonly notificationChannelId: string | null;
   private isWatching = false;
 
-  constructor(options: PersonalOpsWatcherOptions) {
+  constructor(options: CapabilityEventWatcherOptions) {
     super();
     this.adapter = options.mailboxAdapter;
     this.triageEngine = options.triageEngine || new InboxZeroIntelligenceEngine();
@@ -40,13 +40,13 @@ export class PersonalOpsEventWatcher extends EventEmitter {
   public start(): void {
     if (this.isWatching) return;
     this.isWatching = true;
-    logger.info(`[PersonalOpsEventWatcher] Started IDLE event watcher for provider ${this.adapter.providerId}`);
+    logger.info(`[CapabilityEventWatcher] Started IDLE event watcher for provider ${this.adapter.providerId}`);
   }
 
   public stop(): void {
     this.isWatching = false;
     this.removeAllListeners();
-    logger.info('[PersonalOpsEventWatcher] Stopped IDLE event watcher');
+    logger.info('[CapabilityEventWatcher] Stopped IDLE event watcher');
   }
 
   public isActive(): boolean {
@@ -74,14 +74,14 @@ export class PersonalOpsEventWatcher extends EventEmitter {
     // If channel runtime configured and message has high or normal urgency, deliver notification
     if (this.channelRuntime && this.notificationChannelId && triage.urgency !== 'low') {
       try {
-        const text = `📬 **[New Email: ${triage.category}]**\n**From**: ${message.from.name} (${message.from.address})\n**Subject**: ${message.subject}\n\n_${triage.summary}_`;
+        const text = `ðŸ“¬ **[New Email: ${triage.category}]**\n**From**: ${message.from.name} (${message.from.address})\n**Subject**: ${message.subject}\n\n_${triage.summary}_`;
         await this.channelRuntime.deliverOutbound({
           channelId: this.notificationChannelId,
           target: 'general',
           message: text,
         });
       } catch (err: unknown) {
-        logger.warn('[PersonalOpsEventWatcher] Failed to deliver outbound notification to channel', { error: err });
+        logger.warn('[CapabilityEventWatcher] Failed to deliver outbound notification to channel', { error: err });
       }
     }
 

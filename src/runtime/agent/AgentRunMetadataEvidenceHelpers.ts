@@ -84,7 +84,7 @@ const METADATA_DIET_CLASSES: Record<MetadataDietClass, Set<string>> = {
     'agentTeamCompiler',
     'askBeforeAssumptionPolicy',
     'artifactMemory',
-    'personalOpsAutopilot',
+    'capabilityAutopilot',
     'runArtifactReceiptReplay',
     'productizationEvidence',
     'productEntryRuntime',

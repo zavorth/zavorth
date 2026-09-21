@@ -7,29 +7,29 @@ const asJson = process.argv.includes('--json');
 
 const rules = [
   ruleFilesExist({
-    id: 'personal-ops-autopilot-files',
+    id: 'capability-autopilot-files',
     label: 'Personal Ops Autopilot files exist',
     target: 'Runtime, CLI, ZavorthControl, tests and docs are present',
     files: [
-      'src/runtime/agent/PersonalOpsAutopilotService.ts',
-      'src/cli/ZavorthCliPersonalOpsAutopilotRenderer.ts',
-      'tests/runtime/agent/PersonalOpsAutopilotService.test.ts',
-      'tests/runtime/agent/AgentRunServicePersonalOpsAutopilot.test.ts',
-      'tests/cli/ZavorthCliPersonalOpsAutopilot.test.ts',
-      'tests/zavorth-control/zavorthControl/ZavorthControlPersonalOpsAutopilot.test.ts',
+      'src/runtime/agent/capabilityAutopilotService.ts',
+      'src/cli/ZavorthClicapabilityAutopilotRenderer.ts',
+      'tests/runtime/agent/capabilityAutopilotService.test.ts',
+      'tests/runtime/agent/AgentRunServicecapabilityAutopilot.test.ts',
+      'tests/cli/ZavorthClicapabilityAutopilot.test.ts',
+      'tests/zavorth-control/zavorthControl/ZavorthControlcapabilityAutopilot.test.ts',
       'docs/README.md',
     ],
   }),
   ruleContainsAll({
-    id: 'personal-ops-autopilot-contract',
+    id: 'capability-autopilot-contract',
     label: 'Personal Ops Autopilot contract suggests governed fixes',
-    target: 'PersonalOpsAutopilotSnapshot includes suggestions, receipts, policy and preview/approval guarantees',
-    files: ['src/runtime/agent/PersonalOpsAutopilotService.ts'],
+    target: 'capabilityAutopilotSnapshot includes suggestions, receipts, policy and preview/approval guarantees',
+    files: ['src/runtime/agent/capabilityAutopilotService.ts'],
     needles: [
       'PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION',
-      '2026-05-03.personal-ops',
-      'PersonalOpsAutopilotSuggestion',
-      'PersonalOpsAutopilotReceipt',
+      '2026-05-03.capability',
+      'capabilityAutopilotSuggestion',
+      'capabilityAutopilotReceipt',
       'noMutableActionExecuted',
       'noAutorepairStarted',
       'approvalsRequiredForMutation',
@@ -37,68 +37,68 @@ const rules = [
     ],
   }),
   ruleContainsAcross({
-    id: 'agent-run-uses-personal-ops-autopilot',
+    id: 'agent-run-uses-capability-autopilot',
     label: 'Agent run publishes Personal Ops Autopilot',
-    target: 'AgentRunService writes run.metadata.personalOpsAutopilot and exports the contract',
+    target: 'AgentRunService writes run.metadata.capabilityAutopilot and exports the contract',
     files: [
       'src/runtime/agent/AgentRunService.ts',
       'src/runtime/agent/index.ts',
-      'tests/runtime/agent/AgentRunServicePersonalOpsAutopilot.test.ts',
+      'tests/runtime/agent/AgentRunServicecapabilityAutopilot.test.ts',
     ],
     needles: [
-      'PersonalOpsAutopilotService',
-      'personalOpsAutopilot',
-      'applyPersonalOpsAutopilot',
+      'capabilityAutopilotService',
+      'capabilityAutopilot',
+      'applycapabilityAutopilot',
       'PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION',
     ],
   }),
   ruleContainsAcross({
-    id: 'cli-exposes-personal-ops-autopilot',
+    id: 'cli-exposes-capability-autopilot',
     label: 'CLI exposes Personal Ops Autopilot',
-    target: 'zavorth personal-ops renders governed suggestions in text or JSON',
+    target: 'zavorth capability renders governed suggestions in text or JSON',
     files: [
       'src/cli/ZavorthCliRegistryOps.ts',
-      'src/cli/ZavorthCliPersonalOpsAutopilotRenderer.ts',
-      'tests/cli/ZavorthCliPersonalOpsAutopilot.test.ts',
+      'src/cli/ZavorthClicapabilityAutopilotRenderer.ts',
+      'tests/cli/ZavorthClicapabilityAutopilot.test.ts',
     ],
     needles: [
-      'personal-ops',
+      'capability',
       'Personal Ops Autopilot - Personal Ops Autopilot',
-      'resolvePersonalOpsAutopilotCliText',
-      'formatPersonalOpsAutopilotSnapshot',
-      'zavorth personal-ops',
+      'resolvecapabilityAutopilotCliText',
+      'formatcapabilityAutopilotSnapshot',
+      'zavorth capability',
     ],
   }),
   ruleContainsAcross({
-    id: 'zavorthControl-projects-personal-ops-autopilot',
+    id: 'zavorthControl-projects-capability-autopilot',
     label: 'ZavorthControl projects Personal Ops Autopilot',
-    target: '/zavorthControl reads personalOpsAutopilot from run metadata and renders it in overview/config surfaces',
+    target: '/zavorthControl reads capabilityAutopilot from run metadata and renders it in overview/config surfaces',
     files: [
       'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/contracts/zavorthControlZavorthControlContracts.ts',
       'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/adapters/zavorthControlZavorthControlAdapter.ts',
       'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthControlRuntimeProjection.ts',
       'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/projections/zavorthAgentGatewayRuntimeProjection.ts',
       'src/zavorth-control/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlControlShell.tsx',
-      'tests/zavorth-control/zavorthControl/ZavorthControlPersonalOpsAutopilot.test.ts',
+      'tests/zavorth-control/zavorthControl/ZavorthControlcapabilityAutopilot.test.ts',
     ],
     needles: [
-      'ZavorthControlPersonalOpsAutopilotSnapshot',
-      'personalOpsAutopilot',
-      'buildPersonalOpsAutopilot',
-      'mapPersonalOpsAutopilot',
+      'ZavorthControlcapabilityAutopilotSnapshot',
+      'capabilityAutopilot',
+      'buildcapabilityAutopilot',
+      'mapcapabilityAutopilot',
       'Personal Ops Autopilot',
       'summary.suggestionCount',
     ],
   }),
   ruleContainsAll({
-    id: 'package-exposes-personal-ops-autopilot-gate',
+    id: 'package-exposes-capability-autopilot-gate',
     label: 'package exposes Personal Ops Autopilot gate',
-    target: 'local QA can run personal-ops-autopilot:check and qa:personal-ops-autopilot',
+    target: 'local QA can run capability-autopilot:check and qa:capability-autopilot',
     files: ['package.json'],
     needles: [
-      'personal-ops-autopilot:check',
-      'qa:personal-ops-autopilot',
-      'scripts/personal-ops-autopilot-check.mjs',
+      'capability-autopilot:check',
+      'qa:capability-autopilot',
+      'scripts/capability-autopilot-check.mjs',
     ],
   }),
 ];
@@ -118,10 +118,10 @@ const snapshot = {
 if (asJson) {
   console.log(JSON.stringify(snapshot, null, 2));
 } else {
-  console.log('[personal-ops-autopilot] checking Personal Ops Autopilot');
+  console.log('[capability-autopilot] checking Personal Ops Autopilot');
   for (const rule of rules) {
     const marker = rule.status === 'passed' ? 'ok' : 'fail';
-    console.log(`[personal-ops-autopilot] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
+    console.log(`[capability-autopilot] ${marker} ${rule.label}: ${rule.observed} | ${rule.target}`);
     for (const detail of rule.details.slice(0, 8)) {
       console.log(`  - ${detail}`);
     }

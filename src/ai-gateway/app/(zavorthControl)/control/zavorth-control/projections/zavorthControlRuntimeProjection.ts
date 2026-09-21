@@ -262,7 +262,7 @@ export function buildZavorthControlAdapterInputFromZavorthControlRuntimeProjecti
     memoryWithReceipts: projection.memoryWithReceipts,
     agentSelfConfig: projection.agentSelfConfig,
     artifactMemory: projection.artifactMemory,
-    personalOpsAutopilot: projection.personalOpsAutopilot,
+    capabilityAutopilot: projection.capabilityAutopilot,
     agentTeamCompiler: projection.agentTeamCompiler,
     dynamicWorkflow: projection.dynamicWorkflow,
     effortControl: projection.effortControl,

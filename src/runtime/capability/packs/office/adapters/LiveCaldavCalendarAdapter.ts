@@ -4,7 +4,7 @@ import type {
   UniversalCalendarAdapter,
 } from '../UniversalCalendarContract.js';
 import { RFC5545Engine } from './RFC5545Engine.js';
-import { logger } from '../../../logger.js';
+import { logger } from '../../../../../logger.js';
 
 export interface LiveCaldavConfig {
   caldavUrl: string;

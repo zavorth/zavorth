@@ -1,6 +1,6 @@
 import {
-  PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION,
-  PersonalOpsAutopilotService,
+  CAPABILITY_AUTOPILOT_CONTRACT_VERSION,
+  CapabilityAutopilotService,
   type UniversalAgentRun,
 } from '../../../src/runtime/agent/index.js';
 
@@ -88,17 +88,17 @@ function createRun(overrides: Partial<UniversalAgentRun> = {}): UniversalAgentRu
   };
 }
 
-describe('PersonalOpsAutopilotService Personal Ops Autopilot', () => {
+describe('CapabilityAutopilotService Personal Ops Autopilot', () => {
   it('builds governed suggestions without executing mutable actions', () => {
-    const snapshot = new PersonalOpsAutopilotService({
+    const snapshot = new CapabilityAutopilotService({
       now: () => new Date('2026-05-04T00:40:00.000Z'),
     }).buildSnapshot({
       run: createRun(),
     });
 
     expect(snapshot).toEqual(expect.objectContaining({
-      contractVersion: PERSONAL_OPS_AUTOPILOT_CONTRACT_VERSION,
-      source: 'PersonalOpsAutopilotService',
+      contractVersion: CAPABILITY_AUTOPILOT_CONTRACT_VERSION,
+      source: 'CapabilityAutopilotService',
       status: 'waiting-approval',
       summary: expect.objectContaining({
         suggestionCount: expect.any(Number),
@@ -136,7 +136,7 @@ describe('PersonalOpsAutopilotService Personal Ops Autopilot', () => {
   });
 
   it('redacts secrets from suggestion text', () => {
-    const snapshot = new PersonalOpsAutopilotService().buildSnapshot({
+    const snapshot = new CapabilityAutopilotService().buildSnapshot({
       run: createRun({
         metadata: {
           runBudget: {
