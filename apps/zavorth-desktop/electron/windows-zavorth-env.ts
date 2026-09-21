@@ -13,13 +13,13 @@
  *      PATHEXT extensions first, empty extension LAST.
  *   2. chooseUpdaterArgs() — handOffWindowsBootstrapRecovery() must separate
  *      install provenance from updater viability. A bootstrap-complete marker
- *      can outlive a deleted legacy virtualenv, while the updater needs BOTH the legacy virtualenv the legacy Python toolchain
+ *      can outlive a deleted venv, while the updater needs BOTH the venv python
  *      and Zavorth launcher. Marker-only or partial runtimes must use --repair;
  *      only a runnable pair can use --update.
  *   3. resolveVenvHermesCommand() — unwrapWindowsVenvHermesCommand() returned
- *      the legacy virtualenv the legacy Python toolchain with NO runtime probe (bypassing the caller's
- *      --version check too), so a legacy virtualenv broken mid-update (e.g. missing
- *      the legacy Python toolchain-dotenv) was re-selected forever: Retry / "Repair install"
+ *      the venv python with NO runtime probe (bypassing the caller's
+ *      --version check too), so a venv broken mid-update (e.g. missing
+ *      python-dotenv) was re-selected forever: Retry / "Repair install"
  *      resolved the same dead interpreter instead of falling through to the
  *      bootstrap installer. The fix: probe-before-trust.
  *
@@ -62,9 +62,9 @@ export function buildPathExtCandidates(pathext: string | undefined, isWindows: b
 /**
  * Choose the Windows bootstrap-recovery invocation. The gentle in-place
  * updater can only start when both pieces of its runtime contract exist: the
- * legacy virtualenv the legacy Python toolchain interpreter and the Zavorth launcher that drives `zavorth update`.
+ * venv python interpreter and the Zavorth launcher that drives `zavorth update`.
  * A bootstrap-complete marker proves install provenance, not current runtime
- * usability, and may remain after the legacy virtualenv is removed or quarantined.
+ * usability, and may remain after the venv is removed or quarantined.
  *
  * @param {BootstrapRecoverySignals} signals
  * @param {string} branch
@@ -83,11 +83,11 @@ export function chooseUpdaterArgs(signals: BootstrapRecoverySignals, branch: str
 }
 
 /**
- * Resolve the site-packages directory entries for a the legacy Python toolchain legacy virtualenv.
+ * Resolve the site-packages directory entries for a python venv.
  *
- * On Windows, legacy virtualenv layout is `<venvRoot>/Lib/site-packages`.
- * On POSIX, it's `<venvRoot>/lib/the legacy Python toolchain<version>/site-packages` where
- * `<version>` (e.g. `3.12`) is read from the legacy virtualenv's `pyvenv.cfg`
+ * On Windows, venv layout is `<venvRoot>/Lib/site-packages`.
+ * On POSIX, it's `<venvRoot>/lib/python<version>/site-packages` where
+ * `<version>` (e.g. `3.12`) is read from the venv's `pyvenv.cfg`
  * `version_info` field.
  *
  * Returns only directories that actually exist on disk. Returns an empty

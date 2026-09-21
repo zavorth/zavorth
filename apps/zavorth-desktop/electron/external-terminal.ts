@@ -5,8 +5,8 @@
 // `zavorth --tui --resume <id>` there. Two problems have to be solved for that
 // to work anywhere:
 //
-//  1. WHAT to run. The desktop's Zavorth runtime is often a legacy virtualenv the legacy Python toolchain invoked
-//     as `the legacy Python toolchain -m the legacy CLI runtime.main`, not a `zavorth` on PATH — so the command
+//  1. WHAT to run. The desktop's Zavorth runtime is often a venv python invoked
+//     as `python -m hermes_cli.main`, not a `zavorth` on PATH — so the command
 //     and its PYTHONPATH have to be carried over verbatim. We write them into a
 //     small launcher script instead of trying to quote a nested command through
 //     a terminal emulator's `-e` argument, which every emulator parses

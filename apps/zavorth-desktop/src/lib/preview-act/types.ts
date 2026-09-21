@@ -1,5 +1,5 @@
 /**
- * PREVIEW ACT TYPES — the shapes the engine, the overlay, and the the legacy Python toolchain tool
+ * PREVIEW ACT TYPES — the shapes the engine, the overlay, and the python tool
  * all agree on.
  *
  * Declarations only. They erase at compile time, which is what lets the engine

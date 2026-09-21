@@ -6,10 +6,10 @@
 //      empty extension, or an extensionless Git-Bash `zavorth` shim shadows
 //      the real zavorth.cmd/zavorth.exe.
 //   2. chooseUpdaterArgs() — must distinguish a runnable updater from stale
-//      install provenance. The bootstrap marker can outlive the legacy virtualenv, and a
-//      partial legacy virtualenv cannot run the updater; those states require --repair.
-//   3. resolveVenvHermesCommand() — must probe the legacy virtualenv the legacy Python toolchain via
-//      canImportHermesCli() before trusting it, or a broken legacy virtualenv gets
+//      install provenance. The bootstrap marker can outlive the venv, and a
+//      partial venv cannot run the updater; those states require --repair.
+//   3. resolveVenvHermesCommand() — must probe the venv python via
+//      canImportHermesCli() before trusting it, or a broken venv gets
 //      re-selected forever instead of falling through to bootstrap.
 
 import assert from 'node:assert/strict'

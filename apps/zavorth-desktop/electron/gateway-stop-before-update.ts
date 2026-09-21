@@ -2,11 +2,11 @@
  * gateway-stop-before-update.ts
  *
  * Windows-only helper for the update hand-off (#70337): stop every
- * separately-running messaging gateway BEFORE the legacy virtualenv-shim lock poll.
+ * separately-running messaging gateway BEFORE the venv-shim lock poll.
  *
  * Why not just tree-kill gateway.pid's PID:
- *  - gateway.pid records the uv WORKER process, but the legacy virtualenv shim lock is
- *    held by its parent LAUNCHER (legacy virtualenv\Scripts\the legacy Python toolchain.exe). taskkill /T from
+ *  - gateway.pid records the uv WORKER process, but the venv shim lock is
+ *    held by its parent LAUNCHER (venv\Scripts\python.exe). taskkill /T from
  *    the worker PID does not reach parents, so the lock could survive.
  *  - a single gateway.pid read misses multi-profile setups entirely.
  *
@@ -39,8 +39,8 @@ export const GATEWAY_STOP_TIMEOUT_MS = 20_000
 /**
  * Best-effort stop of all-profile messaging gateways via the CLI.
  * Never throws: a wedged/absent CLI must not abort the update hand-off
- * (the shim-lock poll + the updater's legacy virtualenv-blocker scan still fail loudly
- * if the legacy virtualenv stays held). Returns true when the CLI ran (or was invoked
+ * (the shim-lock poll + the updater's venv-blocker scan still fail loudly
+ * if the venv stays held). Returns true when the CLI ran (or was invoked
  * with the injected spy), false when skipped (non-Windows / missing CLI).
  */
 export function stopGatewayBeforeUpdate(
@@ -54,7 +54,7 @@ export function stopGatewayBeforeUpdate(
 /**
  * Drain-semantics counterpart (#76057 review): `gateway stop --all` before
  * the lock gate takes gateways down even when the update later ABORTS
- * (legacy virtualenv-blocked by a user terminal, probe failure, updater spawn failure).
+ * (venv-blocked by a user terminal, probe failure, updater spawn failure).
  * The updater's own pause machinery resumes what it pauses — the Desktop
  * must mirror that on its abort paths, or a failed update strands every
  * profile's gateway stopped. Best-effort, never throws.

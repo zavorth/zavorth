@@ -1,9 +1,9 @@
 'use strict'
 
 /**
- * Tests for apps/desktop/electron/legacy virtualenv-blocker-scan.ts
+ * Tests for apps/desktop/electron/venv-blocker-scan.ts
  *
- * Run with: npx vitest run electron/legacy virtualenv-blocker-scan.test.ts
+ * Run with: npx vitest run electron/venv-blocker-scan.test.ts
  * (from apps/desktop; wired into npm test:desktop:platforms)
  */
 

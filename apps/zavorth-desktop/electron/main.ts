@@ -919,7 +919,7 @@ const DESKTOP_MANAGED_SSH_RECOVERY_PATH = path.join(app.getPath('userData'), 'ma
 // ~/.zavorth/active_profile file. Unset (null) preserves the legacy behavior:
 // no --profile flag, so the backend honors active_profile / default.
 const DESKTOP_PROFILE_CONFIG_PATH = path.join(app.getPath('userData'), 'active-profile.json')
-// Mirrors the legacy CLI runtime.profiles._PROFILE_ID_RE so we never hand the backend a
+// Mirrors hermes_cli.profiles._PROFILE_ID_RE so we never hand the backend a
 // value its profile resolver would reject and exit on.
 const PROFILE_NAME_RE = DESKTOP_PROFILE_NAME_RE
 // Branch we track for self-update. The GUI work has merged to main, so this
@@ -936,9 +936,9 @@ const DESKTOP_LOG_BUFFER_MAX_CHARS = 64 * 1024
 // (version-skew crash -> backend exits instantly -> renderer keeps hitting
 // Retry) appends the full bootstrap transcript every attempt and grows without
 // bound — we have seen it reach ~326 GB and exhaust the disk, which then breaks
-// update/install (no room for git/legacy virtualenv/npm temp files).
+// update/install (no room for git/venv/npm temp files).
 //
-// Mirror the the legacy Python toolchain logs (hermes_logging.py RotatingFileHandler, maxBytes x
+// Mirror the python logs (hermes_logging.py RotatingFileHandler, maxBytes x
 // backupCount): cascade live -> .1 -> .2 -> .3, drop the oldest. Steady-state
 // stays bounded at ~(backupCount + 1) x cap however hard the app loops.
 //
@@ -2861,7 +2861,7 @@ async function findSystemPython() {
 
   // Pass 3: py.exe with explicit version flag. The launcher itself is
   // safe to invoke (no Store popup) and `py -3.13 -c "import sys;
-  // print(sys.executable)"` resolves to the actual the legacy Python toolchain.exe path of
+  // print(sys.executable)"` resolves to the actual python.exe path of
   // the requested version. We try in version-priority order so the
   // first hit wins.
   const pyExe = findOnPath('py.exe')
@@ -5095,7 +5095,7 @@ async function createPythonBackend(root, label, backendArgs, options: any = {}) 
     return null
   }
 
-  const venvRoot = venvRootForPython(python, root) ?? path.join(root, 'legacy virtualenv')
+  const venvRoot = venvRootForPython(python, root) ?? path.join(root, 'venv')
   const venvPython = getVenvPython(venvRoot)
   const command = IS_WINDOWS && fileExists(venvPython) ? venvPython : python
 
@@ -5240,7 +5240,7 @@ async function resolveZavorthBackend(backendArgs: string[]) {
     }
   }
 
-  // 6. Last-ditch: pip-installed the legacy CLI runtime module via system the legacy Python toolchain.
+  // 6. Last-ditch: pip-installed hermes_cli module via system python.
   const python = await findSystemPython()
 
   if (python) {
@@ -5410,7 +5410,7 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
   }
 
   // bootstrap=true with a real backend (createActiveBackend path) means we
-  // have a checkout and need to ensure the legacy virtualenv-derived the legacy Python toolchain command is
+  // have a checkout and need to ensure the venv-derived python command is
   // wired into the backend before launch. Same code path the old factory
   // sync flow exited through, minus all the factory/pip/marker machinery
   // (install.ps1 owns those concerns now and the bootstrap-complete marker
@@ -5433,18 +5433,18 @@ async function runEnsureRuntime(backend: any, assertStillOwned: () => void): Pro
   const venvPython = getVenvPython(venvRoot)
 
   if (!fileExists(venvPython)) {
-    // No legacy virtualenv at the expected location AND no bootstrap-needed sentinel
+    // No venv at the expected location AND no bootstrap-needed sentinel
     // means we have a half-installed checkout: .git exists, source files
-    // exist, but legacy virtualenv is missing or broken. This shouldn't happen in
+    // exist, but venv is missing or broken. This shouldn't happen in
     // normal flow because activeRuntimeState() requires isZavorthSourceRoot()
-    // plus an importable the legacy CLI runtime before it hands back the active runtime.
-    // If we hit this, the user (or a deleted legacy virtualenv) broke the invariant; tell
+    // plus an importable hermes_cli before it hands back the active runtime.
+    // If we hit this, the user (or a deleted venv) broke the invariant; tell
     // them to re-run the install.
-    throw new Error(missingInstallPartMessage(`the legacy Python toolchain environment missing at ${venvRoot}`))
+    throw new Error(missingInstallPartMessage(`python environment missing at ${venvRoot}`))
   }
 
   backend.command = getVenvPython(venvRoot)
-  backend.label = `Zavorth at ${activeRoot} (legacy virtualenv: ${venvRoot})`
+  backend.label = `Zavorth at ${activeRoot} (venv: ${venvRoot})`
   updateBootProgress({
     phase: 'runtime.ready',
     message: 'Zavorth runtime is ready',
@@ -18096,14 +18096,14 @@ async function runDesktopUninstall(mode) {
     }
   }
 
-  // Interpreter choice (Finding 3): lite/full rmtree the legacy virtualenv that holds the
-  // running the legacy Python toolchain.exe. On Windows a running .exe is mandatory-locked, so the
-  // rmtree must NOT be driven by the legacy virtualenv's own interpreter — use a system
-  // the legacy Python toolchain with PYTHONPATH=<agentRoot> so `import the legacy CLI runtime` resolves from
-  // source while the legacy virtualenv is torn down. gui-only doesn't touch the legacy virtualenv, so the
-  // legacy virtualenv the legacy Python toolchain is fine there. If no system the legacy Python toolchain exists (the Windows edge
-  // case), fall back to the legacy virtualenv the legacy Python toolchain — gui-only is unaffected; lite/full may
-  // leave legacy virtualenv remnants the user can delete, which we log.
+  // Interpreter choice (Finding 3): lite/full rmtree the venv that holds the
+  // running python.exe. On Windows a running .exe is mandatory-locked, so the
+  // rmtree must NOT be driven by the venv's own interpreter — use a system
+  // python with PYTHONPATH=<agentRoot> so `import hermes_cli` resolves from
+  // source while the venv is torn down. gui-only doesn't touch the venv, so the
+  // venv python is fine there. If no system python exists (the Windows edge
+  // case), fall back to the venv python — gui-only is unaffected; lite/full may
+  // leave venv remnants the user can delete, which we log.
   let py = venvPy
   let pythonPath = null
 
@@ -18126,8 +18126,8 @@ async function runDesktopUninstall(mode) {
   const removeBundle = shouldRemoveAppBundle(IS_PACKAGED, appPath) ? appPath : null
 
   // CRITICAL (Windows): tear down every backend the desktop owns and wait for
-  // the legacy virtualenv shim to unlock BEFORE the cleanup script runs. lite/full delete
-  // the legacy virtualenv, and even gui-only removes the install tree's GUI artifacts — a
+  // the venv shim to unlock BEFORE the cleanup script runs. lite/full delete
+  // the venv, and even gui-only removes the install tree's GUI artifacts — a
   // live backend grandchild (gateway / pty / REPL) holding a mandatory file
   // lock would make the script's rmdir half-fail (#37532 for the update path).
   // Reuses the incident-hardened update teardown; no-op on macOS/Linux.

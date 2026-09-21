@@ -1,9 +1,9 @@
 'use strict'
 
 /**
- * legacy virtualenv-blocker-scan.ts
+ * venv-blocker-scan.ts
  *
- * Thin helper that runs the the legacy Python toolchain legacy virtualenv-blocker scan as a subprocess and
+ * Thin helper that runs the python venv-blocker scan as a subprocess and
  * returns a typed result for the Desktop update preflight.
  */
 
@@ -98,8 +98,8 @@ function classifyVenvBlocker(
 }
 
 /**
- * Stop only blockers that the fresh scanner identified as the legacy Python toolchain static-file
- * preview servers. Unknown the legacy Python toolchain/Zavorth processes are deliberately ignored.
+ * Stop only blockers that the fresh scanner identified as python static-file
+ * preview servers. Unknown python/Zavorth processes are deliberately ignored.
  */
 export async function stopSafeVenvBlockers(
   updateRoot: string,
@@ -143,7 +143,7 @@ export async function stopSafeVenvBlockers(
 }
 
 /**
- * Strictly validate and parse the JSON output from the legacy virtualenv-blocker scan.
+ * Strictly validate and parse the JSON output from the venv-blocker scan.
  * Pure function — no side effects.
  */
 export function parseVenvBlockerScanOutput(raw: string): ScanOutcome {
@@ -206,7 +206,7 @@ export function parseVenvBlockerScanOutput(raw: string): ScanOutcome {
 }
 
 /**
- * Run the legacy virtualenv-blocker scan subprocess.  Async so the Electron main-process
+ * Run the venv-blocker scan subprocess.  Async so the Electron main-process
  * event loop is never blocked by the psutil process scan (tens of seconds on a
  * loaded Windows box).  Accepts optional overrides for testing (dependency
  * injection).

@@ -6,7 +6,7 @@ import { dismissNotification, type NotificationInput, type NotificationKind, not
  * `AgentNotice` spine (`agent/credits_tracker.py`) as forwarded by
  * `tui_gateway/server.py`. Snake_case to match the wire.
  *
- * The `text` carries its own leading severity glyph (• ⚠ ✕ ✓) from the the legacy Python toolchain
+ * The `text` carries its own leading severity glyph (• ⚠ ✕ ✓) from the python
  * policy — that's how the CLI/TUI render it (glyph in a status line, no separate
  * icon). The desktop toast is different: every toast renders a kind icon, so we
  * strip the leading glyph and let that icon carry severity (see `stripGlyph`),
@@ -33,7 +33,7 @@ const LEVEL_TO_TOAST_KIND: Record<string, NotificationKind> = {
   warn: 'warning'
 }
 
-// The severity glyphs the the legacy Python toolchain notice policy prefixes (`•` `⚠` `✕`/`✗` `✓`),
+// The severity glyphs the python notice policy prefixes (`•` `⚠` `✕`/`✗` `✓`),
 // optionally with a variation selector, plus trailing space. Stripped for the
 // desktop toast because the toast already renders a kind icon.
 const LEADING_GLYPH = /^[•⚠✕✗✓]\uFE0F?\s*/u
@@ -118,7 +118,7 @@ export function noticeToToast(payload: AgentNoticePayload | undefined): Notifica
   const isTtl = payload?.kind === 'ttl'
   const ttl = typeof payload?.ttl_ms === 'number' && payload.ttl_ms > 0 ? payload.ttl_ms : undefined
 
-  // The the legacy Python toolchain notice text packs a trailing detail after a middot
+  // The python notice text packs a trailing detail after a middot
   // (`… used · $220.00 cap`, `Grant spent · $12.00 top-up left`). On one CLI/TUI
   // status line that reads fine, but the toast follows the title-plus-description
   // convention (Sonner/shadcn): the primary status is the message and the detail

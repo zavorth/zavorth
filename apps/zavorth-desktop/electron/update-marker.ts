@@ -8,7 +8,7 @@
  *
  * Why: if the user relaunches the desktop mid-update — the window vanished with
  * no progress and looks crashed — a fresh instance must NOT spawn its own local
- * backend. That backend re-locks the legacy virtualenv shim, the updater's straggler cleanup
+ * backend. That backend re-locks the venv shim, the updater's straggler cleanup
  * (`force_kill_other_hermes`, taskkill /IM zavorth.exe) kills it, the launch
  * fails with the 45s "backend didn't come up" timeout, and the user relaunches
  * into the same trap — an infinite respawn/kill loop. The desktop gates local
@@ -113,8 +113,8 @@ export function readLiveUpdateMarker(
  * the backend child, the renderer's WebSocket drops, and the renderer
  * immediately calls `ensureBackend()` → `waitForUpdateToFinish()`. Because
  * the updater hasn't written the marker yet, the gate sees no live update
- * and spawns a *new* backend — which re-locks `.pyd` files in the legacy virtualenv.
- * When the updater finally reaches the legacy virtualenv-rebuild stage it finds those
+ * and spawns a *new* backend — which re-locks `.pyd` files in the venv.
+ * When the updater finally reaches the venv-rebuild stage it finds those
  * files locked and the update bricks.
  *
  * Fix: the desktop writes the marker itself, using the spawned updater's

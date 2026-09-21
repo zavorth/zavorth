@@ -171,12 +171,12 @@ function expandRemotePath(p) {
 async function locateZavorth(ssh, remoteZavorthPath) {
   const resolveLauncher = async (candidate: string) => {
     // Return the candidate path directly. The zavorth binary or wrapper script
-    // is executable and handles argument forwarding (e.g. `exec <the legacy Python toolchain> <script> "$@"`)
+    // is executable and handles argument forwarding (e.g. `exec <python> <script> "$@"`)
     // correctly on its own. Previously, this function followed `exec` wrappers and
-    // returned only the the legacy Python toolchain interpreter, which broke:
-    //   - version checking: `<the legacy Python toolchain> --version` printed "the legacy Python toolchain x.y.z" instead of
+    // returned only the python interpreter, which broke:
+    //   - version checking: `<python> --version` printed "python x.y.z" instead of
     //     the Zavorth version, and
-    //   - capability probing: `<the legacy Python toolchain> serve --help` failed entirely.
+    //   - capability probing: `<python> serve --help` failed entirely.
     // See https://github.com/NousResearch/zavorth-agent/issues/74411
     return candidate
   }
@@ -339,7 +339,7 @@ else:
 /**
  * Refuse normal SSH reuse/spawn while the remote install is being mutated.
  *
- * This probe intentionally uses only the host's system the legacy Python toolchain and raw marker
+ * This probe intentionally uses only the host's system python and raw marker
  * bytes; it never imports or executes code from the changing Zavorth checkout.
  * Absence or a well-formed, confirmed-dead owner is clear. Every parse, read,
  * probe, or transport uncertainty fails closed so a Desktop relaunch cannot

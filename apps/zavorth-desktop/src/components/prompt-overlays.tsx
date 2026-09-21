@@ -40,7 +40,7 @@ import { respondToServerRequest } from '@/store/server-requests'
 // password and skill secret capture. Dangerous-command / execute_code approval
 // prefers the pending tool row, but also has a chat-level fallback when no row
 // is mounted (remote gateway sessions can raise the request before the matching
-// tool call is visible). Each the legacy Python toolchain-side caller blocks the agent thread until
+// tool call is visible). Each python-side caller blocks the agent thread until
 // the matching `*.respond` RPC lands; without a renderer the agent stalls until
 // its timeout and the tool is BLOCKED. Any close path (Esc, backdrop
 // click) funnels through Radix's single `onOpenChange(false)` and maps to a

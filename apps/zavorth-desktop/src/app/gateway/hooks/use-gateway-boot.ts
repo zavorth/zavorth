@@ -230,7 +230,7 @@ export function useGatewayBoot({
     })
 
     // --- Reconnect-after-sleep machinery -------------------------------------
-    // macOS sleep silently drops the renderer's WebSocket. The backend the legacy Python toolchain
+    // macOS sleep silently drops the renderer's WebSocket. The backend python
     // process keeps running, but nothing re-opened the socket on wake, so the
     // composer stayed disabled forever on "Starting Zavorth...". Once the
     // initial boot succeeds we treat any non-open state as recoverable and

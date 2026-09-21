@@ -19,7 +19,7 @@ interface ServeCandidate {
 // of crashing on an unknown subcommand.
 //
 // Fast path: read the runtime's own dashboard.py (instant, covers managed
-// installs, dev checkouts, and the Windows legacy virtualenv). Fallback: probe the CLI once
+// installs, dev checkouts, and the Windows venv). Fallback: probe the CLI once
 // (covers a bare `zavorth` resolved from PATH with no known source root). Result
 // is cached per resolved runtime so we probe at most once per backend — except
 // a probe that failed by timeout, which is evicted so the next start re-probes

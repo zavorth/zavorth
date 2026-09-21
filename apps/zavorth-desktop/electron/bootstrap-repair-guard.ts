@@ -7,27 +7,27 @@
  * renderer observes a transient backend failure (see issue #74874). The
  * classic failure fingerprint:
  *
- *   1. Backend the legacy Python toolchain process hits a transient GIL stall (e.g. heavy
+ *   1. Backend python process hits a transient GIL stall (e.g. heavy
  *      import, MCP discovery, a long-running agent turn).
  *   2. The renderer's WebSocket can't deliver the `gateway.ready` frame
  *      in time and treats the socket as dead.
  *   3. Renderer calls `zavorth:bootstrap:repair`.
- *   4. Bootstrap unconditionally force-reinstalls the legacy virtualenv, restarting
+ *   4. Bootstrap unconditionally force-reinstalls the venv, restarting
  *      the backend — which stalls again for the same reason.
  *   5. Renderer reports dead backend → another repair → infinite loop.
  *
  * The desktop should distinguish:
- *   - "the legacy virtualenv/install is genuinely broken" → hard reinstall is correct
+ *   - "the venv/install is genuinely broken" → hard reinstall is correct
  *   - "the runtime is healthy but temporarily stalled" → restart only,
- *     NOT a destructive reinstall that drops the legacy virtualenv
+ *     NOT a destructive reinstall that drops the venv
  *
  * What this module does
  * ─────────────────────
  * A pure decision helper. Given the current repair attempt count and a
  * hint about whether the live backend process still looks alive, return
  * whether the next repair should:
- *   - `hardReinstall: true`  → run the installer, recreate the legacy virtualenv
- *   - `hardReinstall: false` → restart the existing backend, keep the legacy virtualenv
+ *   - `hardReinstall: true`  → run the installer, recreate the venv
+ *   - `hardReinstall: false` → restart the existing backend, keep the venv
  *
  * Cap on soft restarts is bounded so an actually-corrupted install still
  * eventually escalates to a hard reinstall after repeated stalls — the
@@ -39,7 +39,7 @@
 
 export type RepairDecision =
   | {
-      /** Run the installer (recreate legacy virtualenv). Caller bypasses the active runtime. */
+      /** Run the installer (recreate venv). Caller bypasses the active runtime. */
       hardReinstall: true
       /** Human-readable rationale for the desktop log. */
       reason: string

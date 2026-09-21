@@ -1396,7 +1396,7 @@ test('connect() preserves an owned backend when a reuse transport throws', async
 
 test('validateRemotePath accepts absolute POSIX paths', () => {
   assert.doesNotThrow(() => validateRemotePath('/usr/bin/zavorth'))
-  assert.doesNotThrow(() => validateRemotePath('/home/user/.zavorth/zavorth-agent/legacy virtualenv/bin/zavorth'))
+  assert.doesNotThrow(() => validateRemotePath('/home/user/.zavorth/zavorth-agent/venv/bin/zavorth'))
 })
 
 test('validateRemotePath accepts ~/ prefix paths', () => {
@@ -1783,7 +1783,7 @@ test('connect replaces an exact-owned backend only after authenticated stale pro
 
   assert.equal(result.reused, false)
   // The kill goes through main's cleanupStale (ownership-proved SIGTERM with
-  // SIGKILL escalation, #91668) — the PR's the legacy Python toolchain re-proof command shape is
+  // SIGKILL escalation, #91668) — the PR's python re-proof command shape is
   // used by the managed-update path (terminateOwnedDashboardForUpdate), not
   // by connect's stale replacement. Assert the CONTRACT: the owned pid was
   // signalled and the record reclaimed.
@@ -1928,7 +1928,7 @@ test.skipIf(process.platform === 'win32')(
   'buildSpawnCommand quotes expandRemotePath fragments exactly once (real sh parse)',
   async () => {
     // expandRemotePath() output is pre-quoted; a second shq() ships literal quote
-    // characters to the remote the legacy Python toolchain. Parse the composed command with a real sh,
+    // characters to the remote python. Parse the composed command with a real sh,
     // as the remote login shell does, and require every path to come out clean.
     const cmd = buildSpawnCommand('/x/zavorth', 'work', {
       zavorthHome: '~/.zavorth',
@@ -1940,7 +1940,7 @@ test.skipIf(process.platform === 'win32')(
       lockMetadata: { ownershipId: OWNERSHIP_ID, spawnNonce: SPAWN_NONCE }
     })
 
-    // Capture the argv a remote shell would hand to the legacy Python toolchain, via a shim on PATH.
+    // Capture the argv a remote shell would hand to python, via a shim on PATH.
     const root = await mkdtemp(path.join(os.tmpdir(), 'zavorth-argv-shim-'))
 
     try {
@@ -1949,7 +1949,7 @@ test.skipIf(process.platform === 'win32')(
       await mkdir(shimDir)
       await mkdir(fakeHome)
       const argvFile = path.join(shimDir, 'argv')
-      await writeFile(path.join(shimDir, 'the legacy Python toolchain'), `#!/bin/sh\nprintf '%s\\0' "$@" > '${argvFile}'\n`, {
+      await writeFile(path.join(shimDir, 'python'), `#!/bin/sh\nprintf '%s\\0' "$@" > '${argvFile}'\n`, {
         mode: 0o755
       })
       await exec(cmd, {
@@ -1961,7 +1961,7 @@ test.skipIf(process.platform === 'win32')(
       assert.equal(
         argv[2],
         `${fakeHome}/.zavorth/.zavorth-update-in-progress.mutex`,
-        'mutex path must reach the legacy Python toolchain fully expanded, with no quote characters'
+        'mutex path must reach python fully expanded, with no quote characters'
       )
 
       // The payload assigns reservation/lock/owner_file before its mkdir loop.

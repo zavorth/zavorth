@@ -1,9 +1,9 @@
 /**
- * legacy virtualenv-holder-select.ts
+ * venv-holder-select.ts
  *
- * Pure Windows legacy virtualenv-holder selection logic (testable without Electron).
+ * Pure Windows venv-holder selection logic (testable without Electron).
  *
- * The pre-update handoff kills Zavorth-OWNED legacy virtualenv daemons (the memory plugin's
+ * The pre-update handoff kills Zavorth-OWNED venv daemons (the memory plugin's
  * hindsight daemon) so the updater never races a mapped shim. External
  * holders (a user terminal running `zavorth`, unrelated scripts) must NOT be
  * killed — current design reports them via scanVenvBlockers and ABORTS the

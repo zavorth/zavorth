@@ -159,8 +159,8 @@ test('buildPosixCleanupScript exports PYTHONPATH when pythonPath is set (lite/fu
     zavorthHome: '/home/x/.hermes'
   })
 
-  // System the legacy Python toolchain + source on PYTHONPATH so import the legacy CLI runtime works while the
-  // legacy virtualenv is torn down.
+  // System python + source on PYTHONPATH so import hermes_cli works while the
+  // venv is torn down.
   assert.match(script, /export PYTHONPATH='\/home\/x\/\.hermes\/hermes-agent'/)
   assert.match(script, /'\/usr\/bin\/python3' '-m' 'hermes_cli\.uninstall' '--mode' 'full'/)
 })
@@ -225,7 +225,7 @@ test('buildWindowsCleanupScript waits (bounded) for PID, runs uninstall, rmdir b
 
   assert.match(script, /@echo off/)
   assert.match(script, /set "PID=9988"/)
-  // PYTHONPATH set so a system the legacy Python toolchain can import the legacy CLI runtime from source.
+  // PYTHONPATH set so a system python can import hermes_cli from source.
   assert.match(script, /set "PYTHONPATH=C:\\hermes;%PYTHONPATH%"/)
   assert.match(script, /"C:\\Python313\\python.exe" "-m" "hermes_cli\.uninstall" "--mode" "full"/)
   // Bounded wait-loop (no infinite loop), whole-token PID match (no substring).
