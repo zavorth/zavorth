@@ -18,7 +18,7 @@ import {
 } from './external-link'
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const initialHermesDesktop = desktopWindow.zavorthDesktop
+const initialZavorthDesktop = desktopWindow.zavorthDesktop
 
 function installDesktopBridge(partial: Partial<Window['zavorthDesktop']> = {}) {
   desktopWindow.zavorthDesktop = {
@@ -44,8 +44,8 @@ afterEach(() => {
   vi.restoreAllMocks()
   cleanup()
 
-  if (initialHermesDesktop) {
-    desktopWindow.zavorthDesktop = initialHermesDesktop
+  if (initialZavorthDesktop) {
+    desktopWindow.zavorthDesktop = initialZavorthDesktop
   } else {
     delete desktopWindow.zavorthDesktop
   }

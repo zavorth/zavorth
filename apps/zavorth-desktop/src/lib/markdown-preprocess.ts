@@ -11,7 +11,7 @@ import { linkifySessionRefs } from '@/lib/session-refs'
 // show up in transcripts often enough to deserve the same hygiene.
 // A run of adjacent reasoning blocks collapses with their gap whitespace,
 // but a run that sat between two word chars must leave one space behind so
-// "no<thinking>…</thinking>Hermes" renders as "no Hermes", not "noHermes".
+// "no<thinking>…</thinking>Zavorth" renders as "no Zavorth", not "noZavorth".
 const REASONING_BLOCK_RE =
   /(?:<(think|thinking|reasoning|scratchpad|analysis|thought|reasoning_scratchpad)>[\s\S]*?<\/\1>\s*)+/gi
 // A reasoning tag line that opens and never closes still counts as reasoning:

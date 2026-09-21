@@ -703,7 +703,7 @@ const ErrorRecoveryActions: FC = () => {
     [copy.errorOpenLogsFailed, openLocalDir]
   )
 
-  const openHermesFolder = useCallback(
+  const openZavorthFolder = useCallback(
     () => openLocalDir(root => root.replace(/[\\/]+logs[\\/]*$/, ''), copy.errorOpenZavorthFolderFailed),
     [copy.errorOpenZavorthFolderFailed, openLocalDir]
   )
@@ -763,8 +763,8 @@ const ErrorRecoveryActions: FC = () => {
           to={updateApiKeyRoute(surface)}
         />
       )}
-      {plan.openHermesFolder && localFolders && (
-        <button className="aui-error-action" onClick={() => void openHermesFolder()} type="button">
+      {plan.openZavorthFolder && localFolders && (
+        <button className="aui-error-action" onClick={() => void openZavorthFolder()} type="button">
           {copy.errorOpenZavorthFolder}
         </button>
       )}

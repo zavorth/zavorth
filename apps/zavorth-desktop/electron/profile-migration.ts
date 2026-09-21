@@ -48,7 +48,7 @@ export function profileGatewayPidPath(name: string, zavorthHome: string, profile
   return name === 'default' ? `${zavorthHome}/gateway.pid` : `${profilesRoot}/${name}/gateway.pid`
 }
 
-function resolveHermesHome(profilesRoot: string, zavorthHome?: string): string {
+function resolveZavorthHome(profilesRoot: string, zavorthHome?: string): string {
   if (zavorthHome) {
     return zavorthHome
   }
@@ -114,7 +114,7 @@ export function findRunningGatewayProfiles(
     isZavorthProcess?: (pid: number) => boolean
   }
 ): string[] {
-  const home = resolveHermesHome(profilesRoot, deps.zavorthHome || deps.zavorthHome)
+  const home = resolveZavorthHome(profilesRoot, deps.zavorthHome || deps.zavorthHome)
   const isProcess = deps.isZavorthProcess || deps.isHermesProcess || (() => false)
   const running: string[] = []
 

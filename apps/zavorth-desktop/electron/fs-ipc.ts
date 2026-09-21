@@ -79,7 +79,7 @@ export function registerFsIpc({
   })
 
   // The LOCAL Desktop runtime-plugin root: `<HERMES_HOME>/desktop-plugins`,
-  // resolved from the main-process HERMES_HOME (see resolveHermesHome) — NOT from
+  // resolved from the main-process ZAVORTH_HOME (see resolveZavorthHome) — NOT from
   // the connected backend. A remote backend reports its own `hermes_home` over
   // the gateway, which is a path on the REMOTE box; deriving the plugin dir from
   // it yields `undefined/desktop-plugins` (or a non-existent remote path) and the

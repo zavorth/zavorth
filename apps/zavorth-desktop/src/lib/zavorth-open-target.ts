@@ -122,8 +122,6 @@ export function normalizeZavorthOpenString(raw: string): string | null {
   return null
 }
 
-export const normalizeHermesOpenString = normalizeZavorthOpenString
-
 /** Resolve any supported activate/open target to a hash-router path, or null. */
 export function resolveZavorthOpenPath(target: ZavorthOpenTarget | null | undefined): string | null {
   if (target == null) {
@@ -155,8 +153,6 @@ export function resolveZavorthOpenPath(target: ZavorthOpenTarget | null | undefi
   return null
 }
 
-export const resolveHermesOpenPath = resolveZavorthOpenPath
-
 /**
  * Build a navigate path from a parsed deep-link payload
  * (`zavorth://<kind>/<name>?…` → kind/name/params).
@@ -176,8 +172,6 @@ export function pathFromZavorthDeepLink(kind: string, name: string, params: Reco
 
   return resolveZavorthOpenPath({ path: `/${kind}/${name.replace(/^\//, '')}`, params })
 }
-
-export const pathFromHermesDeepLink = pathFromZavorthDeepLink
 
 /** Convenience for `zavorth://open/<name>?…` payloads. */
 export function pathFromOpenDeepLink(name: string, params: Record<string, string> = {}): string | null {
