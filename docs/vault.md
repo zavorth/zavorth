@@ -2,7 +2,7 @@
 
 ## 1. Overview & Architectural Doctrine
 
-Zavorth provides an enterprise-grade, encrypted credential vault coupled with automated, governed site sign-in capabilities. Inspired by secure agent architectures and credential-isolated runtimes (e.g., hermes-agent and OpenClaw 2.0), the Zavorth Vault guarantees **zero raw credential leakage to LLM prompts, model context, conversational history, or system logs**.
+Zavorth provides an enterprise-grade, encrypted credential vault coupled with automated, governed site sign-in capabilities. Built as a credential-isolated runtime, the Zavorth Vault guarantees **zero raw credential leakage to LLM prompts, model context, conversational history, or system logs**.
 
 ### Secrecy Doctrine
 1. **Opaque SecretRef Emission**: When credentials (logins, API keys, payment cards, TOTP secrets) are stored, the vault emits an opaque reference token (`ExternalAgentSecretRef/v1`).

@@ -1,120 +1,77 @@
-# Hermes Desktop ☤
+# Zavorth Desktop
 
-<p align="center">
-  <a href="https://github.com/NousResearch/hermes-agent/releases"><img src="https://img.shields.io/badge/Download-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-FFD700?style=for-the-badge" alt="Download"></a>
-  <a href="https://hermes-agent.nousresearch.com/docs/"><img src="https://img.shields.io/badge/Docs-hermes--agent.nousresearch.com-FFD700?style=for-the-badge" alt="Documentation"></a>
-  <a href="https://discord.gg/NousResearch"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="https://github.com/NousResearch/hermes-agent/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT"></a>
-</p>
-
-**The native desktop app for [Hermes Agent](../../README.md) — the self-improving AI agent from [Nous Research](https://nousresearch.com).** Same agent, same skills, same memory as the CLI and gateway, in a polished native window — chat with streaming tool output, side-by-side previews, a file browser, voice, and settings, no terminal required. Available for **macOS, Windows, and Linux**.
+**The native desktop shell for [Zavorth](../../README.md).** The same governed agent as the CLI and gateways, in a polished native window — chat with streaming tool output, approvals, memory, skills, channels, and settings, no terminal required. Available for **macOS, Windows, and Linux**.
 
 <table>
-<tr><td><b>Chat with the full agent</b></td><td>Streaming responses, live tool activity, structured tool summaries, and the same conversation history as every other Hermes surface.</td></tr>
-<tr><td><b>Side-by-side previews</b></td><td>Render web pages, files, and tool outputs in a right-hand pane while you keep chatting.</td></tr>
-<tr><td><b>File browser</b></td><td>Explore and preview the working directory without leaving the app.</td></tr>
-<tr><td><b>Voice</b></td><td>Talk to Hermes and hear it back.</td></tr>
-<tr><td><b>Settings & onboarding</b></td><td>Manage providers, models, tools, and credentials from a real UI. First-run setup gets you to your first message in seconds.</td></tr>
-<tr><td><b>Stays current</b></td><td>Built-in updates pull the latest agent and rebuild the app in place.</td></tr>
+<tr><td><b>Chat with the full agent</b></td><td>Streaming responses, live tool activity, and the same conversation history as every other Zavorth surface.</td></tr>
+<tr><td><b>Approvals first</b></td><td>Sensitive actions pause for an explicit, timed approval with full context before anything runs.</td></tr>
+<tr><td><b>Memory & skills</b></td><td>Inspect and manage memory, skills, channels, providers, and credentials from a real UI.</td></tr>
+<tr><td><b>Settings & onboarding</b></td><td>First-run setup gets you to your first message in seconds: audience, provider, trust posture.</td></tr>
+<tr><td><b>Stays current</b></td><td>Built-in update affordances keep the runtime and the app in place.</td></tr>
 </table>
+
+See [Zavorth Desktop and Setup](../../docs/zavorth-desktop-setup.md) for the full Setup → Desktop → chat flow.
 
 ---
 
 ## Install
 
-### Install with Hermes (recommended)
+### Zavorth Setup (recommended)
 
-Already have the Hermes CLI? Just run:
+Start the **Setup** app: it installs, updates, or repairs the local runtime, then open **Zavorth Desktop**. On first run, choose an audience (**Personal** / **Developer** / **Business**), connect a provider, set the trust posture, then make a safe first ask.
+
+Prefer the terminal? The CLI remains optional for operators:
 
 ```bash
-hermes desktop
+zavorth setup
+zavorth start
+zavorth open
 ```
-
-It builds and launches the GUI against your existing install — same config, keys, sessions, and skills. If Desktop cannot find a usable runtime or saved remote connection, first launch lets you connect to an existing Hermes gateway or install Hermes locally. Local onboarding then walks you through choosing a provider and model.
 
 ### Prebuilt installers
 
-Prebuilt installers are built and distributed via [the Hermes Desktop website.](https://hermes-agent.nousresearch.com/).
-
----
-
-## Updating
-
-The app checks for updates in the background and offers a one-click update when one is ready. You can also update any time from the CLI:
-
-```bash
-hermes update
-```
-
----
-
-## Requirements
-
-The installer handles everything for you (Python 3.11+, a portable Git, ripgrep).
+Installers are published via GitHub Releases (DMG + zip for macOS, NSIS + MSI for Windows, AppImage + deb + rpm for Linux).
 
 ---
 
 ## Development
 
-Want to hack on the app itself? Install workspace deps from the repo root once, then run the dev server from this directory:
+Requires Node.js 22+ for desktop development (see `engines` in `package.json`). Install workspace deps from the repo root once, then run the dev server from this directory:
 
 ```bash
-npm install          # from repo root — links apps/desktop, web, apps/shared
-cd apps/desktop
-npm run dev          # Vite renderer + Electron, which boots the Python backend
+npm install          # from repo root
+cd apps/zavorth-desktop
+npm run dev          # Vite renderer (127.0.0.1:5174) + Electron
 ```
 
-Point the app at a specific source checkout, or sandbox it away from your real config:
+Other useful entry points (all defined in `package.json`):
 
 ```bash
-# throwaway HERMES_HOME, separate Electron userData, distinct app name to avoid the single-instance lock
-../scripts/dev-sandbox.sh npm run dev
-HERMES_DESKTOP_HERMES_ROOT=/path/to/clone npm run dev
-HERMES_HOME=/tmp/throwaway npm run dev
 npm run dev:fake-boot   # exercise the startup overlay with deterministic delays
+npm run pack            # unpacked app under release/ (no installer)
+npm run dist:mac        # DMG + zip
+npm run dist:win        # NSIS + MSI
+npm run dist:linux      # AppImage + deb + rpm
 ```
-
-### Building installers
-
-```bash
-npm run dist:mac     # DMG + zip
-npm run dist:win     # NSIS + MSI
-npm run dist:linux   # AppImage + deb + rpm
-npm run pack         # unpacked app under release/ (no installer)
-```
-
-Installers are built and uploaded to GitHub Releases manually. macOS/Windows signing & notarization happen automatically when the relevant credentials are present in the environment (`CSC_LINK` / `CSC_KEY_PASSWORD` / `APPLE_*` for macOS, `WIN_CSC_*` for Windows).
 
 ### How it works
 
-The packaged app ships the Electron shell and a native React chat surface. On
-first launch it can install the Hermes Agent runtime into `HERMES_HOME`
-(`~/.hermes`, or `%LOCALAPPDATA%\hermes` on Windows), using the same layout as a
-CLI install.
+The packaged app ships the Electron shell and a native React chat surface. On first launch it resolves a runnable backend and starts the native Zavorth runtime (Node.js) from the managed install layout.
 
 The app has three boundaries:
 
 - **Electron** resolves and validates a runnable backend, owns native
-  filesystem/git/window capabilities, and exposes a narrow preload bridge.
-- **React** owns the Desktop routes, panes, interaction state, and
-  `@assistant-ui/react` transcript.
-- **Hermes Agent** runs as a headless `hermes serve` process and exposes the
-  `tui_gateway` JSON-RPC/WebSocket API. The renderer connects through
-  [`apps/shared`](../shared/), which is also used by the browser dashboard.
+  filesystem/window capabilities, holds the runtime token in the main process,
+  and exposes a narrow preload bridge. The renderer only sends local API
+  paths; the main process injects the bearer token and blocks non-API or
+  unsafe paths.
+- **React** owns the Desktop routes, panes, interaction state, and transcript.
+- **The Zavorth runtime** owns the work: sessions, tools, model calls,
+  streaming, approvals, and receipts.
 
-Backend resolution is an ordered ladder:
-
-1. `HERMES_DESKTOP_HERMES_ROOT`
-2. the current source checkout during development
-3. a completed managed install
-4. `HERMES_DESKTOP_HERMES`, or `hermes` on `PATH`
-5. a system Python that can import the Hermes runtime
-6. the first-launch bootstrap installer
-
-Candidates are probed before use; an existing shim or interpreter is not enough.
-A runtime that predates `serve` falls back to headless
-`dashboard --no-open`. This is compatibility for the backend command only and
-does not launch or embed the dashboard UI.
+Backend resolution is an ordered ladder: the current source checkout during
+development, a completed managed install, then the first-launch installer.
+Candidates are probed before use; an existing interpreter alone is not enough.
 
 The Electron orchestration entry point is `electron/main.ts`; pure resolution,
 probe, hardening, and platform policies live in focused modules beside it. The
@@ -127,64 +84,6 @@ Before changing the app, read:
   transport, performance, and testing rules.
 - [`DESIGN.md`](./DESIGN.md): visual system, information architecture, motion,
   direct manipulation, and keyboard behavior.
-
-### Connections, projects, and switching
-
-Desktop supports a managed local backend, explicit remote gateways, and Hermes
-Cloud connections. Remote and cloud modes use the same remote-capability path;
-authentication and discovery differ, not the renderer feature model.
-
-When no usable local runtime or saved remote connection exists, the first-run
-screen offers **Connect to existing Hermes** before starting the local installer.
-Desktop probes the gateway to discover token or OAuth authentication, requires a
-successful HTTP and WebSocket connection test, and saves the connection using
-the same encrypted Desktop configuration used by Settings. A saved remote
-connection bypasses this choice on later launches. The regular Desktop build
-still includes the local-install option; this is a remote operating mode, not a
-separate client-only application.
-
-In remote mode the gateway host is the execution boundary: agent tools,
-terminal commands, and file operations run against the remote Hermes host, not
-the computer displaying the Desktop UI.
-
-Remote gateways that sit behind an access proxy may require extra headers on
-every HTTP and WebSocket request. Configure them per connection in Settings →
-Connections (Extra gateway headers), or add a `headers` object to Desktop's
-Electron `userData/connection.json` remote block:
-
-```json
-{
-  "mode": "remote",
-  "remote": {
-    "url": "https://hermes.example.com",
-    "authMode": "token",
-    "token": { "encoding": "safeStorage", "value": "..." },
-    "headers": {
-      "CF-Access-Client-Id": { "encoding": "safeStorage", "value": "..." },
-      "CF-Access-Client-Secret": { "encoding": "safeStorage", "value": "..." }
-    }
-  }
-}
-```
-
-Per-profile remote entries under `profiles[name].headers` use the same shape.
-Desktop applies these headers only to matching remote gateway requests, treats
-`https` and `wss` as the same gateway origin for WebSocket upgrades, and drops
-transport- or Hermes-managed header names such as `Authorization`, `Cookie`,
-`Host`, `Origin`, `Referer`, and `X-Hermes-Session-Token`.
-
-Projects are the workspace abstraction. A project may own multiple folders,
-repositories, worktrees, and sessions; a bare new chat remains detached unless
-the user enters a project or configures a default project directory. Use the
-Projects UI rather than adding a second per-session folder-picker workflow.
-
-Changing profiles or connection modes is a soft workspace switch, not another
-cold boot. The shell and current management overlay remain mounted while
-gateway-bound nanostores are wiped, query-backed data is invalidated, and the
-new connection repopulates skeletons. This prevents rows or transcripts from
-the previous gateway bleeding into the next one. Switching changes only the
-foreground view and request route: it does not cancel turns or stop a backend,
-and retained background sockets continue receiving events from running jobs.
 
 ### Verification
 
@@ -203,42 +102,12 @@ release-path changes.
 
 ### Troubleshooting
 
-Boot logs land in `HERMES_HOME/logs/desktop.log` (includes backend output and recent Python tracebacks) — check it first if the app reports a boot failure.
+The runtime home defaults to `~/.zavorth` (override with the `ZAVORTH_HOME` env var). Managed Node.js lives under `%LOCALAPPDATA%\zavorth\node` on Windows and `$ZAVORTH_HOME/node/bin` on POSIX systems.
 
-**macOS / Linux:**
-
-```bash
-# Force a clean first-launch setup
-rm "$HOME/.hermes/hermes-agent/.hermes-bootstrap-complete"
-# Rebuild a broken Python venv
-rm -rf "$HOME/.hermes/hermes-agent/venv"
-# Reset a stuck macOS microphone prompt (macOS only)
-tccutil reset Microphone com.nousresearch.hermes
-```
-
-**Windows (PowerShell):**
-
-```powershell
-# Force a clean first-launch setup
-Remove-Item "$env:LOCALAPPDATA\hermes\hermes-agent\.hermes-bootstrap-complete"
-# Rebuild a broken Python venv
-Remove-Item -Recurse -Force "$env:LOCALAPPDATA\hermes\hermes-agent\venv"
-```
-
-> The default Hermes home on Windows is `%LOCALAPPDATA%\hermes`. Set the `HERMES_HOME` env var if you've relocated it.
-
----
-
-## Community
-
-- 💬 [Discord](https://discord.gg/NousResearch)
-- 📖 [Documentation](https://hermes-agent.nousresearch.com/docs/)
-- 🐛 [Issues](https://github.com/NousResearch/hermes-agent/issues)
+For boot failures, open the log folder from the app (the Desktop can reveal it after a failed start) and check the backend output first. For guided repair, re-run the **Setup** app or see [troubleshooting](../../docs/troubleshooting.md).
 
 ---
 
 ## License
 
 MIT — see [LICENSE](../../LICENSE).
-
-Built by [Nous Research](https://nousresearch.com).
