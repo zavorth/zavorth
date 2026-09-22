@@ -242,7 +242,7 @@ function launchFresh() {
 
   const sandbox = fs.mkdtempSync(`${FRESH_SANDBOX_ROOT}-`)
   const userDataDir = path.join(sandbox, 'electron-user-data')
-  const zavorthHome = path.join(sandbox, 'hermes-home')
+  const zavorthHome = path.join(sandbox, 'zavorth-home')
   const cwd = path.join(sandbox, 'workspace')
 
   fs.mkdirSync(userDataDir, { recursive: true })
@@ -262,7 +262,6 @@ function launchFresh() {
   env.ZAVORTH_DESKTOP_USER_DATA_DIR = userDataDir
   env.ZAVORTH_HOME = zavorthHome
   delete env.ZAVORTH_DESKTOP_BACKEND_ROOT
-  delete env.HERMES_DESKTOP_HERMES_ROOT
 
   const child = spawn(APP.binary, [], {
     cwd: os.homedir(),
@@ -275,7 +274,7 @@ function launchFresh() {
   console.log('\nFresh install sandbox:')
   console.log(`  root: ${sandbox}`)
   console.log(`  electron userData: ${userDataDir}`)
-  console.log(`  HERMES_HOME: ${zavorthHome}`)
+  console.log(`  ZAVORTH_HOME: ${zavorthHome}`)
   console.log(`  cwd: ${cwd}`)
 
   return { runtimeRoot: path.join(zavorthHome, 'node') }

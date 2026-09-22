@@ -1183,7 +1183,7 @@ async function runRendererChecks(cdp, label, runDir, mock, appPid, journalContra
 }
 
 async function withTemporarySandbox(label, body) {
-  const sandbox = mkdtempSync(join(tmpdir(), `hermes-short-session-${label}-`))
+  const sandbox = mkdtempSync(join(tmpdir(), `zavorth-short-session-${label}-`))
 
   try {
     return await body(sandbox)
@@ -1254,9 +1254,9 @@ function promoteAttemptArtifacts(output, label, index, warmup, attempt) {
 
 async function executeRunInSandboxAttempt(target, index, warmup, mock, output, sandbox, attempt) {
   const runDir = runDirForAttempt(output, target.label, index, warmup, attempt)
-  const hermesHome = join(sandbox, 'hermes-home')
+  const zavorthHome = join(sandbox, 'zavorth-home')
   const userData = join(sandbox, 'electron-user-data')
-  const desktopLog = join(hermesHome, 'logs', 'desktop.log')
+  const desktopLog = join(zavorthHome, 'logs', 'desktop.log')
   const stdoutPath = join(runDir, 'electron.stdout.log')
   const stderrPath = join(runDir, 'electron.stderr.log')
   const eventsPath = join(runDir, 'events.jsonl')
@@ -1264,7 +1264,7 @@ async function executeRunInSandboxAttempt(target, index, warmup, mock, output, s
 
   mkdirSync(runDir, { recursive: true })
   mkdirSync(userData, { recursive: true })
-  writeSandboxConfig(hermesHome, mock.url)
+  writeSandboxConfig(zavorthHome, mock.url)
 
   const electron = require('electron')
   const stdoutLog = createWriteStream(stdoutPath)
@@ -1283,11 +1283,11 @@ async function executeRunInSandboxAttempt(target, index, warmup, mock, output, s
     {
       cwd: target.targetDesktop,
       env: sanitizedEnv({
-        HERMES_DESKTOP_APP_NAME: `ZavorthShortSession-${target.label}-${process.pid}-${index}-${warmup ? 'w' : 'm'}-${attempt}`,
-        HERMES_DESKTOP_HERMES_ROOT: target.targetRoot,
-        HERMES_DESKTOP_IGNORE_EXISTING: '1',
-        HERMES_DESKTOP_USER_DATA_DIR: userData,
-        HERMES_HOME: hermesHome,
+        ZAVORTH_DESKTOP_APP_NAME: `ZavorthShortSession-${target.label}-${process.pid}-${index}-${warmup ? 'w' : 'm'}-${attempt}`,
+        ZAVORTH_DESKTOP_ZAVORTH_ROOT: target.targetRoot,
+        ZAVORTH_DESKTOP_IGNORE_EXISTING: '1',
+        ZAVORTH_DESKTOP_USER_DATA_DIR: userData,
+        ZAVORTH_HOME: zavorthHome,
         SHORT_SESSION_API_KEY: 'local-diagnostic-only'
       }),
       stdio: ['ignore', 'pipe', 'pipe']
@@ -1616,7 +1616,7 @@ async function main() {
   mkdirSync(options.output, { recursive: true })
   writeFileSync(join(options.output, 'environment.json'), `${JSON.stringify(plan, null, 2)}\n`)
 
-  const ephemeralRoot = mkdtempSync(join(tmpdir(), 'hermes-short-session-ab-'))
+  const ephemeralRoot = mkdtempSync(join(tmpdir(), 'zavorth-short-session-ab-'))
   const prepared = []
   const mock = await startMockInference()
 

@@ -25,11 +25,11 @@ const MIN_PORT_ANNOUNCE_TIMEOUT_MS = 45_000
 
 /**
  * Resolve the port-announcement deadline. Honors the
- * ZAVORTH_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS (or legacy HERMES_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS)
+ * ZAVORTH_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS
  * env override, clamped to a sane floor so a bad value can't make boot flakier than the default.
  */
 function resolvePortAnnounceTimeoutMs(env = process.env) {
-  const raw = env.ZAVORTH_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS ?? env.HERMES_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS
+  const raw = env.ZAVORTH_DESKTOP_PORT_ANNOUNCE_TIMEOUT_MS
   const parsed = Number(raw)
 
   if (Number.isFinite(parsed) && parsed > 0) {
@@ -40,8 +40,8 @@ function resolvePortAnnounceTimeoutMs(env = process.env) {
 }
 
 /**
- * Watch a child process's stdout for the `HERMES_(BACKEND|DASHBOARD)_READY
- * port=<N>` line that web_server.py prints after uvicorn binds its socket.
+ * Watch a child process's stdout for the `ZAVORTH_(BACKEND|DASHBOARD)_READY
+ * port=<N>` line the backend prints after binding its socket.
  *
  * Returns the parsed port. Rejects if:
  *   - the child exits before emitting the line

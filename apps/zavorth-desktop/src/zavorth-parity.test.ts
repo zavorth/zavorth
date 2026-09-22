@@ -17,7 +17,7 @@ import {
   testMcpServer
 } from './zavorth'
 
-describe('Hermes REST parity helpers (hub / mcp / maintenance)', () => {
+describe('Zavorth REST parity helpers (hub / mcp / maintenance)', () => {
   let api: ReturnType<typeof vi.fn>
 
   beforeEach(() => {

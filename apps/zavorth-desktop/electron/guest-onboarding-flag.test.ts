@@ -45,13 +45,13 @@ test('desktopBackendSpawnEnv stamps the launch decision last and never lets an i
 })
 
 test('remote SSH spawn command carries ZAVORTH_GUEST_ONBOARDING=1 only when the launch decided on', () => {
-  const on = buildSpawnCommand('/x/hermes', 'work', { logPath: '~/.hermes/log', guestOnboarding: true })
+  const on = buildSpawnCommand('/x/zavorth', 'work', { logPath: '~/.hermes/log', guestOnboarding: true })
   assert.match(on, /exec env ZAVORTH_DESKTOP=1 ZAVORTH_GUEST_ONBOARDING=1 /)
 
-  const off = buildSpawnCommand('/x/hermes', 'work', { logPath: '~/.hermes/log', guestOnboarding: false })
+  const off = buildSpawnCommand('/x/zavorth', 'work', { logPath: '~/.hermes/log', guestOnboarding: false })
   assert.match(off, /exec env ZAVORTH_DESKTOP=1 /)
   assert.doesNotMatch(off, /ZAVORTH_GUEST_ONBOARDING/)
 
-  const unset = buildSpawnCommand('/x/hermes', 'work', { logPath: '~/.hermes/log' })
+  const unset = buildSpawnCommand('/x/zavorth', 'work', { logPath: '~/.hermes/log' })
   assert.doesNotMatch(unset, /ZAVORTH_GUEST_ONBOARDING/)
 })

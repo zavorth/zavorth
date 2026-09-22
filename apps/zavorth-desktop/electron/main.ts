@@ -796,19 +796,13 @@ if (INSTALL_STAMP) {
   )
 }
 
-// ZAVORTH_HOME — the user-facing root for everything Zavorth-related. Mirrors
-// scripts/install.ps1's $ZavorthHome and scripts/install.sh's $ZAVORTH_HOME.
+// ZAVORTH_HOME — the user-facing root for everything Zavorth-related.
 //
 // Defaults:
-//   Windows: %LOCALAPPDATA%\hermes (matches install.ps1)
-//   macOS / Linux: ~/.hermes (matches install.sh)
+//   Windows: %LOCALAPPDATA%\Zavorth
+//   macOS / Linux: ~/.zavorth
 //
-// Special case for Windows: if the user has a legacy ~/.hermes directory
-// (e.g., from a prior pip install or a manual setup) AND no
-// %LOCALAPPDATA%\hermes yet, prefer the legacy path so we don't orphan their
-// existing config / sessions / .env. New installs go to %LOCALAPPDATA%.
-//
-// HERMES_DESKTOP_USER_DATA_DIR (used by test:desktop:fresh) puts the sandbox
+// ZAVORTH_DESKTOP_USER_DATA_DIR (used by test:desktop:fresh) puts the sandbox
 // ZAVORTH_HOME beneath the throwaway userData dir so a fresh-install run never
 // touches the user's real ~/.zavorth / %LOCALAPPDATA%\Zavorth.
 function resolveZavorthHome() {
@@ -1385,7 +1379,7 @@ app.setName(APP_NAME)
 // need this, so gate it on Windows. (Fixes: desktop approval/turn notifications
 // never firing on Windows.)
 if (IS_WINDOWS) {
-  app.setAppUserModelId('com.nousresearch.hermes')
+  app.setAppUserModelId('app.zavorth.desktop')
 }
 
 // Seed the native About panel with the live Zavorth version. This is refreshed
@@ -1512,7 +1506,7 @@ const profileDeletionGate = new ProfileDeletionGate()
 // exist while a non-primary profile is actively being chatted through.
 // Pool sizing is a device preference (Settings → Advanced → pool rows), not a
 // launch constant: mutable at runtime, persisted in userData, applied live.
-// The legacy HERMES_DESKTOP_POOL_* env vars remain the initial-value fallback
+// The ZAVORTH_DESKTOP_POOL_* env vars remain the initial-value fallback
 // for scripted/headless setups; after launch the stored preference wins.
 const POOL_LIMITS_PATH = path.join(app.getPath('userData'), 'pool-limits.json')
 
@@ -1529,8 +1523,8 @@ function readPersistedPoolLimits() {
     // setups keep working. Log which source won: a silently-ignored env var
     // here costs a scripted-setup user a debugging session.
     const fromEnv = clampPoolLimits({
-      maxBackends: Number(process.env.HERMES_DESKTOP_POOL_MAX) || undefined,
-      idleMs: Number(process.env.HERMES_DESKTOP_POOL_IDLE_MS) || undefined
+      maxBackends: Number(process.env.ZAVORTH_DESKTOP_POOL_MAX) || undefined,
+      idleMs: Number(process.env.ZAVORTH_DESKTOP_POOL_IDLE_MS) || undefined
     })
 
     if (fromEnv.maxBackends !== POOL_LIMITS_DEFAULTS.maxBackends || fromEnv.idleMs !== POOL_LIMITS_DEFAULTS.idleMs) {
@@ -1705,7 +1699,7 @@ function setPoolLimits(raw) {
 //     not when the idle reaper definitively tears a backend down.
 const POOL_KEEPALIVE_FRESH_MS = Math.max(
   120_000,
-  Number(process.env.HERMES_DESKTOP_POOL_KEEPALIVE_FRESH_MS) || 4 * 60_000
+  Number(process.env.ZAVORTH_DESKTOP_POOL_KEEPALIVE_FRESH_MS) || 4 * 60_000
 )
 
 let poolIdleReaper = null
@@ -2893,8 +2887,8 @@ async function findSystemPython() {
   return null
 }
 
-// findGitBash — locate bash.exe on Windows. Resolves HERMES_GIT_BASH_PATH
-// first (mirrors tools/environments/local.py:_find_bash), then PortableGit,
+// findGitBash — locate bash.exe on Windows. Resolves ZAVORTH_GIT_BASH_PATH
+// first, then PortableGit,
 // standard install locations, and finally PATH.
 function findGitBash() {
   return _findGitBash({
@@ -2956,7 +2950,7 @@ function venvRootForPython(python: string, root: string) {
 // This makes "no flashing windows" a property of the one backend launch rather
 // than a flag that has to be remembered at every descendant spawn site. Restoring
 // console python also restores stdout, so the backend announces its port on the
-// normal HERMES_DASHBOARD_READY stdout line and no ready-file side channel is
+// normal ZAVORTH_DASHBOARD_READY stdout line and no ready-file side channel is
 // needed.
 
 function makeDashboardReadyFile() {
@@ -9837,7 +9831,7 @@ async function sanitizeDesktopConnectionConfig(config = readDesktopConnectionCon
   const scoped = key ? config.profiles?.[key] || null : null
   const block = key ? scoped || {} : config.remote || {}
 
-  const envOverride = key ? false : Boolean(process.env.HERMES_DESKTOP_REMOTE_URL)
+  const envOverride = key ? false : Boolean(process.env.ZAVORTH_DESKTOP_REMOTE_URL)
   const savedMode = key ? scoped?.mode : config.mode
   const ssh = savedMode === 'ssh' ? normalizeSshConfig(block) : null
 
@@ -9845,7 +9839,7 @@ async function sanitizeDesktopConnectionConfig(config = readDesktopConnectionCon
 
   const remoteToken = decryptDesktopSecret(block.token)
   const authMode = normAuthMode(block.authMode)
-  const remoteUrl = envOverride ? String(process.env.HERMES_DESKTOP_REMOTE_URL || '') : String(block.url || '')
+  const remoteUrl = envOverride ? String(process.env.ZAVORTH_DESKTOP_REMOTE_URL || '') : String(block.url || '')
   const mode = envOverride ? 'remote' : savedMode === 'ssh' ? 'ssh' : modeIsRemoteLike(savedMode) ? savedMode : 'local'
 
   // Whether the OS keyring (safeStorage) can encrypt the saved token. When
@@ -9900,7 +9894,7 @@ async function sanitizeDesktopConnectionConfig(config = readDesktopConnectionCon
     sshRemoteZavorthPath: (ssh || savedSsh)?.remoteZavorthPath || '',
     sshRemoteProfile: (ssh || savedSsh)?.remoteProfile || '',
     // The env override only forces the global/primary connection; a per-profile
-    // scope is never overridden by HERMES_DESKTOP_REMOTE_URL.
+    // scope is never overridden by ZAVORTH_DESKTOP_REMOTE_URL.
     envOverride
   }
 }
@@ -10445,8 +10439,8 @@ function activeSshTerminalTarget(webContentsId?: number) {
   const route = resolveDesktopRemoteRoute({
     config,
     env: {
-      token: process.env.HERMES_DESKTOP_REMOTE_TOKEN,
-      url: process.env.HERMES_DESKTOP_REMOTE_URL
+      token: process.env.ZAVORTH_DESKTOP_REMOTE_TOKEN,
+      url: process.env.ZAVORTH_DESKTOP_REMOTE_URL
     },
     profile,
     registry: readDesktopConnectionsRegistry()
@@ -10885,7 +10879,7 @@ function persistSshConnectionToken(profile, source, token, registryConnectionId 
 // Resolve the remote backend for a given profile, or null when that profile
 // should run a LOCAL backend. Precedence:
 //   1. explicit per-profile remote override (connection.json `profiles[name]`)
-//   2. env override (HERMES_DESKTOP_REMOTE_URL/_TOKEN) — applies app-wide
+//   2. env override (ZAVORTH_DESKTOP_REMOTE_URL/_TOKEN) — applies app-wide
 //   3. global remote (connection.json `mode: 'remote'`)
 // A null/empty profile resolves the env/global remote, so legacy callers and
 // the connection test (which pass no profile) are unchanged.
@@ -10911,8 +10905,8 @@ async function resolveRemoteBackend(profile, options: { poolKey?: string; primar
     const currentRoute = resolveDesktopRemoteRoute({
       config: readDesktopConnectionConfig(),
       env: {
-        token: process.env.HERMES_DESKTOP_REMOTE_TOKEN,
-        url: process.env.HERMES_DESKTOP_REMOTE_URL
+        token: process.env.ZAVORTH_DESKTOP_REMOTE_TOKEN,
+        url: process.env.ZAVORTH_DESKTOP_REMOTE_URL
       },
       profile: profileKey,
       registry: readDesktopConnectionsRegistry()
@@ -10945,8 +10939,8 @@ async function resolveRemoteBackend(profile, options: { poolKey?: string; primar
   const route = resolveDesktopRemoteRoute({
     config,
     env: {
-      token: process.env.HERMES_DESKTOP_REMOTE_TOKEN,
-      url: process.env.HERMES_DESKTOP_REMOTE_URL
+      token: process.env.ZAVORTH_DESKTOP_REMOTE_TOKEN,
+      url: process.env.ZAVORTH_DESKTOP_REMOTE_URL
     },
     profile,
     registry: readDesktopConnectionsRegistry()
@@ -11014,7 +11008,7 @@ function configuredRemoteProfileNames() {
 // profile via ?profile=. Cloud counts — it resolves to a remote backend (Q6).
 // Distinct from per-profile overrides — here there's one host for all.
 function globalRemoteActive() {
-  if (process.env.HERMES_DESKTOP_REMOTE_URL) {
+  if (process.env.ZAVORTH_DESKTOP_REMOTE_URL) {
     return true
   }
 
@@ -11976,8 +11970,8 @@ async function captureManagedSshScopes(source) {
     resolveDesktopRemoteRoute({
       config,
       env: {
-        token: process.env.HERMES_DESKTOP_REMOTE_TOKEN,
-        url: process.env.HERMES_DESKTOP_REMOTE_URL
+        token: process.env.ZAVORTH_DESKTOP_REMOTE_TOKEN,
+        url: process.env.ZAVORTH_DESKTOP_REMOTE_URL
       },
       profile,
       registry
@@ -12707,8 +12701,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
           // Desktop death without mistaking a reused PID for its owner. If the
           // optional marker probe fails, retain legacy PID-only tracking.
           ...parentIdentityEnv,
-          HERMES_WEB_DIST: webDist,
-          ...(readyFile ? { HERMES_DESKTOP_READY_FILE: readyFile, ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
+          ...(readyFile ? { ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
         },
         GUEST_ONBOARDING
       ),
@@ -18147,11 +18140,11 @@ ipcMain.handle('zavorth:vscode-theme:fetch', async (_event, id) => fetchMarketpl
 ipcMain.handle('zavorth:vscode-theme:search', async (_event, query) => searchMarketplaceThemes(String(query || ''), 20))
 
 // ---------------------------------------------------------------------------
-// hermes:// deep links (e.g. hermes://blueprint/morning-brief?time=08:00,
-// hermes://mcp/install?name=NAME&config=B64 — the vendor "Add to Zavorth"
-// button, or hermes://plugin/install?repo=owner/repo). Dev
-// (`HERMES_DESKTOP_DEV_SERVER`) registers hermes-dev:// instead — bare
-// Electron or a stale OS handler often owns hermes:// on dev machines.
+// Deep links (e.g. zavorth://blueprint/morning-brief?time=08:00,
+// zavorth://mcp/install?name=NAME&config=B64 — a vendor "Add to Zavorth"
+// button, or zavorth://plugin/install?repo=owner/repo). Dev uses a separate
+// dev scheme instead — bare
+// Electron or a stale OS handler often owns the legacy scheme on dev machines.
 // Parsing is generic ({kind, name, params}); the renderer routes per kind
 // and anything install-shaped requires explicit user confirmation there.
 // A docs/dashboard "Send to App" button opens this URL; we route it into the
