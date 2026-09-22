@@ -49,7 +49,7 @@ const localizationService = createLegacyAwareLocalizationService();
 
 /**
  * Resolves the approval-string locale with a fail-safe cascade: exact tag,
- * then primary-language prefix match (for example "pt-BR" resolves "pt"),
+ * then primary-language prefix match (for example the pt-BR alias resolves pt),
  * then English. Ordinals stay universal; only words localize.
  */
 export function resolveChannelApprovalLocale(preferredLanguageCode?: string | null): SupportedLocale {

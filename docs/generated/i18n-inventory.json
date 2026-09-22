@@ -5,7 +5,7 @@
     "registryPath": "src/services/localization/localeContracts.ts",
     "catalogDir": "src/services/localization/catalogs",
     "legacyCatalogDir": "src/services/localization/catalogs/legacy",
-    "defaultLocale": "en-US",
+    "defaultLocale": "en",
     "namespaceList": [
       "cli",
       "common",
@@ -23,11 +23,14 @@
       "af",
       "ar",
       "bg",
+      "bn",
       "cs",
       "da",
       "de",
+      "el",
       "en",
       "es",
+      "fa",
       "fi",
       "fr",
       "ga",
@@ -44,7 +47,6 @@
       "phi",
       "pl",
       "pt",
-      "pt-BR",
       "ro",
       "ru",
       "sk",
@@ -52,31 +54,30 @@
       "th",
       "tr",
       "uk",
-      "uk-UA",
       "vi",
       "zh",
-      "zh-CN",
       "zh-hant"
     ],
     "rtlLocales": [
       "ar",
+      "fa",
       "he"
     ]
   },
   "metrics": {
     "registryLocales": 37,
-    "registryDuplicateBaseGroups": 3,
-    "localeInventories": 10,
+    "registryDuplicateBaseGroups": 1,
+    "localeInventories": 9,
     "parallelCatalogFiles": 46,
-    "undeclaredBaseLanguages": 6,
-    "rtlGaps": 1
+    "undeclaredBaseLanguages": 3,
+    "rtlGaps": 0
   },
   "findings": [
     {
       "id": "INV-01",
       "severity": "high",
       "message": "The registry declares the same base language with more than one tag.",
-      "detail": "pt: pt, pt-BR | uk: uk, uk-UA | zh: zh, zh-CN, zh-hant"
+      "detail": "zh: zh, zh-hant"
     },
     {
       "id": "INV-02",
@@ -85,16 +86,10 @@
       "detail": "catalog-canonical: zh/zh-hant | catalog-legacy: zh/zh-hant | gateway-materialized: pt/pt-BR | desktop-bundled: zh/zh-hant"
     },
     {
-      "id": "INV-03",
-      "severity": "medium",
-      "message": "RTL declaration and catalog coverage disagree.",
-      "detail": "declared without catalog: none; catalog without RTL declaration: fa"
-    },
-    {
       "id": "INV-04",
       "severity": "medium",
       "message": "Several independent sources declare or ship locales instead of importing the registry.",
-      "detail": "registry (37), facade-types (11), gateway-materialized (32), agent-shell (2), cli-locales (1), code-cli-tui (8), plugins (10), desktop-bundled (6), control-shell (2), code-ui (17)"
+      "detail": "registry (37), gateway-materialized (32), agent-shell (2), cli-locales (1), code-cli-tui (8), plugins (10), desktop-bundled (6), control-shell (2), code-ui (17)"
     },
     {
       "id": "INV-05",
@@ -106,7 +101,7 @@
       "id": "INV-06",
       "severity": "medium",
       "message": "Languages exist in catalogs but are absent from the registry.",
-      "detail": "bn, br, bs, el, fa, zht"
+      "detail": "br, bs, zht"
     }
   ],
   "sources": [
@@ -119,11 +114,14 @@
         "af",
         "ar",
         "bg",
+        "bn",
         "cs",
         "da",
         "de",
+        "el",
         "en",
         "es",
+        "fa",
         "fi",
         "fr",
         "ga",
@@ -140,7 +138,6 @@
         "phi",
         "pl",
         "pt",
-        "pt-BR",
         "ro",
         "ru",
         "sk",
@@ -148,10 +145,8 @@
         "th",
         "tr",
         "uk",
-        "uk-UA",
         "vi",
         "zh",
-        "zh-CN",
         "zh-hant"
       ],
       "localeCount": 37,
@@ -160,11 +155,14 @@
         "af",
         "ar",
         "bg",
+        "bn",
         "cs",
         "da",
         "de",
+        "el",
         "en",
         "es",
+        "fa",
         "fi",
         "fr",
         "ga",
@@ -193,24 +191,9 @@
       ],
       "duplicateBaseGroups": [
         {
-          "base": "pt",
-          "tags": [
-            "pt",
-            "pt-BR"
-          ]
-        },
-        {
-          "base": "uk",
-          "tags": [
-            "uk",
-            "uk-UA"
-          ]
-        },
-        {
           "base": "zh",
           "tags": [
             "zh",
-            "zh-CN",
             "zh-hant"
           ]
         }
@@ -223,59 +206,49 @@
       "label": "Runtime i18n types",
       "path": "src/i18n/types.ts",
       "present": true,
-      "locales": [
-        "ar-SA",
-        "de-DE",
-        "en-US",
-        "es-ES",
-        "fr-FR",
-        "it-IT",
-        "ja-JP",
-        "ko-KR",
-        "pt-BR",
-        "ru-RU",
-        "zh-CN"
-      ],
-      "localeCount": 11,
+      "locales": [],
+      "localeCount": 0,
       "keyCounts": null,
-      "bases": [
-        "ar",
-        "de",
-        "en",
-        "es",
-        "fr",
-        "it",
-        "ja",
-        "ko",
-        "pt",
-        "ru",
-        "zh"
-      ],
+      "bases": [],
       "duplicateBaseGroups": [],
       "undeclaredBases": [],
       "missingBases": [
         "af",
+        "ar",
         "bg",
+        "bn",
         "cs",
         "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fa",
         "fi",
+        "fr",
         "ga",
         "he",
         "hi",
         "hu",
         "id",
+        "it",
+        "ja",
+        "ko",
         "ms",
         "nl",
         "no",
         "phi",
         "pl",
+        "pt",
         "ro",
+        "ru",
         "sk",
         "sv",
         "th",
         "tr",
         "uk",
-        "vi"
+        "vi",
+        "zh"
       ]
     },
     {
@@ -334,8 +307,11 @@
       "undeclaredBases": [],
       "missingBases": [
         "bg",
+        "bn",
         "cs",
         "da",
+        "el",
+        "fa",
         "fi",
         "he",
         "hi",
@@ -427,11 +403,7 @@
           ]
         }
       ],
-      "undeclaredBases": [
-        "bn",
-        "el",
-        "fa"
-      ],
+      "undeclaredBases": [],
       "missingBases": [
         "af",
         "bg",
@@ -479,9 +451,9 @@
         "sv",
         "th",
         "tr",
-        "uk-UA",
+        "uk",
         "vi",
-        "zh-CN"
+        "zh"
       ],
       "localeCount": 32,
       "keyCounts": {
@@ -514,9 +486,9 @@
         "sv": 3037,
         "th": 3037,
         "tr": 3037,
-        "uk-UA": 3037,
+        "uk": 3037,
         "vi": 3037,
-        "zh-CN": 3063
+        "zh": 3063
       },
       "bases": [
         "ar",
@@ -563,6 +535,9 @@
       "undeclaredBases": [],
       "missingBases": [
         "af",
+        "bn",
+        "el",
+        "fa",
         "ga"
       ]
     },
@@ -590,10 +565,13 @@
         "af",
         "ar",
         "bg",
+        "bn",
         "cs",
         "da",
         "de",
+        "el",
         "es",
+        "fa",
         "fi",
         "fr",
         "ga",
@@ -639,10 +617,13 @@
         "af",
         "ar",
         "bg",
+        "bn",
         "cs",
         "da",
         "de",
+        "el",
         "es",
+        "fa",
         "fi",
         "fr",
         "ga",
@@ -706,9 +687,12 @@
         "af",
         "ar",
         "bg",
+        "bn",
         "cs",
         "da",
         "de",
+        "el",
+        "fa",
         "fi",
         "ga",
         "he",
@@ -779,8 +763,11 @@
       "missingBases": [
         "af",
         "bg",
+        "bn",
         "cs",
         "da",
+        "el",
+        "fa",
         "fi",
         "ga",
         "he",
@@ -837,10 +824,13 @@
       "missingBases": [
         "af",
         "bg",
+        "bn",
         "cs",
         "da",
         "de",
+        "el",
         "es",
+        "fa",
         "fi",
         "fr",
         "ga",
@@ -880,11 +870,14 @@
         "af",
         "ar",
         "bg",
+        "bn",
         "cs",
         "da",
         "de",
+        "el",
         "en",
         "es",
+        "fa",
         "fi",
         "fr",
         "ga",
@@ -933,10 +926,13 @@
         "af",
         "ar",
         "bg",
+        "bn",
         "cs",
         "da",
         "de",
+        "el",
         "es",
+        "fa",
         "fi",
         "fr",
         "ga",
@@ -1017,7 +1013,10 @@
       "missingBases": [
         "af",
         "bg",
+        "bn",
         "cs",
+        "el",
+        "fa",
         "fi",
         "ga",
         "he",

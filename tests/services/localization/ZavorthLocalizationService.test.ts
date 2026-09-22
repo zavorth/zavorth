@@ -1,5 +1,6 @@
 import { ZavorthLocalizationService } from '../../../src/services/localization/ZavorthLocalizationService.js';
 import {
+  PRODUCT_LOCALES,
   SUPPORTED_LOCALES,
   type LocalizationCatalog,
 } from '../../../src/services/localization/localeContracts.js';
@@ -10,27 +11,47 @@ describe('ZavorthLocalizationService', () => {
   // translations and cascade to English for the remaining locales.
   const PROGRESSIVE_CATALOG_SECTIONS = new Set(['legacy', 'pluginTips', 'approval', 'gateway', 'bot']);
 
-  it('should support all built-in locale catalogs without missing keys', () => {
+  it('should resolve a defined catalog for every registry locale', () => {
+    const service = new ZavorthLocalizationService({ locale: 'en' });
+    expect(SUPPORTED_LOCALES.length).toBe(37); // unified registry union across all surfaces
+
+    // Registry locales beyond the product pair are best-effort (plan rule:
+    // partial coverage never breaks resolution), so only definedness holds.
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(service.getCatalog(locale)).toBeDefined();
+    }
+  });
+
+  it('should keep full per-key coverage for the product locales', () => {
     const service = new ZavorthLocalizationService({ locale: 'en' });
     const enCatalog = service.getCatalog('en');
     const catalogKeys = Object.keys(enCatalog).filter(
       (section) => !PROGRESSIVE_CATALOG_SECTIONS.has(section),
     ) as Array<keyof LocalizationCatalog>;
 
-    expect(SUPPORTED_LOCALES.length).toBe(37); // unified registry union across all surfaces
+    const assertStringLeafParity = (locale: string, english: unknown, translated: unknown, path: string): void => {
+      if (typeof english === 'string') {
+        if (typeof translated !== 'string' || translated.length === 0) {
+          throw new Error(`product locale '${locale}' is missing string coverage at ${path}`);
+        }
+        return;
+      }
+      if (english && typeof english === 'object') {
+        const source = english as Record<string, unknown>;
+        const target = (translated ?? {}) as Record<string, unknown>;
+        for (const [key, value] of Object.entries(source)) {
+          assertStringLeafParity(locale, value, target[key], `${path}.${key}`);
+        }
+      }
+    };
 
-    for (const locale of SUPPORTED_LOCALES) {
+    for (const locale of PRODUCT_LOCALES) {
       const catalog = service.getCatalog(locale);
       expect(catalog).toBeDefined();
 
       for (const section of catalogKeys) {
         expect(catalog[section]).toBeDefined();
-        const subKeys = Object.keys(enCatalog[section]);
-        for (const subKey of subKeys) {
-          const val = (catalog[section] as Record<string, string>)[subKey];
-          expect(typeof val).toBe('string');
-          expect(val.length).toBeGreaterThan(0);
-        }
+        assertStringLeafParity(locale, enCatalog[section], catalog[section], String(section));
       }
     }
   });

@@ -58,8 +58,9 @@ function toIdentifier(tag) {
  * - Plain tags whose base language is a builtin SupportedLocale extend that
  *   builtin catalog (for example "de" layers onto the de catalog).
  * - Regional tags extend their base language only when no sibling plain-tag
- *   seed exists ("zh-CN" extends zh, "uk-UA" extends uk), otherwise they
- *   register under their own exact normalized tag ("pt-br" keeps pt intact).
+ *   seed exists, otherwise they
+ *   register under their own exact normalized tag (the Brazilian Portuguese
+ *   artifact keeps the builtin pt catalog intact).
  */
 function resolveMountTarget(tag, availableTags) {
   if (!tag.includes('-') && SUPPORTED_LOCALES.has(tag)) {

@@ -10,6 +10,7 @@ import { DEFAULT_LOCALE, NAMESPACE_LIST } from './types.js';
 import { resolveLocale, normalizeLocale } from './localeDetector.js';
 import { interpolate } from './interpolation.js';
 import type { ZavorthLocalizationService } from '../services/localization/ZavorthLocalizationService.js';
+import { PRODUCT_LOCALES } from '../services/localization/localeContracts.js';
 import {
   createLegacyAwareLocalizationService,
   getLegacyEnglishNamespaces,
@@ -24,8 +25,8 @@ const BASE: SupportedLocale = DEFAULT_LOCALE;
  * catalogs under src/i18n/locales now resolve through
  * ZavorthLocalizationService (migrated legacy sections layered onto the typed
  * builtin catalogs). The public surface (t/setLocale/getLocale/…) is preserved
- * verbatim for existing consumers; locale tags keep their historical
- * `en-US`/`pt-BR` style.
+ * verbatim for existing consumers; locale tags follow the canonical registry
+ * policy (short lowercase tags, aliases resolved at lookup time).
  */
 export class ZavorthI18nService {
   private locale: SupportedLocale = BASE;
@@ -90,7 +91,7 @@ export class ZavorthI18nService {
   }
 
   getAvailableLocales(): SupportedLocale[] {
-    return ['en-US', 'pt-BR'];
+    return [...PRODUCT_LOCALES];
   }
 
   getLocalizationService(): ZavorthLocalizationService {

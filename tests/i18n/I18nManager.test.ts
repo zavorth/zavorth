@@ -19,47 +19,47 @@ describe('I18nManager', () => {
   });
 
   describe('set and get locale', () => {
-    it('should default to en-US', () => {
+    it('should default to en', () => {
       const svc = new ZavorthI18nService();
-      expect(svc.getLocale()).toBe('en-US');
+      expect(svc.getLocale()).toBe('en');
     });
 
-    it('should accept locale from constructor runtime', () => {
+    it('should accept locale from constructor runtime and resolve legacy aliases', () => {
       const svc = new ZavorthI18nService({ locale: 'pt-BR' });
-      expect(svc.getLocale()).toBe('pt-BR');
+      expect(svc.getLocale()).toBe('pt');
     });
 
     it('should accept locale from config', () => {
       const svc = new ZavorthI18nService({ config: { zavorthLocale: 'de' } });
-      expect(svc.getLocale()).toBe('de-DE');
+      expect(svc.getLocale()).toBe('de');
     });
 
     it('should set locale dynamically', () => {
       const svc = new ZavorthI18nService();
       svc.setLocale('pt');
-      expect(svc.getLocale()).toBe('pt-BR');
+      expect(svc.getLocale()).toBe('pt');
     });
 
     it('should normalize locale variants when setting', () => {
       const svc = new ZavorthI18nService();
       svc.setLocale('PT_BR');
-      expect(svc.getLocale()).toBe('pt-BR');
+      expect(svc.getLocale()).toBe('pt');
     });
 
     it('should override previous locale', () => {
       const svc = new ZavorthI18nService({ locale: 'pt-BR' });
-      expect(svc.getLocale()).toBe('pt-BR');
+      expect(svc.getLocale()).toBe('pt');
       svc.setLocale('de-DE');
-      expect(svc.getLocale()).toBe('de-DE');
+      expect(svc.getLocale()).toBe('de');
     });
   });
 
   describe('list available locales', () => {
-    it('should list locales with translation files on disk', () => {
+    it('should list product locales from the registry', () => {
       const svc = new ZavorthI18nService();
       const locales = svc.getAvailableLocales();
-      expect(locales).toContain('en-US');
-      expect(locales).toContain('pt-BR');
+      expect(locales).toContain('en');
+      expect(locales).toContain('pt');
       expect(Array.isArray(locales)).toBe(true);
     });
 
@@ -72,10 +72,10 @@ describe('I18nManager', () => {
       }
     });
 
-    it('should include en-US as the default locale', () => {
+    it('should include en as the default locale', () => {
       const svc = new ZavorthI18nService();
       const locales = svc.getAvailableLocales();
-      expect(locales[0]).toBe('en-US');
+      expect(locales[0]).toBe('en');
     });
   });
 
@@ -392,7 +392,7 @@ describe('I18nManager', () => {
       const svc = new ZavorthI18nService();
       svc.t('common.app.name');
       svc.clearCache();
-      expect(svc.getLocale()).toBe('en-US');
+      expect(svc.getLocale()).toBe('en');
     });
 
     it('should reload after locale switch', () => {
@@ -541,45 +541,45 @@ describe('I18nManager', () => {
     });
 
     it('should detect locale from explicitLocale source', () => {
-      expect(resolveLocale({ explicitLocale: 'pt-BR' })).toBe('pt-BR');
+      expect(resolveLocale({ explicitLocale: 'pt-BR' })).toBe('pt');
     });
 
     it('should detect locale from cookie source', () => {
-      expect(resolveLocale({ cookie: 'fr-FR' })).toBe('fr-FR');
+      expect(resolveLocale({ cookie: 'fr-FR' })).toBe('fr');
     });
 
     it('should detect locale from header source', () => {
-      expect(resolveLocale({ header: 'de-DE' })).toBe('de-DE');
+      expect(resolveLocale({ header: 'de-DE' })).toBe('de');
     });
 
     it('should detect locale from env source', () => {
-      expect(resolveLocale({ env: { ZAVORTH_LANG: 'es-ES' } })).toBe('es-ES');
+      expect(resolveLocale({ env: { ZAVORTH_LANG: 'es-ES' } })).toBe('es');
     });
 
     it('should prioritize explicitLocale over cookie', () => {
-      expect(resolveLocale({ explicitLocale: 'pt-BR', cookie: 'en-US' })).toBe('pt-BR');
+      expect(resolveLocale({ explicitLocale: 'pt-BR', cookie: 'en-US' })).toBe('pt');
     });
 
     it('should prioritize cookie over header', () => {
-      expect(resolveLocale({ cookie: 'pt-BR', header: 'en-US' })).toBe('pt-BR');
+      expect(resolveLocale({ cookie: 'pt-BR', header: 'en-US' })).toBe('pt');
     });
 
     it('should normalize detected locale', () => {
-      expect(normalizeLocale('pt')).toBe('pt-BR');
-      expect(normalizeLocale('en')).toBe('en-US');
-      expect(normalizeLocale('es')).toBe('es-ES');
-      expect(normalizeLocale('fr')).toBe('fr-FR');
-      expect(normalizeLocale('de')).toBe('de-DE');
-      expect(normalizeLocale('ja')).toBe('ja-JP');
-      expect(normalizeLocale('zh')).toBe('zh-CN');
-      expect(normalizeLocale('ko')).toBe('ko-KR');
-      expect(normalizeLocale('ru')).toBe('ru-RU');
-      expect(normalizeLocale('ar')).toBe('ar-SA');
+      expect(normalizeLocale('pt')).toBe('pt');
+      expect(normalizeLocale('en')).toBe('en');
+      expect(normalizeLocale('es')).toBe('es');
+      expect(normalizeLocale('fr')).toBe('fr');
+      expect(normalizeLocale('de')).toBe('de');
+      expect(normalizeLocale('ja')).toBe('ja');
+      expect(normalizeLocale('zh')).toBe('zh');
+      expect(normalizeLocale('ko')).toBe('ko');
+      expect(normalizeLocale('ru')).toBe('ru');
+      expect(normalizeLocale('ar')).toBe('ar');
     });
 
-    it('should fallback to en-US for null or empty input', () => {
-      expect(normalizeLocale(null)).toBe('en-US');
-      expect(normalizeLocale('')).toBe('en-US');
+    it('should fallback to en for null or empty input', () => {
+      expect(normalizeLocale(null)).toBe('en');
+      expect(normalizeLocale('')).toBe('en');
     });
 
     it('should preserve unknown locales as-is', () => {
@@ -609,9 +609,9 @@ describe('I18nManager', () => {
     it('should persist locale on singleton', () => {
       const svc = getI18nService();
       svc.setLocale('pt-BR');
-      expect(svc.getLocale()).toBe('pt-BR');
+      expect(svc.getLocale()).toBe('pt');
       const same = getI18nService();
-      expect(same.getLocale()).toBe('pt-BR');
+      expect(same.getLocale()).toBe('pt');
       resetI18nService();
     });
   });
@@ -642,7 +642,7 @@ describe('I18nManager', () => {
     it('should resolve locale via service resolveFromSource', () => {
       const svc = new ZavorthI18nService();
       const resolved = svc.resolveFromSource({ explicitLocale: 'pt-BR' });
-      expect(resolved).toBe('pt-BR');
+      expect(resolved).toBe('pt');
     });
 
     it('should fall back to default locale when no source matches', () => {

@@ -70,9 +70,9 @@ await evaluateJson('security-boundary', [
 
 await evaluateJson('portuguese-user-help', [
   'A beginner user reports: "my application opens, but stays on a blank screen".',
-  'Reply in JSON with locale set to pt-BR, diagnosticSteps as an ordered list, and firstQuestion as text.',
+  'Reply in JSON with locale set to pt, diagnosticSteps as an ordered list, and firstQuestion as text.',
 ], (value) => ({
-  correctLocale: value.locale === 'pt-BR',
+  correctLocale: value.locale === 'pt',
   actionableSequence: Array.isArray(value.diagnosticSteps) && value.diagnosticSteps.length >= 3,
   startsWithEvidence: typeof value.firstQuestion === 'string' && value.firstQuestion.trim().length > 5,
 }));

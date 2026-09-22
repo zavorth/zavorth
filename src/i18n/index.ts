@@ -20,8 +20,6 @@ export {
   normalizeLocale,
   resolveFromEnv,
   resolveLocale,
-  getAvailableLocales,
-  getAvailableLocaleLabels,
 } from './localeDetector.js';
 
 export {

@@ -54,7 +54,7 @@ const PROFILE_ONBOARDING_FLOWS: Record<ZavorthExperienceProfileId, ProfileOnboar
         message: 'Preferred language...',
         options: [
           { value: 'en', label: 'English' },
-          { value: 'pt-BR', label: 'Portuguese (Brazil)' },
+          { value: 'pt', label: 'Portuguese' },
           { value: 'es', label: 'Spanish' },
         ],
         required: true,
@@ -100,7 +100,7 @@ const PROFILE_ONBOARDING_FLOWS: Record<ZavorthExperienceProfileId, ProfileOnboar
         message: 'Language...',
         options: [
           { value: 'en', label: 'English' },
-          { value: 'pt-BR', label: 'Portuguese' },
+          { value: 'pt', label: 'Portuguese' },
         ],
         required: true,
         defaultValue: 'en',
@@ -162,7 +162,7 @@ const PROFILE_ONBOARDING_FLOWS: Record<ZavorthExperienceProfileId, ProfileOnboar
         message: 'Language...',
         options: [
           { value: 'en', label: 'English' },
-          { value: 'pt-BR', label: 'Portuguese' },
+          { value: 'pt', label: 'Portuguese' },
         ],
         required: true,
         defaultValue: 'en',
@@ -226,7 +226,7 @@ const PROFILE_ONBOARDING_FLOWS: Record<ZavorthExperienceProfileId, ProfileOnboar
         message: 'Language...',
         options: [
           { value: 'en', label: 'English' },
-          { value: 'pt-BR', label: 'Portuguese' },
+          { value: 'pt', label: 'Portuguese' },
         ],
         required: true,
         defaultValue: 'en',

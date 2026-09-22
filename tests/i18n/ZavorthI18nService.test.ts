@@ -26,65 +26,65 @@ describe('ZavorthI18nService', () => {
   });
 
   describe('normalizeLocale', () => {
-    it('should normalize pt variants to pt-BR', () => {
-      expect(normalizeLocale('pt')).toBe('pt-BR');
-      expect(normalizeLocale('pt-BR')).toBe('pt-BR');
-      expect(normalizeLocale('pt_BR')).toBe('pt-BR');
-      expect(normalizeLocale('PT')).toBe('pt-BR');
+    it('should normalize pt variants onto the canonical pt tag', () => {
+      expect(normalizeLocale('pt')).toBe('pt');
+      expect(normalizeLocale('pt-BR')).toBe('pt');
+      expect(normalizeLocale('pt_BR')).toBe('pt');
+      expect(normalizeLocale('PT')).toBe('pt');
     });
 
-    it('should normalize en variants to en-US', () => {
-      expect(normalizeLocale('en')).toBe('en-US');
-      expect(normalizeLocale('en-US')).toBe('en-US');
-      expect(normalizeLocale('EN')).toBe('en-US');
+    it('should normalize en variants onto the canonical en tag', () => {
+      expect(normalizeLocale('en')).toBe('en');
+      expect(normalizeLocale('en-US')).toBe('en');
+      expect(normalizeLocale('EN')).toBe('en');
     });
 
-    it('should normalize es variants to es-ES', () => {
-      expect(normalizeLocale('es')).toBe('es-ES');
-      expect(normalizeLocale('es-ES')).toBe('es-ES');
-      expect(normalizeLocale('es-MX')).toBe('es-ES');
+    it('should normalize es variants onto the canonical es tag', () => {
+      expect(normalizeLocale('es')).toBe('es');
+      expect(normalizeLocale('es-ES')).toBe('es');
+      expect(normalizeLocale('es-MX')).toBe('es');
     });
 
-    it('should normalize fr variants to fr-FR', () => {
-      expect(normalizeLocale('fr')).toBe('fr-FR');
-      expect(normalizeLocale('fr-FR')).toBe('fr-FR');
-      expect(normalizeLocale('fr-CA')).toBe('fr-FR');
+    it('should normalize fr variants onto the canonical fr tag', () => {
+      expect(normalizeLocale('fr')).toBe('fr');
+      expect(normalizeLocale('fr-FR')).toBe('fr');
+      expect(normalizeLocale('fr-CA')).toBe('fr');
     });
 
-    it('should normalize de variants to de-DE', () => {
-      expect(normalizeLocale('de')).toBe('de-DE');
-      expect(normalizeLocale('de-DE')).toBe('de-DE');
-      expect(normalizeLocale('de-AT')).toBe('de-DE');
+    it('should normalize de variants onto the canonical de tag', () => {
+      expect(normalizeLocale('de')).toBe('de');
+      expect(normalizeLocale('de-DE')).toBe('de');
+      expect(normalizeLocale('de-AT')).toBe('de');
     });
 
-    it('should normalize ja to ja-JP', () => {
-      expect(normalizeLocale('ja')).toBe('ja-JP');
-      expect(normalizeLocale('ja-JP')).toBe('ja-JP');
+    it('should normalize ja onto the canonical ja tag', () => {
+      expect(normalizeLocale('ja')).toBe('ja');
+      expect(normalizeLocale('ja-JP')).toBe('ja');
     });
 
-    it('should normalize zh to zh-CN', () => {
-      expect(normalizeLocale('zh')).toBe('zh-CN');
-      expect(normalizeLocale('zh-CN')).toBe('zh-CN');
+    it('should normalize zh variants onto the canonical script tags', () => {
+      expect(normalizeLocale('zh')).toBe('zh');
+      expect(normalizeLocale('zh-CN')).toBe('zh');
       // Traditional Chinese stays its own locale (not collapsed to Simplified).
-      expect(normalizeLocale('zh-TW')).toBe('zh-TW');
+      expect(normalizeLocale('zh-TW')).toBe('zh-hant');
     });
 
-    it('should normalize ko to ko-KR', () => {
-      expect(normalizeLocale('ko')).toBe('ko-KR');
+    it('should normalize ko onto the canonical ko tag', () => {
+      expect(normalizeLocale('ko')).toBe('ko');
     });
 
-    it('should normalize ru to ru-RU', () => {
-      expect(normalizeLocale('ru')).toBe('ru-RU');
+    it('should normalize ru onto the canonical ru tag', () => {
+      expect(normalizeLocale('ru')).toBe('ru');
     });
 
-    it('should normalize ar to ar-SA', () => {
-      expect(normalizeLocale('ar')).toBe('ar-SA');
+    it('should normalize ar onto the canonical ar tag', () => {
+      expect(normalizeLocale('ar')).toBe('ar');
     });
 
     it('should return raw locale for unknown (dynamic fallback)', () => {
       expect(normalizeLocale('xx')).toBe('xx');
-      expect(normalizeLocale(null)).toBe('en-US');
-      expect(normalizeLocale('')).toBe('en-US');
+      expect(normalizeLocale(null)).toBe('en');
+      expect(normalizeLocale('')).toBe('en');
     });
   });
 
@@ -105,42 +105,42 @@ describe('ZavorthI18nService', () => {
 
   describe('resolveLocale', () => {
     it('should prefer explicitLocale', () => {
-      expect(resolveLocale({ explicitLocale: 'pt-BR' })).toBe('pt-BR');
+      expect(resolveLocale({ explicitLocale: 'pt-BR' })).toBe('pt');
     });
 
     it('should fall back to cookie', () => {
-      expect(resolveLocale({ cookie: 'pt-BR' })).toBe('pt-BR');
+      expect(resolveLocale({ cookie: 'pt-BR' })).toBe('pt');
     });
 
     it('should fall back to header', () => {
-      expect(resolveLocale({ header: 'pt-BR' })).toBe('pt-BR');
+      expect(resolveLocale({ header: 'pt-BR' })).toBe('pt');
     });
 
     it('should fall back to env', () => {
-      expect(resolveLocale({ env: { ZAVORTH_LANG: 'pt-BR' } })).toBe('pt-BR');
+      expect(resolveLocale({ env: { ZAVORTH_LANG: 'pt-BR' } })).toBe('pt');
     });
   });
 
   describe('ZavorthI18nService', () => {
-    it('should default to en-US', () => {
+    it('should default to en', () => {
       const svc = new ZavorthI18nService();
-      expect(svc.getLocale()).toBe('en-US');
+      expect(svc.getLocale()).toBe('en');
     });
 
     it('should accept locale from runtime', () => {
       const svc = new ZavorthI18nService({ locale: 'pt-BR' });
-      expect(svc.getLocale()).toBe('pt-BR');
+      expect(svc.getLocale()).toBe('pt');
     });
 
     it('should accept locale from config', () => {
       const svc = new ZavorthI18nService({ config: { zavorthLocale: 'pt' } });
-      expect(svc.getLocale()).toBe('pt-BR');
+      expect(svc.getLocale()).toBe('pt');
     });
 
     it('should set and get locale', () => {
       const svc = new ZavorthI18nService();
       svc.setLocale('pt');
-      expect(svc.getLocale()).toBe('pt-BR');
+      expect(svc.getLocale()).toBe('pt');
     });
 
     it('should return key as fallback when translation missing', () => {
@@ -164,8 +164,8 @@ describe('ZavorthI18nService', () => {
     it('should detect available locales', () => {
       const svc = new ZavorthI18nService();
       const locales = svc.getAvailableLocales();
-      expect(locales).toContain('en-US');
-      expect(locales).toContain('pt-BR');
+      expect(locales).toContain('en');
+      expect(locales).toContain('pt');
     });
 
     it('should detect loaded namespaces', () => {
@@ -186,7 +186,7 @@ describe('ZavorthI18nService', () => {
       const svc = new ZavorthI18nService();
       svc.t('common.app.name');
       svc.clearCache();
-      expect(svc.getLocale()).toBe('en-US');
+      expect(svc.getLocale()).toBe('en');
     });
 
     it('resolves product-mode desktop labels without leaking raw keys', () => {
@@ -215,7 +215,7 @@ describe('ZavorthI18nService', () => {
       expect(svc.t('services.surface.actions')).toBe('Actions');
     });
 
-    it('falls back desktop keys to en-US for other locales when missing', () => {
+    it('falls back desktop keys to en for other locales when missing', () => {
       const svc = new ZavorthI18nService({ locale: 'de-DE' });
       expect(svc.t('services.desktop.current_mode')).toBe('Current mode');
       expect(svc.t('services.surface.actions')).toBe('Actions');
