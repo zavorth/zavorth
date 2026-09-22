@@ -77,13 +77,13 @@ Hope this helps!
   });
 
   it('should repair single-quoted keys and values from Python/local models (16.2.1)', () => {
-    const pythonJson = "{'tool': 'web_search', 'arguments': {'query': 'openclaw 2.0 release'}}";
+    const pythonJson = "{'tool': 'web_search', 'arguments': {'query': 'zavorth 2.0 release'}}";
     const res = service.parseSafe<{ tool: string; arguments: { query: string } }>(pythonJson);
 
     expect(res.success).toBe(true);
     expect(res.repaired).toBe(true);
     expect(res.data?.tool).toBe('web_search');
-    expect(res.data?.arguments.query).toBe('openclaw 2.0 release');
+    expect(res.data?.arguments.query).toBe('zavorth 2.0 release');
   });
 
   it('should convert unquoted Python literals True, False, None to JSON equivalents (16.2.1)', () => {

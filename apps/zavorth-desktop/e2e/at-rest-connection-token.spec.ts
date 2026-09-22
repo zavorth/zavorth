@@ -130,7 +130,7 @@ import { allowErrorBanners, type ElectronApplication, expect, type Page, test } 
  * the identity function over this alphabet, so the raw-bytes needle also
  * covers the URL-encoded form the WS dialer builds (`?token=…`).
  */
-const SENTINEL_TOKEN = 'hermes-e2e-at-rest-sentinel-Zq7Z4hV9nX2pL8sK3tB6wR1yM5jD0fG'
+  const SENTINEL_TOKEN = 'zavorth-e2e-at-rest-sentinel-Zq7Z4hV9nX2pL8sK3tB6wR1yM5jD0fG'
 
 /** Skip absurdly large files during the leak scan (Chromium caches). */
 const MAX_SCAN_BYTES = 16 * 1024 * 1024
@@ -144,7 +144,7 @@ const MAX_SCAN_BYTES = 16 * 1024 * 1024
  * one worker at a time and both launches here are sequential; the
  * single-instance lock keys off userData, which is per-sandbox.
  */
-const STABLE_APP_NAME = 'HermesE2EAtRestStorage'
+  const STABLE_APP_NAME = 'ZavorthE2EAtRestStorage'
 
 // ─── Fake gateway ───────────────────────────────────────────────────────
 
@@ -361,11 +361,11 @@ function expectOwnerOnlyMode(filePath: string, why: string): void {
  *
  * The credential path we are testing is entirely main-process (IPC handler →
  * coerce → safeStorage → userData write) and does not need a live agent
- * backend, so we skip spawning `hermes serve` (no Python needed, ~3s launch,
+ * backend, so we skip spawning `zavorth serve` (no Python needed, ~3s launch,
  * hermetic). This is also a real user situation rather than an artificial one:
  * the boot-failure overlay's own recovery affordance is "Connection settings",
  * i.e. pointing the app at a remote gateway is exactly what a user does from
- * this state. BOOT_FAKE_ERROR short-circuits startHermes() *before* remote
+ * this state. BOOT_FAKE_ERROR short-circuits backend boot *before* remote
  * resolution, so no launch ever dials the fake gateway on its own.
  */
 async function launchAgainst(sandbox: Sandbox): Promise<{ app: ElectronApplication; page: Page }> {
@@ -379,7 +379,7 @@ async function launchAgainst(sandbox: Sandbox): Promise<{ app: ElectronApplicati
   // The capability bridge is what we drive; it lands with the preload, well
   // before the app would be "ready" in the boot sense.
   await page.waitForFunction(
-    () => Boolean((window as unknown as { hermesDesktop?: Record<string, unknown> }).hermesDesktop?.saveConnectionConfig),
+    () => Boolean((window as unknown as { zavorthDesktop?: Record<string, unknown> }).zavorthDesktop?.saveConnectionConfig),
     undefined,
     { timeout: 60_000 },
   )
@@ -410,7 +410,7 @@ interface SafeStorageCapability {
  * the `basic_text` backend, which encrypts with a hardcoded password — the
  * bytes on disk are not the plaintext, but they are not meaningfully
  * protected either. We record it rather than assert on it, because which
- * posture Hermes should take there (refuse to save vs. accept basic_text) is
+ * posture the app should take there (refuse to save vs. accept basic_text) is
  * a product decision, not something this test should silently ratify.
  */
 async function readSafeStorageCapability(app: ElectronApplication): Promise<SafeStorageCapability> {
@@ -451,7 +451,7 @@ interface SaveOutcome {
 async function saveRemoteToken(page: Page, remoteUrl: string, remoteToken?: string): Promise<SaveOutcome> {
   return page.evaluate(
     async ([url, token]) => {
-      const desktop = (window as unknown as { hermesDesktop: any }).hermesDesktop
+      const desktop = (window as unknown as { zavorthDesktop: any }).zavorthDesktop
 
       try {
         const config = await desktop.saveConnectionConfig({
@@ -480,7 +480,7 @@ async function saveRemoteToken(page: Page, remoteUrl: string, remoteToken?: stri
  */
 async function exerciseStoredToken(page: Page, remoteUrl: string): Promise<{ error: null | string }> {
   return page.evaluate(async url => {
-    const desktop = (window as unknown as { hermesDesktop: any }).hermesDesktop
+    const desktop = (window as unknown as { zavorthDesktop: any }).zavorthDesktop
 
     try {
       await desktop.testConnectionConfig({ mode: 'remote', remoteUrl: url })
@@ -637,7 +637,7 @@ test.describe('remote gateway session token at rest', () => {
     ).toBe(userDataDir)
 
     const reread = await second.page.evaluate(async () => {
-      const desktop = (window as unknown as { hermesDesktop: any }).hermesDesktop
+      const desktop = (window as unknown as { zavorthDesktop: any }).zavorthDesktop
 
       return desktop.getConnectionConfig()
     })
@@ -698,7 +698,7 @@ test.describe('remote gateway session token at rest', () => {
     app = second.app
 
     const reread = await second.page.evaluate(async () => {
-      const desktop = (window as unknown as { hermesDesktop: any }).hermesDesktop
+      const desktop = (window as unknown as { zavorthDesktop: any }).zavorthDesktop
 
       return desktop.getConnectionConfig()
     })
@@ -779,7 +779,7 @@ test.describe('remote gateway session token at rest', () => {
     app = second.app
 
     const reread = await second.page.evaluate(async () => {
-      const desktop = (window as unknown as { hermesDesktop: any }).hermesDesktop
+      const desktop = (window as unknown as { zavorthDesktop: any }).zavorthDesktop
 
       return desktop.getConnectionConfig()
     })
@@ -844,7 +844,7 @@ test.describe('remote gateway session token at rest', () => {
     app = launched.app
 
     const reread = await launched.page.evaluate(async () => {
-      const desktop = (window as unknown as { hermesDesktop: any }).hermesDesktop
+      const desktop = (window as unknown as { zavorthDesktop: any }).zavorthDesktop
 
       return desktop.getConnectionConfig()
     })

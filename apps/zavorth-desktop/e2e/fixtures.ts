@@ -98,8 +98,8 @@ export interface Sandbox {
 }
 
 export function createSandbox(prefix: string): Sandbox {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), `hermes-e2e-${prefix}-${Math.random()}`))
-  const zavorthHome = path.join(root, 'hermes-home')
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-e2e-${prefix}-${Math.random()}`))
+  const zavorthHome = path.join(root, 'zavorth-home')
   const userDataDir = path.join(root, 'electron-user-data')
 
   fs.mkdirSync(zavorthHome, { recursive: true })
@@ -235,7 +235,7 @@ function writeEmptyConfig(zavorthHome: string): void {
  * Build the environment for the Electron app process.
  *
  * Key env vars:
- *  - ZAVORTH_HOME → sandbox hermes-home (isolated config/sessions)
+ *  - ZAVORTH_HOME → sandbox zavorth-home (isolated config/sessions)
  *  - ZAVORTH_DESKTOP_USER_DATA_DIR → sandbox electron-user-data
  *  - ZAVORTH_DESKTOP_IGNORE_EXISTING=1 → don't pick up `hermes` from PATH
  *    (we want the dev checkout at REPO_ROOT)
@@ -263,7 +263,7 @@ export function buildAppEnv(sandbox: Sandbox, extra: Record<string, string> = {}
     ZAVORTH_DESKTOP_USER_DATA_DIR: sandbox.userDataDir,
     ZAVORTH_DESKTOP_IGNORE_EXISTING: '1',
     ZAVORTH_DESKTOP_ZAVORTH_ROOT: REPO_ROOT,
-    ZAVORTH_DESKTOP_APP_NAME: `HermesE2E-${Date.now()}`,
+    ZAVORTH_DESKTOP_APP_NAME: `ZavorthE2E-${Date.now()}`,
     // `app.close()` in teardown must exit even when a spec leaves a turn
     // mid-flight — otherwise the quit confirmation waits on a click that no
     // one is there to make, and the worker dies on a teardown timeout.
@@ -470,7 +470,7 @@ export interface DeadBackendOptions {
 
 /**
  * Launch the app with a provider pointing at a dead endpoint (port 1, which
- * nothing listens on). By default the backend still boots (`hermes serve`
+ * nothing listens on). By default the backend still boots (`zavorth serve`
  * starts fine — the dead endpoint only matters at chat time). Pass
  * `{ fakeError: true }` to inject a fake boot failure, triggering the
  * BootFailureOverlay.
@@ -498,7 +498,7 @@ providers:
   )
   writeEnvFile(sandbox.zavorthHome)
 
-  const env = buildAppEnv(sandbox, options.fakeError ? { ZAVORTH_DESKTOP_BOOT_FAKE_ERROR: 'Failed to connect to Hermes backend: connection refused' } : {})
+  const env = buildAppEnv(sandbox, options.fakeError ? { ZAVORTH_DESKTOP_BOOT_FAKE_ERROR: 'Failed to connect to Zavorth backend: connection refused' } : {})
   const { app, page } = await launchDesktop(env)
 
   return {
@@ -520,16 +520,16 @@ providers:
  */
 function resolvePackagedBinaryPath(): string {
   if (process.platform === 'win32') {
-    return path.join(RELEASE_ROOT, 'win-unpacked', 'Hermes.exe')
+    return path.join(RELEASE_ROOT, 'win-unpacked', 'Zavorth.exe')
   }
 
   if (process.platform === 'darwin') {
     const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
 
-    return path.join(RELEASE_ROOT, `mac-${arch}`, 'Hermes.app', 'Contents', 'MacOS', 'Hermes')
+    return path.join(RELEASE_ROOT, `mac-${arch}`, 'Zavorth.app', 'Contents', 'MacOS', 'Zavorth')
   }
 
-  return path.join(RELEASE_ROOT, 'linux-unpacked', 'hermes')
+  return path.join(RELEASE_ROOT, 'linux-unpacked', 'zavorth')
 }
 
 export const PACKAGED_BINARY_PATH = resolvePackagedBinaryPath()
@@ -548,7 +548,7 @@ export interface PackagedAppFixture {
 /**
  * Launch the *packaged* Electron binary (from `npm run pack` →
  * `electron-builder --dir`) with `BOOT_FAKE=1` so it simulates boot
- * progress without spawning a real Hermes backend.
+ * progress without spawning a real Zavorth backend.
  *
  * Uses the same sandbox isolation (credential stripping, isolated
  * ZAVORTH_HOME + userData, unique app name) as the dev-mode fixtures.
@@ -572,7 +572,7 @@ export async function setupPackagedApp(): Promise<PackagedAppFixture> {
     ZAVORTH_DESKTOP_BOOT_FAKE_STEP_MS: '120',
   })
 
-  // Clear dev-server + hermes-root overrides — the packaged binary
+  // Clear dev-server + zavorth-root overrides — the packaged binary
   // should use its own bundled renderer, not the dev checkout.
   delete (env as Record<string, string | undefined>).ZAVORTH_DESKTOP_DEV_SERVER
   delete (env as Record<string, string | undefined>).ZAVORTH_DESKTOP_HERMES

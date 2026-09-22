@@ -32,9 +32,9 @@ test.afterAll(async () => {
 })
 
 test.describe('dev-mode boot with mock backend', () => {
-  test('window opens with Hermes title', async () => {
+  test('window opens with Zavorth title', async () => {
     const title = await fixture!.page.title()
-    expect(title).toContain('Hermes')
+    expect(title).toContain('Zavorth')
   })
 
   test('renderer mounts and shows DOM content', async () => {
@@ -57,7 +57,7 @@ test.describe('dev-mode boot with mock backend', () => {
   // events, timers and url — adding any other node builtin lands here.
   test('the preload bridge reaches the renderer', async () => {
     const bridge = await fixture!.page.evaluate(() => {
-      const desktop = (window as unknown as { hermesDesktop?: Record<string, unknown> }).hermesDesktop
+      const desktop = (window as unknown as { zavorthDesktop?: Record<string, unknown> }).zavorthDesktop
 
       return {
         present: typeof desktop,

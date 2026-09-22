@@ -53,7 +53,7 @@ describe('matchSemanticDescriptors', () => {
 
   it('never throws when the embedder fails', () => {
     expect(
-      matchSemanticDescriptors('hermes', DESCRIPTORS, () => {
+      matchSemanticDescriptors('hello', DESCRIPTORS, () => {
         throw new Error('no backend');
       }),
     ).toEqual([]);
