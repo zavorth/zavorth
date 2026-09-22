@@ -32,7 +32,7 @@ describe('buildOpaqueProfileRoutes', () => {
         config({
           mode: 'ssh',
           sshHost: 'lab-a',
-          sshRemoteZavorthPath: '~/.hermes',
+          sshRemoteZavorthPath: '~/.zavorth',
           sshRemoteProfile: 'remote-research'
         })
       ],
@@ -41,13 +41,13 @@ describe('buildOpaqueProfileRoutes', () => {
         config({
           mode: 'ssh',
           sshHost: 'lab-b',
-          sshRemoteZavorthPath: '~/.hermes',
+          sshRemoteZavorthPath: '~/.zavorth',
           sshRemoteProfile: 'remote-writing'
         })
       ]
     ])
 
-    const resolveSsh = vi.fn(async () => ({ hostname: 'gateway.example', port: 22, user: 'hermes' }))
+    const resolveSsh = vi.fn(async () => ({ hostname: 'gateway.example', port: 22, user: 'operator' }))
 
     const routes = await buildOpaqueProfileRoutes({
       getProfileConfig: profile => configs.get(profile) ?? config(),
@@ -74,7 +74,7 @@ describe('buildOpaqueProfileRoutes', () => {
 
   it('changes opaque IDs when the effective SSH destination changes', async () => {
     const options = {
-      getProfileConfig: () => config({ mode: 'ssh', sshHost: 'lab', sshRemoteZavorthPath: '~/.hermes' }),
+      getProfileConfig: () => config({ mode: 'ssh', sshHost: 'lab', sshRemoteZavorthPath: '~/.zavorth' }),
       globalConfig: config(),
       installationId: 'install-a-secret',
       primaryProfile: 'default',
@@ -83,12 +83,12 @@ describe('buildOpaqueProfileRoutes', () => {
 
     const before = await buildOpaqueProfileRoutes({
       ...options,
-      resolveSsh: async () => ({ hostname: 'old.example', port: 22, user: 'hermes' })
+      resolveSsh: async () => ({ hostname: 'old.example', port: 22, user: 'operator' })
     })
 
     const after = await buildOpaqueProfileRoutes({
       ...options,
-      resolveSsh: async () => ({ hostname: 'new.example', port: 22, user: 'hermes' })
+      resolveSsh: async () => ({ hostname: 'new.example', port: 22, user: 'operator' })
     })
 
     expect(before[1].connectionId).not.toBe(after[1].connectionId)
@@ -177,7 +177,7 @@ describe('buildOpaqueProfileRoutes', () => {
       installationId: 'install-a-secret',
       primaryProfile: 'default',
       profileNames: ['default', 'desktop-alias'],
-      resolveSsh: vi.fn(async () => ({ hostname: 'gateway.example', port: 22, user: 'hermes' }))
+      resolveSsh: vi.fn(async () => ({ hostname: 'gateway.example', port: 22, user: 'operator' }))
     })
 
     expect(routes.map(route => route.targetProfile)).toEqual(['remote-primary', 'remote-primary'])
