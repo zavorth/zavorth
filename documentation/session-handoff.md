@@ -107,12 +107,15 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
 
 ## Resume (next session)
 
-1. `git status` + `git log --oneline -5`.
-2. F4: agentic/genérico surface — let the agent layer consume
-   `PluginCatalogService.list()` / discovery dynamically (reaffirm scope first:
-   see `PluginOsAgentSurfaceService` and `agent-surface` command in
-   `ZavorthCliPluginsHelp.ts`, decide whether to swap its catalog source to the
-   F2 services or keep it separate).
+1. `git branch --show-current` FIRST. A parallel lane (`chore/i18n-v2-unification`)
+   shares this working tree and once switched the checkout mid-session. My work
+   belongs on `chore/brand-neutral-cleanup` (HEAD `c985a8d67`). NEVER commit the
+   other lane's uncommitted files (`package.json`, `src/providers/*`,
+   `src/services/localization/*`, `scripts/i18n-placeholder-check.mjs`,
+   `tests/services/localization/*`).
+2. F4: agentic/dynamic surface — let the agent layer consume
+   `PluginCatalogService` directly (see `PluginOsAgentSurfaceService` and the
+   `agent-surface` command; decide swap vs. keep-separate before writing).
 
 ## 7. Environment Notes / Pitfalls
 
