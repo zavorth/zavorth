@@ -25,7 +25,7 @@ import { FIRST_USE_GUIDANCE, PLAIN_SPEECH } from '@/store/onboarding-script'
 import { getSessionOwnerHint } from '@/store/session'
 
 /** Profile name of the onboarding guide. Prefixed so it cannot collide with a profile the user named "setup". */
-export const SETUP_PROFILE = 'hermes-setup'
+export const SETUP_PROFILE = 'zavorth-setup'
 
 /** Title of the welcome chat, and the row the user sees in the sessions list. Kickoff re-finds the chat by exact
  *  title after a relaunch, so this string is also a lookup key. */

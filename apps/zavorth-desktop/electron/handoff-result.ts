@@ -37,7 +37,7 @@ export interface HandoffResult {
 }
 
 export function handoffResultPath(zavorthHome: string): string {
-  return path.join(zavorthHome, '.hermes-update-result.json')
+  return path.join(zavorthHome, '.zavorth-update-result.json')
 }
 
 export function readAndConsumeHandoffResult(

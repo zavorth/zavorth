@@ -374,8 +374,8 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   const { connectionRef, gateway, gatewayRef, requestGateway: ambientRequestGateway } = useGatewayRequest()
 
   // The guide remains selected while handoff creates on another profile.
-  // Without this pin, the owner ladder sends session.create to hermes-setup
-  // despite the gateway switch (#89206). Scope it to the create leg so
+  // Without this pin, the owner ladder sends session.create to zavorth-setup
+  // despite the gateway switch. Scope it to the create leg so
   // concurrent session traffic keeps its recorded owner.
   const handoffCreateProfileRef = useRef<null | string>(null)
 
