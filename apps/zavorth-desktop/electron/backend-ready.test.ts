@@ -151,7 +151,7 @@ test('a late announcement after timeout does not throw (listeners torn down)', a
 // ---------------------------------------------------------------------------
 
 function mkTmpReadyFile() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-ready-test-'))
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ready-test-'))
 
   return {
     dir,
@@ -232,17 +232,17 @@ test('exit-before-announcement error carries the buffered output tail (stdout pa
   const child = makeFakeChild()
 
   const wait = waitForDashboardPortAnnouncement(child, {
-    describeOutputTail: () => '\nRecent backend output:\nModuleNotFoundError: hermes_cli'
+    describeOutputTail: () => '\nRecent backend output:\nModuleNotFoundError: cli_main'
   })
 
   child.emit('exit', 1, null)
 
-  await assert.rejects(wait, /exited before port announcement \(1\)[\s\S]*ModuleNotFoundError: hermes_cli/)
+  await assert.rejects(wait, /exited before port announcement \(1\)[\s\S]*ModuleNotFoundError: cli_main/)
 })
 
 test('exit-before-announcement error carries the buffered output tail (ready-file path)', async () => {
   const child = makeFakeChild()
-  const readyFile = path.join(os.tmpdir(), `hermes-ready-${process.pid}-${Date.now()}.json`)
+    const readyFile = path.join(os.tmpdir(), `zavorth-ready-${process.pid}-${Date.now()}.json`)
 
   const wait = waitForDashboardPortAnnouncement(child, {
     describeOutputTail: () => '\nRecent backend output:\nTraceback (most recent call last)',

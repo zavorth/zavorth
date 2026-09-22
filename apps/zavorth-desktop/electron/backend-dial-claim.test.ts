@@ -197,7 +197,7 @@ describe('main.ts wiring for #90812', () => {
     expect(body).toContain("postJsonForBackend(descriptor, '/api/zavorth/update'")
   })
 
-  it('routes every registry-scoped REST dispatch (hermes:api) through the single-owner claim', () => {
+  it('routes every registry-scoped REST dispatch (zavorth:api) through the single-owner claim', () => {
     const handlerStart = mainSource.indexOf('async function dispatchRegistryApiRequest(')
     expect(handlerStart).toBeGreaterThan(-1)
     const body = mainSource.slice(handlerStart, handlerStart + 1_000)
