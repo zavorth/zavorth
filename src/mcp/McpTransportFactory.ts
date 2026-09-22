@@ -4,10 +4,19 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 
 import type { SecureStorageService } from '../services/SecureStorageService.js';
+import { McpOAuthManager } from './McpOAuthManager.js';
 import { buildMcpChildEnv } from './McpClientManager.js';
 import { logger } from '../logger.js';
 
 export type McpTransportKind = 'stdio' | 'streamable-http' | 'sse';
+
+export type McpServerOAuthSpec = {
+  tokenPath: string;
+  clientId: string;
+  clientSecret?: string;
+  tokenEndpoint: string;
+  scopes?: string[];
+};
 
 export type McpServerSpec = {
   id: string;
@@ -20,6 +29,7 @@ export type McpServerSpec = {
   url?: string | null;
   headers?: Record<string, string>;
   headerRefs?: Record<string, string>;
+  oauth?: McpServerOAuthSpec;
   connectTimeoutMs?: number;
 };
 
@@ -31,10 +41,30 @@ export type McpTransportFactoryOptions = {
 export class McpTransportFactory {
   private readonly secureStorage: Pick<SecureStorageService, 'readSecret' | 'writeSecret'> | null;
   private readonly oauthTokenResolver?: (serverId: string) => Promise<string | null>;
+  private readonly oauthManagers = new Map<string, McpOAuthManager>();
 
   public constructor(options: McpTransportFactoryOptions = {}) {
     this.secureStorage = options.secureStorage || null;
     this.oauthTokenResolver = options.oauthTokenResolver;
+  }
+
+  private async resolveOAuthToken(spec: McpServerSpec): Promise<string | null> {
+    if (this.oauthTokenResolver) {
+      return this.oauthTokenResolver(spec.id);
+    }
+    if (!spec.oauth?.tokenEndpoint) {
+      return null;
+    }
+    const manager = new McpOAuthManager({
+      tokenPath: spec.oauth.tokenPath,
+      clientId: spec.oauth.clientId,
+      clientSecret: spec.oauth.clientSecret ?? '',
+      tokenEndpoint: spec.oauth.tokenEndpoint,
+      scopes: spec.oauth.scopes || [],
+    });
+    this.oauthManagers.set(spec.id, manager);
+    const tokens = await manager.getAccessToken();
+    return tokens.accessToken || null;
   }
 
   public resolveHeaders(spec: McpServerSpec): Record<string, string> {
@@ -69,8 +99,8 @@ export class McpTransportFactory {
     }
     const url = new URL(spec.url);
     const headers = this.resolveHeaders(spec);
-    if (this.oauthTokenResolver && !headers.Authorization) {
-      const token = await this.oauthTokenResolver(spec.id);
+    if (!headers.Authorization) {
+      const token = await this.resolveOAuthToken(spec);
       if (token) {
         headers.Authorization = `Bearer ${token}`;
       }
