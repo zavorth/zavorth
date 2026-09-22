@@ -82,10 +82,21 @@ export async function handleSkillCatalog(rest: string[], writer: CliWriter): Pro
       return { ok: false, handled: true, output: lines, error: lines.join('\n') };
     }
     const installed = await catalog.installById(id, { consent: true });
+    let capabilityNote: string | null = null;
+    if (installed.ok && installed.entry) {
+      try {
+        const { CuratedCapabilityBroker } = await import('../../services/CuratedCapabilityBroker.js');
+        const registration = new CuratedCapabilityBroker({ projectRoot: process.cwd() }).registerCuratedEntry(installed.entry);
+        capabilityNote = `  registered as capability namespace: ${registration.namespace} (${registration.capabilityCount} capabilities)`;
+      } catch (error: unknown) {
+        capabilityNote = `  (capability registration skipped: ${(error as Error).message})`;
+      }
+    }
     const lines = [
       installed.message,
       installed.entry ? `  source: ${installed.entry.source}` : null,
       installed.receipt ? `  receipt: ${installed.receipt.id} status=${installed.receipt.status}` : null,
+      capabilityNote,
       ...installed.findings.map((f) => `  ${f}`),
     ].filter(Boolean) as string[];
     writer.line(lines.join('\n'));
