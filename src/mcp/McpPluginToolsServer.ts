@@ -14,6 +14,7 @@
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
 import type { ToolExecutor } from '../execution/ToolExecutor.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { MCP_PROMPT_TEMPLATES, findMcpPrompt } from './prompts.js';
 
 export interface McpToolDefinition {
   name: string;
@@ -24,6 +25,25 @@ export interface McpToolDefinition {
 export interface McpToolCallResult {
   content: Array<{ type: string; text: string }>;
   isError?: boolean;
+}
+
+export interface McpResource {
+  uri: string;
+  name: string;
+  description?: string;
+  mimeType?: string;
+}
+
+export interface McpResourceContent {
+  uri: string;
+  mimeType?: string;
+  text: string;
+}
+
+export interface McpPromptDefinition {
+  name: string;
+  description: string;
+  arguments?: Array<{ name: string; description: string; required?: boolean }>;
 }
 
 export interface McpRequest {
@@ -136,7 +156,11 @@ export class McpPluginToolsServer {
           id,
           result: {
             protocolVersion: '2024-11-05',
-            capabilities: { tools: {} },
+            capabilities: {
+              tools: {},
+              resources: { subscribe: false, listChanged: false },
+              prompts: { listChanged: false },
+            },
             serverInfo: {
               name: 'zavorth-tools',
               version: '2.0.0',
@@ -166,6 +190,38 @@ export class McpPluginToolsServer {
       case 'ping':
         return { jsonrpc: '2.0', id, result: {} };
 
+      case 'resources/list':
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: { resources: this.listResources() },
+        };
+
+      case 'resources/read': {
+        const { uri } = (params ?? {}) as { uri?: string };
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: { contents: [this.readResource(uri || '')] },
+        };
+      }
+
+      case 'prompts/list':
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: { prompts: this.listPrompts() },
+        };
+
+      case 'prompts/get': {
+        const { name, arguments: promptArgs } = (params ?? {}) as {
+          name?: string;
+          arguments?: Record<string, string>;
+        };
+        const result = this.getPrompt(name || '', promptArgs || {});
+        return { jsonrpc: '2.0', id, result };
+      }
+
       default:
         return {
           jsonrpc: '2.0',
@@ -173,6 +229,83 @@ export class McpPluginToolsServer {
           error: { code: -32601, message: `Unsupported method: ${method}` },
         };
     }
+  }
+
+  /**
+   * Lists read-only resources exposed by Zavorth via MCP.
+   * Only probes include governed runtime artifacts (capability catalog + receipt buffer).
+   */
+  listResources(): McpResource[] {
+    return [
+      {
+        uri: 'zavorth://capabilities/catalog',
+        name: 'Capability catalog',
+        description: 'Current governed capability catalog exposed by the unified Capability Runtime.',
+        mimeType: 'application/json',
+      },
+      {
+        uri: 'zavorth://tools/definitions',
+        name: 'Tool definitions',
+        description: 'Registry hub with full tool definitions and security metadata.',
+        mimeType: 'application/json',
+      },
+    ];
+  }
+
+  /**
+   * Reads the redacted content of a single resource URI.
+   */
+  readResource(uri: string): McpResourceContent {
+    if (uri === 'zavorth://capabilities/catalog') {
+      const tools = this.listTools().map((tool) => ({
+        name: tool.name,
+        description: tool.description,
+      }));
+      return {
+        uri,
+        mimeType: 'application/json',
+        text: JSON.stringify({ generatedAt: new Date().toISOString(), tools }, null, 2),
+      };
+    }
+
+    if (uri === 'zavorth://tools/definitions') {
+      return {
+        uri,
+        mimeType: 'application/json',
+        text: JSON.stringify({ generatedAt: new Date().toISOString(), tools: this.listTools() }, null, 2),
+      };
+    }
+
+    return {
+      uri,
+      mimeType: 'text/plain',
+      text: `Unknown resource uri: ${uri}`,
+    };
+  }
+
+  /**
+   * Lists declarative prompt templates available over MCP.
+   */
+  listPrompts(): McpPromptDefinition[] {
+    return MCP_PROMPT_TEMPLATES.map((template) => ({
+      name: template.name,
+      description: template.description,
+      arguments: template.arguments,
+    }));
+  }
+
+  /**
+   * Renders the prompt template by name with the provided arguments.
+   */
+  getPrompt(name: string, args: Record<string, string>) {
+    const template = findMcpPrompt(name);
+    if (!template) {
+      throw new Error(`Unknown prompt template: ${name}`);
+    }
+    return {
+      description: template.description,
+      messages: template.render(args),
+    };
   }
 
   /**
