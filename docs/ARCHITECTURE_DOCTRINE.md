@@ -64,6 +64,17 @@ This document establishes the permanent architectural principles, subsystem desi
   - Intent-to-add diff extraction (`git add -N .`) capturing new files in atomic change receipts.
   - Atomic isolated commits and clean workspace pruning.
 
+### 2.6 Internationalization — Internal Plumbing (Strict)
+- **Location**: `src/services/localization/`, `src/i18n/`, `scripts/i18n-{inventory,ratchet,check}.mjs`
+- **Law** — i18n is invisible infrastructure, never a product claim or feature badge:
+  1. **One registry**: only `localeContracts.ts` declares languages — canonical short BCP-47 tags plus an explicit `LOCALE_ALIASES` table for regional forms. Every surface imports the list; re-declaring it anywhere is forbidden.
+  2. **One catalog**: only `src/services/localization/catalogs/` authors text. Surface files (e.g. `src/ai-gateway/i18n/messages/`) are regenerable artifacts of reviewed scripts — hand edits are forbidden.
+  3. **Adapters only read**: each surface decides *how* to detect the locale (env vars, cookie/header, `navigator`), never *which* languages exist.
+  4. **AI proposes, code validates**: machine translations pass structural validation (`isLocalizedMessageTree`) before use; any failure degrades to English — never broken output. Provider access flows through the injectable runtime bridge; machine caches under `~/.zavorth/locales/` stay unversioned.
+  5. **No language claims**: Zavorth is a harness, not a model — README, badges, and public docs must not promise languages.
+- **Product policy**: `en` and `pt` are human-reviewed product locales under strict structural parity (`npm run i18n:check`); all other registry locales are best-effort (AI-generated on demand, partial coverage tolerated).
+- **Enforcement**: `npm run i18n:ratchet` freezes every debt counter monotonically — a new parallel inventory, locale data file, or hardcoded locale tag fails CI. `npm run i18n:inventory` regenerates the audit from code.
+
 ---
 
 ## 3. End-to-End Testing & Verification Doctrine
