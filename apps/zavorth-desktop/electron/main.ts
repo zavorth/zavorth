@@ -966,7 +966,7 @@ const BOOT_FAKE_STEP_MS = (() => {
   return Math.max(120, raw)
 })()
 
-const APP_NAME = process.env.ZAVORTH_DESKTOP_APP_NAME || process.env.HERMES_DESKTOP_APP_NAME || 'Zavorth'
+const APP_NAME = process.env.ZAVORTH_DESKTOP_APP_NAME || 'Zavorth'
 const HUD_WINDOW_TITLE = `${APP_NAME} HUD`
 const TITLEBAR_HEIGHT = 34
 const MACOS_TRAFFIC_LIGHTS_HEIGHT = 14
@@ -3122,7 +3122,7 @@ function writeZoomState(zoomLevel) {
 // An explicit root override always wins so devs can pin a worktree.
 function resolveUpdateRoot() {
   const activeRoot = getActiveWorkspaceRoot()
-  const updateRootOverride = process.env.ZAVORTH_DESKTOP_UPDATE_ROOT || process.env.HERMES_DESKTOP_HERMES_ROOT
+  const updateRootOverride = process.env.ZAVORTH_DESKTOP_UPDATE_ROOT
   const candidates = [
     updateRootOverride && path.resolve(updateRootOverride),
     !IS_PACKAGED && isZavorthSourceRoot(SOURCE_REPO_ROOT) ? SOURCE_REPO_ROOT : null,
@@ -5094,10 +5094,10 @@ async function createActiveBackend(backendArgs: string[]) {
 }
 
 async function resolveZavorthBackend(backendArgs: string[]) {
-  // 1. Explicit override (canonical variable first, legacy fallback second)
+  // 1. Explicit override via ZAVORTH_DESKTOP_BACKEND_ROOT
   const overrideRoot =
-    (process.env.ZAVORTH_DESKTOP_BACKEND_ROOT || process.env.HERMES_DESKTOP_HERMES_ROOT) &&
-    path.resolve(process.env.ZAVORTH_DESKTOP_BACKEND_ROOT || process.env.HERMES_DESKTOP_HERMES_ROOT)
+    (process.env.ZAVORTH_DESKTOP_BACKEND_ROOT) &&
+    path.resolve(process.env.ZAVORTH_DESKTOP_BACKEND_ROOT)
 
   if (overrideRoot) {
     if (isZavorthSourceRoot(overrideRoot)) {
@@ -5152,7 +5152,7 @@ async function resolveZavorthBackend(backendArgs: string[]) {
     }
 
     let zavorthCommand = null
-    const zavorthOverride = process.env.ZAVORTH_DESKTOP_CLI_OVERRIDE || process.env.HERMES_DESKTOP_HERMES
+    const zavorthOverride = process.env.ZAVORTH_DESKTOP_CLI_OVERRIDE
 
     if (zavorthOverride) {
       const resolvedOverride = findOnPath(zavorthOverride)
@@ -10721,7 +10721,7 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
       adoptServedToken: adoptServedDashboardToken,
       rememberLog: sshRememberLog,
       // Same launch-time free-tier decision the local spawns get; the POSIX
-      // spawn command adds HERMES_GUEST_ONBOARDING=1 only when this is on.
+      // spawn command adds ZAVORTH_GUEST_ONBOARDING=1 only when this is on.
       guestOnboarding: GUEST_ONBOARDING,
       signal: lease.signal
     })

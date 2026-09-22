@@ -275,7 +275,7 @@ async function probeRemotePlatform(ssh) {
 
 async function probeRemoteZavorthHome(ssh) {
   try {
-    const out = (await ssh.exec('echo "${ZAVORTH_HOME:-${HERMES_HOME:-$HOME/.zavorth}}"')).trim().split('\n').pop()
+    const out = (await ssh.exec('echo "${ZAVORTH_HOME:-$HOME/.zavorth}"')).trim().split('\n').pop()
 
     return out || '~/.zavorth'
   } catch (cause) {
