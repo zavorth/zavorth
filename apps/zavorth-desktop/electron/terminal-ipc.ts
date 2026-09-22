@@ -120,7 +120,7 @@ export function registerTerminalIpc({
     // name on PATH); $SHELL is honored on POSIX, where it's the user's canonical
     // choice, but ignored on Windows, where it's usually a stray MSYS/Git path
     // node-pty can't spawn natively.
-    const override = (process.env.HERMES_DESKTOP_SHELL || (isWindows ? '' : process.env.SHELL) || '').trim()
+    const override = (process.env.ZAVORTH_DESKTOP_SHELL || (isWindows ? '' : process.env.SHELL) || '').trim()
 
     if (override) {
       const resolved = isExecutableFile(override) ? override : findOnPath(override)
@@ -173,13 +173,13 @@ export function registerTerminalIpc({
     env.COLORTERM = 'truecolor'
     env.LC_CTYPE = terminalLcCtype(env)
     env.TERM = 'xterm-256color'
-    env.TERM_PROGRAM = 'Hermes'
+    env.TERM_PROGRAM = 'Zavorth'
     env.TERM_PROGRAM_VERSION = app.getVersion()
 
     // Let a zavorth/--tui launched in this pane know it's embedded in the desktop
     // GUI (build_environment_hints surfaces this). Distinct from HERMES_DESKTOP,
     // which marks the agent *backend* and gates cron/gateway behavior.
-    env.HERMES_DESKTOP_TERMINAL = '1'
+    env.ZAVORTH_DESKTOP_TERMINAL = '1'
 
     return env
   }

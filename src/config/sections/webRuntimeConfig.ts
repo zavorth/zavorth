@@ -9,7 +9,7 @@ export function buildWebRuntimeConfig(projectRoot: string) {
   return {
     zavorthWebHost: process.env.ZAVORTH_WEB_HOST || '127.0.0.1',
     zavorthWebPort: parseEnvInt(process.env.ZAVORTH_WEB_PORT || process.env.PORT, 3000),
-    zavorthWebAuthToken: process.env.ZAVORTH_WEB_AUTH_TOKEN || process.env.HERMES_DASHBOARD_SESSION_TOKEN || '',
+    zavorthWebAuthToken: process.env.ZAVORTH_WEB_AUTH_TOKEN || '',
     zavorthWebAuthTokenFile:
       process.env.ZAVORTH_WEB_AUTH_TOKEN_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'web-api-token.txt'),
