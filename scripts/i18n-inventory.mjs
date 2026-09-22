@@ -189,7 +189,6 @@ function buildSourceSpecs() {
       kind: 'catalog-ts',
       path: 'packages/code/cli/src/cli/cmd/tui/i18n',
     },
-    { id: 'plugins', label: 'Plugin locale JSON', kind: 'catalog-json', path: 'src/services/plugins/locales' },
     {
       id: 'desktop-bundled',
       label: 'Desktop bundled locales',
@@ -323,7 +322,6 @@ export function analyzeInventory(inventory) {
     'agent-shell',
     'cli-locales',
     'code-cli-tui',
-    'plugins',
     'desktop-bundled',
     'control-shell',
     'desktop-legacy',

@@ -198,7 +198,8 @@ export const gateway_pt: GatewayCatalogSection = {
     "themeCyan": "Ciano",
     "cliToolsShort": "Ferramentas",
     "cache": "Cache",
-    "cacheShort": "Cache"
+    "cacheShort": "Cache",
+    "expressive": "Expressive"
   },
   "themesPage": {
     "title": "Themes",
@@ -1002,7 +1003,16 @@ export const gateway_pt: GatewayCatalogSection = {
     "auto": "Auto Combo",
     "autoDesc": "Pool de roteamento inteligente (Otimizado)",
     "lkgp": "Modo LKGP",
-    "lkgpDesc": "Último Provedor Bom Conhecido (Resiliência previsível)"
+    "lkgpDesc": "Último Provedor Bom Conhecido (Resiliência previsível)",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Preserva a continuidade da sessão com resumos de handoff quando as contas giram",
+    "contextRelayHandoffThreshold": "Limite de Handoff",
+    "contextRelayHandoffThresholdHelp": "Quando o uso de quota atinge este limite, o ZavorthGateway gera um resumo estruturado before a conta ativa esgotar.",
+    "contextRelayMaxMessages": "Máx. de Mensagens no Resumo",
+    "contextRelayMaxMessagesHelp": "Limita quanto histórico recente será condensado no resumo de relay.",
+    "contextRelaySummaryModel": "Modelo do Resumo",
+    "contextRelaySummaryModelHelp": "Modelo opcional usado apenas para gerar o resumo de handoff. Deixe vazio para reutilizar o modelo ativo do combo.",
+    "contextRelayProviderNote": "O Context Relay atualmente gera handoffs para rotação de contas Codex. Combine com múltiplas contas do mesmo provedor para melhor continuidade."
   },
   "costs": {
     "title": "Custos",
@@ -2291,7 +2301,13 @@ export const gateway_pt: GatewayCatalogSection = {
     "clearLkgpCache": "Clear LKGP Cache",
     "lkgpCacheCleared": "LKGP cache cleared successfully",
     "lkgpCacheClearFailed": "Failed to clear LKGP cache",
-    "maintenance": "Maintenance"
+    "maintenance": "Maintenance",
+    "contextRelay": "Context Relay",
+    "contextRelayDesc": "Roteamento estilo prioridade com handoffs automáticos de contexto quando a conta gira",
+    "contextRelayHandoffThreshold": "Limite de Handoff",
+    "contextRelayMaxMessages": "Máx. de Mensagens no Resumo",
+    "contextRelaySummaryModel": "Modelo do Resumo",
+    "contextRelayProviderNote": "O Context Relay atualmente gera handoffs para contas Codex e usa estes valuees como padrão global para combos novos ou não configurados."
   },
   "translator": {
     "title": "Tradutor",

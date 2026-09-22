@@ -7,6 +7,15 @@
  * auto-generated TypeScript seed module per locale plus a wiring index, so the
  * gateway strings become seed data owned by the unified localization system.
  *
+ * Materialization policy: machine-local AI translation caches under
+ * ~/.zavorth/locales/ stay unversioned; only curated catalog content reaches
+ * the repository, and only through this reviewed regeneration step — never
+ * raw AI output.
+ *
+ * Every file must carry a plain canonical registry tag. Regional or historical
+ * forms (pt-BR, zh-CN, uk-UA, …) resolve through LOCALE_ALIASES at request
+ * time and are never materialized as separate files.
+ *
  * Usage:
  *   node scripts/sync-gateway-i18n-catalogs.mjs
  */
@@ -53,24 +62,12 @@ function toIdentifier(tag) {
   return `gateway_${tag.replace(/[^a-z0-9]/g, '_')}`;
 }
 
-/**
- * Decides where a gateway seed mounts inside the localization service:
- * - Plain tags whose base language is a builtin SupportedLocale extend that
- *   builtin catalog (for example "de" layers onto the de catalog).
- * - Regional tags extend their base language only when no sibling plain-tag
- *   seed exists, otherwise they
- *   register under their own exact normalized tag (the Brazilian Portuguese
- *   artifact keeps the builtin pt catalog intact).
- */
-function resolveMountTarget(tag, availableTags) {
-  if (!tag.includes('-') && SUPPORTED_LOCALES.has(tag)) {
-    return { kind: 'extension', locale: tag };
+function assertCanonicalSeedTag(tag) {
+  if (!SUPPORTED_LOCALES.has(tag)) {
+    throw new Error(
+      `Non-canonical gateway seed tag '${tag}': regional or historical forms resolve through registry aliases and must not be materialized as files.`,
+    );
   }
-  const base = tag.split('-')[0];
-  if (SUPPORTED_LOCALES.has(base) && !availableTags.has(base)) {
-    return { kind: 'extension', locale: base };
-  }
-  return { kind: 'dynamic', locale: tag };
 }
 
 function serializeSeedModule(tag, identifier, catalog) {
@@ -81,23 +78,13 @@ export const ${identifier}: GatewayCatalogSection = ${JSON.stringify(catalog, nu
 `;
 }
 
-function serializeIndexModule(modules, mountTargets) {
+function serializeIndexModule(modules) {
   const imports = modules
     .map(({ tag, identifier }) => `import { ${identifier} } from './${tag}.js';`)
     .join('\n');
 
-  const seedEntries = modules
-    .map(({ tag, identifier }) => `  '${tag}': ${identifier},`)
-    .join('\n');
-
   const extensionEntries = modules
-    .filter(({ tag }) => mountTargets.get(tag).kind === 'extension')
-    .map(({ tag, identifier }) => `  '${mountTargets.get(tag).locale}': { gateway: ${identifier} },`)
-    .join('\n');
-
-  const dynamicTags = modules
-    .filter(({ tag }) => mountTargets.get(tag).kind === 'dynamic')
-    .map(({ tag }) => `  '${tag}',`)
+    .map(({ tag, identifier }) => `  '${tag}': { gateway: ${identifier} },`)
     .join('\n');
 
   return `${HEADER}
@@ -108,23 +95,15 @@ export interface GatewayCatalogExtension {
   gateway?: GatewayCatalogSection;
 }
 
-/** Every synced gateway seed keyed by its normalized locale tag. */
-export const GATEWAY_SEED_CATALOGS: Record<string, GatewayCatalogSection> = {
-${seedEntries}
-};
-
-/** Gateway sections layered onto builtin locale catalogs (base-language match). */
+/** Gateway sections layered onto builtin locale catalogs, one per canonical registry tag. */
 export const GATEWAY_CATALOG_EXTENSIONS: Partial<Record<SupportedLocale, GatewayCatalogExtension>> = {
 ${extensionEntries}
 };
 
-/**
- * Locale tags carried solely by gateway seeds or by regional variants that
- * must not shadow their base builtin catalog; resolved under exact tags.
- */
-export const GATEWAY_DYNAMIC_CATALOG_TAGS: readonly string[] = [
-${dynamicTags}
-];
+/** Every synced gateway seed keyed by its canonical locale tag. */
+export const GATEWAY_SEED_CATALOGS: Record<string, GatewayCatalogSection> = {
+${modules.map(({ tag, identifier }) => `  '${tag}': ${identifier},`).join('\n')}
+};
 `;
 }
 
@@ -141,6 +120,7 @@ function main() {
   for (const file of files) {
     const localeTag = file.replace(/\.json$/, '');
     const tag = toModuleTag(localeTag);
+    assertCanonicalSeedTag(tag);
     const identifier = toIdentifier(tag);
     const raw = fs.readFileSync(path.join(MESSAGES_DIR, file), 'utf8');
     const catalog = JSON.parse(raw);
@@ -150,23 +130,10 @@ function main() {
     console.log(`seeded ${tag} (${(moduleSource.length / 1024).toFixed(1)} KB)`);
   }
 
-  const availableTags = new Set(modules.map((module) => module.tag));
-  const mountTargets = new Map();
-  for (const module of modules) {
-    mountTargets.set(module.tag, resolveMountTarget(module.tag, availableTags));
-  }
+  fs.writeFileSync(path.join(OUTPUT_DIR, 'index.ts'), serializeIndexModule(modules), 'utf8');
 
-  fs.writeFileSync(
-    path.join(OUTPUT_DIR, 'index.ts'),
-    serializeIndexModule(modules, mountTargets),
-    'utf8',
-  );
-
-  const extensions = [...mountTargets.entries()].filter(([, target]) => target.kind === 'extension');
-  const dynamics = [...mountTargets.entries()].filter(([, target]) => target.kind === 'dynamic');
   console.log(`\nSynced ${modules.length} gateway catalogs into ${path.relative(ROOT, OUTPUT_DIR)}`);
-  console.log(`  extensions onto builtin catalogs: ${extensions.map(([tag, target]) => `${tag}→${target.locale}`).join(', ')}`);
-  console.log(`  dynamic exact-tag registrations: ${dynamics.map(([tag]) => tag).join(', ')}`);
+  console.log(`  extensions onto builtin catalogs: ${modules.map(({ tag }) => tag).join(', ')}`);
 }
 
 main();

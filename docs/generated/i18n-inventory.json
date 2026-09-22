@@ -67,8 +67,8 @@
   "metrics": {
     "registryLocales": 37,
     "registryDuplicateBaseGroups": 1,
-    "localeInventories": 9,
-    "parallelCatalogFiles": 46,
+    "localeInventories": 8,
+    "parallelCatalogFiles": 36,
     "undeclaredBaseLanguages": 3,
     "rtlGaps": 0
   },
@@ -83,19 +83,19 @@
       "id": "INV-02",
       "severity": "high",
       "message": "A catalog set stores the same base language in more than one file.",
-      "detail": "catalog-canonical: zh/zh-hant | catalog-legacy: zh/zh-hant | gateway-materialized: pt/pt-BR | desktop-bundled: zh/zh-hant"
+      "detail": "catalog-canonical: zh/zh-hant | catalog-legacy: zh/zh-hant | desktop-bundled: zh/zh-hant"
     },
     {
       "id": "INV-04",
       "severity": "medium",
       "message": "Several independent sources declare or ship locales instead of importing the registry.",
-      "detail": "registry (37), gateway-materialized (32), agent-shell (2), cli-locales (1), code-cli-tui (8), plugins (10), desktop-bundled (6), control-shell (2), code-ui (17)"
+      "detail": "registry (37), gateway-materialized (31), agent-shell (2), cli-locales (1), code-cli-tui (8), desktop-bundled (6), control-shell (2), code-ui (17)"
     },
     {
       "id": "INV-05",
       "severity": "medium",
       "message": "Catalog text lives outside the canonical catalog directory.",
-      "detail": "46 files in: agent-shell, cli-locales, code-cli-tui, plugins, desktop-bundled, desktop-legacy, control-shell, code-ui"
+      "detail": "36 files in: agent-shell, cli-locales, code-cli-tui, desktop-bundled, desktop-legacy, control-shell, code-ui"
     },
     {
       "id": "INV-06",
@@ -444,7 +444,6 @@
         "phi",
         "pl",
         "pt",
-        "pt-BR",
         "ro",
         "ru",
         "sk",
@@ -455,7 +454,7 @@
         "vi",
         "zh"
       ],
-      "localeCount": 32,
+      "localeCount": 31,
       "keyCounts": {
         "ar": 3037,
         "bg": 3037,
@@ -478,8 +477,7 @@
         "no": 3037,
         "phi": 3037,
         "pl": 3037,
-        "pt-BR": 3057,
-        "pt": 3041,
+        "pt": 3057,
         "ro": 3037,
         "ru": 3066,
         "sk": 3037,
@@ -523,15 +521,7 @@
         "vi",
         "zh"
       ],
-      "duplicateBaseGroups": [
-        {
-          "base": "pt",
-          "tags": [
-            "pt",
-            "pt-BR"
-          ]
-        }
-      ],
+      "duplicateBaseGroups": [],
       "undeclaredBases": [],
       "missingBases": [
         "af",
@@ -707,79 +697,6 @@
         "phi",
         "pl",
         "pt",
-        "ro",
-        "sk",
-        "sv",
-        "th",
-        "tr",
-        "uk",
-        "vi"
-      ]
-    },
-    {
-      "id": "plugins",
-      "label": "Plugin locale JSON",
-      "path": "src/services/plugins/locales",
-      "present": true,
-      "locales": [
-        "ar",
-        "de",
-        "en",
-        "es",
-        "fr",
-        "ja",
-        "ko",
-        "pt",
-        "ru",
-        "zh"
-      ],
-      "localeCount": 10,
-      "keyCounts": {
-        "ar": 36,
-        "de": 36,
-        "en": 36,
-        "es": 36,
-        "fr": 36,
-        "ja": 36,
-        "ko": 36,
-        "pt": 36,
-        "ru": 36,
-        "zh": 36
-      },
-      "bases": [
-        "ar",
-        "de",
-        "en",
-        "es",
-        "fr",
-        "ja",
-        "ko",
-        "pt",
-        "ru",
-        "zh"
-      ],
-      "duplicateBaseGroups": [],
-      "undeclaredBases": [],
-      "missingBases": [
-        "af",
-        "bg",
-        "bn",
-        "cs",
-        "da",
-        "el",
-        "fa",
-        "fi",
-        "ga",
-        "he",
-        "hi",
-        "hu",
-        "id",
-        "it",
-        "ms",
-        "nl",
-        "no",
-        "phi",
-        "pl",
         "ro",
         "sk",
         "sv",

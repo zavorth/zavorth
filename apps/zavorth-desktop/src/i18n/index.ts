@@ -1,3 +1,14 @@
+// Desktop i18n boundary (documented exception to the canonical-catalog rule).
+//
+// The language LIST is owned by the unified registry (consumed through
+// @zavorth/shared/i18n), and every non-bundled locale resolves through the
+// Zavorth localization backend (remote overlay with one-shot AI translation).
+// Only the offline bundle below is surface-local: `Translations` is a
+// desktop-specific contract (interpolation functions, boot/titlebar/pets copy)
+// that cannot be represented in the shared LocalizationCatalog without
+// breaking the surface-adapter boundary, so the six bundled locale files are
+// authored here and kept in the app bundle so the UI opens fully translated
+// before any backend is reachable.
 export { bundledTranslations, TRANSLATIONS } from './catalog'
 export {
   getConfigDisplayLanguage,

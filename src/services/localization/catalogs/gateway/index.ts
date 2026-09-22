@@ -22,7 +22,6 @@ import { gateway_nl } from './nl.js';
 import { gateway_no } from './no.js';
 import { gateway_phi } from './phi.js';
 import { gateway_pl } from './pl.js';
-import { gateway_pt_br } from './pt-br.js';
 import { gateway_pt } from './pt.js';
 import { gateway_ro } from './ro.js';
 import { gateway_ru } from './ru.js';
@@ -38,43 +37,7 @@ export interface GatewayCatalogExtension {
   gateway?: GatewayCatalogSection;
 }
 
-/** Every synced gateway seed keyed by its normalized locale tag. */
-export const GATEWAY_SEED_CATALOGS: Record<string, GatewayCatalogSection> = {
-  'ar': gateway_ar,
-  'bg': gateway_bg,
-  'cs': gateway_cs,
-  'da': gateway_da,
-  'de': gateway_de,
-  'en': gateway_en,
-  'es': gateway_es,
-  'fi': gateway_fi,
-  'fr': gateway_fr,
-  'he': gateway_he,
-  'hi': gateway_hi,
-  'hu': gateway_hu,
-  'id': gateway_id,
-  'it': gateway_it,
-  'ja': gateway_ja,
-  'ko': gateway_ko,
-  'ms': gateway_ms,
-  'nl': gateway_nl,
-  'no': gateway_no,
-  'phi': gateway_phi,
-  'pl': gateway_pl,
-  'pt-br': gateway_pt_br,
-  'pt': gateway_pt,
-  'ro': gateway_ro,
-  'ru': gateway_ru,
-  'sk': gateway_sk,
-  'sv': gateway_sv,
-  'th': gateway_th,
-  'tr': gateway_tr,
-  'uk': gateway_uk,
-  'vi': gateway_vi,
-  'zh': gateway_zh,
-};
-
-/** Gateway sections layered onto builtin locale catalogs (base-language match). */
+/** Gateway sections layered onto builtin locale catalogs, one per canonical registry tag. */
 export const GATEWAY_CATALOG_EXTENSIONS: Partial<Record<SupportedLocale, GatewayCatalogExtension>> = {
   'ar': { gateway: gateway_ar },
   'bg': { gateway: gateway_bg },
@@ -109,10 +72,37 @@ export const GATEWAY_CATALOG_EXTENSIONS: Partial<Record<SupportedLocale, Gateway
   'zh': { gateway: gateway_zh },
 };
 
-/**
- * Locale tags carried solely by gateway seeds or by regional variants that
- * must not shadow their base builtin catalog; resolved under exact tags.
- */
-export const GATEWAY_DYNAMIC_CATALOG_TAGS: readonly string[] = [
-  'pt-br',
-];
+/** Every synced gateway seed keyed by its canonical locale tag. */
+export const GATEWAY_SEED_CATALOGS: Record<string, GatewayCatalogSection> = {
+  'ar': gateway_ar,
+  'bg': gateway_bg,
+  'cs': gateway_cs,
+  'da': gateway_da,
+  'de': gateway_de,
+  'en': gateway_en,
+  'es': gateway_es,
+  'fi': gateway_fi,
+  'fr': gateway_fr,
+  'he': gateway_he,
+  'hi': gateway_hi,
+  'hu': gateway_hu,
+  'id': gateway_id,
+  'it': gateway_it,
+  'ja': gateway_ja,
+  'ko': gateway_ko,
+  'ms': gateway_ms,
+  'nl': gateway_nl,
+  'no': gateway_no,
+  'phi': gateway_phi,
+  'pl': gateway_pl,
+  'pt': gateway_pt,
+  'ro': gateway_ro,
+  'ru': gateway_ru,
+  'sk': gateway_sk,
+  'sv': gateway_sv,
+  'th': gateway_th,
+  'tr': gateway_tr,
+  'uk': gateway_uk,
+  'vi': gateway_vi,
+  'zh': gateway_zh,
+};
