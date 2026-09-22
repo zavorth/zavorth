@@ -6,6 +6,7 @@ import { buildChildProcessEnv } from '../security/ChildProcessEnv.js';
 import { createMcpAgentToolSecurityDefinition } from '../security/AgentToolSecurityCatalog.js';
 import { McpToolWrapper } from '../tools/McpToolWrapper.js';
 import { ToolRegistry } from '../tools/ToolRegistry.js';
+import { inferCapabilityRiskClass } from '../runtime/capability/McpCapabilityBridge.js';
 import { asErrorLike } from '../utils/errorLike';
 
 interface McpToolInputSchema {
@@ -123,6 +124,7 @@ export class McpClientManager {
         createMcpAgentToolSecurityDefinition(
           safeName,
           tool.description || `External MCP tool: ${tool.name}`,
+          inferCapabilityRiskClass(tool.name, tool.description || ''),
         ),
       );
     }

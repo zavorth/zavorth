@@ -13,6 +13,20 @@ import { logger } from '../logger.js';export type ToolSecurityApprovalEnvelope 
   signature: string;
 };
 
+export type ToolSecurityBatchApprovalEnvelope = {
+  kind: 'tool-security-approval';
+  version: 1;
+  approved: true;
+  toolName: string;
+  argsHash: string;
+  issuedAt: string;
+  expiresAt: string | null;
+  approvalId: string | null;
+  approvedBy: string | null;
+  signature: string;
+  allowedToolNames: string[];
+};
+
 export type ToolSecurityApprovalVerification = {
   ok: boolean;
   reason: string;
@@ -35,6 +49,7 @@ export function createToolSecurityApprovalEnvelope(input: {
   approvedBy?: string | null;
   ttlMs?: number | null;
   now?: Date;
+  allowedToolNames?: string[];
 }): ToolSecurityApprovalEnvelope {
   const now = input.now || new Date();
   const ttlMs = input.ttlMs === undefined ? 5 * 60 * 1000 : input.ttlMs;
@@ -48,12 +63,94 @@ export function createToolSecurityApprovalEnvelope(input: {
     expiresAt: ttlMs && ttlMs > 0 ? new Date(now.getTime() + ttlMs).toISOString() : null,
     approvalId: normalizeNullable(input.approvalId),
     approvedBy: normalizeNullable(input.approvedBy),
+    ...(input.allowedToolNames && input.allowedToolNames.length > 0
+      ? { allowedToolNames: input.allowedToolNames.map(normalizeToolName) }
+      : {}),
   };
 
   return {
     ...unsigned,
     signature: signApprovalPayload(unsigned),
   };
+}
+
+export function createToolSecurityBatchApprovalEnvelope(input: {
+  plan: Array<{ toolName: string; args: unknown }>;
+  approvalId?: string | null;
+  approvedBy?: string | null;
+  ttlMs?: number | null;
+  now?: Date;
+}): ToolSecurityBatchApprovalEnvelope {
+  const now = input.now || new Date();
+  const ttlMs = input.ttlMs === undefined ? 5 * 60 * 1000 : input.ttlMs;
+  const allowedToolNames = input.plan.map((entry) => normalizeToolName(entry.toolName));
+  const planHash = createHmac('sha256', signingKey())
+    .update(input.plan.map((entry) => `${normalizeToolName(entry.toolName)}:${hashToolApprovalArgs(entry.toolName, entry.args)}`).join('|'))
+    .digest('hex');
+  const unsigned = {
+    kind: 'tool-security-approval' as const,
+    version: 1 as const,
+    approved: true as const,
+    toolName: normalizeToolName('__batch__'),
+    argsHash: planHash,
+    issuedAt: now.toISOString(),
+    expiresAt: ttlMs && ttlMs > 0 ? new Date(now.getTime() + ttlMs).toISOString() : null,
+    approvalId: normalizeNullable(input.approvalId),
+    approvedBy: normalizeNullable(input.approvedBy),
+    allowedToolNames,
+  };
+
+  return {
+    ...unsigned,
+    signature: signApprovalPayload(unsigned),
+  };
+}
+
+export function verifyToolSecurityBatchApprovalEnvelope(input: {
+  plan: Array<{ toolName: string; args: unknown }>;
+  envelope: unknown;
+  now?: Date;
+}): ToolSecurityApprovalVerification {
+  const envelope = readApprovalEnvelope(input.envelope);
+  if (!envelope) {
+    return { ok: false, reason: 'missing-or-invalid-approval-envelope' };
+  }
+
+  const batchEnvelope = envelope as ToolSecurityBatchApprovalEnvelope;
+  const allowedToolNames = Array.isArray(batchEnvelope.allowedToolNames) ? batchEnvelope.allowedToolNames : [];
+  if (allowedToolNames.length === 0) {
+    return { ok: false, reason: 'batch-envelope-missing-tool-names' };
+  }
+
+  const batchPlan = input.plan.map((entry) => ({
+    toolName: normalizeToolName(entry.toolName),
+    args: entry.args,
+  }));
+  for (const item of batchPlan) {
+    if (!allowedToolNames.includes(item.toolName)) {
+      return { ok: false, reason: 'batch-tool-not-in-plan' };
+    }
+  }
+  const expectedHash = createHmac('sha256', signingKey())
+    .update(batchPlan.map((entry) => `${entry.toolName}:${hashToolApprovalArgs(entry.toolName, entry.args)}`).join('|'))
+    .digest('hex');
+  if (batchEnvelope.argsHash !== expectedHash) {
+    return { ok: false, reason: 'batch-args-mismatch' };
+  }
+  if (batchEnvelope.expiresAt) {
+    const now = input.now || new Date();
+    const expiresAt = Date.parse(batchEnvelope.expiresAt);
+    if (!Number.isFinite(expiresAt) || expiresAt < now.getTime()) {
+      return { ok: false, reason: 'approval-expired' };
+    }
+  }
+
+  const { signature, ...unsigned } = batchEnvelope;
+  const expected = signApprovalPayload(unsigned);
+  if (!safeEqualHex(signature, expected)) {
+    return { ok: false, reason: 'approval-signature-invalid' };
+  }
+  return { ok: true, reason: 'batch-approval-verified' };
 }
 
 export function verifyToolSecurityApprovalEnvelope(input: {
@@ -104,7 +201,7 @@ export function hashToolApprovalArgs(toolName: string, args: unknown): string {
     .digest('hex');
 }
 
-function readApprovalEnvelope(value: unknown): ToolSecurityApprovalEnvelope | null {
+function readApprovalEnvelope(value: unknown): ToolSecurityApprovalEnvelope | ToolSecurityBatchApprovalEnvelope | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return null;
   }
@@ -121,7 +218,11 @@ function readApprovalEnvelope(value: unknown): ToolSecurityApprovalEnvelope | nu
     return null;
   }
 
-  return {
+  const allowedToolNames = Array.isArray(record.allowedToolNames)
+    ? (record.allowedToolNames as unknown[]).map(normalizeToolName).filter(Boolean)
+    : undefined;
+
+  const base: ToolSecurityApprovalEnvelope = {
     kind: 'tool-security-approval',
     version: 1,
     approved: true,
@@ -133,6 +234,14 @@ function readApprovalEnvelope(value: unknown): ToolSecurityApprovalEnvelope | nu
     approvedBy: normalizeNullable(record.approvedBy),
     signature: record.signature,
   };
+
+  if (allowedToolNames && allowedToolNames.length > 0) {
+    return {
+      ...base,
+      allowedToolNames,
+    } as ToolSecurityBatchApprovalEnvelope;
+  }
+  return base;
 }
 
 function stripApprovalMetadata(value: unknown, seen = new WeakSet<object>()): unknown {

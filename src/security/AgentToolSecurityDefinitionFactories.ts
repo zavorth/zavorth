@@ -4,13 +4,20 @@ import { normalizeAgentToolSecurityDefinition } from './AgentSecurityPolicyEngin
 export function createMcpAgentToolSecurityDefinition(
   toolName: string,
   description = 'External MCP tool exposed to the local agent runtime.',
+  riskClass?: 'read' | 'write' | 'send',
 ): AgentToolSecurityDefinition {
+  const inferred = riskClass === 'send'
+    ? { defaultRisk: 'dangerous' as const, requiresConfirmation: true, canExfiltrateData: true }
+    : riskClass === 'write'
+      ? { defaultRisk: 'review' as const, requiresConfirmation: true, canExfiltrateData: false }
+      : riskClass === 'read'
+        ? { defaultRisk: 'review' as const, requiresConfirmation: false, canExfiltrateData: false }
+        : { defaultRisk: 'review' as const, requiresConfirmation: true, canExfiltrateData: false };
   return normalizeAgentToolSecurityDefinition({
     toolName,
     surface: 'mcp-tool',
     capabilities: ['mcp', 'network', 'external-send', 'untrusted-input'],
-    defaultRisk: 'review',
-    requiresConfirmation: true,
+    ...inferred,
     description,
     source: 'inferred',
   });
