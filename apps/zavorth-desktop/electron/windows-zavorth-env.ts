@@ -2,9 +2,9 @@
  * windows-zavorth-env.ts
  *
  * Pure, dependency-injected pieces of Windows `zavorth` resolution pulled out
- * of main.ts's findOnPath(), handOffWindowsBootstrapRecovery(), and
- * unwrapWindowsVenvHermesCommand(). Each of the three functions here pins one
- * of the Windows resolution bugs that caused desktop reinstall loops:
+ * of main.ts's findOnPath() and handOffWindowsBootstrapRecovery(). Each of the
+ * helpers here pins one of the Windows resolution bugs that caused desktop
+ * reinstall loops:
  *
  *   1. buildPathExtCandidates() — findOnPath() tried the empty extension
  *      FIRST, so an extensionless Git-Bash `zavorth` shim shadowed the real
@@ -16,12 +16,8 @@
  *      can outlive a deleted venv, while the updater needs BOTH the venv python
  *      and Zavorth launcher. Marker-only or partial runtimes must use --repair;
  *      only a runnable pair can use --update.
- *   3. resolveVenvHermesCommand() — unwrapWindowsVenvHermesCommand() returned
- *      the venv python with NO runtime probe (bypassing the caller's
- *      --version check too), so a venv broken mid-update (e.g. missing
- *      python-dotenv) was re-selected forever: Retry / "Repair install"
- *      resolved the same dead interpreter instead of falling through to the
- *      bootstrap installer. The fix: probe-before-trust.
+ *   3. getVenvSitePackagesEntries() — resolves the site-packages dir for a
+ *      given venv root on both layouts, so PYTHONPATH stays coherent.
  *
  * Kept in a standalone ts module (no Electron imports, dependencies passed
  * as parameters) so it can be unit-tested with `node --test` without
@@ -166,115 +162,3 @@ export function getVenvSitePackagesEntries(
   return entries
 }
 
-export interface ResolveVenvZavorthCommandDeps {
-  isWindows: boolean
-  isCommandScript: (command: string) => boolean
-  fileExists: (filePath: string) => boolean
-  directoryExists: (filePath: string) => boolean
-  canImportHermesCli?: (python: string, opts?: { env?: Record<string, string> }) => Promise<boolean>
-  canImportZavorthCli?: (python: string, opts?: { env?: Record<string, string> }) => Promise<boolean>
-  getVenvPython: (venvRoot: string) => string
-  getVenvSitePackagesEntries: (venvRoot: string) => string[]
-  buildDesktopBackendEnv: (opts: {
-    zavorthHome?: string
-    pythonPathEntries: string[]
-    venvRoot: string
-  }) => Record<string, string>
-  zavorthHome?: string
-  resolvePath: (...segments: string[]) => string
-  dirname: (p: string) => string
-  basename: (p: string) => string
-  rememberLog?: (message: string) => void
-}
-
-export type ResolveVenvHermesCommandDeps = ResolveVenvZavorthCommandDeps
-
-export async function resolveVenvZavorthCommand(
-  command: string,
-  backendArgs: string[],
-  deps: ResolveVenvZavorthCommandDeps
-): Promise<{
-  label: string
-  command: string
-  args: string[]
-  bootstrap: false
-  env: Record<string, string>
-  kind: 'python'
-  root: string
-  shell: false
-} | null> {
-  const {
-    isWindows,
-    isCommandScript,
-    fileExists,
-    directoryExists,
-    getVenvPython,
-    getVenvSitePackagesEntries,
-    buildDesktopBackendEnv,
-    resolvePath,
-    dirname,
-    basename,
-    rememberLog
-  } = deps
-
-  const canImport = deps.canImportZavorthCli
-  const home = deps.zavorthHome || deps.zavorthHome || ''
-
-  if (!isWindows || !command || isCommandScript(command) || !canImport) {
-    return null
-  }
-
-  const resolved = resolvePath(String(command))
-
-  if (!/^(?:zavorth|hermes)(?:\.exe)?$/i.test(basename(resolved))) {
-    return null
-  }
-
-  const scriptsDir = dirname(resolved)
-
-  if (basename(scriptsDir).toLowerCase() !== 'scripts') {
-    return null
-  }
-
-  const venvRoot = dirname(scriptsDir)
-  const python = getVenvPython(venvRoot)
-
-  if (!fileExists(python)) {
-    return null
-  }
-
-  const root = dirname(venvRoot)
-
-  if (
-    !(await canImport(python, {
-      env: {
-        PYTHONPATH: [...(directoryExists(root) ? [root] : []), process.env.PYTHONPATH]
-          .filter((entry): entry is string => Boolean(entry))
-          .join(path.delimiter)
-      }
-    }))
-  ) {
-    rememberLog?.(
-      `Ignoring venv at ${python}: runtime import probe failed (broken/partial venv); falling through to bootstrap.`
-    )
-
-    return null
-  }
-
-  return {
-    label: `existing Python at ${python}`,
-    command: python,
-    args: ['-m', 'hermes_cli.main', ...backendArgs],
-    bootstrap: false,
-    env: buildDesktopBackendEnv({
-      zavorthHome: home,
-      pythonPathEntries: [...(directoryExists(root) ? [root] : []), ...getVenvSitePackagesEntries(venvRoot)],
-      venvRoot
-    }),
-    kind: 'python',
-    root,
-    shell: false
-  }
-}
-
-export const resolveVenvHermesCommand = resolveVenvZavorthCommand
