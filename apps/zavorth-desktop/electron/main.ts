@@ -2126,7 +2126,7 @@ function broadcastBootProgress() {
 //   - log:      bounded ring buffer of the last 200 log lines for the
 //               "Show details" affordance in the overlay
 //
-// The snapshot is queryable via the hermes:bootstrap:get IPC handler so a
+// The snapshot is queryable via the zavorth:bootstrap:get IPC handler so a
 // reloaded renderer (e.g. devtools reload during dev) recovers state.
 // Bootstrap log ring: bounded buffer so a long install (npm + playwright
 // downloads can emit thousands of lines) doesn't grow unbounded in memory
@@ -3408,7 +3408,7 @@ function fetchGitHubApi(url, accept = 'application/vnd.github+json') {
         headers: {
           Accept: accept,
           // GitHub requires a UA on api.github.com; requests without one 403.
-          'User-Agent': 'hermes-desktop-update-check'
+          'User-Agent': 'zavorth-desktop-update-check'
         },
         timeout: 10_000
       },
@@ -9761,7 +9761,7 @@ function writeActiveDesktopProfile(name) {
 }
 
 // True when the given pid belongs to a running process whose command line
-// contains "hermes", avoiding false positives from stale gateway.pid files
+// contains "zavorth", avoiding false positives from stale gateway.pid files
 // whose PID was recycled by the OS to an unrelated process.
 function isZavorthProcess(pid) {
   try {
@@ -9774,7 +9774,7 @@ function isZavorthProcess(pid) {
   try {
     const cmdline = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8')
 
-    return cmdline.includes('hermes')
+    return cmdline.includes('zavorth')
   } catch {
     // /proc not available (macOS) — fall back to ps. Use -o args= to inspect
     // the full command line, not just the process name.  -o comm= would return
@@ -9783,7 +9783,7 @@ function isZavorthProcess(pid) {
       const { execSync } = require('child_process')
       const out = execSync(`ps -p ${pid} -o args=`, { encoding: 'utf8', timeout: 2000 })
 
-      return out.includes('hermes')
+      return out.includes('zavorth')
     } catch {
       return false
     }
@@ -9792,9 +9792,8 @@ function isZavorthProcess(pid) {
 
 // Seed active-profile.json from the best available signal when the file does
 // not yet exist.  Runs exactly once (no-op once the file exists).  Priority:
-//   1. Legacy ~/.hermes/active_profile (explicit CLI choice via hermes profile use)
-//   2. Running gateway (gateway.pid with verified liveness + hermes identity)
-//   3. state.db heuristics (hybrid recency×size score picks the primary workspace)
+//   1. Running gateway (gateway.pid with verified liveness + identity)
+//   2. state.db heuristics (hybrid recency×size score picks the primary workspace)
 // The stored JSON includes _migrated:true so the renderer can optionally surface
 // a one-time notification that the profile was auto-detected.
 //
@@ -10808,7 +10807,7 @@ async function bootstrapSshConnectionInner(profile, sshConfig, reuseToken, sourc
 
   sshRememberLog(
     `[ssh] connection ${result.reused ? 'REUSED' : 'spawned'} dashboard: ` +
-      `${result.zavorthVersion || 'hermes (version unknown)'} at ${result.zavorthPath || '?'}`
+      `${result.zavorthVersion || 'zavorth (version unknown)'} at ${result.zavorthPath || '?'}`
   )
 
   const connection = await buildRemoteConnection(
@@ -15241,7 +15240,7 @@ ipcMain.handle('zavorth:window:openInTerminal', async (_event, sessionId, opts) 
 
     const scriptPath = path.join(
       scriptDir,
-      `hermes-${crypto.randomBytes(6).toString('hex')}${terminalScriptExtension()}`
+      `zavorth-${crypto.randomBytes(6).toString('hex')}${terminalScriptExtension()}`
     )
 
     fs.writeFileSync(
