@@ -39,8 +39,8 @@ function runWithDiscovery(): UniversalAgentRun {
     sessionId: 'session-intent',
     userId: 'user-1',
     channel: 'cli',
-    title: 'call hermes',
-    input: 'call hermes',
+    title: 'call external agent',
+    input: 'call external agent',
     status: 'running',
     createdAt: '2026-05-21T00:00:00.000Z',
     updatedAt: '2026-05-21T00:00:00.000Z',
@@ -73,7 +73,7 @@ function runWithDiscovery(): UniversalAgentRun {
 }
 
 function request(): UniversalAgentRequest {
-  return { userId: 'user-1', channel: 'cli', text: 'call hermes', requestedTools: [] };
+  return { userId: 'user-1', channel: 'cli', text: 'call external agent', requestedTools: [] };
 }
 
 describe('intent-driven native tool resolution', () => {

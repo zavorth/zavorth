@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HUD_RESIZE_DIRECTIONS, hudResizeBounds, hudResizeDirections, useHudResizeHandle } from './resize-handle'
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const initialHermesDesktop = desktopWindow.zavorthDesktop
+const initialZavorthDesktop = desktopWindow.zavorthDesktop
 const setBounds = vi.fn()
 
 function setWindowBounds(x: number, y: number, width: number, height: number): void {
@@ -33,8 +33,8 @@ beforeEach(() => {
 afterEach(() => {
   document.body.innerHTML = ''
 
-  if (initialHermesDesktop) {
-    desktopWindow.zavorthDesktop = initialHermesDesktop
+  if (initialZavorthDesktop) {
+    desktopWindow.zavorthDesktop = initialZavorthDesktop
   } else {
     delete desktopWindow.zavorthDesktop
   }

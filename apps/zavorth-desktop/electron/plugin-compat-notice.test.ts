@@ -8,7 +8,7 @@ import { test } from 'vitest'
 import { DISMISSED_FILE, pendingNotice, recordDismissed, REPORT_FILE, reportKey } from './plugin-compat-notice'
 
 function tmp() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-compat-'))
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-compat-'))
 }
 
 const REPORT = {

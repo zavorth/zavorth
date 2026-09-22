@@ -11,8 +11,8 @@ const POSIX_SCRIPT = path.join(REPO_ROOT, 'scripts', 'desktop-update', 'posix.sh
 const WINDOWS_SCRIPT = path.join(REPO_ROOT, 'scripts', 'desktop-update', 'windows.ps1')
 
 function sandbox(tag: string) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), `hermes-handoff-marker-${tag}-`))
-  const installRoot = path.join(home, 'hermes-agent')
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-handoff-marker-${tag}-`))
+  const installRoot = path.join(home, 'zavorth-agent')
   fs.mkdirSync(installRoot)
 
   return { home, installRoot }

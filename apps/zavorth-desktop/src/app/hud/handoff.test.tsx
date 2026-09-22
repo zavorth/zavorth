@@ -18,7 +18,7 @@ import { useHudHandoff } from './handoff'
 type HudChanged = (state: { open: boolean; sessionId: null | string }) => void
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const initialHermesDesktop = desktopWindow.zavorthDesktop
+const initialZavorthDesktop = desktopWindow.zavorthDesktop
 let emitHudChanged: HudChanged | null = null
 
 beforeEach(() => {
@@ -36,8 +36,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (initialHermesDesktop) {
-    desktopWindow.zavorthDesktop = initialHermesDesktop
+  if (initialZavorthDesktop) {
+    desktopWindow.zavorthDesktop = initialZavorthDesktop
   } else {
     delete desktopWindow.zavorthDesktop
   }

@@ -198,7 +198,7 @@ const CAPABILITY_CATALOG: CapabilityCatalogEntry[] = [
     policyMode: 'escalation',
     trustModes: ['collaborator', 'overlord'],
     permission: 'approval',
-    description: 'Delegate tasks to governed subagents and external agents (hermes, openclaw) through the agent gateway with approval receipts.',
+    description: 'Delegate tasks to governed subagents and external agents through the agent gateway with approval receipts.',
     toolIds: ['zavorth_delegate'],
     metadataKeys: ['executionEscalation'],
     statusPath: '/zavorthControl/runs/:runId#agents',

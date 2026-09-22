@@ -281,7 +281,7 @@ test('POSIX managed launcher is detached, correlation-scoped, and never publishe
 })
 
 test('POSIX managed launcher executes the updater command and atomically publishes its status', async () => {
-  const home = await mkdtemp(path.join(os.tmpdir(), 'hermes-managed-launch-'))
+  const home = await mkdtemp(path.join(os.tmpdir(), 'zavorth-managed-launch-'))
 
   try {
     const command = buildPosixManagedUpdateLaunch(
@@ -360,7 +360,7 @@ test('remote observation rejects a receipt for another correlation', () => {
 })
 
 test('POSIX observer reads the exact correlation receipt and terminal marker from disk', async () => {
-  const home = await mkdtemp(path.join(os.tmpdir(), 'hermes-managed-update-'))
+  const home = await mkdtemp(path.join(os.tmpdir(), 'zavorth-managed-update-'))
 
   try {
     const receipts = path.join(home, 'logs', 'update_receipts')
@@ -402,7 +402,7 @@ test('POSIX observer reads the exact correlation receipt and terminal marker fro
 })
 
 test('managed observer unwraps a named profile home for the install-wide marker', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'hermes-managed-profile-marker-'))
+  const root = await mkdtemp(path.join(os.tmpdir(), 'zavorth-managed-profile-marker-'))
   const profileHome = path.join(root, 'profiles', 'research')
 
   try {

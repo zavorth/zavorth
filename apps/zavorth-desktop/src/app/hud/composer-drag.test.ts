@@ -8,7 +8,7 @@ import { useHudComposerDrag } from './composer-drag'
 const LONG_PRESS_MS = 140
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const initialHermesDesktop = desktopWindow.zavorthDesktop
+const initialZavorthDesktop = desktopWindow.zavorthDesktop
 
 const beginMove = vi.fn()
 const endMove = vi.fn()
@@ -47,8 +47,8 @@ afterEach(() => {
   vi.useRealTimers()
   document.body.innerHTML = ''
 
-  if (initialHermesDesktop) {
-    desktopWindow.zavorthDesktop = initialHermesDesktop
+  if (initialZavorthDesktop) {
+    desktopWindow.zavorthDesktop = initialZavorthDesktop
   } else {
     delete desktopWindow.zavorthDesktop
   }

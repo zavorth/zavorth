@@ -6,7 +6,7 @@ import { $keepAwake, setKeepAwake } from './keep-awake'
 
 const KEY = 'zavorth.presentation.keep_awake.v1'
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const initialHermesDesktop = desktopWindow.zavorthDesktop
+const initialZavorthDesktop = desktopWindow.zavorthDesktop
 const setKeepAwakeBridge = vi.fn()
 
 beforeEach(() => {
@@ -16,7 +16,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  desktopWindow.zavorthDesktop = initialHermesDesktop
+  desktopWindow.zavorthDesktop = initialZavorthDesktop
 })
 
 describe('keep-awake store', () => {

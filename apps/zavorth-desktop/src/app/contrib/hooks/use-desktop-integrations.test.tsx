@@ -43,7 +43,7 @@ vi.mock('@/store/windows', async importOriginal => {
 // profile-ready gate, ownership validation, and legacy-key discard.
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const initialHermesDesktop = desktopWindow.zavorthDesktop
+const initialZavorthDesktop = desktopWindow.zavorthDesktop
 
 const session = (over: Partial<SessionInfo> = {}): SessionInfo => makeSessionInfo({ id: 'live', ...over })
 
@@ -75,8 +75,8 @@ describe('useDesktopIntegrations', () => {
   })
 
   afterEach(() => {
-    if (initialHermesDesktop) {
-      desktopWindow.zavorthDesktop = initialHermesDesktop
+    if (initialZavorthDesktop) {
+      desktopWindow.zavorthDesktop = initialZavorthDesktop
     }
 
     vi.restoreAllMocks()

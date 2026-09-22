@@ -9,7 +9,7 @@ import {
 } from './data-url-read-max'
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const initialHermesDesktop = desktopWindow.zavorthDesktop
+const initialZavorthDesktop = desktopWindow.zavorthDesktop
 
 const get = vi.fn(async () => ({ defaultMaxMb: 16, maxBytes: 16 * 1024 * 1024, maxMb: 16 }))
 
@@ -27,7 +27,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  desktopWindow.zavorthDesktop = initialHermesDesktop
+  desktopWindow.zavorthDesktop = initialZavorthDesktop
 })
 
 describe('clampDataUrlReadMaxMb', () => {

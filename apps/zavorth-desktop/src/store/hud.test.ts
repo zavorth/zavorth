@@ -7,7 +7,7 @@ import type { SessionInfo } from '@/types/zavorth'
 import { $hudActive, $hudSession, openHud, resetHudLayout } from './hud'
 
 const desktopWindow = window as unknown as { zavorthDesktop?: Window['zavorthDesktop'] }
-const initialHermesDesktop = desktopWindow.zavorthDesktop
+const initialZavorthDesktop = desktopWindow.zavorthDesktop
 
 const open = vi.fn().mockResolvedValue({ ok: true })
 const resetLayout = vi.fn().mockResolvedValue({ ok: true })
@@ -33,8 +33,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (initialHermesDesktop) {
-    desktopWindow.zavorthDesktop = initialHermesDesktop
+  if (initialZavorthDesktop) {
+    desktopWindow.zavorthDesktop = initialZavorthDesktop
   } else {
     delete desktopWindow.zavorthDesktop
   }

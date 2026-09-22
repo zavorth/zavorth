@@ -98,7 +98,7 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
     const fakeEmbedder = (text: string): number[] | null => {
       const lower = text.toLowerCase();
       return [
-        lower.includes('hermes') || lower.includes('delegat') ? 1 : 0,
+        lower.includes('external') || lower.includes('delegat') ? 1 : 0,
         lower.includes('swarm') || lower.includes('parallel') ? 1 : 0,
         0,
       ];
@@ -106,7 +106,7 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
 
     it('surfaces delegation tools for external-agent intent without naming tools', () => {
       const snapshot = new NaturalCapabilityDiscoveryService({ semanticEmbedder: fakeEmbedder }).discover({
-        text: 'chame o hermes via gateway para responder em tres palavras',
+        text: 'delegate via gateway para responder em tres palavras',
         surface: 'cli',
         requestedTools: [],
       });
@@ -133,7 +133,7 @@ describe('NaturalCapabilityDiscoveryService Capability Discovery ', () => {
       expect(unrelated.recommendedToolNames).not.toContain('zavorth_delegate');
 
       const disabled = new NaturalCapabilityDiscoveryService({ semanticEmbedder: null }).discover({
-        text: 'chame o hermes para responder',
+        text: 'delegate para responder',
         surface: 'cli',
         requestedTools: [],
       });

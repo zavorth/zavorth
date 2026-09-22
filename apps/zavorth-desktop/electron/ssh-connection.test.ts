@@ -100,7 +100,7 @@ test('controlSocketPath default base stays under sun_path even with the temp-lis
   // OpenSSH binds a temporary listener at `<ControlPath>.<16 random chars>` (a
   // 17-byte suffix) while opening the master. The macOS regression was the
   // default base under os.tmpdir() (/var/folders/.../T/) pushing it over 104.
-  const p = controlSocketPath('hermes', 'remote-build-server', 22) // no baseDir → default
+  const p = controlSocketPath('daemon', 'remote-build-server', 22) // no baseDir → default
   const worstCase = `${p}.0123456789abcdef` // mimic the .<16-char> temp suffix
   assert.ok(
     worstCase.length <= 104,
@@ -363,7 +363,7 @@ test('open() evicts a wedged master (check passes, exec hangs) and dials fresh',
 })
 
 test('close() removes the control socket when -O exit fails', async () => {
-  const dir = path.join(os.tmpdir(), `hermes-ssh-close-${process.pid}-${Date.now()}`)
+  const dir = path.join(os.tmpdir(), `zavorth-ssh-close-${process.pid}-${Date.now()}`)
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
 
   const spawnFn = scriptedSpawn(args => {
@@ -387,7 +387,7 @@ test('close() removes the control socket when -O exit fails', async () => {
 })
 
 test('open() creates the control-socket directory if it does not exist', async () => {
-  const dir = path.join(os.tmpdir(), `hermes-ssh-test-${process.pid}-${Date.now()}`)
+  const dir = path.join(os.tmpdir(), `zavorth-ssh-test-${process.pid}-${Date.now()}`)
   assert.ok(!fs.existsSync(dir), 'precondition: control dir absent')
   const spawnFn = scriptedSpawn(args => (args.includes('check') ? { code: 255 } : { code: 0 }))
   const conn = new SshConnection({ host: 'box', user: 'me' }, { spawnFn, controlDir: dir })
@@ -1099,7 +1099,7 @@ test('withRemoteTimeout kills a hung probe remotely instead of orphaning it (#11
   }
 
   // Shape: POSIX watchdog — macOS remotes have no GNU `timeout`.
-  const wrapped = withRemoteTimeout('hermes --version 2>&1', 15)
+  const wrapped = withRemoteTimeout('zavorth --version 2>&1', 15)
 
   assert.ok(wrapped.includes('sleep 15'), 'watchdog duration honored')
   assert.ok(wrapped.includes('kill -9'), 'watchdog kills the hung child remotely')
