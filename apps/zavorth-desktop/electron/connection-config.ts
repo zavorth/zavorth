@@ -61,9 +61,9 @@ const PRIVY_SESSION_COOKIE_VARIANTS = [
 // `privy-token` is minted. Distinguishing the two is what lets a cold start
 // silently renew instead of demanding a re-login (#73495).
 const PRIVY_ACCESS_COOKIE_VARIANTS = ['__Host-privy-token', '__Secure-privy-token', 'privy-token']
-// Keep this aligned with hermes_cli.profiles.validate_profile_name(). `default`
+// Keep this aligned with the backend profile-name validation. `default`
 // is the built-in root alias; these names cannot be created as profiles.
-const RESERVED_REMOTE_PROFILES = new Set(['hermes', 'test', 'tmp', 'root', 'sudo'])
+const RESERVED_REMOTE_PROFILES = new Set(['zavorth', 'test', 'tmp', 'root', 'sudo'])
 
 function normalizeRemoteBaseUrl(rawUrl) {
   let value = String(rawUrl || '').trim()
@@ -315,7 +315,7 @@ const FORBIDDEN_REMOTE_HEADER_NAMES = new Set([
   'trailer',
   'transfer-encoding',
   'upgrade',
-  'x-hermes-session-token'
+  'x-zavorth-session-token'
 ])
 
 /**
@@ -665,7 +665,7 @@ function localPrimaryRequestScope(opts: ProfileRouteOptions): boolean | null {
   }
 
   // Action-status polls MUST land on the same backend as the endpoints that
-  // spawned them: `_spawn_hermes_action` registers the (often dynamic, e.g.
+  // spawned them: the gateway registers the (often dynamic, e.g.
   // `skills-install-<slug>-<hash>`) action name only in the spawning
   // process's memory. Every action-spawning route above scopes to the
   // primary, so the poll family follows — a pooled-backend poll 404s with
@@ -829,7 +829,7 @@ function translateSelfProfileQuery(path, profile, backendProfile) {
   let parsed
 
   try {
-    parsed = new URL(rawPath, 'http://hermes.local')
+    parsed = new URL(rawPath, 'http://zavorth.local')
   } catch {
     return path
   }
@@ -875,7 +875,7 @@ function pathWithProfileScope(path, profile) {
   let parsed
 
   try {
-    parsed = new URL(rawPath, 'http://hermes.local')
+    parsed = new URL(rawPath, 'http://zavorth.local')
   } catch {
     return path
   }
@@ -988,7 +988,7 @@ function resolveAuthMode(inputAuthMode, existingAuthMode) {
 }
 
 /**
- * True if any cookie in `cookies` is a hermes session ACCESS-token cookie
+ * True if any cookie in `cookies` is a gateway session ACCESS-token cookie
  * with a non-empty value. `cookies` is an array of {name, value} (the shape
  * Electron's session.cookies.get returns).
  *

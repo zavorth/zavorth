@@ -810,7 +810,7 @@ if (INSTALL_STAMP) {
 //
 // HERMES_DESKTOP_USER_DATA_DIR (used by test:desktop:fresh) puts the sandbox
 // ZAVORTH_HOME beneath the throwaway userData dir so a fresh-install run never
-// touches the user's real ~/.hermes / %LOCALAPPDATA%\hermes.
+// touches the user's real ~/.zavorth / %LOCALAPPDATA%\Zavorth.
 function resolveZavorthHome() {
   if (process.env.ZAVORTH_HOME) {
     return normalizeZavorthHomeRoot(process.env.ZAVORTH_HOME)
@@ -3125,11 +3125,12 @@ function writeZoomState(zoomLevel) {
 
 // Match the backend's source resolution but bias toward a real git checkout.
 // Dev → SOURCE_REPO_ROOT. Packaged/CLI install → ACTIVE_ZAVORTH_ROOT.
-// HERMES_DESKTOP_HERMES_ROOT always wins so devs can pin a worktree.
+// An explicit root override always wins so devs can pin a worktree.
 function resolveUpdateRoot() {
   const activeRoot = getActiveWorkspaceRoot()
+  const updateRootOverride = process.env.ZAVORTH_DESKTOP_UPDATE_ROOT || process.env.HERMES_DESKTOP_HERMES_ROOT
   const candidates = [
-    process.env.HERMES_DESKTOP_HERMES_ROOT && path.resolve(process.env.HERMES_DESKTOP_HERMES_ROOT),
+    updateRootOverride && path.resolve(updateRootOverride),
     !IS_PACKAGED && isZavorthSourceRoot(SOURCE_REPO_ROOT) ? SOURCE_REPO_ROOT : null,
     isZavorthSourceRoot(activeRoot) ? activeRoot : null
   ].filter(Boolean)
@@ -5084,37 +5085,6 @@ async function createNodeBackend(root: string, label: string, backendArgs: strin
   }
 }
 
-async function createPythonBackend(root, label, backendArgs, options: any = {}) {
-  if (isZavorthSourceRoot(root)) {
-    return createNodeBackend(root, label, backendArgs, options)
-  }
-
-  const python = await findPythonForRoot(root)
-
-  if (!python) {
-    return null
-  }
-
-  const venvRoot = venvRootForPython(python, root) ?? path.join(root, 'venv')
-  const venvPython = getVenvPython(venvRoot)
-  const command = IS_WINDOWS && fileExists(venvPython) ? venvPython : python
-
-  return {
-    kind: 'python',
-    label,
-    command,
-    args: ['-m', 'hermes_cli.main', ...backendArgs],
-    env: buildDesktopBackendEnv({
-      zavorthHome: ZAVORTH_HOME,
-      pythonPathEntries: [root, ...getVenvSitePackagesEntries(venvRoot)],
-      venvRoot
-    }),
-    root,
-    bootstrap: Boolean(options.bootstrap),
-    shell: false
-  }
-}
-
 async function createActiveBackend(backendArgs: string[]) {
   const activeRoot = getActiveWorkspaceRoot()
 
@@ -5130,7 +5100,7 @@ async function createActiveBackend(backendArgs: string[]) {
 }
 
 async function resolveZavorthBackend(backendArgs: string[]) {
-  // 1. Explicit override -- ZAVORTH_DESKTOP_BACKEND_ROOT / HERMES_DESKTOP_HERMES_ROOT
+  // 1. Explicit override (canonical variable first, legacy fallback second)
   const overrideRoot =
     (process.env.ZAVORTH_DESKTOP_BACKEND_ROOT || process.env.HERMES_DESKTOP_HERMES_ROOT) &&
     path.resolve(process.env.ZAVORTH_DESKTOP_BACKEND_ROOT || process.env.HERMES_DESKTOP_HERMES_ROOT)
@@ -5139,18 +5109,12 @@ async function resolveZavorthBackend(backendArgs: string[]) {
     if (isZavorthSourceRoot(overrideRoot)) {
       const backend = await createNodeBackend(overrideRoot, `Zavorth source at ${overrideRoot}`, backendArgs)
       if (backend) return backend
-    } else if (isZavorthSourceRoot(overrideRoot)) {
-      const backend = await createPythonBackend(overrideRoot, `Zavorth source at ${overrideRoot}`, backendArgs)
-      if (backend) return backend
     }
   }
 
   // 2. Local source repository -- SOURCE_REPO_ROOT takes precedence
   if (isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
     const backend = await createNodeBackend(SOURCE_REPO_ROOT, `Zavorth source at ${SOURCE_REPO_ROOT}`, backendArgs)
-    if (backend) return backend
-  } else if (!IS_PACKAGED && isZavorthSourceRoot(SOURCE_REPO_ROOT)) {
-    const backend = await createPythonBackend(SOURCE_REPO_ROOT, `Zavorth source at ${SOURCE_REPO_ROOT}`, backendArgs)
     if (backend) return backend
   }
 
@@ -5194,7 +5158,7 @@ async function resolveZavorthBackend(backendArgs: string[]) {
     }
 
     let zavorthCommand = null
-    const zavorthOverride = process.env.HERMES_DESKTOP_HERMES
+    const zavorthOverride = process.env.ZAVORTH_DESKTOP_CLI_OVERRIDE || process.env.HERMES_DESKTOP_HERMES
 
     if (zavorthOverride) {
       const resolvedOverride = findOnPath(zavorthOverride)
@@ -5240,24 +5204,7 @@ async function resolveZavorthBackend(backendArgs: string[]) {
     }
   }
 
-  // 6. Last-ditch: pip-installed hermes_cli module via system python.
-  const python = await findSystemPython()
-
-  if (python) {
-    if (await canImportZavorthCli(python)) {
-      return {
-        kind: 'python',
-        label: `installed hermes_cli module via ${python}`,
-        command: python,
-        args: ['-m', 'hermes_cli.main', ...backendArgs],
-        bootstrap: false,
-        env: {},
-        shell: false
-      }
-    }
-  }
-
-  // 7. Bootstrap needed
+  // 6. Bootstrap needed
   return {
     kind: 'bootstrap-needed',
     label: 'Zavorth runtime not initialized yet; bootstrap required',
@@ -12746,18 +12693,15 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
       env: desktopBackendSpawnEnv(
         {
           ...process.env,
-          HERMES_HOME: ZAVORTH_HOME,
           ZAVORTH_HOME,
           ...backend.env,
           // Pin the gateway's tool/terminal cwd to the same directory we chose for
           // the child process.
           TERMINAL_CWD: backendCwd,
-          HERMES_DASHBOARD_SESSION_TOKEN: token,
           ZAVORTH_WEB_AUTH_TOKEN: token,
           ZAVORTH_API_TOKEN: token,
           // Marks this dashboard backend as desktop-spawned so it runs the cron
           // scheduler tick loop (the gateway isn't running under the app).
-          HERMES_DESKTOP: '1',
           ZAVORTH_DESKTOP: '1',
           // Exact parent identity lets the backend self-exit after an unclean
           // Desktop death without mistaking a reused PID for its owner. If the
@@ -13214,18 +13158,14 @@ async function runZavorthStart() {
         env: desktopBackendSpawnEnv(
           {
             ...process.env,
-            HERMES_HOME: ZAVORTH_HOME,
             ZAVORTH_HOME,
             ...backend.env,
             TERMINAL_CWD: backendCwd,
-            HERMES_DASHBOARD_SESSION_TOKEN: token,
             ZAVORTH_WEB_AUTH_TOKEN: token,
             ZAVORTH_API_TOKEN: token,
-            HERMES_DESKTOP: '1',
             ZAVORTH_DESKTOP: '1',
             ...parentIdentityEnv,
-            HERMES_WEB_DIST: webDist,
-            ...(readyFile ? { HERMES_DESKTOP_READY_FILE: readyFile, ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
+            ...(readyFile ? { ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
           },
           GUEST_ONBOARDING
         ),

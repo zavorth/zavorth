@@ -199,8 +199,8 @@ async function locateZavorth(ssh, remoteZavorthPath) {
 
     const err: any = new Error(
       `The Zavorth path you set is not an executable on the remote host: "${remoteZavorthPath}". ` +
-        'Check the path (it must be the full path to the `hermes` binary on the remote, e.g. ' +
-        '~/hermes-agent/.venv/bin/hermes), or clear it to auto-detect.'
+        'Check the path (it must be the full path to the `zavorth` binary on the remote, e.g. ' +
+        '~/.local/bin/zavorth), or clear it to auto-detect.'
     )
 
     err.kind = 'runtime-not-installed'
@@ -219,23 +219,10 @@ async function locateZavorth(ssh, remoteZavorthPath) {
     // ignore
   }
 
-  try {
-    const found = (await ssh.exec(`bash -lc ${shq('command -v hermes')}`)).trim()
-
-    if (found) {
-      candidates.push(found.split('\n').pop().trim())
-    }
-  } catch {
-    // ignore
-  }
-
   // Fallback candidates when the login-shell probe misses
   candidates.push('~/.local/bin/zavorth')
   candidates.push('/usr/local/bin/zavorth')
   candidates.push('~/.zavorth/bin/zavorth')
-  candidates.push('~/.local/bin/hermes')
-  candidates.push('/usr/local/bin/hermes')
-  candidates.push('~/.hermes/hermes-agent/venv/bin/hermes')
 
   for (const candidate of candidates) {
     if (!candidate) {
@@ -257,7 +244,7 @@ async function locateZavorth(ssh, remoteZavorthPath) {
   throw err
 }
 
-// Probe the resolved binary's version string (first line of `<hermes> --version`,
+// Probe the resolved binary's version string (first line of `<binary> --version`,
 // e.g. "Zavorth Agent v0.18.2 ..."), or '' on failure.
 async function probeZavorthVersion(ssh, zavorthPath) {
   try {
@@ -305,7 +292,7 @@ from pathlib import Path
 
 home=Path(os.path.expanduser(sys.argv[1]))
 if home.parent.name=='profiles':home=home.parent.parent
-marker=home/'.hermes-update-in-progress'
+marker=home/'.zavorth-update-in-progress'
 try:
     with marker.open('rb') as stream:raw=stream.read(257)
 except FileNotFoundError:
@@ -634,14 +621,10 @@ async function pidIsOurDashboard(
       'import os,shlex,subprocess,sys\n' +
       `pid=${Number(pid)}\n` +
       `expected=os.path.expanduser(${shq(zavorthPath)})\n` +
-      // The installer-facing launcher is intentionally preserved for invocation
-      // (#74411), but it may `exec python <install-dir>/hermes`, leaving neither
-      // launcher nor HERMES_HOME-derived entrypoint in argv. The ownership-scoped
+      // A launcher wrapper may exec through an interpreter, leaving neither
+      // launcher nor home-derived entrypoint in argv. The ownership-scoped
       // token path + random nonce + exact profile below are the alternative proof.
-      `hermes_home=os.path.expanduser(${shq(zavorthHome)}) if ${shq(zavorthHome)} else ""\n` +
       'expected_entries={expected}\n' +
-      'if hermes_home:\n' +
-      ' expected_entries.add(os.path.join(hermes_home,"hermes-agent","venv","bin","hermes"))\n' +
       `expected_token=os.path.expanduser(${shq(ownershipId ? spawnTokenPath(ownershipId, spawnNonce) : '')})\n` +
       `expected_profile=${shq(profile)}\n` +
       `nonce=${shq(spawnNonce)}\n` +
@@ -837,8 +820,7 @@ import os,select,shlex,signal,subprocess,sys,time
 pid=${pid}
 expected_creation=${py(lock.creationTime)}
 expected_path=os.path.expanduser(${py(lock.zavorthPath)})
-hermes_home=os.path.expanduser(${py(lock.zavorthHome)})
-expected_entries={expected_path,os.path.join(hermes_home,"hermes-agent","venv","bin","hermes")}
+expected_entries={expected_path}
 expected_token=os.path.expanduser(${py(expectedToken)})
 expected_profile=${py(lock.profile)}
 nonce=${py(lock.spawnNonce)}
@@ -953,7 +935,7 @@ fd=os.open(mutex_path,os.O_RDWR|os.O_CREAT|os.O_CLOEXEC,0o600)
 fcntl.flock(fd,fcntl.LOCK_EX)
 result=None
 try:
- result=subprocess.run(["sh","-c",payload,"hermes-update-mutex",str(fd)],pass_fds=(fd,),check=False)
+ result=subprocess.run(["sh","-c",payload,"zavorth-update-mutex",str(fd)],pass_fds=(fd,),check=False)
 finally:
  os.close(fd)
 sys.exit(result.returncode if result is not None else 1)
@@ -1082,17 +1064,17 @@ async function terminateOwnedDashboardForUpdate(ssh, expected) {
 // starts a new session; macOS has no setsid, so fall back to nohup (HUP-immune;
 // fd-detachment is already handled by </dev/null + redirect + &).
 function buildSpawnCommand(zavorthPath, profile, opts: any = {}) {
-  const hermes = expandRemotePath(zavorthPath)
+  const zavorthBinary = expandRemotePath(zavorthPath)
   const profileArgs = profile ? `--profile ${shq(profile)} ` : ''
   const logPath = expandRemotePath(opts.logPath)
   const tokenFilePath = opts.tokenFilePath
   const tokenArg = tokenFilePath ? ` --ssh-session-token-file ${expandRemotePath(tokenFilePath)}` : ''
   const ownerArg = opts.spawnNonce ? ` --ssh-owner-nonce ${validateSpawnNonce(opts.spawnNonce)}` : ''
   const subCmd = `serve --isolated --host 127.0.0.1 --port 0${tokenArg}${ownerArg}`
-  const marker = expandRemotePath(`${remoteInstallRoot(opts.zavorthHome || '~/.hermes')}/.hermes-update-in-progress`)
+  const marker = expandRemotePath(`${remoteInstallRoot(opts.zavorthHome || '~/.zavorth')}/.zavorth-update-in-progress`)
 
   const updateMutex = expandRemotePath(
-    `${remoteInstallRoot(opts.zavorthHome || '~/.hermes')}/.hermes-update-in-progress.mutex`
+    `${remoteInstallRoot(opts.zavorthHome || '~/.zavorth')}/.zavorth-update-in-progress.mutex`
   )
 
   // The marker probe, ownership reservation, process creation, and initial
@@ -1108,10 +1090,10 @@ function buildSpawnCommand(zavorthPath, profile, opts: any = {}) {
 
   const dashCmd =
     `ulimit -n ${REMOTE_NOFILE_SOFT_LIMIT} 2>/dev/null || true; ` +
-    `exec env HERMES_DESKTOP=1 ZAVORTH_DESKTOP=1${opts.guestOnboarding === true ? ' HERMES_GUEST_ONBOARDING=1' : ''} ${hermes} ${profileArgs}${subCmd}`
+    `exec env ZAVORTH_DESKTOP=1${opts.guestOnboarding === true ? ' ZAVORTH_GUEST_ONBOARDING=1' : ''} ${zavorthBinary} ${profileArgs}${subCmd}`
 
   const detachedShell = `eval "exec $1>&-"; ${dashCmd} </dev/null >> ${logPath} 2>&1 & echo $!`
-  const detachedSpawn = `child=$("$(command -v setsid || echo nohup)" sh -c ${shq(detachedShell)} hermes-update-child "$1" & echo $!)`
+  const detachedSpawn = `child=$("$(command -v setsid || echo nohup)" sh -c ${shq(detachedShell)} zavorth-update-child "$1" & echo $!)`
 
   if (!opts.ownershipId || !opts.lockMetadata) {
     return withRemoteUpdateMutex(
@@ -1164,13 +1146,13 @@ function buildSpawnCommand(zavorthPath, profile, opts: any = {}) {
 }
 
 async function remoteSupportsSshOwnership(ssh, zavorthPath) {
-  const hermes = expandRemotePath(zavorthPath)
+  const zavorthBinary = expandRemotePath(zavorthPath)
 
   // The watchdog wraps the inner `serve --help` so the hung CLI is its direct
   // child and dies remotely instead of orphaning (#110478). The `$( (` space
   // is load-bearing: without it the shell parses `$((` as arithmetic expansion.
   const out = await ssh.exec(
-    `help="$( ${withRemoteTimeout(`${hermes} serve --help 2>&1`)} )"; ` +
+    `help="$( ${withRemoteTimeout(`${zavorthBinary} serve --help 2>&1`)} )"; ` +
       `printf '%s' "$help" | grep -q ssh-session-token-file && ` +
       `printf '%s' "$help" | grep -q ssh-owner-nonce && echo YES || echo NO`
   )
@@ -1222,7 +1204,7 @@ async function spawnRemoteDashboard(
     profile,
     token,
     ownershipId,
-    zavorthHome = '~/.hermes',
+    zavorthHome = '~/.zavorth',
     guestOnboarding = false,
     assertInstallClear = async () => {}
   }
@@ -1457,11 +1439,11 @@ async function connect(deps) {
   const zavorthHome = await probeRemoteZavorthHome(ssh)
   await assertRemoteInstallUpdateClear(ssh, zavorthHome)
   const zavorthPath = await locateZavorth(ssh, remoteZavorthPath)
-  log(`located hermes at ${zavorthPath}`)
+  log(`located zavorth at ${zavorthPath}`)
   const zavorthVersion = await probeZavorthVersion(ssh, zavorthPath)
 
   if (zavorthVersion) {
-    log(`remote hermes version: ${zavorthVersion}`)
+    log(`remote zavorth version: ${zavorthVersion}`)
   }
 
   const reuseToken = deps.reuseToken || ''

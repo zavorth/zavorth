@@ -109,7 +109,7 @@ async function execProbe(
  * import far enough to launch the CLI.
  */
 function zavorthRuntimeImportProbe(): string {
-  return 'import yaml; import dotenv; try:\n import zavorth.config\nexcept ImportError:\n import hermes_cli.config'
+  return 'import yaml; import dotenv; import zavorth.config'
 }
 
 /**
@@ -134,8 +134,6 @@ async function canImportZavorthCli(pythonPath: string, opts: { env?: Record<stri
   }
 }
 
-export const canImportHermesCli = canImportZavorthCli
-
 /**
  * An explicit desktop backend command is a deployment contract, not a PATH
  * discovery candidate.
@@ -143,8 +141,6 @@ export const canImportHermesCli = canImportZavorthCli
 function shouldTrustZavorthOverride(override?: string): boolean {
   return typeof override === 'string' && override.trim().length > 0
 }
-
-export const shouldTrustHermesOverride = shouldTrustZavorthOverride
 
 async function verifyZavorthCli(commandPath: string, opts?: { shell?: boolean }): Promise<boolean> {
   if (!commandPath) {
@@ -164,8 +160,6 @@ async function verifyZavorthCli(commandPath: string, opts?: { shell?: boolean })
     return false
   }
 }
-
-export const verifyHermesCli = verifyZavorthCli
 
 export {
   canImportZavorthCli,

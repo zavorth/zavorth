@@ -217,7 +217,7 @@ export async function resolveVenvZavorthCommand(
     rememberLog
   } = deps
 
-  const canImport = deps.canImportZavorthCli || deps.canImportHermesCli
+  const canImport = deps.canImportZavorthCli
   const home = deps.zavorthHome || deps.zavorthHome || ''
 
   if (!isWindows || !command || isCommandScript(command) || !canImport) {
