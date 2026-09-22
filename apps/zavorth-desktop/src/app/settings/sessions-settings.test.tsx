@@ -13,7 +13,7 @@ vi.mock('@/i18n', () => ({ useI18n: () => ({ t: en }) }))
 
 vi.mock('@/zavorth', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  getHermesConfigRecord: vi.fn().mockResolvedValue({ config: {} }),
+  getZavorthConfigRecord: vi.fn().mockResolvedValue({ config: {} }),
   listAllProfileSessions: vi.fn(),
   setSessionArchived: vi.fn().mockResolvedValue(undefined)
 }))

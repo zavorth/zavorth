@@ -116,9 +116,9 @@ export function saveZavorthConfig(
   })
 }
 
-/** Capability-scoped counterpart of saveHermesConfig — writes the config of
+/** Capability-scoped counterpart of saveZavorthConfig — writes the config of
  *  the profile/connection the Capabilities scope selector points at (possibly
- *  on another registered gateway), mirroring getHermesConfigRecord. */
+ *  on another registered gateway), mirroring getZavorthConfigRecord. */
 export function saveZavorthConfigRecord(config: ZavorthConfigRecord, profile?: ProfileScope): Promise<{ ok: boolean }> {
   return window.zavorthDesktop.api<{ ok: boolean }>({
     ...capabilityScoped(profile),
@@ -285,10 +285,3 @@ export function cancelOAuthSession(sessionId: string, profile?: null | string): 
     method: 'DELETE'
   })
 }
-
-export const getHermesConfig = getZavorthConfig
-export const getHermesConfigRecord = getZavorthConfigRecord
-export const getHermesConfigDefaults = getZavorthConfigDefaults
-export const getHermesConfigSchema = getZavorthConfigSchema
-export const saveHermesConfig = saveZavorthConfig
-export const saveHermesConfigRecord = saveZavorthConfigRecord

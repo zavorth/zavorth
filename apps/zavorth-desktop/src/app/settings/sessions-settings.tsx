@@ -5,9 +5,9 @@ import { Input } from '@/components/ui/input'
 import { Tip } from '@/components/ui/tooltip'
 import {
   deleteSession,
-  getHermesConfigRecord,
+  getZavorthConfigRecord,
   listAllProfileSessions,
-  saveHermesConfig,
+  saveZavorthConfig,
   setSessionArchived
 } from '@/zavorth'
 import { useI18n } from '@/i18n'
@@ -202,7 +202,7 @@ function AutoArchiveSetting() {
 
     let alive = true
 
-    void getHermesConfigRecord()
+    void getZavorthConfigRecord()
       .then(record => {
         if (!alive) {
           return
@@ -241,7 +241,7 @@ function AutoArchiveSetting() {
       try {
         // Sparse patch: PUT /api/config deep-merges, and echoing the cached
         // snapshot would overwrite keys other surfaces changed since it loaded.
-        await saveHermesConfig({ sessions: { auto_archive: autoArchive, auto_archive_days: archiveDays } })
+        await saveZavorthConfig({ sessions: { auto_archive: autoArchive, auto_archive_days: archiveDays } })
       } catch (err) {
         notifyError(err, s.autoArchiveFailed)
       }

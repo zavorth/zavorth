@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 
-import { type ProfileScope, saveHermesConfigRecord } from '@/zavorth'
+import { type ProfileScope, saveZavorthConfigRecord } from '@/zavorth'
 import { useI18n } from '@/i18n'
 import { notify, notifyError } from '@/store/notifications'
 
@@ -67,7 +67,7 @@ export function BrowserRealProfilePanel({ profile }: BrowserRealProfilePanelProp
       try {
         // Sparse patch: PUT /api/config deep-merges, and echoing the cached
         // snapshot would overwrite keys other surfaces changed since it loaded.
-        await saveHermesConfigRecord({ browser: { use_real_profile: on } }, profile)
+        await saveZavorthConfigRecord({ browser: { use_real_profile: on } }, profile)
         notify({
           kind: 'info',
           title: on ? copy.enabledTitle : copy.disabledTitle,

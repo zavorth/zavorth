@@ -1,7 +1,7 @@
 import { applyDocumentLocale, isRecord } from '@zavorth/shared/i18n'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { getHermesConfigRecord, type ZavorthConfigRecord, saveHermesConfig } from '@/zavorth'
+import { getZavorthConfigRecord, type ZavorthConfigRecord, saveZavorthConfig } from '@/zavorth'
 
 import { bundledTranslations } from './catalog'
 import {
@@ -32,14 +32,14 @@ const defaultConfigClient: I18nConfigClient = {
 
     // Merged defaults make an unset language indistinguishable from saved English.
     // Older backends ignore the option and keep returning English as before.
-    return getHermesConfigRecord(undefined, { includeDefaults: false })
+    return getZavorthConfigRecord(undefined, { includeDefaults: false })
   },
   saveConfig: config => {
     if (typeof window === 'undefined' || !window.zavorthDesktop?.api) {
       return Promise.resolve({ ok: true })
     }
 
-    return saveHermesConfig(config, undefined, { preserveLanguage: true })
+    return saveZavorthConfig(config, undefined, { preserveLanguage: true })
   }
 }
 

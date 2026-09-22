@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { getHermesConfigRecord, type ProfileScope, profileScopeKey } from '@/zavorth'
+import { getZavorthConfigRecord, type ProfileScope, profileScopeKey } from '@/zavorth'
 import { queryClient, writeCache } from '@/lib/query-client'
 import type { ZavorthConfigRecord } from '@/types/zavorth'
 
@@ -33,7 +33,7 @@ export const useHermesConfigRecord = (profile?: ProfileScope) =>
     // null/undefined both mean "no override" → fetch with undefined so
     // capabilityScoped falls back to the app-wide active profile (passing null
     // would wrongly target the primary backend).
-    queryFn: () => getHermesConfigRecord(profile ?? undefined),
+    queryFn: () => getZavorthConfigRecord(profile ?? undefined),
     staleTime: 0
   })
 

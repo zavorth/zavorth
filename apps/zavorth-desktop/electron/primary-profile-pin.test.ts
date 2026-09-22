@@ -8,7 +8,7 @@ test('a live primary keeps answering for its booted profile after the preference
   const pin = new PrimaryProfilePin()
   let preference: null | string = 'default'
 
-  // startHermes() boots the primary as the preference at that moment.
+  // startZavorth() boots the primary as the preference at that moment.
   assert.equal(pin.pin(preference), 'default')
   assert.equal(
     pin.resolve(() => preference),

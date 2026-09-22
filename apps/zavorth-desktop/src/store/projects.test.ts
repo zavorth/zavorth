@@ -68,7 +68,7 @@ vi.mock('@/lib/desktop-git', async importOriginal => ({
 }))
 
 vi.mock('@/zavorth', () => ({
-  getHermesConfig: vi.fn(),
+  getZavorthConfig: vi.fn(),
   getProfiles: vi.fn(),
   zavorthApi: vi.fn(),
   setApiRequestProfile: vi.fn(),
@@ -88,7 +88,7 @@ const git = await import('@/lib/desktop-git')
 const desktopGit = vi.mocked(git.desktopGit)
 
 const hermes = await import('@/zavorth')
-const getHermesConfig = vi.mocked(hermes.getHermesConfig)
+const getZavorthConfig = vi.mocked(hermes.getZavorthConfig)
 const notifications = await import('@/store/notifications')
 const notify = vi.mocked(notifications.notify)
 
@@ -661,7 +661,7 @@ describe('repository discovery policy', () => {
     gatewayWith(request)
     const scanRepos = vi.fn()
     desktopGit.mockReturnValue({ scanRepos } as never)
-    getHermesConfig.mockResolvedValue({
+    getZavorthConfig.mockResolvedValue({
       desktop: {
         repo_scan_enabled: false,
         repo_scan_exclude_paths: [],
@@ -689,7 +689,7 @@ describe('repository discovery policy', () => {
     gatewayWith(request)
     const scanRepos = vi.fn().mockResolvedValue([{ label: 'repo', root: '/work/repo' }])
     desktopGit.mockReturnValue({ scanRepos } as never)
-    getHermesConfig.mockResolvedValue({
+    getZavorthConfig.mockResolvedValue({
       desktop: {
         repo_scan_enabled: true,
         repo_scan_exclude_paths: ['/work/vendor'],
@@ -699,7 +699,7 @@ describe('repository discovery policy', () => {
 
     await scanAndRecordRepos()
 
-    expect(getHermesConfig).toHaveBeenCalledWith('default')
+    expect(getZavorthConfig).toHaveBeenCalledWith('default')
     expect(scanRepos).toHaveBeenCalledWith(['/work'], {
       enabled: true,
       excludePaths: ['/work/vendor']
@@ -734,7 +734,7 @@ describe('repository discovery policy', () => {
     await scanAndRecordRepos(true)
 
     expect(scanRepos).not.toHaveBeenCalled()
-    expect(getHermesConfig).not.toHaveBeenCalled()
+    expect(getZavorthConfig).not.toHaveBeenCalled()
     // The desktop can't crawl the remote host's filesystem, so it asks the
     // host to scan its own discovery roots (`projects.discover_repos` with
     // `scan: true`) — repos with zero Zavorth sessions must still surface —
@@ -834,7 +834,7 @@ describe('repository discovery policy', () => {
     })
 
     desktopGit.mockReturnValue({ scanRepos } as never)
-    getHermesConfig.mockResolvedValue({
+    getZavorthConfig.mockResolvedValue({
       desktop: {
         repo_scan_enabled: true,
         repo_scan_exclude_paths: [],

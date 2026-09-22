@@ -13,7 +13,7 @@ import {
   getGlobalModelOptions,
   getMoaModels,
   getRecommendedDefaultModel,
-  saveHermesConfig,
+  saveZavorthConfig,
   saveMoaModels,
   setEnvVar,
   setModelAssignment
@@ -582,7 +582,7 @@ export function ModelSettings({ onMainModelChanged, scopeProfile }: ModelSetting
       setConfig(next)
 
       try {
-        await saveHermesConfig(setNested({}, key, value), scopeProfile)
+        await saveZavorthConfig(setNested({}, key, value), scopeProfile)
       } catch (err) {
         setConfig(prev)
         notifyError(err, m.defaultsFailed)

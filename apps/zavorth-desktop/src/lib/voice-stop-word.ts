@@ -35,7 +35,7 @@ const STOP_PHRASES: readonly string[] = [
 
 // Optional address prefixes so "zavorth stop" / "ok stop" / "hey zavorth, stop"
 // still count. Stripped before matching the core phrase.
-const ADDRESS_PREFIXES: readonly string[] = ['hey hermes', 'hey hermes,', 'hermes', 'hermes,', 'ok', 'okay', 'hey']
+const ADDRESS_PREFIXES: readonly string[] = ['hey zavorth', 'hey zavorth,', 'zavorth', 'zavorth,', 'ok', 'okay', 'hey']
 
 // Normalise: lowercase, strip surrounding punctuation/whitespace, collapse
 // internal runs of spaces. Trailing punctuation (".", "!", "…") is common in

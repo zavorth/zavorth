@@ -14,7 +14,7 @@
  * the other just learned.
  */
 
-import { getHermesConfigRecord, type McpTestResult, setMcpServerEnabled, testMcpServer } from '@/zavorth'
+import { getZavorthConfigRecord, type McpTestResult, setMcpServerEnabled, testMcpServer } from '@/zavorth'
 import { translateNow } from '@/i18n'
 import { classifyProbe, freshProbe, probeCache, probeKey } from '@/lib/mcp-probe-cache'
 import { getServers } from '@/lib/mcp-servers'
@@ -161,7 +161,7 @@ async function sweep(): Promise<void> {
   let config: Record<string, unknown>
 
   try {
-    config = await getHermesConfigRecord()
+    config = await getZavorthConfigRecord()
   } catch {
     // Backend unreachable / mid-restart — the next interval tick retries.
     return

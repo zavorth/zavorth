@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { $terminalFontFamily, setTerminalFontFamilyFromConfig } from '@/app/right-sidebar/terminal/terminal-font'
-import { getHermesConfig } from '@/zavorth'
+import { getZavorthConfig } from '@/zavorth'
 import { persistString } from '@/lib/storage'
 import {
   $currentCwd,
@@ -23,14 +23,14 @@ import { deferred } from '../../../test/deferred'
 import { useZavorthRuntimeConfig } from './use-zavorth-runtime-config'
 
 vi.mock('@/zavorth', () => ({
-  getHermesConfig: vi.fn(),
-  getHermesConfigDefaults: vi.fn().mockResolvedValue({})
+  getZavorthConfig: vi.fn(),
+  getZavorthConfigDefaults: vi.fn().mockResolvedValue({})
 }))
 
 const WORKSPACE_CWD_KEY = 'zavorth.workspace.working_directory'
 
 const mockConfig = (config: Record<string, unknown>) =>
-  vi.mocked(getHermesConfig).mockResolvedValue(config as Awaited<ReturnType<typeof getHermesConfig>>)
+  vi.mocked(getZavorthConfig).mockResolvedValue(config as Awaited<ReturnType<typeof getZavorthConfig>>)
 
 describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
   beforeEach(() => {
@@ -92,8 +92,8 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
   })
 
   it('does not let a stale forced config refresh overwrite newer draft selector intent', async () => {
-    const profileConfig = deferred<Awaited<ReturnType<typeof getHermesConfig>>>()
-    vi.mocked(getHermesConfig).mockReturnValueOnce(profileConfig.promise)
+    const profileConfig = deferred<Awaited<ReturnType<typeof getZavorthConfig>>>()
+    vi.mocked(getZavorthConfig).mockReturnValueOnce(profileConfig.promise)
 
     const { result } = renderHook(() => useZavorthRuntimeConfig({ activeSessionIdRef: { current: null } }))
 
@@ -101,7 +101,7 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
     act(() => {
       pendingRefresh = result.current.refreshHermesConfig(true)
     })
-    expect(getHermesConfig).toHaveBeenCalled()
+    expect(getZavorthConfig).toHaveBeenCalled()
 
     // The user turns Fast off and chooses a different effort while the profile
     // defaults are still loading. That newer picker intent owns the composer.
@@ -110,7 +110,7 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
     setCurrentFastMode(false)
     profileConfig.resolve({
       agent: { reasoning_effort: 'low', service_tier: 'priority' }
-    } as Awaited<ReturnType<typeof getHermesConfig>>)
+    } as Awaited<ReturnType<typeof getZavorthConfig>>)
 
     await act(async () => {
       await pendingRefresh
@@ -121,8 +121,8 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
   })
 
   it('does not publish config after its switch loses ownership', async () => {
-    const staleConfig = deferred<Awaited<ReturnType<typeof getHermesConfig>>>()
-    vi.mocked(getHermesConfig).mockReturnValueOnce(staleConfig.promise)
+    const staleConfig = deferred<Awaited<ReturnType<typeof getZavorthConfig>>>()
+    vi.mocked(getZavorthConfig).mockReturnValueOnce(staleConfig.promise)
     const { result } = renderHook(() => useZavorthRuntimeConfig({ activeSessionIdRef: { current: null } }))
     let ownsSwitch = true
 
@@ -135,7 +135,7 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
     staleConfig.resolve({
       agent: { reasoning_effort: 'high', service_tier: 'priority' },
       terminal: { font_family: 'MesloLGS NF' }
-    } as Awaited<ReturnType<typeof getHermesConfig>>)
+    } as Awaited<ReturnType<typeof getZavorthConfig>>)
 
     await act(async () => {
       await refresh
@@ -148,9 +148,9 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
   })
 
   it('does not let an older profile config overwrite a newer profile', async () => {
-    const profileB = deferred<Awaited<ReturnType<typeof getHermesConfig>>>()
-    const profileC = deferred<Awaited<ReturnType<typeof getHermesConfig>>>()
-    vi.mocked(getHermesConfig).mockReturnValueOnce(profileB.promise).mockReturnValueOnce(profileC.promise)
+    const profileB = deferred<Awaited<ReturnType<typeof getZavorthConfig>>>()
+    const profileC = deferred<Awaited<ReturnType<typeof getZavorthConfig>>>()
+    vi.mocked(getZavorthConfig).mockReturnValueOnce(profileB.promise).mockReturnValueOnce(profileC.promise)
 
     const { result } = renderHook(() => useZavorthRuntimeConfig({ activeSessionIdRef: { current: null } }))
 
@@ -186,9 +186,9 @@ describe('useZavorthRuntimeConfig refreshHermesConfig', () => {
   })
 
   it('does not let an older profile response restore its terminal font', async () => {
-    const profileB = deferred<Awaited<ReturnType<typeof getHermesConfig>>>()
-    const profileC = deferred<Awaited<ReturnType<typeof getHermesConfig>>>()
-    vi.mocked(getHermesConfig).mockReturnValueOnce(profileB.promise).mockReturnValueOnce(profileC.promise)
+    const profileB = deferred<Awaited<ReturnType<typeof getZavorthConfig>>>()
+    const profileC = deferred<Awaited<ReturnType<typeof getZavorthConfig>>>()
+    vi.mocked(getZavorthConfig).mockReturnValueOnce(profileB.promise).mockReturnValueOnce(profileC.promise)
     const { result } = renderHook(() => useZavorthRuntimeConfig({ activeSessionIdRef: { current: null } }))
 
     let refreshB!: Promise<void>

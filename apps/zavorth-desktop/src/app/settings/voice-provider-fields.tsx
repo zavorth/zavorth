@@ -3,10 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   getElevenLabsVoices,
-  getHermesConfigSchema,
+  getZavorthConfigSchema,
   type ProfileScope,
   profileScopeKey,
-  saveHermesConfigRecord
+  saveZavorthConfigRecord
 } from '@/zavorth'
 import { useI18n } from '@/i18n'
 import { notifyError } from '@/store/notifications'
@@ -64,7 +64,7 @@ export function VoiceProviderFields({
 
   const { data: schemaResponse } = useQuery({
     queryKey: ['hermes-config-schema'],
-    queryFn: () => getHermesConfigSchema(),
+    queryFn: () => getZavorthConfigSchema(),
     staleTime: 5 * 60 * 1000
   })
 
@@ -97,7 +97,7 @@ export function VoiceProviderFields({
     }
 
     const timeout = window.setTimeout(() => {
-      void saveHermesConfigRecord(diffConfig(baseline ?? {}, config), profile)
+      void saveZavorthConfigRecord(diffConfig(baseline ?? {}, config), profile)
         .then(() => {
           setBaseline(config)
           writeConfigCache(config)

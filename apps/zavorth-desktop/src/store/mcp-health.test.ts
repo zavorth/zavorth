@@ -31,7 +31,7 @@ const mocks = vi.hoisted(() => {
   return {
     activeProfile: makeAtom('default'),
     gatewayState: makeAtom<'closed' | 'open'>('closed'),
-    getHermesConfigRecord: vi.fn(),
+    getZavorthConfigRecord: vi.fn(),
     notify: vi.fn(),
     setMcpServerEnabled: vi.fn().mockResolvedValue({ ok: true }),
     testMcpServer: vi.fn()
@@ -39,7 +39,7 @@ const mocks = vi.hoisted(() => {
 })
 
 vi.mock('@/zavorth', () => ({
-  getHermesConfigRecord: mocks.getHermesConfigRecord,
+  getZavorthConfigRecord: mocks.getZavorthConfigRecord,
   setMcpServerEnabled: mocks.setMcpServerEnabled,
   testMcpServer: mocks.testMcpServer
 }))
@@ -72,7 +72,7 @@ afterEach(() => {
   stopMcpHealthChecker()
   mocks.gatewayState.set('closed')
   mocks.activeProfile.set('default')
-  mocks.getHermesConfigRecord.mockReset()
+  mocks.getZavorthConfigRecord.mockReset()
   mocks.notify.mockReset()
   mocks.testMcpServer.mockReset()
   mocks.setMcpServerEnabled.mockClear()
@@ -119,7 +119,7 @@ describe('shouldNotify', () => {
 
 it('shows the toast with Sign in + Disable, then stays quiet for a day and re-nudges after it', async () => {
   const servers = { mcp_servers: { linear: { url: 'https://mcp.linear.app/mcp', auth: 'oauth' } } }
-  mocks.getHermesConfigRecord.mockResolvedValue(servers)
+  mocks.getZavorthConfigRecord.mockResolvedValue(servers)
   mocks.testMcpServer.mockResolvedValue({ ok: false, error: 'OAuth: authorization required', tools: [] })
   window.localStorage.clear()
 
@@ -171,7 +171,7 @@ it('honors a persisted snooze in a fresh module session, then re-notifies after 
 
   try {
     window.localStorage.setItem(key, String(until))
-    mocks.getHermesConfigRecord.mockResolvedValue(servers)
+    mocks.getZavorthConfigRecord.mockResolvedValue(servers)
     mocks.testMcpServer.mockResolvedValue({ ok: false, error: 'OAuth: authorization required', tools: [] })
 
     // A fresh import drops in-memory transition state, as a renderer restart does.
@@ -202,12 +202,12 @@ it('coalesces reconnects during a sweep into one fresh follow-up sweep', async (
     releaseFirst = resolve
   })
 
-  mocks.getHermesConfigRecord.mockReturnValueOnce(first).mockResolvedValue({ mcp_servers: {} })
+  mocks.getZavorthConfigRecord.mockReturnValueOnce(first).mockResolvedValue({ mcp_servers: {} })
 
   startMcpHealthChecker()
   mocks.gatewayState.set('open')
   await flush()
-  expect(mocks.getHermesConfigRecord).toHaveBeenCalledTimes(1)
+  expect(mocks.getZavorthConfigRecord).toHaveBeenCalledTimes(1)
 
   for (let index = 0; index < 12; index += 1) {
     mocks.gatewayState.set('closed')
@@ -215,12 +215,12 @@ it('coalesces reconnects during a sweep into one fresh follow-up sweep', async (
   }
 
   await flush()
-  expect(mocks.getHermesConfigRecord).toHaveBeenCalledTimes(1)
+  expect(mocks.getZavorthConfigRecord).toHaveBeenCalledTimes(1)
 
   releaseFirst({ mcp_servers: {} })
   await flush()
   await flush()
-  expect(mocks.getHermesConfigRecord).toHaveBeenCalledTimes(2)
+  expect(mocks.getZavorthConfigRecord).toHaveBeenCalledTimes(2)
 })
 
 it('runs one follow-up when the active sweep fails through the handled config-error path', async () => {
@@ -230,7 +230,7 @@ it('runs one follow-up when the active sweep fails through the handled config-er
     rejectFirst = reject
   })
 
-  mocks.getHermesConfigRecord.mockReturnValueOnce(first).mockResolvedValue({ mcp_servers: {} })
+  mocks.getZavorthConfigRecord.mockReturnValueOnce(first).mockResolvedValue({ mcp_servers: {} })
 
   startMcpHealthChecker()
   mocks.gatewayState.set('open')
@@ -241,10 +241,10 @@ it('runs one follow-up when the active sweep fails through the handled config-er
   }
 
   await flush()
-  expect(mocks.getHermesConfigRecord).toHaveBeenCalledTimes(1)
+  expect(mocks.getZavorthConfigRecord).toHaveBeenCalledTimes(1)
 
   rejectFirst(new Error('backend restarting'))
   await flush()
   await flush()
-  expect(mocks.getHermesConfigRecord).toHaveBeenCalledTimes(2)
+  expect(mocks.getZavorthConfigRecord).toHaveBeenCalledTimes(2)
 })
