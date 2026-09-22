@@ -30,12 +30,6 @@ function pathEnvKey(env: Record<string, string | undefined> = process.env, platf
   return Object.keys(env || {}).find(key => key.toUpperCase() === 'PATH') || 'PATH'
 }
 
-function currentPathValue(env: Record<string, string | undefined> = process.env, platform: string = process.platform): string {
-  const key = pathEnvKey(env, platform)
-
-  return env?.[key] || ''
-}
-
 function appendUniquePathEntries(
   entries: (string | readonly string[] | (string | null | undefined)[] | null | undefined)[],
   { delimiter = path.delimiter }: { delimiter?: string } = {}
@@ -128,41 +122,8 @@ function normalizeZavorthHomeRoot(
   return resolved
 }
 
-interface DesktopBackendEnvOptions extends PathOptions {
-  zavorthHome?: string | null
-  pythonPathEntries?: string[]
-  venvRoot?: string | null
-  currentEnv?: Record<string, string | undefined>
-}
-
-function buildDesktopBackendEnv({
-  zavorthHome,
-  pythonPathEntries = [],
-  venvRoot,
-  currentEnv = process.env,
-  platform = process.platform,
-  pathModule = pathModuleForPlatform(platform)
-}: DesktopBackendEnvOptions = {}): Record<string, string | undefined> {
-  const delimiter = delimiterForPlatform(platform)
-  const currentPythonPath = currentEnv?.PYTHONPATH || ''
-  const key = pathEnvKey(currentEnv, platform)
-
-  return {
-    PYTHONPATH: appendUniquePathEntries([...pythonPathEntries, currentPythonPath], { delimiter }),
-    PYTHONUTF8: currentEnv?.PYTHONUTF8 ?? '1',
-    [key]: buildDesktopBackendPath({
-      zavorthHome,
-      venvRoot,
-      currentPath: currentPathValue(currentEnv, platform),
-      platform,
-      pathModule
-    })
-  }
-}
-
 export {
   appendUniquePathEntries,
-  buildDesktopBackendEnv,
   buildDesktopBackendPath,
   delimiterForPlatform,
   normalizeZavorthHomeRoot,

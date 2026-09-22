@@ -5,7 +5,6 @@ import { test } from 'vitest'
 
 import {
   appendUniquePathEntries,
-  buildDesktopBackendEnv,
   buildDesktopBackendPath,
   zavorthManagedNodePathEntries,
   normalizeZavorthHomeRoot,
@@ -44,7 +43,7 @@ test('managed Node dirs lead with the platform-native layout but always offer bo
     pathModule: path.posix
   })
 
-  const windows = zavorthManagedNodePathEntries('C:\\Users\\test\\AppData\\Local\\hermes', {
+  const windows = zavorthManagedNodePathEntries('C:\\Users\\test\\AppData\\Local\\zavorth', {
     platform: 'win32',
     pathModule: path.win32
   })
@@ -53,8 +52,8 @@ test('managed Node dirs lead with the platform-native layout but always offer bo
   // Both shapes are always emitted so migrated installs keep resolving.
   assert.deepEqual(posix, ['/Users/test/.zavorth/node/bin', '/Users/test/.zavorth/node'])
   assert.deepEqual(windows, [
-    'C:\\Users\\test\\AppData\\Local\\hermes\\node',
-    'C:\\Users\\test\\AppData\\Local\\hermes\\node\\bin'
+    'C:\\Users\\test\\AppData\\Local\\zavorth\\node',
+    'C:\\Users\\test\\AppData\\Local\\zavorth\\node\\bin'
   ])
 })
 
@@ -105,85 +104,16 @@ test('desktop backend PATH preserves first occurrence and avoids duplicates', ()
   )
 })
 
-test('buildDesktopBackendEnv extends PYTHONPATH and backend PATH together', () => {
-  const env = buildDesktopBackendEnv({
-    zavorthHome: '/Users/test/.zavorth',
-    pythonPathEntries: ['/repo/backend'],
-    venvRoot: '/Users/test/.zavorth/backend/venv',
-    currentEnv: {
-      PATH: '/usr/bin:/bin',
-      PYTHONPATH: '/existing/pythonpath'
-    },
-    platform: 'darwin',
-    pathModule: path.posix
-  })
-
-  assert.equal(env.PYTHONPATH, '/repo/backend:/existing/pythonpath')
-  assert.ok(
-    env.PATH.startsWith(
-      '/Users/test/.zavorth/node/bin:/Users/test/.zavorth/node:/Users/test/.zavorth/backend/venv/bin:'
-    )
-  )
-  assert.ok(env.PATH.includes('/opt/homebrew/bin'))
-})
-
-test('buildDesktopBackendEnv forces PYTHONUTF8 unless the user set it explicitly', () => {
-  const defaulted = buildDesktopBackendEnv({
-    zavorthHome: '/Users/test/.zavorth',
-    currentEnv: { PATH: '/usr/bin' },
-    platform: 'darwin',
-    pathModule: path.posix
-  })
-
-  assert.equal(defaulted.PYTHONUTF8, '1')
-
-  const optedOut = buildDesktopBackendEnv({
-    zavorthHome: '/Users/test/.zavorth',
-    currentEnv: { PATH: '/usr/bin', PYTHONUTF8: '0' },
-    platform: 'darwin',
-    pathModule: path.posix
-  })
-
-  assert.equal(optedOut.PYTHONUTF8, '0')
-})
-
 test('normalizeZavorthHomeRoot maps profile homes back to the global Zavorth root', () => {
   assert.equal(
     normalizeZavorthHomeRoot('/Users/test/.zavorth/profiles/oracle', { pathModule: path.posix }),
     '/Users/test/.zavorth'
   )
   assert.equal(
-    normalizeZavorthHomeRoot('C:\\Users\\test\\AppData\\Local\\hermes\\profiles\\oracle', { pathModule: path.win32 }),
-    'C:\\Users\\test\\AppData\\Local\\hermes'
+    normalizeZavorthHomeRoot('C:\\Users\\test\\AppData\\Local\\zavorth\\profiles\\oracle', { pathModule: path.win32 }),
+    'C:\\Users\\test\\AppData\\Local\\zavorth'
   )
   assert.equal(normalizeZavorthHomeRoot('/Users/test/.zavorth', { pathModule: path.posix }), '/Users/test/.zavorth')
-})
-
-test('Windows PATH casing and delimiter are preserved without POSIX sane entries', () => {
-  const env = buildDesktopBackendEnv({
-    zavorthHome: 'C:\\Users\\test\\AppData\\Local\\hermes',
-    pythonPathEntries: ['C:\\repo\\backend'],
-    venvRoot: 'C:\\Users\\test\\AppData\\Local\\hermes\\backend\\venv',
-    currentEnv: {
-      Path: 'C:\\Windows\\System32;C:\\Windows',
-      PYTHONPATH: 'C:\\existing\\pythonpath'
-    },
-    platform: 'win32',
-    pathModule: path.win32
-  })
-
-  assert.equal(pathEnvKey({ Path: 'x' }, 'win32'), 'Path')
-  assert.equal(env.PATH, undefined)
-  // Windows leads with the portable layout (install.ps1 unpacks node.exe
-  // straight into node\, no bin\), then the POSIX shape for migrated installs.
-  assert.ok(
-    env.Path.startsWith(
-      'C:\\Users\\test\\AppData\\Local\\hermes\\node;C:\\Users\\test\\AppData\\Local\\hermes\\node\\bin;'
-    )
-  )
-  assert.ok(env.Path.includes('\\venv\\Scripts;'))
-  assert.ok(env.Path.includes(';C:\\Windows\\System32;C:\\Windows'))
-  assert.equal(env.Path.includes('/opt/homebrew/bin'), false)
 })
 
 test('appendUniquePathEntries drops empty entries and keeps first occurrence', () => {

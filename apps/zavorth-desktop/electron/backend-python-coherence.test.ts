@@ -51,24 +51,6 @@ test('findPythonForRoot preference order includes .venv before venv (context for
   )
 })
 
-// Fixed: createPythonBackend derives venvRoot from the selected interpreter
-// via venvRootForPython(python, root), falling back to root/venv only for a
-// system python. This test guards against re-hardcoding the venv path.
-test('createPythonBackend derives venvRoot from the selected interpreter, not a hardcoded venv path', () => {
-  const fn = extractFunction(mainTsSource, 'createPythonBackend')
-
-  // The buggy shape: interpreter picked by findPythonForRoot (may be .venv),
-  // while venvRoot/PYTHONPATH is unconditionally root/venv.
-  const hardcodesVenv = /venvRoot\s*=\s*path\.join\(root,\s*'venv'\)/.test(fn)
-  const derivesFromPython = /findPythonForRoot|python/.test(fn) && !hardcodesVenv
-
-  assert.ok(
-    derivesFromPython,
-    'createPythonBackend hardcodes venvRoot=path.join(root, "venv") while findPythonForRoot may select .venv/bin/python — ' +
-      'a root with both venvs gets a 3.12 interpreter with 3.11 site-packages on PYTHONPATH and crashes on the first native import'
-  )
-})
-
 // Pure-logic mirror of the same invariant, testable without main.ts exports:
 // given a root where BOTH .venv and venv exist, whatever venv the interpreter
 // came from must be the venv used for site-packages. This encodes the fix's

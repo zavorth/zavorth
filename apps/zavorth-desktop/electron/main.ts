@@ -61,7 +61,7 @@ import {
 import { dashboardFallbackArgs } from './backend-command'
 import { createBackendConnectionState } from './backend-connection-state'
 import { BackendDialClaims } from './backend-dial-claim'
-import { buildDesktopBackendEnv, zavorthManagedNodePathEntries, normalizeZavorthHomeRoot } from './backend-env'
+import { zavorthManagedNodePathEntries, normalizeZavorthHomeRoot } from './backend-env'
 import { isReauthRequiredError, waitForZavorthReady } from './backend-health'
 import { backendCommandMatches, createBackendOwnership, createBackendShutdownCoordinator } from './backend-ownership'
 import { canImportZavorthCli, PROBE_TIMEOUT_MS, shouldTrustZavorthOverride, verifyZavorthCli } from './backend-probes'
@@ -455,9 +455,7 @@ import {
 import { hiddenWindowsChildOptions } from './windows-child-options'
 import {
   buildPathExtCandidates,
-  chooseUpdaterArgs,
-  getVenvSitePackagesEntries,
-  resolveVenvZavorthCommand
+  chooseUpdaterArgs
 } from './windows-zavorth-env'
 import {
   connectWindowsRemote,
@@ -2635,26 +2633,8 @@ function isCommandScript(command) {
   return IS_WINDOWS && /\.(cmd|bat)$/i.test(command || '')
 }
 
-async function unwrapWindowsVenvZavorthCommand(command, backendArgs) {
-  return resolveVenvZavorthCommand(command, backendArgs, {
-    isWindows: IS_WINDOWS,
-    isCommandScript,
-    fileExists,
-    directoryExists,
-    canImportZavorthCli,
-    getVenvPython,
-    getVenvSitePackagesEntries,
-    buildDesktopBackendEnv,
-    zavorthHome: ZAVORTH_HOME,
-    resolvePath: (...segments) => path.resolve(...segments),
-    dirname: p => path.dirname(p),
-    basename: p => path.basename(p),
-    rememberLog
-  })
-}
-
 // Does the resolved runtime understand the `serve` subcommand? The desktop
-// spawns `hermes serve`; runtimes older than serve only have `dashboard`. We
+// spawns `zavorth serve`; runtimes older than serve only have `dashboard`. We
 // detect support so getBackendArgsForRuntime() can route old runtimes through
 // the legacy `dashboard --no-open` form instead of crashing on an unknown
 // subcommand (would brick every user mid-upgrade — #54568 follow-up).
@@ -5172,12 +5152,6 @@ async function resolveZavorthBackend(backendArgs: string[]) {
     }
 
     if (zavorthCommand) {
-      const unwrapped = await unwrapWindowsVenvZavorthCommand(zavorthCommand, backendArgs)
-
-      if (unwrapped) {
-        return unwrapped
-      }
-
       const shellForProbe = isCommandScript(zavorthCommand)
 
       if (
