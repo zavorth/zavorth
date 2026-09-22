@@ -17,6 +17,10 @@ import {
   handlePluginsAuthoring,
 } from './ZavorthCliPluginsAuthoringHandler.js';
 import { handlePluginsLifecycle } from './ZavorthCliPluginsLifecycleHandler.js';
+import {
+  isPluginsNativeCatalogAction,
+  handlePluginsNativeCatalog,
+} from './ZavorthCliPluginsNativeCatalogHandler.js';
 
 type JsonObject = Record<string, unknown>;
 
@@ -34,6 +38,10 @@ export async function runPlugins(root: string, args: string[]): Promise<{ exitCo
 
   if (action === 'help' || action === '--help' || action === '-h') {
     return render(args, 'Zavorth plugins', PLUGIN_HELP_LINES, { ok: true, commands: PLUGIN_HELP_LINES });
+  }
+
+  if (isPluginsNativeCatalogAction(action)) {
+    return handlePluginsNativeCatalog(root, args);
   }
 
   if (isPluginsControlPlaneAction(action)) {

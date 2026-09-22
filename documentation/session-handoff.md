@@ -94,12 +94,25 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
 - Gates: `tsc --noEmit` (strict, nodenext) clean on both services;
   `plugin-sdk/PluginManifestValidator.test.ts` 5/5 green (F1 unchanged).
 
-## 6. Resume Steps (next session)
+## 6. F3 — COMPLETE (CLI wiring)
+
+- New handler `src/cli/plugins/ZavorthCliPluginsNativeCatalogHandler.ts`:
+  `zavorth plugin native-catalog [list [query] | show <id> | preview <id> |
+  install <id> --consent]` (alias `ncat`). Uses `PluginCatalogService` +
+  `PluginInstallService`, output via shared `render()`, JSON with `--json`.
+- Wired in `src/cli/plugins/ZavorthCliPluginsNamespace.ts` before the lifecycle
+  fallback; help lines added in `ZavorthCliPluginsHelp.ts`.
+- Tests `tests/cli/plugins/ZavorthCliPluginsNativeCatalog.test.ts` — 6/6 green
+  (picked up by default jest config, no allowlist override needed).
+
+## Resume (next session)
 
 1. `git status` + `git log --oneline -5`.
-2. F3: wire catalog+installer into the runtime/discovery CLI surface
-   (`zavorth plugin` commands). Confirm scope against `src/services/plugins/`
-   before writing.
+2. F4: agentic/genérico surface — let the agent layer consume
+   `PluginCatalogService.list()` / discovery dynamically (reaffirm scope first:
+   see `PluginOsAgentSurfaceService` and `agent-surface` command in
+   `ZavorthCliPluginsHelp.ts`, decide whether to swap its catalog source to the
+   F2 services or keep it separate).
 
 ## 7. Environment Notes / Pitfalls
 
