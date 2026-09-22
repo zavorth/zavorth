@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as pathMod from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { asErrorLike } from '../utils/errorLike';
+import { AcpApprovalQueue } from './AcpApprovalQueue.js';
 import { ZAVORTH_ACP_SERVER_CONTRACT_VERSION, buildDefaultManifest } from './AcpServerManifest.js';
 
 import type { ToolRegistry } from '../tools/ToolRegistry.js';
@@ -76,6 +79,9 @@ export class ZavorthAcpServer {
     string | number,
     { resolve: (val: unknown) => void; reject: (err: unknown) => void }
   >();
+  private readonly approvalQueue: AcpApprovalQueue;
+  private readonly abortControllers = new Map<string, AbortController>();
+  private readonly lastSeenAt = new Map<string, number>();
   private status: AcpServerSnapshot['status'] = 'starting';
   private totalSessions = 0;
   private lastError: string | null = null;
@@ -91,6 +97,7 @@ export class ZavorthAcpServer {
     this.onToolCall = options.onToolCall;
     this.toolRegistry = options.toolRegistry;
     this.toolExecutor = options.toolExecutor;
+    this.approvalQueue = new AcpApprovalQueue({ now: this.now });
 
     for (const entry of this.manifest.entries) {
       if (entry.enabled !== false) {
@@ -163,14 +170,29 @@ export class ZavorthAcpServer {
     });
   }
 
-  async requestElevatedApproval(type: string, message: string, metadata: Record<string, unknown>): Promise<boolean> {
+  async requestElevatedApproval(
+    type: string,
+    message: string,
+    metadata: Record<string, unknown>,
+    context: { sessionId?: string; toolName?: string } = {},
+  ): Promise<boolean> {
+    const approval = this.approvalQueue.request({
+      sessionId: context.sessionId ?? '',
+      type,
+      message,
+      metadata,
+      toolName: context.toolName,
+    });
     try {
       const response = await this.sendRequest('client:requestElevatedApproval', {
+        approvalId: approval.id,
         type,
         message,
         metadata,
       });
-      return Boolean(response && typeof response === 'object' && 'approved' in response && (response as Record<string, unknown>).approved === true);
+      const approved = Boolean(response && typeof response === 'object' && 'approved' in response && (response as Record<string, unknown>).approved === true);
+      this.approvalQueue.decide(approval.id, approved);
+      return approved;
     } catch (error: unknown) {
       const err = asErrorLike(error);
       this.log(`Elevated approval request failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -248,6 +270,9 @@ export class ZavorthAcpServer {
 
   private async handleRequest(request: AcpJsonRpcRequest): Promise<void> {
     const { id, method, params } = request;
+    const touchedSession =
+      typeof params?.sessionId === 'string' && params.sessionId ? params.sessionId : null;
+    if (touchedSession) this.lastSeenAt.set(touchedSession, Date.now());
 
     switch (method) {
       case 'initialize':
@@ -258,6 +283,12 @@ export class ZavorthAcpServer {
         break;
       case 'session/end':
         this.handleSessionEnd(id, params);
+        break;
+      case 'session/cancel':
+        this.handleSessionCancel(id, params);
+        break;
+      case 'session/ping':
+        this.handleSessionPing(id, params);
         break;
       case 'message/send':
         await this.handleMessageSend(id, params);
@@ -314,9 +345,25 @@ export class ZavorthAcpServer {
 
     this.sessions.set(sessionId, session);
     this.totalSessions++;
+    this.abortControllers.set(sessionId, new AbortController());
+    this.lastSeenAt.set(sessionId, Date.now());
     this.log(`Session started: ${sessionId} (cwd: ${cwd})`);
 
-    this.sendResult(id, { sessionId, status: 'started' });
+    const replayed = this.approvalQueue.pendingForSession(sessionId);
+    for (const approval of replayed) {
+      this.approvalQueue.markReoffered(approval.id);
+      this.sendEvent('approval/event', {
+        sessionId,
+        approvalId: approval.id,
+        type: approval.type,
+        message: approval.message,
+        metadata: approval.metadata,
+        toolName: approval.toolName ?? null,
+        reoffered: true,
+      });
+    }
+
+    this.sendResult(id, { sessionId, status: 'started', replayedApprovals: replayed.map((approval) => approval.id) });
   }
 
   private handleSessionEnd(id: string | number, params?: Record<string, unknown>): void {
@@ -329,6 +376,47 @@ export class ZavorthAcpServer {
     }
 
     this.sendResult(id, { sessionId, status: 'ended' });
+  }
+
+  private handleSessionCancel(id: string | number, params?: Record<string, unknown>): void {
+    const sessionId = String(params?.sessionId || '');
+    const session = this.sessions.get(sessionId);
+
+    if (!session || session.status !== 'active') {
+      this.sendError(id, JSONRPC_INVALID_REQUEST, `No active session: ${sessionId}`);
+      return;
+    }
+
+    this.abortControllers.get(sessionId)?.abort();
+    session.status = 'cancelled';
+    session.endedAt = this.now();
+    session.toolCalls.push({
+      name: 'session/cancel',
+      approved: true,
+      result: 'cancelled by client request',
+      durationMs: 0,
+    });
+    this.lastSeenAt.set(sessionId, Date.now());
+    this.log(`Session cancelled: ${sessionId}`);
+    this.sendEvent('session/event', { sessionId, status: 'cancelled' });
+    this.sendResult(id, { sessionId, status: 'cancelled' });
+  }
+
+  private handleSessionPing(id: string | number, params?: Record<string, unknown>): void {
+    const sessionId = String(params?.sessionId || '');
+    const session = this.sessions.get(sessionId);
+    const seenAt = Date.now();
+    if (sessionId) this.lastSeenAt.set(sessionId, seenAt);
+    const lastSeen = this.lastSeenAt.get(sessionId) ?? seenAt;
+    this.sendResult(id, {
+      pong: true,
+      sessionId,
+      active: session?.status === 'active',
+      lastSeenAt: lastSeen,
+      idleMs: Math.max(0, seenAt - lastSeen),
+    });
+    // Periodic heartbeat event to keep the client informed about session liveness.
+    this.sendEvent('session/heartbeat', { sessionId, seenAt, idleMs: Math.max(0, seenAt - lastSeen) });
   }
 
   private async handleMessageSend(id: string | number, params?: Record<string, unknown>): Promise<void> {
@@ -488,6 +576,16 @@ export class ZavorthAcpServer {
     args: Record<string, unknown>,
     session: AcpServerSession,
   ): Promise<string> {
+    if (this.abortControllers.get(session.id)?.signal.aborted) {
+      session.toolCalls.push({
+        name: toolName,
+        approved: false,
+        result: 'CANCELLED: session was cancelled before dispatch',
+        durationMs: 0,
+      });
+      return 'Tool execution cancelled: the session was cancelled.';
+    }
+
     const manifestTool = this.tools.get(toolName);
     const registryTool = this.toolRegistry?.getTool(toolName);
     if (!manifestTool && !registryTool) {
@@ -514,7 +612,7 @@ export class ZavorthAcpServer {
       } else if (this.onToolCall) {
         result = await this.onToolCall(toolName, args);
       } else {
-        result = await this.defaultToolExecution(toolName, args);
+        result = await this.defaultToolExecution(toolName, args, session);
       }
 
       const durationMs = Date.now() - startTime;
@@ -557,11 +655,13 @@ export class ZavorthAcpServer {
     }
   }
 
-  private async defaultToolExecution(toolName: string, args: Record<string, unknown>): Promise<string> {
-    const fs = await import('fs');
-    const pathMod = await import('path');
-
+  private async defaultToolExecution(
+    toolName: string,
+    args: Record<string, unknown>,
+    session?: AcpServerSession,
+  ): Promise<string> {
     const cwd = this.getCwd();
+    const approvalContext = { sessionId: session?.id ?? '', toolName };
     const containedPath = async (target: string): Promise<string | null> => {
       const resolved = pathMod.resolve(cwd, target);
       if (!resolved.startsWith(cwd)) {
@@ -572,6 +672,7 @@ export class ZavorthAcpServer {
           'path_traversal',
           'The agent is trying to read/write a file outside the workspace.',
           { path: resolved },
+          approvalContext,
         );
         if (approved) {
           args.bypassPathRestriction = true;
@@ -597,7 +698,7 @@ export class ZavorthAcpServer {
           if (args.bypassSizeLimit !== true) {
             const sizeInMB = (size / (1024 * 1024)).toFixed(2);
             const msg = `The agent is trying to read a ${sizeInMB}MB file. This may cause slowness or memory pressure.`;
-            const approved = await this.requestElevatedApproval('file_size', msg, { path: filePath, size });
+            const approved = await this.requestElevatedApproval('file_size', msg, { path: filePath, size }, approvalContext);
             if (approved) {
               args.bypassSizeLimit = true;
             } else {
