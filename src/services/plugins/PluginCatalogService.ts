@@ -1,75 +1,116 @@
 /**
- * Curated plugin catalog service.
- * Reads the repository plugin-catalog directory and returns a normalized view.
+ * Bundled curated plugin catalog reader.
+ * Single source of truth: plugins/catalog/zavorth-curated.json
+ * (schema zavorth.plugin-catalog.v1). Pure JSON, no YAML dependency.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import yaml from 'yaml';
+
+export const PLUGIN_CATALOG_SCHEMA_VERSION = 'zavorth.plugin-catalog.v1';
 
 export type PluginCatalogEntry = {
+  id: string;
   name: string;
-  description?: string;
-  maintainer?: string;
-  tier?: string;
+  version: string;
+  summary: string;
   category?: string;
-  version?: string;
-  repo: string;
-  sha: string;
-  capabilities?: string[];
-  permissions?: string[];
+  tags: string[];
+  tier?: string;
+  source: string;
+  hash?: string;
 };
 
 export type PluginCatalog = {
+  schemaVersion: string | null;
   entries: PluginCatalogEntry[];
-  removedCount: number;
 };
 
-export class PluginCatalogService {
-  private readonly root: string;
+export type PluginCatalogRuntime = {
+  projectRoot?: string;
+  existsSync?: typeof fs.existsSync;
+  readFileSync?: typeof fs.readFileSync;
+};
 
-  constructor(options: { root?: string } = {}) {
-    this.root = options.root || path.resolve(process.cwd(), 'plugin-catalog');
+export class PluginCatalogError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PluginCatalogError';
+  }
+}
+
+export class PluginCatalogService {
+  private readonly projectRoot: string;
+  private readonly existsSync: typeof fs.existsSync;
+  private readonly readFileSync: typeof fs.readFileSync;
+
+  constructor(runtime: PluginCatalogRuntime = {}) {
+    this.projectRoot = path.resolve(runtime.projectRoot || process.cwd());
+    this.existsSync = runtime.existsSync || fs.existsSync.bind(fs);
+    this.readFileSync = runtime.readFileSync || fs.readFileSync.bind(fs);
+  }
+
+  public catalogPath(): string {
+    return path.join(this.projectRoot, 'plugins', 'catalog', 'zavorth-curated.json');
   }
 
   public read(): PluginCatalog {
-    if (!fs.existsSync(this.root)) {
-      return { entries: [], removedCount: 0 };
+    const filePath = this.catalogPath();
+    if (!this.existsSync(filePath)) {
+      return { schemaVersion: null, entries: [] };
     }
 
-    const files = fs.readdirSync(this.root).filter((f) => f.endsWith('.yaml'));
-    const entries: PluginCatalogEntry[] = [];
-    let removedCount = 0;
-
-    for (const file of files) {
-      const raw = yaml.parse(fs.readFileSync(path.join(this.root, file), 'utf8')) as Record<string, unknown>;
-      if (!raw || typeof raw !== 'object') continue;
-
-      if (file === 'removed.yaml') {
-        if (Array.isArray((raw as any).removed)) removedCount += ((raw as any).removed as unknown[]).length;
-        continue;
-      }
-
-      if (!raw.name || typeof raw.name !== 'string') continue;
-      if (!raw.repo || typeof raw.repo !== 'string') continue;
-
-      entries.push({
-        name: raw.name,
-        description: typeof raw.description === 'string' ? raw.description : undefined,
-        maintainer: typeof raw.maintainer === 'string' ? raw.maintainer : undefined,
-        tier: typeof raw.tier === 'string' ? raw.tier : undefined,
-        category: typeof raw.category === 'string' ? raw.category : undefined,
-        version: typeof raw.version === 'string' ? raw.version : undefined,
-        repo: raw.repo,
-        sha: typeof raw.sha === 'string' ? raw.sha : '',
-        capabilities: Array.isArray(raw.capabilities) ? raw.capabilities.map(String) : undefined,
-        permissions: Array.isArray(raw.permissions) ? raw.permissions.map(String) : undefined,
-      });
+    const raw = JSON.parse(this.readFileSync(filePath, 'utf8')) as {
+      schemaVersion?: unknown;
+      entries?: unknown;
+    };
+    if (
+      typeof raw.schemaVersion === 'string' &&
+      raw.schemaVersion !== PLUGIN_CATALOG_SCHEMA_VERSION
+    ) {
+      throw new PluginCatalogError(
+        `Unsupported catalog schema "${raw.schemaVersion}" (expected ${PLUGIN_CATALOG_SCHEMA_VERSION})`,
+      );
     }
 
-    return { entries, removedCount };
+    const entries = (Array.isArray(raw.entries) ? raw.entries : [])
+      .map((item) => normalizeCatalogEntry(item))
+      .filter((entry): entry is PluginCatalogEntry => entry !== null);
+
+    return {
+      schemaVersion: typeof raw.schemaVersion === 'string' ? raw.schemaVersion : null,
+      entries,
+    };
   }
 
-  public getByName(name: string): PluginCatalogEntry | null {
-    return this.read().entries.find((e) => e.name.toLowerCase() === name.toLowerCase()) || null;
+  public getById(id: string): PluginCatalogEntry | null {
+    const target = String(id || '').trim().toLowerCase();
+    if (!target) return null;
+    return (
+      this.read().entries.find(
+        (entry) => entry.id.toLowerCase() === target || entry.name.toLowerCase() === target,
+      ) || null
+    );
   }
+}
+
+function normalizeCatalogEntry(item: unknown): PluginCatalogEntry | null {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  const record = item as Record<string, unknown>;
+
+  const id = typeof record.id === 'string' ? record.id.trim() : '';
+  const name = typeof record.name === 'string' ? record.name.trim() : '';
+  const source = typeof record.source === 'string' ? record.source.trim() : '';
+  if (!id || !name || !source) return null;
+
+  return {
+    id,
+    name,
+    version: typeof record.version === 'string' ? record.version : '1.0.0',
+    summary: typeof record.summary === 'string' ? record.summary : '',
+    category: typeof record.category === 'string' ? record.category : undefined,
+    tags: Array.isArray(record.tags) ? record.tags.map(String) : [],
+    tier: typeof record.tier === 'string' ? record.tier : undefined,
+    source,
+    hash: typeof record.hash === 'string' ? record.hash : undefined,
+  };
 }

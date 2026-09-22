@@ -71,40 +71,35 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
     clone/pull/copyLocal, manifest via `PluginManifestValidator`, npm build hook.
   - New orphan: `apps/zavorth-desktop/tsconfig.plugins.json`.
 
-## 5. F2 — Known Defects (must fix next)
+## 5. F2 — COMPLETE (finalized in the follow-up session)
 
-Typecheck on the new files fails with 13 errors:
-
-1. `PluginCatalogService.ts`
-   - `Cannot find module 'yaml'` — decide: drop YAML dependency entirely and
-     switch service to read the new **JSON** curated catalog (preferred, aligns
-     with F2 intent), or add simple JSON-only parsing.
-   - TS1192/TS1259: wrong `import fs from 'fs'` / `import path from 'path'`
-     (no esModuleInterop default) — use `import * as fs from 'fs'` style or the
-     repo's existing pattern (check sibling services under `src/services/`).
-2. `PluginInstallService.ts`
-   - Wrong relative imports `../plugin-sdk/...` — must be `../../plugin-sdk/...`.
-   - References non-existent helper `./plugin-catalog-local.js` — either create
-     `plugin-catalog-local.ts` or remove the reference.
-   - `pj.scripts` unknown typing on package.json read — type it properly
-     (no `any`).
-   - Unused `PluginSandbox` import.
-3. `tsconfig.plugins.json` is orphaned — either wire it into a build or delete.
+- `PluginCatalogService.ts` rewritten: reads bundled JSON
+  `plugins/catalog/zavorth-curated.json` (schema `zavorth.plugin-catalog.v1`).
+  No YAML dependency, typed entries `(id, name, version, summary, category,
+  tags, tier, source, hash)`, `PluginCatalogError` on unknown schema,
+  injectable fs for tests.
+- `PluginInstallService.ts` rewritten: spec `catalog | github | local`.
+  - catalog → delegates to `SkillInstallPipelineService.preview/apply`
+    (consent required), no git-clone duplication.
+  - github → clone/pull into `%ZAVORTH_HOME%/.zavorth/plugins`, manifest via
+    `PluginManifestValidator`, `npm run build` hook (`npm.cmd` on Windows).
+  - local → copy into the plugins dir, same manifest validation.
+  - fixed imports `../../plugin-sdk/*`, removed unused `PluginSandbox`,
+    removed the non-existent `plugin-catalog-local.js` helper, typed
+    package.json scripts.
+- Orphan `apps/zavorth-desktop/tsconfig.plugins.json` deleted (was untracked).
+- New tests `tests/services/plugins/PluginF2Services.test.ts` — 8/8 green.
+  NOTE: root jest config has an allowlist in `testPathIgnorePatterns`; run with
+  `--testPathIgnorePatterns "node_modules"` for files outside the allowlist.
+- Gates: `tsc --noEmit` (strict, nodenext) clean on both services;
+  `plugin-sdk/PluginManifestValidator.test.ts` 5/5 green (F1 unchanged).
 
 ## 6. Resume Steps (next session)
 
-1. `git status` + `git log --oneline -5` to confirm branch state (expect
-   `26e7e09c6` at HEAD).
-2. Fix F2 defects listed in §5:
-   - Align `PluginCatalogService.ts` to `plugins/catalog/zavorth-curated.json`
-     (JSON, schema `zavorth.plugin-catalog.v1`).
-   - Fix all imports, remove unused, create or drop `plugin-catalog-local`.
-3. Gates: `npx tsc --noEmit` (repo typecheck), plugin-sdk jest tests,
-   desktop vitest if touched.
-4. Commit fixups as a single F2 completion commit.
-5. Then continue F3–F6 (plan in-session; F3 was next: wire catalog+installer
-   into runtime/discovery layer — reaffirm scope with codemap of
-   `src/services/plugins/` before writing).
+1. `git status` + `git log --oneline -5`.
+2. F3: wire catalog+installer into the runtime/discovery CLI surface
+   (`zavorth plugin` commands). Confirm scope against `src/services/plugins/`
+   before writing.
 
 ## 7. Environment Notes / Pitfalls
 
