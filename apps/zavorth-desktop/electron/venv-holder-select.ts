@@ -34,5 +34,3 @@ export function isZavorthOwnedVenvDaemon(
 
   return hasWindowsPathPrefix(exePath, venvScriptsDir) && /hindsight_api\.main/i.test(cmdline)
 }
-
-export const isHermesOwnedVenvDaemon = isZavorthOwnedVenvDaemon

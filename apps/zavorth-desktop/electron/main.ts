@@ -3506,8 +3506,8 @@ function repairMacUpdaterHelper(updater) {
 // `hermes.exe` holds open; on POSIX it's never mandatory-locked.
 function venvZavorthShimPath(updateRoot) {
   return IS_WINDOWS
-    ? path.join(updateRoot, 'venv', 'Scripts', 'hermes.exe')
-    : path.join(updateRoot, 'venv', 'bin', 'hermes')
+    ? path.join(updateRoot, 'venv', 'Scripts', 'zavorth.exe')
+    : path.join(updateRoot, 'venv', 'bin', 'zavorth')
 }
 
 // Best-effort lock probe mirroring the Rust updater's is_locked(): a running
