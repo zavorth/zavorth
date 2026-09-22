@@ -1,149 +1,204 @@
 /**
- * Plugin installer: conservative orchestration over desktop-install + SDK runtime.
- * Supports: catalog, github, local.
+ * Native plugin installer. Sources:
+ * - catalog: delegated to SkillInstallPipelineService (preview/apply with consent).
+ * - github: git clone/pull into the user plugins dir, manifest validated.
+ * - local: local directory copy into the user plugins dir, manifest validated.
  */
-import path from 'node:path';
-import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 
-import type { PluginManifest } from '../plugin-sdk/manifest.js';
-import { PluginCatalogService, type PluginCatalogEntry } from './PluginCatalogService.js';
-import { PluginManifestValidator } from '../plugin-sdk/manifest.js';
-import { PluginSandbox } from '../plugin-sdk/sandbox.js';
-import { resolveCatalogLocalRoot } from './plugin-catalog-local.js';
+import { PluginManifestValidator, type PluginManifest } from '../../plugin-sdk/manifest.js';
+import { SkillInstallPipelineService } from '../SkillInstallPipelineService.js';
+import { PluginCatalogService } from './PluginCatalogService.js';
 
 export type PluginSpec =
-  | { kind: 'catalog'; name: string }
+  | { kind: 'catalog'; id: string }
   | { kind: 'github'; repo: string; ref?: string }
   | { kind: 'local'; path: string };
 
-export type InstallResult = {
+export type PluginInstallOptions = {
+  consent?: boolean;
+};
+
+export type PluginInstallResult = {
   ok: boolean;
   name: string;
-  installedPath: string;
+  installedPath: string | null;
   manifest?: PluginManifest;
   warnings: string[];
-  sandboxNote: string;
+  notes: string[];
+};
+
+export class PluginInstallError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PluginInstallError';
+  }
+}
+
+type PackageJson = {
+  scripts?: Record<string, string>;
 };
 
 export class PluginInstallService {
-  constructor() {}
+  private readonly projectRoot: string;
+  private readonly catalog: PluginCatalogService;
+  private readonly pipeline: SkillInstallPipelineService;
 
-  private getHome(): string {
-    return process.env.ZAVORTH_HOME || process.env.USERPROFILE || path.resolve(process.cwd(), '.zavorth');
+  constructor(options: { projectRoot?: string } = {}) {
+    this.projectRoot = path.resolve(options.projectRoot || process.cwd());
+    this.catalog = new PluginCatalogService({ projectRoot: this.projectRoot });
+    this.pipeline = new SkillInstallPipelineService({ projectRoot: this.projectRoot });
   }
 
-  private safeDir(pathName: string): string {
-    const full = path.resolve(this.getHome(), 'plugins', pathName);
-    fs.mkdirSync(path.join(full, '..'), { recursive: true });
+  private getPluginsRoot(): string {
+    const home = process.env.ZAVORTH_HOME || process.env.USERPROFILE || this.projectRoot;
+    return path.join(home, '.zavorth', 'plugins');
+  }
+
+  private safeDir(baseName: string): string {
+    const full = path.join(this.getPluginsRoot(), baseName);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
     return full;
   }
 
   private downloadGit(repo: string, ref = 'main'): string {
     const target = this.safeDir(repo.replace(/[^a-zA-Z0-9_-]/g, '_'));
     if (fs.existsSync(path.join(target, '.git'))) {
-      const result = spawnSync('git', ['pull'], { cwd: target, stdio: 'pipe' });
-      if (result.status !== 0) throw new Error(`git pull failed: ${String(result.stderr)}`);
+      const result = spawnSync('git', ['pull'], { cwd: target, encoding: 'utf8' });
+      if (result.status !== 0) {
+        throw new PluginInstallError(`git pull failed: ${String(result.stderr)}`);
+      }
       return target;
     }
 
-    const result = spawnSync('git', ['clone', '--depth', '1', `--branch`, ref, repo, target], { stdio: 'pipe' });
+    const result = spawnSync('git', ['clone', '--depth', '1', '--branch', ref, repo, target], {
+      encoding: 'utf8',
+    });
     if (result.status !== 0) {
-      throw new Error(`git clone failed: ${String(result.stderr)}`);
+      throw new PluginInstallError(`git clone failed: ${String(result.stderr)}`);
     }
     return target;
   }
 
   private copyLocal(source: string, name: string): string {
+    const resolved = path.resolve(source);
+    if (!fs.existsSync(resolved)) {
+      throw new PluginInstallError(`Local plugin source missing: ${resolved}`);
+    }
     const target = this.safeDir(name);
-    if (!fs.existsSync(source)) throw new Error(`Local plugin source missing: ${source}`);
-    fs.cpSync(source, target, { recursive: true });
+    fs.cpSync(resolved, target, { recursive: true });
     return target;
   }
 
   private readManifest(pluginDir: string): PluginManifest {
     for (const name of ['manifest.json', 'plugin.json', 'zavorth.plugin.json']) {
-      const p = path.join(pluginDir, name);
-      if (!fs.existsSync(p)) continue;
-      const raw = JSON.parse(fs.readFileSync(p, 'utf8')) as Record<string, unknown>;
+      const filePath = path.join(pluginDir, name);
+      if (!fs.existsSync(filePath)) continue;
+      const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
       const validated = PluginManifestValidator.validate(raw);
-      if (!validated.valid) throw new Error(`Invalid manifest: ${validated.errors.join(', ')}`);
+      if (!validated.valid || !validated.manifest) {
+        throw new PluginInstallError(`Invalid manifest: ${validated.errors.join(', ')}`);
+      }
       return validated.manifest;
     }
 
-    throw new Error('No plugin manifest found (manifest.json or plugin.json rejected)');
+    throw new PluginInstallError(
+      `No plugin manifest found in ${pluginDir} (expected manifest.json, plugin.json or zavorth.plugin.json)`,
+    );
   }
 
   private runHooks(pluginDir: string): string[] {
     const notes: string[] = [];
-    const pkg = path.join(pluginDir, 'package.json');
-    if (fs.existsSync(pkg)) {
-      const pj = JSON.parse(fs.readFileSync(pkg, 'utf8')) as Record<string, unknown>;
-      if (pj.scripts?.build) {
-        const r = spawnSync('npm', ['run', 'build'], { cwd: pluginDir, stdio: 'pipe' });
-        if (r.status !== 0) notes.push(`build failed: ${String(r.stderr)}`);
-        else notes.push('build succeeded');
-      }
-    }
+    const pkgPath = path.join(pluginDir, 'package.json');
+    if (!fs.existsSync(pkgPath)) return notes;
+
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as PackageJson;
+    if (!pkg.scripts || typeof pkg.scripts.build !== 'string') return notes;
+
+    const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    const result = spawnSync(npmCmd, ['run', 'build'], { cwd: pluginDir, encoding: 'utf8' });
+    notes.push(result.status === 0 ? 'build succeeded' : `build failed: ${String(result.stderr)}`);
     return notes;
   }
 
-  public install(spec: PluginSpec): InstallResult {
-    const catalog = new PluginCatalogService().read();
-    const warnings: string[] = [];
+  private sandboxNote(manifest: PluginManifest | undefined): string {
+    const permissions = manifest?.permissions?.length ? manifest.permissions.join(', ') : '(none)';
+    return `sandbox precondition: permissions=[${permissions}]`;
+  }
 
-    let name = spec.kind === 'catalog' ? spec.name : spec.kind === 'github' ? spec.repo.split('/').slice(-1)[0] : path.basename(spec.path);
-    let pluginDir = '';
-
+  public async install(
+    spec: PluginSpec,
+    options: PluginInstallOptions = {},
+  ): Promise<PluginInstallResult> {
     if (spec.kind === 'catalog') {
-      const entry = catalog.entries.find((e) => e.name === name);
-      if (!entry) throw new Error(`Catalog entry not found: ${name}`);
-      pluginDir = this.downloadGit(entry.repo, entry.sha);
-    } else if (spec.kind === 'github') {
-      pluginDir = this.downloadGit(spec.repo, spec.ref);
-    } else {
-      pluginDir = this.copyLocal(String(spec.path), name);
+      const entry = this.catalog.getById(spec.id);
+      if (!entry) throw new PluginInstallError(`Catalog entry not found: ${spec.id}`);
+      if (options.consent !== true) {
+        throw new PluginInstallError(
+          `Consent required to install catalog plugin "${entry.id}". Re-run with consent=true.`,
+        );
+      }
+      const receipt = await this.pipeline.apply({ source: entry.source, consent: true });
+      return {
+        ok: receipt.status === 'applied' || receipt.status === 'partial',
+        name: entry.name,
+        installedPath: null,
+        warnings: [],
+        notes: [`catalog install via pipeline: status=${receipt.status} source=${entry.source}`],
+      };
     }
+
+    const name =
+      spec.kind === 'github' ? spec.repo.split('/').slice(-1)[0] : path.basename(spec.path);
+    const pluginDir =
+      spec.kind === 'github'
+        ? this.downloadGit(spec.repo, spec.ref)
+        : this.copyLocal(spec.path, name);
 
     const manifest = this.readManifest(pluginDir);
-    const sandboxNote = `[sandbox-precondition] manifest perms: ${String(manifest.permissions || [])}`;
-
-    for (const warning of this.runHooks(pluginDir)) {
-      warnings.push(warning);
-    }
+    const notes = [this.sandboxNote(manifest), ...this.runHooks(pluginDir)];
 
     return {
       ok: true,
       name,
       installedPath: pluginDir,
       manifest,
-      warnings,
-      sandboxNote,
+      warnings: [],
+      notes,
     };
   }
 
-  public preview(spec: PluginSpec): InstallResult {
-    const catalog = new PluginCatalogService().read();
-    let name = spec.kind === 'catalog' ? spec.name : String(spec.kind);
-
-    if (spec.kind === 'catalog') {
-      const entry = catalog.entries.find((e) => e.name === name);
-      if (!entry) throw new Error(`Catalog entry not found: ${name}`);
-      const manifest = this.readManifest(resolveCatalogLocalRoot(entry));
+  public preview(spec: PluginSpec): PluginInstallResult {
+    if (spec.kind !== 'catalog') {
       return {
-        ok: true,
-        name,
-        installedPath: resolveCatalogLocalRoot(entry),
-        manifest,
-        warnings: ['catalog-preview'],
-        sandboxNote: sanctuaryNote(manifest),
+        ok: false,
+        name: spec.kind === 'github' ? spec.repo : spec.path,
+        installedPath: null,
+        warnings: ['preview available for catalog specs only; install performs full scan'],
+        notes: [],
       };
     }
 
-    throw new Error('Preview is catalog-only today; local/git fetch preview is on the roadmap.');
+    const entry = this.catalog.getById(spec.id);
+    if (!entry) throw new PluginInstallError(`Catalog entry not found: ${spec.id}`);
+    const plan = this.pipeline.preview({ source: entry.source });
+    const blocked = (plan.risks || []).some(
+      (risk) => risk.severity === 'high' || risk.severity === 'critical',
+    );
+
+    return {
+      ok: !blocked,
+      name: entry.name,
+      installedPath: null,
+      warnings: blocked ? ['high-risk findings in plan; review before consent'] : [],
+      notes: [
+        `catalog preview: id=${entry.id} source=${entry.source} version=${entry.version}`,
+        `plan trust band=${plan.trust.band}`,
+      ],
+    };
   }
 }
 
-function sanctuaryNote(manifest: PluginManifest): string {
-  return `[sandbox-note] permissions requested= ${String(manifest.permissions || [])}`;
-}
+export { PluginCatalogService };
