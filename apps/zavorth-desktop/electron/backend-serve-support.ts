@@ -59,19 +59,19 @@ export function createBackendServeSupportResolver(zavorthHome: string, rememberL
       if (supported === null) {
         try {
           const prefix = backend.args && backend.args[0] === '-m' ? backend.args.slice(0, 2) : []
-          // Same cold-Windows Python-startup class as the runtime probes
-          // (#61764/#72632/#72707): `serve --help` imports at least as much as
-          // `hermes --version` (~10.5s measured cold), and a false negative here
+          // Same cold-Windows startup class as the runtime probes:
+          // `serve --help` imports at least as much as
+          // `zavorth --version` (~10.5s measured cold), and a false negative here
           // is cached for the process lifetime, silently routing a modern
           // runtime through the legacy `dashboard` form. Share the probe budget
           // and its timeout-only retry instead of a thinner local bound.
           await execProbe(backend.command, [...prefix, 'serve', '--help'], {
             cwd: backend.root || undefined,
-            env: { ...process.env, HERMES_HOME: zavorthHome, ...(backend.env || {}) },
+            env: { ...process.env, ZAVORTH_HOME: zavorthHome, ...(backend.env || {}) },
             timeout: PROBE_TIMEOUT_MS,
             stdio: 'ignore',
             // `.cmd`/`.bat` shim backends carry shell: true in their descriptor
-            // (see resolveHermesBackend step 4); execFileSync of a .cmd without
+            // (see resolveZavorthBackend step 4); execFileSync of a .cmd without
             // shell throws EINVAL on modern Node, which the catch below would
             // mis-cache as "serve unsupported" for the process lifetime.
             shell: Boolean(backend.shell),

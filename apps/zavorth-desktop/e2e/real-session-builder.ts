@@ -75,7 +75,7 @@ export class RealSessionBuilder {
       cwd: REPO_ROOT,
       env: {
         ...process.env,
-        HERMES_HOME: zavorthHome,
+        ZAVORTH_HOME: zavorthHome,
         PYTHONPATH: REPO_ROOT,
       },
       stdio: 'pipe',

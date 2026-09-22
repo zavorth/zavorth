@@ -93,10 +93,10 @@ function resolveRemovableAppPath(execPath, platform, env: any = {}) {
 
   if (platform === 'win32') {
     // NSIS per-user installs the exe directly in the install dir. Match the
-    // current Zavorth layout and legacy Hermes installs still on disk.
+    // current Zavorth layout.
     const dir = p.dirname(exe)
 
-    if (/[\\/](Zavorth|Hermes)$/i.test(dir) || /[\\/]hermes-desktop$/i.test(dir)) {
+    if (/[\\/]Zavorth$/i.test(dir)) {
       return dir
     }
 
@@ -108,7 +108,7 @@ function resolveRemovableAppPath(execPath, platform, env: any = {}) {
     return env.APPIMAGE
   }
 
-  // Unpacked electron-builder tree: …/linux-unpacked/hermes
+  // Unpacked electron-builder tree: …/linux-unpacked/zavorth
   const dir = p.dirname(exe)
 
   if (/-unpacked$/.test(dir)) {
@@ -174,7 +174,7 @@ function buildPosixCleanupScript({
     '  done',
     'fi',
     `export ZAVORTH_HOME=${q(home)}`,
-    `export HERMES_HOME=${q(home)}`
+    `export ZAVORTH_HOME=${q(home)}`
   ]
 
   if (pythonPath) {
@@ -232,7 +232,7 @@ function buildWindowsCleanupScript({
     '@echo off',
     'setlocal enableextensions',
     `set "ZAVORTH_HOME=${String(home).replace(/"/g, '')}"`,
-    `set "HERMES_HOME=${String(home).replace(/"/g, '')}"`,
+    `set "ZAVORTH_HOME=${String(home).replace(/"/g, '')}"`,
     `set "PID=${pid}"`
   ]
 

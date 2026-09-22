@@ -11,7 +11,7 @@
 
 import fs from 'node:fs'
 
-export const LAUNCHER_READY_FD_ENV = 'HERMES_DESKTOP_READY_FD'
+export const LAUNCHER_READY_FD_ENV = 'ZAVORTH_DESKTOP_READY_FD'
 
 type ReadyFdIo = {
   writeSync: (fd: number, data: string) => number

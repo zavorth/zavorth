@@ -76,8 +76,8 @@ test.afterEach(async ({}, info) => {
       await fixture.app.evaluate(() => ({
         cwd: process.cwd(),
         argv: process.argv,
-        root: process.env.HERMES_DESKTOP_HERMES_ROOT,
-        home: process.env.HERMES_HOME
+        root: process.env.ZAVORTH_DESKTOP_ZAVORTH_ROOT,
+        home: process.env.ZAVORTH_HOME
       })),
       null,
       2

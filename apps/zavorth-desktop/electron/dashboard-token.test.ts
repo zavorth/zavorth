@@ -19,7 +19,7 @@ import {
 } from './dashboard-token'
 
 test('extractInjectedDashboardToken reads the JSON-encoded dashboard token', () => {
-  const html = '<script>window.__ZAVORTH_SESSION_TOKEN__="served-token";window.__HERMES_BASE_PATH__=""</script>'
+  const html = '<script>window.__ZAVORTH_SESSION_TOKEN__="served-token";window.__ZAVORTH_BASE_PATH__=""</script>'
   assert.equal(extractInjectedDashboardToken(html), 'served-token')
 })
 

@@ -5,9 +5,9 @@
 // `zavorth --tui --resume <id>` there. Two problems have to be solved for that
 // to work anywhere:
 //
-//  1. WHAT to run. The desktop's Zavorth runtime is often a venv python invoked
-//     as `python -m hermes_cli.main`, not a `zavorth` on PATH — so the command
-//     and its PYTHONPATH have to be carried over verbatim. We write them into a
+//  1. WHAT to run. The desktop's Zavorth runtime is often a managed Node layout
+//     or a `zavorth` binary outside PATH — so the command and its environment
+//     have to be carried over verbatim. We write them into a
 //     small launcher script instead of trying to quote a nested command through
 //     a terminal emulator's `-e` argument, which every emulator parses
 //     differently.
@@ -65,7 +65,7 @@ export function terminalScriptEnv(
   }
 
   if (zavorthHome) {
-    out.HERMES_HOME = zavorthHome
+    out.ZAVORTH_HOME = zavorthHome
   }
 
   return out

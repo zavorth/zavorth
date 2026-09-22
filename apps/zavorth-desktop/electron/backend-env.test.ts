@@ -13,10 +13,10 @@ import {
   POSIX_SANE_PATH_ENTRIES
 } from './backend-env'
 
-test('desktop backend PATH adds Hermes-managed bins and missing POSIX sane entries', () => {
+test('desktop backend PATH adds Zavorth-managed bins and missing POSIX sane entries', () => {
   const result = buildDesktopBackendPath({
-    zavorthHome: '/Users/test/.hermes',
-    venvRoot: '/Users/test/.hermes/hermes-agent/venv',
+    zavorthHome: '/Users/test/.zavorth',
+    venvRoot: '/Users/test/.zavorth/backend/venv',
     currentPath: '/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin',
     platform: 'darwin',
     pathModule: path.posix
@@ -25,9 +25,9 @@ test('desktop backend PATH adds Hermes-managed bins and missing POSIX sane entri
   const entries = result.split(':')
   // Both managed-Node layouts lead, POSIX-native shape first, then the venv.
   assert.deepEqual(entries.slice(0, 3), [
-    '/Users/test/.hermes/node/bin',
-    '/Users/test/.hermes/node',
-    '/Users/test/.hermes/hermes-agent/venv/bin'
+    '/Users/test/.zavorth/node/bin',
+    '/Users/test/.zavorth/node',
+    '/Users/test/.zavorth/backend/venv/bin'
   ])
   assert.ok(entries.includes('/opt/homebrew/bin'), 'Apple Silicon Homebrew bin is added')
   assert.ok(entries.includes('/opt/homebrew/sbin'), 'Apple Silicon Homebrew sbin is added')
@@ -39,7 +39,7 @@ test('desktop backend PATH adds Hermes-managed bins and missing POSIX sane entri
 })
 
 test('managed Node dirs lead with the platform-native layout but always offer both', () => {
-  const posix = zavorthManagedNodePathEntries('/Users/test/.hermes', {
+  const posix = zavorthManagedNodePathEntries('/Users/test/.zavorth', {
     platform: 'darwin',
     pathModule: path.posix
   })
@@ -51,22 +51,22 @@ test('managed Node dirs lead with the platform-native layout but always offer bo
 
   // install.sh uses node/bin; install.ps1 unpacks node.exe into node\ itself.
   // Both shapes are always emitted so migrated installs keep resolving.
-  assert.deepEqual(posix, ['/Users/test/.hermes/node/bin', '/Users/test/.hermes/node'])
+  assert.deepEqual(posix, ['/Users/test/.zavorth/node/bin', '/Users/test/.zavorth/node'])
   assert.deepEqual(windows, [
     'C:\\Users\\test\\AppData\\Local\\hermes\\node',
     'C:\\Users\\test\\AppData\\Local\\hermes\\node\\bin'
   ])
 })
 
-test('managed Node dirs are empty without a Hermes home', () => {
+test('managed Node dirs are empty without a Zavorth home', () => {
   assert.deepEqual(zavorthManagedNodePathEntries(undefined, { platform: 'darwin', pathModule: path.posix }), [])
   assert.deepEqual(zavorthManagedNodePathEntries('', { platform: 'win32', pathModule: path.win32 }), [])
 })
 
 test('every managed Node dir outranks the inherited PATH on both platforms', () => {
   for (const [platform, pathModule, home, inherited, delimiter] of [
-    ['darwin', path.posix, '/Users/test/.hermes', '/usr/local/bin:/usr/bin', ':'],
-    ['win32', path.win32, 'C:\\hermes', 'C:\\Program Files\\nodejs;C:\\Windows\\System32', ';']
+    ['darwin', path.posix, '/Users/test/.zavorth', '/usr/local/bin:/usr/bin', ':'],
+    ['win32', path.win32, 'C:\\zavorth', 'C:\\Program Files\\nodejs;C:\\Windows\\System32', ';']
   ] as const) {
     const entries = buildDesktopBackendPath({
       zavorthHome: home,
@@ -90,8 +90,8 @@ test('every managed Node dir outranks the inherited PATH on both platforms', () 
 
 test('desktop backend PATH preserves first occurrence and avoids duplicates', () => {
   const result = buildDesktopBackendPath({
-    zavorthHome: '/Users/test/.hermes',
-    venvRoot: '/Users/test/.hermes/hermes-agent/venv',
+    zavorthHome: '/Users/test/.zavorth',
+    venvRoot: '/Users/test/.zavorth/backend/venv',
     currentPath: '/opt/homebrew/bin:/usr/bin:/opt/homebrew/bin:/bin',
     platform: 'darwin',
     pathModule: path.posix
@@ -107,9 +107,9 @@ test('desktop backend PATH preserves first occurrence and avoids duplicates', ()
 
 test('buildDesktopBackendEnv extends PYTHONPATH and backend PATH together', () => {
   const env = buildDesktopBackendEnv({
-    zavorthHome: '/Users/test/.hermes',
-    pythonPathEntries: ['/repo/hermes-agent'],
-    venvRoot: '/Users/test/.hermes/hermes-agent/venv',
+    zavorthHome: '/Users/test/.zavorth',
+    pythonPathEntries: ['/repo/backend'],
+    venvRoot: '/Users/test/.zavorth/backend/venv',
     currentEnv: {
       PATH: '/usr/bin:/bin',
       PYTHONPATH: '/existing/pythonpath'
@@ -118,10 +118,10 @@ test('buildDesktopBackendEnv extends PYTHONPATH and backend PATH together', () =
     pathModule: path.posix
   })
 
-  assert.equal(env.PYTHONPATH, '/repo/hermes-agent:/existing/pythonpath')
+  assert.equal(env.PYTHONPATH, '/repo/backend:/existing/pythonpath')
   assert.ok(
     env.PATH.startsWith(
-      '/Users/test/.hermes/node/bin:/Users/test/.hermes/node:/Users/test/.hermes/hermes-agent/venv/bin:'
+      '/Users/test/.zavorth/node/bin:/Users/test/.zavorth/node:/Users/test/.zavorth/backend/venv/bin:'
     )
   )
   assert.ok(env.PATH.includes('/opt/homebrew/bin'))
@@ -129,7 +129,7 @@ test('buildDesktopBackendEnv extends PYTHONPATH and backend PATH together', () =
 
 test('buildDesktopBackendEnv forces PYTHONUTF8 unless the user set it explicitly', () => {
   const defaulted = buildDesktopBackendEnv({
-    zavorthHome: '/Users/test/.hermes',
+    zavorthHome: '/Users/test/.zavorth',
     currentEnv: { PATH: '/usr/bin' },
     platform: 'darwin',
     pathModule: path.posix
@@ -138,7 +138,7 @@ test('buildDesktopBackendEnv forces PYTHONUTF8 unless the user set it explicitly
   assert.equal(defaulted.PYTHONUTF8, '1')
 
   const optedOut = buildDesktopBackendEnv({
-    zavorthHome: '/Users/test/.hermes',
+    zavorthHome: '/Users/test/.zavorth',
     currentEnv: { PATH: '/usr/bin', PYTHONUTF8: '0' },
     platform: 'darwin',
     pathModule: path.posix
@@ -147,23 +147,23 @@ test('buildDesktopBackendEnv forces PYTHONUTF8 unless the user set it explicitly
   assert.equal(optedOut.PYTHONUTF8, '0')
 })
 
-test('normalizeZavorthHomeRoot maps profile homes back to the global Hermes root', () => {
+test('normalizeZavorthHomeRoot maps profile homes back to the global Zavorth root', () => {
   assert.equal(
-    normalizeZavorthHomeRoot('/Users/test/.hermes/profiles/oracle', { pathModule: path.posix }),
-    '/Users/test/.hermes'
+    normalizeZavorthHomeRoot('/Users/test/.zavorth/profiles/oracle', { pathModule: path.posix }),
+    '/Users/test/.zavorth'
   )
   assert.equal(
     normalizeZavorthHomeRoot('C:\\Users\\test\\AppData\\Local\\hermes\\profiles\\oracle', { pathModule: path.win32 }),
     'C:\\Users\\test\\AppData\\Local\\hermes'
   )
-  assert.equal(normalizeZavorthHomeRoot('/Users/test/.hermes', { pathModule: path.posix }), '/Users/test/.hermes')
+  assert.equal(normalizeZavorthHomeRoot('/Users/test/.zavorth', { pathModule: path.posix }), '/Users/test/.zavorth')
 })
 
 test('Windows PATH casing and delimiter are preserved without POSIX sane entries', () => {
   const env = buildDesktopBackendEnv({
     zavorthHome: 'C:\\Users\\test\\AppData\\Local\\hermes',
-    pythonPathEntries: ['C:\\repo\\hermes-agent'],
-    venvRoot: 'C:\\Users\\test\\AppData\\Local\\hermes\\hermes-agent\\venv',
+    pythonPathEntries: ['C:\\repo\\backend'],
+    venvRoot: 'C:\\Users\\test\\AppData\\Local\\hermes\\backend\\venv',
     currentEnv: {
       Path: 'C:\\Windows\\System32;C:\\Windows',
       PYTHONPATH: 'C:\\existing\\pythonpath'

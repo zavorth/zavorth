@@ -3,7 +3,7 @@
  *
  * "This device" is the Electron-managed local backend (mock inference). The
  * second gateway, "Homelab", is a REAL second `the legacy backend's serve entrypoint` this spec spawns
- * with its own HERMES_HOME, profiles and session token, registered in the v2
+ * with its own ZAVORTH_HOME, profiles and session token, registered in the v2
  * connections.json as a remote URL connection. A click on an at-rest square
  * therefore performs the same dial → commit → re-home the statusbar switcher
  * does, against a real backend — not a stub.
@@ -82,7 +82,7 @@ function seedProfiles(home: string, names: string[]): void {
 
 /**
  * Spawn a second, fully real `the legacy backend's serve entrypoint` as the remote gateway. Its
- * session token is pinned through HERMES_DASHBOARD_SESSION_TOKEN so the
+ * session token is pinned through ZAVORTH_DASHBOARD_SESSION_TOKEN so the
  * registry entry can carry a plaintext token envelope.
  */
 async function startRemoteGateway(root: string, mockUrl: string, profiles: string[]): Promise<RemoteGateway> {
@@ -103,8 +103,8 @@ async function startRemoteGateway(root: string, mockUrl: string, profiles: strin
       detached: true,
       env: {
         ...process.env,
-        HERMES_HOME: home,
-        HERMES_DASHBOARD_SESSION_TOKEN: REMOTE_TOKEN,
+        ZAVORTH_HOME: home,
+        ZAVORTH_DASHBOARD_SESSION_TOKEN: REMOTE_TOKEN,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     },

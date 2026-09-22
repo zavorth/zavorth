@@ -33,23 +33,23 @@ test('windowsQuote doubles embedded quotes', () => {
 
 test('terminalScriptEnv drops PATH in any casing and keeps the rest', () => {
   const env = terminalScriptEnv(
-    { Path: 'C:\\junk', PATH: '/junk', PYTHONPATH: '/repo', PYTHONUTF8: '1' },
-    '/home/b/.hermes'
+    { Path: 'C:\\junk', PATH: '/junk', ZAVORTH_HOME: '/home/b/.zavorth', LANG: 'en_US.UTF-8' },
+    '/home/b/.zavorth'
   )
 
-  assert.deepEqual(env, { PYTHONPATH: '/repo', PYTHONUTF8: '1', HERMES_HOME: '/home/b/.hermes' })
+  assert.deepEqual(env, { ZAVORTH_HOME: '/home/b/.zavorth', LANG: 'en_US.UTF-8' })
 })
 
 test('terminalScriptEnv skips empty values and an absent home', () => {
-  assert.deepEqual(terminalScriptEnv({ PYTHONPATH: '' }), {})
+  assert.deepEqual(terminalScriptEnv({ ZAVORTH_HOME: '' }), {})
 })
 
 test('buildTerminalScript execs the resolved runtime with its env', () => {
   const script = buildTerminalScript({
-    args: ['-m', 'hermes_cli.main', '--tui', '--resume', 'sess'],
-    command: '/home/b/.hermes/hermes-agent/venv/bin/python',
+    args: ['/home/b/.zavorth/dist/src/index.js', '--tui', '--resume', 'sess'],
+    command: '/home/b/.zavorth/node/bin/node',
     cwd: "/home/b/o'brien",
-    env: { PYTHONPATH: '/home/b/.hermes/hermes-agent' },
+    env: { ZAVORTH_HOME: '/home/b/.zavorth' },
     platform: 'darwin'
   })
 
@@ -58,8 +58,8 @@ test('buildTerminalScript execs the resolved runtime with its env', () => {
     [
       '#!/bin/sh',
       `cd '/home/b/o'\\''brien' || exit 1`,
-      `export PYTHONPATH='/home/b/.hermes/hermes-agent'`,
-      `exec '/home/b/.hermes/hermes-agent/venv/bin/python' '-m' 'hermes_cli.main' '--tui' '--resume' 'sess'`,
+      `export ZAVORTH_HOME='/home/b/.zavorth'`,
+      `exec '/home/b/.zavorth/node/bin/node' '/home/b/.zavorth/dist/src/index.js' '--tui' '--resume' 'sess'`,
       ''
     ].join('\n')
   )
@@ -68,17 +68,17 @@ test('buildTerminalScript execs the resolved runtime with its env', () => {
 test('buildTerminalScript emits a cmd script on Windows', () => {
   const script = buildTerminalScript({
     args: ['--tui', '--resume', 'sess'],
-    command: 'C:\\hermes\\venv\\Scripts\\hermes.exe',
+    command: 'C:\\zavorth\\node\\node.exe',
     cwd: 'C:\\Users\\b',
-    env: { PYTHONUTF8: '1' },
+    env: { ZAVORTH_HOME: 'C:\\Users\\b\\.zavorth' },
     platform: 'win32'
   })
 
   assert.deepEqual(script.split('\r\n'), [
     '@echo off',
     'cd /d "C:\\Users\\b"',
-    'set "PYTHONUTF8=1"',
-    '"C:\\hermes\\venv\\Scripts\\hermes.exe" "--tui" "--resume" "sess"',
+    'set "ZAVORTH_HOME=C:\\Users\\b\\.zavorth"',
+    '"C:\\zavorth\\node\\node.exe" "--tui" "--resume" "sess"',
     ''
   ])
 })

@@ -12,10 +12,10 @@ const DEFAULT_PROBE_TIMEOUT_MS = 15_000
 
 /**
  * Resolve the backend probe timeout (ms).
- * Honours ZAVORTH_PROBE_TIMEOUT_MS / HERMES_PROBE_TIMEOUT_MS when it parses as a positive integer.
+ * Honours ZAVORTH_PROBE_TIMEOUT_MS when it parses as a positive integer.
  */
 function resolveProbeTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env.ZAVORTH_PROBE_TIMEOUT_MS || env.HERMES_PROBE_TIMEOUT_MS
+  const raw = env.ZAVORTH_PROBE_TIMEOUT_MS
 
   if (raw == null || raw === '') {
     return DEFAULT_PROBE_TIMEOUT_MS

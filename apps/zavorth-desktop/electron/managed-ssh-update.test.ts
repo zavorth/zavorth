@@ -273,7 +273,7 @@ test('POSIX managed launcher is detached, correlation-scoped, and never publishe
   assert.match(command, /setsid/)
   assert.match(command, /update --yes/)
   assert.doesNotMatch(command, /update --yes --gateway/)
-  assert.match(command, new RegExp(`HERMES_UPDATE_CORRELATION_ID=.*${CORRELATION}`))
+  assert.match(command, new RegExp(`ZAVORTH_UPDATE_CORRELATION_ID=.*${CORRELATION}`))
   assert.match(command, /\[ "\$rc" -ne 75 \]/)
   assert.match(command, new RegExp(`\\.update_exit_code\\.${CORRELATION}`))
   assert.match(command, new RegExp(`\\.update_launch_intent\\.${CORRELATION}`))
@@ -318,9 +318,9 @@ test('Windows managed launcher starts a hidden child and leaves exit 75 to the e
     {
       ssh: { exec: async () => '' },
       platform: 'Windows',
-      zavorthPath: 'C:\\Hermes\\hermes.exe',
+      zavorthPath: 'C:\\Zavorth\\zavorth.exe',
       zavorthHome: 'C:\\Users\\alice\\.hermes',
-      pythonPath: 'C:\\Hermes\\python.exe'
+      pythonPath: 'C:\\Zavorth\\python.exe'
     },
     CORRELATION
   )
@@ -335,9 +335,9 @@ test('Windows managed launcher starts a hidden child and leaves exit 75 to the e
 
   assert.match(wrapper, /update --yes/)
   assert.doesNotMatch(wrapper, /update --yes --gateway/)
-  assert.match(wrapper, /HERMES_UPDATE_WINDOWS_DETACHED/)
-  assert.match(wrapper, /HERMES_UPDATE_TAURI_READY_PATH/)
-  assert.match(wrapper, /HERMES_UPDATE_TAURI_OUTCOME_PATH/)
+  assert.match(wrapper, /ZAVORTH_UPDATE_WINDOWS_DETACHED/)
+  assert.match(wrapper, /ZAVORTH_UPDATE_TAURI_READY_PATH/)
+  assert.match(wrapper, /ZAVORTH_UPDATE_TAURI_OUTCOME_PATH/)
   assert.match(wrapper, /\$rc -ne 75/)
   assert.match(wrapper, /\$handoffAccepted=/)
   assert.match(wrapper, new RegExp(`update_launch_intent\\.${CORRELATION}`))
@@ -453,9 +453,9 @@ test('Windows coordinator handoff is pending until its marker clears and correla
 
   const target = {
     platform: 'Windows' as const,
-    zavorthPath: 'C:\\Hermes\\hermes.exe',
+    zavorthPath: 'C:\\Zavorth\\zavorth.exe',
     zavorthHome: 'C:\\Users\\alice\\.hermes',
-    pythonPath: 'C:\\Hermes\\python.exe',
+    pythonPath: 'C:\\Zavorth\\python.exe',
     ssh: {
       exec: async () => {
         const reply = replies[Math.min(calls, replies.length - 1)]

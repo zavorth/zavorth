@@ -132,7 +132,7 @@ function fakeSsh(rules: any[] = []) {
   }
 }
 
-test('POSIX relaunch gate refuses live and uncertain install markers without executing Hermes', async () => {
+test('POSIX relaunch gate refuses live and uncertain install markers without executing a stale binary', async () => {
   for (const observation of ['LIVE:4242', 'UNCERTAIN']) {
     const calls: string[] = []
 
@@ -144,7 +144,7 @@ test('POSIX relaunch gate refuses live and uncertain install markers without exe
           return 'Linux\nx86_64\n'
         }
 
-        if (command.includes('HERMES_HOME')) {
+        if (command.includes('ZAVORTH_HOME')) {
           return '/home/alice/.hermes\n'
         }
 
@@ -196,7 +196,7 @@ test('POSIX relaunch gate rechecks after token upload immediately before process
         return 'Linux\nx86_64\n'
       }
 
-      if (command.includes('HERMES_HOME')) {
+      if (command.includes('ZAVORTH_HOME')) {
         return '/home/alice/.hermes\n'
       }
 
@@ -239,7 +239,7 @@ test('POSIX relaunch gate rechecks after token upload immediately before process
 
 test('listRemoteZavorthProfiles inventories Mini-style profile dirs without spawning a dashboard', async () => {
   const ssh = fakeSsh([
-    [/HERMES_HOME/, '/Users/zillajr/.hermes\n'],
+    [/ZAVORTH_HOME/, '/Users/zillajr/.hermes\n'],
     [/ls -1/, 'bob\ndixie\ngoose\nrambo\nbob.rollback-old\n']
   ])
 
@@ -250,8 +250,8 @@ test('listRemoteZavorthProfiles inventories Mini-style profile dirs without spaw
   )
 })
 
-test('listRemoteZavorthProfiles rejects a hostile HERMES_HOME', async () => {
-  const ssh = fakeSsh([[/HERMES_HOME/, '/tmp/x; echo pwned\n']])
+test('listRemoteZavorthProfiles rejects a hostile ZAVORTH_HOME', async () => {
+  const ssh = fakeSsh([[/ZAVORTH_HOME/, '/tmp/x; echo pwned\n']])
 
   await assert.rejects(
     () => listRemoteZavorthProfiles(ssh),
@@ -779,7 +779,7 @@ test('buildSpawnCommand is headless serve, detached, token not in argv', () => {
   assert.match(cmd, /<\/dev\/null/)
   assert.match(cmd, /echo \$!/)
   assert.ok(!cmd.includes('tok_secret_value'), 'token must not appear in spawn command')
-  assert.ok(!cmd.includes('HERMES_DASHBOARD_SESSION_TOKEN'), 'token env var must not appear')
+  assert.ok(!cmd.includes('ZAVORTH_DASHBOARD_SESSION_TOKEN'), 'token env var must not appear')
 })
 
 test('buildSpawnCommand always uses serve (legacy dashboard path removed)', () => {
@@ -1176,7 +1176,7 @@ test('connect() fresh spawn writes zavorthHome + protocolVersion into the lockfi
     [/uname/, 'Linux\nx86_64'],
     [/\[ -x/, 'OK'],
     [/cat .*lock\.json/, ''], // no lockfile
-    [/HERMES_HOME/, '/home/alice/.zavorth\n'],
+    [/ZAVORTH_HOME/, '/home/alice/.zavorth\n'],
     [/grep -q ssh-session-token-file/, 'YES\n'],
     [/python3 -c/, ''],
     [/printf '%s\\n'/, ''],
@@ -1451,7 +1451,7 @@ test('expandRemotePath preserves spaces as data', () => {
 test('buildSpawnCommand does not embed the token in the command string', () => {
   const cmd = buildSpawnCommand('/x/zavorth', 'work', { logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE) })
   assert.ok(!cmd.includes('super_secret_token_value'), 'token must not appear in the spawn command')
-  assert.ok(!cmd.includes('HERMES_DASHBOARD_SESSION_TOKEN'), 'env var name must not appear')
+  assert.ok(!cmd.includes('ZAVORTH_DASHBOARD_SESSION_TOKEN'), 'env var name must not appear')
 })
 
 test('buildSpawnCommand includes --ssh-session-token-file when tokenFilePath is provided', () => {
@@ -1475,7 +1475,7 @@ test('buildSpawnCommand always uses serve, never dashboard', () => {
 
 test('buildSpawnCommand raises the SSH child file limit before execing Zavorth', () => {
   const cmd = buildSpawnCommand('/x/zavorth', '', { logPath: spawnLogPath(OWNERSHIP_ID, SPAWN_NONCE) })
-  assert.match(cmd, /ulimit -n 65536 2>\/dev\/null \|\| true; exec env HERMES_DESKTOP=1/)
+  assert.match(cmd, /ulimit -n 65536 2>\/dev\/null \|\| true; exec env ZAVORTH_DESKTOP=1/)
   assert.ok(cmd.indexOf('ulimit -n 65536') < cmd.indexOf('serve --isolated'))
 })
 
