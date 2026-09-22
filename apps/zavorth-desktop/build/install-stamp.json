@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "commit": "b50d0996c0faa3d4de08d83ab67f3ee4d23d6e69",
-  "branch": "feature/desktop-v2-hermes-ddd",
-  "builtAt": "2026-09-18T05:56:24.596Z",
+  "commit": "64ee868f32f641b1a79c1b4b7e61088312402a1e",
+  "branch": "chore/brand-neutral-cleanup",
+  "builtAt": "2026-09-22T09:39:51.464Z",
   "dirty": true,
   "source": "local"
 }

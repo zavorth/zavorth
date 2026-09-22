@@ -1849,3 +1849,6 @@ export { atom, computed } from 'nanostores'
 /** Markdown renderer (same pipeline core chat surfaces use) so plugins render
  *  message text as a preview instead of raw Markdown source. */
 export { Streamdown } from 'streamdown'
+/** Static assistant-style text with the shell's markdown+media pipeline.
+ *  Prefer this over raw Streamdown for transcript-style messages. */
+export { MessageTextContent } from '@/components/assistant-ui/markdown-text'

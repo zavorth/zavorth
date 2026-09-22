@@ -1,7 +1,3 @@
-import fs from 'node:fs'
-import path from 'node:path'
-
-import { sourceDeclaresServe } from './backend-command'
 import { execProbe, isTimeoutError, PROBE_TIMEOUT_MS } from './backend-probes'
 
 interface ServeCandidate {
@@ -18,9 +14,8 @@ interface ServeCandidate {
 // main.ts routes those through the legacy `dashboard --no-open` form instead
 // of crashing on an unknown subcommand.
 //
-// Fast path: read the runtime's own dashboard.py (instant, covers managed
-// installs, dev checkouts, and the Windows venv). Fallback: probe the CLI once
-// (covers a bare `zavorth` resolved from PATH with no known source root). Result
+// Probe the CLI once (covers a bare `zavorth` resolved from PATH with no
+// known source root). Result
 // is cached per resolved runtime so we probe at most once per backend — except
 // a probe that failed by timeout, which is evicted so the next start re-probes
 // rather than pinning a cold-AV false negative for the process lifetime.
@@ -42,19 +37,6 @@ export function createBackendServeSupportResolver(zavorthHome: string, rememberL
 
     const pending = (async () => {
       let supported: boolean | null = null
-
-      if (backend.root) {
-        try {
-          const src = await fs.promises.readFile(
-            path.join(backend.root, 'hermes_cli', 'subcommands', 'dashboard.py'),
-            'utf8'
-          )
-
-          supported = sourceDeclaresServe(src)
-        } catch {
-          supported = null // source unreadable — fall through to the probe
-        }
-      }
 
       if (supported === null) {
         try {

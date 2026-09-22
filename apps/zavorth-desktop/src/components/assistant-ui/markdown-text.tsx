@@ -8,7 +8,7 @@ import {
   tailBoundedRemend
 } from '@assistant-ui/react-streamdown'
 import type { code as streamdownCode } from '@streamdown/code'
-import { type ComponentProps, memo, useEffect, useMemo, useState } from 'react'
+import { type ComponentProps, memo, type ReactNode, useEffect, useMemo, useState } from 'react'
 
 import { ExpandableBlock } from '@/components/chat/expandable-block'
 import { PreviewAttachment } from '@/components/chat/preview-attachment'
@@ -20,6 +20,7 @@ import { detectArtifact } from '@/lib/artifact-detect'
 import { normalizeExternalUrl, openExternalLink, PrettyLink } from '@/lib/external-link'
 import { createMemoizedMathPlugin } from '@/lib/katex-memo'
 import { parseMarkdownIntoBlocksCached } from '@/lib/markdown-blocks'
+import { renderMediaTags } from '@/lib/chat-messages'
 import { preprocessMarkdown } from '@/lib/markdown-preprocess'
 import {
   downloadGatewayMediaFile,
@@ -462,6 +463,10 @@ interface MarkdownTextSurfaceProps {
   disableArtifacts?: boolean
   /** Foreign history must not load images or mount live transcript directives. */
   previewOnly?: boolean
+  /** Decorates plain-text children (paragraphs, list items) — e.g. a group
+   *  room's @mention chips. Runs inside the text components, so it sees the
+   *  final rendered children, not the markdown source. */
+  decorateText?: (children: ReactNode) => ReactNode
 }
 
 // Headings shrink to chat scale rather than the prose default (h1≈xl). Kept
@@ -526,10 +531,15 @@ function HugeTextFallback({ containerClassName, text }: { containerClassName?: s
 function MarkdownParagraph({
   children,
   className,
+  decorateText,
   scratchpad,
   streaming,
   ...props
-}: ComponentProps<'p'> & { scratchpad?: boolean; streaming?: boolean }) {
+}: ComponentProps<'p'> & {
+  decorateText?: (children: ReactNode) => ReactNode
+  scratchpad?: boolean
+  streaming?: boolean
+}) {
   const plain = paragraphPlainText(children)
   const resolved = useResolvedParagraph(scratchpad ? null : plain)
 
@@ -569,7 +579,7 @@ function MarkdownParagraph({
 
   return (
     <p className={paragraphClass} {...props}>
-      {children}
+      {decorateText ? decorateText(children) : children}
     </p>
   )
 }
@@ -577,6 +587,7 @@ function MarkdownParagraph({
 function MarkdownTextSurface({
   containerClassName,
   containerProps,
+  decorateText,
   defer,
   disableArtifacts,
   previewOnly,
@@ -609,9 +620,9 @@ function MarkdownTextSurface({
         ),
         p: (props: ComponentProps<'p'>) =>
           previewOnly ? (
-            <p {...props} />
+            <p {...props}>{decorateText ? decorateText(props.children) : props.children}</p>
           ) : (
-            <MarkdownParagraph {...props} scratchpad={scratchpad} streaming={isStreaming} />
+            <MarkdownParagraph {...props} decorateText={decorateText} scratchpad={scratchpad} streaming={isStreaming} />
           ),
         a: previewOnly ? ({ children }: ComponentProps<'a'>) => <span>{children}</span> : MarkdownLink,
         // Inline code must not vote when an ancestor resolves `dir="auto"`
@@ -658,8 +669,10 @@ function MarkdownTextSurface({
         ol: ({ className, ...props }: ComponentProps<'ol'>) => (
           <ol className={cn('my-1 gap-0', className)} dir="auto" {...props} />
         ),
-        li: ({ className, ...props }: ComponentProps<'li'>) => (
-          <li className={cn('leading-(--dt-line-height)', className)} {...props} />
+        li: ({ children, className, ...props }: ComponentProps<'li'>) => (
+          <li className={cn('leading-(--dt-line-height)', className)} {...props}>
+            {decorateText ? decorateText(children) : children}
+          </li>
         ),
         // Columns are drag-resizable; the widths live outside the transcript
         // (see markdown-table-widths.ts) so a new turn or a session switch
@@ -695,7 +708,7 @@ function MarkdownTextSurface({
           )
         }
       }) as StreamdownTextComponents,
-    [disableArtifacts, isStreaming, previewOnly, scratchpad]
+    [decorateText, disableArtifacts, isStreaming, previewOnly, scratchpad]
   )
 
   if (text.length > MAX_MARKDOWN_CHARS) {
@@ -749,6 +762,30 @@ function MarkdownTextSurface({
 interface MarkdownTextContentProps extends MarkdownTextSurfaceProps {
   isRunning: boolean
   text: string
+}
+
+/** Static message text (group-room history, consoles): the same markdown
+ * surface as the live transcript with no streaming semantics.
+ *
+ * Fenced blocks stay plain code (`disableArtifacts`): a transcript rendered
+ * outside a session — a Bot Mode group room — has no session to own artifact
+ * versions. `media={false}` leaves `MEDIA:` lines as prose: media paths resolve
+ * against the ACTIVE gateway, so a message written on another machine (a
+ * Connections Bot in a cross-machine room) must not have its path read here —
+ * that is a broken image at best and a same-path local file at worst. */
+export function MessageTextContent({
+  decorateText,
+  media = true,
+  text
+}: Pick<MarkdownTextSurfaceProps, 'decorateText'> & { media?: boolean; text: string }) {
+  return (
+    <MarkdownTextContent
+      decorateText={decorateText}
+      disableArtifacts
+      isRunning={false}
+      text={media ? renderMediaTags(text) : text}
+    />
+  )
 }
 
 export function MarkdownTextContent({ isRunning, text, ...surfaceProps }: MarkdownTextContentProps) {
