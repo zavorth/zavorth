@@ -46,7 +46,7 @@ test('buildPathExtCandidates: non-Windows only tries the bare name', () => {
 })
 
 test('chooseUpdaterArgs: gentle --update when both updater runtime files exist', () => {
-  assert.deepEqual(chooseUpdaterArgs({ hasBootstrapMarker: true, hasVenvHermes: true, hasVenvPython: true }, 'main'), [
+  assert.deepEqual(chooseUpdaterArgs({ hasBootstrapMarker: true, hasVenvZavorth: true, hasVenvPython: true }, 'main'), [
     '--update',
     '--branch',
     'main'
@@ -55,18 +55,18 @@ test('chooseUpdaterArgs: gentle --update when both updater runtime files exist',
 
 test('chooseUpdaterArgs: marker-only install uses --repair when the venv is gone', () => {
   assert.deepEqual(
-    chooseUpdaterArgs({ hasBootstrapMarker: true, hasVenvHermes: false, hasVenvPython: false }, 'main'),
+    chooseUpdaterArgs({ hasBootstrapMarker: true, hasVenvZavorth: false, hasVenvPython: false }, 'main'),
     ['--repair', '--branch', 'main']
   )
 })
 
 test('chooseUpdaterArgs: partial updater runtimes use --repair', () => {
-  assert.deepEqual(chooseUpdaterArgs({ hasBootstrapMarker: true, hasVenvHermes: false, hasVenvPython: true }, 'main'), [
+  assert.deepEqual(chooseUpdaterArgs({ hasBootstrapMarker: true, hasVenvZavorth: false, hasVenvPython: true }, 'main'), [
     '--repair',
     '--branch',
     'main'
   ])
-  assert.deepEqual(chooseUpdaterArgs({ hasBootstrapMarker: true, hasVenvHermes: true, hasVenvPython: false }, 'main'), [
+  assert.deepEqual(chooseUpdaterArgs({ hasBootstrapMarker: true, hasVenvZavorth: true, hasVenvPython: false }, 'main'), [
     '--repair',
     '--branch',
     'main'
@@ -75,11 +75,11 @@ test('chooseUpdaterArgs: partial updater runtimes use --repair', () => {
 
 test('chooseUpdaterArgs: passes the branch through unchanged in both modes', () => {
   assert.deepEqual(
-    chooseUpdaterArgs({ hasBootstrapMarker: false, hasVenvHermes: true, hasVenvPython: true }, 'release/1.2'),
+    chooseUpdaterArgs({ hasBootstrapMarker: false, hasVenvZavorth: true, hasVenvPython: true }, 'release/1.2'),
     ['--update', '--branch', 'release/1.2']
   )
   assert.deepEqual(
-    chooseUpdaterArgs({ hasBootstrapMarker: false, hasVenvHermes: false, hasVenvPython: false }, 'release/1.2'),
+    chooseUpdaterArgs({ hasBootstrapMarker: false, hasVenvZavorth: false, hasVenvPython: false }, 'release/1.2'),
     ['--repair', '--branch', 'release/1.2']
   )
 })

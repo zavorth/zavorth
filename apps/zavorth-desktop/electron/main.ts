@@ -2728,7 +2728,7 @@ function isZavorthSourceRoot(root: string | null | undefined): boolean {
 }
 
 async function findPythonForRoot(root) {
-  const override = process.env.HERMES_DESKTOP_PYTHON
+  const override = process.env.ZAVORTH_DESKTOP_PYTHON
 
   if (override && fileExists(override)) {
     return override
@@ -4419,7 +4419,7 @@ async function handOffWindowsBootstrapRecovery(reason) {
     : configuredBranch || DEFAULT_UPDATE_BRANCH
 
   const venvBin = path.join(updateRoot, 'venv', IS_WINDOWS ? 'Scripts' : 'bin')
-  const venvZavorth = path.join(venvBin, IS_WINDOWS ? 'hermes.exe' : 'hermes')
+  const venvZavorth = path.join(venvBin, IS_WINDOWS ? 'zavorth.exe' : 'zavorth')
   const venvPython = path.join(venvBin, IS_WINDOWS ? 'python.exe' : 'python')
 
   // The updater invokes the venv's Zavorth launcher, which in turn requires the
@@ -4431,7 +4431,7 @@ async function handOffWindowsBootstrapRecovery(reason) {
   const updaterArgs = chooseUpdaterArgs(
     {
       hasBootstrapMarker: fileExists(path.join(updateRoot, '.hermes-bootstrap-complete')),
-      hasVenvHermes: fileExists(venvZavorth),
+      hasVenvZavorth: fileExists(venvZavorth),
       hasVenvPython: fileExists(venvPython)
     },
     branch
@@ -15214,13 +15214,12 @@ ipcMain.handle('zavorth:window:openBrowser', async (_event, tabId) => {
 })
 
 // Hand a session to the user's OWN terminal emulator, running the TUI against
-// it (`hermes --tui --resume <id>`). Not the in-app terminal pane: the point is
+// it (`zavorth --tui --resume <id>`). Not the in-app terminal pane: the point is
 // to continue the chat in the terminal they already live in.
 //
-// The desktop's runtime is usually a venv Python invoked as
-// `python -m hermes_cli.main`, so we resolve the SAME backend the app itself
-// launches and carry its argv + PYTHONPATH into a launcher script rather than
-// hoping a `hermes` exists on the user's interactive PATH. Resolution only —
+// The desktop resolves the SAME backend it launches itself and carries its
+// argv + environment into a launcher script rather than hoping a `zavorth`
+// exists on the user's interactive PATH. Resolution only —
 // never ensureRuntime(), which would kick off a first-run install from a menu
 // click; an unresolved runtime is reported instead.
 ipcMain.handle('zavorth:window:openInTerminal', async (_event, sessionId, opts) => {
@@ -18022,9 +18021,9 @@ async function runDesktopUninstall(mode) {
 
   // Interpreter choice (Finding 3): lite/full rmtree the venv that holds the
   // running python.exe. On Windows a running .exe is mandatory-locked, so the
-  // rmtree must NOT be driven by the venv's own interpreter — use a system
-  // python with PYTHONPATH=<agentRoot> so `import hermes_cli` resolves from
-  // source while the venv is torn down. gui-only doesn't touch the venv, so the
+// rmtree must NOT be driven by the venv's own interpreter — use a system
+// python with PYTHONPATH=<agentRoot> so the CLI resolves from
+// source while the venv is torn down. gui-only doesn't touch the venv, so the
   // venv python is fine there. If no system python exists (the Windows edge
   // case), fall back to the venv python — gui-only is unaffected; lite/full may
   // leave venv remnants the user can delete, which we log.

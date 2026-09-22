@@ -72,12 +72,12 @@ export function buildPathExtCandidates(pathext: string | undefined, isWindows: b
  */
 export interface BootstrapRecoverySignals {
   hasBootstrapMarker: boolean
-  hasVenvHermes: boolean
+  hasVenvZavorth: boolean
   hasVenvPython: boolean
 }
 
 export function chooseUpdaterArgs(signals: BootstrapRecoverySignals, branch: string): string[] {
-  const canRunUpdater = signals.hasVenvHermes && signals.hasVenvPython
+  const canRunUpdater = signals.hasVenvZavorth && signals.hasVenvPython
 
   return canRunUpdater ? ['--update', '--branch', branch] : ['--repair', '--branch', branch]
 }
