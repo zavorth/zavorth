@@ -1,9 +1,12 @@
 import { logger } from '../logger.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { EventEmitter } from 'events';
 import { buildMcpChildEnv } from './McpClientManager.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { McpTransportFactory, type McpServerSpec } from './McpTransportFactory.js';
+import type { SecureStorageService } from '../services/SecureStorageService.js';
 
 interface McpTool {
   name: string;
@@ -14,8 +17,12 @@ interface McpTool {
 /**
  * Represents a registered external MCP server that the Zavorth can consume.
  * Think: GitHub MCP, SQLite MCP, Google Drive MCP, etc.
+ *
+ * Transport is agnostic: same registration describe a local stdio child, a
+ * remote streamable-http endpoint or a legacy SSE server. Secrets never live
+ * in the registration; headerRefs pull from the Secret Storage vault.
  */
-export interface McpServerRegistration {
+export interface McpServerRegistration extends McpServerSpec {
   id: string;
   label: string;
   command: string;
@@ -43,7 +50,7 @@ export interface McpToolCallResult {
 type ClientEntry = {
   registration: McpServerRegistration;
   client: Client;
-  transport: StdioClientTransport;
+  transport: Transport;
   tools: McpDiscoveredTool[];
   connected: boolean;
 };
@@ -63,9 +70,14 @@ type ClientEntry = {
  */
 export class ZavorthMcpClient extends EventEmitter {
   private readonly servers = new Map<string, ClientEntry>();
+  private readonly transportFactory: McpTransportFactory;
 
-  constructor(private readonly registrations: McpServerRegistration[] = []) {
+  constructor(
+    private readonly registrations: McpServerRegistration[] = [],
+    options: { transportFactory?: McpTransportFactory; secureStorage?: Pick<SecureStorageService, 'readSecret' | 'writeSecret'> } = {},
+  ) {
     super();
+    this.transportFactory = options.transportFactory || new McpTransportFactory({ secureStorage: options.secureStorage });
   }
 
   /**
@@ -93,11 +105,7 @@ export class ZavorthMcpClient extends EventEmitter {
       await this.disconnectServer(registration.id);
     }
 
-    const transport = new StdioClientTransport({
-      command: registration.command,
-      args: registration.args,
-      env: buildMcpChildEnv(registration.env || {}, registration.allowedEnv || []),
-    });
+    const transport = await this.transportFactory.create(registration);
 
     const client = new Client(
       { name: `zavorth-mcp-consumer/${registration.id}`, version: '1.0.0' },
