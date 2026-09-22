@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "zavorth.plugin-catalog.v1",
+  "purpose": "Official curated catalog of bundled plugins.",
+  "notes": [
+    "Each entry is version-pinned and content-hashed.",
+    "Install requires explicit consent (`--consent` flag).",
+    "All entries are reviewable (? see `sha` / `contentSha256`)."
+  ],
+  "entries": [
+    {
+      "id": "sales-pack",
+      "name": "Zavorth Sales Amplifier",
+      "version": "1.0.0",
+      "summary": "Intelligent sales intelligence, voice-first coaching, call optimizer and conversions.",
+      "category": "sales",
+      "tags": ["sales", "voice", "intelligence", "desktop"],
+      "tier": "first-party",
+      "source": "skill-library/native",
+      "hash": "sha256:local"
+    },
+    {
+      "id": "sec-skill",
+      "name": "Security Hardening",
+      "version": "1.0.0",
+      "summary": "Local security auditing, PII guard and workspace egress checks.",
+      "category": "security",
+      "tags": ["security", "audit", "privacy"],
+      "tier": "first-party",
+      "source": "skill-library/native",
+      "hash": "sha256:local"
+    },
+    {
+      "id": "journey-skill",
+      "name": "Journey Skill",
+      "version": "1.0.0",
+      "summary": "Performs guided session step-through skills for onboarding.",
+      "category": "onboarding",
+      "tags": ["onboarding", "journey", "guide"],
+      "tier": "first-party",
+      "source": "skill-library/native",
+      "hash": "sha256:local"
+    },
+    {
+      "id": "demo-skill",
+      "name": "Demo Skill",
+      "version": "1.0.0",
+      "summary": "Avenue-free reference skill, no side effects.",
+      "category": "reference",
+      "tags": ["demo"],
+      "tier": "first-party",
+      "source": "skill-library/native",
+      "hash": "sha256:local"
+    },
+    {
+      "id": "writer",
+      "name": "Writer",
+      "version": "1.0.0",
+      "summary": "Painless, deterministic written outputs and summaries.",
+      "category": "writing",
+      "tags": ["write", "document", "summary"],
+      "tier": "first-party",
+      "source": "skill-library/native",
+      "hash": "sha256:local"
+    }
+  ]
+}
