@@ -34,7 +34,7 @@ export type SkillCatalogEntry = {
 export type SkillCatalogListResult = {
   ok: boolean;
   entries: SkillCatalogEntry[];
-  sources: Array<{ kind: 'local' | 'remote' | 'cache' | 'example'; path: string; count: number }>;
+  sources: Array<{ kind: 'local' | 'remote' | 'cache' | 'example' | 'plugin-curated'; path: string; count: number }>;
   findings: string[];
   formatText(): string;
 };
@@ -141,9 +141,26 @@ export class SkillRemoteCatalogService {
     } = {},
   ): SkillCatalogListResult {
     const root = path.resolve(options.root || this.projectRoot);
+
+    // Zavorth-native curated catalog is loaded first so both local and remote
+    // entries can override/add to it deterministically.
+    const bundledPath = path.join(root, 'plugins', 'catalog', 'zavorth-curated.json');
+    const bundledEntries = loadBundledCatalogEntries(bundledPath, this.existsSync, this.readFileSync);
+
     const findings: string[] = [];
     const sources: SkillCatalogListResult['sources'] = [];
     const byId = new Map<string, SkillCatalogEntry>();
+    for (const entry of bundledEntries) {
+      byId.set(entry.id, entry);
+    }
+    if (bundledEntries.length > 0) {
+      sources.push({
+        kind: 'plugin-curated',
+        path: path.relative(root, bundledPath).replace(/\\/gu, '/'),
+        count: bundledEntries.length,
+      });
+      findings.push(`bundled entries=${bundledEntries.length}`);
+    }
 
     const loadFile = (filePath: string, kind: SkillCatalogListResult['sources'][0]['kind']) => {
       if (!this.existsSync(filePath)) return;
@@ -413,6 +430,23 @@ export class SkillRemoteCatalogService {
 
 function parseCatalogDocument(text: string): SkillCatalogEntry[] {
   return parseCatalogEntries(JSON.parse(text) as unknown);
+}
+
+/**
+ * Loads the bundled first-party curated catalog when it exists.
+ */
+function loadBundledCatalogEntries(
+  filePath: string,
+  existsSync: typeof fs.existsSync,
+  readFileSync: typeof fs.readFileSync,
+): SkillCatalogEntry[] {
+  if (!existsSync(filePath)) return [];
+  try {
+    const raw = JSON.parse(readFileSync(filePath, 'utf8')) as unknown;
+    return parseCatalogEntries((raw as { entries?: unknown }).entries ?? []);
+  } catch {
+    return [];
+  }
 }
 
 function parseCatalogEntries(raw: unknown): SkillCatalogEntry[] {
