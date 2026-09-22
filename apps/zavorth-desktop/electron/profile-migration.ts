@@ -98,7 +98,7 @@ export function readLegacyActiveProfile(
 }
 
 /**
- * Return the profile names whose gateway.pid file points to a live hermes process.
+ * Return the profile names whose gateway.pid file points to a live backend process.
  * Tolerates missing/malformed pid files and stale-but-recycled PIDs (the latter is
  * the whole reason we check both liveness AND cmdline identity).
  *
@@ -295,7 +295,7 @@ export function migrateActiveProfileIfMissing(desktopProfileConfigPath: string, 
   )
 
   // Same as the heuristic rung: pinning `default` into active-profile.json
-  // launches `hermes --profile default` and is worse than writing nothing
+  // launches `zavorth --profile default` and is worse than writing nothing
   // (legacy sticky / implicit default). Covers a lone default gateway.pid.
   if (!decision || decision.profile === 'default') {
     if (existing?.migrated) {

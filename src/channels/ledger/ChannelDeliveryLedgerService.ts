@@ -28,7 +28,7 @@ export interface ChannelDeliveryLedgerOptions {
 }
 
 /**
- * Unified channel delivery ledger service (Hermes-style).
+ * Unified channel delivery ledger service.
  * Records canonical message delivery lifecycle states (queued -> sent/failed/pending)
  * across all communication channels, eliminating fake delivery illusions.
  */

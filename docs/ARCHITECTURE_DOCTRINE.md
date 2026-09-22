@@ -47,7 +47,7 @@ This document establishes the permanent architectural principles, subsystem desi
   - Isolated subagent execution lanes with timeout guards and OS power wake-locks.
   - Multi-channel completion and failure dispatch (Desktop, Webhook, Chat).
 
-### 2.4 Formal Plugin SDK (OpenClaw-Grade)
+### 2.4 Formal Plugin SDK (Enterprise-Grade)
 - **Location**: `src/plugin-sdk/`, `src/tools/ZavorthPluginSdkTool.ts`
 - **Capabilities**:
   - Declarative manifests with SemVer validation and granular permission scopes (`filesystem.read/write`, `network.http`, `shell.exec`, etc.).
@@ -56,7 +56,7 @@ This document establishes the permanent architectural principles, subsystem desi
   - Remote package installer with **Ed25519** cryptographic signature verification and SHA-256 package checksums.
   - Live Hot-Reload: file watchers with 150ms debouncing enabling code updates without restarting the agent process.
 
-### 2.5 Subagents in Isolated Git Worktrees (Hermes-Grade)
+### 2.5 Subagents in Isolated Git Worktrees (Enterprise-Grade)
 - **Location**: `src/agents/worktree/`, `src/tools/ZavorthWorktreeTool.ts`
 - **Capabilities**:
   - Generates isolated working trees at `.zavorth/worktrees/<taskId>` bound to dedicated ephemeral branches (`agent/worktree-<id>`).

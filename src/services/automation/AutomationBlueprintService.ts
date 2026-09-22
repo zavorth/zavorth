@@ -1,6 +1,6 @@
 /**
  * Automation Blueprint Service.
- * Inspired by Hermes-Agent cron blueprints and OpenClaw automation templates.
+ * Inspired by proven cron blueprints and automation templates.
  * Provides pre-configured, tested automation blueprints for recurring scheduled agent tasks.
  */
 

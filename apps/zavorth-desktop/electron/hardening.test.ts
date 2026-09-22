@@ -912,7 +912,7 @@ test('resolveDirectoryForIpc accepts directory symlinks or junctions', async () 
 
 // main.ts has no module.exports, so the wiring of the extracted keyring-less
 // helpers into the main process follows the repo's source-assertion pattern
-// (see windows-hermes-resolution.test.ts). These pin the propagation the PR
+// (see the platform resolution tests). These pin the propagation the PR
 // reviewer flagged as untested: the connection-config IPC path forwarding
 // allowPlainTextToken through resolvePersistedRemoteToken, and the whenReady
 // --password-store=basic startup branch.

@@ -6,7 +6,7 @@
  * own relevance scores (draft reuse score, continuum FTS score, fact confidence,
  * wiki RRF). Budget truncates by hit score — not by phrase matching.
  *
- * Slash/CLI remain explicit and deterministic (Hermes-style surface contract).
+ * Slash/CLI remain explicit and deterministic (explicit surface contract).
  */
 
 import { ExperienceSkillLearningLoopService } from '../ExperienceSkillLearningLoopService.js';

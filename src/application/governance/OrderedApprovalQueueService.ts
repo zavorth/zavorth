@@ -71,9 +71,9 @@ export interface VisibleStackResult {
 }
 
 /**
- * Ordered Approval Stack & Queue Service (Hermes/OpenClaw level).
+ * Ordered Approval Stack & Queue Service (platform level).
  * Enforces strictly ordered FIFO review, limited visible toast depth,
- * individual verifiable receipts per decision, and OpenClaw-style standing grants.
+ * individual verifiable receipts per decision, and standing grants.
  */
 export class OrderedApprovalQueueService {
   private readonly items = new Map<string, OrderedApprovalItem>();

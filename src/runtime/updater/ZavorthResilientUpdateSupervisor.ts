@@ -109,7 +109,7 @@ export class ZavorthLiveDaemonHandoffBuffer implements ZavorthDaemonHandoffBuffe
 
 /**
  * Enterprise-grade, Zero-Downtime Resilient Update Supervisor for Zavorth.
- * Provides Hermes-grade stability: atomic state snapshots, fast-forward updates,
+ * Provides enterprise-grade stability: atomic state snapshots, fast-forward updates,
  * daemon handoff buffering, post-flight health verification, and instant rollback on failure.
  */
 export class ZavorthResilientUpdateSupervisor {

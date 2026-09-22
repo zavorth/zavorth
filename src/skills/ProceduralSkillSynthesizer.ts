@@ -34,7 +34,7 @@ const DEFAULT_MIN_DISTINCT_TOOLS = 3;
 const DEFAULT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 /**
- * ProceduralSkillSynthesizer — Hermes-strategy promotion bridge.
+ * ProceduralSkillSynthesizer — promotion bridge.
  *
  * Zavorth already learns per-turn drafts (ExperienceSkillLearningLoopService)
  * and already compiles trajectories into standard SKILL.md packages

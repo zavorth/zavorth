@@ -274,7 +274,7 @@ test('locateZavorth prefers the explicit profile path when executable', async ()
 
 test('locateZavorth throws (no silent fallback) when an EXPLICIT path is not executable', async () => {
   // command -v WOULD find a different install, but an explicit path must not
-  // silently fall back to it — that is the "connected to the wrong hermes" bug.
+  // silently fall back to it — that is the "connected to the wrong backend" bug.
   const ssh = fakeSsh([
     [/command -v hermes/, '/home/u/.local/bin/hermes\n'],
     [/\[ -x .*\.local\/bin\/hermes/, 'OK']
@@ -324,7 +324,7 @@ test('locateZavorth preserves an installer wrapper instead of resolving its inte
 test('locateZavorth returns an explicit remoteZavorthPath unchanged', async () => {
   // The override half of #74411: an explicit remoteZavorthPath pointing at a
   // wrapper was also canonicalized to its interpreter, so overriding to
-  // ~/.local/bin/hermes changed nothing for affected users.
+  // the local-bin shim changed nothing for affected users.
   const ssh = fakeSsh([
     [/\[ -x .*\.local\/bin\/hermes/, 'OK'],
     [/python3 -c/, '/home/u/.hermes/hermes-agent/venv/bin/python\n']

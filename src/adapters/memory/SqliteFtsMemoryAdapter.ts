@@ -61,7 +61,7 @@ const FTS_QUERY_TOKEN_LIMIT = 24;
 /**
  * SqliteFtsMemoryBackend — lexical memory over SQLite WAL + FTS5.
  *
- * Hermes-strategy port (hermes_state FTS5 session store): every write lands
+ * Strategy port (FTS5 session store): every write lands
  * in WAL mode and is indexed for sub-millisecond full-text recall. Zavorth
  * hardening on top: the FTS vault stores only HMAC blind-index tokens keyed
  * by the at-rest key (no plaintext terms at rest), while text and metadata

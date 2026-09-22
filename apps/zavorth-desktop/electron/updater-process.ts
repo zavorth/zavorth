@@ -246,9 +246,8 @@ function stagedFileMtimeMs(candidate: string): number | null {
  * Decide which staged installer binary — if any — may be handed an update.
  *
  * The Tauri installer self-copies into ZAVORTH_HOME on *every* platform
- * (`zavorth-setup.exe` on Windows, `hermes-setup` elsewhere — see
- * apps/bootstrap-installer `paths::installer_dest` and
- * `bootstrap::copy_self_to_zavorth_home`), so finding that binary on macOS or
+ * (`zavorth-setup.exe` on Windows, `zavorth-setup` elsewhere — see
+ * apps/zavorth-setup), so finding that binary on macOS or
  * Linux is expected, not leftover junk.
  *
  * Handing an update to it is nonetheless a Windows-only policy. Windows needs

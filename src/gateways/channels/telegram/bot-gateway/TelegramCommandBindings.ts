@@ -63,7 +63,7 @@ const requireOpsHandler = async (
  * Commands that exist in the shared surface contract (/help, /skills, /access,
  * /bootstrap, ...) are intentionally ABSENT here: the shared pipeline owns them
  * and executes them through the surface command service â€” one dispatch path for
- * every channel, matching the Hermes model. Telegram renders their responses
+ * every channel through one unified model. Telegram renders their responses
  * through the shared presentation packs via the EchoOutputStage sink. */
 export const TELEGRAM_PRIVATE_BINDINGS: TelegramCommandBinding[] = [
   { command: '/start', kinds: ['private-only', 'safe-group'], description: 'Welcome and onboarding', execute: async (d, ctx, args) => { await d.hubController.handleStartCommand(ctx, args); return true; } },

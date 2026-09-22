@@ -1,6 +1,6 @@
 /**
  * Stealth Browser Scraper Service.
- * Inspired by Hermes-Agent (Camofox stealth browser provider) and OpenClaw anti-detection scraping.
+ * Inspired by stealth-browser providers and anti-detection scraping techniques.
  * Executes resilient, stealth HTTP & headless browser scraping with anti-bot fingerprint spoofing,
  * client-hints emulation, and clean markdown content extraction.
  */

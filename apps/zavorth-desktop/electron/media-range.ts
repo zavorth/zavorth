@@ -176,7 +176,7 @@ export async function buildLocalMediaResponse(
 }
 
 /**
- * Production `fetchLocal` for `hermes-media://stream/…`.
+ * Production `fetchLocal` for the media-stream scheme.
  *
  * Electron's `file://` loader ignores `Range` and answers `200` with the whole body, so Chromium
  * reports `video.seekable` as `[0, 0]`. Pass this into the media-protocol handler instead.

@@ -829,7 +829,7 @@ export class ConversationalAgent {
   }
 
   /**
-   * Observability for prompt-cache stability (Hermes strategy): identical
+   * Observability for prompt-cache stability (stable-prefix strategy): identical
    * static prefixes across turns are served from provider cache. The
    * firewall-varying tool exposure is logged, never force-frozen — cost
    * strategy (lazy exposure) wins over cache hits by design.

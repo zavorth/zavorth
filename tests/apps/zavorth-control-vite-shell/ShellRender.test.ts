@@ -5,7 +5,7 @@ import { renderDynamicForm } from '../../../apps/zavorth-control-vite-shell/src/
 import { renderInboxPanel } from '../../../apps/zavorth-control-vite-shell/src/components/inbox/inbox-panel.view.js';
 
 describe('shell locales', () => {
-  it('keeps bundled dictionaries in key parity (Hermes-style invariant)', () => {
+  it('keeps bundled dictionaries in key parity', () => {
     const enKeys = Object.keys(shellDictionaryEn).sort();
     const ptKeys = Object.keys(shellDictionaryPt).sort();
     expect(ptKeys).toEqual(enKeys);

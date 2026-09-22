@@ -1,6 +1,6 @@
 /**
  * ACP (Agent Communication Protocol) session contracts and structured redaction.
- * Absorbed from the OpenClaw 2.0 acp-core pattern, adapted for Zavorth's provider-agnostic
+ * Absorbed from the acp-core pattern, adapted for Zavorth's provider-agnostic
  * and English-first runtime architecture.
  */
 

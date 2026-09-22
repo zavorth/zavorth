@@ -13,7 +13,7 @@ export interface CacheBreakpointPlan {
 /**
  * PromptCachePlanner — provider-agnostic cache breakpoint planning.
  *
- * Hermes strategy: never reorder or mutate the stable prefix; breakpoints
+ * Stable-prefix strategy: never reorder or mutate the stable prefix; breakpoints
  * pin the immutable head (system instruction + tool catalog) so Anthropic,
  * DeepSeek and OpenAI can serve it from cache. This planner only observes:
  * it plans breakpoint positions and hashes the stable prefix so callers can

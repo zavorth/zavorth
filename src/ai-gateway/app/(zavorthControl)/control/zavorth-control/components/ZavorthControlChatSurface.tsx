@@ -634,7 +634,7 @@ export function ZavorthControlChatSurface({
 
       <div className="bcc-suggestion-chips">Message actions</div>
 
-      {/* 6. Modern Codex/OpenClaw-Grade Chat Composer */}
+      {/* 6. Modern Chat Composer */}
       <ZavorthControlChatComposer
         mode={internalMode}
         onModeChange={handleModeChange}

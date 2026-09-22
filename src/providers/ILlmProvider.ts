@@ -15,7 +15,7 @@ export interface ChatMessage {
   toolName?: string;
   toolCalls?: ToolCall[];
   /**
-   * Provider-agnostic cache breakpoint marker (Hermes/Anthropic strategy).
+   * Provider-agnostic cache breakpoint marker (Anthropic strategy).
    * "Everything up to and including this message is cache-stable."
    * Providers without prompt caching ignore it.
    */

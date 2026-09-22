@@ -108,7 +108,7 @@ describe('OrderedApprovalQueue & Historical Prompt FTS (F17.2)', () => {
       expect(emptyStack.focusedItem).toBeNull();
     });
 
-    it('supports standing grants with "session" scope (OpenClaw bridge)', () => {
+    it('supports standing grants with "session" scope', () => {
       // Enqueue 3 items in session-1 and 1 in session-2
       queueService.enqueue({
         approvalId: 's1-bash-1',

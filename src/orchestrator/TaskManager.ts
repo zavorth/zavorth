@@ -139,7 +139,7 @@ type AdvanceStateOptions = {
   actor?: string;
   metadataPatch?: MetadataPatch;
   /**
-   * Opt-in completion hook (Hermes procedural-learning strategy). Invoked
+   * Opt-in completion hook (procedural-learning strategy). Invoked
    * best-effort exactly once when a transition lands on 'completed'.
    * Never throws into the state machine; the machine owns tasks, the
    * listener owns what it learns from them.

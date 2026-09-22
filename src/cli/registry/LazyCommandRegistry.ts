@@ -354,7 +354,7 @@ export class LazyCommandRegistry {
       },
     });
 
-    // Skin namespace (Hermes-compatible theme SDK)
+    // Skin namespace (theme SDK)
     this.register({
       id: 'skin',
       aliases: ['theme', 'skins'],

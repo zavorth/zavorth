@@ -1945,7 +1945,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     desktop.getBootProgress = vi.fn(async () => ({
       error: null,
       fakeMode: false,
-      message: 'Hermes is ready',
+      message: 'Zavorth is ready',
       phase: 'backend.ready',
       progress: 100,
       retryable: false,
@@ -1980,7 +1980,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     desktop.getBootProgress = vi.fn(async () => ({
       error: null,
       fakeMode: false,
-      message: 'Hermes is ready',
+      message: 'Zavorth is ready',
       phase: 'backend.ready',
       progress: 100,
       retryable: false,
@@ -2005,7 +2005,7 @@ describe('useGatewayBoot remote reconnect loop (real hook, fake socket)', () => 
     desktop.getBootProgress = vi.fn(async () => ({
       error: null,
       fakeMode: false,
-      message: 'Hermes is ready',
+      message: 'Zavorth is ready',
       phase: 'backend.ready',
       progress: 100,
       retryable: false,

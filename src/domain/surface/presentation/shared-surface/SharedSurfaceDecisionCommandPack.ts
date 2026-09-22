@@ -13,7 +13,7 @@ export type SharedSurfaceDecisionCommandPackDeps = {
 const APPROVAL_SCOPE_WORDS = new Set(['once', 'session', 'always']);
 
 /**
- * Cross-surface decision commands (the Hermes property): `/approve`, `/reject`
+ * Cross-surface decision commands: `/approve`, `/reject`
  * and `/approvals` resolve every pending decision through the universal
  * surface decision spine instead of a transport-specific controller. The pack
  * is registered LAST in the command chain, so it only claims these commands

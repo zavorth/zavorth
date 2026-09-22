@@ -10,7 +10,7 @@ import { runBackendStartStep } from './backend-start-cancellation'
  *
  * Two independent signals mean "an update owns the venv right now":
  *
- *  - the on-disk marker (`HERMES_HOME/.zavorth-update-in-progress`), written
+ *  - the on-disk marker (the update-in-progress marker under the home dir), written
  *    by the updater — and by the desktop itself just before hand-off — and
  *  - the in-process `updateInFlight` flag, true for the whole
  *    `applyUpdates()` critical section.
