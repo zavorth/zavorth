@@ -9,8 +9,12 @@ import { ZavorthLlmRuntimeService } from '../ZavorthLlmRuntimeService.js';
 export class ZavorthLlmTranslationBridge implements TranslationProviderBridge {
   private readonly runtime: ZavorthLlmRuntimeService;
 
-  public constructor(preferredProviderName?: string) {
-    this.runtime = new ZavorthLlmRuntimeService(preferredProviderName);
+  /**
+   * The runtime can be injected so tests and alternative routing stacks stay
+   * decoupled from the default governed LLM runtime.
+   */
+  public constructor(preferredProviderName?: string, runtime?: ZavorthLlmRuntimeService) {
+    this.runtime = runtime ?? new ZavorthLlmRuntimeService(preferredProviderName);
   }
 
   public async completePrompt(prompt: string): Promise<string> {

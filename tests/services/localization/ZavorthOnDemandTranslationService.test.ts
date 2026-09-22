@@ -146,4 +146,38 @@ describe('ZavorthOnDemandTranslationService synthesis and persistence', () => {
     const result = await service.getOrTranslateStrings('de', { 'a.b': 'Hello' });
     expect(result).toEqual({});
   });
+
+  it('falls back to null (English at the caller) when the provider throws, without persisting', async () => {
+    const calls = { count: 0 };
+    const service = new ZavorthOnDemandTranslationService({
+      storageDir,
+      jsonRepairService: new ZavorthJsonSchemaRepairService(),
+      providerBridge: {
+        async completePrompt() {
+          calls.count += 1;
+          throw new Error('provider unavailable');
+        },
+      },
+    });
+
+    const result = await service.getOrTranslateSection('es', 'gateway', {
+      welcome: 'Welcome',
+      status: { ready: 'Ready' },
+    });
+    expect(result).toBeNull();
+    expect(calls.count).toBe(1);
+    expect(fs.existsSync(path.join(storageDir, 'es.gateway.json'))).toBe(false);
+  });
+
+  it('falls back to null when provider output fails message-tree validation', async () => {
+    const service = new ZavorthOnDemandTranslationService({
+      storageDir,
+      jsonRepairService: new ZavorthJsonSchemaRepairService(),
+      providerBridge: countingBridge({ count: 0 }, { nested: { invalid: 42 } }),
+    });
+
+    const result = await service.getOrTranslateSection('it', 'gateway', { welcome: 'Welcome' });
+    expect(result).toBeNull();
+    expect(fs.existsSync(path.join(storageDir, 'it.gateway.json'))).toBe(false);
+  });
 });

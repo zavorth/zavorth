@@ -70,9 +70,9 @@
     "localeInventories": 8,
     "parallelCatalogFiles": 36,
     "localeDataFiles": 36,
-    "hardcodedLocaleTags": 116,
+    "hardcodedLocaleTags": 115,
     "undeclaredBaseLanguages": 3,
     "rtlGaps": 0
   },
-  "updatedAt": "2026-09-22T05:02:17.704Z"
+  "updatedAt": "2026-09-22T08:42:05.840Z"
 }

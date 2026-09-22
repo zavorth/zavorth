@@ -20,13 +20,13 @@ export function tError(key: string, vars?: InterpolationVars): string {
   return i18n.t(`errors.${key}`, { vars });
 }
 
-export function detectCliLanguage(env: Record<string, string | undefined> = process.env): 'en' | 'pt' {
-  const detected = i18n.resolveFromSource({ env });
-  try {
-    return new Intl.Locale(detected).language === 'pt' ? 'pt' : 'en';
-  } catch {
-    return detected === 'pt' ? 'pt' : 'en';
-  }
+/**
+ * Resolve the CLI locale through the unified registry chain (env priority →
+ * canonical aliases → default). The result is the canonical tag; unknown but
+ * well-formed tags pass through for on-demand resolution.
+ */
+export function detectCliLanguage(env: Record<string, string | undefined> = process.env): string {
+  return i18n.resolveFromSource({ env });
 }
 
 export function initCliLocale(env?: Record<string, string | undefined>): void {

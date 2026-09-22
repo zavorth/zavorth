@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 /**
- * i18n completeness check for product-critical locales (en + pt).
+ * i18n completeness check with explicit locale tiers.
  *
- * Source of truth: the migrated legacy TS catalogs under
- * src/services/localization/catalogs/legacy/ (the YAML namespace files under
- * src/i18n/locales were retired and now resolve through these catalogs).
+ * Policy (plan §6.2 rule 6):
+ * - Product locales (en, pt): human-reviewed, STRICT structural parity — every
+ *   en key must exist in pt and every pt key must still exist in en, both on
+ *   the legacy catalogs and on the materialized gateway surface.
+ * - Registry locales beyond the product pair are best-effort (AI-generated on
+ *   demand, machine-cached): key absence is tolerated and intentionally NOT
+ *   gated here; resolution falls back to English per key.
  *
- * - Loads the en/pt legacy catalog sections (cli, common, desktop, trust-loop)
- * - Flattens nested keys
- * - Requires en keys present in pt for required namespaces
- * - Requires Trust Loop product keys in the en trust-loop namespace
+ * Sources:
+ * - Legacy TS catalogs: src/services/localization/catalogs/legacy/ (the YAML
+ *   namespace files under src/i18n/locales were retired and now resolve
+ *   through these catalogs).
+ * - Gateway surface: src/ai-gateway/i18n/messages/ (materialized artifacts of
+ *   scripts/sync-gateway-i18n-catalogs.mjs — never edit by hand).
  *
  * Usage:
  *   node scripts/i18n-check.mjs
@@ -26,6 +32,7 @@ const ROOT = path.resolve(__dirname, '..');
 
 const REQUIRED_LOCALES = ['en', 'pt'];
 const REQUIRED_NAMESPACES = ['cli', 'common', 'desktop', 'trust-loop'];
+const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'ai-gateway', 'i18n', 'messages');
 
 /** Product language keys that must exist under en trust-loop (flattened). */
 const REQUIRED_TRUST_LOOP_KEYS = [
@@ -120,6 +127,55 @@ function loadLegacyCatalog(locale) {
   }
 }
 
+/**
+ * Product-pair structural parity on the materialized gateway surface. The
+ * artifacts are plain JSON, so no loader is required here. Best-effort
+ * locales (everything beyond the product pair) are deliberately absent from
+ * this check: their coverage is tolerated by policy.
+ */
+function checkGatewaySurface() {
+  const result = {
+    enKeyCount: 0,
+    ptKeyCount: 0,
+    missingInPt: [],
+    orphanedInPt: [],
+    loadErrors: [],
+  };
+
+  const load = (locale) => {
+    const filePath = path.join(GATEWAY_MESSAGES_DIR, `${locale}.json`);
+    if (!fs.existsSync(filePath)) {
+      return { data: null, error: `gateway surface missing: ${filePath}` };
+    }
+    try {
+      return { data: JSON.parse(fs.readFileSync(filePath, 'utf8')), error: null };
+    } catch (err) {
+      return { data: null, error: `gateway surface parse failed: ${err instanceof Error ? err.message : String(err)}` };
+    }
+  };
+
+  const en = load('en');
+  const pt = load('pt');
+  if (en.error) result.loadErrors.push(`en: ${en.error}`);
+  if (pt.error) result.loadErrors.push(`pt: ${pt.error}`);
+  if (!en.data || !pt.data) return result;
+
+  const enKeys = flattenKeys(en.data);
+  const ptKeys = flattenKeys(pt.data);
+  const enSet = new Set(enKeys);
+  const ptSet = new Set(ptKeys);
+
+  result.enKeyCount = enKeys.length;
+  result.ptKeyCount = ptKeys.length;
+  for (const key of enKeys) {
+    if (!ptSet.has(key)) result.missingInPt.push(key);
+  }
+  for (const key of ptKeys) {
+    if (!enSet.has(key)) result.orphanedInPt.push(key);
+  }
+  return result;
+}
+
 function main() {
   const namespaces = {};
   const missingInPt = [];
@@ -133,6 +189,9 @@ function main() {
   const pt = loadLegacyCatalog('pt');
   if (!en.exists) loadErrors.push(`en: ${en.error}`);
   if (!pt.exists) loadErrors.push(`pt: ${pt.error}`);
+
+  const gateway = checkGatewaySurface();
+  loadErrors.push(...gateway.loadErrors);
 
   for (const ns of REQUIRED_NAMESPACES) {
     const enSection = en.data?.[ns];
@@ -173,7 +232,9 @@ function main() {
   const failed =
     loadErrors.length > 0
     || missingInPt.length > 0
-    || missingTrustLoop.length > 0;
+    || missingTrustLoop.length > 0
+    || gateway.missingInPt.length > 0
+    || gateway.orphanedInPt.length > 0;
 
   const summary = {
     ok: !failed,
@@ -190,6 +251,16 @@ function main() {
     missingTrustLoop,
     loadErrors,
     byNamespace: namespaces,
+    gatewaySurface: {
+      policy: 'product locales (en/pt) strict structural parity; other registry locales best-effort (absence tolerated)',
+      source: 'src/ai-gateway/i18n/messages/{en,pt}.json',
+      enKeyCount: gateway.enKeyCount,
+      ptKeyCount: gateway.ptKeyCount,
+      missingInPtCount: gateway.missingInPt.length,
+      orphanedInPtCount: gateway.orphanedInPt.length,
+      missingInPt: gateway.missingInPt.slice(0, 200),
+      orphanedInPt: gateway.orphanedInPt.slice(0, 200),
+    },
   };
 
   if (wantJson) {
@@ -217,6 +288,26 @@ function main() {
       for (const k of missingInPt.slice(0, 50)) console.log(`  - ${k}`);
       if (missingInPt.length > 50) {
         console.log(`  - and ${missingInPt.length - 50} more`);
+      }
+    }
+
+    console.log('\ngateway surface (product pair, strict parity):');
+    console.log(`  en keys: ${gateway.enKeyCount}`);
+    console.log(`  pt keys: ${gateway.ptKeyCount}`);
+    console.log(`  missing in pt: ${gateway.missingInPt.length}`);
+    console.log(`  orphaned in pt: ${gateway.orphanedInPt.length}`);
+    if (gateway.missingInPt.length) {
+      console.log('  keys present in en but missing in pt:');
+      for (const k of gateway.missingInPt.slice(0, 50)) console.log(`  - ${k}`);
+      if (gateway.missingInPt.length > 50) {
+        console.log(`  - and ${gateway.missingInPt.length - 50} more`);
+      }
+    }
+    if (gateway.orphanedInPt.length) {
+      console.log('  keys present in pt but gone from en (dead weight):');
+      for (const k of gateway.orphanedInPt.slice(0, 50)) console.log(`  - ${k}`);
+      if (gateway.orphanedInPt.length > 50) {
+        console.log(`  - and ${gateway.orphanedInPt.length - 50} more`);
       }
     }
 

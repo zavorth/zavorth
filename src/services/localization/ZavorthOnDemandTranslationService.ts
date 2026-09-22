@@ -42,8 +42,12 @@ export class ZavorthOnDemandTranslationService {
       if (!fs.existsSync(this.storageDir)) {
         fs.mkdirSync(this.storageDir, { recursive: true });
       }
-    } catch {
+    } catch (error: unknown) {
       // Gracefully operate in memory if filesystem access is constrained
+      logger.debug('[OnDemandTranslation] storage dir unavailable; staying memory-resident', {
+        dir: this.storageDir,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 
@@ -59,13 +63,17 @@ export class ZavorthOnDemandTranslationService {
     const diskPath = path.join(this.storageDir, `${normalized}.json`);
     if (fs.existsSync(diskPath)) {
       try {
-        const raw = fs.readFileSync(diskPath, 'utf8');
-        const parsed = JSON.parse(raw) as LocalizationCatalog;
-        this.memoryCache.set(normalized, parsed);
-        return parsed;
-      } catch {
-        // Corrupted file will be re-synthesized
-      }
+      const raw = fs.readFileSync(diskPath, 'utf8');
+      const parsed = JSON.parse(raw) as LocalizationCatalog;
+      this.memoryCache.set(normalized, parsed);
+      return parsed;
+    } catch (error: unknown) {
+      // Corrupted file will be re-synthesized
+      logger.debug('[OnDemandTranslation] corrupted catalog cache; re-synthesizing', {
+        path: diskPath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
     }
 
     // 3. Fallback AI Synthesis (only if provider bridge is available)
@@ -130,8 +138,12 @@ export class ZavorthOnDemandTranslationService {
       const parsed: unknown = JSON.parse(fs.readFileSync(diskPath, 'utf8'));
       if (!isLocalizedMessageTree(parsed)) return null;
       return parsed;
-    } catch {
+    } catch (error: unknown) {
       // Corrupted section files are re-synthesized on the next call.
+      logger.debug('[OnDemandTranslation] unreadable persisted section; re-synthesizing', {
+        path: diskPath,
+        error: error instanceof Error ? error.message : String(error),
+      });
       return null;
     }
   }
@@ -148,8 +160,12 @@ export class ZavorthOnDemandTranslationService {
         JSON.stringify(section, null, 2),
         'utf8',
       );
-    } catch {
+    } catch (error: unknown) {
       // Read-only filesystems keep synthesized sections memory-resident only.
+      logger.debug('[OnDemandTranslation] section persist skipped (read-only storage?)', {
+        path: this.sectionDiskPath(normalized, sectionName),
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 
@@ -174,9 +190,18 @@ ${payload}`;
       const rawOutput = await this.providerBridge.completePrompt(prompt);
       const repaired = this.jsonRepairService.repairJsonString(rawOutput);
       const parsed: unknown = JSON.parse(repaired);
-      if (!isLocalizedMessageTree(parsed)) return null;
+      if (!isLocalizedMessageTree(parsed)) {
+        logger.warn('[OnDemandTranslation] provider output failed message-tree validation; falling back', {
+          locale: normalized,
+        });
+        return null;
+      }
       return parsed;
-    } catch {
+    } catch (error: unknown) {
+      logger.warn('[OnDemandTranslation] section synthesis failed; falling back', {
+        locale: normalized,
+        error: error instanceof Error ? error.message : String(error),
+      });
       return null;
     }
   }
@@ -197,7 +222,11 @@ ${payload}`;
       const translated = response.trim();
       this.dynamicStringCache.set(cacheKey, translated);
       return translated;
-    } catch {
+    } catch (error: unknown) {
+      logger.debug('[OnDemandTranslation] dynamic text translation failed; returning original', {
+        locale: targetLocale,
+        error: error instanceof Error ? error.message : String(error),
+      });
       return text;
     }
   }
@@ -253,7 +282,11 @@ ${payload}`;
         (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim().length > 0,
       );
       return new Map(entries);
-    } catch {
+    } catch (error: unknown) {
+      logger.debug('[OnDemandTranslation] unreadable persisted strings; re-translating', {
+        path: diskPath,
+        error: error instanceof Error ? error.message : String(error),
+      });
       return null;
     }
   }
@@ -263,8 +296,12 @@ ${payload}`;
     try {
       fs.mkdirSync(this.storageDir, { recursive: true });
       fs.writeFileSync(diskPath, JSON.stringify(merged, null, 2), 'utf8');
-    } catch {
+    } catch (error: unknown) {
       // Read-only filesystems keep translations memory-resident only.
+      logger.debug('[OnDemandTranslation] strings persist skipped (read-only storage?)', {
+        path: diskPath,
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 
@@ -294,7 +331,11 @@ ${payload}`;
         if (typeof value === 'string' && value.trim()) clean[key] = value.trim();
       }
       return clean;
-    } catch {
+    } catch (error: unknown) {
+      logger.warn('[OnDemandTranslation] entry batch translation failed; returning untranslated', {
+        locale: normalized,
+        error: error instanceof Error ? error.message : String(error),
+      });
       return {};
     }
   }
@@ -316,7 +357,11 @@ ${baseJsonString}`;
       const repaired = this.jsonRepairService.repairJsonString(rawOutput);
       const parsed = JSON.parse(repaired) as LocalizationCatalog;
       return parsed;
-    } catch {
+    } catch (error: unknown) {
+      logger.warn('[OnDemandTranslation] catalog synthesis failed; falling back', {
+        locale: targetLocale,
+        error: error instanceof Error ? error.message : String(error),
+      });
       return null;
     }
   }
