@@ -287,7 +287,7 @@ import { serializeJsonBody, setJsonRequestHeaders } from './oauth-net-request'
 import { LEGACY_OAUTH_PARTITION, resolveOauthPartition } from './oauth-partition'
 import { mintGatewayWsTicket as mintOauthGatewayWsTicket, requestWithOauthFallback } from './oauth-rest-request'
 import { wireOauthSessionResponse } from './oauth-session-response'
-import { createParentStartMarkerResolver, parentWatchdogEnv } from './parent-process-identity'
+import { createParentStartMarkerResolver } from './parent-process-identity'
 import { registerPetOverlayIpc } from './pet-overlay-ipc'
 import {
   pendingNotice as pendingPluginCompatNotice,
@@ -12674,9 +12674,7 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
   )
   rememberLog(`Starting Zavorth backend for profile "${profile}" via ${backend.label}`)
 
-  const parentStartMarker = await desktopParentStartMarker()
   const backendNonce = crypto.randomBytes(16).toString('hex')
-  const parentIdentityEnv = parentWatchdogEnv(process.pid, parentStartMarker, backendNonce)
   assertPoolEntryStillOwned(poolKey, entry)
 
   const child = spawnOwnedBackend(
@@ -12697,10 +12695,6 @@ async function runPoolBackendStart(profile, entry, opts: { forceLocal?: boolean;
           // Marks this dashboard backend as desktop-spawned so it runs the cron
           // scheduler tick loop (the gateway isn't running under the app).
           ZAVORTH_DESKTOP: '1',
-          // Exact parent identity lets the backend self-exit after an unclean
-          // Desktop death without mistaking a reused PID for its owner. If the
-          // optional marker probe fails, retain legacy PID-only tracking.
-          ...parentIdentityEnv,
           ...(readyFile ? { ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
         },
         GUEST_ONBOARDING
@@ -13137,9 +13131,7 @@ async function runZavorthStart() {
     rememberLog(`Starting Zavorth backend via ${backend.label}`)
 
     const profile = primaryProfileKey()
-    const parentStartMarker = await desktopParentStartMarker()
     const backendNonce = crypto.randomBytes(16).toString('hex')
-    const parentIdentityEnv = parentWatchdogEnv(process.pid, parentStartMarker, backendNonce)
 
     backendConnectionState.assertCurrentAttempt(connectionAttempt)
 
@@ -13157,7 +13149,6 @@ async function runZavorthStart() {
             ZAVORTH_WEB_AUTH_TOKEN: token,
             ZAVORTH_API_TOKEN: token,
             ZAVORTH_DESKTOP: '1',
-            ...parentIdentityEnv,
             ...(readyFile ? { ZAVORTH_DESKTOP_READY_FILE: readyFile } : {})
           },
           GUEST_ONBOARDING
