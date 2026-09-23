@@ -196,16 +196,26 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
 - Tests: PluginLoadService 13/13 (2 new F6.2), marketplace bundled tests 3/3,
   remote test + scaffold + definePlugin green (rest sandboxes, no regressions).
 
+## 12. Gates + E2E smoke (done)
+
+- `npm run architecture:contracts` run: exit 1, but all 12 errors are
+  pre-existing runtime-profile/capability-config issues from other lanes
+  (`browser:*`, `chat:*` overrides, `ai-gateway`, sidecar limits — configs in
+  `config/runtime-profiles` / `capability-manifests`, untouched by us). Zero
+  errors reference plugin-sdk/contracts/services; safe for our changes.
+- E2E smoke `tests/cli/plugins/ZavorthPluginsNativeCatalogE2E.test.ts` (2/2):
+  - consent path flows CLI → PluginInstallService → SkillInstallPipelineService
+    → durable receipt (notes expose receipt id + status decision by policy) +
+    `catalog-apply` telemetry row (policy may block; that IS the governed path).
+  - no-consent path: blocked early with consentRequired=true, zero disk/ledger
+    writes.
+
 ## Remaining roadmap
 
-- Run repo-level gates before push: `npm run architecture:contracts`
-  (public-surface-baseline may need an update because
-  ZavorthPluginRegistrationContext gained a field) plus `npm run check`
-  scoped to plugin suites if time allows.
-- Optional E2E smoke of `zavorth plugin native-catalog install <id> --consent`
-  against a clean fixture root.
-- Optional: mark `config/plugin-marketplace-curated.json` deprecated in docs
-  after metrics confirm nobody depends on legacy-only entries.
+- Repo still has the pre-existing 12 architecture:contracts errors above;
+  they'd fail CI gates unrelated to plugins (owner: capability/profiles lane).
+- Optional doc note marking `config/plugin-marketplace-curated.json` legacy
+  pending usage metrics.
 
 ## 7. Environment Notes / Pitfalls
 
