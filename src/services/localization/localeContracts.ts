@@ -133,6 +133,11 @@ export const LOCALE_ALIASES: Record<string, SupportedLocale> = {
  * onto the canonical pair through LOCALE_ALIASES, so every natural name maps
  * to exactly one registry locale and can never be ambiguous.
  *
+ * Native language names ("English", "Français", "日本语"...) are NOT duplicated
+ * here: they resolve through the endonym index derived from LOCALE_ENDONYMS
+ * below, keeping the registry the single source of truth. This map holds only
+ * regionalisms and colloquialisms that no endonym covers.
+ *
  * Precedence in resolveLocaleTag: canonical tags and regional aliases always
  * win over colloquial names (product > regional > colloquial). The maps are
  * shape-disjoint (registry tags and regional aliases are tag-shaped; these
@@ -142,15 +147,11 @@ export const LOCALE_ALIASES: Record<string, SupportedLocale> = {
 export const NATURAL_LOCALE_ALIASES: Readonly<Record<string, SupportedLocale>> = {
   americano: 'en',
   brasileiro: 'pt',
-  english: 'en',
   // "europeu" is Portuguese-from-Europe (pt-PT in the plan's intent); the
   // registry keeps one canonical 'pt', so both regional forms alias onto it.
   europeu: 'pt',
   ingles: 'en',
   inglês: 'en',
-  portugues: 'pt',
-  portuguese: 'pt',
-  'português': 'pt',
 };
 
 /**
@@ -203,6 +204,35 @@ export const LOCALE_ENDONYMS: Record<SupportedLocale, string> = {
   fa: 'فارسی',
 };
 
+/**
+ * Reverse endonym index (Phase 8): every registry locale resolves by its
+ * native name ("français" → fr, "日本語" → ja, "简体中文" → zh), derived from
+ * LOCALE_ENDONYMS so the registry stays the single source of truth. Matching
+ * is case-insensitive and accent-insensitive (NFD fold), so "francais" and
+ * "portugues" resolve too. scripts/i18n-natural-aliases-test.mjs validates
+ * that no folded endonym collides with a registry tag, a regional alias,
+ * another locale's endonym, or a hand-curated colloquial key.
+ */
+const ENDONYM_LOOKUP: ReadonlyMap<string, SupportedLocale> = (() => {
+  const index = new Map<string, SupportedLocale>();
+  for (const [locale, endonym] of Object.entries(LOCALE_ENDONYMS)) {
+    const key = foldNaturalKey(endonym);
+    if (key && !index.has(key)) {
+      index.set(key, locale as SupportedLocale);
+    }
+  }
+  return index;
+})();
+
+/** Case-insensitive, accent-insensitive natural-name key (NFD fold). */
+function foldNaturalKey(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 /** Regional flag codes paired with each registry tag for display surfaces. */
 export const LOCALE_FLAGS: Record<SupportedLocale, string> = {
   en: 'US',
@@ -245,11 +275,12 @@ export const LOCALE_FLAGS: Record<SupportedLocale, string> = {
 };
 
 /**
- * Resolve any accepted input tag (canonical, alias, plain base, or colloquial
- * name) onto the canonical registry list. Precedence: canonical tag >
- * regional alias > base language > natural colloquial name (product >
- * regional > colloquial). Returns null for inputs the registry does not own
- * so callers keep their own fallback policy.
+ * Resolve any accepted input tag (canonical, alias, plain base, colloquial
+ * name, or native endonym) onto the canonical registry list. Precedence:
+ * canonical tag > regional alias > base language > hand-curated colloquial
+ * name > native endonym (product > regional > colloquial). Endonym matching
+ * is case- and accent-insensitive. Returns null for inputs the registry does
+ * not own so callers keep their own fallback policy.
  */
 export function resolveLocaleTag(tag: string): SupportedLocale | null {
   const clean = tag.trim().toLowerCase().split('.')[0]?.replaceAll('_', '-') ?? '';
@@ -270,6 +301,10 @@ export function resolveLocaleTag(tag: string): SupportedLocale | null {
   const natural = NATURAL_LOCALE_ALIASES[clean];
   if (natural) {
     return natural;
+  }
+  const endonym = ENDONYM_LOOKUP.get(foldNaturalKey(clean));
+  if (endonym) {
+    return endonym;
   }
   return null;
 }

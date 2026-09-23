@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import {
   LOCALE_ALIASES,
+  LOCALE_ENDONYMS,
   NATURAL_LOCALE_ALIASES,
   SUPPORTED_LOCALES,
   resolveLocaleTag,
@@ -112,5 +113,51 @@ describe('natural aliases through the language entry points', () => {
     expect(shell.detectShellLocaleTag()).toBe('en');
 
     shell.clearShellSessionLocale();
+  });
+});
+
+describe('resolveLocaleTag endonym resolution (data-driven natural names)', () => {
+  it('resolves every registry locale by its native name, case-insensitively', () => {
+    for (const [locale, endonym] of Object.entries(LOCALE_ENDONYMS)) {
+      expect(resolveLocaleTag(endonym)).toBe(locale);
+      expect(resolveLocaleTag(endonym.toUpperCase())).toBe(locale);
+    }
+  });
+
+  it('matches endonyms accent-insensitively (NFD fold)', () => {
+    expect(resolveLocaleTag('francais')).toBe('fr');
+    expect(resolveLocaleTag('espanol')).toBe('es');
+    expect(resolveLocaleTag('portugues')).toBe('pt');
+    expect(resolveLocaleTag('english')).toBe('en');
+  });
+
+  it('resolves multi-word and CJK endonyms', () => {
+    expect(resolveLocaleTag('Bahasa Indonesia')).toBe('id');
+    expect(resolveLocaleTag('简体中文')).toBe('zh');
+    expect(resolveLocaleTag('繁體中文')).toBe('zh-hant');
+    expect(resolveLocaleTag('日本語')).toBe('ja');
+  });
+
+  it('keeps the endonym index bijective and conflict-free under the fold', () => {
+    const fold = (text: string): string =>
+      text.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const seen = new Map<string, string>();
+    for (const [locale, endonym] of Object.entries(LOCALE_ENDONYMS)) {
+      const key = fold(endonym);
+      expect(seen.get(key) ?? locale).toBe(locale);
+      seen.set(key, locale);
+      expect(REGISTRY.has(key)).toBe(false);
+      expect(REGIONAL_KEYS.has(key)).toBe(false);
+    }
+    for (const [key, locale] of Object.entries(NATURAL_LOCALE_ALIASES)) {
+      const endonymLocale = seen.get(fold(key));
+      expect(endonymLocale ?? locale).toBe(locale);
+    }
+  });
+
+  it('flows endonyms through the language entry points', () => {
+    expect(normalizeLocale('français')).toBe('fr');
+    expect(normalizeLocale('Deutsch')).toBe('de');
+    expect(new SafetyTierManager().resolveSafetyTier('français').canonical).toBe('fr');
   });
 });
