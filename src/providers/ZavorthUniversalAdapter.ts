@@ -3,7 +3,8 @@ import { ProtocolRegistry } from './protocols/ProtocolRegistry.js';
 import { clampReasoningEffort, type ModelCapabilities } from './protocols/ModelCapabilities.js';
 import { estimateUsageCostUsd, buildUsageCostBreakdown, type TokenUsage } from './protocols/ProviderCost.js';
 import { withProviderErrorDetails, redactProviderSecrets } from './protocols/ProviderFailure.js';
-import { getAuth } from './auth/Registry.js';
+import { resolveCallAuth, type ResolvedCallAuth } from './auth/resolveCallAuth.js';
+import { getCredentialPool, type CredentialPool } from './auth/CredentialPool.js';
 import {
   decideImageDelivery,
   messagesContainImages,
@@ -191,36 +192,34 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
     return withProviderErrorDetails(error, details ?? {});
   }
 
-  private async withAuthHeaders(config: AdapterConfig): Promise<AdapterConfig> {
-    const authType = config.authType?.trim().toLowerCase();
-    if (!authType || authType === 'api_key') {
-      return config;
+  private poolPromise?: Promise<CredentialPool | null>;
+
+  private pool(): Promise<CredentialPool | null> {
+    this.poolPromise ??= getCredentialPool();
+    return this.poolPromise;
+  }
+
+  private async resolveAuthForCall(): Promise<ResolvedCallAuth> {
+    return resolveCallAuth(this.config, await this.pool());
+  }
+
+  private async reportPoolSuccess(poolEntryId: string | undefined): Promise<void> {
+    if (poolEntryId === undefined) {
+      return;
     }
-    let headers: Record<string, string>;
-    try {
-      const auth = getAuth(authType);
-      if (!auth) {
-        return config;
-      }
-      const credentials = await auth.resolveCredentials(process.env);
-      headers = auth.buildHeaders(credentials);
-    } catch (error) {
-      logger.warn('[Provider] Credential resolution failed; continuing without auth headers.', {
-        provider: config.providerId,
-        authType,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      return config;
+    (await this.pool())?.markSuccess(poolEntryId);
+  }
+
+  private async reportPoolFailure(poolEntryId: string | undefined, enriched: unknown): Promise<void> {
+    if (poolEntryId === undefined) {
+      return;
     }
-    const existing = config.extra?.['headers'];
-    const existingHeaders =
-      existing && typeof existing === 'object' && !Array.isArray(existing)
-        ? (existing as Record<string, string>)
-        : {};
-    return {
-      ...config,
-      extra: { ...config.extra, headers: { ...headers, ...existingHeaders } },
-    };
+    const category =
+      enriched instanceof Error ? (enriched as Error & { category?: string }).category : undefined;
+    if (category !== 'auth') {
+      return;
+    }
+    (await this.pool())?.markAuthFailure(poolEntryId);
   }
 
   async chat(
@@ -230,6 +229,7 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
   ): Promise<LlmResponse> {
     const startTimeMs = Date.now();
     const hooks = this.config.hooks;
+    let poolEntryId: string | undefined;
     try {
       const hookedMessages = hooks?.transformMessages
         ? hooks.transformMessages(messages, this.config.providerId)
@@ -238,7 +238,9 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
         await this.routeImageContent(hookedMessages),
       );
       const finalOptions = this.effectiveOptions(options);
-      const callConfig = await this.withAuthHeaders(this.config);
+      const auth = await this.resolveAuthForCall();
+      poolEntryId = auth.poolEntryId;
+      const callConfig = auth.callConfig;
       const adapter = this.resolveAdapter();
       let response: LlmResponse;
       try {
@@ -252,10 +254,12 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
           throw error;
         }
       }
+      await this.reportPoolSuccess(poolEntryId);
       this.emitMetrics('chat', startTimeMs, true, undefined, response.tokens);
       return response;
     } catch (error) {
       const enriched = this.enrichError(error);
+      await this.reportPoolFailure(poolEntryId, enriched);
       this.emitMetrics(
         'chat',
         startTimeMs,
@@ -280,13 +284,17 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
       await this.routeImageContent(hookedMessages),
     );
     const finalOptions = this.effectiveOptions(options);
-    const callConfig = await this.withAuthHeaders(this.config);
+    const auth = await this.resolveAuthForCall();
+    const poolEntryId = auth.poolEntryId;
+    const callConfig = auth.callConfig;
     const adapter = this.resolveAdapter();
     try {
       yield* adapter.streamChat(callConfig, finalMessages, tools, finalOptions);
+      await this.reportPoolSuccess(poolEntryId);
       this.emitMetrics('streamChat', startTimeMs, true);
     } catch (error) {
       const enriched = this.enrichError(error);
+      await this.reportPoolFailure(poolEntryId, enriched);
       this.emitMetrics(
         'streamChat',
         startTimeMs,
