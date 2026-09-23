@@ -2,6 +2,8 @@ import fs from 'fs';
 import fsp from 'fs/promises';
 import path from 'path';
 import { spawn } from 'child_process';
+import { logger } from '../../../logger.js';
+import { asErrorLike } from '../../../utils/errorLike.js';
 import type {
   ZavorthActionDefinition,
   ZavorthActionHandlerInput,
@@ -169,7 +171,9 @@ function listSkills(root: string): Array<{ id: string; name: string; file: strin
           source,
         });
       }
-    } catch (error: unknown) {// Optional skill roots may not exist.
+    } catch (error: unknown) {
+      // Optional skill roots may legitimately not exist; everything else is logged and skipped deterministically.
+      logger.debug('Skipped unavailable capability skill root', { dir, message: asErrorLike(error).message });
     }
   }
   return found.sort((left, right) => left.id.localeCompare(right.id));

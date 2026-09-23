@@ -162,7 +162,7 @@ export async function configIsolationSetHandler(input: ZavorthActionHandlerInput
     confirmation: typeof input.args.confirmationToken === 'string' ? input.args.confirmationToken : null,
   });
 
-  // Fase B: conversational `trustedOperatorConfirmation` never authorizes a
+  // Conversational `trustedOperatorConfirmation` never authorizes a
   // sensitive config write. Authorization arrives out-of-band: an approval
   // token issued to the operator (issueOperation below), or an explicit
   // agent-apply autonomy grant. Critical fields are never covered by autonomy.
