@@ -3,7 +3,10 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ChatMessage, InlineData } from '../ILlmProvider.js';
 import { isImageInlineData, messagesContainImages, buildImageNote } from './ImageInputRouter.js';
 import { getBestProvider } from '../../services/plugins/MultimodalProviderSelector.js';
-import { VISION_MODELS } from '../../config/sections/modelsConfig.js';
+import {
+  resolveAuxModel,
+  type FailedAuxModelResolution,
+} from '../auxiliary/AuxModelResolver.js';
 import { logger } from '../../logger.js';
 
 export type VisionDescribeRequest = {
@@ -59,6 +62,7 @@ export interface ImageDescriberDeps {
   readonly env?: Record<string, string | undefined>;
   readonly describeFn?: VisionDescribeFn;
   readonly findVisionProvider?: () => { id: string } | null;
+  readonly cheapestVisionModelFor?: (providerId: string) => string | null;
 }
 
 function defaultDescribeFn(request: VisionDescribeRequest): Promise<string> {
@@ -87,44 +91,31 @@ export class ImageDescriberService {
   private readonly env: Record<string, string | undefined>;
   private readonly describeFn: VisionDescribeFn;
   private readonly findVisionProvider: () => { id: string } | null;
+  private readonly cheapestVisionModelFor?: (providerId: string) => string | null;
   private readonly cache = new Map<string, string>();
 
   constructor(deps: ImageDescriberDeps = {}) {
     this.env = deps.env ?? process.env;
     this.describeFn = deps.describeFn ?? defaultDescribeFn;
     this.findVisionProvider = deps.findVisionProvider ?? (() => getBestProvider('vision'));
+    this.cheapestVisionModelFor = deps.cheapestVisionModelFor;
   }
 
   resolveTarget(): VisionTarget {
-    const explicitProvider = this.env['ZAVORTH_VISION_PROVIDER']?.trim().toLowerCase();
-    const envModel = this.env['ZAVORTH_VISION_MODEL']?.trim();
-
-    if (explicitProvider) {
-      const modelId = envModel || VISION_MODELS[explicitProvider];
-      if (!modelId) {
-        throw new VisionDescriberUnavailableError(
-          `ZAVORTH_VISION_PROVIDER is set to "${explicitProvider}" but no vision model ` +
-          `resolved. Set ZAVORTH_VISION_MODEL to a vision-capable model id.`,
-        );
-      }
-      return { providerId: explicitProvider, modelId };
+    const resolution = resolveAuxModel('vision', {
+      env: this.env,
+      findProvider: this.findVisionProvider,
+      cheapestModelFor: this.cheapestVisionModelFor
+        ? (providerId) => this.cheapestVisionModelFor?.(providerId) ?? null
+        : undefined,
+    });
+    if (!resolution.ok) {
+      throw new VisionDescriberUnavailableError(unavailableMessage(resolution));
     }
-
-    const best = this.findVisionProvider();
-    if (!best) {
-      throw new VisionDescriberUnavailableError(
-        'No vision-capable provider with a configured API key is available. ' +
-        'Set ZAVORTH_VISION_PROVIDER/ZAVORTH_VISION_MODEL or configure a provider key ' +
-        '(e.g. GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY).',
-      );
-    }
-    const modelId = envModel || VISION_MODELS[best.id];
-    if (!modelId) {
-      throw new VisionDescriberUnavailableError(
-        `Vision provider "${best.id}" has no default vision model. Set ZAVORTH_VISION_MODEL.`,
-      );
-    }
-    return { providerId: best.id, modelId };
+    return {
+      providerId: resolution.target.providerId,
+      modelId: resolution.target.modelId,
+    };
   }
 
   async describeImage(image: InlineData): Promise<string> {
@@ -206,6 +197,27 @@ export class ImageDescriberService {
       this.cache.delete(oldest.value);
     }
     this.cache.set(key, value);
+  }
+}
+
+function unavailableMessage(failure: FailedAuxModelResolution): string {
+  switch (failure.reason) {
+    case 'env-provider-without-model':
+      return (
+        `ZAVORTH_VISION_PROVIDER is set to "${failure.providerId}" but no vision model ` +
+        `resolved. Set ZAVORTH_VISION_MODEL to a vision-capable model id.`
+      );
+    case 'no-provider':
+      return (
+        'No vision-capable provider with a configured API key is available. ' +
+        'Set ZAVORTH_VISION_PROVIDER/ZAVORTH_VISION_MODEL or configure a provider key ' +
+        '(e.g. GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY).'
+      );
+    case 'provider-without-model':
+      return (
+        `Vision provider "${failure.providerId}" has no default vision model. ` +
+        `Set ZAVORTH_VISION_MODEL.`
+      );
   }
 }
 

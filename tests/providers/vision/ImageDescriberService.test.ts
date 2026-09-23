@@ -14,6 +14,7 @@ const audio: InlineData = { mimeType: 'audio/mpeg', data: 'YXVkaW8=' };
 function makeService(overrides: Partial<ConstructorParameters<typeof ImageDescriberService>[0]> = {}) {
   return new ImageDescriberService({
     env: { ZAVORTH_VISION_PROVIDER: 'openai', ZAVORTH_VISION_MODEL: 'gpt-4o' },
+    cheapestVisionModelFor: () => null,
     ...overrides,
   });
 }
@@ -47,14 +48,27 @@ describe('ImageDescriberService', () => {
     it('throws unavailable when explicit provider has no default model', () => {
       const service = new ImageDescriberService({
         env: { ZAVORTH_VISION_PROVIDER: 'custom-llm' },
+        cheapestVisionModelFor: () => null,
       });
       expect(() => service.resolveTarget()).toThrow(VisionDescriberUnavailableError);
+    });
+
+    it('falls back to the cheapest catalog vision model when the typed table misses', () => {
+      const service = new ImageDescriberService({
+        env: { ZAVORTH_VISION_PROVIDER: 'custom-llm' },
+        cheapestVisionModelFor: () => 'cheap-vision',
+      });
+      expect(service.resolveTarget()).toEqual({
+        providerId: 'custom-llm',
+        modelId: 'cheap-vision',
+      });
     });
 
     it('falls back to the best configured vision provider', () => {
       const service = new ImageDescriberService({
         env: {},
         findVisionProvider: () => ({ id: 'anthropic' }),
+        cheapestVisionModelFor: () => null,
       });
       expect(service.resolveTarget()).toEqual({
         providerId: 'anthropic',
@@ -66,6 +80,7 @@ describe('ImageDescriberService', () => {
       const service = new ImageDescriberService({
         env: {},
         findVisionProvider: () => null,
+        cheapestVisionModelFor: () => null,
       });
       expect(() => service.resolveTarget()).toThrow(VisionDescriberUnavailableError);
       expect(() => service.resolveTarget()).toThrow(/ZAVORTH_VISION_PROVIDER/);

@@ -12,7 +12,7 @@ export interface ModelCapabilities {
 
 export interface ModelCapabilitiesInput {
   readonly protocol: string;
-  readonly pluginVision?: boolean;
+  readonly resolvedVision?: boolean;
   readonly pluginVisionToolMessages?: boolean;
   readonly pluginPromptCaching?: boolean;
   readonly pluginOmitTemperature?: boolean;
@@ -97,7 +97,7 @@ export function resolveModelCapabilities(input: ModelCapabilitiesInput): ModelCa
     }
   }
   return {
-    vision: input.pluginVision ?? base.vision,
+    vision: input.resolvedVision ?? base.vision,
     visionToolMessages: input.pluginVisionToolMessages ?? base.visionToolMessages,
     promptCaching: input.pluginPromptCaching ?? base.promptCaching,
     omitTemperature:

@@ -335,7 +335,15 @@ export class DynamicModelCatalogService {
     });
   }
 
-  static resolveAuxModelId(providerId: string): string | null {
+  /**
+   * Cheapest model by input cost for auxiliary (side-task) work. With
+   * options.requireVision, only models carrying the catalog `attachment`
+   * (vision) evidence qualify.
+   */
+  static resolveAuxModelId(
+    providerId: string,
+    options?: { readonly requireVision?: boolean },
+  ): string | null {
     const provider = this.loadCatalog().get(providerId.toLowerCase());
     if (!provider?.models) {
       return null;
@@ -343,6 +351,9 @@ export class DynamicModelCatalogService {
     let bestId: string | null = null;
     let bestCost = Number.POSITIVE_INFINITY;
     for (const [key, model] of Object.entries(provider.models)) {
+      if (options?.requireVision && model.attachment !== true) {
+        continue;
+      }
       const inputCost = model.cost?.input;
       if (typeof inputCost !== 'number' || !(inputCost < bestCost)) {
         continue;

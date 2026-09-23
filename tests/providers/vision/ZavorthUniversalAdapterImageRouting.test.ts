@@ -6,6 +6,7 @@ import {
   ImageDescriberService,
   setImageDescriberForTests,
 } from '../../../src/providers/vision/ImageDescriberService.js';
+import { setLiveVisionDepsForTests } from '../../../src/providers/catalog/ModelCapabilitiesSource.js';
 import type { ChatMessage, LlmResponse, LlmStreamEvent } from '../../../src/providers/ILlmProvider.js';
 
 const CAPS_NO_VISION: ModelCapabilities = {
@@ -92,6 +93,10 @@ beforeEach(() => {
   );
 });
 
+afterEach(() => {
+  setLiveVisionDepsForTests(null);
+});
+
 afterAll(() => {
   setImageDescriberForTests(null);
 });
@@ -160,5 +165,85 @@ describe('ZavorthUniversalAdapter image routing', () => {
     expect(capture.messages?.[0].inlineData).toBeUndefined();
     expect(capture.messages?.[0].content).toContain('A red square.');
     expect(events).toHaveLength(1);
+  });
+});
+
+describe('ZavorthUniversalAdapter live catalog vision upgrade', () => {
+  it('upgrades to native delivery when live catalog evidence arrives (flag on)', async () => {
+    let attachment: boolean | undefined;
+    const refreshCatalog = jest.fn(async () => {
+      attachment = true;
+    });
+    setLiveVisionDepsForTests({
+      env: { ZAVORTH_LIVE_CATALOG: '1' },
+      refreshCatalog,
+      lookupAttachment: () => attachment,
+    });
+    const adapter = makeAdapter({ imageInputMode: 'auto' });
+    await adapter.chat(imageMessage());
+
+    expect(refreshCatalog).toHaveBeenCalledTimes(1);
+    expect(describeFn).not.toHaveBeenCalled();
+    expect(capture.messages?.[0].inlineData).toEqual([image]);
+  });
+
+  it('keeps describing when the live flag is off (default behavior)', async () => {
+    const refreshCatalog = jest.fn();
+    setLiveVisionDepsForTests({
+      env: {},
+      refreshCatalog,
+      lookupAttachment: () => false,
+    });
+    const adapter = makeAdapter({ imageInputMode: 'auto' });
+    await adapter.chat(imageMessage());
+
+    expect(refreshCatalog).not.toHaveBeenCalled();
+    expect(describeFn).toHaveBeenCalledTimes(1);
+    expect(capture.messages?.[0].inlineData).toBeUndefined();
+  });
+
+  it('honors an explicit plugin vision=false veto over live evidence', async () => {
+    const refreshCatalog = jest.fn();
+    setLiveVisionDepsForTests({
+      env: { ZAVORTH_LIVE_CATALOG: '1' },
+      refreshCatalog,
+      lookupAttachment: () => true,
+    });
+    const adapter = makeAdapter({ imageInputMode: 'auto', pluginVision: false });
+    await adapter.chat(imageMessage());
+
+    expect(refreshCatalog).not.toHaveBeenCalled();
+    expect(describeFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('degrades to describing when the live refresh fails', async () => {
+    setLiveVisionDepsForTests({
+      env: { ZAVORTH_LIVE_CATALOG: '1' },
+      refreshCatalog: jest.fn().mockRejectedValue(new Error('offline')),
+      lookupAttachment: () => false,
+    });
+    const adapter = makeAdapter({ imageInputMode: 'auto' });
+    await adapter.chat(imageMessage());
+
+    expect(describeFn).toHaveBeenCalledTimes(1);
+    expect(capture.messages?.[0].inlineData).toBeUndefined();
+  });
+
+  it('checks the live catalog at most once per adapter instance', async () => {
+    let attachment: boolean | undefined;
+    const refreshCatalog = jest.fn(async () => {
+      attachment = true;
+    });
+    setLiveVisionDepsForTests({
+      env: { ZAVORTH_LIVE_CATALOG: '1' },
+      refreshCatalog,
+      lookupAttachment: () => attachment,
+    });
+    const adapter = makeAdapter({ imageInputMode: 'auto' });
+    await adapter.chat(imageMessage());
+    await adapter.chat(imageMessage());
+
+    expect(refreshCatalog).toHaveBeenCalledTimes(1);
+    expect(describeFn).not.toHaveBeenCalled();
   });
 });

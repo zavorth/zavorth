@@ -44,6 +44,7 @@ export interface AdapterConfig {
   readonly hooks?: ProviderHooks;
   readonly onMetrics?: (metrics: ProviderMetrics) => void;
   readonly modelCapabilities?: ModelCapabilities;
+  readonly pluginVision?: boolean;
   readonly unitPrices?: TokenUnitPrices;
   readonly authType?: string;
   readonly imageInputMode?: ImageInputMode;

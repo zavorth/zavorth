@@ -8,7 +8,9 @@ import { getCredentialPool, type CredentialPool } from './auth/CredentialPool.js
 import {
   decideImageDelivery,
   messagesContainImages,
+  type ImageInputMode,
 } from './vision/ImageInputRouter.js';
+import { resolveVisionWithOptionalLive } from './catalog/ModelCapabilitiesSource.js';
 import {
   getImageDescriber,
   isVisionDescriptionActive,
@@ -42,6 +44,8 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
 
   private warnedVision = false;
   private warnedVisionFallback = false;
+  private liveVisionChecked = false;
+  private liveVisionSupported = false;
 
   private resolveAdapter() {
     const adapter = ProtocolRegistry.get(this.protocolId);
@@ -99,11 +103,11 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
     if (!messagesContainImages(messages)) {
       return messages;
     }
-    const caps = this.config.modelCapabilities;
     const mode = this.config.imageInputMode ?? 'auto';
-    const delivery = decideImageDelivery(mode, caps?.vision ?? false);
+    const vision = await this.resolveEffectiveVision(mode);
+    const delivery = decideImageDelivery(mode, vision);
     if (delivery === 'native') {
-      if (!caps?.vision && !this.warnedVision) {
+      if (!vision && !this.warnedVision) {
         this.warnedVision = true;
         logger.warn(
           '[Provider] Image content sent to a model without vision support (imageInputMode=native).',
@@ -135,6 +139,38 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
       }
       return messages;
     }
+  }
+
+  /**
+   * Effective vision support for image routing: static capabilities first,
+   * then a single flag-gated live catalog check per adapter in auto mode.
+   * Explicit plugin vision=false vetoes the live upgrade.
+   */  private async resolveEffectiveVision(mode: ImageInputMode): Promise<boolean> {
+    if (this.config.modelCapabilities?.vision) {
+      return true;
+    }
+    if (this.liveVisionSupported) {
+      return true;
+    }
+    if (mode !== 'auto' || this.liveVisionChecked || this.config.pluginVision === false) {
+      return false;
+    }
+    this.liveVisionChecked = true;
+    const live = await resolveVisionWithOptionalLive({
+      providerId: this.config.providerId,
+      modelId: this.config.defaultModel,
+      protocol: this.config.protocol,
+      pluginVision: this.config.pluginVision,
+    });
+    if (live.vision) {
+      this.liveVisionSupported = true;
+      logger.debug(
+        '[Provider] Catalog evidence confirmed vision support; sending images natively.',
+        { provider: this.config.providerId, model: this.config.defaultModel, source: live.source },
+      );
+      return true;
+    }
+    return false;
   }
 
   private emitMetrics(

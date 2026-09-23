@@ -4,7 +4,8 @@ import { providerCatalogRegistry, type ProviderCatalogUpdate, type ProviderReadi
 import { DynamicModelCatalogService } from '../services/providers/catalog/DynamicModelCatalogService.js';
 import { ZavorthUniversalAdapter } from './ZavorthUniversalAdapter.js';
 import type { AdapterConfig } from './protocols/ProtocolAdapter.js';
-import { resolveModelCapabilities } from './protocols/ModelCapabilities.js';
+import { resolveModelCapabilities, type ModelCapabilities } from './protocols/ModelCapabilities.js';
+import { resolveVisionSync } from './catalog/ModelCapabilitiesSource.js';
 import type { ILlmProvider } from './ILlmProvider.js';
 import { wrapLlmProviderWithEgressGuard } from '../security/LlmEgressGuard.js';
 import { EmulatedToolCallingProviderDecorator } from './EmulatedToolCallingProviderDecorator.js';
@@ -279,7 +280,7 @@ export class ProviderFactory {
     providerId: string,
     protocol: string,
     modelName: string | undefined,
-  ) {
+  ): { capabilities: ModelCapabilities; pluginVision: boolean | undefined } {
     const pluginCapabilities = getProviderPlugin(providerId)?.metadata.capabilities;
     const model = modelName
       ? DynamicModelCatalogService.getModel(modelName, providerId)
@@ -289,15 +290,24 @@ export class ProviderFactory {
           .map((variant) => variant.effort)
           .filter((effort): effort is string => typeof effort === 'string')
       : [];
-    return resolveModelCapabilities({
+    const vision = resolveVisionSync({
+      providerId,
+      modelId: modelName,
       protocol,
       pluginVision: pluginCapabilities?.vision,
-      pluginVisionToolMessages: pluginCapabilities?.visionToolMessages,
-      pluginPromptCaching: pluginCapabilities?.promptCaching,
-      modelTemperatureSupported: model?.temperature,
-      modelReasoningSupported: model?.reasoning,
-      modelReasoningEfforts: variants,
     });
+    return {
+      capabilities: resolveModelCapabilities({
+        protocol,
+        resolvedVision: vision.vision,
+        pluginVisionToolMessages: pluginCapabilities?.visionToolMessages,
+        pluginPromptCaching: pluginCapabilities?.promptCaching,
+        modelTemperatureSupported: model?.temperature,
+        modelReasoningSupported: model?.reasoning,
+        modelReasoningEfforts: variants,
+      }),
+      pluginVision: pluginCapabilities?.vision,
+    };
   }
 
   private static resolveUnitPrices(
@@ -333,17 +343,19 @@ export class ProviderFactory {
       if (!target.modelName) {
         throw new Error(`Provider ${target.providerName} requires an explicit default model`);
       }
+      const resolved = this.resolveCapabilities(
+        target.providerName,
+        'openai_compatible',
+        target.modelName,
+      );
       return new ZavorthUniversalAdapter({
         providerId: target.providerName,
         baseUrl: target.baseUrl,
         apiKey: target.apiKey || '',
         defaultModel: target.modelName,
         protocol: 'openai_compatible',
-        modelCapabilities: this.resolveCapabilities(
-          target.providerName,
-          'openai_compatible',
-          target.modelName,
-        ),
+        modelCapabilities: resolved.capabilities,
+        pluginVision: resolved.pluginVision,
         unitPrices: this.resolveUnitPrices(target.providerName, target.modelName),
         authType: providerCatalogRegistry.get(target.providerName)?.authType,
         imageInputMode: resolveImageInputMode(process.env),
@@ -369,17 +381,19 @@ export class ProviderFactory {
       throw new Error(`Provider ${target.providerName} has no configured base URL`);
     }
 
+    const resolved = this.resolveCapabilities(
+      entry.id,
+      entry.protocol,
+      target.modelName || entry.defaultModel,
+    );
     return new ZavorthUniversalAdapter({
       providerId: entry.id,
       baseUrl,
       apiKey,
       defaultModel: entry.defaultModel,
       protocol: entry.protocol as AdapterConfig['protocol'],
-      modelCapabilities: this.resolveCapabilities(
-        entry.id,
-        entry.protocol,
-        target.modelName || entry.defaultModel,
-      ),
+      modelCapabilities: resolved.capabilities,
+      pluginVision: resolved.pluginVision,
       unitPrices: this.resolveUnitPrices(entry.id, target.modelName || entry.defaultModel),
       authType: entry.authType,
       imageInputMode: resolveImageInputMode(process.env),
