@@ -153,13 +153,12 @@ export class ZavorthMcpClient extends EventEmitter {
 
     // Negotiate capabilities with the server (F26.1) — no per-vendor branches,
     // strictly declarative read of what the server offers.
-    const negotiation = await negotiateWithServer(client, transport).catch((error: unknown) => {
-      logger.warn(`[ZavorthMcpClient] capability negotiation failed for ${registration.id}: ${asErrorLike(error).message}`);
-      return null;
-    });
-    if (negotiation) {
+    try {
+      const negotiation = readNegotiatedSupport(client.getServerCapabilities() as Record<string, unknown> | undefined);
       entry.capabilitySupport = negotiation.support;
       entry.capabilityMatrix = negotiation.matrix;
+    } catch (error: unknown) {
+      logger.warn(`[ZavorthMcpClient] capability negotiation failed for ${registration.id}: ${asErrorLike(error).message}`);
     }
 
     this.emit('server:connected', {

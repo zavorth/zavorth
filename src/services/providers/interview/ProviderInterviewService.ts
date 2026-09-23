@@ -26,7 +26,6 @@ import { ProviderAuthoringService } from '../authoring/ProviderAuthoringService.
 import { updateProviderInZavorthYaml } from '../../../config/zavorthYaml.js';
 import { getI18nService } from '../../../i18n/ZavorthI18nService.js';
 import { ProviderFactory } from '../../../providers/ProviderFactory.js';
-import { ZavorthUniversalDynamicAdapter } from '../../../providers/ZavorthUniversalDynamicAdapter.js';
 import {
   createSurfaceResponse,
   type SurfaceResponse,

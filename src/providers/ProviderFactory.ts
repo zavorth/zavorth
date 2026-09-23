@@ -2,72 +2,15 @@ import { type ProviderCatalogEntry } from '../services/providers/catalog/Univers
 import { ZavorthProviderFuzzyResolver, ProviderMatch } from '../services/providers/catalog/ZavorthProviderFuzzyResolver.js';
 import { providerCatalogRegistry, type ProviderCatalogUpdate, type ProviderReadiness, type RegisteredProvider } from '../services/providers/catalog/ProviderCatalogRegistry.js';
 import { DynamicModelCatalogService } from '../services/providers/catalog/DynamicModelCatalogService.js';
-import { ZavorthUniversalDynamicAdapter, type DynamicAdapterConfig } from './ZavorthUniversalDynamicAdapter.js';
-import type { ChatMessage, ILlmProvider, LlmResponse, ProviderChatOptions, ToolDefinition } from './ILlmProvider.js';
+import { ZavorthUniversalAdapter } from './ZavorthUniversalAdapter.js';
+import type { AdapterConfig } from './protocols/ProtocolAdapter.js';
+import { resolveModelCapabilities } from './protocols/ModelCapabilities.js';
+import type { ILlmProvider } from './ILlmProvider.js';
 import { wrapLlmProviderWithEgressGuard } from '../security/LlmEgressGuard.js';
 import { EmulatedToolCallingProviderDecorator } from './EmulatedToolCallingProviderDecorator.js';
 import { getProviderPlugin } from './plugin/ProviderPluginSeam.js';
-
-export interface DedicatedOpenAiCompatibleProviderConfig {
-  modelEnv: string;
-  defaultModel: string;
-  baseUrl: string;
-}
-
-export const DEDICATED_OPENAI_COMPATIBLE_PROVIDERS: Record<string, DedicatedOpenAiCompatibleProviderConfig> = {
-  groq: {
-    modelEnv: 'GROQ_API_KEY',
-    defaultModel: 'llama-3.3-70b-versatile',
-    baseUrl: 'https://api.groq.com/openai/v1',
-  },
-  xai: {
-    modelEnv: 'XAI_API_KEY',
-    defaultModel: 'grok-4',
-    baseUrl: 'https://api.x.ai/v1',
-  },
-  mistral: {
-    modelEnv: 'MISTRAL_API_KEY',
-    defaultModel: 'mistral-large-latest',
-    baseUrl: 'https://api.mistral.ai/v1',
-  },
-  cerebras: {
-    modelEnv: 'CEREBRAS_API_KEY',
-    defaultModel: 'llama-3.3-70b',
-    baseUrl: 'https://api.cerebras.ai/v1',
-  },
-  together: {
-    modelEnv: 'TOGETHER_API_KEY',
-    defaultModel: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-    baseUrl: 'https://api.together.xyz/v1',
-  },
-  nvidia: {
-    modelEnv: 'NVIDIA_API_KEY',
-    defaultModel: 'meta/llama-3.3-70b-instruct',
-    baseUrl: 'https://integrate.api.nvidia.com/v1',
-  },
-};
-
-class DynamicAdapterProvider implements ILlmProvider {
-  public readonly name: string;
-  private readonly adapter: ZavorthUniversalDynamicAdapter;
-
-  constructor(name: string, adapter: ZavorthUniversalDynamicAdapter) {
-    this.name = name;
-    this.adapter = adapter;
-  }
-
-  async chat(messages: ChatMessage[], tools?: ToolDefinition[], options?: ProviderChatOptions): Promise<LlmResponse> {
-    return this.adapter.chat(messages, tools, options);
-  }
-
-  async *streamChat(
-    messages: ChatMessage[],
-    tools?: ToolDefinition[],
-    options?: ProviderChatOptions,
-  ): AsyncIterable<import('./ILlmProvider.js').LlmStreamEvent> {
-    yield* this.adapter.streamChat(messages, tools, options);
-  }
-}
+import { resolveImageInputMode } from './vision/ImageInputRouter.js';
+import './protocols/index.js';
 
 export interface RuntimeTarget {
   providerName: string;
@@ -86,17 +29,19 @@ export type ProviderFactoryRuntimeTarget = RuntimeTarget & {
 };
 
 export interface ProviderFactoryRouteInput {
+  selectedId?: string;
+  q?: string | null;
   providerName?: string;
   providerId?: string;
-  providerLabel?: string;
   routeId?: string;
+  providerLabel?: string;
   routeKind?: string;
+  credentialRef?: string;
   modelName?: string;
   modelLabel?: string;
   familyId?: string;
   credentialKind?: string;
-  credentialRef?: string | null;
-  catalogSource?: string;
+  catalogSource?: 'bundled' | 'remote' | 'auto';
   readiness?: string;
   ready?: boolean;
   fallbackRouteIds?: string[];
@@ -104,8 +49,7 @@ export interface ProviderFactoryRouteInput {
   capabilities?: string[];
   modalities?: string[];
   limitations?: string[];
-  baseUrlRef?: string | null;
-  adapterKind?: string;
+  baseUrlRef?: string;
 }
 
 export interface ProviderFactoryCreateInput extends ProviderFactoryRouteInput {
@@ -205,8 +149,7 @@ export class ProviderFactory {
         credentialEnv: plugin.metadata.credentialEnv,
       });
     } else {
-      const adapter = this.buildSingleProvider(target);
-      provider = new DynamicAdapterProvider(target.providerName, adapter);
+      provider = this.buildSingleProvider(target);
     }
     const guarded = wrapLlmProviderWithEgressGuard(provider);
     const decorated = new EmulatedToolCallingProviderDecorator(guarded, {
@@ -258,7 +201,7 @@ export class ProviderFactory {
     }
     const match = this.resolver.resolveProviderInput(raw);
     if (!match.provider) {
-      throw new Error(this.formatUnknownProviderMessage(input, match));
+      throw new Error(`Provider not registered: ${input}`);
     }
     return match.provider.id;
   }
@@ -285,7 +228,7 @@ export class ProviderFactory {
         modelName: inputObj.modelName,
         runtimeSupported: true,
         adapterKind: 'openai_compatible',
-        apiKey: inputObj.apiKey !== undefined ? inputObj.apiKey : process.env[inputObj.credentialRef || 'OPENAI_API_KEY'],
+        apiKey: inputObj?.apiKey !== undefined ? inputObj.apiKey : process.env[inputObj.credentialRef || 'OPENAI_API_KEY'],
         baseUrl: inputObj.baseUrl,
         firstClassProvider: false,
         genericCompatible: true,
@@ -305,16 +248,15 @@ export class ProviderFactory {
         modelName,
         runtimeSupported: true,
         adapterKind: 'openai_compatible',
-        apiKey: inputObj?.apiKey !== undefined ? inputObj.apiKey : (provider.apiKeyEnv ? process.env[provider.apiKeyEnv] : '') || '',
+        apiKey: inputObj?.apiKey !== undefined ? inputObj?.apiKey : (provider.apiKeyEnv ? process.env[provider.apiKeyEnv] : '') || '',
         baseUrl: inputObj?.baseUrl || provider.baseUrl || '',
         firstClassProvider: false,
-        genericCompatible: true,
         explanation: match.explanation,
       };
     }
 
     const isFirstClass = provider.runtimeSupported;
-    const adapterKind = isFirstClass && provider.id !== 'ollama' ? (provider.id in DEDICATED_OPENAI_COMPATIBLE_PROVIDERS ? 'openai_compatible' : 'bespoke') : provider.protocol;
+    const adapterKind = isFirstClass && provider.id !== 'ollama' ? (provider.openaiCompatible ? 'openai_compatible' : 'bespoke') : provider.protocol;
 
     const dynamicProvider = DynamicModelCatalogService.getProvider(provider.id);
     const envKey = dynamicProvider?.env?.[0] || provider.envKey;
@@ -333,7 +275,53 @@ export class ProviderFactory {
     };
   }
 
-  static buildSingleProvider(target: ProviderFactoryRuntimeTarget): ZavorthUniversalDynamicAdapter {
+  private static resolveCapabilities(
+    providerId: string,
+    protocol: string,
+    modelName: string | undefined,
+  ) {
+    const pluginCapabilities = getProviderPlugin(providerId)?.metadata.capabilities;
+    const model = modelName
+      ? DynamicModelCatalogService.getModel(modelName, providerId)
+      : null;
+    const variants = modelName
+      ? DynamicModelCatalogService.getModelVariants(modelName, providerId)
+          .map((variant) => variant.effort)
+          .filter((effort): effort is string => typeof effort === 'string')
+      : [];
+    return resolveModelCapabilities({
+      protocol,
+      pluginVision: pluginCapabilities?.vision,
+      pluginVisionToolMessages: pluginCapabilities?.visionToolMessages,
+      pluginPromptCaching: pluginCapabilities?.promptCaching,
+      modelTemperatureSupported: model?.temperature,
+      modelReasoningSupported: model?.reasoning,
+      modelReasoningEfforts: variants,
+    });
+  }
+
+  private static resolveUnitPrices(
+    providerId: string,
+    modelName: string | undefined,
+  ): { inputPerMillionUsd?: number; outputPerMillionUsd?: number } | undefined {
+    if (!modelName) {
+      return undefined;
+    }
+    const cost = DynamicModelCatalogService.getModel(modelName, providerId)?.cost;
+    if (!cost) {
+      return undefined;
+    }
+    const prices: { inputPerMillionUsd?: number; outputPerMillionUsd?: number } = {};
+    if (typeof cost.input === 'number') {
+      prices.inputPerMillionUsd = cost.input;
+    }
+    if (typeof cost.output === 'number') {
+      prices.outputPerMillionUsd = cost.output;
+    }
+    return Object.keys(prices).length > 0 ? prices : undefined;
+  }
+
+  static buildSingleProvider(target: ProviderFactoryRuntimeTarget): ZavorthUniversalAdapter {
     if (target.genericCompatible && target.adapterKind === 'openai_compatible') {
       const entry = providerCatalogRegistry.get(target.providerName);
       if (entry && !entry.runtimeSupported) {
@@ -345,12 +333,20 @@ export class ProviderFactory {
       if (!target.modelName) {
         throw new Error(`Provider ${target.providerName} requires an explicit default model`);
       }
-      return new ZavorthUniversalDynamicAdapter({
+      return new ZavorthUniversalAdapter({
         providerId: target.providerName,
         baseUrl: target.baseUrl,
         apiKey: target.apiKey || '',
         defaultModel: target.modelName,
         protocol: 'openai_compatible',
+        modelCapabilities: this.resolveCapabilities(
+          target.providerName,
+          'openai_compatible',
+          target.modelName,
+        ),
+        unitPrices: this.resolveUnitPrices(target.providerName, target.modelName),
+        authType: providerCatalogRegistry.get(target.providerName)?.authType,
+        imageInputMode: resolveImageInputMode(process.env),
       });
     }
 
@@ -373,50 +369,28 @@ export class ProviderFactory {
       throw new Error(`Provider ${target.providerName} has no configured base URL`);
     }
 
-    return new ZavorthUniversalDynamicAdapter({
+    return new ZavorthUniversalAdapter({
       providerId: entry.id,
       baseUrl,
       apiKey,
       defaultModel: entry.defaultModel,
-      protocol: entry.protocol as DynamicAdapterConfig['protocol'],
+      protocol: entry.protocol as AdapterConfig['protocol'],
+      modelCapabilities: this.resolveCapabilities(
+        entry.id,
+        entry.protocol,
+        target.modelName || entry.defaultModel,
+      ),
+      unitPrices: this.resolveUnitPrices(entry.id, target.modelName || entry.defaultModel),
+      authType: entry.authType,
+      imageInputMode: resolveImageInputMode(process.env),
     });
   }
 
   private static getBaseUrl(entry: ProviderCatalogEntry): string | undefined {
-    const dedicated = DEDICATED_OPENAI_COMPATIBLE_PROVIDERS[entry.id];
-    if (dedicated) {
-      return dedicated.baseUrl;
-    }
-
     const dynamicProvider = DynamicModelCatalogService.getProvider(entry.id);
     if (dynamicProvider?.api) {
       return dynamicProvider.api;
     }
-
-    const defaultUrls: Record<string, string> = {
-      openai: 'https://api.openai.com/v1',
-      anthropic: 'https://api.anthropic.com/v1',
-      gemini: 'https://generativelanguage.googleapis.com/v1beta',
-      perplexity: 'https://api.perplexity.ai',
-      fireworks: 'https://api.fireworks.ai/inference/v1',
-      deepseek: 'https://api.deepseek.com/v1',
-      cohere: 'https://api.cohere.ai/v1',
-      openrouter: 'https://openrouter.ai/api/v1',
-      portkey: 'https://api.portkey.ai/v1',
-      liteLLM: 'http://localhost:4000/v1',
-      sambanova: 'https://api.sambanova.ai/v1',
-      kimi: 'https://api.moonshot.cn/v1',
-      zhipu: 'https://open.bigmodel.cn/api/paas/v4',
-      baichuan: 'https://api.baichuan-ai.com/v1',
-      minimax: 'https://api.minimax.chat/v1',
-      qwen: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-      ollama: 'http://localhost:11434/v1',
-      lmstudio: 'http://localhost:1234/v1',
-      jan: 'http://localhost:1337/v1',
-      gpt4all: 'http://localhost:4891/v1',
-      'llama.cpp': 'http://localhost:8080/v1',
-    };
-
-    return defaultUrls[entry.id];
+    return entry.baseUrl || undefined;
   }
 }

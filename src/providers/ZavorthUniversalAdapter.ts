@@ -1,0 +1,313 @@
+import type { AdapterConfig } from './protocols/ProtocolAdapter.js';
+import { ProtocolRegistry } from './protocols/ProtocolRegistry.js';
+import { clampReasoningEffort, type ModelCapabilities } from './protocols/ModelCapabilities.js';
+import { estimateUsageCostUsd } from './protocols/ProviderCost.js';
+import { withProviderErrorDetails } from './protocols/ProviderFailure.js';
+import { getAuth } from './auth/Registry.js';
+import {
+  decideImageDelivery,
+  messagesContainImages,
+} from './vision/ImageInputRouter.js';
+import {
+  getImageDescriber,
+  isVisionDescriptionActive,
+} from './vision/ImageDescriberService.js';
+import { logger } from '../logger.js';
+import type {
+  ChatMessage,
+  ILlmProvider,
+  LlmResponse,
+  LlmStreamEvent,
+  ProviderChatOptions,
+  ToolDefinition
+} from './ILlmProvider.js';
+
+export class ZavorthUniversalAdapter implements ILlmProvider {
+  public readonly name: string;
+  private readonly config: AdapterConfig;
+  private readonly protocolId: string;
+
+  constructor(config: AdapterConfig) {
+    this.name = config.providerId;
+    this.config = { ...config };
+    this.protocolId = config.protocol.toLowerCase().trim();
+    if (!ProtocolRegistry.has(this.protocolId)) {
+      throw new Error(
+        `Protocol '${config.protocol}' is not registered. ` +
+        `Available protocols: ${ProtocolRegistry.list().join(', ')}`
+      );
+    }
+  }
+
+  private warnedVision = false;
+  private warnedVisionFallback = false;
+
+  private resolveAdapter() {
+    const adapter = ProtocolRegistry.get(this.protocolId);
+    if (!adapter) {
+      throw new Error(`Protocol '${this.config.protocol}' is not registered.`);
+    }
+    return adapter;
+  }
+
+  getModelCapabilities(): ModelCapabilities | null {
+    return this.config.modelCapabilities ?? null;
+  }
+
+  private effectiveOptions(
+    options: ProviderChatOptions | undefined,
+  ): ProviderChatOptions | undefined {
+    const caps = this.config.modelCapabilities;
+    if (!caps) {
+      return options;
+    }
+    if (!caps.omitTemperature && options?.reasoningEffort === undefined) {
+      return options;
+    }
+    const out: ProviderChatOptions = { ...(options ?? {}) };
+    if (caps.omitTemperature && out.temperature !== undefined) {
+      delete out.temperature;
+    }
+    if (out.reasoningEffort !== undefined) {
+      const clamped = clampReasoningEffort(out.reasoningEffort, caps.reasoningVocabulary);
+      if (clamped === undefined) {
+        delete out.reasoningEffort;
+      } else {
+        out.reasoningEffort = clamped;
+      }
+    }
+    return out;
+  }
+
+  private applyCapabilitiesToMessages(messages: ChatMessage[]): ChatMessage[] {
+    const caps = this.config.modelCapabilities;
+    const cacheSupported = caps?.promptCaching ?? false;
+    const needsStrip = messages.some((m) => m.cacheBreakpoint === true);
+    if (needsStrip && !cacheSupported) {
+      return messages.map((m) =>
+        m.cacheBreakpoint ? { ...m, cacheBreakpoint: undefined } : m,
+      );
+    }
+    return messages;
+  }
+
+  private async routeImageContent(messages: ChatMessage[]): Promise<ChatMessage[]> {
+    if (isVisionDescriptionActive()) {
+      return messages;
+    }
+    if (!messagesContainImages(messages)) {
+      return messages;
+    }
+    const caps = this.config.modelCapabilities;
+    const mode = this.config.imageInputMode ?? 'auto';
+    const delivery = decideImageDelivery(mode, caps?.vision ?? false);
+    if (delivery === 'native') {
+      if (!caps?.vision && !this.warnedVision) {
+        this.warnedVision = true;
+        logger.warn(
+          '[Provider] Image content sent to a model without vision support (imageInputMode=native).',
+          { provider: this.config.providerId, model: this.config.defaultModel },
+        );
+      }
+      return messages;
+    }
+    try {
+      return await getImageDescriber().replaceImagesWithNotes(messages);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      if (mode === 'text') {
+        throw new Error(
+          `Image input cannot be delivered to "${this.config.providerId}" model ` +
+          `"${this.config.defaultModel}": the model lacks vision and text-mode ` +
+          `description failed. ${detail} Configure a vision describer ` +
+          `(ZAVORTH_VISION_PROVIDER/ZAVORTH_VISION_MODEL) or set ` +
+          `ZAVORTH_IMAGE_INPUT_MODE=auto.`,
+          { cause: error },
+        );
+      }
+      if (!this.warnedVisionFallback) {
+        this.warnedVisionFallback = true;
+        logger.warn(
+          '[Provider] Vision describer unavailable; sending image natively to a non-vision model.',
+          { provider: this.config.providerId, model: this.config.defaultModel, error: detail },
+        );
+      }
+      return messages;
+    }
+  }
+
+  private emitMetrics(
+    operation: 'chat' | 'streamChat' | 'healthCheck',
+    startTimeMs: number,
+    success: boolean,
+    error?: string,
+    tokensUsed?: { input: number; output: number }
+  ): void {
+    const endTimeMs = Date.now();
+    this.config.onMetrics?.({
+      providerId: this.config.providerId,
+      operation,
+      startTimeMs,
+      endTimeMs,
+      latencyMs: endTimeMs - startTimeMs,
+      success,
+      error,
+      tokensUsed,
+      estimatedCostUsd: estimateUsageCostUsd(tokensUsed, this.config.unitPrices),
+    });
+  }
+
+  private enrichError(error: unknown): unknown {
+    if (!(error instanceof Error)) {
+      return error;
+    }
+    const details = this.resolveAdapter().classifyError?.(error);
+    return details ? withProviderErrorDetails(error, details) : error;
+  }
+
+  private async withAuthHeaders(config: AdapterConfig): Promise<AdapterConfig> {
+    const authType = config.authType?.trim().toLowerCase();
+    if (!authType || authType === 'api_key') {
+      return config;
+    }
+    let headers: Record<string, string>;
+    try {
+      const auth = getAuth(authType);
+      if (!auth) {
+        return config;
+      }
+      const credentials = await auth.resolveCredentials(process.env);
+      headers = auth.buildHeaders(credentials);
+    } catch (error) {
+      logger.warn('[Provider] Credential resolution failed; continuing without auth headers.', {
+        provider: config.providerId,
+        authType,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return config;
+    }
+    const existing = config.extra?.['headers'];
+    const existingHeaders =
+      existing && typeof existing === 'object' && !Array.isArray(existing)
+        ? (existing as Record<string, string>)
+        : {};
+    return {
+      ...config,
+      extra: { ...config.extra, headers: { ...headers, ...existingHeaders } },
+    };
+  }
+
+  async chat(
+    messages: ChatMessage[],
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined
+  ): Promise<LlmResponse> {
+    const startTimeMs = Date.now();
+    const hooks = this.config.hooks;
+    try {
+      const hookedMessages = hooks?.transformMessages
+        ? hooks.transformMessages(messages, this.config.providerId)
+        : messages;
+      const finalMessages = this.applyCapabilitiesToMessages(
+        await this.routeImageContent(hookedMessages),
+      );
+      const finalOptions = this.effectiveOptions(options);
+      const callConfig = await this.withAuthHeaders(this.config);
+      const adapter = this.resolveAdapter();
+      let response: LlmResponse;
+      try {
+        response = await adapter.chat(callConfig, finalMessages, tools, finalOptions);
+      } catch (error) {
+        if (hooks?.handleError && error instanceof Error) {
+          response = await hooks.handleError(error, this.config.providerId, () =>
+            adapter.chat(callConfig, finalMessages, tools, finalOptions)
+          );
+        } else {
+          throw error;
+        }
+      }
+      this.emitMetrics('chat', startTimeMs, true, undefined, response.tokens);
+      return response;
+    } catch (error) {
+      const enriched = this.enrichError(error);
+      this.emitMetrics(
+        'chat',
+        startTimeMs,
+        false,
+        enriched instanceof Error ? enriched.message : String(enriched)
+      );
+      throw enriched;
+    }
+  }
+
+  async *streamChat(
+    messages: ChatMessage[],
+    tools: ToolDefinition[] | undefined,
+    options: ProviderChatOptions | undefined
+  ): AsyncIterable<LlmStreamEvent> {
+    const startTimeMs = Date.now();
+    const hooks = this.config.hooks;
+    const hookedMessages = hooks?.transformMessages
+      ? hooks.transformMessages(messages, this.config.providerId)
+      : messages;
+    const finalMessages = this.applyCapabilitiesToMessages(
+      await this.routeImageContent(hookedMessages),
+    );
+    const finalOptions = this.effectiveOptions(options);
+    const callConfig = await this.withAuthHeaders(this.config);
+    const adapter = this.resolveAdapter();
+    try {
+      yield* adapter.streamChat(callConfig, finalMessages, tools, finalOptions);
+      this.emitMetrics('streamChat', startTimeMs, true);
+    } catch (error) {
+      const enriched = this.enrichError(error);
+      this.emitMetrics(
+        'streamChat',
+        startTimeMs,
+        false,
+        enriched instanceof Error ? enriched.message : String(enriched)
+      );
+      throw enriched;
+    }
+  }
+
+  async healthCheck(): Promise<{ status: 'healthy' | 'degraded' | 'unhealthy'; latencyMs: number; error?: string }> {
+    const startTimeMs = Date.now();
+    try {
+      const adapter = this.resolveAdapter();
+      if (adapter.healthCheck) {
+        const result = await adapter.healthCheck(this.config);
+        this.emitMetrics('healthCheck', startTimeMs, result.reachable);
+        return result.reachable
+          ? { status: 'healthy', latencyMs: result.latencyMs }
+          : { status: 'unhealthy', latencyMs: result.latencyMs, error: 'Endpoint unreachable' };
+      }
+      if (adapter.fetchModels) {
+        await adapter.fetchModels(this.config);
+        const latencyMs = Date.now() - startTimeMs;
+        this.emitMetrics('healthCheck', startTimeMs, true);
+        return { status: 'healthy', latencyMs };
+      }
+      const latencyMs = Date.now() - startTimeMs;
+      this.emitMetrics('healthCheck', startTimeMs, true);
+      return { status: 'healthy', latencyMs };
+    } catch (error) {
+      const latencyMs = Date.now() - startTimeMs;
+      const message = error instanceof Error ? error.message : String(error);
+      this.emitMetrics('healthCheck', startTimeMs, false, message);
+      return { status: 'unhealthy', latencyMs, error: message };
+    }
+  }
+
+  getProtocol(): string {
+    return this.config.protocol;
+  }
+
+  getBaseUrl(): string {
+    return this.config.baseUrl;
+  }
+
+  getDefaultModel(): string {
+    return this.config.defaultModel;
+  }
+}

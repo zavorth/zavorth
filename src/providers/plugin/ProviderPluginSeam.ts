@@ -26,6 +26,7 @@ export type ProviderPluginCapabilities = {
   tools?: boolean;
   streaming?: boolean;
   vision?: boolean;
+  visionToolMessages?: boolean;
   reasoning?: boolean;
   promptCaching?: boolean;
   structuredOutput?: boolean;

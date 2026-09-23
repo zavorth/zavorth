@@ -1,6 +1,6 @@
 /**
  * Zavorth Dynamic Provider Configuration Schema.
- * Aligns with ZavorthUniversalDynamicAdapter and ProviderRegistry.
+ * Aligns with ZavorthUniversalAdapter, ProtocolRegistry and ProviderFactory.
  */
 
 import { z } from 'zod';

@@ -10,6 +10,7 @@ import { AnthropicAdapter } from '../adapters/llm/providers/AnthropicAdapter.js'
 import { GoogleGenAiAdapter } from '../adapters/llm/providers/GoogleGenAiAdapter.js';
 import { getRuntimeCompositionRoot } from '../runtime/agent/RuntimeCompositionRoot.js';
 import { ServiceCompositionRoot } from '../bootstrap/ServiceCompositionRoot.js';
+import { ensureProviderPluginsLoaded } from '../providers/plugin/ProviderPluginDiscovery.js';
 import { ZavorthCli } from './ZavorthCli.js';
 import { loadConfig } from '../core/config/index.js';
 
@@ -17,6 +18,12 @@ export async function bootstrapZavorthCli(argv: string[] = process.argv.slice(2)
   // Same composition root as the daemon: defaults applied once, core
   // singletons registered for lifecycle ownership.
   ServiceCompositionRoot.bootstrap();
+
+  try {
+    await ensureProviderPluginsLoaded();
+  } catch (error: unknown) {
+    console.warn('[Bootstrap] Provider plugin discovery failed; continuing with built-in providers.');
+  }
 
   const config = loadConfig();
 

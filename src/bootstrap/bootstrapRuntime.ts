@@ -1,6 +1,8 @@
 import { RuntimeArtifactMaintenanceService } from '../services/RuntimeArtifactMaintenanceService.js';
 import { RuntimeLogMaintenanceService } from '../services/RuntimeLogMaintenanceService.js';
 import { ServiceCompositionRoot } from './ServiceCompositionRoot.js';
+import { ensureProviderPluginsLoaded } from '../providers/plugin/ProviderPluginDiscovery.js';
+import { logger } from '../logger.js';
 import { initializeBootstrapFoundation, runCapabilityPreflight, startRemoteRuntimeServices } from './bootstrapFoundation.js';
 import { composeSurfaceRuntime, registerShutdownHandlers, startChannelGateways, startZavorthControlSurface, startRuntimeWatchers } from './bootstrapSurface.js';
 import { createBootstrapSupervisor, printBootstrapBanner, runInitialRuntimeMaintenance } from './bootstrapSupervisor.js';
@@ -11,6 +13,14 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
   // Composition root first: environment-derived defaults and disposable
   // core-service registrations precede anything that could read them.
   ServiceCompositionRoot.bootstrap();
+
+  try {
+    await ensureProviderPluginsLoaded();
+  } catch (error: unknown) {
+    logger.warn('[Bootstrap] Provider plugin discovery failed; continuing with built-in providers.', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 
   const supervisor = createBootstrapSupervisor();
   const runtimeArtifactMaintenanceService = new RuntimeArtifactMaintenanceService();

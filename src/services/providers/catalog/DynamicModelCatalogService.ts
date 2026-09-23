@@ -334,4 +334,22 @@ export class DynamicModelCatalogService {
       reasoningOptions: model.reasoning_options ?? null,
     });
   }
+
+  static resolveAuxModelId(providerId: string): string | null {
+    const provider = this.loadCatalog().get(providerId.toLowerCase());
+    if (!provider?.models) {
+      return null;
+    }
+    let bestId: string | null = null;
+    let bestCost = Number.POSITIVE_INFINITY;
+    for (const [key, model] of Object.entries(provider.models)) {
+      const inputCost = model.cost?.input;
+      if (typeof inputCost !== 'number' || !(inputCost < bestCost)) {
+        continue;
+      }
+      bestCost = inputCost;
+      bestId = model.id || key;
+    }
+    return bestId;
+  }
 }

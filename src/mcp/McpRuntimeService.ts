@@ -6,7 +6,7 @@ import { logger } from '../logger.js';
 import { collapseWhitespace } from '../i18n/caseInsensitiveReplace.js';
 import { LogRepository } from '../storage/LogRepository.js';
 import { BaseTool } from '../tools/BaseTool.js';
-import { ToolRegistry } from '../tools/ToolRegistry.js';
+import { ToolRegistry, type ToolDisposer, type ToolRegistrationOutcome } from '../tools/ToolRegistry.js';
 import { McpClientManager } from './McpClientManager.js';
 import {
   McpManifestLoader,
@@ -83,8 +83,23 @@ class RegistryInterceptor extends ToolRegistry {
     super();
   }
 
-  public override register(tool: BaseTool, securityDefinition?: McpSecurityDefinition): void {
+  public override register(tool: BaseTool, securityDefinition?: McpSecurityDefinition): void;
+  public override register(
+    tool: BaseTool,
+    securityDefinition: McpSecurityDefinition | undefined,
+    disposer: ToolDisposer | undefined,
+    strictCollision: true,
+  ): ToolRegistrationOutcome;
+  public override register(
+    tool: BaseTool,
+    securityDefinition?: McpSecurityDefinition,
+    _disposer?: ToolDisposer,
+    strictCollision?: boolean,
+  ): void | ToolRegistrationOutcome {
     this.onRegister(tool, securityDefinition);
+    if (strictCollision) {
+      return { ok: true, status: 'registered', detectedAt: new Date().toISOString(), toolName: tool.name };
+    }
   }
 
   // Delegate getTool / getAllTools to the real registry so McpClientManager
