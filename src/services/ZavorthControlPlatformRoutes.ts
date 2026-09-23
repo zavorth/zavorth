@@ -89,6 +89,7 @@ export async function handleControlPlatformRoutes(
       const { ZavorthLocalizationService } = await import('./localization/ZavorthLocalizationService.js');
       const { ZavorthOnDemandTranslationService } = await import('./localization/ZavorthOnDemandTranslationService.js');
       const { ZavorthLlmTranslationBridge } = await import('./localization/ZavorthLlmTranslationBridge.js');
+      const { TranslationMemory } = await import('./localization/translation-memory.js');
       const localization = new ZavorthLocalizationService();
       const normalized = localization.normalizeLocaleTag(locale) || locale;
       const builtin = localization.isSupportedLocale(normalized)
@@ -100,6 +101,7 @@ export async function handleControlPlatformRoutes(
       }
       const onDemand = new ZavorthOnDemandTranslationService({
         providerBridge: new ZavorthLlmTranslationBridge(),
+        translationMemory: new TranslationMemory(),
       });
       const catalog = await onDemand.getOrSynthesizeCatalog(locale);
       const source = catalog === (await import('./localization/catalogs/en.js')).en
@@ -136,8 +138,10 @@ export async function handleControlPlatformRoutes(
       }
       const { ZavorthOnDemandTranslationService } = await import('./localization/ZavorthOnDemandTranslationService.js');
       const { ZavorthLlmTranslationBridge } = await import('./localization/ZavorthLlmTranslationBridge.js');
+      const { TranslationMemory } = await import('./localization/translation-memory.js');
       const onDemand = new ZavorthOnDemandTranslationService({
         providerBridge: new ZavorthLlmTranslationBridge(),
+        translationMemory: new TranslationMemory(),
       });
       const translations = await onDemand.getOrTranslateStrings(locale, entries);
       deps.writeJson(res, { ok: true, data: { locale, translations, persisted: true } });

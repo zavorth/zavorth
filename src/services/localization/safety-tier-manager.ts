@@ -29,7 +29,12 @@ export type TranslationSafetyTier = 1 | 2 | 3;
 
 export type TranslationSource = 'human' | 'translation-memory' | 'ai-validated';
 
-export type TranslationOutcomeKind = 'human-served' | 'ai-validated' | 'fallback-english' | 'refused';
+export type TranslationOutcomeKind =
+  | 'human-served'
+  | 'ai-validated'
+  | 'tm-served'
+  | 'fallback-english'
+  | 'refused';
 
 export type UndeclaredLocalePolicy = 'translate-best-effort' | 'refuse';
 
@@ -63,6 +68,7 @@ export interface TierConfidenceCounters {
   readonly declared: boolean;
   humanServed: number;
   aiValidated: number;
+  tmServed: number;
   fallbackEnglish: number;
   refused: number;
 }
@@ -207,6 +213,7 @@ export class SafetyTierManager {
       declared: policy.declared,
       humanServed: 0,
       aiValidated: 0,
+      tmServed: 0,
       fallbackEnglish: 0,
       refused: 0,
     };
@@ -216,6 +223,9 @@ export class SafetyTierManager {
         break;
       case 'ai-validated':
         existing.aiValidated += 1;
+        break;
+      case 'tm-served':
+        existing.tmServed += 1;
         break;
       case 'fallback-english':
         existing.fallbackEnglish += 1;

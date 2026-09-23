@@ -22,6 +22,7 @@ import {
   formatGlossaryInvariant,
   type GlossaryViolation,
 } from './glossary.js';
+import type { TranslationMemory } from './translation-memory.js';
 
 export interface TranslationProviderBridge {
   completePrompt(prompt: string): Promise<string>;
@@ -32,6 +33,8 @@ export interface OnDemandTranslationOptions {
   providerBridge?: TranslationProviderBridge;
   jsonRepairService?: ZavorthJsonSchemaRepairService;
   safetyTierManager?: SafetyTierManager;
+  /** Persistent translation memory; when absent the flow runs memory-cache/AI only. */
+  translationMemory?: TranslationMemory;
 }
 
 export class ZavorthOnDemandTranslationService {
@@ -44,6 +47,7 @@ export class ZavorthOnDemandTranslationService {
   private readonly sectionMemoryCache: Map<string, GatewayCatalogSection>;
   private readonly rejectedDiskCaches: Set<string>;
   private readonly safetyTierManager: SafetyTierManager;
+  private readonly translationMemory: TranslationMemory | null;
   private readonly bestEffortAlerted: Set<string>;
 
   public constructor(options: OnDemandTranslationOptions = {}) {
@@ -55,7 +59,14 @@ export class ZavorthOnDemandTranslationService {
     this.stringsMemoryCache = new Map();
     this.sectionMemoryCache = new Map();
     this.rejectedDiskCaches = new Set();
-    this.safetyTierManager = options.safetyTierManager ?? new SafetyTierManager();
+    this.translationMemory = options.translationMemory ?? null;
+    this.safetyTierManager =
+      options.safetyTierManager ??
+      new SafetyTierManager({
+        translationMemoryAvailable: this.translationMemory
+          ? (locale) => this.translationMemory !== null && this.translationMemory.hasEntries(locale)
+          : undefined,
+      });
     this.bestEffortAlerted = new Set();
 
     this.ensureStorageDir();
@@ -403,6 +414,28 @@ ${payload}`;
     // tier is recorded for confidence metrics only.
     this.noteBestEffortTranslation(normalized, tierPolicy);
 
+    // Translation memory before the provider: repeated phrases are translated
+    // once and reused. Every hit is re-validated against the current
+    // placeholder and glossary rules before it is served.
+    const memoryMatch = this.translationMemory?.lookup(normalized, text) ?? null;
+    if (memoryMatch) {
+      const placeholderDiff = diffPlaceholders(text, memoryMatch.translated);
+      const glossaryDiff = diffGlossaryTerms(text, memoryMatch.translated);
+      if (placeholderDiff.ok && glossaryDiff.ok) {
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'tm-served');
+        this.dynamicStringCache.set(cacheKey, memoryMatch.translated);
+        logger.debug('[OnDemandTranslation] dynamic translation served from translation memory', {
+          locale: normalized,
+          matchType: memoryMatch.matchType,
+        });
+        return memoryMatch.translated;
+      }
+      logger.debug('[OnDemandTranslation] translation-memory hit failed validation; re-synthesizing', {
+        locale: normalized,
+        matchType: memoryMatch.matchType,
+      });
+    }
+
     try {
       const prompt = `Translate the following user interface text into the language with ISO code "${targetLocale}". ${formatGlossaryInvariant()} Output ONLY the translated text without commentary or quotation marks:\n${text}`;
       const response = await this.providerBridge.completePrompt(prompt);
@@ -420,6 +453,7 @@ ${payload}`;
         return text;
       }
       this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
+      this.translationMemory?.store(normalized, text, translated);
       this.dynamicStringCache.set(cacheKey, translated);
       return translated;
     } catch (error: unknown) {
@@ -522,10 +556,37 @@ ${payload}`;
     normalized: string,
     sourceEntries: Record<string, string>,
   ): Promise<Record<string, string>> {
-    if (!this.providerBridge || Object.keys(sourceEntries).length === 0) {
+    if (Object.keys(sourceEntries).length === 0) {
       return {};
     }
-    const payload = JSON.stringify(sourceEntries, null, 2);
+
+    // Translation memory first: entries with a validated remembered
+    // translation never reach the provider, so repeated phrases are
+    // machine-translated once and reused everywhere.
+    const resolved: Record<string, string> = {};
+    const aiPending: Record<string, string> = {};
+    for (const [key, source] of Object.entries(sourceEntries)) {
+      const match = this.translationMemory?.lookup(normalized, source) ?? null;
+      if (match) {
+        const placeholderDiff = diffPlaceholders(source, match.translated);
+        const glossaryDiff = diffGlossaryTerms(source, match.translated);
+        if (placeholderDiff.ok && glossaryDiff.ok) {
+          resolved[key] = match.translated;
+          this.safetyTierManager.recordTranslationOutcome(normalized, 'tm-served');
+          continue;
+        }
+        logger.debug('[OnDemandTranslation] translation-memory hit failed validation; re-translating entry', {
+          locale: normalized,
+          key,
+        });
+      }
+      aiPending[key] = source;
+    }
+
+    if (Object.keys(aiPending).length === 0 || !this.providerBridge) {
+      return resolved;
+    }
+    const payload = JSON.stringify(aiPending, null, 2);
     const prompt = `Translate every value of the following JSON object into the language with ISO code "${normalized}".
 IMPORTANT INVARIANTS:
 1. Keep every JSON key exactly unchanged; keys are stable identifiers, not prose.
@@ -554,14 +615,15 @@ ${payload}`;
       }> = [];
       const unknownKeys: string[] = [];
       for (const [key, value] of Object.entries(clean)) {
-        if (!(key in sourceEntries)) {
+        if (!(key in aiPending)) {
           unknownKeys.push(key);
           continue;
         }
-        const placeholderDiff = diffPlaceholders(sourceEntries[key], value);
-        const glossaryDiff = diffGlossaryTerms(sourceEntries[key], value);
+        const placeholderDiff = diffPlaceholders(aiPending[key], value);
+        const glossaryDiff = diffGlossaryTerms(aiPending[key], value);
         if (placeholderDiff.ok && glossaryDiff.ok) {
           valid[key] = value;
+          this.translationMemory?.store(normalized, aiPending[key], value);
           this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
         } else {
           dropped.push({
@@ -590,13 +652,13 @@ ${payload}`;
           },
         );
       }
-      return valid;
+      return { ...resolved, ...valid };
     } catch (error: unknown) {
       logger.warn('[OnDemandTranslation] entry batch translation failed; returning untranslated', {
         locale: normalized,
         error: error instanceof Error ? error.message : String(error),
       });
-      return {};
+      return resolved;
     }
   }
 

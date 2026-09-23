@@ -190,6 +190,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run i18n:placeholder-check` | `node scripts/i18n-placeholder-check.mjs` |
 | `npm run i18n:safety-check` | `node scripts/i18n-safety-check.mjs` |
 | `npm run i18n:glossary-check` | `node scripts/i18n-glossary-check.mjs` |
+| `npm run i18n:tm-check` | `node scripts/i18n-tm-check.mjs` |
 | `npm run i18n:sync-gateway-catalogs` | `node scripts/sync-gateway-i18n-catalogs.mjs` |
 | `npm run identity:hygiene` | `node scripts/zavorth-native-hygiene-check.mjs` |
 | `npm run identity:public` | `node scripts/zavorth-public-identity-scan.mjs` |

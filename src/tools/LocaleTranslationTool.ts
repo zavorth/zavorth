@@ -9,6 +9,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../providers/ILlmProvider.js';
 import { ZavorthLocalizationService } from '../services/localization/ZavorthLocalizationService.js';
 import { ZavorthOnDemandTranslationService } from '../services/localization/ZavorthOnDemandTranslationService.js';
+import { TranslationMemory } from '../services/localization/translation-memory.js';
 import {
   SUPPORTED_LOCALES,
   LOCALE_ENDONYMS,
@@ -38,7 +39,9 @@ export class LocaleTranslationTool extends BaseTool {
   };
 
   private readonly localizationService = new ZavorthLocalizationService();
-  private readonly onDemandService = new ZavorthOnDemandTranslationService();
+  private readonly onDemandService = new ZavorthOnDemandTranslationService({
+    translationMemory: new TranslationMemory(),
+  });
 
   async execute(args: Record<string, unknown>): Promise<string> {
     const action = String(args.action || 'list').toLowerCase();
