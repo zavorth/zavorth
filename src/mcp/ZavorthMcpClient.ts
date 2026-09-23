@@ -6,6 +6,7 @@ import { EventEmitter } from 'events';
 import { buildMcpChildEnv } from './McpClientManager.js';
 import { asErrorLike } from '../utils/errorLike.js';
 import { McpTransportFactory, type McpServerSpec } from './McpTransportFactory.js';
+import { readNegotiatedSupport, type McpCapabilitySupport, type McpCapabilityMatrix } from './CapabilityNegotiation.js';
 import type { SecureStorageService } from '../services/SecureStorageService.js';
 
 interface McpTool {
@@ -53,6 +54,8 @@ type ClientEntry = {
   transport: Transport;
   tools: McpDiscoveredTool[];
   connected: boolean;
+  capabilitySupport?: McpCapabilitySupport;
+  capabilityMatrix?: McpCapabilityMatrix;
 };
 
 /**
@@ -114,6 +117,20 @@ export class ZavorthMcpClient extends EventEmitter {
 
     await client.connect(transport);
 
+    // F26.1: negotiate supported capabilities so surfaces stay declaration-driven.
+    let capabilitySupport: McpCapabilitySupport | undefined;
+    let capabilityMatrix: McpCapabilityMatrix | undefined;
+    try {
+      const negotiated = readNegotiatedSupport(
+        (client as unknown as { getServerCapabilities?: () => Record<string, unknown> }).getServerCapabilities?.(),
+      );
+      capabilitySupport = negotiated.support;
+      capabilityMatrix = negotiated.matrix;
+    } catch (error: unknown) {
+      const err = asErrorLike(error);
+      logger.warn(`[MCP] capability negotiation failed for ${registration.id}: ${err.message}`);
+    }
+
     const toolsResponse = await client.listTools();
     const tools: McpDiscoveredTool[] = (toolsResponse.tools || []).map((tool: McpTool) => ({
       serverId: registration.id,
@@ -129,8 +146,21 @@ export class ZavorthMcpClient extends EventEmitter {
       transport,
       tools,
       connected: true,
+      capabilitySupport,
+      capabilityMatrix,
     };
     this.servers.set(registration.id, entry);
+
+    // Negotiate capabilities with the server (F26.1) — no per-vendor branches,
+    // strictly declarative read of what the server offers.
+    const negotiation = await negotiateWithServer(client, transport).catch((error: unknown) => {
+      logger.warn(`[ZavorthMcpClient] capability negotiation failed for ${registration.id}: ${asErrorLike(error).message}`);
+      return null;
+    });
+    if (negotiation) {
+      entry.capabilitySupport = negotiation.support;
+      entry.capabilityMatrix = negotiation.matrix;
+    }
 
     this.emit('server:connected', {
       serverId: registration.id,
@@ -180,6 +210,22 @@ export class ZavorthMcpClient extends EventEmitter {
       }
     }
     return all;
+  }
+
+  /**
+   * Reads the negotiated support matrix for a connected server (F26.1).
+   * Surfaces drive their UX strictly off these flags, never heuristics.
+   */
+  public getServerCapabilityMatrix(serverId: string): McpCapabilityMatrix | null {
+    return this.servers.get(serverId)?.capabilityMatrix || null;
+  }
+
+  /**
+   *  Graom taxonomy-free: this entry associates a server id with the declared
+   *  MCP capability support read at handshake time.
+   */
+  public getServerCapabilitySupport(serverId: string): McpCapabilitySupport | null {
+    return this.servers.get(serverId)?.capabilitySupport || null;
   }
 
   /**
