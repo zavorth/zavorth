@@ -128,6 +128,32 @@ export const LOCALE_ALIASES: Record<string, SupportedLocale> = {
 };
 
 /**
+ * Colloquial language names accepted as locale input (Phase 8). Values are
+ * canonical registry tags only — regional forms (pt-BR, pt-PT, en-US) resolve
+ * onto the canonical pair through LOCALE_ALIASES, so every natural name maps
+ * to exactly one registry locale and can never be ambiguous.
+ *
+ * Precedence in resolveLocaleTag: canonical tags and regional aliases always
+ * win over colloquial names (product > regional > colloquial). The maps are
+ * shape-disjoint (registry tags and regional aliases are tag-shaped; these
+ * keys are words), and scripts/i18n-natural-aliases-test.mjs validates that
+ * the disjointness holds.
+ */
+export const NATURAL_LOCALE_ALIASES: Readonly<Record<string, SupportedLocale>> = {
+  americano: 'en',
+  brasileiro: 'pt',
+  english: 'en',
+  // "europeu" is Portuguese-from-Europe (pt-PT in the plan's intent); the
+  // registry keeps one canonical 'pt', so both regional forms alias onto it.
+  europeu: 'pt',
+  ingles: 'en',
+  inglês: 'en',
+  portugues: 'pt',
+  portuguese: 'pt',
+  'português': 'pt',
+};
+
+/**
  * Locales maintained as product languages: human-reviewed, parity-gated by
  * `npm run i18n:check`, and the only pair the compatibility facade advertises
  * as fully curated. Every other registry locale is best-effort (AI-translated
@@ -219,9 +245,11 @@ export const LOCALE_FLAGS: Record<SupportedLocale, string> = {
 };
 
 /**
- * Resolve any accepted input tag (canonical, alias, or plain base) onto the
- * canonical registry list. Returns null for tags the registry does not own so
- * callers keep their own fallback policy.
+ * Resolve any accepted input tag (canonical, alias, plain base, or colloquial
+ * name) onto the canonical registry list. Precedence: canonical tag >
+ * regional alias > base language > natural colloquial name (product >
+ * regional > colloquial). Returns null for inputs the registry does not own
+ * so callers keep their own fallback policy.
  */
 export function resolveLocaleTag(tag: string): SupportedLocale | null {
   const clean = tag.trim().toLowerCase().split('.')[0]?.replaceAll('_', '-') ?? '';
@@ -238,6 +266,10 @@ export function resolveLocaleTag(tag: string): SupportedLocale | null {
   const base = clean.split('-')[0] ?? '';
   if ((SUPPORTED_LOCALES as readonly string[]).includes(base)) {
     return base as SupportedLocale;
+  }
+  const natural = NATURAL_LOCALE_ALIASES[clean];
+  if (natural) {
+    return natural;
   }
   return null;
 }
