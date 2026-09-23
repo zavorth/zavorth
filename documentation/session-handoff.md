@@ -137,11 +137,33 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
 - Test: `PluginF2Services.test.ts` now 9/9 green (added telemetry ledger test
   using a temp-root catalog + reading the JSONL ledger).
 
+## 9. F6 — COMPLETE (sandbox enforcement)
+
+- `src/plugin-sdk/sandbox.ts`: `PluginSandbox` now enforces via real call sites:
+  - `network.http` → `fetch()` (already existed; egress + safeFetch kept);
+  - `filesystem.read`/`filesystem.write` → `readFile()/writeFile()` confined to
+    the plugin root (`options.rootDir`, default
+    `%ZAVORTH_HOME%/.zavorth/plugins/<pluginId>`), parent traversal blocked
+    (posix + windows separators);
+  - `shell.exec` → `exec()` via `execFile` (shell:false, cwd = plugin root,
+    bare command names only, `async` so denials are Promise rejections);
+  - `network.websocket` → `assertWebSocket()` (permission + ws/wss scheme +
+    same egress policy via `UrlSafetyService`).
+- Remaining cooperative permissions (audio.capture/playback, screen.capture,
+  memory.read/write, session.read) stay documented; ratchet test
+  `PluginSandbox.test.ts` updated with the new enforcement inventory and
+  behavioral tests for all new guards.
+- `PluginSandbox.isEnforced()` exposes the enforced set (ratchet derives it).
+- No caller changes needed: constructor 3rd arg optional
+  (`registry.ts` untouched).
+- Gates: plugin-sdk suite 18/18 green; scoped tsc clean.
+
 ## Remaining roadmap
 
-- F6: sandbox enforcement (currently documented as cooperative in plugin-sdk);
-  decide enforcement scope per manifest permissions before enabling by default.
-- After F6: consider deprecating `config/plugin-marketplace-curated.json` in
+- Search for real plugin-runtime call sites that import node:fs directly and
+  route them through `PluginSandbox` guards (next milestone; not required for
+  F6 itself, enforcement API/README contract is in place).
+- After that: consider deprecating `config/plugin-marketplace-curated.json` in
   favor of the bundled v1 catalog (single source). Requires migration checks.
 
 ## 7. Environment Notes / Pitfalls
