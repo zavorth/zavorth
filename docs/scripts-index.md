@@ -187,6 +187,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run governance-recipes:check` | `node scripts/governance-recipes-check.mjs` |
 | `npm run headless-mode:check` | `node scripts/headless-mode-check.mjs` |
 | `npm run i18n:check` | `node scripts/i18n-check.mjs` |
+| `npm run i18n:placeholder-check` | `node scripts/i18n-placeholder-check.mjs` |
 | `npm run i18n:sync-gateway-catalogs` | `node scripts/sync-gateway-i18n-catalogs.mjs` |
 | `npm run identity:hygiene` | `node scripts/zavorth-native-hygiene-check.mjs` |
 | `npm run identity:public` | `node scripts/zavorth-public-identity-scan.mjs` |

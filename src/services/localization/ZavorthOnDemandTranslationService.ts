@@ -5,6 +5,11 @@ import type { GatewayCatalogSection, LocalizationCatalog } from './localeContrac
 import { en } from './catalogs/en.js';
 import { logger } from '../../logger.js';
 import { ZavorthJsonSchemaRepairService } from '../llm/repair/ZavorthJsonSchemaRepairService.js';
+import {
+  collectPlaceholderViolations,
+  diffPlaceholders,
+  type PlaceholderViolation,
+} from './placeholder-validator.js';
 
 export interface TranslationProviderBridge {
   completePrompt(prompt: string): Promise<string>;
@@ -24,6 +29,7 @@ export class ZavorthOnDemandTranslationService {
   private readonly dynamicStringCache: Map<string, string>;
   private readonly stringsMemoryCache: Map<string, Map<string, string>>;
   private readonly sectionMemoryCache: Map<string, GatewayCatalogSection>;
+  private readonly rejectedDiskCaches: Set<string>;
 
   public constructor(options: OnDemandTranslationOptions = {}) {
     this.storageDir = options.storageDir || path.join(os.homedir(), '.zavorth', 'locales');
@@ -33,6 +39,7 @@ export class ZavorthOnDemandTranslationService {
     this.dynamicStringCache = new Map();
     this.stringsMemoryCache = new Map();
     this.sectionMemoryCache = new Map();
+    this.rejectedDiskCaches = new Set();
 
     this.ensureStorageDir();
   }
@@ -59,21 +66,44 @@ export class ZavorthOnDemandTranslationService {
       return this.memoryCache.get(normalized)!;
     }
 
-    // 2. Check local disk cache (~/.zavorth/locales/<lang>.json)
+    // 2. Check local disk cache (~/.zavorth/locales/<lang>.json); cached
+    // catalogs are re-validated so a placeholder-corrupting legacy cache can
+    // never surface broken text, it is re-synthesized (or replaced by English).
     const diskPath = path.join(this.storageDir, `${normalized}.json`);
-    if (fs.existsSync(diskPath)) {
+    const rejectedKey = `catalog:${normalized}`;
+    if (fs.existsSync(diskPath) && !this.rejectedDiskCaches.has(rejectedKey)) {
       try {
-      const raw = fs.readFileSync(diskPath, 'utf8');
-      const parsed = JSON.parse(raw) as LocalizationCatalog;
-      this.memoryCache.set(normalized, parsed);
-      return parsed;
-    } catch (error: unknown) {
-      // Corrupted file will be re-synthesized
-      logger.debug('[OnDemandTranslation] corrupted catalog cache; re-synthesizing', {
-        path: diskPath,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
+        const raw = fs.readFileSync(diskPath, 'utf8');
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          logger.debug('[OnDemandTranslation] cached catalog is not an object; re-synthesizing', {
+            path: diskPath,
+          });
+        } else {
+          const violations = collectPlaceholderViolations(
+            en as unknown as Readonly<Record<string, unknown>>,
+            parsed,
+          );
+          if (violations.length > 0) {
+            this.rejectedDiskCaches.add(rejectedKey);
+            logger.warn('[OnDemandTranslation] cached catalog corrupts placeholders; re-synthesizing', {
+              path: diskPath,
+              violationCount: violations.length,
+              violations: violations.slice(0, 5).map(summarizeViolation),
+            });
+          } else {
+            const catalog = parsed as LocalizationCatalog;
+            this.memoryCache.set(normalized, catalog);
+            return catalog;
+          }
+        }
+      } catch (error: unknown) {
+        // Corrupted files are re-synthesized (or replaced by the English fallback).
+        logger.debug('[OnDemandTranslation] corrupted catalog cache; re-synthesizing', {
+          path: diskPath,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
     }
 
     // 3. Fallback AI Synthesis (only if provider bridge is available)
@@ -113,7 +143,7 @@ export class ZavorthOnDemandTranslationService {
     const cached = this.sectionMemoryCache.get(cacheKey);
     if (cached) return cached;
 
-    const persisted = this.readPersistedSection(normalized, sectionName);
+    const persisted = this.readPersistedSection(normalized, sectionName, sourceSection);
     if (persisted) {
       this.sectionMemoryCache.set(cacheKey, persisted);
       return persisted;
@@ -131,12 +161,28 @@ export class ZavorthOnDemandTranslationService {
     return path.join(this.storageDir, `${normalized}.${sectionName}.json`);
   }
 
-  private readPersistedSection(normalized: string, sectionName: string): GatewayCatalogSection | null {
+  private readPersistedSection(
+    normalized: string,
+    sectionName: string,
+    sourceSection: GatewayCatalogSection,
+  ): GatewayCatalogSection | null {
     const diskPath = this.sectionDiskPath(normalized, sectionName);
+    const rejectedKey = `section:${sectionName}:${normalized}`;
+    if (this.rejectedDiskCaches.has(rejectedKey)) return null;
     try {
       if (!fs.existsSync(diskPath)) return null;
       const parsed: unknown = JSON.parse(fs.readFileSync(diskPath, 'utf8'));
       if (!isLocalizedMessageTree(parsed)) return null;
+      const violations = collectPlaceholderViolations(sourceSection, parsed);
+      if (violations.length > 0) {
+        this.rejectedDiskCaches.add(rejectedKey);
+        logger.warn('[OnDemandTranslation] cached section corrupts placeholders; re-synthesizing', {
+          path: diskPath,
+          violationCount: violations.length,
+          violations: violations.slice(0, 5).map(summarizeViolation),
+        });
+        return null;
+      }
       return parsed;
     } catch (error: unknown) {
       // Corrupted section files are re-synthesized on the next call.
@@ -196,6 +242,15 @@ ${payload}`;
         });
         return null;
       }
+      const violations = collectPlaceholderViolations(sourceSection, parsed);
+      if (violations.length > 0) {
+        logger.warn('[OnDemandTranslation] provider output corrupts placeholders; falling back', {
+          locale: normalized,
+          violationCount: violations.length,
+          violations: violations.slice(0, 5).map(summarizeViolation),
+        });
+        return null;
+      }
       return parsed;
     } catch (error: unknown) {
       logger.warn('[OnDemandTranslation] section synthesis failed; falling back', {
@@ -220,6 +275,15 @@ ${payload}`;
       const prompt = `Translate the following user interface text into the language with ISO code "${targetLocale}". Output ONLY the translated text without commentary or quotation marks:\n${text}`;
       const response = await this.providerBridge.completePrompt(prompt);
       const translated = response.trim();
+      const diff = diffPlaceholders(text, translated);
+      if (!diff.ok) {
+        logger.warn('[OnDemandTranslation] dynamic translation corrupts placeholders; returning original', {
+          locale: targetLocale,
+          missing: diff.missing,
+          added: diff.added,
+        });
+        return text;
+      }
       this.dynamicStringCache.set(cacheKey, translated);
       return translated;
     } catch (error: unknown) {
@@ -330,7 +394,40 @@ ${payload}`;
       for (const [key, value] of Object.entries(parsed)) {
         if (typeof value === 'string' && value.trim()) clean[key] = value.trim();
       }
-      return clean;
+
+      const valid: Record<string, string> = {};
+      const dropped: Array<{ key: string; missing: readonly string[]; added: readonly string[] }> = [];
+      const unknownKeys: string[] = [];
+      for (const [key, value] of Object.entries(clean)) {
+        if (!(key in sourceEntries)) {
+          unknownKeys.push(key);
+          continue;
+        }
+        const diff = diffPlaceholders(sourceEntries[key], value);
+        if (diff.ok) {
+          valid[key] = value;
+        } else {
+          dropped.push({ key, missing: diff.missing, added: diff.added });
+        }
+      }
+      if (unknownKeys.length > 0) {
+        logger.warn('[OnDemandTranslation] dropped provider-invented key(s); keys are stable identifiers', {
+          locale: normalized,
+          unknownCount: unknownKeys.length,
+          unknownKeys: unknownKeys.slice(0, 5),
+        });
+      }
+      if (dropped.length > 0) {
+        logger.warn(
+          '[OnDemandTranslation] dropped placeholder-corrupting translation(s); falling back to English per key',
+          {
+            locale: normalized,
+            droppedCount: dropped.length,
+            dropped: dropped.slice(0, 5),
+          },
+        );
+      }
+      return valid;
     } catch (error: unknown) {
       logger.warn('[OnDemandTranslation] entry batch translation failed; returning untranslated', {
         locale: normalized,
@@ -355,8 +452,26 @@ ${baseJsonString}`;
     try {
       const rawOutput = await this.providerBridge.completePrompt(prompt);
       const repaired = this.jsonRepairService.repairJsonString(rawOutput);
-      const parsed = JSON.parse(repaired) as LocalizationCatalog;
-      return parsed;
+      const parsed: unknown = JSON.parse(repaired);
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        logger.warn('[OnDemandTranslation] provider output is not a catalog object; falling back', {
+          locale: targetLocale,
+        });
+        return null;
+      }
+      const violations = collectPlaceholderViolations(
+        en as unknown as Readonly<Record<string, unknown>>,
+        parsed,
+      );
+      if (violations.length > 0) {
+        logger.warn('[OnDemandTranslation] provider output corrupts placeholders; falling back', {
+          locale: targetLocale,
+          violationCount: violations.length,
+          violations: violations.slice(0, 5).map(summarizeViolation),
+        });
+        return null;
+      }
+      return parsed as LocalizationCatalog;
     } catch (error: unknown) {
       logger.warn('[OnDemandTranslation] catalog synthesis failed; falling back', {
         locale: targetLocale,
@@ -376,4 +491,18 @@ function isLocalizedMessageTreeNode(value: unknown): boolean {
   if (typeof value === 'string') return true;
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.values(value).every(isLocalizedMessageTreeNode);
+}
+
+function summarizeViolation(violation: PlaceholderViolation): Record<string, unknown> {
+  return {
+    key: violation.key,
+    missing: violation.missing,
+    added: violation.added,
+    source: excerpt(violation.source),
+    translated: excerpt(violation.translated),
+  };
+}
+
+function excerpt(text: string): string {
+  return text.length > 120 ? `${text.slice(0, 117)}...` : text;
 }
