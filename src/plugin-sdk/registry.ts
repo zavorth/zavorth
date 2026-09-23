@@ -100,6 +100,12 @@ export class PluginSdkRegistry {
       },
       hasPermission: (perm) => sandbox.hasPermission(perm),
       fetch: (url, init) => sandbox.fetch(url, init),
+      fs: {
+        readFile: (target, encoding) => sandbox.readFile(target, encoding),
+        writeFile: (target, content) => sandbox.writeFile(target, content),
+      },
+      exec: (command, argv, options) => sandbox.exec(command, argv, options),
+      assertWebSocket: (url) => sandbox.assertWebSocket(url),
     };
 
     const record: InstalledPluginRecord = {

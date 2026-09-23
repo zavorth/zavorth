@@ -5,6 +5,7 @@
 
 import type { BaseTool } from '../tools/BaseTool.js';
 import type { PluginManifest, PluginPermission } from './manifest.js';
+import type { PluginSandboxExecResult } from './sandbox.js';
 
 export interface PluginLogger {
   debug(message: string, ...args: unknown[]): void;
@@ -35,6 +36,13 @@ export interface PluginLifecycleHooks {
   onTransformToolResult?(result: string, context?: { toolName?: string }): Promise<string> | string;
 }
 
+export interface PluginFileSystemGuard {
+  readFile(target: string, encoding?: BufferEncoding): Promise<string>;
+  writeFile(target: string, content: string | Uint8Array): Promise<void>;
+}
+
+export type PluginExecOptions = { timeoutMs?: number };
+
 export interface PluginContext {
   pluginId: string;
   manifest: PluginManifest;
@@ -47,6 +55,12 @@ export interface PluginContext {
   registerHook(hooks: PluginLifecycleHooks): void;
   hasPermission(permission: PluginPermission): boolean;
   fetch(url: string, init?: RequestInit): Promise<Response>;
+  /** Guarded filesystem (filesystem.read/write), confined to the plugin root. */
+  fs: PluginFileSystemGuard;
+  /** Guarded process spawn (shell.exec), shell-free argv execution. */
+  exec(command: string, argv?: string[], options?: PluginExecOptions): Promise<PluginSandboxExecResult>;
+  /** Cooperative websocket check (network.websocket + egress policy). */
+  assertWebSocket(url: string): Promise<void>;
 }
 
 export interface ZavorthPlugin {

@@ -1,5 +1,10 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 import { PluginSdkRegistry } from '../../src/plugin-sdk/registry.js';
 import { definePlugin } from '../../src/plugin-sdk/api.js';
+import type { PluginContext } from '../../src/plugin-sdk/types.js';
 import { BaseTool } from '../../src/tools/BaseTool.js';
 
 class MockPluginTool extends BaseTool {
@@ -49,5 +54,49 @@ describe('PluginSdkRegistry', () => {
     expect(unloaded).toBe(true);
     expect(registry.getPlugin('custom_calc_plugin')).toBeUndefined();
     expect(registry.getAllTools().some((t) => t.name === 'mock_plugin_tool')).toBe(false);
+  });
+
+  it('exposes sandbox guards on the plugin context (F6)', async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-f6-home-'));
+    process.env.ZAVORTH_HOME = home;
+    try {
+      const rootDir = path.join(home, '.zavorth', 'plugins', 'guard_plugin');
+      fs.mkdirSync(rootDir, { recursive: true });
+      fs.writeFileSync(path.join(rootDir, 'note.txt'), 'guarded', 'utf8');
+
+      let caught: PluginContext | null = null;
+      const plugin = definePlugin({
+        id: 'guard_plugin',
+        manifest: {
+          name: 'guard_plugin',
+          version: '1.0.0',
+          description: 'Sandbox guard exposure test',
+          main: 'index.js',
+          capabilities: ['tools'],
+          permissions: ['filesystem.read'],
+        },
+        initialize: (ctx) => {
+          caught = ctx;
+        },
+      });
+
+      await registry.registerAndInitialize(plugin);
+      expect(caught).not.toBeNull();
+      const ctx = caught as unknown as PluginContext;
+
+      expect(typeof ctx.fs.readFile).toBe('function');
+      expect(typeof ctx.fs.writeFile).toBe('function');
+      expect(typeof ctx.exec).toBe('function');
+      expect(typeof ctx.assertWebSocket).toBe('function');
+
+      await expect(ctx.fs.readFile('note.txt')).resolves.toBe('guarded');
+      await expect(ctx.fs.writeFile('x.txt', 'no')).rejects.toThrow(/filesystem\.write/);
+      await expect(ctx.exec('node', ['--version'])).rejects.toThrow(/shell\.exec/);
+      await expect(ctx.assertWebSocket('wss://example.com/ws')).rejects.toThrow(/network\.websocket/);
+      expect(ctx.hasPermission('filesystem.read')).toBe(true);
+    } finally {
+      delete process.env.ZAVORTH_HOME;
+      fs.rmSync(home, { recursive: true, force: true });
+    }
   });
 });

@@ -158,12 +158,27 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
   (`registry.ts` untouched).
 - Gates: plugin-sdk suite 18/18 green; scoped tsc clean.
 
+## 10. F6.1 — COMPLETE (guards exposed on PluginContext)
+
+- `src/plugin-sdk/types.ts`: `PluginContext` now carries the sandbox guards:
+  `fs: PluginFileSystemGuard` (readFile/writeFile), `exec(command, argv,
+  options)`, `assertWebSocket(url)`. Additive interface change; the only
+  concrete construction site is `registry.ts` (test doubles cast, unaffected).
+- `src/plugin-sdk/registry.ts`: context binds the sandbox guards so plugins
+  route privileged actions through enforcement instead of node:fs directly.
+  Sandbox root = `%ZAVORTH_HOME%/.zavorth/plugins/<pluginId>` (matches the F2
+  installer layout).
+- Test: `PluginSdkRegistry.test.ts` gained a guard-exposure test (temp
+  ZAVORTH_HOME, confinement + denial checks). Suites: plugin-sdk 19/19 green;
+  scoped tsc clean.
+- Note: the parallel i18n lane landed `8fbdf4938` on this branch; remaining
+  dirty files (`src/core/config/LLMAdapterConfig.ts` etc.) are theirs.
+
 ## Remaining roadmap
 
-- Search for real plugin-runtime call sites that import node:fs directly and
-  route them through `PluginSandbox` guards (next milestone; not required for
-  F6 itself, enforcement API/README contract is in place).
-- After that: consider deprecating `config/plugin-marketplace-curated.json` in
+- F6.2 (optional): migrate plugin runtime services (`PluginLoadService`,
+  `PluginRuntimeService`) to inject sandbox rootDir per plugin record.
+- After F6.2: consider deprecating `config/plugin-marketplace-curated.json` in
   favor of the bundled v1 catalog (single source). Requires migration checks.
 
 ## 7. Environment Notes / Pitfalls
