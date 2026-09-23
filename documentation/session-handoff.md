@@ -210,12 +210,42 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
   - no-consent path: blocked early with consentRequired=true, zero disk/ledger
     writes.
 
+## 13. Root-cause fix: catalog installs were always blocked + repo pollution
+
+Attention-point resolved (it was a real defect, now fixed in `eb5de18ee`):
+- `detectSource('skill-library/native/x')` returned `unknown` (relative path) →
+  pipeline scored it as untrusted remote → `band=deny` even with consent.
+  Fix: `PluginInstallService.resolveEntrySource()` resolves repo-relative
+  catalog sources to absolute paths before preview/apply; receipts now surface
+  `reason:` in the result notes.
+- `SkillGitRegistry` hardcoded `process.cwd()/skills` as install target →
+  catalog installs landed in whichever cwd ran the command (test pollution).
+  Fix: registry accepts `skillsRoot` option (containment still enforced);
+  `SkillInstallPipelineService` wires `skillsRoot: this.skillsDir`
+  (projectRoot-scoped). E2E now asserts applied + containment via realpath.
+
+## 14. architecture:contracts gate now green (12 errors fixed)
+
+Root cause: `config/capability-manifests/ai-gateway.json` declares
+`id: "zavorth-control"` (label "AI Gateway"), while builtin profiles referenced
+the legacy id `ai-gateway`, and new manifest capabilities
+(capability-spine, governed-ops, native-*, productization-*) had no explicit
+boot-mode in any profile. The doctor requires explicitOpt per capability.
+- `MinimalRuntimeProfileRegistry`: removed `ai-gateway` key; every builtin
+  profile now spreads `extensionBootMode()` covering all new capability ids
+  with semantics per profile (minimal/safe-8gb: disabled; chat on-demand minus
+  heavy packs; browser on-demand with zavorth-control on-demand → sidecar
+  count error cleared; desktop/dev/full keep gateway as sidecar).
+- `MinimalRuntimeContractService`: requirement vocabulary extended
+  ({process, shell, screen}) to accept device-control manifests (F26).
+- Gate: `npm run architecture:contracts` → EXIT=0, zero errors/warnings.
+
 ## Remaining roadmap
 
-- Repo still has the pre-existing 12 architecture:contracts errors above;
-  they'd fail CI gates unrelated to plugins (owner: capability/profiles lane).
 - Optional doc note marking `config/plugin-marketplace-curated.json` legacy
   pending usage metrics.
+- Watch: shared working tree has other lanes committing frequently; always
+  `git branch --show-current` + `git status` before any commit.
 
 ## 7. Environment Notes / Pitfalls
 

@@ -116,6 +116,9 @@ const VALID_REQUIREMENTS = new Set([
   'gpu',
   'sidecar',
   'workspace',
+  'process',
+  'shell',
+  'screen',
 ]);
 
 const CONTRACT_RULES = [

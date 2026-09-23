@@ -49,6 +49,19 @@ const PROFILE_IDS: RuntimeBudgetProfile[] = ['minimal', 'chat', 'desktop', 'brow
 const PROFILE_ID_SET = new Set<string>(PROFILE_IDS);
 const BOOT_MODES = new Set<MinimalCapabilityBootMode>(['always', 'on-demand', 'scheduled', 'sidecar', 'disabled']);
 
+/**
+ * Boot-mode decisions every profile must make for capability manifests.
+ * The doctor enforces that each profile covers every manifest id explicitly.
+ */
+const extensionBootMode = (mode: MinimalCapabilityBootMode): Record<string, MinimalCapabilityBootMode> => ({
+  'capability-spine': mode,
+  'governed-ops': mode,
+  'native-extended-tools': mode,
+  'native-power-packs': mode,
+  'productization-packs': mode,
+  'zavorth-control': mode,
+});
+
 function createBuiltInProfiles(): MinimalRuntimeProfile[] {
   return [
     {
@@ -64,9 +77,9 @@ function createBuiltInProfiles(): MinimalRuntimeProfile[] {
       capabilityBootOverrides: {
         telegram: 'disabled',
         browser: 'disabled',
-        'ai-gateway': 'disabled',
         'web-browser': 'disabled',
         'workspace-files': 'disabled',
+        ...extensionBootMode('disabled'),
       },
       notes: ['Use this profile for budget probes, bootstrap checks, and extremely constrained hosts.'],
       source: 'builtin',
@@ -84,9 +97,11 @@ function createBuiltInProfiles(): MinimalRuntimeProfile[] {
       capabilityBootOverrides: {
         telegram: 'on-demand',
         browser: 'disabled',
-        'ai-gateway': 'on-demand',
         'web-browser': 'disabled',
         'workspace-files': 'on-demand',
+        ...extensionBootMode('on-demand'),
+        'productization-packs': 'disabled',
+        'native-power-packs': 'disabled',
       },
       notes: ['Designed for day-to-day chat without opening browser automation by accident.'],
       source: 'builtin',
@@ -104,9 +119,10 @@ function createBuiltInProfiles(): MinimalRuntimeProfile[] {
       capabilityBootOverrides: {
         telegram: 'on-demand',
         browser: 'sidecar',
-        'ai-gateway': 'sidecar',
         'web-browser': 'on-demand',
         'workspace-files': 'on-demand',
+        ...extensionBootMode('on-demand'),
+        'zavorth-control': 'sidecar',
       },
       notes: ['Good default for a workstation when browser actions are sometimes needed.'],
       source: 'builtin',
@@ -124,9 +140,11 @@ function createBuiltInProfiles(): MinimalRuntimeProfile[] {
       capabilityBootOverrides: {
         telegram: 'disabled',
         browser: 'sidecar',
-        'ai-gateway': 'on-demand',
         'web-browser': 'on-demand',
         'workspace-files': 'on-demand',
+        ...extensionBootMode('on-demand'),
+        'productization-packs': 'disabled',
+        'native-power-packs': 'disabled',
       },
       notes: ['Use for web inspection, screenshots, and browser automation sessions.'],
       source: 'builtin',
@@ -144,9 +162,10 @@ function createBuiltInProfiles(): MinimalRuntimeProfile[] {
       capabilityBootOverrides: {
         telegram: 'on-demand',
         browser: 'sidecar',
-        'ai-gateway': 'sidecar',
         'web-browser': 'on-demand',
         'workspace-files': 'on-demand',
+        ...extensionBootMode('on-demand'),
+        'zavorth-control': 'sidecar',
       },
       notes: ['Allows more tooling pressure, but still keeps heavy dependencies outside the minimal core.'],
       source: 'builtin',
@@ -164,9 +183,10 @@ function createBuiltInProfiles(): MinimalRuntimeProfile[] {
       capabilityBootOverrides: {
         telegram: 'on-demand',
         browser: 'sidecar',
-        'ai-gateway': 'sidecar',
         'web-browser': 'on-demand',
         'workspace-files': 'on-demand',
+        ...extensionBootMode('on-demand'),
+        'zavorth-control': 'sidecar',
       },
       notes: ['Feature-complete profile for stronger machines or explicit full runtime sessions.'],
       source: 'builtin',
@@ -184,9 +204,10 @@ function createBuiltInProfiles(): MinimalRuntimeProfile[] {
       capabilityBootOverrides: {
         telegram: 'on-demand',
         browser: 'disabled',
-        'ai-gateway': 'disabled',
         'web-browser': 'disabled',
         'workspace-files': 'on-demand',
+        ...extensionBootMode('disabled'),
+        'zavorth-control': 'on-demand',
       },
       notes: ['Prefer this profile on memory pressure. It keeps expensive sidecars out of the default path.'],
       source: 'builtin',
