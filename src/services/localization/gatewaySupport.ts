@@ -13,6 +13,7 @@ import { ZavorthLocalizationService } from './ZavorthLocalizationService.js';
 import { createLegacyAwareLocalizationService } from './legacySupport.js';
 import { ZavorthOnDemandTranslationService } from './ZavorthOnDemandTranslationService.js';
 import { TranslationMemory } from './translation-memory.js';
+import { TranslationCoverageCollector } from './coverage-metrics.js';
 import {
   GATEWAY_CATALOG_EXTENSIONS,
   GATEWAY_SEED_CATALOGS,
@@ -50,6 +51,7 @@ async function getOnDemandService(): Promise<ZavorthOnDemandTranslationService> 
     onDemandService = new ZavorthOnDemandTranslationService({
       providerBridge: new ZavorthLlmTranslationBridge(),
       translationMemory: new TranslationMemory(),
+      coverageCollector: new TranslationCoverageCollector(),
     });
   }
   return onDemandService;

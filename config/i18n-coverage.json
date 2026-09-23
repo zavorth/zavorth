@@ -1,0 +1,9 @@
+{
+  "enforcement": {
+    "minEventsPerLocale": 50,
+    "thresholds": {
+      "productLocales": { "minHumanPlusTmPercent": 80 },
+      "registryLocales": { "minHumanPlusTmPercent": 0 }
+    }
+  }
+}

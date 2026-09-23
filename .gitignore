@@ -251,3 +251,4 @@ failure.txt
 stash_diff.txt
 test_output.txt
 .tmp*
+i18n-coverage-report.html

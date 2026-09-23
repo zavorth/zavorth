@@ -80,6 +80,8 @@ export interface SafetyTierManagerOptions {
   readonly safetyPolicy?: SafetyPolicyConfig;
   /** Reports whether a locale has translation-memory coverage (Tier 2 probe). */
   readonly translationMemoryAvailable?: (locale: SupportedLocale) => boolean;
+  /** Observes every recorded translation event (coverage-metrics sink). */
+  readonly onOutcome?: (locale: string, kind: TranslationOutcomeKind, bucket: 'catalog' | 'dynamic') => void;
 }
 
 const VALID_SOURCES: readonly string[] = ['human', 'translation-memory', 'ai-validated'];
@@ -133,6 +135,7 @@ export class SafetyTierManager {
   private readonly tier2Sources: readonly TranslationSource[];
   private readonly tier3Sources: readonly TranslationSource[];
   private readonly translationMemoryAvailable?: (locale: SupportedLocale) => boolean;
+  private readonly onOutcome?: SafetyTierManagerOptions['onOutcome'];
   private readonly counters: Map<string, TierConfidenceCounters>;
 
   public constructor(options: SafetyTierManagerOptions = {}) {
@@ -145,6 +148,7 @@ export class SafetyTierManager {
     this.tier2Sources = [...policy.tiers.tier2.allowedSources];
     this.tier3Sources = [...policy.tiers.tier3.allowedSources];
     this.translationMemoryAvailable = options.translationMemoryAvailable;
+    this.onOutcome = options.onOutcome;
     this.counters = new Map();
   }
 
@@ -203,9 +207,14 @@ export class SafetyTierManager {
   /**
    * Record one translation event outcome for an input tag. Counters key on
    * the canonical registry tag when the input resolves, so alias forms roll
-   * into the same locale entry.
+   * into the same locale entry. `bucket` distinguishes catalog-side flows
+   * from ephemeral dynamic text for coverage metrics; it defaults to catalog.
    */
-  public recordTranslationOutcome(inputTag: string, kind: TranslationOutcomeKind): void {
+  public recordTranslationOutcome(
+    inputTag: string,
+    kind: TranslationOutcomeKind,
+    bucket: 'catalog' | 'dynamic' = 'catalog',
+  ): void {
     const policy = this.resolveSafetyTier(inputTag);
     const key = policy.canonical ?? inputTag.trim().toLowerCase();
     const existing = this.counters.get(key) ?? {
@@ -235,6 +244,7 @@ export class SafetyTierManager {
         break;
     }
     this.counters.set(key, existing);
+    this.onOutcome?.(key, kind, bucket);
   }
 
   /** Point-in-time snapshot of per-locale confidence counters. */

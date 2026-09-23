@@ -8,6 +8,7 @@
 import { ZavorthLocalizationService } from '../services/localization/ZavorthLocalizationService.js';
 import { ZavorthOnDemandTranslationService } from '../services/localization/ZavorthOnDemandTranslationService.js';
 import { TranslationMemory } from '../services/localization/translation-memory.js';
+import { TranslationCoverageCollector } from '../services/localization/coverage-metrics.js';
 import {
   SUPPORTED_LOCALES,
   LOCALE_ENDONYMS,
@@ -64,6 +65,7 @@ export async function runLocaleCli(argv: string[], printFn: (line: string) => vo
       printFn(`\x1b[33m⏳ Generating localization catalog for "${target}" via AI translation engine...\x1b[0m`);
       const onDemandService = new ZavorthOnDemandTranslationService({
         translationMemory: new TranslationMemory(),
+        coverageCollector: new TranslationCoverageCollector(),
       });
       const catalog = await onDemandService.getOrTranslateCatalog(target);
       const isRtl = localizationService.isRtl(target);

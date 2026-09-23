@@ -10,6 +10,7 @@ import type { ToolDefinition } from '../providers/ILlmProvider.js';
 import { ZavorthLocalizationService } from '../services/localization/ZavorthLocalizationService.js';
 import { ZavorthOnDemandTranslationService } from '../services/localization/ZavorthOnDemandTranslationService.js';
 import { TranslationMemory } from '../services/localization/translation-memory.js';
+import { TranslationCoverageCollector } from '../services/localization/coverage-metrics.js';
 import {
   SUPPORTED_LOCALES,
   LOCALE_ENDONYMS,
@@ -41,6 +42,7 @@ export class LocaleTranslationTool extends BaseTool {
   private readonly localizationService = new ZavorthLocalizationService();
   private readonly onDemandService = new ZavorthOnDemandTranslationService({
     translationMemory: new TranslationMemory(),
+    coverageCollector: new TranslationCoverageCollector(),
   });
 
   async execute(args: Record<string, unknown>): Promise<string> {

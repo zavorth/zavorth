@@ -23,6 +23,7 @@ import {
   type GlossaryViolation,
 } from './glossary.js';
 import type { TranslationMemory } from './translation-memory.js';
+import type { TranslationCoverageCollector } from './coverage-metrics.js';
 
 export interface TranslationProviderBridge {
   completePrompt(prompt: string): Promise<string>;
@@ -35,6 +36,8 @@ export interface OnDemandTranslationOptions {
   safetyTierManager?: SafetyTierManager;
   /** Persistent translation memory; when absent the flow runs memory-cache/AI only. */
   translationMemory?: TranslationMemory;
+  /** Cumulative coverage metrics sink; records the source of every translation event. */
+  coverageCollector?: TranslationCoverageCollector;
 }
 
 export class ZavorthOnDemandTranslationService {
@@ -48,6 +51,7 @@ export class ZavorthOnDemandTranslationService {
   private readonly rejectedDiskCaches: Set<string>;
   private readonly safetyTierManager: SafetyTierManager;
   private readonly translationMemory: TranslationMemory | null;
+  private readonly coverageCollector: TranslationCoverageCollector | null;
   private readonly bestEffortAlerted: Set<string>;
 
   public constructor(options: OnDemandTranslationOptions = {}) {
@@ -60,11 +64,17 @@ export class ZavorthOnDemandTranslationService {
     this.sectionMemoryCache = new Map();
     this.rejectedDiskCaches = new Set();
     this.translationMemory = options.translationMemory ?? null;
+    this.coverageCollector = options.coverageCollector ?? null;
     this.safetyTierManager =
       options.safetyTierManager ??
       new SafetyTierManager({
         translationMemoryAvailable: this.translationMemory
           ? (locale) => this.translationMemory !== null && this.translationMemory.hasEntries(locale)
+          : undefined,
+        onOutcome: this.coverageCollector
+          ? (locale, kind, bucket) => {
+              this.coverageCollector?.record(locale, kind, bucket);
+            }
           : undefined,
       });
     this.bestEffortAlerted = new Set();
@@ -422,7 +432,7 @@ ${payload}`;
       const placeholderDiff = diffPlaceholders(text, memoryMatch.translated);
       const glossaryDiff = diffGlossaryTerms(text, memoryMatch.translated);
       if (placeholderDiff.ok && glossaryDiff.ok) {
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'tm-served');
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'tm-served', 'dynamic');
         this.dynamicStringCache.set(cacheKey, memoryMatch.translated);
         logger.debug('[OnDemandTranslation] dynamic translation served from translation memory', {
           locale: normalized,
@@ -443,7 +453,7 @@ ${payload}`;
       const placeholderDiff = diffPlaceholders(text, translated);
       const glossaryDiff = diffGlossaryTerms(text, translated);
       if (!placeholderDiff.ok || !glossaryDiff.ok) {
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english', 'dynamic');
         logger.warn('[OnDemandTranslation] dynamic translation fails placeholder or glossary validation; returning original', {
           locale: targetLocale,
           missing: placeholderDiff.missing,
@@ -452,7 +462,7 @@ ${payload}`;
         });
         return text;
       }
-      this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated', 'dynamic');
       this.translationMemory?.store(normalized, text, translated);
       this.dynamicStringCache.set(cacheKey, translated);
       return translated;
