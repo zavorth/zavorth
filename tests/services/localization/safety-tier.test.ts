@@ -1,0 +1,237 @@
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import {
+  SafetyTierManager,
+  type SafetyPolicyConfig,
+} from '../../../src/services/localization/safety-tier-manager.js';
+import {
+  ZavorthOnDemandTranslationService,
+  type TranslationProviderBridge,
+} from '../../../src/services/localization/ZavorthOnDemandTranslationService.js';
+import { ZavorthJsonSchemaRepairService } from '../../../src/services/llm/repair/ZavorthJsonSchemaRepairService.js';
+import { en } from '../../../src/services/localization/catalogs/en.js';
+import { pt } from '../../../src/services/localization/catalogs/pt.js';
+
+function makeStorageDir(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-safety-'));
+}
+
+function countingBridge(calls: { count: number }, response: unknown): TranslationProviderBridge {
+  return {
+    async completePrompt() {
+      calls.count += 1;
+      return typeof response === 'string' ? response : JSON.stringify(response);
+    },
+  };
+}
+
+const refusingPolicy: SafetyPolicyConfig = {
+  undeclaredLocalePolicy: 'refuse',
+  tiers: {
+    tier1: { allowedSources: ['human'] },
+    tier2: { allowedSources: ['translation-memory', 'ai-validated'] },
+    tier3: { allowedSources: ['ai-validated'] },
+  },
+};
+
+describe('SafetyTierManager classification', () => {
+  it('classifies product locales and their aliases as Tier 1 with AI synthesis refused', () => {
+    const manager = new SafetyTierManager();
+    for (const tag of ['en', 'pt', 'en-US', 'en-GB', 'pt-BR', 'pt-PT']) {
+      const policy = manager.resolveSafetyTier(tag);
+      expect(policy.tier).toBe(1);
+      expect(policy.productLocale).toBe(true);
+      expect(policy.allowsAiSynthesis).toBe(false);
+      expect(policy.lowConfidence).toBe(false);
+    }
+  });
+
+  it('classifies registry locales without translation memory as Tier 3 best-effort', () => {
+    const manager = new SafetyTierManager();
+    const policy = manager.resolveSafetyTier('es');
+    expect(policy.tier).toBe(3);
+    expect(policy.declared).toBe(true);
+    expect(policy.allowsAiSynthesis).toBe(true);
+    expect(policy.lowConfidence).toBe(true);
+  });
+
+  it('classifies registry locales with translation memory as Tier 2 when a probe reports coverage', () => {
+    const manager = new SafetyTierManager({ translationMemoryAvailable: () => true });
+    const policy = manager.resolveSafetyTier('es');
+    expect(policy.tier).toBe(2);
+    expect(policy.allowsAiSynthesis).toBe(true);
+    expect(policy.lowConfidence).toBe(false);
+  });
+
+  it('classifies undeclared locales as Tier 3 and honors the refuse policy', () => {
+    const bestEffort = new SafetyTierManager();
+    const undeclared = bestEffort.resolveSafetyTier('xx');
+    expect(undeclared.tier).toBe(3);
+    expect(undeclared.declared).toBe(false);
+    expect(undeclared.allowsAiSynthesis).toBe(true);
+
+    const refusing = new SafetyTierManager({ safetyPolicy: refusingPolicy });
+    expect(refusing.resolveSafetyTier('xx').allowsAiSynthesis).toBe(false);
+  });
+
+  it('tracks confidence counters per canonical locale', () => {
+    const manager = new SafetyTierManager();
+    manager.recordTranslationOutcome('pt-BR', 'human-served');
+    manager.recordTranslationOutcome('es', 'ai-validated');
+    manager.recordTranslationOutcome('es', 'fallback-english');
+    manager.recordTranslationOutcome('xx', 'refused');
+    const stats = manager.getConfidenceStats();
+    expect(stats.pt?.tier).toBe(1);
+    expect(stats.pt?.humanServed).toBe(1);
+    expect(stats.es?.tier).toBe(3);
+    expect(stats.es?.aiValidated).toBe(1);
+    expect(stats.es?.fallbackEnglish).toBe(1);
+    expect(stats.xx?.refused).toBe(1);
+  });
+});
+
+describe('ZavorthOnDemandTranslationService safety tiers', () => {
+  let storageDir: string;
+
+  beforeEach(() => {
+    storageDir = makeStorageDir();
+  });
+
+  afterEach(() => {
+    fs.rmSync(storageDir, { recursive: true, force: true });
+  });
+
+  it('serves product locales from the human catalog and never calls the provider', async () => {
+    const calls = { count: 0 };
+    const service = new ZavorthOnDemandTranslationService({
+      storageDir,
+      jsonRepairService: new ZavorthJsonSchemaRepairService(),
+      providerBridge: countingBridge(calls, { ...en }),
+    });
+
+    const catalog = await service.getOrSynthesizeCatalog('pt');
+    expect(catalog).toBe(pt);
+
+    const aliased = await service.getOrSynthesizeCatalog('pt-BR');
+    expect(aliased).toBe(pt);
+
+    const english = await service.getOrSynthesizeCatalog('en');
+    expect(english).toBe(en);
+
+    expect(calls.count).toBe(0);
+    expect(fs.existsSync(path.join(storageDir, 'pt.json'))).toBe(false);
+
+    const stats = service.getTranslationConfidenceStats();
+    expect(stats.pt?.humanServed).toBe(2);
+    expect(stats.en?.humanServed).toBe(1);
+  });
+
+  it('serves the human section for product locales and refuses AI when no human section exists', async () => {
+    const calls = { count: 0 };
+    const service = new ZavorthOnDemandTranslationService({
+      storageDir,
+      jsonRepairService: new ZavorthJsonSchemaRepairService(),
+      providerBridge: countingBridge(calls, { status: { ready: 'Pronto' } }),
+    });
+
+    const human = await service.getOrTranslateSection('pt', 'common', { save: 'Save' });
+    expect(human).toBe(pt.common);
+    expect(calls.count).toBe(0);
+
+    const refused = await service.getOrTranslateSection('pt', 'gateway', { status: { ready: 'Ready' } });
+    expect(refused).toBeNull();
+    expect(calls.count).toBe(0);
+
+    const identity = await service.getOrTranslateSection('en', 'gateway', { status: { ready: 'Ready' } });
+    expect(identity).toEqual({ status: { ready: 'Ready' } });
+    expect(calls.count).toBe(0);
+  });
+
+  it('refuses AI on the strings path for product locales', async () => {
+    const calls = { count: 0 };
+    const service = new ZavorthOnDemandTranslationService({
+      storageDir,
+      jsonRepairService: new ZavorthJsonSchemaRepairService(),
+      providerBridge: countingBridge(calls, { 'a.b': 'Alô' }),
+    });
+
+    const result = await service.getOrTranslateStrings('pt', { 'a.b': 'Hello' });
+    expect(result).toEqual({});
+    expect(calls.count).toBe(0);
+    expect(fs.existsSync(path.join(storageDir, 'pt.strings.json'))).toBe(false);
+    expect(service.getTranslationConfidenceStats().pt?.refused).toBe(1);
+  });
+
+  it('still translates ephemeral dynamic text for product locales', async () => {
+    const calls = { count: 0 };
+    const service = new ZavorthOnDemandTranslationService({
+      storageDir,
+      providerBridge: countingBridge(calls, 'Carregar {count} itens'),
+    });
+
+    const translated = await service.translateDynamicText('Load {count} items', 'pt');
+    expect(translated).toBe('Carregar {count} itens');
+    expect(calls.count).toBe(1);
+    expect(service.getTranslationConfidenceStats().pt?.aiValidated).toBe(1);
+  });
+
+  it('translates registry locales through the validated AI path and records confidence', async () => {
+    const calls = { count: 0 };
+    const service = new ZavorthOnDemandTranslationService({
+      storageDir,
+      jsonRepairService: new ZavorthJsonSchemaRepairService(),
+      providerBridge: countingBridge(calls, {
+        ...en,
+        common: { ...en.common, save: 'Guardar' },
+      }),
+    });
+
+    const catalog = await service.getOrSynthesizeCatalog('es');
+    expect(catalog.common.save).toBe('Guardar');
+    expect(calls.count).toBe(1);
+
+    const stats = service.getTranslationConfidenceStats();
+    expect(stats.es?.tier).toBe(3);
+    expect(stats.es?.aiValidated).toBe(1);
+  });
+
+  it('records fallback-english when registry synthesis corrupts placeholders', async () => {
+    const calls = { count: 0 };
+    const service = new ZavorthOnDemandTranslationService({
+      storageDir,
+      jsonRepairService: new ZavorthJsonSchemaRepairService(),
+      providerBridge: countingBridge(calls, {
+        ...en,
+        common: { ...en.common, save: 'Guardar {bogus}' },
+      }),
+    });
+
+    const catalog = await service.getOrSynthesizeCatalog('es');
+    expect(catalog).toBe(en);
+    expect(calls.count).toBe(1);
+
+    const stats = service.getTranslationConfidenceStats();
+    expect(stats.es?.fallbackEnglish).toBe(1);
+    expect(stats.es?.aiValidated).toBe(0);
+  });
+
+  it('honors the refuse policy for undeclared locales', async () => {
+    const calls = { count: 0 };
+    const service = new ZavorthOnDemandTranslationService({
+      storageDir,
+      jsonRepairService: new ZavorthJsonSchemaRepairService(),
+      providerBridge: countingBridge(calls, { ...en }),
+      safetyTierManager: new SafetyTierManager({ safetyPolicy: refusingPolicy }),
+    });
+
+    const catalog = await service.getOrSynthesizeCatalog('is');
+    expect(catalog).toBe(en);
+    expect(calls.count).toBe(0);
+
+    const stats = service.getTranslationConfidenceStats();
+    expect(stats.is?.refused).toBe(1);
+  });
+});

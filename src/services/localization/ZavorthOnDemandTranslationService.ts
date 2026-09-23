@@ -1,8 +1,9 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import type { GatewayCatalogSection, LocalizationCatalog } from './localeContracts.js';
+import type { GatewayCatalogSection, LocalizationCatalog, SupportedLocale } from './localeContracts.js';
 import { en } from './catalogs/en.js';
+import { pt } from './catalogs/pt.js';
 import { logger } from '../../logger.js';
 import { ZavorthJsonSchemaRepairService } from '../llm/repair/ZavorthJsonSchemaRepairService.js';
 import {
@@ -10,6 +11,11 @@ import {
   diffPlaceholders,
   type PlaceholderViolation,
 } from './placeholder-validator.js';
+import {
+  SafetyTierManager,
+  type SafetyTierPolicy,
+  type TranslationConfidenceStats,
+} from './safety-tier-manager.js';
 
 export interface TranslationProviderBridge {
   completePrompt(prompt: string): Promise<string>;
@@ -19,6 +25,7 @@ export interface OnDemandTranslationOptions {
   storageDir?: string;
   providerBridge?: TranslationProviderBridge;
   jsonRepairService?: ZavorthJsonSchemaRepairService;
+  safetyTierManager?: SafetyTierManager;
 }
 
 export class ZavorthOnDemandTranslationService {
@@ -30,6 +37,8 @@ export class ZavorthOnDemandTranslationService {
   private readonly stringsMemoryCache: Map<string, Map<string, string>>;
   private readonly sectionMemoryCache: Map<string, GatewayCatalogSection>;
   private readonly rejectedDiskCaches: Set<string>;
+  private readonly safetyTierManager: SafetyTierManager;
+  private readonly bestEffortAlerted: Set<string>;
 
   public constructor(options: OnDemandTranslationOptions = {}) {
     this.storageDir = options.storageDir || path.join(os.homedir(), '.zavorth', 'locales');
@@ -40,6 +49,8 @@ export class ZavorthOnDemandTranslationService {
     this.stringsMemoryCache = new Map();
     this.sectionMemoryCache = new Map();
     this.rejectedDiskCaches = new Set();
+    this.safetyTierManager = options.safetyTierManager ?? new SafetyTierManager();
+    this.bestEffortAlerted = new Set();
 
     this.ensureStorageDir();
   }
@@ -58,8 +69,52 @@ export class ZavorthOnDemandTranslationService {
     }
   }
 
+  /** Confidence counters for every translation event this service recorded. */
+  public getTranslationConfidenceStats(): TranslationConfidenceStats {
+    return this.safetyTierManager.getConfidenceStats();
+  }
+
+  private noteBestEffortTranslation(normalized: string, policy: SafetyTierPolicy): void {
+    if (!policy.lowConfidence || this.bestEffortAlerted.has(normalized)) return;
+    this.bestEffortAlerted.add(normalized);
+    if (policy.declared) {
+      logger.debug(
+        '[OnDemandTranslation] registry locale without translation memory; using validated best-effort AI translation',
+        { locale: normalized },
+      );
+    } else {
+      logger.warn(
+        '[OnDemandTranslation] undeclared locale; validated best-effort AI translation with low confidence',
+        { locale: normalized, registryHint: 'declare the tag in localeContracts.ts to promote it' },
+      );
+    }
+  }
+
   public async getOrSynthesizeCatalog(targetLocale: string): Promise<LocalizationCatalog> {
     const normalized = targetLocale.toLowerCase().trim();
+    const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
+    this.noteBestEffortTranslation(normalized, tierPolicy);
+
+    // Tier 1 (product locales) is human-reviewed by policy: serve the human
+    // catalog directly, refusing AI synthesis and bypassing caches so legacy
+    // machine caches can never surface.
+    if (tierPolicy.productLocale) {
+      const humanCatalog = tierPolicy.canonical === 'en' ? en : pt;
+      this.memoryCache.set(normalized, humanCatalog);
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'human-served');
+      logger.debug('[OnDemandTranslation] product locale served from the human catalog', {
+        locale: normalized,
+      });
+      return humanCatalog;
+    }
+
+    if (!tierPolicy.allowsAiSynthesis) {
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'refused');
+      logger.debug('[OnDemandTranslation] locale refused by safety policy; returning English', {
+        locale: normalized,
+      });
+      return en;
+    }
 
     // 1. Check in-memory cache
     if (this.memoryCache.has(normalized)) {
@@ -111,6 +166,7 @@ export class ZavorthOnDemandTranslationService {
       const synthesized = await this.synthesizeCatalogViaProvider(normalized);
       if (synthesized) {
         this.memoryCache.set(normalized, synthesized);
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
         try {
           fs.writeFileSync(diskPath, JSON.stringify(synthesized, null, 2), 'utf8');
         } catch (error: unknown) { const err = error instanceof Error ? error : new Error(String(error)); logger.debug('[OnDemandTranslation] Failed to persist synthesized translation', { path: diskPath, error: err.message }); }
@@ -119,6 +175,7 @@ export class ZavorthOnDemandTranslationService {
     }
 
     // Default fallback to base English catalog
+    this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
     return en;
   }
 
@@ -139,6 +196,41 @@ export class ZavorthOnDemandTranslationService {
   ): Promise<GatewayCatalogSection | null> {
     const normalized = targetLocale.toLowerCase().trim();
     const cacheKey = `${sectionName}:${normalized}`;
+    const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
+    this.noteBestEffortTranslation(normalized, tierPolicy);
+
+    // Tier 1 (product locales) is human-reviewed by policy: serve the human
+    // section when the catalog carries it and refuse AI synthesis otherwise.
+    if (tierPolicy.productLocale) {
+      if (tierPolicy.canonical === 'en') {
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'human-served');
+        return sourceSection;
+      }
+      const humanSection = lookupHumanSection(tierPolicy.canonical, sectionName);
+      if (humanSection) {
+        this.sectionMemoryCache.set(cacheKey, humanSection);
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'human-served');
+        logger.debug('[OnDemandTranslation] product locale section served from the human catalog', {
+          locale: normalized,
+          sectionName,
+        });
+        return humanSection;
+      }
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+      logger.debug(
+        '[OnDemandTranslation] product locale has no human section; refusing AI synthesis; caller falls back to English',
+        { locale: normalized, sectionName },
+      );
+      return null;
+    }
+
+    if (!tierPolicy.allowsAiSynthesis) {
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'refused');
+      logger.debug('[OnDemandTranslation] locale refused by safety policy; caller falls back to English', {
+        locale: normalized,
+      });
+      return null;
+    }
 
     const cached = this.sectionMemoryCache.get(cacheKey);
     if (cached) return cached;
@@ -150,8 +242,12 @@ export class ZavorthOnDemandTranslationService {
     }
 
     const synthesized = await this.synthesizeSectionViaProvider(normalized, sourceSection);
-    if (!synthesized) return null;
+    if (!synthesized) {
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
+      return null;
+    }
 
+    this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
     this.sectionMemoryCache.set(cacheKey, synthesized);
     this.persistSection(normalized, sectionName, synthesized);
     return synthesized;
@@ -271,12 +367,20 @@ ${payload}`;
       return text;
     }
 
+    const normalized = targetLocale.toLowerCase().trim();
+    const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
+    // Dynamic text is ephemeral runtime copy that cannot be pre-reviewed by
+    // humans; every tier translates it through the validated AI path and the
+    // tier is recorded for confidence metrics only.
+    this.noteBestEffortTranslation(normalized, tierPolicy);
+
     try {
       const prompt = `Translate the following user interface text into the language with ISO code "${targetLocale}". Output ONLY the translated text without commentary or quotation marks:\n${text}`;
       const response = await this.providerBridge.completePrompt(prompt);
       const translated = response.trim();
       const diff = diffPlaceholders(text, translated);
       if (!diff.ok) {
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
         logger.warn('[OnDemandTranslation] dynamic translation corrupts placeholders; returning original', {
           locale: targetLocale,
           missing: diff.missing,
@@ -284,6 +388,7 @@ ${payload}`;
         });
         return text;
       }
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
       this.dynamicStringCache.set(cacheKey, translated);
       return translated;
     } catch (error: unknown) {
@@ -305,6 +410,19 @@ ${payload}`;
     sourceEntries: Record<string, string>,
   ): Promise<Record<string, string>> {
     const normalized = targetLocale.toLowerCase().trim();
+    const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
+    this.noteBestEffortTranslation(normalized, tierPolicy);
+
+    // Tier 1 (product locales) is human-reviewed by policy: the on-demand
+    // strings path refuses AI so machine text never enters a product locale;
+    // callers resolve product strings through the human catalogs instead.
+    if (tierPolicy.productLocale || !tierPolicy.allowsAiSynthesis) {
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'refused');
+      logger.debug('[OnDemandTranslation] strings path refused by safety policy; caller falls back per key', {
+        locale: normalized,
+      });
+      return {};
+    }
 
     const cached = this.stringsMemoryCache.get(normalized);
     const persisted = cached ?? this.readPersistedStrings(normalized);
@@ -406,8 +524,10 @@ ${payload}`;
         const diff = diffPlaceholders(sourceEntries[key], value);
         if (diff.ok) {
           valid[key] = value;
+          this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
         } else {
           dropped.push({ key, missing: diff.missing, added: diff.added });
+          this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
         }
       }
       if (unknownKeys.length > 0) {
@@ -491,6 +611,12 @@ function isLocalizedMessageTreeNode(value: unknown): boolean {
   if (typeof value === 'string') return true;
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.values(value).every(isLocalizedMessageTreeNode);
+}
+
+function lookupHumanSection(locale: SupportedLocale | null, sectionName: string): GatewayCatalogSection | null {
+  if (locale !== 'pt') return null;
+  const section = (pt as unknown as Readonly<Record<string, unknown>>)[sectionName];
+  return isLocalizedMessageTree(section) ? section : null;
 }
 
 function summarizeViolation(violation: PlaceholderViolation): Record<string, unknown> {

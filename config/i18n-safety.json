@@ -1,0 +1,8 @@
+{
+  "undeclaredLocalePolicy": "translate-best-effort",
+  "tiers": {
+    "tier1": { "allowedSources": ["human"] },
+    "tier2": { "allowedSources": ["translation-memory", "ai-validated"] },
+    "tier3": { "allowedSources": ["ai-validated"] }
+  }
+}
