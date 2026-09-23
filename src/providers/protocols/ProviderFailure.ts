@@ -1,7 +1,36 @@
+/** Vendor-neutral failure category. Surfaces use this to act (retry, failover, abort) without parsing provider text. */
+export type ProviderFailureCategory =
+  | 'rate_limit'
+  | 'auth'
+  | 'quota'
+  | 'model_not_found'
+  | 'overloaded'
+  | 'timeout'
+  | 'network'
+  | 'invalid_request'
+  | 'content_policy'
+  | 'unknown';
+
+export const PROVIDER_FAILURE_CATEGORIES: readonly ProviderFailureCategory[] = [
+  'rate_limit',
+  'auth',
+  'quota',
+  'model_not_found',
+  'overloaded',
+  'timeout',
+  'network',
+  'invalid_request',
+  'content_policy',
+  'unknown',
+];
+
+/** Structured facts attached to a provider error. Adapters may refine these via ProtocolAdapter.classifyError. */
 export interface ProviderErrorDetails {
   readonly statusCode?: number;
   readonly errorCode?: string;
   readonly retryAfterMs?: number;
+  readonly category?: ProviderFailureCategory;
+  readonly retryable?: boolean;
 }
 
 export function parseRetryAfterMs(value: string | null | undefined, nowMs = Date.now()): number | undefined {
@@ -23,12 +52,75 @@ export function parseRetryAfterMs(value: string | null | undefined, nowMs = Date
   return undefined;
 }
 
+/** Generic status-mapping fallback used when an adapter has no vendor-specific classifier. */
+export function classifyFailureByStatus(
+  statusCode: number | undefined,
+  message?: string,
+): { category: ProviderFailureCategory; retryable: boolean } {
+  const text = message?.toLowerCase() ?? '';
+  if (statusCode === 429 || /rate.?limit|too many requests|resource_exhausted/.test(text)) {
+    const quota = /insufficient_quota|quota|billing/.test(text);
+    return quota ? { category: 'quota', retryable: false } : { category: 'rate_limit', retryable: true };
+  }
+  if (statusCode === 401 || statusCode === 403 || /unauthorized|forbidden|invalid api key|unauthenticated/.test(text)) {
+    return { category: 'auth', retryable: false };
+  }
+  if (statusCode === 404 || (/not found/.test(text) && /model/.test(text))) {
+    return { category: 'model_not_found', retryable: false };
+  }
+  if (statusCode === 400 || statusCode === 422 || /invalid_|bad request/.test(text)) {
+    return { category: 'invalid_request', retryable: false };
+  }
+  if (statusCode === 408 || /timeout|timed out|deadline/.test(text)) {
+    return { category: 'timeout', retryable: true };
+  }
+  if (statusCode !== undefined && statusCode >= 500) {
+    return { category: 'overloaded', retryable: true };
+  }
+  if (/econnrefused|enotfound|econnreset|network|fetch failed/.test(text)) {
+    return { category: 'network', retryable: true };
+  }
+  if (/content_filter|content_policy|safety|blocked/.test(text)) {
+    return { category: 'content_policy', retryable: false };
+  }
+  return { category: 'unknown', retryable: statusCode === undefined };
+}
+
+const MIN_MASKABLE_SECRET_LENGTH = 8;
+const SECRET_MASK = '***';
+const KEY_LIKE_PATTERN = /\b(sk-[A-Za-z0-9_-]{8,}|sk-ant-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{8,}|xox[bap]-[A-Za-z0-9-]{8,}|ya29\.[A-Za-z0-9_.-]{8,}|[A-Za-z0-9+/]{40,}={0,2})\b/g;
+
+function maskSecret(secret: string): string {
+  return secret.length > MIN_MASKABLE_SECRET_LENGTH ? `${secret.slice(0, 3)}${SECRET_MASK}` : SECRET_MASK;
+}
+
+/**
+ * Redacts known credentials from a message before it can reach logs or surfaces.
+ * Security invariant: any error crossing the provider boundary passes through this.
+ */
+export function redactProviderSecrets(text: string, candidates: readonly string[]): string {
+  let result = text;
+  for (const candidate of candidates) {
+    if (candidate && candidate.length >= 4 && result.includes(candidate)) {
+      result = result.split(candidate).join(maskSecret(candidate));
+    }
+  }
+  return result.replace(KEY_LIKE_PATTERN, (match) => maskSecret(match));
+}
+
+function errorMessage(error: unknown): string | undefined {
+  return error instanceof Error ? error.message : undefined;
+}
+
+/** Attaches structured details to an error in place and returns it. Missing category/retryable defaults are derived. */
 export function withProviderErrorDetails(error: Error, details: ProviderErrorDetails): Error {
   const target = error as Error & {
     statusCode?: number;
     status?: number;
     code?: string;
     retryAfterMs?: number;
+    category?: ProviderFailureCategory;
+    retryable?: boolean;
   };
   if (details.statusCode !== undefined) {
     target.statusCode = details.statusCode;
@@ -40,6 +132,12 @@ export function withProviderErrorDetails(error: Error, details: ProviderErrorDet
   if (details.retryAfterMs !== undefined) {
     target.retryAfterMs = details.retryAfterMs;
   }
+  const fallback = classifyFailureByStatus(
+    details.statusCode ?? target.statusCode,
+    errorMessage(error),
+  );
+  target.category = details.category ?? fallback.category;
+  target.retryable = details.retryable ?? fallback.retryable;
   return error;
 }
 
@@ -49,11 +147,10 @@ export function throwProviderHttpError(
   retryAfterHeader?: string | null,
   errorCode?: string,
 ): never {
+  const retryAfterMs = parseRetryAfterMs(retryAfterHeader);
   throw withProviderErrorDetails(new Error(message), {
     statusCode: status,
     ...(errorCode !== undefined ? { errorCode } : {}),
-    ...(parseRetryAfterMs(retryAfterHeader) !== undefined
-      ? { retryAfterMs: parseRetryAfterMs(retryAfterHeader) as number }
-      : {}),
+    ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
   });
 }

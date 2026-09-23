@@ -8,7 +8,27 @@ import type {
 } from '../../ILlmProvider.js';
 import { sanitizedProviderFetch } from '../../../security/SanitizedProviderFetch.js';
 import { fetchWithTimeout } from '../utils/http.js';
-import { throwProviderHttpError } from '../ProviderFailure.js';
+import { throwProviderHttpError, classifyFailureByStatus } from '../ProviderFailure.js';
+import type { ProviderErrorDetails, ProviderFailureCategory } from '../ProviderFailure.js';
+import type { TokenUsage } from '../ProviderCost.js';
+
+/** Raw Gemini usageMetadata as returned by generateContent. */
+export interface GeminiUsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  cachedContentTokenCount?: number;
+}
+
+/**
+ * Maps Gemini usageMetadata to TokenUsage. cacheRead counts cached context tokens
+ * served instead of re-billed prompt tokens.
+ */
+export function parseGeminiUsage(metadata: GeminiUsageMetadata | undefined): TokenUsage {
+  const input = metadata?.promptTokenCount ?? 0;
+  const output = metadata?.candidatesTokenCount ?? 0;
+  const cacheRead = metadata?.cachedContentTokenCount;
+  return cacheRead === undefined ? { input, output } : { input, output, cacheRead };
+}
 
 interface GeminiContent {
   role: string;
@@ -29,11 +49,41 @@ interface GeminiResponse {
     content?: { parts?: Array<{ text?: string }> };
     finishReason?: string;
   }>;
-  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+  usageMetadata?: GeminiUsageMetadata;
 }
 
 export class GeminiAdapter implements ProtocolAdapter {
   public readonly protocolId = 'gemini_native';
+
+  classifyError(error: unknown): ProviderErrorDetails | null {
+    if (!(error instanceof Error)) {
+      return null;
+    }
+    const statusCode = (error as Error & { statusCode?: number }).statusCode;
+    const retryAfterMs = (error as Error & { retryAfterMs?: number }).retryAfterMs;
+    const googleStatus = /"status"\s*:\s*"([A-Z_]+)"/.exec(error.message)?.[1];
+    const geminiMap: Record<string, { category: ProviderFailureCategory; retryable: boolean }> = {
+      UNAUTHENTICATED: { category: 'auth', retryable: false },
+      PERMISSION_DENIED: { category: 'auth', retryable: false },
+      NOT_FOUND: { category: 'model_not_found', retryable: false },
+      INVALID_ARGUMENT: { category: 'invalid_request', retryable: false },
+      DEADLINE_EXCEEDED: { category: 'timeout', retryable: true },
+      INTERNAL: { category: 'overloaded', retryable: true },
+      UNAVAILABLE: { category: 'overloaded', retryable: true },
+    };
+    let mapped = googleStatus ? geminiMap[googleStatus] : undefined;
+    if (googleStatus === 'RESOURCE_EXHAUSTED') {
+      const rate = /rate|retry|too many/i.test(error.message);
+      mapped = rate
+        ? { category: 'rate_limit', retryable: true }
+        : { category: 'quota', retryable: false };
+    }
+    const base = mapped ?? classifyFailureByStatus(statusCode, error.message);
+    if (base.category === 'unknown' && statusCode === undefined) {
+      return null;
+    }
+    return { statusCode, retryAfterMs, ...base };
+  }
 
   private extraHeaders(config: AdapterConfig): Record<string, string> {
     const headers = config.extra?.['headers'];
@@ -75,10 +125,7 @@ export class GeminiAdapter implements ProtocolAdapter {
       content: candidate?.content?.parts?.[0]?.text ?? '',
       finishReason: candidate?.finishReason ?? 'STOP',
       toolCalls: [],
-      tokens: {
-        input: data.usageMetadata?.promptTokenCount ?? 0,
-        output: data.usageMetadata?.candidatesTokenCount ?? 0
-      },
+      tokens: parseGeminiUsage(data.usageMetadata),
       metadata: {
         ...(data.usageMetadata ? { usage: data.usageMetadata } : {}),
         provider: 'gemini',

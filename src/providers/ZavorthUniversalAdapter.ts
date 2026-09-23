@@ -1,8 +1,8 @@
 import type { AdapterConfig } from './protocols/ProtocolAdapter.js';
 import { ProtocolRegistry } from './protocols/ProtocolRegistry.js';
 import { clampReasoningEffort, type ModelCapabilities } from './protocols/ModelCapabilities.js';
-import { estimateUsageCostUsd } from './protocols/ProviderCost.js';
-import { withProviderErrorDetails } from './protocols/ProviderFailure.js';
+import { estimateUsageCostUsd, buildUsageCostBreakdown, type TokenUsage } from './protocols/ProviderCost.js';
+import { withProviderErrorDetails, redactProviderSecrets } from './protocols/ProviderFailure.js';
 import { getAuth } from './auth/Registry.js';
 import {
   decideImageDelivery,
@@ -141,7 +141,7 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
     startTimeMs: number,
     success: boolean,
     error?: string,
-    tokensUsed?: { input: number; output: number }
+    tokensUsed?: TokenUsage
   ): void {
     const endTimeMs = Date.now();
     this.config.onMetrics?.({
@@ -154,15 +154,41 @@ export class ZavorthUniversalAdapter implements ILlmProvider {
       error,
       tokensUsed,
       estimatedCostUsd: estimateUsageCostUsd(tokensUsed, this.config.unitPrices),
+      estimatedCostBreakdown: buildUsageCostBreakdown(tokensUsed, this.config.unitPrices) ?? undefined,
     });
+  }
+
+  /** Security invariant: credentials never cross the error boundary unredacted. */
+  private collectSecretCandidates(config: AdapterConfig): string[] {
+    const candidates: string[] = [];
+    if (config.apiKey) {
+      candidates.push(config.apiKey);
+    }
+    const headers = config.extra?.['headers'];
+    if (headers && typeof headers === 'object' && !Array.isArray(headers)) {
+      for (const value of Object.values(headers as Record<string, string>)) {
+        if (typeof value === 'string') {
+          candidates.push(value);
+          const bearer = /^Bearer\s+(.+)$/i.exec(value);
+          if (bearer?.[1]) {
+            candidates.push(bearer[1]);
+          }
+        }
+      }
+    }
+    return candidates;
   }
 
   private enrichError(error: unknown): unknown {
     if (!(error instanceof Error)) {
       return error;
     }
+    const redactor = (value: string): string => redactProviderSecrets(value, this.collectSecretCandidates(this.config));
+    if (typeof error.message === 'string') {
+      error.message = redactor(error.message);
+    }
     const details = this.resolveAdapter().classifyError?.(error);
-    return details ? withProviderErrorDetails(error, details) : error;
+    return withProviderErrorDetails(error, details ?? {});
   }
 
   private async withAuthHeaders(config: AdapterConfig): Promise<AdapterConfig> {

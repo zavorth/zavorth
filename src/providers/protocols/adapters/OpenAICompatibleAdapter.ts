@@ -8,7 +8,28 @@ import type {
 } from '../../ILlmProvider.js';
 import { sanitizedProviderFetch } from '../../../security/SanitizedProviderFetch.js';
 import { fetchWithTimeout, readJsonPayloads } from '../utils/http.js';
-import { throwProviderHttpError } from '../ProviderFailure.js';
+import { throwProviderHttpError, classifyFailureByStatus } from '../ProviderFailure.js';
+import type { ProviderErrorDetails } from '../ProviderFailure.js';
+import type { TokenUsage } from '../ProviderCost.js';
+
+/** Raw OpenAI-style usage object as returned by chat-completions or responses APIs. */
+export interface OpenAiUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  prompt_tokens_details?: { cached_tokens?: number };
+  completion_tokens_details?: { reasoning_tokens?: number };
+}
+
+/**
+ * Maps an OpenAI-style usage payload to TokenUsage. Missing fields become 0;
+ * cacheRead is present only when the provider reported cached prompt tokens.
+ */
+export function parseOpenAiUsage(usage: OpenAiUsage | undefined): TokenUsage {
+  const input = usage?.prompt_tokens ?? 0;
+  const output = usage?.completion_tokens ?? 0;
+  const cached = usage?.prompt_tokens_details?.cached_tokens;
+  return cached === undefined ? { input, output } : { input, output, cacheRead: cached };
+}
 
 interface OpenAIChatMessage {
   role: string;
@@ -32,11 +53,24 @@ interface OpenAIChoice {
 
 interface OpenAIChatResponse {
   choices?: OpenAIChoice[];
-  usage?: { prompt_tokens?: number; completion_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number } };
+  usage?: OpenAiUsage;
 }
 
 export class OpenAICompatibleAdapter implements ProtocolAdapter {
   public readonly protocolId = 'openai_compatible';
+
+  classifyError(error: unknown): ProviderErrorDetails | null {
+    if (!(error instanceof Error)) {
+      return null;
+    }
+    const statusCode = (error as Error & { statusCode?: number }).statusCode;
+    const retryAfterMs = (error as Error & { retryAfterMs?: number }).retryAfterMs;
+    const base = classifyFailureByStatus(statusCode, error.message);
+    if (base.category === 'unknown' && statusCode === undefined) {
+      return null;
+    }
+    return { statusCode, retryAfterMs, ...base };
+  }
 
   private extraHeaders(config: AdapterConfig): Record<string, string> {
     const headers = config.extra?.['headers'];
@@ -77,10 +111,7 @@ export class OpenAICompatibleAdapter implements ProtocolAdapter {
       content: choice?.message?.content ?? '',
       finishReason: choice?.finish_reason ?? 'stop',
       toolCalls: [],
-      tokens: {
-        input: data.usage?.prompt_tokens ?? 0,
-        output: data.usage?.completion_tokens ?? 0
-      },
+      tokens: parseOpenAiUsage(data.usage),
       metadata: {
         ...(choice?.message?.reasoning_content
           ? { reasoningContent: choice.message.reasoning_content }

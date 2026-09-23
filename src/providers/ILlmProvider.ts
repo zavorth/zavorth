@@ -72,8 +72,8 @@ export interface LlmResponse {
   toolCalls: ToolCall[];
   finishReason: string;
   metadata?: Record<string, unknown>;
-  /** Optional token usage reported by the provider response. */
-  tokens?: { input: number; output: number };
+  /** Optional token usage reported by the provider response. Cache fields count cached prompt tokens. */
+  tokens?: { input: number; output: number; cacheRead?: number; cacheWrite?: number };
 }
 
 export type LlmStreamToolCallDelta = {

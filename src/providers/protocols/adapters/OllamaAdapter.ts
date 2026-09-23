@@ -8,7 +8,8 @@ import type {
 } from '../../ILlmProvider.js';
 import { sanitizedProviderFetch } from '../../../security/SanitizedProviderFetch.js';
 import { fetchWithTimeout, readJsonPayloads } from '../utils/http.js';
-import { throwProviderHttpError } from '../ProviderFailure.js';
+import { throwProviderHttpError, classifyFailureByStatus } from '../ProviderFailure.js';
+import type { ProviderErrorDetails } from '../ProviderFailure.js';
 
 interface OllamaMessage {
   role: string;
@@ -33,6 +34,22 @@ interface OllamaResponse {
 
 export class OllamaAdapter implements ProtocolAdapter {
   public readonly protocolId = 'ollama_native';
+
+  classifyError(error: unknown): ProviderErrorDetails | null {
+    if (!(error instanceof Error)) {
+      return null;
+    }
+    const statusCode = (error as Error & { statusCode?: number }).statusCode;
+    const retryAfterMs = (error as Error & { retryAfterMs?: number }).retryAfterMs;
+    const modelMissing = /model .{0,64}not found/i.test(error.message);
+    const base = modelMissing
+      ? { category: 'model_not_found' as const, retryable: false }
+      : classifyFailureByStatus(statusCode, error.message);
+    if (base.category === 'unknown' && statusCode === undefined) {
+      return null;
+    }
+    return { statusCode, retryAfterMs, ...base };
+  }
 
   private extraHeaders(config: AdapterConfig): Record<string, string> {
     const headers = config.extra?.['headers'];

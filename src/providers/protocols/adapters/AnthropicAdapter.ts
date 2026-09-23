@@ -8,7 +8,34 @@ import type {
 } from '../../ILlmProvider.js';
 import { sanitizedProviderFetch } from '../../../security/SanitizedProviderFetch.js';
 import { fetchWithTimeout, readJsonPayloads } from '../utils/http.js';
-import { throwProviderHttpError } from '../ProviderFailure.js';
+import { throwProviderHttpError, classifyFailureByStatus } from '../ProviderFailure.js';
+import type { ProviderErrorDetails, ProviderFailureCategory } from '../ProviderFailure.js';
+import type { TokenUsage } from '../ProviderCost.js';
+
+/** Raw Anthropic usage object as returned by the messages API. */
+export interface AnthropicUsage {
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_read_input_tokens?: number;
+  cache_creation_input_tokens?: number;
+}
+
+/**
+ * Maps an Anthropic usage payload to TokenUsage. cacheRead/cacheWrite are present
+ * only when the response reported prompt caching activity.
+ */
+export function parseAnthropicUsage(usage: AnthropicUsage | undefined): TokenUsage {
+  const input = usage?.input_tokens ?? 0;
+  const output = usage?.output_tokens ?? 0;
+  const cacheRead = usage?.cache_read_input_tokens;
+  const cacheWrite = usage?.cache_creation_input_tokens;
+  return {
+    input,
+    output,
+    ...(cacheRead !== undefined ? { cacheRead } : {}),
+    ...(cacheWrite !== undefined ? { cacheWrite } : {}),
+  };
+}
 
 interface AnthropicMessage {
   role: 'user' | 'assistant';
@@ -27,7 +54,7 @@ interface AnthropicRequest {
 interface AnthropicResponse {
   content?: Array<{ type?: string; text?: string }>;
   stop_reason?: string;
-  usage?: { input_tokens?: number; output_tokens?: number };
+  usage?: AnthropicUsage;
 }
 
 interface AnthropicStreamEvent {
@@ -36,6 +63,30 @@ interface AnthropicStreamEvent {
 
 export class AnthropicAdapter implements ProtocolAdapter {
   public readonly protocolId = 'claude_native';
+
+  classifyError(error: unknown): ProviderErrorDetails | null {
+    if (!(error instanceof Error)) {
+      return null;
+    }
+    const statusCode = (error as Error & { statusCode?: number }).statusCode;
+    const retryAfterMs = (error as Error & { retryAfterMs?: number }).retryAfterMs;
+    const anthropicType = /"type"\s*:\s*"([a-z_]+)"/.exec(error.message)?.[1];
+    const anthropicMap: Partial<Record<string, { category: ProviderFailureCategory; retryable: boolean }>> = {
+      overloaded_error: { category: 'overloaded', retryable: true },
+      rate_limit_error: { category: 'rate_limit', retryable: true },
+      authentication_error: { category: 'auth', retryable: false },
+      permission_error: { category: 'auth', retryable: false },
+      not_found_error: { category: 'model_not_found', retryable: false },
+      invalid_request_error: { category: 'invalid_request', retryable: false },
+      billing_error: { category: 'quota', retryable: false },
+    };
+    const mapped = anthropicType ? anthropicMap[anthropicType] : undefined;
+    const base = mapped ?? classifyFailureByStatus(statusCode, error.message);
+    if (base.category === 'unknown' && statusCode === undefined) {
+      return null;
+    }
+    return { statusCode, retryAfterMs, ...base };
+  }
 
   private extraHeaders(config: AdapterConfig): Record<string, string> {
     const headers = config.extra?.['headers'];
@@ -85,10 +136,7 @@ export class AnthropicAdapter implements ProtocolAdapter {
       content: data.content?.[0]?.text ?? '',
       finishReason: data.stop_reason ?? 'end_turn',
       toolCalls: [],
-      tokens: {
-        input: data.usage?.input_tokens ?? 0,
-        output: data.usage?.output_tokens ?? 0
-      },
+      tokens: parseAnthropicUsage(data.usage),
       metadata: {
         ...(data.usage ? { usage: data.usage } : {}),
         provider: 'anthropic',

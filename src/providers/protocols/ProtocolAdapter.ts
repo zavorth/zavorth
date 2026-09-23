@@ -7,7 +7,7 @@ import type {
 } from '../ILlmProvider.js';
 import type { ModelCapabilities } from './ModelCapabilities.js';
 import type { ProviderErrorDetails } from './ProviderFailure.js';
-import type { TokenUnitPrices } from './ProviderCost.js';
+import type { TokenUnitPrices, UsageCostBreakdown } from './ProviderCost.js';
 import type { ImageInputMode } from '../vision/ImageInputRouter.js';
 
 export interface ProviderMetrics {
@@ -18,8 +18,9 @@ export interface ProviderMetrics {
   readonly latencyMs: number;
   readonly success: boolean;
   readonly error?: string;
-  readonly tokensUsed?: { input: number; output: number };
+  readonly tokensUsed?: { input: number; output: number; cacheRead?: number; cacheWrite?: number };
   readonly estimatedCostUsd?: number | null;
+  readonly estimatedCostBreakdown?: UsageCostBreakdown;
 }
 
 export interface ProviderHooks {
