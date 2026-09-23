@@ -20,6 +20,40 @@ import { SkillCatalogService } from './SkillCatalogService.js';
 import { SkillCurationService } from './SkillCurationService.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
+export type SkillCuratorDecisionType = 'apply' | 'revert' | 'quarantine' | 'ignore';
+
+export interface SkillCuratorDecision {
+  decisionId: string;
+  skillId: string;
+  decisionType: SkillCuratorDecisionType;
+  rationale: string;
+  previousState: string;
+  appliedState: string;
+  appliedAt: string;
+  appliedBy: string;
+}
+
+export interface RecordCuratorDecisionInput {
+  decisionId?: string;
+  skillId: string;
+  decisionType: SkillCuratorDecisionType;
+  rationale: string;
+  previousState?: string;
+  appliedState?: string;
+  appliedBy?: string;
+}
+
+type CuratorDecisionRow = {
+  decision_id: string;
+  skill_id: string;
+  decision_type: string;
+  rationale: string;
+  previous_state: string;
+  applied_state: string;
+  applied_at: string;
+  applied_by: string;
+};
+
 export type SkillCuratorLifecycleState = 'active' | 'stale' | 'archived';
 
 export type SkillCuratorState = {
@@ -1045,6 +1079,140 @@ export class SkillCuratorPlaneService {
   private skillTopic(skillId: string): string {
     const normalized = skillId.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     return normalized.split('-').filter(Boolean)[0] || 'misc';
+  }
+
+  private decisionsTableInitialized = false;
+
+  private async ensureDecisionsTable(db: CuratorDatabase): Promise<void> {
+    if (this.decisionsTableInitialized) return;
+    try {
+      db.run(`
+        CREATE TABLE IF NOT EXISTS zavorth_skill_curator_decisions (
+          decision_id TEXT PRIMARY KEY,
+          skill_id TEXT NOT NULL,
+          decision_type TEXT NOT NULL,
+          rationale TEXT NOT NULL,
+          previous_state TEXT NOT NULL,
+          applied_state TEXT NOT NULL,
+          applied_at TEXT NOT NULL,
+          applied_by TEXT NOT NULL
+        )
+      `);
+      db.run(`CREATE INDEX IF NOT EXISTS idx_curator_decisions_skill ON zavorth_skill_curator_decisions(skill_id)`);
+      db.run(`CREATE INDEX IF NOT EXISTS idx_curator_decisions_applied_at ON zavorth_skill_curator_decisions(applied_at DESC)`);
+      this.decisionsTableInitialized = true;
+    } catch {
+      this.decisionsTableInitialized = true;
+    }
+  }
+
+  public async recordDecision(input: RecordCuratorDecisionInput): Promise<SkillCuratorDecision> {
+    const db = await this.getDatabase();
+    await this.ensureDecisionsTable(db);
+
+    const now = this.now();
+    const decisionId = input.decisionId || `dec_${now.getTime()}_${Math.random().toString(36).slice(2, 8)}`;
+    const appliedAt = now.toISOString();
+    const previousState = input.previousState || 'unknown';
+    const appliedState = input.appliedState || input.decisionType;
+    const appliedBy = input.appliedBy || 'operator';
+
+    const decision: SkillCuratorDecision = {
+      decisionId,
+      skillId: input.skillId,
+      decisionType: input.decisionType,
+      rationale: input.rationale,
+      previousState,
+      appliedState,
+      appliedAt,
+      appliedBy,
+    };
+
+    db.run(
+      `INSERT INTO zavorth_skill_curator_decisions (
+        decision_id, skill_id, decision_type, rationale, previous_state, applied_state, applied_at, applied_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        decision.decisionId,
+        decision.skillId,
+        decision.decisionType,
+        decision.rationale,
+        decision.previousState,
+        decision.appliedState,
+        decision.appliedAt,
+        decision.appliedBy,
+      ],
+    );
+
+    return decision;
+  }
+
+  public async listAppliedHistory(skillId?: string, limit = 50): Promise<SkillCuratorDecision[]> {
+    const db = await this.getDatabase();
+    await this.ensureDecisionsTable(db);
+
+    const safeLimit = Math.max(1, Math.min(limit, 500));
+    let rows: CuratorDecisionRow[] = [];
+
+    try {
+      if (skillId) {
+        rows = db.all<CuratorDecisionRow>(
+          `SELECT * FROM zavorth_skill_curator_decisions WHERE skill_id = ? ORDER BY applied_at DESC, rowid DESC LIMIT ?`,
+          [skillId, safeLimit],
+        );
+      } else {
+        rows = db.all<CuratorDecisionRow>(
+          `SELECT * FROM zavorth_skill_curator_decisions ORDER BY applied_at DESC, rowid DESC LIMIT ?`,
+          [safeLimit],
+        );
+      }
+    } catch {
+      return [];
+    }
+
+    if (!Array.isArray(rows)) return [];
+
+    return rows
+      .filter((r) => r && r.decision_id && r.skill_id)
+      .map((r) => ({
+        decisionId: r.decision_id,
+        skillId: r.skill_id,
+        decisionType: (r.decision_type as SkillCuratorDecisionType) || 'apply',
+        rationale: r.rationale || '',
+        previousState: r.previous_state || '',
+        appliedState: r.applied_state || '',
+        appliedAt: r.applied_at || '',
+        appliedBy: r.applied_by || '',
+      }));
+  }
+
+  public async revertDecision(decisionId: string, revertedBy = 'operator'): Promise<SkillCuratorDecision | null> {
+    const db = await this.getDatabase();
+    await this.ensureDecisionsTable(db);
+
+    let rows: CuratorDecisionRow[] = [];
+    try {
+      rows = db.all<CuratorDecisionRow>(
+        `SELECT * FROM zavorth_skill_curator_decisions WHERE decision_id = ?`,
+        [decisionId],
+      );
+    } catch {
+      return null;
+    }
+
+    const target = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    if (!target) {
+      return null;
+    }
+
+    return this.recordDecision({
+      skillId: target.skill_id,
+      decisionType: 'revert',
+      rationale: `Reverted decision ${decisionId}: ${target.rationale}`,
+      previousState: target.applied_state,
+      appliedState: target.previous_state,
+      appliedBy: revertedBy,
+    });
   }
 
   private safeForLlm(value: string): string {

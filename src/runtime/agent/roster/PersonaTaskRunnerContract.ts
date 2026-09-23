@@ -19,6 +19,16 @@ export interface PersonaTaskRunnerResult {
   error?: string | null;
 }
 
+export interface RetrySubagentTaskOptions {
+  maxRetries?: number;
+  delayMs?: number;
+}
+
 export interface PersonaTaskRunner {
   runPersonaTask(input: PersonaTaskRunnerInput): Promise<PersonaTaskRunnerResult>;
+  retrySubagentTask?(
+    taskId: string,
+    input: PersonaTaskRunnerInput,
+    options?: RetrySubagentTaskOptions,
+  ): Promise<PersonaTaskRunnerResult>;
 }

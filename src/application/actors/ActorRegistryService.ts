@@ -10,6 +10,31 @@ import {
   type CapabilityBundle,
 } from '../../domain/actors/CapabilityBundle.js';
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
+import { ScopedCapabilityGrantService } from '../../security/ScopedCapabilityGrantService.js';
+
+export type SessionInviteRole = 'shared' | 'read-only' | 'suggest' | 'draft';
+
+export interface CreateSessionInviteInput {
+  sessionId: string;
+  inviterActorId: string;
+  role: SessionInviteRole;
+  ttlMinutes?: number;
+  scopeNote?: string;
+}
+
+export interface SessionInviteResult {
+  inviteToken: string;
+  sessionId: string;
+  role: SessionInviteRole;
+  expiresAt: string;
+}
+
+export interface VerifySessionInviteResult {
+  ok: boolean;
+  reason: string;
+  sessionId?: string;
+  role?: SessionInviteRole;
+}
 
 export interface ResolveOrCreateActorInput {
   readonly surface: string;
@@ -27,7 +52,14 @@ export interface RegisterOwnerInput {
 }
 
 export class ActorRegistryService {
-  public constructor(private readonly store: ActorSqliteStore) {}
+  private readonly grantService: ScopedCapabilityGrantService;
+
+  public constructor(
+    private readonly store: ActorSqliteStore,
+    grantService?: ScopedCapabilityGrantService,
+  ) {
+    this.grantService = grantService || new ScopedCapabilityGrantService();
+  }
 
   public resolveOrCreateActor(input: ResolveOrCreateActorInput): ActorIdentity {
     const surface = input.surface.trim().toLowerCase();
@@ -129,5 +161,53 @@ export class ActorRegistryService {
 
   public deleteActor(actorId: string): boolean {
     return this.store.deleteActor(actorId);
+  }
+
+  public createSessionInvite(input: CreateSessionInviteInput): SessionInviteResult {
+    const ttlMinutes = Math.max(1, input.ttlMinutes ?? 1440);
+    const grant = this.grantService.issueGrant({
+      capabilityId: `session:${input.sessionId.trim()}`,
+      operations: [input.role],
+      ttlMinutes,
+      subjectId: input.inviterActorId.trim(),
+      scopeNote: input.scopeNote || `Session invite for ${input.role} access`,
+    });
+
+    return {
+      inviteToken: grant.grantId,
+      sessionId: input.sessionId.trim(),
+      role: input.role,
+      expiresAt: grant.expiresAt,
+    };
+  }
+
+  public verifySessionInvite(
+    inviteToken: string,
+    sessionId: string,
+    requiredRole?: SessionInviteRole,
+  ): VerifySessionInviteResult {
+    const grant = this.grantService.listActive().find((g) => g.grantId === inviteToken);
+    if (!grant) {
+      const probeVerification = this.grantService.verifyGrant(inviteToken, requiredRole || 'any');
+      return { ok: false, reason: probeVerification.reason };
+    }
+
+    const targetCap = `session:${sessionId.trim()}`;
+    if (grant.capabilityId !== targetCap) {
+      return { ok: false, reason: 'session_mismatch' };
+    }
+
+    const operationToCheck = requiredRole || grant.operations[0] || 'any';
+    const verification = this.grantService.verifyGrant(inviteToken, operationToCheck);
+    if (!verification.ok) {
+      return { ok: false, reason: verification.reason };
+    }
+
+    const role = (grant.operations[0] as SessionInviteRole) || 'shared';
+    return { ok: true, reason: 'invite_valid', sessionId: sessionId.trim(), role };
+  }
+
+  public revokeSessionInvite(inviteToken: string): boolean {
+    return this.grantService.revokeGrant(inviteToken);
   }
 }

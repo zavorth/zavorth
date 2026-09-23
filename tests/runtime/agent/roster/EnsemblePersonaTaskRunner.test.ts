@@ -274,4 +274,45 @@ describe('EnsemblePersonaTaskRunner', () => {
       expect(result.error).toMatch(/empty LLM response/);
     });
   });
+
+  describe('retrySubagentTask', () => {
+    it('retries upon transient failure and succeeds on subsequent attempt', async () => {
+      let callCount = 0;
+      const runner = new EnsemblePersonaTaskRunner(createMockEnsemble());
+      jest.spyOn(runner, 'runPersonaTask').mockImplementation(async () => {
+        callCount++;
+        if (callCount === 1) {
+          return { ok: false, output: '', error: 'Temporary timeout' };
+        }
+        return { ok: true, output: 'Success after retry', error: null };
+      });
+
+      const result = await runner.retrySubagentTask('task-123', {
+        persona: basePersona,
+        prompt: 'Retryable operation',
+      }, { maxRetries: 3, delayMs: 1 });
+
+      expect(result.ok).toBe(true);
+      expect(result.output).toBe('Success after retry');
+      expect(callCount).toBe(2);
+    });
+
+    it('returns typed failure when retries are exhausted', async () => {
+      const runner = new EnsemblePersonaTaskRunner(createMockEnsemble());
+      jest.spyOn(runner, 'runPersonaTask').mockResolvedValue({
+        ok: false,
+        output: '',
+        error: 'Persistent downstream failure',
+      });
+
+      const result = await runner.retrySubagentTask('task-999', {
+        persona: basePersona,
+        prompt: 'Failing operation',
+      }, { maxRetries: 2, delayMs: 1 });
+
+      expect(result.ok).toBe(false);
+      expect(result.error).toContain('Task "task-999" failed after 2 attempt(s)');
+      expect(result.error).toContain('Persistent downstream failure');
+    });
+  });
 });

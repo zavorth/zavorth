@@ -2,6 +2,8 @@ import {
   buildSubagentIdentity,
   buildSubagentIconFrame,
   decorateSubagentRole,
+  proceduralName,
+  getSubagentScientistName,
 } from '../../src/services/ZavorthSubagentIdentityService.js';
 
 describe('ZavorthSubagentIdentityService', () => {
@@ -173,5 +175,25 @@ describe('ZavorthSubagentIdentityService', () => {
       expect(identity.surface.ariaLabel).toContain(identity.displayName);
       expect(identity.surface.title).toContain(identity.displayName);
     }
+  });
+
+  it('generates deterministic procedural names with onset-nucleus-coda phonetics', () => {
+    const name1 = proceduralName('seed-alpha');
+    const name2 = proceduralName('seed-alpha');
+    const name3 = proceduralName('seed-beta');
+
+    expect(name1).toBe(name2);
+    expect(typeof name1).toBe('string');
+    expect(name1.length).toBeGreaterThanOrEqual(3);
+    // Capitalized onset followed by lowercase nucleus/coda
+    expect(name1).toMatch(/^[A-Z][a-z]+$/);
+
+    const identity = buildSubagentIdentity({
+      roleId: 'worker-node',
+      sessionId: 'session-xyz',
+      status: 'running',
+    });
+    expect(identity.proceduralName).toBe(getSubagentScientistName('worker-node', 'session-xyz'));
+    expect(identity.displayName).toContain(identity.proceduralName);
   });
 });

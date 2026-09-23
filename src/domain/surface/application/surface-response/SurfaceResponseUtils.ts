@@ -147,6 +147,31 @@ export function renderSurfaceBlock(block: SurfaceBlock): string[] {
         block.title ? compactSurfaceLine(block.title) : surfaceActionsTitle(),
         ...block.actions.map((action) => renderSurfaceActionLine(action)),
       ].filter(Boolean);
+    case 'chart': {
+      const header = `[chart:${block.chartType}] ${compactSurfaceLine(block.title || 'Chart')}`;
+      const rows = block.labels.map((label, idx) => {
+        const values = block.datasets.map((ds) => `${ds.label || 'value'}: ${ds.data[idx] ?? '-'}`).join(', ');
+        return `- ${compactSurfaceLine(label)}: ${values}`;
+      });
+      return [header, ...rows];
+    }
+    case 'image': {
+      const alt = compactSurfaceLine(block.alt || block.title || 'Image');
+      return [`[image] ${alt}: ${block.url}`];
+    }
+    case 'form': {
+      const header = `[form] ${compactSurfaceLine(block.title || 'Interactive Form')}`;
+      const fields = block.fields.map((f) => `- ${compactSurfaceLine(f.label)} (${f.type})${f.required ? ' *' : ''}`);
+      const submit = renderSurfaceActionLine(block.submitAction);
+      return [header, ...fields, submit];
+    }
+    case 'embed-url': {
+      const title = compactSurfaceLine(block.title || 'Embedded Content');
+      return [`[embed] ${title}: ${block.url}`];
+    }
+    case 'sensitive-input': {
+      return [`[sensitive-input] ${compactSurfaceLine(block.label)}: [VAULT_PROTECTED]`];
+    }
     default:
       return [];
   }
@@ -168,7 +193,11 @@ export function collectSurfaceActions(
 ): SurfaceRenderedAction[] {
   const actions = [
     ...(response.actions || []),
-    ...response.blocks.flatMap((block) => (block.kind === 'actions' ? block.actions : [])),
+    ...response.blocks.flatMap((block) => {
+      if (block.kind === 'actions') return block.actions;
+      if (block.kind === 'form') return [block.submitAction];
+      return [];
+    }),
   ];
   const seen = new Set<string>();
   const rendered: SurfaceRenderedAction[] = [];

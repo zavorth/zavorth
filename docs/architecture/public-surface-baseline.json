@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-22T05:41:00.645Z",
+  "generatedAt": "2026-09-23T20:47:17.659Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [
@@ -1826,6 +1826,8 @@
       "ZavorthPluginRegistrationContext",
       "ZavorthPluginRuntimeBootstrapSnapshot",
       "ZavorthPluginRuntimeHookEvent",
+      "ZavorthPluginSandboxExecResult",
+      "ZavorthPluginSandboxGuards",
       "ZavorthPluginSpecializedBinding",
       "ZavorthPluginSpecializedHandler",
       "ZavorthPluginSpecializedKind",
@@ -6522,12 +6524,19 @@
     ],
     "src/providers/catalog/index.ts": [
       "FetchCatalog",
+      "ModelCapabilitiesSourceDeps",
       "ModelCatalog",
       "ModelInfo",
       "StaticCatalog",
+      "VisionCapabilitySource",
+      "VisionQuery",
+      "VisionResolution",
       "getCatalog",
       "listCatalogs",
-      "registerCatalog"
+      "registerCatalog",
+      "resolveVisionSync",
+      "resolveVisionWithOptionalLive",
+      "setLiveVisionDepsForTests"
     ],
     "src/providers/compat/index.ts": [
       "AnthropicCompat",

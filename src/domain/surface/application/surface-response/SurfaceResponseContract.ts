@@ -135,6 +135,54 @@ export type SurfaceBlock =
       title?: string | null;
       actions: SurfaceResponseAction[];
       tone?: SurfaceResponseTone;
+    }
+  | {
+      kind: 'chart';
+      id?: string;
+      title?: string | null;
+      chartType: 'bar' | 'line' | 'pie';
+      labels: string[];
+      datasets: Array<{ label: string; data: number[]; color?: string }>;
+      tone?: SurfaceResponseTone;
+    }
+  | {
+      kind: 'image';
+      id?: string;
+      title?: string | null;
+      url: string;
+      alt?: string;
+      aspectRatio?: string;
+      tone?: SurfaceResponseTone;
+    }
+  | {
+      kind: 'form';
+      id?: string;
+      title?: string | null;
+      fields: Array<{
+        id: string;
+        label: string;
+        type: 'text' | 'number' | 'select' | 'boolean';
+        options?: string[];
+        required?: boolean;
+      }>;
+      submitAction: SurfaceResponseAction;
+      tone?: SurfaceResponseTone;
+    }
+  | {
+      kind: 'embed-url';
+      id?: string;
+      title?: string | null;
+      url: string;
+      sandboxPermissions?: string[];
+      tone?: SurfaceResponseTone;
+    }
+  | {
+      kind: 'sensitive-input';
+      id: string;
+      label: string;
+      vaultTargetKey: string;
+      allowedDestinations: string[];
+      tone?: SurfaceResponseTone;
     };
 
 export type SurfaceResponse = {

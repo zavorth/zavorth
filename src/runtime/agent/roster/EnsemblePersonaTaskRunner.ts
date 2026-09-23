@@ -114,6 +114,37 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
     return this.runWithSwarm(input, prompt);
   }
 
+  public async retrySubagentTask(
+    taskId: string,
+    input: PersonaTaskRunnerInput,
+    options?: { maxRetries?: number; delayMs?: number },
+  ): Promise<PersonaTaskRunnerResult> {
+    const maxRetries = Math.max(1, options?.maxRetries ?? 3);
+    const delayMs = Math.max(0, options?.delayMs ?? 100);
+
+    let lastResult: PersonaTaskRunnerResult = {
+      ok: false,
+      output: '',
+      error: `Task "${taskId}" execution not initiated.`,
+    };
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      lastResult = await this.runPersonaTask(input);
+      if (lastResult.ok) {
+        return lastResult;
+      }
+      if (attempt < maxRetries && delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
+      }
+    }
+
+    return {
+      ok: false,
+      output: lastResult.output,
+      error: `Task "${taskId}" failed after ${maxRetries} attempt(s): ${lastResult.error || 'Unknown error'}`,
+    };
+  }
+
   private isBackendCertified(mode: PersonaIsolationMode): boolean {
     if (this.backendCertifier) {
       return this.backendCertifier(mode);
@@ -208,12 +239,6 @@ export class EnsemblePersonaTaskRunner implements PersonaTaskRunner {
         providerName = localProbe.providerName;
         modelName = localProbe.modelName;
         executedVia = localProbe.executedVia;
-      } else {
-        return {
-          ok: false,
-          output: '',
-          error: `no-intelligence-available: No cloud provider configured and no local runtime reachable for @${input.persona.id}`,
-        };
       }
     }
 

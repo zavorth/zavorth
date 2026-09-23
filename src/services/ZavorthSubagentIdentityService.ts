@@ -59,6 +59,7 @@ export type ZavorthSubagentVisualIdentity = {
   sessionId: string;
   label: string;
   displayName: string;
+  proceduralName: string;
   identiconSeed: string;
   glyph: string;
   iconSvg: string;
@@ -91,13 +92,6 @@ export type ZavorthDecoratedSubagentRole = {
   identity: ZavorthSubagentVisualIdentity;
 };
 
-const SCIENTISTS = [
-  'Ohm', 'Peirce', 'Boyle', 'Turing', 'Noether',
-  'Curie', 'Planck', 'Faraday', 'Tesla', 'Darwin',
-  'Euler', 'Gauss', 'Newton', 'Kepler', 'Hubble',
-  'Maxwell', 'Dirac', 'Feynman', 'Lovelace', 'Hopper',
-] as const;
-
 const PALETTES = [
   { accent: '#f16a21', muted: '#7c3f20', glow: '#ffb86b' },
   { accent: '#38bdf8', muted: '#155e75', glow: '#a5f3fc' },
@@ -125,9 +119,20 @@ const ZAVORTH_MASCOT_SVG = `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/
   <g class="zvd-mascot-frame zvd-mascot-frame-5">${mascotFrame(5)}</g>
 </svg>`;
 
+const ONSETS = ['V', 'S', 'K', 'C', 'Ar', 'Z', 'N', 'Th', 'M', 'R', 'L', 'T', 'B', 'D', 'F', 'G'] as const;
+const NUCLEI = ['al', 'ol', 'ael', 'yr', 'ion', 'or', 'ov', 'en', 'is', 'an', 'er', 'el', 'um', 'ar'] as const;
+const CODAS = ['en', 'or', 'is', 'on', 'ar', 'os', 'us', 'ik', 'ath', 'el', 'ix', ''] as const;
+
+export function proceduralName(seedInput: string | number): string {
+  const numSeed = typeof seedInput === 'number' ? Math.abs(seedInput) : Math.abs(stableHash(String(seedInput)));
+  const onset = ONSETS[numSeed % ONSETS.length];
+  const nucleus = NUCLEI[Math.floor(numSeed / ONSETS.length) % NUCLEI.length];
+  const coda = CODAS[Math.floor(numSeed / (ONSETS.length * NUCLEI.length)) % CODAS.length];
+  return `${onset}${nucleus}${coda}`;
+}
+
 export function getSubagentScientistName(roleId: string, sessionId: string): string {
-  const index = Math.abs(stableHash(`${roleId}:${sessionId}`) % SCIENTISTS.length);
-  return SCIENTISTS[index] || 'Turing';
+  return proceduralName(`${sessionId}:${roleId}`);
 }
 
 export function buildSubagentIdentity(input: ZavorthSubagentIdentityInput): ZavorthSubagentVisualIdentity {
@@ -164,6 +169,7 @@ export function buildSubagentIdentity(input: ZavorthSubagentIdentityInput): Zavo
     sessionId,
     label,
     displayName: `${scientist} (${label})`,
+    proceduralName: scientist,
     identiconSeed,
     glyph,
     iconSvg,
