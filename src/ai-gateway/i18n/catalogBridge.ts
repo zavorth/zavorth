@@ -3,19 +3,24 @@
  * unified localization system (src/services/localization).
  *
  * Resolution order per request locale:
- * 1. Fast path — a materialized ./messages/<locale>.json on disk is served
- *    as-is; when the source tree is not reachable from process.cwd(), the
- *    webpack-bundled catalog import is used instead.
- * 2. Slow path — the unified localization service resolves the locale's
+ * 1. Fast path — the curated canonical gateway messages
+ *    (src/services/localization/catalogs/gateway/messages/<locale>.json,
+ *    moved under the canonical catalog in Phase 6) served as-is.
+ * 2. Machine-local materialized caches (~/.zavorth/locales/gateway-messages/)
+ *    from earlier on-demand resolutions — never written into the repository.
+ * 3. Webpack-bundled catalog import as a fallback when the source tree is
+ *    not reachable from process.cwd().
+ * 4. Slow path — the unified localization service resolves the locale's
  *    message tree (AI-translating once and persisting it for locales without
- *    a seeded catalog), the result is written back as a materialized JSON file
- *    for subsequent fast-path hits, and served.
+ *    a seeded catalog); the result is materialized into the machine-local
+ *    cache for subsequent fast-path hits.
  *
  * The localization-system import stays dynamic so Next bundles only this thin
  * file into the server graph until a cache miss actually occurs.
  */
 
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { logger } from "@/shared/utils/logger";
 import type { Locale } from "./config";
@@ -23,44 +28,58 @@ import type { Locale } from "./config";
 type GatewayMessages = Record<string, unknown>;
 
 export interface GatewayMessageSourceOptions {
-  /** Directory holding materialized <locale>.json files. Defaults to the repo messages directory. */
+  /** Directory holding the curated canonical gateway messages. Defaults to the Phase 6 location. */
   messagesDir?: string;
+  /** Machine-local cache dir for materialized on-demand catalogs. Defaults to ~/.zavorth/locales/gateway-messages. */
+  cacheDir?: string;
   /** Overridable localization-system resolver (injectable for tests). */
   resolveLocalizedMessages?: (locale: string) => Promise<GatewayMessages | null>;
 }
 
-const DEFAULT_MESSAGES_DIR = path.join(process.cwd(), "src", "ai-gateway", "i18n", "messages");
+const DEFAULT_MESSAGES_DIR = path.join(
+  process.cwd(),
+  "src",
+  "services",
+  "localization",
+  "catalogs",
+  "gateway",
+  "messages",
+);
+
+const DEFAULT_CACHE_DIR = path.join(os.homedir(), ".zavorth", "locales", "gateway-messages");
 
 function isMessagesObject(value: unknown): value is GatewayMessages {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function readMaterializedMessages(messagesDir: string, locale: Locale): GatewayMessages | null {
+function readJsonCatalog(dir: string, locale: Locale): GatewayMessages | null {
   try {
-    const filePath = path.join(messagesDir, `${locale}.json`);
+    const filePath = path.join(dir, `${locale}.json`);
     if (!fs.existsSync(filePath)) return null;
     const parsed: unknown = JSON.parse(fs.readFileSync(filePath, "utf8"));
     return isMessagesObject(parsed) ? parsed : null;
   } catch (error: unknown) {
-    logger.warn("[catalogBridge] failed to read materialized gateway messages", error);
+    logger.warn("[catalogBridge] failed to read gateway messages", { dir, locale, error });
     return null;
   }
 }
 
 async function readBundledMessages(locale: Locale): Promise<GatewayMessages | null> {
   try {
-    const module = await import(`./messages/${locale}.json`);
+    const module = await import(
+      `../../../services/localization/catalogs/gateway/messages/${locale}.json`
+    );
     return isMessagesObject(module.default) ? module.default : null;
   } catch {
     return null;
   }
 }
 
-function materializeMessages(messagesDir: string, locale: Locale, messages: GatewayMessages): void {
+function materializeMessages(cacheDir: string, locale: Locale, messages: GatewayMessages): void {
   try {
-    fs.mkdirSync(messagesDir, { recursive: true });
+    fs.mkdirSync(cacheDir, { recursive: true });
     fs.writeFileSync(
-      path.join(messagesDir, `${locale}.json`),
+      path.join(cacheDir, `${locale}.json`),
       JSON.stringify(messages, null, 2),
       "utf8",
     );
@@ -79,9 +98,13 @@ export async function loadGatewayMessages(
   options: GatewayMessageSourceOptions = {},
 ): Promise<GatewayMessages> {
   const messagesDir = options.messagesDir ?? DEFAULT_MESSAGES_DIR;
+  const cacheDir = options.cacheDir ?? DEFAULT_CACHE_DIR;
 
-  const materialized = readMaterializedMessages(messagesDir, locale);
-  if (materialized) return materialized;
+  const curated = readJsonCatalog(messagesDir, locale);
+  if (curated) return curated;
+
+  const cached = readJsonCatalog(cacheDir, locale);
+  if (cached) return cached;
 
   const bundled = await readBundledMessages(locale);
   if (bundled) return bundled;
@@ -92,6 +115,6 @@ export async function loadGatewayMessages(
     throw new Error(`No message catalog available for gateway locale "${locale}"`);
   }
 
-  materializeMessages(messagesDir, locale, localized);
+  materializeMessages(cacheDir, locale, localized);
   return localized;
 }
