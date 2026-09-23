@@ -125,14 +125,23 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
   (override `--testPathIgnorePatterns "node_modules"`). Existing
   `PluginOsAgentSurfaceService.test.ts` still green (no regression).
 
+## 8. F5 — COMPLETE (observability)
+
+- `PluginInstallService` now accepts `telemetry?: PluginOsTelemetryService` and
+  records a `catalog-apply` event for every catalog install attempt (soft-fail;
+  never blocks installs). Meta: channel=native-catalog, source, receiptId,
+  status, targetDir. Result notes now include the durable receipt id and the
+  real targetDir from the pipeline receipt.
+- Aggregates show up automatically in `zavorth plugins telemetry` (generic
+  `byKind` rollup in `PluginOsTelemetryService`, no CLI change needed).
+- Test: `PluginF2Services.test.ts` now 9/9 green (added telemetry ledger test
+  using a temp-root catalog + reading the JSONL ledger).
+
 ## Remaining roadmap
 
-- F5: observability/ledger — record native-catalog installs in Plugin OS
-  telemetry/receipts (see `PluginOsTelemetryService`, receipts CLI), reuse the
-  pipeline receipt id in the surface metrics if simple.
 - F6: sandbox enforcement (currently documented as cooperative in plugin-sdk);
   decide enforcement scope per manifest permissions before enabling by default.
-- After F5/F6: consider deprecating `config/plugin-marketplace-curated.json` in
+- After F6: consider deprecating `config/plugin-marketplace-curated.json` in
   favor of the bundled v1 catalog (single source). Requires migration checks.
 
 ## 7. Environment Notes / Pitfalls

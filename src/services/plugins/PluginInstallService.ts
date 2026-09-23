@@ -10,6 +10,7 @@ import path from 'node:path';
 
 import { PluginManifestValidator, type PluginManifest } from '../../plugin-sdk/manifest.js';
 import { SkillInstallPipelineService } from '../SkillInstallPipelineService.js';
+import { PluginOsTelemetryService } from '../PluginOsTelemetryService.js';
 import { PluginCatalogService } from './PluginCatalogService.js';
 
 export type PluginSpec =
@@ -37,6 +38,11 @@ export class PluginInstallError extends Error {
   }
 }
 
+export type PluginInstallServiceOptions = {
+  projectRoot?: string;
+  telemetry?: PluginOsTelemetryService;
+};
+
 type PackageJson = {
   scripts?: Record<string, string>;
 };
@@ -45,11 +51,13 @@ export class PluginInstallService {
   private readonly projectRoot: string;
   private readonly catalog: PluginCatalogService;
   private readonly pipeline: SkillInstallPipelineService;
+  private readonly telemetry: PluginOsTelemetryService;
 
-  constructor(options: { projectRoot?: string } = {}) {
+  constructor(options: PluginInstallServiceOptions = {}) {
     this.projectRoot = path.resolve(options.projectRoot || process.cwd());
     this.catalog = new PluginCatalogService({ projectRoot: this.projectRoot });
     this.pipeline = new SkillInstallPipelineService({ projectRoot: this.projectRoot });
+    this.telemetry = options.telemetry || new PluginOsTelemetryService({ projectRoot: this.projectRoot });
   }
 
   private getPluginsRoot(): string {
@@ -141,12 +149,30 @@ export class PluginInstallService {
         );
       }
       const receipt = await this.pipeline.apply({ source: entry.source, consent: true });
+      try {
+        // Ledger/telemetry is soft-fail by design: never blocks installs.
+        this.telemetry.recordEvent('catalog-apply', {
+          pluginId: entry.id,
+          meta: {
+            channel: 'native-catalog',
+            source: entry.source,
+            receiptId: receipt.id,
+            status: receipt.status,
+            targetDir: receipt.targetDir,
+          },
+        });
+      } catch {
+        /* noop */
+      }
       return {
         ok: receipt.status === 'applied' || receipt.status === 'partial',
         name: entry.name,
-        installedPath: null,
+        installedPath: receipt.targetDir,
         warnings: [],
-        notes: [`catalog install via pipeline: status=${receipt.status} source=${entry.source}`],
+        notes: [
+          `catalog install via pipeline: status=${receipt.status} source=${entry.source}`,
+          `receipt: ${receipt.id}`,
+        ],
       };
     }
 

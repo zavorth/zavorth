@@ -70,4 +70,46 @@ describe('PluginInstallService (F2)', () => {
       service.install({ kind: 'local', path: path.join(os.tmpdir(), 'zavorth-no-such-plugin') }),
     ).rejects.toThrow(/missing/i);
   });
+
+  it('records a catalog-apply telemetry event on catalog install (F5)', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-f5-telemetry-'));
+    const catalogDir = path.join(root, 'plugins', 'catalog');
+    fs.mkdirSync(catalogDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(catalogDir, 'zavorth-curated.json'),
+      JSON.stringify({
+        schemaVersion: 'zavorth.plugin-catalog.v1',
+        entries: [
+          {
+            id: 'f5-demo',
+            name: 'F5 Demo',
+            version: '1.0.0',
+            summary: 'Telemetry wiring probe.',
+            tier: 'first-party',
+            tags: ['f5'],
+            source: 'skill-library/native',
+          },
+        ],
+      }),
+      'utf8',
+    );
+
+    const service = new PluginInstallService({ projectRoot: root });
+    const result = await service.install({ kind: 'catalog', id: 'f5-demo' }, { consent: true });
+    expect(result.notes.some((note) => note.startsWith('receipt:'))).toBe(true);
+
+    const ledgerPath = path.join(root, '.zavorth', 'receipts', 'plugin-os-telemetry.jsonl');
+    expect(fs.existsSync(ledgerPath)).toBe(true);
+    const events = fs
+      .readFileSync(ledgerPath, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { kind: string; pluginId?: string | null; meta?: Record<string, unknown> });
+    const event = events.find((item) => item.kind === 'catalog-apply');
+    expect(event).toBeDefined();
+    expect(event?.pluginId).toBe('f5-demo');
+    expect(event?.meta?.channel).toBe('native-catalog');
+    expect(event?.meta?.source).toBe('skill-library/native');
+    expect(typeof event?.meta?.receiptId).toBe('string');
+  });
 });
