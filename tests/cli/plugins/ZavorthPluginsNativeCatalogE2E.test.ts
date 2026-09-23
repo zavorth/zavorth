@@ -31,6 +31,18 @@ describe('E2E: zavorth plugin native-catalog install (F6.2 smoke)', () => {
     const skillDir = path.join(root, 'skill-library', 'native', 'e2e-pack');
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# E2E pack\n\nDemo skill for CLI install smoke.\n', 'utf8');
+    fs.writeFileSync(
+      path.join(skillDir, 'manifest.json'),
+      JSON.stringify({
+        name: 'e2e-pack',
+        version: '1.0.0',
+        description: 'E2E pack fixture for native-catalog install.',
+        author: 'zavorth-test',
+        category: 'other',
+        tags: ['e2e'],
+      }),
+      'utf8',
+    );
   });
 
   afterEach(() => {
@@ -47,10 +59,13 @@ describe('E2E: zavorth plugin native-catalog install (F6.2 smoke)', () => {
     // Governed path: the pipeline policy decides (allow/block); the CLI must
     // surface the receipt + record telemetry for either outcome.
     expect(payload.result.notes.some((note) => note.startsWith('receipt:'))).toBe(true);
+    expect(payload.ok).toBe(true);
     expect(payload.result.notes.some((note) => note.includes('catalog install via pipeline: status='))).toBe(true);
     if (payload.ok && payload.result.installedPath) {
-      expect(payload.result.installedPath.startsWith(root)).toBe(true);
-      expect(fs.existsSync(path.join(payload.result.installedPath, 'SKILL.md'))).toBe(true);
+      const installedReal = fs.realpathSync(payload.result.installedPath);
+      const rootReal = fs.realpathSync(root);
+      expect(installedReal.toLowerCase().startsWith(rootReal.toLowerCase())).toBe(true);
+      expect(fs.existsSync(path.join(installedReal, 'SKILL.md'))).toBe(true);
     }
 
     const ledgerPath = path.join(root, '.zavorth', 'receipts', 'plugin-os-telemetry.jsonl');

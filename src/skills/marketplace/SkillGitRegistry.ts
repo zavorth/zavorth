@@ -114,9 +114,11 @@ function validateArchiveBeforeExtraction(archivePath: string): void {
 
 export class SkillGitRegistry {
   private readonly registry: SkillLocalRegistry;
+  private readonly skillsRoot: string;
 
-  constructor(options?: { dataDir?: string }) {
+  constructor(options?: { dataDir?: string; skillsRoot?: string }) {
     this.registry = new SkillLocalRegistry(options);
+    this.skillsRoot = path.resolve(options?.skillsRoot || path.join(process.cwd(), 'skills'));
   }
 
   discoverSkills(repoUrl: string): { tmpDir: string; skills: Array<{ dir: string; name: string; version: string; description: string }> } {
@@ -156,10 +158,10 @@ export class SkillGitRegistry {
       }
 
       const skillId = sanitizeSkillId(targetName || validation.manifest!.name);
-      const targetDir = path.join(process.cwd(), 'skills', skillId);
+      const targetDir = path.join(this.skillsRoot, skillId);
 
       const resolvedTarget = path.resolve(targetDir);
-      const skillsRoot = path.resolve(path.join(process.cwd(), 'skills'));
+      const skillsRoot = this.skillsRoot;
       if (!resolvedTarget.startsWith(skillsRoot + path.sep) && resolvedTarget !== skillsRoot) {
         return { success: false, skillId: '', installedPath: '', message: `Path traversal detected in skill name "${skillId}".` };
       }

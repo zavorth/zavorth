@@ -136,6 +136,18 @@ export class PluginInstallService {
     return `sandbox precondition: permissions=[${permissions}]`;
   }
 
+  /**
+   * Catalog sources are often repo-relative (e.g. "skill-library/native/x").
+   * Resolve them to absolute paths so the pipeline scores them as local
+   * (unknown schemes are treated as untrusted remote and get denied).
+   */
+  private resolveEntrySource(source: string): string {
+    const trimmed = String(source || '').trim();
+    if (!trimmed) return trimmed;
+    if (path.isAbsolute(trimmed) || /^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return trimmed;
+    return path.resolve(this.projectRoot, trimmed);
+  }
+
   public async install(
     spec: PluginSpec,
     options: PluginInstallOptions = {},
@@ -148,7 +160,8 @@ export class PluginInstallService {
           `Consent required to install catalog plugin "${entry.id}". Re-run with consent=true.`,
         );
       }
-      const receipt = await this.pipeline.apply({ source: entry.source, consent: true });
+      const resolvedSource = this.resolveEntrySource(entry.source);
+      const receipt = await this.pipeline.apply({ source: resolvedSource, consent: true });
       try {
         // Ledger/telemetry is soft-fail by design: never blocks installs.
         this.telemetry.recordEvent('catalog-apply', {
@@ -172,6 +185,7 @@ export class PluginInstallService {
         notes: [
           `catalog install via pipeline: status=${receipt.status} source=${entry.source}`,
           `receipt: ${receipt.id}`,
+          ...(receipt.reason ? [`reason: ${receipt.reason}`] : []),
         ],
       };
     }
@@ -209,7 +223,7 @@ export class PluginInstallService {
 
     const entry = this.catalog.getById(spec.id);
     if (!entry) throw new PluginInstallError(`Catalog entry not found: ${spec.id}`);
-    const plan = this.pipeline.preview({ source: entry.source });
+    const plan = this.pipeline.preview({ source: this.resolveEntrySource(entry.source) });
     const blocked = (plan.risks || []).some(
       (risk) => risk.severity === 'high' || risk.severity === 'critical',
     );

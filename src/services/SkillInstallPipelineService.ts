@@ -74,7 +74,7 @@ export class SkillInstallPipelineService {
     this.skillsDir = runtime.skillsDir || path.join(this.projectRoot, 'skills');
     this.receiptsDir = runtime.receiptsDir || path.join(this.projectRoot, 'data', 'runtime', 'skill-install-receipts');
     this.now = runtime.now || (() => new Date());
-    this.gitRegistry = runtime.gitRegistry || new SkillGitRegistry();
+    this.gitRegistry = runtime.gitRegistry || new SkillGitRegistry({ skillsRoot: this.skillsDir });
     this.trust =
       runtime.trustService ||
       new SkillTrustScoreService({
