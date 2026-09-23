@@ -113,9 +113,27 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
    other lane's uncommitted files (`package.json`, `src/providers/*`,
    `src/services/localization/*`, `scripts/i18n-placeholder-check.mjs`,
    `tests/services/localization/*`).
-2. F4: agentic/dynamic surface — let the agent layer consume
-   `PluginCatalogService` directly (see `PluginOsAgentSurfaceService` and the
-   `agent-surface` command; decide swap vs. keep-separate before writing).
+
+## 7. F4 — COMPLETE (agent surface)
+
+- `src/services/PluginOsAgentSurfaceService.ts` now merges the F2 bundled
+  catalog (`PluginCatalogService`, injectable via runtime) into
+  `firstPartyCatalog`: dedupe by id, additive only, broken/missing catalog
+  never breaks the surface (try/catch), existing `PluginCuratedMarketplaceService`
+  behavior untouched. Added an agent-consumable native-catalog hint.
+- Tests `tests/services/PluginOsAgentSurfaceF4.test.ts` — 3/3 green
+  (override `--testPathIgnorePatterns "node_modules"`). Existing
+  `PluginOsAgentSurfaceService.test.ts` still green (no regression).
+
+## Remaining roadmap
+
+- F5: observability/ledger — record native-catalog installs in Plugin OS
+  telemetry/receipts (see `PluginOsTelemetryService`, receipts CLI), reuse the
+  pipeline receipt id in the surface metrics if simple.
+- F6: sandbox enforcement (currently documented as cooperative in plugin-sdk);
+  decide enforcement scope per manifest permissions before enabling by default.
+- After F5/F6: consider deprecating `config/plugin-marketplace-curated.json` in
+  favor of the bundled v1 catalog (single source). Requires migration checks.
 
 ## 7. Environment Notes / Pitfalls
 

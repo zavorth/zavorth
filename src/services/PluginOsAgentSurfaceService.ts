@@ -4,6 +4,7 @@ import { PluginRouterService } from './PluginRouterService.js';
 import { PluginCuratedMarketplaceService } from './PluginCuratedMarketplaceService.js';
 import { PluginStateBridgeService } from './PluginStateBridgeService.js';
 import { PluginOsObservabilityService } from './PluginOsObservabilityService.js';
+import { PluginCatalogService } from './plugins/PluginCatalogService.js';
 
 export type PluginOsAgentSurface = {
   generatedAt: string;
@@ -30,6 +31,7 @@ export type PluginOsAgentSurfaceRuntime = {
   curated?: PluginCuratedMarketplaceService;
   observability?: PluginOsObservabilityService;
   router?: PluginRouterService;
+  nativeCatalog?: PluginCatalogService;
 };
 
 /**
@@ -43,6 +45,7 @@ export class PluginOsAgentSurfaceService {
   private readonly curated: PluginCuratedMarketplaceService;
   private readonly observability: PluginOsObservabilityService;
   private readonly router: PluginRouterService;
+  private readonly nativeCatalog: PluginCatalogService;
 
   constructor(runtime: PluginOsAgentSurfaceRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -64,6 +67,9 @@ export class PluginOsAgentSurfaceService {
       now: this.now,
       stateBridge: this.bridge,
     });
+    this.nativeCatalog = runtime.nativeCatalog || new PluginCatalogService({
+      projectRoot: this.projectRoot,
+    });
   }
 
   public buildSurface(options: { root?: string; maxCatalog?: number } = {}): PluginOsAgentSurface {
@@ -73,7 +79,27 @@ export class PluginOsAgentSurfaceService {
     const enabled = this.bridge.list().filter((p) => p.enabled);
     const enabledIds = new Set(enabled.map((p) => p.pluginId));
     const catalog = this.curated.list({ root });
-    const firstParty = catalog.entries
+    type AgentSurfaceEntry = {
+      id: string;
+      name?: string;
+      summary?: string;
+      tier?: string;
+      tags?: string[];
+    };
+    const byId = new Map<string, AgentSurfaceEntry>();
+    for (const entry of catalog.entries) {
+      byId.set(entry.id, entry as AgentSurfaceEntry);
+    }
+    try {
+      // Bundled native catalog (plugins/catalog/zavorth-curated.json) is additive:
+      // a broken/missing file never breaks the surface, and ids never collide.
+      for (const bundled of this.nativeCatalog.read().entries) {
+        if (!byId.has(bundled.id)) byId.set(bundled.id, bundled);
+      }
+    } catch {
+      // noop — additive source only
+    }
+    const firstParty = Array.from(byId.values())
       .filter((entry) => String(entry.tier || '').toLowerCase() === 'first-party')
       .slice(0, maxCatalog)
       .map((entry) => ({
@@ -90,6 +116,7 @@ export class PluginOsAgentSurfaceService {
       'Never auto-enable plugins; suggest: zavorth plugins enable <id> --yes',
       'MCP: zavorth plugins mcp list · materialize <id> --yes · mcp.invoke via mcp-bridge',
       'Forge: zavorth plugins forge plan "<intent>" then apply --yes (optional --enable)',
+      'Native bundled catalog: zavorth plugin native-catalog list · preview <id> · install <id> --consent (governed pipeline, no auto-enable)',
     ];
 
     const catalogLines = firstParty.map((entry) => (
