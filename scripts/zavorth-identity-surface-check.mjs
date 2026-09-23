@@ -167,9 +167,9 @@ function isAllowedTechnicalIdentityLine(line) {
 }
 
 function checkLocaleIdentityValues() {
-  const messagesRoot = path.join(root, 'src/ai-gateway/i18n/messages');
+  const messagesRoot = path.join(root, 'src/services/localization/catalogs/gateway/messages');
   if (!fs.existsSync(messagesRoot)) {
-    failures.push('src/ai-gateway/i18n/messages: missing');
+    failures.push('src/services/localization/catalogs/gateway/messages: missing');
     return;
   }
 
@@ -178,7 +178,7 @@ function checkLocaleIdentityValues() {
     .sort();
 
   for (const localeFile of localeFiles) {
-    const relativePath = `src/ai-gateway/i18n/messages/${localeFile}`;
+    const relativePath = `src/services/localization/catalogs/gateway/messages/${localeFile}`;
     const messages = JSON.parse(fs.readFileSync(path.join(messagesRoot, localeFile), 'utf8'));
     for (const valuePath of englishIdentityValuePaths) {
       const value = readValuePath(messages, valuePath);

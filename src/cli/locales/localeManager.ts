@@ -1,4 +1,4 @@
-import { EN_COMMAND_ALIASES } from './en.js';
+import { EN_COMMAND_ALIASES } from './commandAliases.js';
 
 /**
  * CLI first-token command aliases are English-only (Zavorth style).

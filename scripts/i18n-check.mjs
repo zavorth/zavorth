@@ -14,9 +14,10 @@
  * - Legacy TS catalogs: src/services/localization/catalogs/legacy/ (the YAML
  *   namespace files under src/i18n/locales were retired and now resolve
  *   through these catalogs).
- * - Gateway surface: src/ai-gateway/i18n/messages/ (curated source read by
+ * - Gateway surface: src/services/localization/catalogs/gateway/messages/
+ *   (curated source, moved under the canonical catalog in Phase 6; read by
  *   scripts/sync-gateway-i18n-catalogs.mjs to regenerate the gateway TS
- *   seeds under src/services/localization/catalogs/gateway/).
+ *   seeds in the sibling directory).
  *
  * Usage:
  *   node scripts/i18n-check.mjs
@@ -33,7 +34,7 @@ const ROOT = path.resolve(__dirname, '..');
 
 const REQUIRED_LOCALES = ['en', 'pt'];
 const REQUIRED_NAMESPACES = ['cli', 'common', 'desktop', 'trust-loop'];
-const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'ai-gateway', 'i18n', 'messages');
+const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
 
 /** Product language keys that must exist under en trust-loop (flattened). */
 const REQUIRED_TRUST_LOOP_KEYS = [

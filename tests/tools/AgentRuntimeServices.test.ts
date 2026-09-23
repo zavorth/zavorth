@@ -187,8 +187,8 @@ describe('Agent Directory Structure', () => {
     expect(fs.existsSync('agent/assets')).toBe(true);
   });
 
-  it('agent/locales directory exists', () => {
-    expect(fs.existsSync('agent/locales')).toBe(true);
+  it('agent shell strings live in the canonical catalog', () => {
+    expect(fs.existsSync('src/services/localization/catalogs/surface/agentShellStrings.ts')).toBe(true);
   });
 
   it('agent/package.json exists', () => {

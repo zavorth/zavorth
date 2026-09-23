@@ -45,8 +45,8 @@ const SURFACES = [
   },
   {
     name: 'gateway surface',
-    source: path.join(ROOT, 'src', 'ai-gateway', 'i18n', 'messages', 'en.json'),
-    target: path.join(ROOT, 'src', 'ai-gateway', 'i18n', 'messages', 'pt.json'),
+    source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages', 'en.json'),
+    target: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages', 'pt.json'),
   },
 ];
 

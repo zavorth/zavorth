@@ -1,6 +1,8 @@
 import { createShellI18nPort, registerShellDictionary, requestShellAiFill, setShellAiBridge, translateShellKey } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/index.js';
-import { shellDictionaryEn } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/en.js';
-import { shellDictionaryPt } from '../../../apps/zavorth-control-vite-shell/src/shell/locales/pt.js';
+import {
+  controlShellEn as shellDictionaryEn,
+  controlShellPt as shellDictionaryPt,
+} from '../../../src/services/localization/catalogs/surface/controlShellStrings.js';
 import { renderDynamicForm } from '../../../apps/zavorth-control-vite-shell/src/components/dynamic-form/dynamic-form.render.js';
 import { renderInboxPanel } from '../../../apps/zavorth-control-vite-shell/src/components/inbox/inbox-panel.view.js';
 

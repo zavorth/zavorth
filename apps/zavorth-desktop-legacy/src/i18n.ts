@@ -23,8 +23,9 @@
  *    `<namespace>.<dotted.path>` keys through ZavorthLocalizationService.
  *    Not used by the desktop renderer.
  *
- * 3. `src/ai-gateway/i18n/messages/*.json`: static gateway API response
- *    messages owned by next-intl at the HTTP boundary. Not used by the
+ * 3. `src/services/localization/catalogs/gateway/messages/*.json`: static
+ *    gateway API response messages owned by next-intl at the HTTP boundary
+ *    (moved under the canonical catalog in Phase 6). Not used by the
  *    desktop renderer.
  *
  * Resolution chain for `t(key)` on desktop: hydrated per-locale strings, then

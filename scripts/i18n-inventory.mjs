@@ -15,6 +15,20 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
  *  Surface adapters may detect the locale their own way, but must not re-declare
  *  the language list nor author catalog text outside the canonical catalog."
  *
+ * Source classifications (Phase 6):
+ * - declarer: re-declares a language list. These are the only sources the
+ *   localeInventories counter counts; the registry is the one intended
+ *   declarer, so any other declarer with locales is drift. New source specs
+ *   default to this classification.
+ * - canonical / canonical-owned: text owned by the canonical catalog
+ *   (curated or generated) — reported, never counted as an inventory.
+ * - surface-bundle: a documented surface-local offline bundle whose language
+ *   LIST is imported from the registry (desktop bundled translations) —
+ *   reported, excluded from the inventory counter.
+ * - vendored-bundle: an absorbed product's own internal catalogs and language
+ *   options, owned by the vendored product rather than declared by Zavorth —
+ *   reported, excluded from the inventory and undeclared-base counters.
+ *
  * Usage:
  *   node scripts/i18n-inventory.mjs          # write artifacts + print summary
  *   node scripts/i18n-inventory.mjs --json   # machine output only (no writes)
@@ -165,29 +179,32 @@ function extractArrayLoose(source, constName) {
 
 function buildSourceSpecs() {
   return [
-    { id: 'registry', label: 'Unified locale registry', kind: 'declaration', path: CANONICAL_REGISTRY, declaration: 'SUPPORTED_LOCALES' },
-    { id: 'facade-types', label: 'Runtime i18n types', kind: 'declaration', path: 'src/i18n/types.ts', declaration: 'KNOWN_LOCALES' },
+    { id: 'registry', label: 'Unified locale registry', kind: 'declaration', path: CANONICAL_REGISTRY, declaration: 'SUPPORTED_LOCALES', classification: 'declarer' },
+    { id: 'facade-types', label: 'Runtime i18n types', kind: 'declaration', path: 'src/i18n/types.ts', declaration: 'KNOWN_LOCALES', classification: 'declarer' },
     {
       id: 'catalog-canonical',
       label: 'Canonical catalogs',
       kind: 'catalog-ts',
       path: CANONICAL_CATALOG_DIR,
       exclude: new Set(['index', 'providerInterviewCatalogs']),
+      classification: 'canonical',
     },
-    { id: 'catalog-legacy', label: 'Legacy catalogs', kind: 'catalog-ts', path: LEGACY_CATALOG_DIR, exclude: new Set(['index']) },
+    { id: 'catalog-legacy', label: 'Legacy catalogs', kind: 'catalog-ts', path: LEGACY_CATALOG_DIR, exclude: new Set(['index']), classification: 'canonical' },
     {
       id: 'gateway-materialized',
       label: 'AI gateway materialized messages',
       kind: 'catalog-json',
-      path: 'src/ai-gateway/i18n/messages',
+      path: 'src/services/localization/catalogs/gateway/messages',
+      classification: 'canonical-owned',
     },
-    { id: 'agent-shell', label: 'Agent shell locale JSON', kind: 'catalog-json', path: 'agent/locales' },
-    { id: 'cli-locales', label: 'CLI locale catalogs', kind: 'catalog-ts', path: 'src/cli/locales' },
+    { id: 'agent-shell', label: 'Agent shell locale JSON', kind: 'catalog-json', path: 'agent/locales', classification: 'declarer' },
+    { id: 'cli-locales', label: 'CLI locale catalogs', kind: 'catalog-ts', path: 'src/cli/locales', classification: 'declarer' },
     {
       id: 'code-cli-tui',
       label: 'Code CLI TUI locales',
       kind: 'catalog-ts',
       path: 'packages/code/cli/src/cli/cmd/tui/i18n',
+      classification: 'vendored-bundle',
     },
     {
       id: 'desktop-bundled',
@@ -195,6 +212,7 @@ function buildSourceSpecs() {
       kind: 'catalog-ts',
       path: 'apps/zavorth-desktop/src/i18n',
       exclude: DESKTOP_I18N_INFRA,
+      classification: 'surface-bundle',
     },
     {
       id: 'desktop-legacy',
@@ -202,6 +220,7 @@ function buildSourceSpecs() {
       kind: 'catalog-ts',
       path: 'apps/zavorth-desktop-legacy/src/i18n',
       exclude: DESKTOP_I18N_INFRA,
+      classification: 'vendored-bundle',
     },
     {
       id: 'control-shell',
@@ -209,6 +228,7 @@ function buildSourceSpecs() {
       kind: 'catalog-ts',
       path: 'apps/zavorth-control-vite-shell/src/shell/locales',
       exclude: new Set(['index']),
+      classification: 'declarer',
     },
     {
       id: 'code-ui',
@@ -216,6 +236,7 @@ function buildSourceSpecs() {
       kind: 'catalog-ts',
       path: 'packages/code/ui/src/i18n',
       exclude: DESKTOP_I18N_INFRA,
+      classification: 'vendored-bundle',
     },
   ];
 }
@@ -252,6 +273,7 @@ export function collectInventory() {
       locales: locales ?? [],
       localeCount: (locales ?? []).length,
       keyCounts,
+      classification: spec.classification ?? 'declarer',
     });
   }
 
@@ -300,6 +322,7 @@ export function analyzeInventory(inventory) {
       locales: source.locales,
       localeCount: source.localeCount,
       keyCounts: source.keyCounts,
+      classification: source.classification ?? 'declarer',
       bases,
       duplicateBaseGroups,
       undeclaredBases: bases.filter((base) => !canonicalBaseSet.has(base)),
@@ -328,7 +351,12 @@ export function analyzeInventory(inventory) {
     'code-ui',
   ];
   const parallelSources = sourceReports.filter((source) => source.present && PARALLEL_SOURCE_IDS.includes(source.id));
-  const allBases = new Set(sourceReports.flatMap((source) => source.bases));
+  // Zavorth-owned bases exclude vendored products and documented surface
+  // bundles: their internal language options are not Zavorth declarations.
+  const zavorthOwnedReports = sourceReports.filter(
+    (source) => source.classification !== 'vendored-bundle' && source.classification !== 'surface-bundle',
+  );
+  const allBases = new Set(zavorthOwnedReports.flatMap((source) => source.bases));
 
   return {
     canonicalBases,
@@ -380,13 +408,13 @@ export function buildFindings(analysis) {
 
   const inventorySources = analysis.sourceReports.filter(
     (source) =>
-      source.present && source.localeCount > 0 && source.id !== 'catalog-canonical' && source.id !== 'catalog-legacy',
+      source.present && source.localeCount > 0 && source.classification === 'declarer',
   );
   if (inventorySources.length > 1) {
     findings.push({
       id: 'INV-04',
       severity: 'medium',
-      message: 'Several independent sources declare or ship locales instead of importing the registry.',
+      message: 'More than the registry declares or ships a locale list (declarer classification).',
       detail: inventorySources.map((source) => `${source.id} (${source.localeCount})`).join(', '),
     });
   }
@@ -404,7 +432,7 @@ export function buildFindings(analysis) {
     findings.push({
       id: 'INV-06',
       severity: 'medium',
-      message: 'Languages exist in catalogs but are absent from the registry.',
+      message: 'Languages exist in Zavorth-owned catalogs but are absent from the registry.',
       detail: analysis.undeclaredBasesAnywhere.join(', '),
     });
   }
@@ -415,7 +443,7 @@ export function buildFindings(analysis) {
 export function buildMetrics(inventory, analysis) {
   const inventories = analysis.sourceReports.filter(
     (source) =>
-      source.present && source.localeCount > 0 && source.id !== 'catalog-canonical' && source.id !== 'catalog-legacy',
+      source.present && source.localeCount > 0 && source.classification === 'declarer',
   );
   return {
     registryLocales: inventory.canonical.locales.length,
@@ -459,13 +487,13 @@ export function buildMarkdown(inventory, analysis, findings) {
   lines.push('');
   lines.push('## Sources');
   lines.push('');
-  lines.push('| Source | Path | Locales | Base languages | Duplicate tags | Missing vs registry |');
-  lines.push('| --- | --- | ---: | ---: | --- | ---: |');
+  lines.push('| Source | Path | Class | Locales | Base languages | Duplicate tags | Missing vs registry |');
+  lines.push('| --- | --- | --- | ---: | ---: | --- | ---: |');
   for (const source of analysis.sourceReports) {
     const duplicateText = source.duplicateBaseGroups.map((group) => group.tags.join('/')).join(', ') || '-';
     const localeCell = source.present ? String(source.localeCount) : 'missing';
     lines.push(
-      `| \`${source.id}\` | \`${source.path}\` | ${localeCell} | ${source.bases.length} | ${duplicateText} | ${source.missingBases.length} |`,
+      `| \`${source.id}\` | \`${source.path}\` | ${source.classification ?? 'declarer'} | ${localeCell} | ${source.bases.length} | ${duplicateText} | ${source.missingBases.length} |`,
     );
   }
   lines.push('');

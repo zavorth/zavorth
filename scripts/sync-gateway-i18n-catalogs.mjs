@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const MESSAGES_DIR = path.join(ROOT, 'src', 'ai-gateway', 'i18n', 'messages');
+const MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
 const OUTPUT_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway');
 
 const HEADER = [

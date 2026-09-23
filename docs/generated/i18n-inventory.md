@@ -18,20 +18,20 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 
 ## Sources
 
-| Source | Path | Locales | Base languages | Duplicate tags | Missing vs registry |
-| --- | --- | ---: | ---: | --- | ---: |
-| `registry` | `src/services/localization/localeContracts.ts` | 37 | 36 | zh/zh-hant | 0 |
-| `facade-types` | `src/i18n/types.ts` | 0 | 0 | - | 36 |
-| `catalog-canonical` | `src/services/localization/catalogs` | 17 | 16 | zh/zh-hant | 20 |
-| `catalog-legacy` | `src/services/localization/catalogs/legacy` | 28 | 27 | zh/zh-hant | 9 |
-| `gateway-materialized` | `src/ai-gateway/i18n/messages` | 31 | 31 | - | 5 |
-| `agent-shell` | `agent/locales` | 2 | 2 | - | 34 |
-| `cli-locales` | `src/cli/locales` | 1 | 1 | - | 35 |
-| `code-cli-tui` | `packages/code/cli/src/cli/cmd/tui/i18n` | 8 | 8 | - | 30 |
-| `desktop-bundled` | `apps/zavorth-desktop/src/i18n` | 6 | 5 | zh/zh-hant | 31 |
-| `desktop-legacy` | `apps/zavorth-desktop-legacy/src/i18n` | 0 | 0 | - | 36 |
-| `control-shell` | `apps/zavorth-control-vite-shell/src/shell/locales` | 2 | 2 | - | 34 |
-| `code-ui` | `packages/code/ui/src/i18n` | 17 | 17 | - | 22 |
+| Source | Path | Class | Locales | Base languages | Duplicate tags | Missing vs registry |
+| --- | --- | --- | ---: | ---: | --- | ---: |
+| `registry` | `src/services/localization/localeContracts.ts` | declarer | 37 | 36 | zh/zh-hant | 0 |
+| `facade-types` | `src/i18n/types.ts` | declarer | 0 | 0 | - | 36 |
+| `catalog-canonical` | `src/services/localization/catalogs` | canonical | 17 | 16 | zh/zh-hant | 20 |
+| `catalog-legacy` | `src/services/localization/catalogs/legacy` | canonical | 28 | 27 | zh/zh-hant | 9 |
+| `gateway-materialized` | `src/services/localization/catalogs/gateway/messages` | canonical-owned | 31 | 31 | - | 5 |
+| `agent-shell` | `agent/locales` | declarer | missing | 0 | - | 36 |
+| `cli-locales` | `src/cli/locales` | declarer | 0 | 0 | - | 36 |
+| `code-cli-tui` | `packages/code/cli/src/cli/cmd/tui/i18n` | vendored-bundle | 8 | 8 | - | 30 |
+| `desktop-bundled` | `apps/zavorth-desktop/src/i18n` | surface-bundle | 6 | 5 | zh/zh-hant | 31 |
+| `desktop-legacy` | `apps/zavorth-desktop-legacy/src/i18n` | vendored-bundle | 0 | 0 | - | 36 |
+| `control-shell` | `apps/zavorth-control-vite-shell/src/shell/locales` | declarer | 0 | 0 | - | 36 |
+| `code-ui` | `packages/code/ui/src/i18n` | vendored-bundle | 17 | 17 | - | 22 |
 
 ## Findings
 
@@ -39,9 +39,7 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | --- | --- | --- | --- |
 | INV-01 | high | The registry declares the same base language with more than one tag. | zh: zh, zh-hant |
 | INV-02 | high | A catalog set stores the same base language in more than one file. | catalog-canonical: zh/zh-hant | catalog-legacy: zh/zh-hant | desktop-bundled: zh/zh-hant |
-| INV-04 | medium | Several independent sources declare or ship locales instead of importing the registry. | registry (37), gateway-materialized (31), agent-shell (2), cli-locales (1), code-cli-tui (8), desktop-bundled (6), control-shell (2), code-ui (17) |
-| INV-05 | medium | Catalog text lives outside the canonical catalog directory. | 36 files in: agent-shell, cli-locales, code-cli-tui, desktop-bundled, desktop-legacy, control-shell, code-ui |
-| INV-06 | medium | Languages exist in catalogs but are absent from the registry. | br, bs, zht |
+| INV-05 | medium | Catalog text lives outside the canonical catalog directory. | 31 files in: cli-locales, code-cli-tui, desktop-bundled, desktop-legacy, control-shell, code-ui |
 
 ## Metrics frozen by the i18n ratchet
 
@@ -49,14 +47,14 @@ Surface adapters may detect the locale their own way, but must not re-declare th
 | --- | ---: |
 | `registryLocales` | 37 |
 | `registryDuplicateBaseGroups` | 1 |
-| `localeInventories` | 8 |
-| `parallelCatalogFiles` | 36 |
-| `undeclaredBaseLanguages` | 3 |
+| `localeInventories` | 1 |
+| `parallelCatalogFiles` | 31 |
+| `undeclaredBaseLanguages` | 0 |
 | `rtlGaps` | 0 |
 
 ## Coverage gaps
 
-- Languages present somewhere but absent from the registry: br, bs, zht
-- Distinct base languages found in the repository: 39
-- Catalog files outside the canonical directory: 36 (agent-shell, cli-locales, code-cli-tui, desktop-bundled, desktop-legacy, control-shell, code-ui)
+- Languages present somewhere but absent from the registry: -
+- Distinct base languages found in the repository: 36
+- Catalog files outside the canonical directory: 31 (cli-locales, code-cli-tui, desktop-bundled, desktop-legacy, control-shell, code-ui)
 

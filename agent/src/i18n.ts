@@ -1,7 +1,11 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import { fileURLToPath } from 'url';
-import { asErrorLike } from '../../src/utils/errorLike.js';
+import {
+  agentShellEn,
+  agentShellPt,
+} from '../../src/services/localization/catalogs/surface/agentShellStrings.js';
+
 function asErrorLike(error: unknown): { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown } {
   if (error && typeof error === 'object') return error as { message?: string; stack?: string; name?: string; code?: string | number; [key: string]: unknown };
   if (typeof error === 'string' && error.trim()) return { message: error };
@@ -9,33 +13,27 @@ function asErrorLike(error: unknown): { message?: string; stack?: string; name?:
   return { message: 'Unexpected error' };
 }
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const localesDir = path.resolve(__dirname, '../locales');
+/**
+ * Machine-local runtime cache for translations the agent learns on the fly
+ * (~/.zavorth/locales/agent-shell/). Never versioned: the authorial base
+ * dictionaries are owned by the canonical catalog (surface seeds), and only
+ * runtime-learned overlays live on the user machine.
+ */
+const runtimeCacheDir = path.join(os.homedir(), '.zavorth', 'locales', 'agent-shell');
 
 export type MessageKey = string;
 
 let activeLang = 'en';
 let osLang = 'en';
 const dictionaries: Record<string, Record<string, string>> = {
-  en: {
-    '__language_name__': 'English (EN)',
-    'error_prefix': 'Error: {message}',
-    'error_backend': 'Backend error ({status}): {error}',
-    'error_connection': 'Connection with backend failed: {message}',
-    'error_timeout': 'The backend took too long to respond. Make sure Ollama is running.',
-  }
+  en: { ...agentShellEn },
+  pt: { ...agentShellPt },
 };
 const pendingTranslations = new Set<string>();
 
 // Callback for remote LLM translation
 type TranslatorCallback = (key: string, englishText: string, targetLang: string) => Promise<string>;
 let remoteTranslator: TranslatorCallback | null = null;
-
-// Ensure locales directory exists
-if (!fs.existsSync(localesDir)) {
-  fs.mkdirSync(localesDir, { recursive: true });
-}
 
 /**
  * Detect the default OS locale.
@@ -54,38 +52,32 @@ function detectSystemLanguage(): string {
 }
 
 /**
- * Load all locales dynamically from the locales/ folder.
+ * Load the canonical base dictionaries plus any machine-local runtime
+ * overlays learned in earlier sessions.
  */
 export function loadAllLocales(): void {
+  dictionaries.en = { ...agentShellEn };
+  dictionaries.pt = { ...agentShellPt };
   try {
-    const files = fs.readdirSync(localesDir);
+    const files = fs.readdirSync(runtimeCacheDir);
     for (const file of files) {
-      if (file.endsWith('.json')) {
-        const langCode = path.basename(file, '.json');
-        const filePath = path.join(localesDir, file);
-        try {
-          const content = fs.readFileSync(filePath, 'utf8');
-          dictionaries[langCode] = JSON.parse(content);
-        } catch (error: unknown) {
-          const err = asErrorLike(error);
-          console.warn(`[i18n] Failed to parse locale file ${file}: ${err.message}`);
+      if (!file.endsWith('.json')) continue;
+      const langCode = path.basename(file, '.json');
+      try {
+        const content: unknown = JSON.parse(fs.readFileSync(path.join(runtimeCacheDir, file), 'utf8'));
+        if (content === null || typeof content !== 'object' || Array.isArray(content)) continue;
+        const learned: Record<string, string> = {};
+        for (const [key, value] of Object.entries(content as Record<string, unknown>)) {
+          if (typeof value === 'string' && value.trim()) learned[key] = value;
         }
+        dictionaries[langCode] = { ...(dictionaries[langCode] ?? {}), ...learned };
+      } catch (error: unknown) {
+        const err = asErrorLike(error);
+        console.warn(`[i18n] Failed to parse runtime locale file ${file}: ${err.message}`);
       }
     }
-  } catch (error: unknown) {
-    const err = asErrorLike(error);
-    console.error(`[i18n] Failed to read locales directory: ${err.message}`);
-  }
-
-  // Ensure 'en' is loaded (at least in memory as a fallback if file doesn't exist)
-  if (!dictionaries.en) {
-    dictionaries.en = {
-      '__language_name__': 'English (EN)',
-      'error_prefix': 'Error: {message}',
-      'error_backend': 'Backend error ({status}): {error}',
-      'error_connection': 'Connection with backend failed: {message}',
-      'error_timeout': 'The backend took too long to respond. Make sure Ollama is running.',
-    };
+  } catch {
+    // No runtime cache yet: the canonical base dictionaries serve everything.
   }
 }
 
@@ -145,8 +137,9 @@ export function setLanguage(langCode: string): void {
   } else if (dictionaries[langCode]) {
     activeLang = langCode;
   } else {
-    // If we switch to a completely new language that doesn't exist in locales yet,
-    // we initialize a new empty dictionary and trigger on-the-fly translation.
+    // If we switch to a completely new language that doesn't exist in the
+    // dictionaries yet, we initialize a new empty dictionary and trigger
+    // on-the-fly translation.
     dictionaries[langCode] = {
       '__language_name__': langCode.toUpperCase(),
     };
@@ -189,7 +182,8 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
 }
 
 /**
- * Asynchronously call LLM to translate a missing key and persist it to locales file.
+ * Asynchronously call LLM to translate a missing key and persist it to the
+ * machine-local runtime cache (never the repository).
  */
 async function translateAndCacheKey(key: string, englishText: string, targetLang: string): Promise<void> {
   const cacheKey = `${targetLang}:${key}`;
@@ -211,10 +205,19 @@ async function translateAndCacheKey(key: string, englishText: string, targetLang
       }
       dictionaries[targetLang][key] = cleanText;
 
-      // Persist to disk
-      const filePath = path.join(localesDir, `${targetLang}.json`);
-      fs.writeFileSync(filePath, JSON.stringify(dictionaries[targetLang], null, 2), 'utf8');
-      console.log(`[i18n] Translation cached: "${key}" -> "${cleanText}" (${targetLang})`);
+      // Persist to the machine-local runtime cache
+      try {
+        fs.mkdirSync(runtimeCacheDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(runtimeCacheDir, `${targetLang}.json`),
+          JSON.stringify(dictionaries[targetLang], null, 2),
+          'utf8',
+        );
+        console.log(`[i18n] Translation cached: "${key}" -> "${cleanText}" (${targetLang})`);
+      } catch (error: unknown) {
+        const err = asErrorLike(error);
+        console.warn(`[i18n] Failed to persist learned translation: ${err.message}`);
+      }
     }
   } catch (error: unknown) {
     const err = asErrorLike(error);

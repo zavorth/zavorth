@@ -1,5 +1,8 @@
-import { shellDictionaryEn, type ShellDictionaryKey } from './en.js';
-import { shellDictionaryPt } from './pt.js';
+import {
+  controlShellEn as shellDictionaryEn,
+  controlShellPt as shellDictionaryPt,
+  type ShellDictionaryKey,
+} from '../../../../../src/services/localization/catalogs/surface/controlShellStrings.js';
 import type { I18nPort } from '../ports.js';
 import { BUILTIN_CATALOGS, ENGLISH_CATALOG } from '../../../../../src/services/localization/catalogs/index.js';
 import type { LocalizationCatalog } from '../../../../../src/services/localization/localeContracts.js';

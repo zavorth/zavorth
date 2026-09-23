@@ -30,11 +30,11 @@
     "apps/zavorth-desktop/src/i18n/",
     "apps/zavorth-desktop-legacy/src/i18n/",
     "apps/zavorth-control-vite-shell/src/shell/locales/",
-    "packages/code/ui/src/i18n/"
+    "packages/code/ui/src/i18n/",
+    "scripts/i18n-safety-check.mjs"
   ],
   "canonicalDataPaths": [
-    "src/services/localization/catalogs/",
-    "src/ai-gateway/i18n/messages/"
+    "src/services/localization/catalogs/"
   ],
   "localeDataDirNames": [
     "locales",
@@ -67,12 +67,12 @@
   "ceilings": {
     "registryLocales": 37,
     "registryDuplicateBaseGroups": 1,
-    "localeInventories": 8,
-    "parallelCatalogFiles": 36,
-    "localeDataFiles": 36,
+    "localeInventories": 1,
+    "parallelCatalogFiles": 31,
+    "localeDataFiles": 31,
     "hardcodedLocaleTags": 115,
-    "undeclaredBaseLanguages": 3,
+    "undeclaredBaseLanguages": 0,
     "rtlGaps": 0
   },
-  "updatedAt": "2026-09-22T08:42:05.840Z"
+  "updatedAt": "2026-09-23T18:16:59.679Z"
 }

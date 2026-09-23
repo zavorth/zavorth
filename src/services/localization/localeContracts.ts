@@ -540,7 +540,7 @@ export interface LocalizationCatalog {
   pluginTips?: PluginTipsSection;
   /** Channel approval prompt/receipt copy resolved through the localization facade. */
   approval?: ChannelApprovalSection;
-  /** Migrated AI-gateway HTTP surface catalogs from src/ai-gateway/i18n/messages. */
+  /** Migrated AI-gateway HTTP surface catalogs from src/services/localization/catalogs/gateway/messages (moved under the canonical catalog in Phase 6). */
   gateway?: GatewayCatalogSection;
   /** Autonomous living bot/persona interactions and pipeline command copy. */
   bot?: BotTranslations;
