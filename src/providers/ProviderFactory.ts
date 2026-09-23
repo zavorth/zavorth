@@ -41,7 +41,7 @@ export interface ProviderFactoryRouteInput {
   modelLabel?: string;
   familyId?: string;
   credentialKind?: string;
-  catalogSource?: 'bundled' | 'remote' | 'auto';
+  catalogSource?: string;
   readiness?: string;
   ready?: boolean;
   fallbackRouteIds?: string[];
@@ -49,7 +49,7 @@ export interface ProviderFactoryRouteInput {
   capabilities?: string[];
   modalities?: string[];
   limitations?: string[];
-  baseUrlRef?: string;
+  baseUrlRef?: string | null;
 }
 
 export interface ProviderFactoryCreateInput extends ProviderFactoryRouteInput {
