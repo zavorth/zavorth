@@ -3,13 +3,16 @@
  * Resolves the effective locale for a user across all surfaces and channels,
  * backed by local-first per-user persistence.
  *
- * Precedence: stored preference > surface signal (learned) > system locale > en.
+ * Precedence: session override (ephemeral, keyed by the user's session,
+ * never persisted) > stored preference > surface signal (learned) > system
+ * locale > en.
  */
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { ZavorthLocalizationService } from './ZavorthLocalizationService.js';
+import { getSessionLocale } from './session-locale.js';
 import { logger } from '../../logger.js';
 
 export interface UserLocalePreferenceServiceOptions {
@@ -32,10 +35,19 @@ export class ZavorthUserLocalePreferenceService {
 
   /**
    * Resolves the effective locale for a user.
-   * Precedence: persisted preference, surface signal (learned on first sight),
-   * system locale detection, English fallback.
+   * Precedence: session override (ephemeral, per user session, never
+   * persisted), persisted preference, surface signal (learned on first
+   * sight), system locale detection, English fallback.
    */
   public async resolveUserLocale(userId: string, surfaceSignal?: string | null): Promise<string> {
+    const sessionOverride = getSessionLocale(userId);
+    if (sessionOverride) {
+      const normalizedSession = this.localizationService.normalizeLocaleTag(sessionOverride);
+      if (normalizedSession) {
+        return normalizedSession;
+      }
+    }
+
     const stored = await this.getStoredLocale(userId);
     if (stored) {
       return stored;

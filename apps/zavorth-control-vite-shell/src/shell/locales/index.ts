@@ -3,6 +3,12 @@ import {
   controlShellPt as shellDictionaryPt,
   type ShellDictionaryKey,
 } from '../../../../../src/services/localization/catalogs/surface/controlShellStrings.js';
+import {
+  clearSessionLocale,
+  DEFAULT_SESSION_LOCALE_ID,
+  getSessionLocale,
+  setSessionLocale,
+} from '../../../../../src/services/localization/session-locale.js';
 import type { I18nPort } from '../ports.js';
 import { BUILTIN_CATALOGS, ENGLISH_CATALOG } from '../../../../../src/services/localization/catalogs/index.js';
 import type { LocalizationCatalog } from '../../../../../src/services/localization/localeContracts.js';
@@ -74,6 +80,12 @@ export function listSupportedShellLocales(): string[] {
 }
 
 export function detectShellLocaleTag(): string {
+  // Session override first: ephemeral for this tab session and never written
+  // to the persisted zavorth.control.locale preference (Phase 7).
+  const sessionOverride = getSessionLocale(DEFAULT_SESSION_LOCALE_ID);
+  if (sessionOverride) {
+    return normalizeTag(sessionOverride);
+  }
   try {
     const stored = window.localStorage?.getItem('zavorth.control.locale');
     if (stored && stored !== 'system') return normalizeTag(stored);
@@ -85,6 +97,23 @@ export function detectShellLocaleTag(): string {
   } catch {
     return 'en';
   }
+}
+
+/**
+ * Set the ephemeral session override for this tab session. Only
+ * registry-validated locales are accepted; persisted preferences are never
+ * touched (Phase 7).
+ */
+export function setShellSessionLocale(localeTag: string): void {
+  const normalized = localization.normalizeLocaleTag(localeTag);
+  if (normalized) {
+    setSessionLocale(normalized, DEFAULT_SESSION_LOCALE_ID);
+  }
+}
+
+/** Clear the ephemeral session override (logout / back to persisted detection). */
+export function clearShellSessionLocale(): void {
+  clearSessionLocale(DEFAULT_SESSION_LOCALE_ID);
 }
 
 function englishShellText(key: string): string | null {

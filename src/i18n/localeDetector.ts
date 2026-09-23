@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE } from './types.js';
 import type { LocaleSource } from './types.js';
 import { resolveLocaleTag } from '../services/localization/localeContracts.js';
+import { getSessionLocale } from '../services/localization/session-locale.js';
 
 const ENV_PRIORITY = [
   'ZAVORTH_LANG',
@@ -44,7 +45,17 @@ export function resolveFromNavigator(): string {
   return '';
 }
 
+/**
+ * Resolution ladder: an explicit per-call request wins, then the ephemeral
+ * session override (Phase 7), then the request cookie, the request header,
+ * and the environment. Session overrides never touch persisted preferences.
+ */
 export function resolveLocale(source: LocaleSource, fallback: string = DEFAULT_LOCALE): string {
-  const raw = source.explicitLocale || source.cookie || source.header || resolveFromEnv(source.env);
+  const raw =
+    source.explicitLocale ||
+    getSessionLocale() ||
+    source.cookie ||
+    source.header ||
+    resolveFromEnv(source.env);
   return normalizeLocale(raw) || fallback;
 }
