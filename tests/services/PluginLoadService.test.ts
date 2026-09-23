@@ -1,7 +1,10 @@
 import type { ZavorthPluginManifest } from '../../src/contracts/PluginManifestContract.js';
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../src/contracts/PluginManifestContract.js';
-import type { ZavorthDiscoveredPlugin } from '../../src/contracts/core/PluginRuntimeContract.js';
+import type { ZavorthDiscoveredPlugin, ZavorthPluginRegistrationContext } from '../../src/contracts/core/PluginRuntimeContract.js';
 import { PluginLoadService } from '../../src/services/PluginLoadService.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -129,6 +132,109 @@ describe('PluginLoadService', () => {
       expect(importModule).not.toHaveBeenCalled();
     },
   );
+
+  it('exposes sandbox guards (F6.2) confined to the plugin package dir', async () => {
+    const packageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-f62-plugin-'));
+    try {
+      fs.writeFileSync(path.join(packageDir, 'index.js'), 'module.exports = {};', 'utf8');
+      fs.writeFileSync(path.join(packageDir, 'inside.txt'), 'pkg-data', 'utf8');
+
+      let captured: ZavorthPluginRegistrationContext | null = null;
+      const service = new PluginLoadService({
+        now: FIXED_NOW,
+        existsSync: (p: fs.PathLike) => fs.existsSync(p),
+        importModule: async () => ({
+          register: (ctx: ZavorthPluginRegistrationContext) => {
+            captured = ctx;
+            ctx.bindCapability('echo.run', async () => ({ output: 'ok' }));
+          },
+        }),
+      });
+
+      const result = await service.loadOne(discovered({
+        packageDir,
+        manifest: baseManifest({
+          permissions: [
+            { kind: 'filesystem.read', scope: 'workspace', reason: 'Read receipts', required: false },
+          ],
+        }),
+      }));
+      expect(result.status).toBe('loaded');
+
+      const sandbox = service.getPluginSandbox('echo-plugin');
+      expect(sandbox).not.toBeNull();
+      expect(sandbox?.getRootDir()).toBe(path.resolve(packageDir));
+
+      const ctx = captured as unknown as ZavorthPluginRegistrationContext;
+      expect(ctx).not.toBeNull();
+      expect(typeof ctx.sandbox.readFile).toBe('function');
+      await expect(ctx.sandbox.readFile('inside.txt')).resolves.toBe('pkg-data');
+      await expect(ctx.sandbox.readFile('../outside.txt')).rejects.toThrow(/escapes plugin root/);
+      await expect(ctx.sandbox.writeFile('x.txt', 'n')).rejects.toThrow(/filesystem\.write/);
+      await expect(ctx.sandbox.exec('node', ['--version'])).rejects.toThrow(/shell\.exec/);
+      await expect(ctx.sandbox.assertWebSocket('wss://example.com/ws')).rejects.toThrow(/network\.websocket/);
+    } finally {
+      fs.rmSync(packageDir, { recursive: true, force: true });
+    }
+  });
+
+  it('grants exec via sandbox when process.spawn is declared', async () => {
+    const packageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-f62-plugin-'));
+    try {
+      fs.writeFileSync(path.join(packageDir, 'index.js'), 'module.exports = {};', 'utf8');
+      let captured: ZavorthPluginRegistrationContext | null = null;
+      const service = new PluginLoadService({
+        now: FIXED_NOW,
+        existsSync: (p: fs.PathLike) => fs.existsSync(p),
+        importModule: async () => ({
+          register: (ctx: ZavorthPluginRegistrationContext) => {
+            captured = ctx;
+            ctx.bindCapability('echo.run', async () => ({ output: 'ok' }));
+          },
+        }),
+        sandbox: {
+          evaluate: () => ({
+            generatedAt: FIXED_NOW().toISOString(),
+            pluginId: 'echo-plugin',
+            action: 'invoke',
+            status: 'allow',
+            trust: 'trusted',
+            reasons: [],
+            requiredApprovals: [],
+            constraints: {
+              network: [], filesystem: [], secrets: false, processSpawn: true,
+              artifacts: [], receipts: [],
+            },
+          }),
+        },
+      });
+
+      const result = await service.loadOne(discovered({
+        packageDir,
+        manifest: baseManifest({
+          permissions: [
+            { kind: 'process.spawn', scope: 'workspace', reason: 'Run helper binary', required: false },
+          ],
+          policy: {
+            defaultTrust: 'trusted',
+            requiresApproval: false,
+            allowNetworkByDefault: false,
+            allowFilesystemWriteByDefault: false,
+            allowProcessSpawnByDefault: true,
+            sandboxProfile: 'restricted',
+          },
+        }),
+      }));
+      expect(result.status).toBe('loaded');
+
+      const ctx = captured as unknown as ZavorthPluginRegistrationContext;
+      const execResult = await ctx.sandbox.exec('node', ['-e', 'process.stdout.write("f62-ok")']);
+      expect(execResult.code).toBe(0);
+      expect(execResult.stdout).toBe('f62-ok');
+    } finally {
+      fs.rmSync(packageDir, { recursive: true, force: true });
+    }
+  });
 
   it('skips plugins that are not loadEligible', async () => {
     const service = new PluginLoadService({

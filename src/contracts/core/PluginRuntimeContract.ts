@@ -212,6 +212,29 @@ export type ZavorthPluginSpecializedBinding = {
   metadata?: Record<string, unknown>;
 };
 
+export type ZavorthPluginSandboxExecResult = {
+  code: number | null;
+  signal: string | null;
+  stdout: string;
+  stderr: string;
+};
+
+/**
+ * Guarded privileged operations for plugin code. Implemented by the SDK
+ * PluginSandbox (F6): filesystem confined to the plugin package dir, shell
+ * executed without a shell interpreter, websocket gated by scheme/egress.
+ */
+export type ZavorthPluginSandboxGuards = {
+  readFile(target: string, encoding?: string): Promise<string>;
+  writeFile(target: string, content: string | Uint8Array): Promise<void>;
+  exec(
+    command: string,
+    argv?: string[],
+    options?: { timeoutMs?: number },
+  ): Promise<ZavorthPluginSandboxExecResult>;
+  assertWebSocket(url: string): Promise<void>;
+};
+
 export type ZavorthPluginRegistrationContext = {
   bindCapability(capabilityId: string, handler: ZavorthPluginCapabilityHandler): void;
   bindChannel(adapter: ZavorthPluginChannelAdapterBinding): void;
@@ -257,6 +280,8 @@ export type ZavorthPluginRegistrationContext = {
   getWorkspacePath(): string;
   requestPermission(kind: ZavorthPluginPermissionKind, reason: string): Promise<boolean>;
   emit(event: { type: string; payload?: Record<string, unknown> }): void;
+  /** Guarded privileged operations (sandbox-confined to the plugin package). */
+  sandbox: ZavorthPluginSandboxGuards;
 };
 
 export type ZavorthLoadedPlugin = {

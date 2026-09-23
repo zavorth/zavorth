@@ -9,6 +9,7 @@ import type {
   ZavorthPluginRuntimeHookEvent,
 } from '../contracts/core/PluginRuntimeContract.js';
 import type { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
+import type { PluginSandbox } from '../plugin-sdk/sandbox.js';
 
 export type PluginLoadLogger = {
   debug(message: string, meta?: Record<string, unknown>): void;
@@ -49,4 +50,6 @@ export type LoadedPluginRuntimeRecord = {
   channels: ZavorthPluginChannelAdapterBinding[];
   memoryBackends: ZavorthPluginMemoryBackendBinding[];
   providers: ZavorthPluginProviderBinding[];
+  /** Enforcement sandbox bound to this plugin's package dir (F6.2). */
+  sandbox?: PluginSandbox;
 };

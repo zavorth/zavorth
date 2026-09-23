@@ -36,6 +36,8 @@ import { PluginSandboxPolicyService } from './PluginSandboxPolicyService.js';
 import { withHumanizedPluginLoadFindings } from './PluginLoadErrorMessages.js';
 import type { ZavorthPluginSpecializedBinding } from '../contracts/core/PluginRuntimeContract.js';
 import { validatePluginEntrypointPath } from '../security/PluginEntrypointSecurity.js';
+import { PluginSandbox } from '../plugin-sdk/sandbox.js';
+import type { PluginManifest, PluginPermission } from '../plugin-sdk/manifest.js';
 import type {
   LoadedPluginRuntimeRecord as LoadedRuntimeRecord,
   PluginHookBinding as HookBinding,
@@ -53,6 +55,21 @@ export type {
 } from './PluginLoadContracts.js';
 
 const HOOK_EVENT_SET = new Set<string>(ZAVORTH_PLUGIN_RUNTIME_HOOK_EVENTS);
+
+/**
+ * Maps contract permission kinds onto SDK permissions that have call-site
+ * enforcement (F6). Kinds without a guard (secret/artifact/channel/…) stay
+ * install-time gated via PluginSandboxPolicyService only.
+ */
+const CONTRACT_TO_SDK_PERMISSION: Readonly<Partial<Record<ZavorthPluginPermissionKind, PluginPermission>>> = {
+  'filesystem.read': 'filesystem.read',
+  'filesystem.write': 'filesystem.write',
+  'network.external': 'network.http',
+  'network.local': 'network.websocket',
+  'process.spawn': 'shell.exec',
+  'memory.read': 'memory.read',
+  'memory.write': 'memory.write',
+};
 
 const NOOP_LOGGER: PluginLoadLogger = {
   debug() {},
@@ -264,6 +281,23 @@ export class PluginLoadService {
         (manifest.permissions || []).map((permission) => permission.kind),
       );
 
+      const sdkPermissions = Array.from(
+        new Set(
+          (manifest.permissions || [])
+            .map((permission) => CONTRACT_TO_SDK_PERMISSION[permission.kind])
+            .filter((permission): permission is PluginPermission => Boolean(permission)),
+        ),
+      );
+      const sdkManifest: PluginManifest = {
+        name: pluginId,
+        version: String(manifest.version || '0.0.0'),
+        description: String(manifest.description || pluginId),
+        main: String(manifest.entrypoint?.module || 'index.js'),
+        capabilities: ['tools'],
+        permissions: sdkPermissions,
+      };
+      const sandbox = new PluginSandbox(pluginId, sdkManifest, { rootDir: plugin.packageDir });
+
       const ctx = this.createRegistrationContext({
         pluginId,
         manifest,
@@ -277,6 +311,7 @@ export class PluginLoadService {
         findings,
         approved,
         trust: plugin.state.trust,
+        sandbox,
       });
 
       await this.withTimeout(
@@ -338,6 +373,7 @@ export class PluginLoadService {
         channels: channelBindings,
         memoryBackends: memoryBindings,
         providers: providerBindings,
+        sandbox,
       });
 
       this.logger.info(`[plugin-load] loaded ${pluginId}`, {
@@ -384,6 +420,10 @@ export class PluginLoadService {
   public getHookBindings(pluginId: string): HookBinding[] {
     const record = this.records.get(this.normalizeId(pluginId));
     return record ? record.hooks.slice() : [];
+  }
+
+  public getPluginSandbox(pluginId: string): PluginSandbox | null {
+    return this.records.get(this.normalizeId(pluginId))?.sandbox || null;
   }
 
   public getChannelBindings(pluginId: string): ZavorthPluginChannelAdapterBinding[] {
@@ -453,6 +493,7 @@ export class PluginLoadService {
     findings: string[];
     approved: boolean;
     trust: string;
+    sandbox: PluginSandbox;
   }): ZavorthPluginRegistrationContext {
     const {
       pluginId,
@@ -467,6 +508,7 @@ export class PluginLoadService {
       findings,
       approved,
       trust,
+      sandbox,
     } = input;
 
     const specializedBindings: ZavorthPluginSpecializedBinding[] = [];
@@ -599,6 +641,12 @@ export class PluginLoadService {
         return false;
       },
       emit: () => {},
+      sandbox: {
+        readFile: (target, encoding) => sandbox.readFile(target, (encoding || 'utf8') as BufferEncoding),
+        writeFile: (target, content) => sandbox.writeFile(target, content),
+        exec: (command, argv, options) => sandbox.exec(command, argv, options),
+        assertWebSocket: (url) => sandbox.assertWebSocket(url),
+      },
     };
   }
 

@@ -174,12 +174,38 @@ Comparative analysis Zavorth vs Hermes delivered; plan agreed in phases.
 - Note: the parallel i18n lane landed `8fbdf4938` on this branch; remaining
   dirty files (`src/core/config/LLMAdapterConfig.ts` etc.) are theirs.
 
+## 11. F6.2 — COMPLETE (runtime routing to sandbox) + Marketplace unification
+
+- `contracts/core/PluginRuntimeContract.ts`: registration context gains
+  `sandbox: ZavorthPluginSandboxGuards` (+ `ZavorthPluginSandboxExecResult`),
+  contract-local types (no contract→sdk import).
+- `PluginLoadService`: builds a `PluginSandbox` per loaded plugin, confined to
+  `plugin.packageDir`, with contract permission kinds mapped to enforceable SD+
+  permissions (`CONTRACT_TO_SDK_PERMISSION`: filesystem.read/write,
+  network.external→http, network.local→websocket, process.spawn→shell.exec,
+  memory.read/write). SDK manifest synthesized from contract manifest.
+- Guards exposed on registration ctx (`ctx.sandbox.readFile/writeFile/exec/
+  assertWebSocket`); record stores `sandbox` (optional field in
+  LoadedPluginRuntimeRecord); public getter `getPluginSandbox(pluginId)`.
+- Marketplace unification: `PluginCuratedMarketplaceService.list()` now merges
+  the bundled v1 catalog (`plugins/catalog/zavorth-curated.json`) as
+  first-party `bundled` source BEFORE `config/plugin-marketplace-curated.json`;
+  bundled wins on id conflicts; legacy config (74 community entries) untouched
+  — remaining functionality preserved (sources kind union extended with
+  'bundled').
+- Tests: PluginLoadService 13/13 (2 new F6.2), marketplace bundled tests 3/3,
+  remote test + scaffold + definePlugin green (rest sandboxes, no regressions).
+
 ## Remaining roadmap
 
-- F6.2 (optional): migrate plugin runtime services (`PluginLoadService`,
-  `PluginRuntimeService`) to inject sandbox rootDir per plugin record.
-- After F6.2: consider deprecating `config/plugin-marketplace-curated.json` in
-  favor of the bundled v1 catalog (single source). Requires migration checks.
+- Run repo-level gates before push: `npm run architecture:contracts`
+  (public-surface-baseline may need an update because
+  ZavorthPluginRegistrationContext gained a field) plus `npm run check`
+  scoped to plugin suites if time allows.
+- Optional E2E smoke of `zavorth plugin native-catalog install <id> --consent`
+  against a clean fixture root.
+- Optional: mark `config/plugin-marketplace-curated.json` deprecated in docs
+  after metrics confirm nobody depends on legacy-only entries.
 
 ## 7. Environment Notes / Pitfalls
 

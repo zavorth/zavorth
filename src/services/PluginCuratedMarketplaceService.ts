@@ -31,7 +31,7 @@ export type CuratedListResult = {
   entries: CuratedMarketplaceEntry[];
   path: string | null;
   findings: string[];
-  sources?: Array<{ kind: 'local' | 'remote' | 'cache'; path: string; count: number }>;
+  sources?: Array<{ kind: 'local' | 'remote' | 'cache' | 'bundled'; path: string; count: number }>;
   formatText(): string;
 };
 
@@ -116,8 +116,33 @@ export class PluginCuratedMarketplaceService {
     const root = path.resolve(options.root || this.projectRoot);
     const filePath = this.catalogPath(root);
     const findings: string[] = [];
-    const sources: Array<{ kind: 'local' | 'remote' | 'cache'; path: string; count: number }> = [];
+    const sources: Array<{ kind: 'local' | 'remote' | 'cache' | 'bundled'; path: string; count: number }> = [];
     const byId = new Map<string, CuratedMarketplaceEntry>();
+
+    // Bundled first-party catalog (plugins/catalog/zavorth-curated.json, v1)
+    // is the canonical source of official entries; it wins on id conflicts.
+    const bundledPath = path.join(root, 'plugins', 'catalog', 'zavorth-curated.json');
+    if (this.existsSync(bundledPath)) {
+      try {
+        const raw = JSON.parse(this.readFileSync(bundledPath, 'utf8')) as { schemaVersion?: unknown; entries?: unknown };
+        const list = Array.isArray(raw.entries) ? raw.entries : [];
+        let count = 0;
+        for (const item of list) {
+          const entry = normalizeEntry(item);
+          if (!entry) continue;
+          byId.set(entry.id, { ...entry, curated: true, tier: 'first-party', source: entry.source || 'bundled' });
+          count += 1;
+        }
+        sources.push({
+          kind: 'bundled',
+          path: path.relative(root, bundledPath).replace(/\\/gu, '/'),
+          count,
+        });
+        findings.push(`bundled first-party entries=${count}`);
+      } catch (error: unknown) {
+        findings.push(`bundled parse failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
 
     if (this.existsSync(filePath)) {
       try {
@@ -127,8 +152,11 @@ export class PluginCuratedMarketplaceService {
         for (const item of list) {
           const entry = normalizeEntry(item);
           if (!entry) continue;
-          byId.set(entry.id, { ...entry, curated: true });
-          count += 1;
+          // bundled (first-party) wins on id conflict.
+          if (!byId.has(entry.id)) {
+            byId.set(entry.id, { ...entry, curated: true });
+            count += 1;
+          }
         }
         sources.push({
           kind: 'local',
