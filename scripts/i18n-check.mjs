@@ -14,8 +14,9 @@
  * - Legacy TS catalogs: src/services/localization/catalogs/legacy/ (the YAML
  *   namespace files under src/i18n/locales were retired and now resolve
  *   through these catalogs).
- * - Gateway surface: src/ai-gateway/i18n/messages/ (materialized artifacts of
- *   scripts/sync-gateway-i18n-catalogs.mjs — never edit by hand).
+ * - Gateway surface: src/ai-gateway/i18n/messages/ (curated source read by
+ *   scripts/sync-gateway-i18n-catalogs.mjs to regenerate the gateway TS
+ *   seeds under src/services/localization/catalogs/gateway/).
  *
  * Usage:
  *   node scripts/i18n-check.mjs

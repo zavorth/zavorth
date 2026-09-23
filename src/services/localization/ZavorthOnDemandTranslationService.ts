@@ -16,6 +16,12 @@ import {
   type SafetyTierPolicy,
   type TranslationConfidenceStats,
 } from './safety-tier-manager.js';
+import {
+  collectGlossaryViolations,
+  diffGlossaryTerms,
+  formatGlossaryInvariant,
+  type GlossaryViolation,
+} from './glossary.js';
 
 export interface TranslationProviderBridge {
   completePrompt(prompt: string): Promise<string>;
@@ -135,16 +141,24 @@ export class ZavorthOnDemandTranslationService {
             path: diskPath,
           });
         } else {
-          const violations = collectPlaceholderViolations(
+          const placeholderViolations = collectPlaceholderViolations(
             en as unknown as Readonly<Record<string, unknown>>,
             parsed,
           );
-          if (violations.length > 0) {
+          const glossaryViolations = collectGlossaryViolations(
+            en as unknown as Readonly<Record<string, unknown>>,
+            parsed,
+          );
+          if (placeholderViolations.length > 0 || glossaryViolations.length > 0) {
             this.rejectedDiskCaches.add(rejectedKey);
-            logger.warn('[OnDemandTranslation] cached catalog corrupts placeholders; re-synthesizing', {
+            logger.warn('[OnDemandTranslation] cached catalog fails translation validation; re-synthesizing', {
               path: diskPath,
-              violationCount: violations.length,
-              violations: violations.slice(0, 5).map(summarizeViolation),
+              placeholderViolationCount: placeholderViolations.length,
+              glossaryViolationCount: glossaryViolations.length,
+              violations: [
+                ...placeholderViolations.slice(0, 5).map(summarizeViolation),
+                ...glossaryViolations.slice(0, 5).map(summarizeGlossaryViolation),
+              ].slice(0, 5),
             });
           } else {
             const catalog = parsed as LocalizationCatalog;
@@ -269,13 +283,18 @@ export class ZavorthOnDemandTranslationService {
       if (!fs.existsSync(diskPath)) return null;
       const parsed: unknown = JSON.parse(fs.readFileSync(diskPath, 'utf8'));
       if (!isLocalizedMessageTree(parsed)) return null;
-      const violations = collectPlaceholderViolations(sourceSection, parsed);
-      if (violations.length > 0) {
+      const placeholderViolations = collectPlaceholderViolations(sourceSection, parsed);
+      const glossaryViolations = collectGlossaryViolations(sourceSection, parsed);
+      if (placeholderViolations.length > 0 || glossaryViolations.length > 0) {
         this.rejectedDiskCaches.add(rejectedKey);
-        logger.warn('[OnDemandTranslation] cached section corrupts placeholders; re-synthesizing', {
+        logger.warn('[OnDemandTranslation] cached section fails translation validation; re-synthesizing', {
           path: diskPath,
-          violationCount: violations.length,
-          violations: violations.slice(0, 5).map(summarizeViolation),
+          placeholderViolationCount: placeholderViolations.length,
+          glossaryViolationCount: glossaryViolations.length,
+          violations: [
+            ...placeholderViolations.slice(0, 5).map(summarizeViolation),
+            ...glossaryViolations.slice(0, 5).map(summarizeGlossaryViolation),
+          ].slice(0, 5),
         });
         return null;
       }
@@ -323,7 +342,8 @@ IMPORTANT INVARIANTS:
 1. Preserve all JSON keys exactly as they are; keys are stable identifiers, not prose.
 2. Translate string values naturally as user-interface text.
 3. Preserve placeholders such as {count} and tags such as <endpoint> verbatim.
-4. Output ONLY the valid JSON object without markdown code fences or conversational text.
+4. ${formatGlossaryInvariant()}
+5. Output ONLY the valid JSON object without markdown code fences or conversational text.
 
 SOURCE JSON:
 ${payload}`;
@@ -338,12 +358,21 @@ ${payload}`;
         });
         return null;
       }
-      const violations = collectPlaceholderViolations(sourceSection, parsed);
-      if (violations.length > 0) {
+      const placeholderViolations = collectPlaceholderViolations(sourceSection, parsed);
+      if (placeholderViolations.length > 0) {
         logger.warn('[OnDemandTranslation] provider output corrupts placeholders; falling back', {
           locale: normalized,
-          violationCount: violations.length,
-          violations: violations.slice(0, 5).map(summarizeViolation),
+          violationCount: placeholderViolations.length,
+          violations: placeholderViolations.slice(0, 5).map(summarizeViolation),
+        });
+        return null;
+      }
+      const glossaryViolations = collectGlossaryViolations(sourceSection, parsed);
+      if (glossaryViolations.length > 0) {
+        logger.warn('[OnDemandTranslation] provider output translates glossary term(s); falling back', {
+          locale: normalized,
+          violationCount: glossaryViolations.length,
+          violations: glossaryViolations.slice(0, 5).map(summarizeGlossaryViolation),
         });
         return null;
       }
@@ -375,16 +404,18 @@ ${payload}`;
     this.noteBestEffortTranslation(normalized, tierPolicy);
 
     try {
-      const prompt = `Translate the following user interface text into the language with ISO code "${targetLocale}". Output ONLY the translated text without commentary or quotation marks:\n${text}`;
+      const prompt = `Translate the following user interface text into the language with ISO code "${targetLocale}". ${formatGlossaryInvariant()} Output ONLY the translated text without commentary or quotation marks:\n${text}`;
       const response = await this.providerBridge.completePrompt(prompt);
       const translated = response.trim();
-      const diff = diffPlaceholders(text, translated);
-      if (!diff.ok) {
+      const placeholderDiff = diffPlaceholders(text, translated);
+      const glossaryDiff = diffGlossaryTerms(text, translated);
+      if (!placeholderDiff.ok || !glossaryDiff.ok) {
         this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
-        logger.warn('[OnDemandTranslation] dynamic translation corrupts placeholders; returning original', {
+        logger.warn('[OnDemandTranslation] dynamic translation fails placeholder or glossary validation; returning original', {
           locale: targetLocale,
-          missing: diff.missing,
-          added: diff.added,
+          missing: placeholderDiff.missing,
+          added: placeholderDiff.added,
+          missingTerms: glossaryDiff.missingTerms,
         });
         return text;
       }
@@ -500,7 +531,8 @@ IMPORTANT INVARIANTS:
 1. Keep every JSON key exactly unchanged; keys are stable identifiers, not prose.
 2. Translate values naturally as user-interface text.
 3. Preserve placeholders such as {count} verbatim.
-4. Output ONLY the resulting JSON object without markdown fences or commentary.
+4. ${formatGlossaryInvariant()}
+5. Output ONLY the resulting JSON object without markdown fences or commentary.
 
 SOURCE JSON:
 ${payload}`;
@@ -514,19 +546,30 @@ ${payload}`;
       }
 
       const valid: Record<string, string> = {};
-      const dropped: Array<{ key: string; missing: readonly string[]; added: readonly string[] }> = [];
+      const dropped: Array<{
+        key: string;
+        missing?: readonly string[];
+        added?: readonly string[];
+        missingTerms?: readonly string[];
+      }> = [];
       const unknownKeys: string[] = [];
       for (const [key, value] of Object.entries(clean)) {
         if (!(key in sourceEntries)) {
           unknownKeys.push(key);
           continue;
         }
-        const diff = diffPlaceholders(sourceEntries[key], value);
-        if (diff.ok) {
+        const placeholderDiff = diffPlaceholders(sourceEntries[key], value);
+        const glossaryDiff = diffGlossaryTerms(sourceEntries[key], value);
+        if (placeholderDiff.ok && glossaryDiff.ok) {
           valid[key] = value;
           this.safetyTierManager.recordTranslationOutcome(normalized, 'ai-validated');
         } else {
-          dropped.push({ key, missing: diff.missing, added: diff.added });
+          dropped.push({
+            key,
+            missing: placeholderDiff.missing,
+            added: placeholderDiff.added,
+            missingTerms: glossaryDiff.missingTerms,
+          });
           this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
         }
       }
@@ -539,7 +582,7 @@ ${payload}`;
       }
       if (dropped.length > 0) {
         logger.warn(
-          '[OnDemandTranslation] dropped placeholder-corrupting translation(s); falling back to English per key',
+          '[OnDemandTranslation] dropped translation(s) failing placeholder or glossary validation; falling back to English per key',
           {
             locale: normalized,
             droppedCount: dropped.length,
@@ -564,7 +607,8 @@ ${payload}`;
     const prompt = `Translate all UI string values in the following JSON catalog into language code "${targetLocale}".
 IMPORTANT INVARIANTS:
 1. Preserve all JSON keys exactly as they are.
-2. Output ONLY the valid JSON object without markdown code fences or conversational text.
+2. ${formatGlossaryInvariant()}
+3. Output ONLY the valid JSON object without markdown code fences or conversational text.
 
 SOURCE JSON:
 ${baseJsonString}`;
@@ -579,15 +623,27 @@ ${baseJsonString}`;
         });
         return null;
       }
-      const violations = collectPlaceholderViolations(
+      const placeholderViolations = collectPlaceholderViolations(
         en as unknown as Readonly<Record<string, unknown>>,
         parsed,
       );
-      if (violations.length > 0) {
+      if (placeholderViolations.length > 0) {
         logger.warn('[OnDemandTranslation] provider output corrupts placeholders; falling back', {
           locale: targetLocale,
-          violationCount: violations.length,
-          violations: violations.slice(0, 5).map(summarizeViolation),
+          violationCount: placeholderViolations.length,
+          violations: placeholderViolations.slice(0, 5).map(summarizeViolation),
+        });
+        return null;
+      }
+      const glossaryViolations = collectGlossaryViolations(
+        en as unknown as Readonly<Record<string, unknown>>,
+        parsed,
+      );
+      if (glossaryViolations.length > 0) {
+        logger.warn('[OnDemandTranslation] provider output translates glossary term(s); falling back', {
+          locale: targetLocale,
+          violationCount: glossaryViolations.length,
+          violations: glossaryViolations.slice(0, 5).map(summarizeGlossaryViolation),
         });
         return null;
       }
@@ -631,4 +687,13 @@ function summarizeViolation(violation: PlaceholderViolation): Record<string, unk
 
 function excerpt(text: string): string {
   return text.length > 120 ? `${text.slice(0, 117)}...` : text;
+}
+
+function summarizeGlossaryViolation(violation: GlossaryViolation): Record<string, unknown> {
+  return {
+    key: violation.key,
+    missingTerms: violation.missingTerms,
+    source: excerpt(violation.source),
+    translated: excerpt(violation.translated),
+  };
 }
