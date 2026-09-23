@@ -7,6 +7,10 @@ import { logger } from '../logger.js';
 
 export type ToolDisposer = () => void | Promise<void>;
 
+export type ToolRegistrationOutcome =
+  | { ok: true; status: 'registered'; detectedAt: string; toolName: string }
+  | { ok: false; status: 'collision'; detectedAt: string; toolName: string; message: string };
+
 /** Registry for runtime tools. */
 export class ToolRegistry {
   private tools: Map<string, BaseTool> = new Map();
@@ -27,8 +31,31 @@ export class ToolRegistry {
     tool: BaseTool,
     securityDefinition?: AgentToolSecurityDefinition,
     disposer?: ToolDisposer,
-  ): void {
+  ): void;
+  /** Registers a tool; fail-loud collision detection for runtime surfaces that need determinism. */
+  public register(
+    tool: BaseTool,
+    securityDefinition: AgentToolSecurityDefinition | undefined,
+    disposer: ToolDisposer | undefined,
+    strictCollision: true,
+  ): ToolRegistrationOutcome;
+  public register(
+    tool: BaseTool,
+    securityDefinition?: AgentToolSecurityDefinition,
+    disposer?: ToolDisposer,
+    strictCollision?: boolean,
+  ): void | ToolRegistrationOutcome {
     if (this.tools.has(tool.name)) {
+      if (strictCollision) {
+        // F26.4: never silently overwrite a tool; surfaces need determinism.
+        return {
+          ok: false,
+          status: 'collision',
+          detectedAt: new Date().toISOString(),
+          toolName: tool.name,
+          message: `Tool "${tool.name}" is already registered and would have been silently overwritten; choose another name or call unregister() first.`,
+        };
+      }
       logger.warn('Tool already registered, replacing', { toolName: tool.name });
       void this.unregister(tool.name);
     }
@@ -53,6 +80,15 @@ export class ToolRegistry {
       if (process.env.NODE_ENV !== 'test') {
         logger.info('Tool registered', { toolName: tool.name });
       }
+      if (strictCollision) {
+        return {
+          ok: true,
+          status: 'registered',
+          detectedAt: new Date().toISOString(),
+          toolName: tool.name,
+        };
+      }
+      return;
     }
 
   /** Returns a tool by name. */
