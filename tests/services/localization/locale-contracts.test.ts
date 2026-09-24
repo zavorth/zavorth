@@ -83,7 +83,7 @@ describe('natural aliases through the language entry points', () => {
     const manager = new SafetyTierManager();
     const policy = manager.resolveSafetyTier('brasileiro');
     expect(policy.canonical).toBe('pt');
-    expect(policy.productLocale).toBe(true);
+    expect(policy.curatedLocale).toBe(true);
     expect(policy.allowsAiSynthesis).toBe(false);
     expect(manager.resolveSafetyTier('americano').canonical).toBe('en');
   });

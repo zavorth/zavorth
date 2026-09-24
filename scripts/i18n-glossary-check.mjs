@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Glossary gate for the product locale pair (en/pt).
+ * Glossary gate for the curated locale pair (en/pt).
  *
  * Every neverTranslate glossary term (src/services/localization/glossary.ts)
  * that appears in an English source entry must survive verbatim in the

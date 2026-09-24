@@ -1,11 +1,11 @@
 /**
  * Safety-tier classification for on-demand translation.
  *
- * Policy (docs/i18n.md; product rule §6.2.6 of the i18n plan):
- * - Tier 1 — product locales (PRODUCT_LOCALES): human-reviewed, parity-gated.
- *   AI synthesis is refused so machine text can never leak into a product
- *   language, and caches are bypassed so legacy machine caches can never
- *   surface.
+ * Policy (docs/i18n.md; i18n plan rule §6.2.6):
+ * - Tier 1 — curated locales (CURATED_LOCALES): repository-owned catalogs,
+ *   parity-gated. AI synthesis is refused so machine text can never
+ *   overwrite curated content, and caches are bypassed so legacy machine
+ *   caches can never surface.
  * - Tier 2 — registry locales covered by translation memory: TM-first with
  *   validated AI fallback. The TM probe arrives with the translation-memory
  *   phase; until then registry locales classify as Tier 3.
@@ -19,7 +19,7 @@
  */
 
 import {
-  PRODUCT_LOCALES,
+  CURATED_LOCALES,
   resolveLocaleTag,
   type SupportedLocale,
 } from './localeContracts.js';
@@ -27,10 +27,10 @@ import safetyPolicyJson from '../../../config/i18n-safety.json';
 
 export type TranslationSafetyTier = 1 | 2 | 3;
 
-export type TranslationSource = 'human' | 'translation-memory' | 'ai-validated';
+export type TranslationSource = 'curated' | 'translation-memory' | 'ai-validated';
 
 export type TranslationOutcomeKind =
-  | 'human-served'
+  | 'curated-served'
   | 'ai-validated'
   | 'tm-served'
   | 'fallback-english'
@@ -44,10 +44,10 @@ export interface SafetyTierPolicy {
   /** Canonical registry tag, or null when the input tag is undeclared. */
   readonly canonical: SupportedLocale | null;
   readonly declared: boolean;
-  readonly productLocale: boolean;
+  readonly curatedLocale: boolean;
   /** Whether the on-demand pipeline may call the provider for catalog text. */
   readonly allowsAiSynthesis: boolean;
-  /** Best-effort machine translation without a human or TM safety net. */
+  /** Best-effort machine translation without curated or TM backing. */
   readonly lowConfidence: boolean;
   readonly allowedSources: readonly TranslationSource[];
 }
@@ -66,7 +66,7 @@ export interface SafetyPolicyConfig {
 export interface TierConfidenceCounters {
   readonly tier: TranslationSafetyTier;
   readonly declared: boolean;
-  humanServed: number;
+  curatedServed: number;
   aiValidated: number;
   tmServed: number;
   fallbackEnglish: number;
@@ -84,9 +84,9 @@ export interface SafetyTierManagerOptions {
   readonly onOutcome?: (locale: string, kind: TranslationOutcomeKind, bucket: 'catalog' | 'dynamic') => void;
 }
 
-const VALID_SOURCES: readonly string[] = ['human', 'translation-memory', 'ai-validated'];
+const VALID_SOURCES: readonly string[] = ['curated', 'translation-memory', 'ai-validated'];
 
-const PRODUCT_LOCALE_SET: ReadonlySet<string> = new Set(PRODUCT_LOCALES);
+const CURATED_LOCALE_SET: ReadonlySet<string> = new Set(CURATED_LOCALES);
 
 function isAllowedSourceArray(value: unknown): value is readonly TranslationSource[] {
   return (
@@ -156,12 +156,12 @@ export class SafetyTierManager {
   public resolveSafetyTier(inputTag: string): SafetyTierPolicy {
     const canonical = resolveLocaleTag(inputTag);
 
-    if (canonical !== null && PRODUCT_LOCALE_SET.has(canonical)) {
+    if (canonical !== null && CURATED_LOCALE_SET.has(canonical)) {
       return {
         tier: 1,
         canonical,
         declared: true,
-        productLocale: true,
+        curatedLocale: true,
         allowsAiSynthesis: sourcePermitsAi(this.tier1Sources),
         lowConfidence: false,
         allowedSources: this.tier1Sources,
@@ -175,7 +175,7 @@ export class SafetyTierManager {
           tier: 2,
           canonical,
           declared: true,
-          productLocale: false,
+          curatedLocale: false,
           allowsAiSynthesis: sourcePermitsAi(this.tier2Sources),
           lowConfidence: false,
           allowedSources: this.tier2Sources,
@@ -185,7 +185,7 @@ export class SafetyTierManager {
         tier: 3,
         canonical,
         declared: true,
-        productLocale: false,
+        curatedLocale: false,
         allowsAiSynthesis: sourcePermitsAi(this.tier3Sources),
         lowConfidence: true,
         allowedSources: this.tier3Sources,
@@ -196,7 +196,7 @@ export class SafetyTierManager {
       tier: 3,
       canonical: null,
       declared: false,
-      productLocale: false,
+      curatedLocale: false,
       allowsAiSynthesis:
         this.undeclaredPolicy === 'translate-best-effort' && sourcePermitsAi(this.tier3Sources),
       lowConfidence: true,
@@ -220,15 +220,15 @@ export class SafetyTierManager {
     const existing = this.counters.get(key) ?? {
       tier: policy.tier,
       declared: policy.declared,
-      humanServed: 0,
+      curatedServed: 0,
       aiValidated: 0,
       tmServed: 0,
       fallbackEnglish: 0,
       refused: 0,
     };
     switch (kind) {
-      case 'human-served':
-        existing.humanServed += 1;
+      case 'curated-served':
+        existing.curatedServed += 1;
         break;
       case 'ai-validated':
         existing.aiValidated += 1;

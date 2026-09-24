@@ -5,11 +5,11 @@
  * Validates the tier policy end to end:
  * 1. config/i18n-safety.json is well-formed and agrees with the behavior of
  *    SafetyTierManager (allowed sources per tier, undeclared-locale policy).
- * 2. Every product locale (PRODUCT_LOCALES) classifies as Tier 1 with AI
+ * 2. Every curated locale (CURATED_LOCALES) classifies as Tier 1 with AI
  *    synthesis refused, including their alias forms (pt-BR, en-US...).
  * 3. Registry locales without translation memory classify as Tier 3
  *    best-effort; undeclared locales follow the configured policy.
- * 4. Human catalogs exist for the product pair (non-empty string trees).
+ * 4. Curated catalogs exist for the curated pair (non-empty string trees).
  * 5. Tier 1 structural parity holds — runs scripts/i18n-check.mjs and
  *    requires a green exit (the release-blocking parity gate).
  *
@@ -34,7 +34,7 @@ const CONTRACTS_PATH = path.join(ROOT, 'src', 'services', 'localization', 'local
 const EN_CATALOG_PATH = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'en.ts');
 const PT_CATALOG_PATH = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'pt.ts');
 
-const VALID_SOURCES = ['human', 'translation-memory', 'ai-validated'];
+const VALID_SOURCES = ['curated', 'translation-memory', 'ai-validated'];
 const ALIAS_SAMPLES = ['pt-BR', 'pt-PT', 'en-US', 'en-GB'];
 const UNDECLARED_SAMPLES = ['xx', 'klingon', 'is'];
 
@@ -74,7 +74,7 @@ function readConfig() {
 
 /**
  * Generate the tsx-run checker that imports the real TypeScript manager,
- * contracts, and product catalogs, and prints classifications as JSON.
+ * contracts, and curated catalogs, and prints classifications as JSON.
  */
 function ensureChecker() {
   fs.mkdirSync(LOADER_DIR, { recursive: true });
@@ -96,16 +96,16 @@ function ensureChecker() {
     "};",
     "const manager = new SafetyTierManager();",
     "const classify = (tag) => manager.resolveSafetyTier(tag);",
-    "const productLocales = [...contracts.PRODUCT_LOCALES];",
+    "const curatedLocales = [...contracts.CURATED_LOCALES];",
     "const registry = [...contracts.SUPPORTED_LOCALES];",
     "const rows = {",
-    "  product: productLocales.map((tag) => ({ tag, ...classify(tag) })),",
-    "  registryNonProduct: registry.filter((l) => !productLocales.includes(l)).map((tag) => ({ tag, ...classify(tag) })),",
+    "  curated: curatedLocales.map((tag) => ({ tag, ...classify(tag) })),",
+    "  registryNonCurated: registry.filter((l) => !curatedLocales.includes(l)).map((tag) => ({ tag, ...classify(tag) })),",
     "  aliases: [...process.env.I18N_SAFETY_ALIAS_SAMPLES.split(',')].map((tag) => ({ tag, ...classify(tag) })),",
     "  undeclared: [...process.env.I18N_SAFETY_UNDECLARED_SAMPLES.split(',')].map((tag) => ({ tag, ...classify(tag) })),",
     "};",
     "console.log(JSON.stringify({",
-    "  productLocales,",
+    "  curatedLocales,",
     "  registry,",
     "  rows,",
     "  catalogLeaves: { en: countLeaves(enCatalog), pt: countLeaves(ptCatalog) },",
@@ -165,18 +165,18 @@ function main() {
   if (!checkerResult.ok) failures.push(`tier checker: ${checkerResult.error}`);
 
   if (config && report) {
-    // Product locales: Tier 1 with AI synthesis refused.
-    for (const row of report.rows.product) {
-      if (row.tier !== 1 || row.productLocale !== true || row.allowsAiSynthesis !== false) {
-        failures.push(`product locale ${row.tag} must be Tier 1 with AI synthesis refused (got tier=${row.tier}, allowsAiSynthesis=${row.allowsAiSynthesis})`);
+    // Curated locales: Tier 1 with AI synthesis refused.
+    for (const row of report.rows.curated) {
+      if (row.tier !== 1 || row.curatedLocale !== true || row.allowsAiSynthesis !== false) {
+        failures.push(`curated locale ${row.tag} must be Tier 1 with AI synthesis refused (got tier=${row.tier}, allowsAiSynthesis=${row.allowsAiSynthesis})`);
       }
       if (!sourcesEqual(row.allowedSources, config.tiers.tier1.allowedSources)) {
-        failures.push(`product locale ${row.tag} allowedSources must match config.tier1`);
+        failures.push(`curated locale ${row.tag} allowedSources must match config.tier1`);
       }
     }
 
     // Registry locales without TM: Tier 3 best-effort.
-    for (const row of report.rows.registryNonProduct) {
+    for (const row of report.rows.registryNonCurated) {
       if (row.tier !== 3 || row.declared !== true || row.allowsAiSynthesis !== true || row.lowConfidence !== true) {
         failures.push(`registry locale ${row.tag} must be Tier 3 best-effort (got tier=${row.tier}, declared=${row.declared}, allowsAiSynthesis=${row.allowsAiSynthesis})`);
       }
@@ -184,14 +184,14 @@ function main() {
         failures.push(`registry locale ${row.tag} allowedSources must match config.tier3`);
       }
     }
-    if (report.rows.registryNonProduct.length === 0) {
-      failures.push('registry must contain at least one non-product locale');
+    if (report.rows.registryNonCurated.length === 0) {
+      failures.push('registry must contain at least one non-curated locale');
     }
 
-    // Product aliases resolve onto Tier 1.
+    // Curated aliases resolve onto Tier 1.
     for (const row of report.rows.aliases) {
       if (row.tier !== 1) {
-        failures.push(`alias ${row.tag} must resolve onto a Tier 1 product locale (got tier=${row.tier})`);
+        failures.push(`alias ${row.tag} must resolve onto a Tier 1 curated locale (got tier=${row.tier})`);
       }
     }
 
@@ -212,12 +212,12 @@ function main() {
       failures.push('config.tiers.tier2.allowedSources must include translation-memory and ai-validated');
     }
 
-    // Human catalogs carry content.
+    // Curated catalogs carry content.
     if (!report.catalogLeaves || report.catalogLeaves.en <= 0) {
-      failures.push('human en catalog must carry at least one string');
+      failures.push('curated en catalog must carry at least one string');
     }
     if (report.catalogLeaves && report.catalogLeaves.pt <= 0) {
-      failures.push('human pt catalog must carry at least one string');
+      failures.push('curated pt catalog must carry at least one string');
     }
   }
 
@@ -235,11 +235,11 @@ function main() {
     ok: failures.length === 0,
     configPath: path.relative(ROOT, CONFIG_PATH),
     undeclaredLocalePolicy: config ? config.undeclaredLocalePolicy : null,
-    productLocales: report ? report.productLocales : [],
+    curatedLocales: report ? report.curatedLocales : [],
     registryLocaleCount: report ? report.registry.length : 0,
     aliasSamples: ALIAS_SAMPLES,
     undeclaredSamples: UNDECLARED_SAMPLES,
-    humanCatalogLeaves: report ? report.catalogLeaves : null,
+    curatedCatalogLeaves: report ? report.catalogLeaves : null,
     tier1ParityOk: parityOk,
     failureCount: failures.length,
     failures: failures.slice(0, 100),
@@ -250,11 +250,11 @@ function main() {
   } else {
     console.log('i18n:safety-check — tier system validation');
     console.log(`  config: ${summary.configPath} (policy=${summary.undeclaredLocalePolicy ?? 'unreadable'})`);
-    console.log(`  product locales (Tier 1, AI refused): ${(summary.productLocales || []).join(', ') || 'none'}`);
+    console.log(`  curated locales (Tier 1, AI refused): ${(summary.curatedLocales || []).join(', ') || 'none'}`);
     console.log(`  registry locales: ${summary.registryLocaleCount} (Tier 3 until translation memory lands)`);
     console.log(`  alias samples: ${ALIAS_SAMPLES.join(', ')} -> Tier 1`);
     console.log(`  undeclared samples: ${UNDECLARED_SAMPLES.join(', ')} -> policy "${summary.undeclaredLocalePolicy}"`);
-    console.log(`  human catalog leaves: en=${summary.humanCatalogLeaves?.en ?? '?'} pt=${summary.humanCatalogLeaves?.pt ?? '?'}`);
+    console.log(`  curated catalog leaves: en=${summary.curatedCatalogLeaves?.en ?? '?'} pt=${summary.curatedCatalogLeaves?.pt ?? '?'}`);
     console.log(`  Tier 1 parity (i18n:check): ${parityOk ? 'OK' : 'FAIL'}`);
     if (failures.length) {
       console.log('\nFailures:');

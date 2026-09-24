@@ -10,7 +10,7 @@
  * - ZavorthOnDemandTranslationService validates every synthesis and every
  *   persisted-cache load: a translated string that lost a glossary term is
  *   rejected and the English source is served instead.
- * - scripts/i18n-glossary-check.mjs gates the human-reviewed product pair
+ * - scripts/i18n-glossary-check.mjs gates the curated pair
  *   (en/pt) across the canonical catalogs, legacy namespaces, and the
  *   gateway surface, and suggests candidate terms seen in the sources.
  *

@@ -31,7 +31,7 @@ function countingBridge(calls: { count: number }, response: unknown): Translatio
 const refusingPolicy: SafetyPolicyConfig = {
   undeclaredLocalePolicy: 'refuse',
   tiers: {
-    tier1: { allowedSources: ['human'] },
+    tier1: { allowedSources: ['curated'] },
     tier2: { allowedSources: ['translation-memory', 'ai-validated'] },
     tier3: { allowedSources: ['ai-validated'] },
   },
@@ -43,7 +43,7 @@ describe('SafetyTierManager classification', () => {
     for (const tag of ['en', 'pt', 'en-US', 'en-GB', 'pt-BR', 'pt-PT']) {
       const policy = manager.resolveSafetyTier(tag);
       expect(policy.tier).toBe(1);
-      expect(policy.productLocale).toBe(true);
+      expect(policy.curatedLocale).toBe(true);
       expect(policy.allowsAiSynthesis).toBe(false);
       expect(policy.lowConfidence).toBe(false);
     }
@@ -79,13 +79,13 @@ describe('SafetyTierManager classification', () => {
 
   it('tracks confidence counters per canonical locale', () => {
     const manager = new SafetyTierManager();
-    manager.recordTranslationOutcome('pt-BR', 'human-served');
+    manager.recordTranslationOutcome('pt-BR', 'curated-served');
     manager.recordTranslationOutcome('es', 'ai-validated');
     manager.recordTranslationOutcome('es', 'fallback-english');
     manager.recordTranslationOutcome('xx', 'refused');
     const stats = manager.getConfidenceStats();
     expect(stats.pt?.tier).toBe(1);
-    expect(stats.pt?.humanServed).toBe(1);
+    expect(stats.pt?.curatedServed).toBe(1);
     expect(stats.es?.tier).toBe(3);
     expect(stats.es?.aiValidated).toBe(1);
     expect(stats.es?.fallbackEnglish).toBe(1);
@@ -125,8 +125,8 @@ describe('ZavorthOnDemandTranslationService safety tiers', () => {
     expect(fs.existsSync(path.join(storageDir, 'pt.json'))).toBe(false);
 
     const stats = service.getTranslationConfidenceStats();
-    expect(stats.pt?.humanServed).toBe(2);
-    expect(stats.en?.humanServed).toBe(1);
+    expect(stats.pt?.curatedServed).toBe(2);
+    expect(stats.en?.curatedServed).toBe(1);
   });
 
   it('serves the human section for product locales and refuses AI when no human section exists', async () => {

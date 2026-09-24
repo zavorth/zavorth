@@ -72,7 +72,7 @@ This document establishes the permanent architectural principles, subsystem desi
   3. **Adapters only read**: each surface decides *how* to detect the locale (env vars, cookie/header, `navigator`), never *which* languages exist.
   4. **AI proposes, code validates**: machine translations pass structural validation (`isLocalizedMessageTree`) before use; any failure degrades to English — never broken output. Provider access flows through the injectable runtime bridge; machine caches under `~/.zavorth/locales/` stay unversioned.
   5. **No language claims**: Zavorth is a harness, not a model — README, badges, and public docs must not promise languages.
-- **Product policy**: `en` and `pt` are human-reviewed product locales under strict structural parity (`npm run i18n:check`); all other registry locales are best-effort (AI-generated on demand, partial coverage tolerated).
+- **Curated-locale policy**: `en` and `pt` carry repository-curated catalogs under strict structural parity (`npm run i18n:check`); all other registry locales are best-effort (AI-generated on demand, partial coverage tolerated).
 - **Enforcement**: `npm run i18n:ratchet` freezes every debt counter monotonically — a new parallel inventory, locale data file, or hardcoded locale tag fails CI. `npm run i18n:inventory` regenerates the audit from code.
 
 ---

@@ -3,10 +3,10 @@
  * i18n completeness check with explicit locale tiers.
  *
  * Policy (plan §6.2 rule 6):
- * - Product locales (en, pt): human-reviewed, STRICT structural parity — every
+ * - Curated locales (en, pt): repository-owned, STRICT structural parity — every
  *   en key must exist in pt and every pt key must still exist in en, both on
  *   the legacy catalogs and on the materialized gateway surface.
- * - Registry locales beyond the product pair are best-effort (AI-generated on
+ * - Registry locales beyond the curated pair are best-effort (AI-generated on
  *   demand, machine-cached): key absence is tolerated and intentionally NOT
  *   gated here; resolution falls back to English per key.
  *
@@ -36,7 +36,7 @@ const REQUIRED_LOCALES = ['en', 'pt'];
 const REQUIRED_NAMESPACES = ['cli', 'common', 'desktop', 'trust-loop'];
 const GATEWAY_MESSAGES_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
 
-/** Product language keys that must exist under en trust-loop (flattened). */
+/** Required keys that must exist under en trust-loop (flattened). */
 const REQUIRED_TRUST_LOOP_KEYS = [
   'proof.title',
   'proof.ledger',
@@ -130,9 +130,9 @@ function loadLegacyCatalog(locale) {
 }
 
 /**
- * Product-pair structural parity on the materialized gateway surface. The
+ * Curated-pair structural parity on the materialized gateway surface. The
  * artifacts are plain JSON, so no loader is required here. Best-effort
- * locales (everything beyond the product pair) are deliberately absent from
+ * locales (everything beyond the curated pair) are deliberately absent from
  * this check: their coverage is tolerated by policy.
  */
 function checkGatewaySurface() {
@@ -254,7 +254,7 @@ function main() {
     loadErrors,
     byNamespace: namespaces,
     gatewaySurface: {
-      policy: 'product locales (en/pt) strict structural parity; other registry locales best-effort (absence tolerated)',
+      policy: 'curated locales (en/pt) strict structural parity; other registry locales best-effort (absence tolerated)',
       source: 'src/ai-gateway/i18n/messages/{en,pt}.json',
       enKeyCount: gateway.enKeyCount,
       ptKeyCount: gateway.ptKeyCount,
@@ -293,7 +293,7 @@ function main() {
       }
     }
 
-    console.log('\ngateway surface (product pair, strict parity):');
+    console.log('\ngateway surface (curated pair, strict parity):');
     console.log(`  en keys: ${gateway.enKeyCount}`);
     console.log(`  pt keys: ${gateway.ptKeyCount}`);
     console.log(`  missing in pt: ${gateway.missingInPt.length}`);

@@ -1,16 +1,16 @@
 /**
  * Cumulative translation-coverage metrics.
  *
- * Tracks the origin of every translation event per locale — human-served,
+ * Tracks the origin of every translation event per locale — curated-served,
  * translation-memory, validated AI, English fallback, and refusals — in two
  * buckets: catalog flows (catalog, section, string batches) and dynamic text.
  * Counters are cumulative and persist across restarts, so coverage regressions
  * stay visible over the lifetime of an installation.
  *
  * Threshold enforcement (plan §5 Fase 5 task 4): the `evaluate` snapshots are
- * compared against configurable minimum human+TM percentages. Product locales
- * are expected to be served from human catalogs (their threshold guards
- * against wiring regressions, e.g. a product locale suddenly resolving
+ * compared against configurable minimum curated+TM percentages. Curated locales
+ * are expected to be served from curated catalogs (their threshold guards
+ * against wiring regressions, e.g. a curated locale suddenly resolving
  * through AI); registry locales are best-effort by policy. Enforcement only
  * applies once a locale accumulated enough events, so fresh machines with no
  * data are never blocked. Dynamic text is reported but never counted against
@@ -22,7 +22,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { logger } from '../../logger.js';
 import {
-  PRODUCT_LOCALES,
+  CURATED_LOCALES,
   resolveLocaleTag,
   type SupportedLocale,
 } from './localeContracts.js';
@@ -32,7 +32,7 @@ import type { TranslationOutcomeKind } from './safety-tier-manager.js';
 export type CoverageBucket = 'catalog' | 'dynamic';
 
 const OUTCOME_KINDS: readonly TranslationOutcomeKind[] = [
-  'human-served',
+  'curated-served',
   'ai-validated',
   'tm-served',
   'fallback-english',
@@ -49,33 +49,33 @@ export interface LocaleCoverageRecord {
 export interface LocaleCoverageSnapshot {
   readonly locale: string;
   readonly declared: boolean;
-  readonly productLocale: boolean;
+  readonly curatedLocale: boolean;
   readonly catalogEvents: number;
   readonly dynamicEvents: number;
   readonly byKind: Readonly<Record<TranslationOutcomeKind, number>>;
   readonly dynamicByKind: Readonly<Record<TranslationOutcomeKind, number>>;
-  readonly humanPercent: number;
+  readonly curatedPercent: number;
   readonly tmPercent: number;
   readonly aiPercent: number;
   readonly fallbackPercent: number;
-  readonly humanPlusTmPercent: number;
+  readonly curatedPlusTmPercent: number;
 }
 
 /** Threshold policy applied to snapshots. */
 export interface CoverageThresholds {
   /** Minimum catalog-bucket events before a locale is enforced. */
   readonly minEventsPerLocale: number;
-  readonly productLocales: { readonly minHumanPlusTmPercent: number };
-  readonly registryLocales: { readonly minHumanPlusTmPercent: number };
+  readonly curatedLocales: { readonly minCuratedPlusTmPercent: number };
+  readonly registryLocales: { readonly minCuratedPlusTmPercent: number };
 }
 
 /** One threshold evaluation for a locale. */
 export interface CoverageEvaluation {
   readonly locale: string;
-  readonly productLocale: boolean;
+  readonly curatedLocale: boolean;
   readonly applies: boolean;
   readonly eventsConsidered: number;
-  readonly humanPlusTmPercent: number;
+  readonly curatedPlusTmPercent: number;
   readonly thresholdPercent: number;
   readonly ok: boolean;
   readonly reason: string;
@@ -86,7 +86,7 @@ export interface CoverageCollectorOptions {
   readonly storagePath?: string;
 }
 
-const PRODUCT_LOCALE_SET: ReadonlySet<string> = new Set(PRODUCT_LOCALES);
+const CURATED_LOCALE_SET: ReadonlySet<string> = new Set(CURATED_LOCALES);
 
 type MutableKindCounts = Record<TranslationOutcomeKind, number>;
 
@@ -131,16 +131,16 @@ export class TranslationCoverageCollector {
       snapshot[locale] = {
         locale,
         declared: canonical !== null,
-        productLocale: PRODUCT_LOCALE_SET.has(locale),
+        curatedLocale: CURATED_LOCALE_SET.has(locale),
         catalogEvents,
         dynamicEvents,
         byKind: { ...record.catalog },
         dynamicByKind: { ...record.dynamic },
-        humanPercent: percent(record.catalog['human-served']),
+        curatedPercent: percent(record.catalog['curated-served']),
         tmPercent: percent(record.catalog['tm-served']),
         aiPercent: percent(record.catalog['ai-validated']),
         fallbackPercent: percent(record.catalog['fallback-english']),
-        humanPlusTmPercent: percent(record.catalog['human-served'] + record.catalog['tm-served']),
+        curatedPlusTmPercent: percent(record.catalog['curated-served'] + record.catalog['tm-served']),
       };
     }
     return snapshot;
@@ -150,11 +150,11 @@ export class TranslationCoverageCollector {
   public evaluate(thresholds: CoverageThresholds): readonly CoverageEvaluation[] {
     const evaluations: CoverageEvaluation[] = [];
     for (const [locale, snap] of Object.entries(this.getSnapshot())) {
-      const thresholdPercent = snap.productLocale
-        ? thresholds.productLocales.minHumanPlusTmPercent
-        : thresholds.registryLocales.minHumanPlusTmPercent;
+      const thresholdPercent = snap.curatedLocale
+        ? thresholds.curatedLocales.minCuratedPlusTmPercent
+        : thresholds.registryLocales.minCuratedPlusTmPercent;
       const applies = snap.catalogEvents >= thresholds.minEventsPerLocale;
-      const ok = !applies || snap.humanPlusTmPercent >= thresholdPercent;
+      const ok = !applies || snap.curatedPlusTmPercent >= thresholdPercent;
       const reason = !applies
         ? snap.catalogEvents === 0
           ? 'no data'
@@ -164,10 +164,10 @@ export class TranslationCoverageCollector {
           : 'enforced — violation';
       evaluations.push({
         locale,
-        productLocale: snap.productLocale,
+        curatedLocale: snap.curatedLocale,
         applies,
         eventsConsidered: snap.catalogEvents,
-        humanPlusTmPercent: snap.humanPlusTmPercent,
+        curatedPlusTmPercent: snap.curatedPlusTmPercent,
         thresholdPercent,
         ok,
         reason,

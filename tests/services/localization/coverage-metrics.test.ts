@@ -16,8 +16,8 @@ import { en } from '../../../src/services/localization/catalogs/en.js';
 
 const THRESHOLDS: CoverageThresholds = {
   minEventsPerLocale: 50,
-  productLocales: { minHumanPlusTmPercent: 80 },
-  registryLocales: { minHumanPlusTmPercent: 0 },
+  curatedLocales: { minCuratedPlusTmPercent: 80 },
+  registryLocales: { minCuratedPlusTmPercent: 0 },
 };
 
 function makeTempDir(prefix: string): string {
@@ -41,50 +41,50 @@ describe('TranslationCoverageCollector', () => {
 
   it('computes per-source percentages over the catalog bucket', () => {
     const collector = new TranslationCoverageCollector({ storagePath: storagePath('a.json') });
-    for (let i = 0; i < 90; i += 1) collector.record('pt', 'human-served');
+    for (let i = 0; i < 90; i += 1) collector.record('pt', 'curated-served');
     for (let i = 0; i < 10; i += 1) collector.record('pt', 'ai-validated');
 
     const snap = collector.getSnapshot().pt;
     expect(snap?.catalogEvents).toBe(100);
-    expect(snap?.humanPercent).toBe(90);
+    expect(snap?.curatedPercent).toBe(90);
     expect(snap?.aiPercent).toBe(10);
-    expect(snap?.humanPlusTmPercent).toBe(90);
-    expect(snap?.productLocale).toBe(true);
-    expect(snap?.byKind['human-served']).toBe(90);
+    expect(snap?.curatedPlusTmPercent).toBe(90);
+    expect(snap?.curatedLocale).toBe(true);
+    expect(snap?.byKind['curated-served']).toBe(90);
   });
 
   it('keeps the dynamic bucket out of catalog percentages', () => {
     const collector = new TranslationCoverageCollector({ storagePath: storagePath('b.json') });
-    collector.record('pt', 'human-served');
+    collector.record('pt', 'curated-served');
     for (let i = 0; i < 25; i += 1) collector.record('pt', 'ai-validated', 'dynamic');
 
     const snap = collector.getSnapshot().pt;
     expect(snap?.catalogEvents).toBe(1);
     expect(snap?.dynamicEvents).toBe(25);
-    expect(snap?.humanPlusTmPercent).toBe(100);
+    expect(snap?.curatedPlusTmPercent).toBe(100);
     expect(snap?.dynamicByKind['ai-validated']).toBe(25);
   });
 
   it('enforces product thresholds and blocks violations', () => {
     const healthy = new TranslationCoverageCollector({ storagePath: storagePath('c.json') });
-    for (let i = 0; i < 90; i += 1) healthy.record('pt', 'human-served');
+    for (let i = 0; i < 90; i += 1) healthy.record('pt', 'curated-served');
     for (let i = 0; i < 10; i += 1) healthy.record('pt', 'ai-validated');
     const healthyEvaluation = healthy.evaluate(THRESHOLDS).find((item) => item.locale === 'pt');
     expect(healthyEvaluation?.applies).toBe(true);
     expect(healthyEvaluation?.ok).toBe(true);
 
     const violating = new TranslationCoverageCollector({ storagePath: storagePath('d.json') });
-    for (let i = 0; i < 30; i += 1) violating.record('pt', 'human-served');
+    for (let i = 0; i < 30; i += 1) violating.record('pt', 'curated-served');
     for (let i = 0; i < 70; i += 1) violating.record('pt', 'ai-validated');
     const violatingEvaluation = violating.evaluate(THRESHOLDS).find((item) => item.locale === 'pt');
     expect(violatingEvaluation?.applies).toBe(true);
-    expect(violatingEvaluation?.humanPlusTmPercent).toBe(30);
+    expect(violatingEvaluation?.curatedPlusTmPercent).toBe(30);
     expect(violatingEvaluation?.ok).toBe(false);
   });
 
   it('skips enforcement below the minimum event count and for empty data', () => {
     const sparse = new TranslationCoverageCollector({ storagePath: storagePath('e.json') });
-    for (let i = 0; i < 10; i += 1) sparse.record('pt', 'human-served');
+    for (let i = 0; i < 10; i += 1) sparse.record('pt', 'curated-served');
     const sparseEvaluation = sparse.evaluate(THRESHOLDS).find((item) => item.locale === 'pt');
     expect(sparseEvaluation?.applies).toBe(false);
     expect(sparseEvaluation?.ok).toBe(true);
@@ -99,7 +99,7 @@ describe('TranslationCoverageCollector', () => {
     for (let i = 0; i < 50; i += 1) collector.record('es', 'ai-validated');
     const evaluation = collector.evaluate(THRESHOLDS).find((item) => item.locale === 'es');
     expect(evaluation?.applies).toBe(true);
-    expect(evaluation?.productLocale).toBe(false);
+    expect(evaluation?.curatedLocale).toBe(false);
     expect(evaluation?.ok).toBe(true);
   });
 
@@ -179,7 +179,7 @@ describe('ZavorthOnDemandTranslationService coverage collection', () => {
     await service.translateDynamicText('Zavorth is locked', 'pt');
 
     const snapshot = collector.getSnapshot();
-    expect(snapshot.pt?.byKind['human-served']).toBe(1);
+    expect(snapshot.pt?.byKind['curated-served']).toBe(1);
     expect(snapshot.pt?.byKind.refused).toBe(1);
     expect(snapshot.pt?.dynamicByKind['ai-validated']).toBe(1);
     expect(snapshot.pt?.dynamicEvents).toBe(1);

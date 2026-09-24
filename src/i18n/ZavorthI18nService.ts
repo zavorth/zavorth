@@ -10,7 +10,7 @@ import { DEFAULT_LOCALE, NAMESPACE_LIST } from './types.js';
 import { resolveLocale, normalizeLocale } from './localeDetector.js';
 import { interpolate } from './interpolation.js';
 import type { ZavorthLocalizationService } from '../services/localization/ZavorthLocalizationService.js';
-import { PRODUCT_LOCALES } from '../services/localization/localeContracts.js';
+import { CURATED_LOCALES } from '../services/localization/localeContracts.js';
 import {
   createLegacyAwareLocalizationService,
   getLegacyEnglishNamespaces,
@@ -91,7 +91,7 @@ export class ZavorthI18nService {
   }
 
   getAvailableLocales(): SupportedLocale[] {
-    return [...PRODUCT_LOCALES];
+    return [...CURATED_LOCALES];
   }
 
   getLocalizationService(): ZavorthLocalizationService {

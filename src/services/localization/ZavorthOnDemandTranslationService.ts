@@ -122,17 +122,17 @@ export class ZavorthOnDemandTranslationService {
     const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
     this.noteBestEffortTranslation(normalized, tierPolicy);
 
-    // Tier 1 (product locales) is human-reviewed by policy: serve the human
-    // catalog directly, refusing AI synthesis and bypassing caches so legacy
-    // machine caches can never surface.
-    if (tierPolicy.productLocale) {
-      const humanCatalog = tierPolicy.canonical === 'en' ? en : pt;
-      this.memoryCache.set(normalized, humanCatalog);
-      this.safetyTierManager.recordTranslationOutcome(normalized, 'human-served');
-      logger.debug('[OnDemandTranslation] product locale served from the human catalog', {
+    // Tier 1 (curated locales) holds repository-owned content by policy:
+    // serve the curated catalog directly, refusing AI synthesis and bypassing
+    // caches so legacy machine caches can never surface.
+    if (tierPolicy.curatedLocale) {
+      const curatedCatalog = tierPolicy.canonical === 'en' ? en : pt;
+      this.memoryCache.set(normalized, curatedCatalog);
+      this.safetyTierManager.recordTranslationOutcome(normalized, 'curated-served');
+      logger.debug('[OnDemandTranslation] curated locale served from the curated catalog', {
         locale: normalized,
       });
-      return humanCatalog;
+      return curatedCatalog;
     }
 
     if (!tierPolicy.allowsAiSynthesis) {
@@ -234,26 +234,27 @@ export class ZavorthOnDemandTranslationService {
     const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
     this.noteBestEffortTranslation(normalized, tierPolicy);
 
-    // Tier 1 (product locales) is human-reviewed by policy: serve the human
-    // section when the catalog carries it and refuse AI synthesis otherwise.
-    if (tierPolicy.productLocale) {
+    // Tier 1 (curated locales) holds repository-owned content by policy:
+    // serve the curated section when the catalog carries it and refuse AI
+    // synthesis otherwise.
+    if (tierPolicy.curatedLocale) {
       if (tierPolicy.canonical === 'en') {
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'human-served');
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'curated-served');
         return sourceSection;
       }
-      const humanSection = lookupHumanSection(tierPolicy.canonical, sectionName);
-      if (humanSection) {
-        this.sectionMemoryCache.set(cacheKey, humanSection);
-        this.safetyTierManager.recordTranslationOutcome(normalized, 'human-served');
-        logger.debug('[OnDemandTranslation] product locale section served from the human catalog', {
+      const curatedSection = lookupCuratedSection(tierPolicy.canonical, sectionName);
+      if (curatedSection) {
+        this.sectionMemoryCache.set(cacheKey, curatedSection);
+        this.safetyTierManager.recordTranslationOutcome(normalized, 'curated-served');
+        logger.debug('[OnDemandTranslation] curated locale section served from the curated catalog', {
           locale: normalized,
           sectionName,
         });
-        return humanSection;
+        return curatedSection;
       }
       this.safetyTierManager.recordTranslationOutcome(normalized, 'fallback-english');
       logger.debug(
-        '[OnDemandTranslation] product locale has no human section; refusing AI synthesis; caller falls back to English',
+        '[OnDemandTranslation] curated locale has no curated section; refusing AI synthesis; caller falls back to English',
         { locale: normalized, sectionName },
       );
       return null;
@@ -488,10 +489,10 @@ ${payload}`;
     const tierPolicy = this.safetyTierManager.resolveSafetyTier(normalized);
     this.noteBestEffortTranslation(normalized, tierPolicy);
 
-    // Tier 1 (product locales) is human-reviewed by policy: the on-demand
-    // strings path refuses AI so machine text never enters a product locale;
-    // callers resolve product strings through the human catalogs instead.
-    if (tierPolicy.productLocale || !tierPolicy.allowsAiSynthesis) {
+    // Tier 1 (curated locales) holds repository-owned content by policy:
+    // the on-demand strings path refuses AI so machine text never enters a
+    // curated locale; callers resolve curated strings through the catalogs.
+    if (tierPolicy.curatedLocale || !tierPolicy.allowsAiSynthesis) {
       this.safetyTierManager.recordTranslationOutcome(normalized, 'refused');
       logger.debug('[OnDemandTranslation] strings path refused by safety policy; caller falls back per key', {
         locale: normalized,
@@ -741,7 +742,7 @@ function isLocalizedMessageTreeNode(value: unknown): boolean {
   return Object.values(value).every(isLocalizedMessageTreeNode);
 }
 
-function lookupHumanSection(locale: SupportedLocale | null, sectionName: string): GatewayCatalogSection | null {
+function lookupCuratedSection(locale: SupportedLocale | null, sectionName: string): GatewayCatalogSection | null {
   if (locale !== 'pt') return null;
   const section = (pt as unknown as Readonly<Record<string, unknown>>)[sectionName];
   return isLocalizedMessageTree(section) ? section : null;

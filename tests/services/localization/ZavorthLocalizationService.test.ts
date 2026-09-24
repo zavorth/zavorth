@@ -1,6 +1,6 @@
 import { ZavorthLocalizationService } from '../../../src/services/localization/ZavorthLocalizationService.js';
 import {
-  PRODUCT_LOCALES,
+  CURATED_LOCALES,
   SUPPORTED_LOCALES,
   type LocalizationCatalog,
 } from '../../../src/services/localization/localeContracts.js';
@@ -45,7 +45,7 @@ describe('ZavorthLocalizationService', () => {
       }
     };
 
-    for (const locale of PRODUCT_LOCALES) {
+    for (const locale of CURATED_LOCALES) {
       const catalog = service.getCatalog(locale);
       expect(catalog).toBeDefined();
 

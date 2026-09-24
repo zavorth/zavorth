@@ -119,8 +119,8 @@ function ensureChecker() {
     "}",
     "expect(normalizeLocale('français') === 'fr', 'the facade detector must resolve endonyms');",
     "const tier = new SafetyTierManager().resolveSafetyTier('brasileiro');",
-    "expect(tier.canonical === 'pt' && tier.productLocale === true && tier.allowsAiSynthesis === false,",
-    "  'natural product names must classify as Tier 1 with AI synthesis refused');",
+    "expect(tier.canonical === 'pt' && tier.curatedLocale === true && tier.allowsAiSynthesis === false,",
+    "  'natural curated names must classify as Tier 1 with AI synthesis refused');",
     "expect(new SafetyTierManager().resolveSafetyTier('americano').canonical === 'en', 'americano must reach the Tier 1 en pair');",
     "const prefDir = mkdtempSync(join(tmpdir(), 'zavorth-natural-aliases-'));",
     "try {",
@@ -194,7 +194,7 @@ function main() {
   } else {
     console.log('i18n:natural-aliases-test — colloquial locale names');
     console.log('  scenarios: map health (1:1, registry-owned, no collisions), resolution with case/accent/suffix');
-    console.log('             tolerance, precedence (product > regional > colloquial), and the entry-point funnels');
+    console.log('             tolerance, precedence (curated > regional > colloquial), and the entry-point funnels');
     if (failures.length) {
       console.log('\nFailures:');
       for (const failure of failures) console.log(`  - ${failure}`);

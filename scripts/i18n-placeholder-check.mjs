@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Placeholder-parity gate for the product locale pair (en/pt).
+ * Placeholder-parity gate for the curated locale pair (en/pt).
  *
  * Every shared string entry between the English source and the Portuguese
  * translation must carry the exact same placeholder tokens ({count},

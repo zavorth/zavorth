@@ -139,7 +139,7 @@ export const LOCALE_ALIASES: Record<string, SupportedLocale> = {
  * regionalisms and colloquialisms that no endonym covers.
  *
  * Precedence in resolveLocaleTag: canonical tags and regional aliases always
- * win over colloquial names (product > regional > colloquial). The maps are
+ * win over colloquial names (curated > regional > colloquial). The maps are
  * shape-disjoint (registry tags and regional aliases are tag-shaped; these
  * keys are words), and scripts/i18n-natural-aliases-test.mjs validates that
  * the disjointness holds.
@@ -155,12 +155,13 @@ export const NATURAL_LOCALE_ALIASES: Readonly<Record<string, SupportedLocale>> =
 };
 
 /**
- * Locales maintained as product languages: human-reviewed, parity-gated by
- * `npm run i18n:check`, and the only pair the compatibility facade advertises
- * as fully curated. Every other registry locale is best-effort (AI-translated
- * on demand, may be partial without breaking anything).
+ * Locales whose catalogs are curated in this repository: the English source
+ * and its parity-gated counterpart (`npm run i18n:check`). Machine
+ * translation never writes these; every other registry locale is
+ * best-effort (AI-translated on demand, may be partial without breaking
+ * anything).
  */
-export const PRODUCT_LOCALES = ['en', 'pt'] as const;
+export const CURATED_LOCALES = ['en', 'pt'] as const;
 
 export const RTL_LOCALES = new Set<SupportedLocale>(['ar', 'he', 'fa']);
 
@@ -278,7 +279,7 @@ export const LOCALE_FLAGS: Record<SupportedLocale, string> = {
  * Resolve any accepted input tag (canonical, alias, plain base, colloquial
  * name, or native endonym) onto the canonical registry list. Precedence:
  * canonical tag > regional alias > base language > hand-curated colloquial
- * name > native endonym (product > regional > colloquial). Endonym matching
+ * name > native endonym (curated > regional > colloquial). Endonym matching
  * is case- and accent-insensitive. Returns null for inputs the registry does
  * not own so callers keep their own fallback policy.
  */
