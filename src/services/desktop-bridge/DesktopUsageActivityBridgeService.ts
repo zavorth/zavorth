@@ -7,8 +7,8 @@ import type {
 export class DesktopUsageActivityBridgeService {
   private readonly ledger: TelemetryLedgerService;
 
-  constructor(ledger?: TelemetryLedgerService | null) {
-    this.ledger = ledger || TelemetryLedgerService.getInstance();
+  constructor(ledger: TelemetryLedgerService) {
+    this.ledger = ledger;
   }
 
   public async getDashboardPayload(): Promise<UsageActivityDashboardPayload> {

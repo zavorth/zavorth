@@ -159,7 +159,7 @@ export class DesktopTurnLoopBridgeService {
     private readonly agentRunService?: AgentRunService | null,
     telemetryLedger?: TelemetryLedgerService | null,
   ) {
-    this.telemetryLedger = telemetryLedger ?? TelemetryLedgerService.getInstance();
+    this.telemetryLedger = telemetryLedger ?? null;
   }
 
   public subscribe(listener: (event: DesktopTurnStreamEvent) => void): () => void {

@@ -16,18 +16,16 @@ export interface TelemetryLedgerOptions {
 }
 
 export class TelemetryLedgerService {
-  private static instance?: TelemetryLedgerService;
   private customDb?: Database;
   private customRawDb?: SQLiteDatabase;
   private initialized = false;
 
-  public static getInstance(options?: TelemetryLedgerOptions): TelemetryLedgerService {
-    if (!TelemetryLedgerService.instance || options) {
-      TelemetryLedgerService.instance = new TelemetryLedgerService(options);
-    }
-    return TelemetryLedgerService.instance;
-  }
-
+  /**
+   * Dependency injection is the only supported construction path. There is no
+   * process-long singleton: callers that want shared state pass the same
+   * instance down explicitly. This keeps the service deterministic under tests
+   * and composable under future multi-instance runtimes.
+   */
   constructor(options?: TelemetryLedgerOptions) {
     if (options?.database) {
       this.customDb = options.database;

@@ -118,7 +118,8 @@ export function configureCanonicalPublicApi(
   const kanbanBridge = new DesktopKanbanBridgeService();
   const voiceBridge = new DesktopVoiceBridgeService();
   const billingBridge = new DesktopBillingBridgeService();
-  const usageActivityBridge = new DesktopUsageActivityBridgeService();
+  const usageActivityLedger = new TelemetryLedgerService();
+  const usageActivityBridge = new DesktopUsageActivityBridgeService(usageActivityLedger);
   const commandBridge = new DesktopCommandBridgeService();
 
   router.register('GET', /^\/(?:api\/v1\/status|api\/status)$/, async (_req, res) => {
