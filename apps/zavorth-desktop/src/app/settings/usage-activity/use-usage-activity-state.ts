@@ -70,20 +70,14 @@ const EMPTY_BASELINE_DATA: UsageActivityData = {
   },
   insights: {
     fastModeUsed: false,
-    fastModeSummary: 'Não usado',
-    mostUsedReasoning: 'Extra alto - 91%',
-    skillsExplored: 12,
-    totalSkillsUsed: 8,
+    fastModeSummary: '',
+    mostUsedReasoning: '',
+    skillsExplored: 0,
+    totalSkillsUsed: 0,
     totalChats: 0,
   },
   topTools: {
-    tools: [
-      { name: '@computer-use', count: 0, percentage: 0, iconName: 'computer' },
-      { name: '@terminal', count: 0, percentage: 0, iconName: 'terminal' },
-      { name: '@git-advanced', count: 0, percentage: 0, iconName: 'git' },
-      { name: '@memory-recall', count: 0, percentage: 0, iconName: 'memory' },
-      { name: '@web-search', count: 0, percentage: 0, iconName: 'search' },
-    ],
+    tools: [],
     totalInvocations: 0,
   },
 };
@@ -147,14 +141,18 @@ function normalizeDashboardData(payload: RawIncomingPayload): UsageActivityData 
     },
     insights: {
       fastModeUsed: Boolean((ins?.fastModeSessions ?? 0) > 0 || ins?.fastModeUsed),
-      fastModeSummary: ins?.fastModeSummary ?? ((ins?.fastModeSessions ?? 0) > 0 ? `${ins?.fastModeSessions} chats` : 'Não usado'),
-      mostUsedReasoning: ins?.mostUsedReasoning ?? (ins?.predominantReasoningEffort ? `${ins.predominantReasoningEffort} - ${ins.reasoningEffortPercentage ?? 91}%` : 'Extra alto - 91%'),
-      skillsExplored: ins?.skillsExplored ?? 12,
-      totalSkillsUsed: ins?.skillsActivelyUsed ?? ins?.totalSkillsUsed ?? 8,
+      fastModeSummary: ins?.fastModeSummary ?? ((ins?.fastModeSessions ?? 0) > 0 ? String(ins?.fastModeSessions) : ''),
+      mostUsedReasoning:
+        ins?.mostUsedReasoning ??
+        (ins?.predominantReasoningEffort && ins.predominantReasoningEffort !== 'none'
+          ? `${ins.predominantReasoningEffort} (${ins.reasoningEffortPercentage ?? 0}%)`
+          : ''),
+      skillsExplored: ins?.skillsExplored ?? 0,
+      totalSkillsUsed: ins?.skillsActivelyUsed ?? ins?.totalSkillsUsed ?? 0,
       totalChats: ins?.totalSessions ?? ins?.totalChats ?? 0,
     },
     topTools: {
-      tools: tools.length > 0 ? tools : EMPTY_BASELINE_DATA.topTools.tools,
+      tools,
       totalInvocations: explicitInvocations ?? tools.reduce((acc, cur) => acc + cur.count, 0),
     },
   };

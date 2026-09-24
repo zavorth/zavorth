@@ -670,6 +670,58 @@ export interface Translations {
       completionSoundDesc: string
       completionSoundPreview: string
     }
+    usageActivity: {
+      title: string
+      subtitle: string
+      metrics: {
+        totalTokens: string
+        peakDailyTokens: string
+        longestSession: string
+        currentStreak: string
+        maxStreak: string
+        daySingular: string
+        dayPlural: string
+      }
+      heatmap: {
+        title: string
+        filters: {
+          daily: string
+          weekly: string
+          cumulative: string
+        }
+        weekTooltip: (weekNum: number) => string
+        noActivity: string
+        tokensTooltip: (tokens: string) => string
+        legend: {
+          tier0Title: string
+          tier0Desc: string
+          tier1Title: string
+          tier1Desc: string
+          tier2Title: string
+          tier2Desc: string
+          tier3Title: string
+          tier3Desc: string
+          tier4Title: string
+          tier4Desc: string
+        }
+      }
+      insights: {
+        title: string
+        fastMode: string
+        fastModeNotUsed: string
+        mostUsedReasoning: string
+        skillsExplored: string
+        totalSkillsUsed: string
+        totalChats: string
+        none: string
+      }
+      tools: {
+        title: string
+        empty: string
+        executionSingular: string
+        executionPlural: string
+      }
+    }
     sections: Record<string, string>
     searchPlaceholder: Record<'about' | 'config' | 'gateway' | 'keys' | 'mcp' | 'sessions', string>
     modeOptions: Record<'light' | 'dark' | 'system', ModeOptionCopy>

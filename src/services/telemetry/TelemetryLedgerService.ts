@@ -264,8 +264,8 @@ export class TelemetryLedgerService {
       ORDER BY count DESC;
     `);
 
-    let predominantReasoning = 'extra_high';
-    let reasoningPercentage = 91;
+    let predominantReasoning = 'none';
+    let reasoningPercentage = 0;
     if (reasoningRows.length > 0) {
       predominantReasoning = reasoningRows[0].reasoning_effort;
       const reasoningTotal = reasoningRows.reduce((acc, curr) => acc + curr.count, 0);
@@ -281,8 +281,8 @@ export class TelemetryLedgerService {
 
     // Skills / Tools explored & used
     const tools = await this.getTopTools(100);
-    const skillsExplored = Math.max(tools.length, 12);
-    const skillsActivelyUsed = tools.filter((t) => t.executions > 0).length || 8;
+    const skillsExplored = tools.length;
+    const skillsActivelyUsed = tools.filter((t) => t.executions > 0).length;
 
     return {
       fastModeSessions: fastCount,
@@ -291,7 +291,7 @@ export class TelemetryLedgerService {
       reasoningEffortPercentage: reasoningPercentage,
       skillsExplored,
       skillsActivelyUsed,
-      totalSessions: Math.max(totalSessions, 1),
+      totalSessions,
     };
   }
 
@@ -329,17 +329,6 @@ export class TelemetryLedgerService {
       }))
       .sort((a, b) => b.executions - a.executions);
 
-    // If no executions recorded yet, fallback to registered tool catalog baseline
-    if (sorted.length === 0) {
-      return [
-        { tool: '@computer-use', executions: 142, category: 'os_automation' },
-        { tool: '@terminal', executions: 89, category: 'cli_execution' },
-        { tool: '@git-advanced', executions: 64, category: 'version_control' },
-        { tool: '@memory-recall', executions: 48, category: 'starmap_ledger' },
-        { tool: '@web-search', executions: 38, category: 'research' },
-      ].slice(0, limit);
-    }
-
     return sorted.slice(0, limit);
   }
 
@@ -360,13 +349,53 @@ export class TelemetryLedgerService {
     };
   }
 
-  private resolveToolCategory(toolName: string): string {
+  public resolveToolCategory(toolName: string): string {
     const name = toolName.toLowerCase();
-    if (name.includes('computer') || name.includes('mouse') || name.includes('screen')) return 'os_automation';
-    if (name.includes('terminal') || name.includes('bash') || name.includes('shell')) return 'cli_execution';
-    if (name.includes('git')) return 'version_control';
-    if (name.includes('memory') || name.includes('starmap')) return 'starmap_ledger';
-    if (name.includes('search') || name.includes('web') || name.includes('browser')) return 'research';
+    if (name.startsWith('mcp__') || name.includes('mcp')) return 'mcp_extension';
+    if (name.includes('computer') || name.includes('mouse') || name.includes('screen') || name.includes('desktop')) return 'os_automation';
+    if (
+      name.includes('terminal') ||
+      name.includes('bash') ||
+      name.includes('shell') ||
+      name.includes('command') ||
+      name.includes('exec') ||
+      name.includes('run')
+    ) {
+      return 'cli_execution';
+    }
+    if (name.includes('git') || name.includes('diff') || name.includes('commit') || name.includes('vcs')) return 'version_control';
+    if (
+      name.includes('memory') ||
+      name.includes('starmap') ||
+      name.includes('ledger') ||
+      name.includes('db') ||
+      name.includes('store') ||
+      name.includes('sqlite')
+    ) {
+      return 'starmap_ledger';
+    }
+    if (
+      name.includes('search') ||
+      name.includes('web') ||
+      name.includes('browser') ||
+      name.includes('fetch') ||
+      name.includes('curl') ||
+      name.includes('url') ||
+      name.includes('http')
+    ) {
+      return 'research_web';
+    }
+    if (
+      name.includes('file') ||
+      name.includes('read') ||
+      name.includes('write') ||
+      name.includes('edit') ||
+      name.includes('directory') ||
+      name.includes('fs')
+    ) {
+      return 'filesystem_workspace';
+    }
+    if (name.includes('config') || name.includes('settings') || name.includes('system')) return 'system_config';
     return 'general_capability';
   }
 

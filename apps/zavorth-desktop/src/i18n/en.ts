@@ -756,6 +756,58 @@ export const en: Translations = {
       completionSoundDesc: 'Plays when an agent turn finishes. Pick a preset and preview it here.',
       completionSoundPreview: 'Preview'
     },
+    usageActivity: {
+      title: 'Usage & Activity',
+      subtitle: 'Token consumption history, conversations, and most used tools',
+      metrics: {
+        totalTokens: 'Total tokens',
+        peakDailyTokens: 'Token peak',
+        longestSession: 'Longest chat',
+        currentStreak: 'Current streak',
+        maxStreak: 'Longest streak',
+        daySingular: 'day',
+        dayPlural: 'days'
+      },
+      heatmap: {
+        title: 'Token activity',
+        filters: {
+          daily: 'Daily',
+          weekly: 'Weekly',
+          cumulative: 'Cumulative'
+        },
+        weekTooltip: weekNum => `Week ${weekNum}`,
+        noActivity: 'No activity',
+        tokensTooltip: tokens => `${tokens} tokens`,
+        legend: {
+          tier0Title: 'No activity',
+          tier0Desc: '0 tokens',
+          tier1Title: 'Light activity',
+          tier1Desc: '1 to 5M tokens',
+          tier2Title: 'Moderate activity',
+          tier2Desc: '5 to 15M tokens',
+          tier3Title: 'High activity',
+          tier3Desc: '15 to 40M tokens',
+          tier4Title: 'Intense activity',
+          tier4Desc: '> 40M tokens'
+        }
+      },
+      insights: {
+        title: 'Activity insights',
+        fastMode: 'Fast mode',
+        fastModeNotUsed: 'Not used',
+        mostUsedReasoning: 'Most used reasoning',
+        skillsExplored: 'Skills explored',
+        totalSkillsUsed: 'Total skills used',
+        totalChats: 'Total chats',
+        none: 'None'
+      },
+      tools: {
+        title: 'Most used tools',
+        empty: 'No tool executions recorded yet.',
+        executionSingular: 'execution',
+        executionPlural: 'executions'
+      }
+    },
     sections: {
       model: 'Model',
       chat: 'Chat',
