@@ -164,6 +164,11 @@ export class PluginCuratedMarketplaceService {
           count,
         });
         findings.push(`local curated entries=${count}`);
+        if (count > 0) {
+          findings.push(
+            'deprecated source: config/plugin-marketplace-curated.json is legacy; prefer plugins/catalog/zavorth-curated.json (v1, hashed, reviewed)',
+          );
+        }
       } catch (error: unknown) {
         findings.push(
           `local parse failed: ${error instanceof Error ? error.message : String(error)}`,

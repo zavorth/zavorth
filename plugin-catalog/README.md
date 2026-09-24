@@ -1,5 +1,12 @@
 # Zavorth Plugin Catalog
 
+> Official first-party plugins live in the bundled v1 catalog:
+> [`plugins/catalog/zavorth-curated.json`](../plugins/catalog/) — see its
+> README for the v1 schema, CLI (`zavorth plugin native-catalog`), and the
+> governed install flow. This YAML directory remains for reviewed
+> third-party entries (SHA-pinned, rules below). Deprecated source:
+> `config/plugin-marketplace-curated.json` — do not add new entries there.
+
 Curated, Zavorth-approved plugins. Each YAML file in this directory
 (except `removed.yaml`) is one catalog entry, discoverable via
 `zavorth plugins catalog` / `zavorth plugins search` and installable with

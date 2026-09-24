@@ -240,12 +240,25 @@ boot-mode in any profile. The doctor requires explicitOpt per capability.
   ({process, shell, screen}) to accept device-control manifests (F26).
 - Gate: `npm run architecture:contracts` → EXIT=0, zero errors/warnings.
 
-## Remaining roadmap
+## 15. Docs + final verification (F7 absolute close)
 
-- Optional doc note marking `config/plugin-marketplace-curated.json` legacy
-  pending usage metrics.
-- Watch: shared working tree has other lanes committing frequently; always
-  `git branch --show-current` + `git status` before any commit.
+- Deprecation: `PluginCuratedMarketplaceService.list()` emits a deprecation
+  finding whenever legacy `config/plugin-marketplace-curated.json` carries
+  entries; new docs `plugins/catalog/README.md` define the v1 schema, CLI,
+  trust flow + migration guidance; `plugin-catalog/README.md` cross-links it.
+- supply-chain guard: `file:` spec calibrated — intra-repo sibling specs
+  (`file:../shared`) inside the workspace root are accepted; absolute/UNC stay
+  rejected. verify:fast supply-chain section green.
+- Gates run at close-out: `npm run typecheck` EXIT=0; `architecture:contracts`
+  EXIT=0; jest scoped suites green (plugin-sdk 19/19; plugins+cli+e2e+surface
+  +marketplace 38/38).
+- Known residual (NOT ours, other lanes' shared-tree state): env-boundary
+  ratchet ceilings exceeded (behavioral 343/340, runtime 65/63, dynamic 74/73)
+  by code in src/ai-gateway/speech adapters and other lanes' uncommitted
+  changes. Ceilings intentionally left untouched — do not bump to mask
+  in-flight work; fix owner lanes instead.
+
+## STATUS: plugin roadmap (F0–F6.2 + gates + docs) COMPLETE.
 
 ## 7. Environment Notes / Pitfalls
 

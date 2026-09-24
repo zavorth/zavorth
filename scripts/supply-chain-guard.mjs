@@ -39,8 +39,27 @@ function isLifecycleAllowed(relativePath, name, command) {
   );
 }
 
-const findings = scanPackageManifests(readPackageManifests());
-const snapshot = {
+/**
+ * `file:` specs are risky in general, except when they point at a relative
+ * directory inside this repository monorepo (e.g. sibling workspace packages
+ * like `@zavorth/shared` -> `file:../shared`).
+ */
+function isSafeIntraRepoFileSpec(relativePath, spec) {
+  const target = String(spec).slice('file:'.length);
+  // Absolute paths and UNC targets are never acceptable.
+  if (/^([a-zA-Z]:[\\/]|\\\\|\/)/.test(target)) return false;
+  const manifestDir = path.dirname(path.join(workspaceRoot, normalizePath(relativePath)));
+  const resolved = path.resolve(manifestDir, target);
+  const rootResolved = path.resolve(workspaceRoot);
+  if (resolved !== rootResolved && !resolved.startsWith(rootResolved + path.sep)) return false;
+  try {
+    return fs.statSync(resolved).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+const findings = scanPackageManifests(readPackageManifests());const snapshot = {
   generatedAt: new Date().toISOString(),
   workspaceRoot,
   includeUntracked,
@@ -166,7 +185,7 @@ function scanDependencySpecs(relativePath, raw, manifest) {
         continue;
       }
       const line = findLine(raw, `"${escapeJson(name)}"`);
-      if (RISKY_SPEC_RE.test(spec)) {
+      if (RISKY_SPEC_RE.test(spec) && !isSafeIntraRepoFileSpec(relativePath, spec)) {
         results.push({
           file: relativePath,
           line,
