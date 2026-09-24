@@ -1,7 +1,7 @@
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '../providers/ILlmProvider.js';
 import { EnvFileService } from '../services/EnvFileService.js';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import { ProviderOnboardingService } from '../services/providers/catalog/ProviderOnboardingService.js';
 import type { ProviderCompatibilityKind } from '../services/providers/catalog/ProviderCompatibilityClassifier.js';
@@ -157,37 +157,37 @@ Use "set" to save the change.`,
       available_providers: {
         opencode: {
           enabled: isAvailable(config.openCodeApiKey),
-          suggested_models: ['llama-3-8b', 'llama-3-70b', 'mixtral-8x7b', 'opencode/minimax-m2.5-free', 'qwen-72b'],
+          suggested_models: [getModelForProvider('opencode')],
           note: 'Accepts any API-compatible model ID.'
         },
         gemini: {
           enabled: isAvailable(config.geminiApiKey),
-          suggested_models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-1.5-pro']
+          suggested_models: [getModelForProvider('gemini')]
         },
         openai: {
           enabled: isAvailable(config.openaiApiKey),
-          suggested_models: ['gpt-4o', 'gpt-4o-mini', 'o1', 'o3-mini']
+          suggested_models: [getModelForProvider('openai')]
         },
         deepseek: {
           enabled: isAvailable(config.deepseekApiKey),
-          suggested_models: ['deepseek-chat', 'deepseek-reasoner']
+          suggested_models: [getModelForProvider('deepseek')]
         },
         openrouter: {
           enabled: isAvailable(config.openRouterApiKey),
-          suggested_models: ['anthropic/claude-3.5-sonnet:beta', 'google/gemini-pro-1.5'],
+          suggested_models: [getModelForProvider('openrouter')],
           note: 'Accepts any model ID supported by OpenRouter.'
         },
         qwen: {
           enabled: isAvailable(config.puterAuthToken),
-          suggested_models: ['qwen-max', 'qwen-plus', 'openrouter:qwen/qwen3.5-plus-02-15']
+          suggested_models: [getModelForProvider('qwen')]
         },
         minimax: {
           enabled: isAvailable(config.minimaxApiKey),
-          suggested_models: ['MiniMax-M2.7']
+          suggested_models: [getModelForProvider('minimax')]
         },
         aigateway: {
           enabled: isAvailable(config.AIGatewayBaseUrl),
-          suggested_models: [config.AIGatewayModel || 'gpt-4o'],
+          suggested_models: [config.AIGatewayModel || getModelForProvider('aigateway')],
           note: 'local/hybrid OpenAI-compatible route.'
         }
       },

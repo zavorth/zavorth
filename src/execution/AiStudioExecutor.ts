@@ -2,7 +2,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { v4 as uuidv4 } from 'uuid';
 import { ExecutionRequest, ExecutionResult } from '../contracts/ExecutionContract.js';
 import { IExecutor } from '../contracts/IExecutor.js';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 type AiStudioBuiltinTool = 'google_search' | 'code_execution';
 
 type JsonRecord = Record<string, unknown>;
@@ -341,7 +341,8 @@ export class AiStudioExecutor implements IExecutor {
         (request.metadata?.aistudio_model as string) ||
         ((request.metadata?.task_metadata as Record<string, unknown> | undefined)?.aistudio_model as string) ||
         config.aiStudioModel ||
-        config.geminiModel,
+        config.geminiModel ||
+        getModelForProvider('gemini'),
     ).trim();
   }
 

@@ -5,6 +5,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import { LiveContextTelemetryService } from '../services/telemetry/LiveContextTelemetryService.js';
+import { getModelForProvider } from '../config/index.js';
 
 export interface ZavorthContextMeterInput {
   model?: string;
@@ -60,7 +61,7 @@ export class ZavorthContextMeterTool extends BaseTool {
 
   public static async execute(input: ZavorthContextMeterInput = {}): Promise<string> {
     const snapshot = LiveContextTelemetryService.buildSnapshot({
-      model: input.model || 'gpt-4o',
+      model: input.model || getModelForProvider('openai'),
       promptTokens: input.promptTokens || 12_000,
       completionTokens: input.completionTokens || 1_500,
       reasoningTokens: input.reasoningTokens || 0,

@@ -7,6 +7,7 @@
 
 import { DynamicCostEstimator } from '../pricing/DynamicCostEstimator.js';
 import { DynamicModelCatalogService } from '../providers/catalog/DynamicModelCatalogService.js';
+import { getModelForProvider } from '../../config/index.js';
 
 export interface ContextWindowSnapshot {
   model: string;
@@ -69,7 +70,7 @@ export class LiveContextTelemetryService {
     cacheReadTokens?: number;
     customContextLimit?: number;
   }): ContextWindowSnapshot {
-    const model = input.model || 'gpt-4o';
+    const model = input.model || getModelForProvider('openai');
     const limit = Math.max(1, input.customContextLimit || this.getModelLimit(model));
     const promptTokens = Math.max(0, input.promptTokens || 0);
     const completionTokens = Math.max(0, input.completionTokens || 0);

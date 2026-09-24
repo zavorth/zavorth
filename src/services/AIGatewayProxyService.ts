@@ -4,7 +4,7 @@ import http from 'http';
 import path from 'path';
 import type { Duplex } from 'stream';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { logger } from '../logger.js';
 import { safeFetch } from '../security/SafeFetchService.js';
 
@@ -604,7 +604,7 @@ export class AIGatewayProxyService {
     if (configured && configured.startsWith('gemini-')) {
       return `google-ai-studio/${configured}`;
     }
-    return `google-ai-studio/${config.geminiModel || 'gemini-2.5-flash'}`;
+    return `google-ai-studio/${config.geminiModel || getModelForProvider('gemini')}`;
   }
 
   private resolveUpstreamHealthUrl(): string {

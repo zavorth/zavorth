@@ -14,12 +14,6 @@ export type ResolvedLiveCredentials = {
   reason?: string;
 };
 
-export const DEFAULT_LIVE_PROVIDER_MODELS: Record<string, string> = {
-  gemini: getLiveProviderDefaults('gemini').model,
-  openai: getLiveProviderDefaults('openai').model,
-  anthropic: getLiveProviderDefaults('anthropic').model,
-};
-
 const GEMINI_FAMILY_IDS = new Set(['gemma', 'google', 'google-ai-studio', 'google-genai', 'gemini-interactions']);
 const OPENAI_FAMILY_IDS = new Set(['oa', 'openai-compatible']);
 const ANTHROPIC_FAMILY_IDS = new Set(['claude', 'anthropic-direct', 'anthropic-vertex', 'bedrock-claude']);

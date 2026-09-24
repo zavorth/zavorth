@@ -1,6 +1,6 @@
 import { logger } from '../logger.js';
 import OpenAI from 'openai';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import {
   ChatMessage,
@@ -40,7 +40,7 @@ export class OpenCodeProvider implements ILlmProvider {
     tools?: ToolDefinition[],
     options?: ProviderChatOptions,
   ): Promise<LlmResponse> {
-    const modelName = options?.modelName || config.openCodeModel;
+    const modelName = options?.modelName || config.openCodeModel || getModelForProvider('opencode');
 
     try {
       logger.info(`[OpenCode] Calling model: ${modelName}`);

@@ -95,21 +95,6 @@ describe('Multimodal Services', () => {
       expect(mod).toBeDefined();
     });
 
-    it('has listProviders function', async () => {
-      const mod = multimodalModule;
-      expect(typeof mod.listProviders).toBe('function');
-    });
-
-    it('has getSetupInstructions function', async () => {
-      const mod = multimodalModule;
-      expect(typeof mod.getSetupInstructions).toBe('function');
-    });
-
-    it('has getQuickSetup function', async () => {
-      const mod = multimodalModule;
-      expect(typeof mod.getQuickSetup).toBe('function');
-    });
-
     it('has getAvailableProviders function', async () => {
       const mod = multimodalModule;
       expect(typeof mod.getAvailableProviders).toBe('function');
@@ -118,6 +103,13 @@ describe('Multimodal Services', () => {
     it('has getBestProvider function', async () => {
       const mod = multimodalModule;
       expect(typeof mod.getBestProvider).toBe('function');
+    });
+
+    it('has no hardcoded provider priority field', async () => {
+      const providers = multimodalModule.getAvailableProviders('text');
+      for (const provider of providers) {
+        expect(provider).not.toHaveProperty('priority');
+      }
     });
   });
 

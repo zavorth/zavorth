@@ -13,7 +13,7 @@ import {
 } from './providers/catalog/ModelSelectionService.js';
 import { ZavorthProviderLiveProofStoreService } from './ZavorthProviderLiveProofStoreService.js';
 import fs from 'fs';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import { providerCatalogRegistry } from './providers/catalog/ProviderCatalogRegistry.js';
 import { resolveWorkspaceLlmStrategy } from './WorkspaceLlmProfile.js';
@@ -289,27 +289,30 @@ export class ProviderControlPlaneService {
   }
 
   public getCurrentModelForProvider(providerName: string): string | null {
-    switch (String(providerName || '').trim().toLowerCase()) {
-      case 'gemini':
-        return String(config.geminiModel || config.geminiDefaultModel || '').trim() || null;
-      case 'deepseek':
-        return String(config.deepseekModel || '').trim() || null;
-      case 'openai':
-        return String(config.openaiModel || '').trim() || null;
-      case 'minimax':
-        return String(config.minimaxModel || '').trim() || null;
-      case 'aigateway':
-        return String(config.AIGatewayModel || '').trim() || null;
-      case 'openrouter':
-        return String(config.openRouterModel || '').trim() || null;
-      case 'opencode':
-        return String(config.openCodeModel || '').trim() || null;
-      case 'qwen':
-      case 'puter':
-        return String(config.qwenModel || '').trim() || null;
-      default:
-        return null;
-    }
+    const provider = String(providerName || '').trim().toLowerCase();
+    if (!provider) return null;
+    const configModels: Record<string, string | undefined> = {
+      gemini: config.geminiModel || config.geminiDefaultModel,
+      deepseek: config.deepseekModel,
+      openai: config.openaiModel,
+      minimax: config.minimaxModel,
+      aigateway: config.AIGatewayModel,
+      openrouter: config.openRouterModel,
+      opencode: config.openCodeModel,
+      qwen: config.qwenModel,
+      puter: config.qwenModel,
+      groq: config.groqModel,
+      xai: config.xaiModel,
+      mistral: config.mistralModel,
+      cerebras: config.cerebrasModel,
+      together: config.togetherModel,
+      ai21: config.ai21Model,
+      inflection: config.inflectionModel,
+    };
+    const fromConfig = String(configModels[provider] || '').trim();
+    if (fromConfig) return fromConfig;
+    const fromEngine = getModelForProvider(provider).trim();
+    return fromEngine || null;
   }
 
   public resolveSelection(rawTarget: string): ProviderControlPlaneSelection | null {

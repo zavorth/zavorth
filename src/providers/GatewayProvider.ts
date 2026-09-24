@@ -1,6 +1,6 @@
 import { logger } from '../logger.js';
 import OpenAI from 'openai';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import { convertChatMessagesToOpenAI } from './openaiMessageConversion.js';
 import { ILlmProvider, ChatMessage, ToolDefinition, LlmResponse, ToolCall, ProviderChatOptions, LlmStreamEvent } from './ILlmProvider.js';
@@ -30,7 +30,8 @@ export class GatewayProvider implements ILlmProvider {
 
   constructor(options: GatewayProviderOptions = {}) {
     this.name = options.name || 'AIGateway';
-    this.defaultModelName = String(options.modelName || config.AIGatewayModel || '').trim() || 'gpt-4o';
+    this.defaultModelName =
+      String(options.modelName || config.AIGatewayModel || '').trim() || getModelForProvider('aigateway');
     this.client = new OpenAI({
       apiKey: options.apiKey || config.AIGatewayApiKey || config.openaiApiKey || 'AIGateway-local',
       baseURL: options.baseURL || config.AIGatewayBaseUrl,

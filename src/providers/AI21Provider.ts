@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import {
   ChatMessage,
@@ -43,7 +43,7 @@ export class AI21Provider implements ILlmProvider {
     const openaiTools = nativeToolPayload.tools;
 
     const response = await this.client.chat.completions.create({
-      model: options?.modelName || config.ai21Model,
+      model: options?.modelName || config.ai21Model || getModelForProvider('ai21'),
       messages: openaiMessages,
       tools: openaiTools,
       tool_choice: openaiTools ? 'auto' : undefined,

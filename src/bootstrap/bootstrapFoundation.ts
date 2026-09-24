@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { loadAutomationsYaml } from '../config/automationsGate.js';
 import { yamlFirst } from '../config/yamlPrecedence.js';
 import { logger } from '../logger.js';
@@ -261,7 +261,12 @@ export async function initializeBootstrapFoundation(
   const agentGateway = new ZavorthAgentGateway({
     defaultProviderLabel: config.llmProvider || 'Zavorth',
     defaultModelLabel:
-      config.geminiModel || config.openaiModel || config.AIGatewayModel || config.openRouterModel || 'current model',
+      config.geminiModel ||
+      config.openaiModel ||
+      config.AIGatewayModel ||
+      config.openRouterModel ||
+      getModelForProvider(config.llmProvider || 'gemini') ||
+      'current model',
     modelPickerContractService: new ModelPickerContractService(),
     llmRuntime: getRuntimeCompositionRoot('bootstrap').getLlmRuntimeService(),
     toolRuntime: toolRuntimeServices.toolRuntime,

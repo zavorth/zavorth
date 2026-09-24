@@ -6,15 +6,51 @@ import {
   setImageDescriberForTests,
 } from '../../../src/providers/vision/ImageDescriberService.js';
 import type { ChatMessage, InlineData } from '../../../src/providers/ILlmProvider.js';
+import type { SelectionRequest, SelectionResult } from '../../../src/providers/selection/index.js';
 
 const image: InlineData = { mimeType: 'image/png', data: 'aGVsbG8taW1hZ2U=' };
 const otherImage: InlineData = { mimeType: 'image/jpeg', data: 'b3RoZXItaW1hZ2U=' };
 const audio: InlineData = { mimeType: 'audio/mpeg', data: 'YXVkaW8=' };
 
+function engineHit(modelId: string, providerId = 'openai'): (req: SelectionRequest) => SelectionResult {
+  return () => ({
+    task: 'vision',
+    strategy: 'cheapest',
+    source: 'engine',
+    winner: {
+      providerId,
+      modelId,
+      costInput: null,
+      costOutput: null,
+      freshnessDays: null,
+      historyRate: null,
+      tombstoned: false,
+      capabilities: { attachment: true, reasoning: false, toolCall: false, tags: [] },
+      apiKeyEnvs: [],
+      score: 1,
+    },
+    ranked: [],
+    explanation: [],
+    warnings: [],
+  });
+}
+
+function engineMiss(): (req: SelectionRequest) => SelectionResult {
+  return () => ({
+    task: 'vision',
+    strategy: 'cheapest',
+    source: 'none',
+    winner: null,
+    ranked: [],
+    explanation: [],
+    warnings: ['no eligible candidates'],
+    error: { code: 'NO_CANDIDATES', message: 'no eligible candidates' },
+  });
+}
+
 function makeService(overrides: Partial<ConstructorParameters<typeof ImageDescriberService>[0]> = {}) {
   return new ImageDescriberService({
     env: { ZAVORTH_VISION_PROVIDER: 'openai', ZAVORTH_VISION_MODEL: 'gpt-4o' },
-    cheapestVisionModelFor: () => null,
     ...overrides,
   });
 }
@@ -38,6 +74,7 @@ describe('ImageDescriberService', () => {
     it('uses explicit provider env with the provider default vision model', () => {
       const service = new ImageDescriberService({
         env: { ZAVORTH_VISION_PROVIDER: 'openai' },
+        selectVisionModel: engineHit('gpt-4o'),
       });
       expect(service.resolveTarget()).toEqual({
         providerId: 'openai',
@@ -48,15 +85,15 @@ describe('ImageDescriberService', () => {
     it('throws unavailable when explicit provider has no default model', () => {
       const service = new ImageDescriberService({
         env: { ZAVORTH_VISION_PROVIDER: 'custom-llm' },
-        cheapestVisionModelFor: () => null,
+        selectVisionModel: engineMiss(),
       });
       expect(() => service.resolveTarget()).toThrow(VisionDescriberUnavailableError);
     });
 
-    it('falls back to the cheapest catalog vision model when the typed table misses', () => {
+    it('uses the selection engine when no explicit model is set', () => {
       const service = new ImageDescriberService({
         env: { ZAVORTH_VISION_PROVIDER: 'custom-llm' },
-        cheapestVisionModelFor: () => 'cheap-vision',
+        selectVisionModel: engineHit('cheap-vision', 'custom-llm'),
       });
       expect(service.resolveTarget()).toEqual({
         providerId: 'custom-llm',
@@ -68,11 +105,11 @@ describe('ImageDescriberService', () => {
       const service = new ImageDescriberService({
         env: {},
         findVisionProvider: () => ({ id: 'anthropic' }),
-        cheapestVisionModelFor: () => null,
+        selectVisionModel: engineHit('claude-cheap', 'anthropic'),
       });
       expect(service.resolveTarget()).toEqual({
         providerId: 'anthropic',
-        modelId: 'claude-3-5-sonnet-latest',
+        modelId: 'claude-cheap',
       });
     });
 
@@ -80,7 +117,7 @@ describe('ImageDescriberService', () => {
       const service = new ImageDescriberService({
         env: {},
         findVisionProvider: () => null,
-        cheapestVisionModelFor: () => null,
+        selectVisionModel: engineMiss(),
       });
       expect(() => service.resolveTarget()).toThrow(VisionDescriberUnavailableError);
       expect(() => service.resolveTarget()).toThrow(/ZAVORTH_VISION_PROVIDER/);

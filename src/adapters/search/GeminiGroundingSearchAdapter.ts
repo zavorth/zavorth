@@ -16,7 +16,7 @@ import { asErrorLike } from '../../utils/errorLike';
  */
 
 import { GoogleGenerativeAI, type Tool as GeminiTool } from '@google/generative-ai';
-import { config } from '../../config/index.js';
+import { config, getModelForProvider } from '../../config/index.js';
 import { RotatingKeyClient } from '../../providers/transports/RotatingKeyClient.js';
 import { logger } from '../../logger.js';
 import type {
@@ -95,7 +95,7 @@ export class GeminiGroundingSearchAdapter implements ISearchAdapter {
   private async executeGroundedSearch(apiKey: string, query: string): Promise<AdapterSearchOutput> {
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({
-      model: config.geminiModel || 'gemini-2.0-flash',
+      model: config.geminiModel || getModelForProvider('gemini'),
       tools: [{ googleSearch: {} } as GeminiTool],
     });
 
@@ -127,7 +127,7 @@ export class GeminiGroundingSearchAdapter implements ISearchAdapter {
     const synthesis: SearchGroundedSynthesis = {
       synthesizedText: text,
       citations,
-      modelId: config.geminiModel || 'gemini-2.0-flash',
+      modelId: config.geminiModel || getModelForProvider('gemini'),
     };
 
     return {

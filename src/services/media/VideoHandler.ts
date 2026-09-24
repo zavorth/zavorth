@@ -2,7 +2,7 @@ import { logger } from '../../logger.js';
 import fs from 'fs';
 import path from 'path';
 import { Context } from 'grammy';
-import { config } from '../../config/index.js';
+import { config, getModelForProvider } from '../../config/index.js';
 import { InlineData } from '../../providers/ILlmProvider.js';
 import { AudioChunker } from './AudioChunker.js';
 import { GeminiVideoService } from '../../providers/GeminiVideoService.js';
@@ -63,7 +63,7 @@ export class VideoHandler {
     this.geminiVideoService = new GeminiVideoService();
     this.geminiTranscriptionFallbackService = new GeminiVideoService({
       apiKey: config.geminiTranscriptionApiKey,
-      model: config.geminiTranscriptionModel,
+      model: config.geminiTranscriptionModel || getModelForProvider('gemini', 'transcription'),
     });
     this.storageMaintenance = new StorageMaintenance();
     this.ytDlpFallback = new YtDlpFallback();

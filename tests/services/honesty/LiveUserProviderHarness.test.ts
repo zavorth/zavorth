@@ -307,6 +307,10 @@ describe('V8 LiveUserProviderHarness', () => {
       } as NodeJS.ProcessEnv,
       maxRateLimitRetries: 0,
       enableModelFallbackOnRateLimit: true,
+      modelFallbacks: (family, preferred) => [
+        String(preferred || '').trim() || 'gemini-2.5-flash',
+        family === 'gemini' ? 'gemini-2.0-flash' : 'gpt-4o-mini',
+      ],
       sleep: async () => {},
       transport: async (req) => {
         requests.push({ url: String(req.url), headers: req.headers });

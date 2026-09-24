@@ -30,6 +30,7 @@ import { ApiKeyAuth } from './auth/ApiKeyAuth.js';
 import { OAuthAuth } from './auth/OAuthAuth.js';
 import { AwsSdkAuth } from './auth/AwsSdkAuth.js';
 import { VertexAuth } from './auth/VertexAuth.js';
+import { getModelForProvider } from '../config/sections/modelsConfig.js';
 
 export interface ResolvedProvider {
   name: string;
@@ -56,15 +57,10 @@ const DEFAULT_BASE_URLS: Record<string, string> = {
   cerebras: 'https://api.cerebras.ai/v1',
 };
 
-const DEFAULT_MODELS: Record<string, string> = {
-  openai: 'gpt-4o',
-  anthropic: 'claude-sonnet-4-20250514',
-  google: 'gemini-2.5-flash',
-  deepseek: 'deepseek-chat',
-  groq: 'llama-3.3-70b-versatile',
-  together: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-  cerebras: 'llama-3.3-70b',
-};
+function bootstrapDefaultModel(providerId: string): string | null {
+  const model = getModelForProvider(providerId, 'default');
+  return model && model !== 'auto' ? model : null;
+}
 
 const PROVIDER_API_MODES: Record<string, string> = {
   openai: 'openai_completions',
@@ -156,26 +152,27 @@ export class ProviderBootstrap {
 
     registerTransport('openai_completions', () => {
       const keys = resolveEnvKeys('OPENAI_API_KEY');
-      return new OpenAITransport(keys, 'gpt-4o');
+      return new OpenAITransport(keys, bootstrapDefaultModel('openai') ?? '');
     });
     registerTransport('anthropic_messages', () => {
       const keys = resolveEnvKeys('ANTHROPIC_API_KEY');
-      return new AnthropicTransport(keys, 'claude-sonnet-4-20250514');
+      return new AnthropicTransport(keys, bootstrapDefaultModel('anthropic') ?? '');
     });
     registerTransport('bedrock_converse', () => {
       const region = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1';
       const accessKeyId = process.env.AWS_ACCESS_KEY_ID || '';
       const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || '';
-      return new BedrockTransport(region, accessKeyId, secretAccessKey, 'anthropic.claude-sonnet-4-20250514');
+      return new BedrockTransport(region, accessKeyId, secretAccessKey, bootstrapDefaultModel('bedrock-claude') ?? '');
     });
     registerTransport('codex_responses', () => {
       const keys = resolveEnvKeys('OPENAI_API_KEY');
-      return new CodexTransport(keys, 'o3');
+      return new CodexTransport(keys, bootstrapDefaultModel('openai') ?? '');
     });
     registerTransport('gemini_generate_content', () => {
       const keys = resolveEnvKeys('GEMINI_API_KEY');
       const googleFallback = process.env.GOOGLE_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
-      return new GeminiTransport(keys.length > 0 ? keys : (googleFallback ? [googleFallback] : []), DEFAULT_MODELS.google);
+      const defaultModel = bootstrapDefaultModel('gemini') ?? bootstrapDefaultModel('google') ?? '';
+      return new GeminiTransport(keys.length > 0 ? keys : (googleFallback ? [googleFallback] : []), defaultModel);
     });
     if (isGeminiInteractionsEnabled()) {
       registerTransport('gemini_interactions', () => new GeminiInteractionsTransport());
@@ -231,7 +228,7 @@ export class ProviderBootstrap {
     const envPrefix = normalized.toUpperCase().replace(/[^A-Z0-9]/g, '_');
     const baseUrl = resolveBaseUrl(normalized, envPrefix);
     const apiKey = resolveApiKey(normalized, envPrefix, authType);
-    const defaultModel = DEFAULT_MODELS[normalized] || null;
+    const defaultModel = bootstrapDefaultModel(normalized);
     const defaultHeaders: Record<string, string> = {};
 
     if (normalized === 'anthropic') {

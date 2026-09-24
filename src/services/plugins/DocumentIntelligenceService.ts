@@ -3,6 +3,7 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import os from 'os';
 import { logger } from '../../logger.js';
+import { getModelForProvider } from '../../config/index.js';
 
 export interface DocumentMetadata {
   filename: string;
@@ -254,7 +255,7 @@ export class DocumentIntelligenceService {
   private detectByLLM(text: string): string | null {
     // Try providers in priority order
     const providers = [
-      { name: 'gemini', key: 'GEMINI_API_KEY', url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent' },
+      { name: 'gemini', key: 'GEMINI_API_KEY', url: `https://generativelanguage.googleapis.com/v1beta/models/${getModelForProvider('gemini')}:generateContent` },
       { name: 'openai', key: 'OPENAI_API_KEY', url: 'https://api.openai.com/v1/chat/completions' },
       { name: 'anthropic', key: 'ANTHROPIC_API_KEY', url: 'https://api.anthropic.com/v1/messages' },
       { name: 'groq', key: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions' },
@@ -275,13 +276,13 @@ export class DocumentIntelligenceService {
 
         if (provider.name === 'anthropic') {
           payload = JSON.stringify({
-            model: 'claude-sonnet-4-20250514',
+            model: getModelForProvider('anthropic'),
             max_tokens: 10,
             messages: [{ role: 'user', content: prompt }],
           });
           headers = ['-H', `x-api-key: ${apiKey}`, '-H', 'anthropic-version: 2023-06-01', '-H', 'Content-Type: application/json'];
           url = provider.url;
-        } else         if (provider.name === 'gemini') {
+        } else if (provider.name === 'gemini') {
           payload = JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { maxOutputTokens: 10, temperature: 0 },
@@ -290,7 +291,7 @@ export class DocumentIntelligenceService {
           url = provider.url;
         } else {
           payload = JSON.stringify({
-            model: provider.name === 'groq' ? 'llama-3.3-70b-versatile' : provider.name === 'deepseek' ? 'deepseek-chat' : 'gpt-4o-mini',
+            model: getModelForProvider(provider.name),
             messages: [{ role: 'user', content: prompt }],
             max_tokens: 10,
             temperature: 0,

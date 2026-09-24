@@ -11,6 +11,7 @@ import { wrapLlmProviderWithEgressGuard } from '../security/LlmEgressGuard.js';
 import { EmulatedToolCallingProviderDecorator } from './EmulatedToolCallingProviderDecorator.js';
 import { getProviderPlugin } from './plugin/ProviderPluginSeam.js';
 import { resolveImageInputMode } from './vision/ImageInputRouter.js';
+import { getModelForProvider } from '../config/sections/modelsConfig.js';
 import './protocols/index.js';
 
 export interface RuntimeTarget {
@@ -249,9 +250,10 @@ export class ProviderFactory {
         modelName,
         runtimeSupported: true,
         adapterKind: 'openai_compatible',
-        apiKey: inputObj?.apiKey !== undefined ? inputObj?.apiKey : (provider.apiKeyEnv ? process.env[provider.apiKeyEnv] : '') || '',
+        apiKey: inputObj?.apiKey !== undefined ? inputObj.apiKey : (provider.apiKeyEnv ? process.env[provider.apiKeyEnv] : '') || '',
         baseUrl: inputObj?.baseUrl || provider.baseUrl || '',
         firstClassProvider: false,
+        genericCompatible: true,
         explanation: match.explanation,
       };
     }
@@ -369,7 +371,8 @@ export class ProviderFactory {
     if (!entry.runtimeSupported) {
       throw new Error(`Provider ${target.providerName} cannot be used as a chat model`);
     }
-    if (!entry.defaultModel) {
+    const defaultModel = target.modelName || entry.defaultModel || getModelForProvider(entry.id);
+    if (!defaultModel) {
       throw new Error(`Provider ${target.providerName} has no default model`);
     }
 
@@ -384,17 +387,17 @@ export class ProviderFactory {
     const resolved = this.resolveCapabilities(
       entry.id,
       entry.protocol,
-      target.modelName || entry.defaultModel,
+      defaultModel,
     );
     return new ZavorthUniversalAdapter({
       providerId: entry.id,
       baseUrl,
       apiKey,
-      defaultModel: entry.defaultModel,
+      defaultModel,
       protocol: entry.protocol as AdapterConfig['protocol'],
       modelCapabilities: resolved.capabilities,
       pluginVision: resolved.pluginVision,
-      unitPrices: this.resolveUnitPrices(entry.id, target.modelName || entry.defaultModel),
+      unitPrices: this.resolveUnitPrices(entry.id, defaultModel),
       authType: entry.authType,
       imageInputMode: resolveImageInputMode(process.env),
     });

@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { safeFetch, readSafeJsonResponse } from '../security/SafeFetchService.js';
 import { logger } from '../logger.js';
 import type {
@@ -56,7 +56,9 @@ export class GeminiInteractionsProviderAdapter implements ILlmProvider {
     this.baseUrl = String(options.baseUrl || config.geminiInteractionsBaseUrl || 'https://generativelanguage.googleapis.com/v1beta')
       .trim()
       .replace(/\/+$/, '');
-    this.defaultModelName = String(options.modelName || config.geminiInteractionsModel || 'gemini-2.5-flash').trim();
+    this.defaultModelName = String(
+      options.modelName || config.geminiInteractionsModel || getModelForProvider('gemini'),
+    ).trim();
     this.fetchImpl = options.fetchImpl;
   }
 

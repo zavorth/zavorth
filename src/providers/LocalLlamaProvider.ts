@@ -4,6 +4,7 @@ import { safeFetch, readSafeJsonResponse } from '../security/SafeFetchService.js
 import { safeParseInt } from '../ai-gateway/shared/utils/safeParseInt.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { getModelForProvider } from '../config/index.js';
 
 export interface LocalLlamaProviderOptions {
     baseUrl?: string;
@@ -75,7 +76,8 @@ export class LocalLlamaProvider implements ILlmProvider {
         // Defaults to local Ollama serving the OpenAI-compatible API.
         // For LM Studio or llama-server, change the port to 1234 or 8080.
         this.baseUrl = options?.baseUrl || 'http://localhost:11434/v1';
-        this.defaultModel = options?.modelName || 'gemma2:2b';
+        this.defaultModel =
+            options?.modelName || process.env.OLLAMA_MODEL || getModelForProvider('ollama');
         this.keepAlive = options?.keepAlive || process.env.OLLAMA_KEEP_ALIVE || '30s';
         this.autoStart = options?.autoStart ?? (String(process.env.OLLAMA_AUTO_START || 'true').toLowerCase() !== 'false');
         this.startTimeoutMs = options?.startTimeoutMs || safeParseInt(process.env.OLLAMA_START_TIMEOUT_MS, 15000);

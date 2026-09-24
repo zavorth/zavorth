@@ -383,7 +383,6 @@
     "src/config/index.ts": [
       "LiveProviderDefaults",
       "LiveProviderFamily",
-      "ProviderModelsConfig",
       "ProviderSettings",
       "ProviderSettingsSchema",
       "ZavorthConfig",

@@ -1,6 +1,6 @@
 import { logger } from '../logger.js';
 import OpenAI from 'openai';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import { convertChatMessagesToOpenAI } from './openaiMessageConversion.js';
 import {
@@ -48,7 +48,7 @@ export class MiniMaxProvider implements ILlmProvider {
         options,
       });
       const response = await this.client.chat.completions.create({
-        model: options?.modelName || config.minimaxModel,
+        model: options?.modelName || config.minimaxModel || getModelForProvider('minimax'),
         messages: convertChatMessagesToOpenAI(messages),
         max_tokens: config.maxTokens,
         tools: nativeToolPayload.tools,

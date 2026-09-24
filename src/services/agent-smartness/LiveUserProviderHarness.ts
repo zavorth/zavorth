@@ -8,12 +8,13 @@ import { ZavorthI18nService } from '../../i18n/ZavorthI18nService.js';
 import { LlmRuntimeService, type LlmRuntimeResult } from '../llm/LlmRuntimeService.js';
 import { resolveUserProviderSelection, type UserProviderSelection } from '../UserSelectionResolver.js';
 import {
-  DEFAULT_LIVE_PROVIDER_MODELS as DEFAULT_MODELS,
   liveProviderFamilyFromId as familyFromProviderId,
   resolveLiveCredentials,
   type LiveProviderFamily,
   type ResolvedLiveCredentials,
 } from './LiveProviderCredentials.js';
+import { getLiveProviderDefaults } from '../../config/index.js';
+import { selectModel } from '../../providers/selection/index.js';
 import { collectProviderKeyPool } from '../../config/sections/providerConfig';
 import {
   extractAnthropicText,
@@ -161,16 +162,17 @@ export function listModelFallbacks(
   family: LiveProviderFamily,
   preferredModel: string | null | undefined,
 ): string[] {
-  const preferred = String(preferredModel || DEFAULT_MODELS[family]).trim();
-  const pool: Record<LiveProviderFamily, string[]> = {
-    // Prefer current free-tier flash ids; avoid retired 1.5-flash (404 on v1beta).
-    gemini: [preferred, 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'],
-    openai: [preferred, 'gpt-4o-mini', 'gpt-4o'],
-    anthropic: [preferred, 'claude-3-5-haiku-latest', 'claude-3-5-sonnet-latest'],
-  };
+  const preferred = String(preferredModel || getLiveProviderDefaults(family).model).trim();
+  const ranked = selectModel({
+    task: 'default',
+    providerId: family,
+    strategy: 'cheapest',
+    limit: 5,
+  });
+  const pool = [preferred, ...ranked.ranked.map((candidate) => candidate.modelId)];
   const out: string[] = [];
   const seen = new Set<string>();
-  for (const model of pool[family]) {
+  for (const model of pool) {
     const id = String(model || '').trim();
     if (!id || seen.has(id)) continue;
     seen.add(id);
@@ -226,10 +228,26 @@ export class LiveUserProviderHarness {
       maxRateLimitRetries?: number;
       /** When true (default), try same-family alternate models after rate-limit exhaustion. */
       enableModelFallbackOnRateLimit?: boolean;
+      /** Optional override for rate-limit model cascade (tests / custom strategy). */
+      modelFallbacks?: (family: LiveProviderFamily, preferredModel: string | null | undefined) => string[];
     } = {},
   ) {
     this.i18n = new ZavorthI18nService();
     this.i18n.setLocale(this.i18n.resolveFromSource({ env: this.options.env || process.env }));
+  }
+
+  private modelCascade(family: LiveProviderFamily, preferredModel: string | null | undefined, enabled: boolean): string[] {
+    if (enabled) {
+      if (this.options.modelFallbacks) {
+        return this.options.modelFallbacks(family, preferredModel);
+      }
+      return listModelFallbacks(family, preferredModel);
+    }
+    return [this.requestedModel(family, preferredModel)];
+  }
+
+  private requestedModel(family: LiveProviderFamily, modelId: string | null | undefined): string {
+    return String(modelId || '').trim() || getLiveProviderDefaults(family).model;
   }
 
   private transport(): LiveHttpTransport {
@@ -551,9 +569,7 @@ export class LiveUserProviderHarness {
   private async probeGemini(creds: ResolvedLiveCredentials): Promise<LiveHarnessResult> {
     const env = this.options.env || process.env;
     const allowModelFb = this.options.enableModelFallbackOnRateLimit !== false;
-    const models = allowModelFb
-      ? listModelFallbacks('gemini', creds.modelId)
-      : [creds.modelId || DEFAULT_MODELS.gemini];
+    const models = this.modelCascade('gemini', creds.modelId, allowModelFb);
     const keys = listGeminiApiKeys(env);
     const keyList = keys.length ? keys : (creds.apiKey ? [creds.apiKey] : []);
     if (!keyList.length) {
@@ -597,7 +613,7 @@ export class LiveUserProviderHarness {
         const text = extractGeminiText(res.body);
         const exact = res.status >= 200 && res.status < 300 && exactProbeToken(text);
         if (exact) {
-          const modelFallbackUsed = model !== (creds.modelId || DEFAULT_MODELS.gemini);
+          const modelFallbackUsed = model !== (this.requestedModel('gemini', creds.modelId));
           const keyRotated = ki > 0;
           return {
             status: 'pass',
@@ -608,7 +624,7 @@ export class LiveUserProviderHarness {
               family: 'gemini',
               providerId: creds.providerId,
               model,
-              requestedModel: creds.modelId || DEFAULT_MODELS.gemini,
+              requestedModel: this.requestedModel('gemini', creds.modelId),
               modelFallbackUsed,
               keyRotated,
               geminiKeySlot: ki + 1,
@@ -648,9 +664,7 @@ export class LiveUserProviderHarness {
 
   private async probeOpenAi(creds: ResolvedLiveCredentials): Promise<LiveHarnessResult> {
     const allowModelFb = this.options.enableModelFallbackOnRateLimit !== false;
-    const models = allowModelFb
-      ? listModelFallbacks('openai', creds.modelId)
-      : [creds.modelId || DEFAULT_MODELS.openai];
+    const models = this.modelCascade('openai', creds.modelId, allowModelFb);
     let lastStatus = 0;
     let lastBody = '';
     let totalRetries = 0;
@@ -680,7 +694,7 @@ export class LiveUserProviderHarness {
       const text = extractOpenAiText(res.body);
       const exact = res.status >= 200 && res.status < 300 && exactProbeToken(text);
       if (exact) {
-        const modelFallbackUsed = model !== (creds.modelId || DEFAULT_MODELS.openai);
+        const modelFallbackUsed = model !== (this.requestedModel('openai', creds.modelId));
         return {
           status: 'pass',
           notes: `Live ${creds.providerId} probe returned exact token ${LIVE_PROBE_TOKEN}.`
@@ -689,7 +703,7 @@ export class LiveUserProviderHarness {
             family: 'openai',
             providerId: creds.providerId,
             model,
-            requestedModel: creds.modelId || DEFAULT_MODELS.openai,
+            requestedModel: this.requestedModel('openai', creds.modelId),
             modelFallbackUsed,
             rateLimitRetries: totalRetries,
             exactToken: true,
@@ -719,9 +733,7 @@ export class LiveUserProviderHarness {
 
   private async probeAnthropic(creds: ResolvedLiveCredentials): Promise<LiveHarnessResult> {
     const allowModelFb = this.options.enableModelFallbackOnRateLimit !== false;
-    const models = allowModelFb
-      ? listModelFallbacks('anthropic', creds.modelId)
-      : [creds.modelId || DEFAULT_MODELS.anthropic];
+    const models = this.modelCascade('anthropic', creds.modelId, allowModelFb);
     let lastStatus = 0;
     let lastBody = '';
     let totalRetries = 0;
@@ -752,7 +764,7 @@ export class LiveUserProviderHarness {
       const text = extractAnthropicText(res.body);
       const exact = res.status >= 200 && res.status < 300 && exactProbeToken(text);
       if (exact) {
-        const modelFallbackUsed = model !== (creds.modelId || DEFAULT_MODELS.anthropic);
+        const modelFallbackUsed = model !== (this.requestedModel('anthropic', creds.modelId));
         return {
           status: 'pass',
           notes: `Live ${creds.providerId} probe returned exact token ${LIVE_PROBE_TOKEN}.`
@@ -761,7 +773,7 @@ export class LiveUserProviderHarness {
             family: 'anthropic',
             providerId: creds.providerId,
             model,
-            requestedModel: creds.modelId || DEFAULT_MODELS.anthropic,
+            requestedModel: this.requestedModel('anthropic', creds.modelId),
             modelFallbackUsed,
             rateLimitRetries: totalRetries,
             exactToken: true,
@@ -796,9 +808,7 @@ export class LiveUserProviderHarness {
   ): Promise<LiveHarnessResult> {
     const env = this.options.env || process.env;
     const allowModelFb = this.options.enableModelFallbackOnRateLimit !== false;
-    const models = allowModelFb
-      ? listModelFallbacks('gemini', creds.modelId)
-      : [creds.modelId || DEFAULT_MODELS.gemini];
+    const models = this.modelCascade('gemini', creds.modelId, allowModelFb);
     const keys = listGeminiApiKeys(env);
     const keyList = keys.length ? keys : (creds.apiKey ? [creds.apiKey] : []);
     const toolDecl = {
@@ -963,7 +973,7 @@ export class LiveUserProviderHarness {
 
         const pass = multiStepTextPasses(finalText, markerValue);
         if (pass) {
-          const requestedModel = creds.modelId || DEFAULT_MODELS.gemini;
+          const requestedModel = this.requestedModel('gemini', creds.modelId);
           return {
             status: 'pass',
             notes: `Live multi-step tool plan passed with ${creds.providerId} (real tool round + model finish).`
@@ -1032,9 +1042,7 @@ export class LiveUserProviderHarness {
     toolResult: () => string,
   ): Promise<LiveHarnessResult> {
     const allowModelFb = this.options.enableModelFallbackOnRateLimit !== false;
-    const models = allowModelFb
-      ? listModelFallbacks('openai', creds.modelId)
-      : [creds.modelId || DEFAULT_MODELS.openai];
+    const models = this.modelCascade('openai', creds.modelId, allowModelFb);
     const tools = [{
       type: 'function',
       function: {
@@ -1184,7 +1192,7 @@ export class LiveUserProviderHarness {
       }
       const pass = multiStepTextPasses(finalText, markerValue);
       if (pass) {
-        const requestedModel = creds.modelId || DEFAULT_MODELS.openai;
+        const requestedModel = this.requestedModel('openai', creds.modelId);
         return {
           status: 'pass',
           notes: `Live multi-step tool plan passed with ${creds.providerId} (real tool round + model finish).`
@@ -1241,9 +1249,7 @@ export class LiveUserProviderHarness {
     toolResult: () => string,
   ): Promise<LiveHarnessResult> {
     const allowModelFb = this.options.enableModelFallbackOnRateLimit !== false;
-    const models = allowModelFb
-      ? listModelFallbacks('anthropic', creds.modelId)
-      : [creds.modelId || DEFAULT_MODELS.anthropic];
+    const models = this.modelCascade('anthropic', creds.modelId, allowModelFb);
     const tools = [{
       name: 'zavorth_live_marker',
       description: 'Read the live multi-step workspace marker. Call this before answering.',
@@ -1396,7 +1402,7 @@ export class LiveUserProviderHarness {
       }
       const pass = multiStepTextPasses(finalText, markerValue);
       if (pass) {
-        const requestedModel = creds.modelId || DEFAULT_MODELS.anthropic;
+        const requestedModel = this.requestedModel('anthropic', creds.modelId);
         return {
           status: 'pass',
           notes: `Live multi-step tool plan passed with ${creds.providerId} (real tool round + model finish).`

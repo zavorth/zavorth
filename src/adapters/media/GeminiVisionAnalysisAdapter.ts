@@ -18,7 +18,7 @@ import { asErrorLike } from '../../utils/errorLike';
  */
 
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { config } from '../../config/index.js';
+import { config, getModelForProvider } from '../../config/index.js';
 import { logger } from '../../logger.js';
 import type {
   IMediaUnderstandingAdapter,
@@ -57,8 +57,8 @@ export class GeminiVisionAnalysisAdapter implements IMediaUnderstandingAdapter {
 
   private async analyzeWithKey(apiKey: string, input: AdapterAnalysisInput): Promise<AdapterAnalysisOutput> {
     const modelId = input.contentType.startsWith('audio/')
-      ? (config.geminiTranscriptionModel || config.geminiVideoModel || config.geminiModel || 'gemini-2.0-flash')
-      : (config.geminiModel || 'gemini-2.0-flash');
+      ? (config.geminiTranscriptionModel || config.geminiVideoModel || config.geminiModel || getModelForProvider('gemini'))
+      : (config.geminiModel || getModelForProvider('gemini'));
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({ model: modelId });
 

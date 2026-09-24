@@ -10,7 +10,6 @@ export {
 export type {
   LiveProviderFamily,
   LiveProviderDefaults,
-  ProviderModelsConfig,
 } from './sections/modelsConfig';
 export {
   loadZavorthYaml,

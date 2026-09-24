@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import { convertChatMessagesToOpenAI } from './openaiMessageConversion.js';
 import {
@@ -78,7 +78,7 @@ export class QwenProvider implements ILlmProvider {
   }
 
   private getResolvedModel(modelOverride?: string): string {
-    const rawModel = String(modelOverride || config.qwenModel).trim();
+    const rawModel = String(modelOverride || config.qwenModel || getModelForProvider('qwen')).trim();
 
     if (!rawModel) {
       return 'openrouter:qwen/qwen3.5-plus-02-15';

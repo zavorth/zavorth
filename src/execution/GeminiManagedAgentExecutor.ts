@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import type { ExecutionRequest, ExecutionResult } from '../contracts/ExecutionContract.js';
 import type { IExecutor } from '../contracts/IExecutor.js';
 import { safeFetch } from '../security/SafeFetchService.js';
@@ -34,7 +34,9 @@ export class GeminiManagedAgentExecutor implements IExecutor {
     this.baseUrl = String(options.baseUrl || config.geminiManagedAgentsBaseUrl || 'https://generativelanguage.googleapis.com/v1beta')
       .trim()
       .replace(/\/+$/, '');
-    this.model = String(options.model || config.geminiManagedAgentsModel || 'gemini-2.5-flash').trim();
+    this.model = String(
+      options.model || config.geminiManagedAgentsModel || getModelForProvider('gemini'),
+    ).trim();
     this.agent = String(options.agent || config.geminiManagedAgentsAgent || 'zavorth-managed-agent').trim();
     this.fetchImpl = options.fetchImpl;
   }

@@ -2,7 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { ProviderIntegrationRegistry } from '../services/providers/catalog/ProviderIntegrationRegistry.js';
 import type { ProviderIntegrationRouteManifest } from '../services/providers/catalog/ProviderIntegrationManifest.js';
-import { logger } from '../logger.js';export type ZavorthSetupStudioProviderId = string;
+import { logger } from '../logger.js';
+import { getModelForProvider } from '../config/index.js';export type ZavorthSetupStudioProviderId = string;
 export type ZavorthSetupStudioSearchProvider =
   | 'skip'
   | 'local'
@@ -130,7 +131,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'gemini',
     label: 'Google Gemini',
-    defaultModel: process.env.GEMINI_MODEL || '',
+    defaultModel: process.env.GEMINI_MODEL || getModelForProvider('gemini'),
     modelEnvKey: 'GEMINI_MODEL',
     secretEnvKeys: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
     needsSecret: true,
@@ -138,7 +139,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'openai',
     label: 'OpenAI',
-    defaultModel: process.env.OPENAI_MODEL || '',
+    defaultModel: process.env.OPENAI_MODEL || getModelForProvider('openai'),
     modelEnvKey: 'OPENAI_MODEL',
     secretEnvKeys: ['OPENAI_API_KEY'],
     needsSecret: true,
@@ -146,7 +147,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'openrouter',
     label: 'OpenRouter',
-    defaultModel: 'openrouter/auto',
+    defaultModel: process.env.OPENROUTER_MODEL || getModelForProvider('openrouter'),
     modelEnvKey: 'OPENROUTER_MODEL',
     secretEnvKeys: ['OPENROUTER_API_KEY'],
     needsSecret: true,
@@ -154,7 +155,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'groq',
     label: 'Groq',
-    defaultModel: 'llama-3.3-70b-versatile',
+    defaultModel: process.env.GROQ_MODEL || getModelForProvider('groq'),
     modelEnvKey: 'GROQ_MODEL',
     secretEnvKeys: ['GROQ_API_KEY'],
     needsSecret: true,
@@ -162,7 +163,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'deepseek',
     label: 'DeepSeek',
-    defaultModel: 'deepseek-chat',
+    defaultModel: process.env.DEEPSEEK_MODEL || getModelForProvider('deepseek'),
     modelEnvKey: 'DEEPSEEK_MODEL',
     secretEnvKeys: ['DEEPSEEK_API_KEY'],
     needsSecret: true,
@@ -170,7 +171,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'anthropic',
     label: 'Anthropic',
-    defaultModel: 'claude-3-5-sonnet-latest',
+    defaultModel: process.env.ANTHROPIC_MODEL || getModelForProvider('anthropic'),
     modelEnvKey: 'ANTHROPIC_MODEL',
     secretEnvKeys: ['ANTHROPIC_API_KEY'],
     needsSecret: true,
@@ -186,7 +187,7 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
   {
     id: 'elevenlabs',
     label: 'ElevenLabs',
-    defaultModel: 'eleven_multilingual_v2',
+    defaultModel: process.env.ELEVENLABS_MODEL || getModelForProvider('elevenlabs', 'voice'),
     modelEnvKey: 'ELEVENLABS_MODEL',
     secretEnvKeys: ['ELEVENLABS_API_KEY', 'XI_API_KEY'],
     needsSecret: true,

@@ -1,4 +1,4 @@
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { EchoExecutionBoundaryService } from '../domain/execution/infrastructure/ExecutionBoundaryService.js';
 import { EchoCapabilityCatalogService } from '../domain/platform-ecosystem/infrastructure/EchoCapabilityCatalogService.js';
 import {
@@ -435,7 +435,7 @@ export class ZavorthEchoService {
     }
 
     const baseUrl = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
-    const model = process.env.OLLAMA_MODEL || 'gemma2:2b';
+    const model = process.env.OLLAMA_MODEL || getModelForProvider('ollama');
 
     try {
       const res = await safeFetch(`${baseUrl}/models`, {

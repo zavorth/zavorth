@@ -1,6 +1,6 @@
 import type { RequestOptions } from '@google/generative-ai';
 
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 
 import {
   ChatMessage,
@@ -27,7 +27,11 @@ export class GeminiProvider implements ILlmProvider {
       throw new Error('No GEMINI_API_KEY configurada no .env');
     }
 
-    this.transport = new GeminiTransport(keys, config.geminiModel, this.buildRequestOptions());
+    this.transport = new GeminiTransport(
+      keys,
+      config.geminiModel || getModelForProvider('gemini'),
+      this.buildRequestOptions(),
+    );
   }
 
   public chat(

@@ -1,11 +1,43 @@
 import { resolveAuxModel } from '../../../src/providers/auxiliary/AuxModelResolver.js';
-import { DynamicModelCatalogService } from '../../../src/services/providers/catalog/DynamicModelCatalogService.js';
+import type { SelectionRequest, SelectionResult } from '../../../src/providers/selection/index.js';
+
+function engineHit(providerId: string, modelId: string): SelectionResult {
+  return {
+    task: 'vision',
+    strategy: 'cheapest',
+    source: 'engine',
+    winner: {
+      providerId,
+      modelId,
+      costInput: 1,
+      costOutput: 2,
+      freshnessDays: null,
+      historyRate: null,
+      tombstoned: false,
+      capabilities: { attachment: true, reasoning: false, toolCall: false, tags: [] },
+      apiKeyEnvs: [],
+      score: 1,
+    },
+    ranked: [],
+    explanation: [],
+    warnings: [],
+  };
+}
+
+function engineMiss(): SelectionResult {
+  return {
+    task: 'vision',
+    strategy: 'cheapest',
+    source: 'none',
+    winner: null,
+    ranked: [],
+    explanation: [],
+    warnings: ['no eligible candidates'],
+    error: { code: 'NO_CANDIDATES', message: 'no eligible candidates' },
+  };
+}
 
 describe('resolveAuxModel', () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-  });
-
   describe('vision task', () => {
     it('uses the explicit env provider and model', () => {
       const resolution = resolveAuxModel('vision', {
@@ -18,36 +50,44 @@ describe('resolveAuxModel', () => {
       });
     });
 
-    it('falls back to the typed vision model for the env provider', () => {
+    it('asks the selection engine with cheapest strategy and attachment requirement', () => {
+      const selectModel = jest.fn().mockReturnValue(engineHit('openai', 'cheap-vision'));
       const resolution = resolveAuxModel('vision', {
         env: { ZAVORTH_VISION_PROVIDER: 'openai' },
-        cheapestModelFor: () => null,
+        selectModel,
       });
+      expect(selectModel).toHaveBeenCalledWith(
+        expect.objectContaining({
+          task: 'vision',
+          providerId: 'openai',
+          strategy: 'cheapest',
+          require: { attachment: true },
+        }),
+      );
       expect(resolution).toEqual({
         ok: true,
-        target: { providerId: 'openai', modelId: 'gpt-4o' },
-        source: 'typed-fallback',
+        target: { providerId: 'openai', modelId: 'cheap-vision' },
+        source: 'engine',
       });
     });
 
-    it('uses the cheapest catalog model when the typed table misses', () => {
-      const cheapestModelFor = jest.fn().mockReturnValue('cheap-vision');
+    it('uses an engine pick when the env provider has no catalog entry shortcut', () => {
+      const selectModel = jest.fn().mockReturnValue(engineHit('custom-llm', 'cheap-vision'));
       const resolution = resolveAuxModel('vision', {
         env: { ZAVORTH_VISION_PROVIDER: 'custom-llm' },
-        cheapestModelFor,
+        selectModel,
       });
-      expect(cheapestModelFor).toHaveBeenCalledWith('custom-llm', 'vision');
       expect(resolution).toEqual({
         ok: true,
         target: { providerId: 'custom-llm', modelId: 'cheap-vision' },
-        source: 'cheapest-catalog',
+        source: 'engine',
       });
     });
 
-    it('fails with env-provider-without-model when nothing resolves', () => {
+    it('fails with env-provider-without-model when the engine finds nothing', () => {
       const resolution = resolveAuxModel('vision', {
         env: { ZAVORTH_VISION_PROVIDER: 'custom-llm' },
-        cheapestModelFor: () => null,
+        selectModel: () => engineMiss(),
       });
       expect(resolution).toEqual({
         ok: false,
@@ -68,16 +108,20 @@ describe('resolveAuxModel', () => {
       });
     });
 
-    it('discovers the provider and uses the typed vision model', () => {
+    it('discovers the provider and selects via the engine', () => {
+      const selectModel = jest.fn().mockReturnValue(engineHit('anthropic', 'claude-cheap'));
       const resolution = resolveAuxModel('vision', {
         env: {},
         findProvider: () => ({ id: 'anthropic' }),
-        cheapestModelFor: () => null,
+        selectModel,
       });
+      expect(selectModel).toHaveBeenCalledWith(
+        expect.objectContaining({ providerId: 'anthropic', task: 'vision' }),
+      );
       expect(resolution).toEqual({
         ok: true,
-        target: { providerId: 'anthropic', modelId: 'claude-3-5-sonnet-latest' },
-        source: 'typed-fallback',
+        target: { providerId: 'anthropic', modelId: 'claude-cheap' },
+        source: 'engine',
       });
     });
 
@@ -89,12 +133,11 @@ describe('resolveAuxModel', () => {
       expect(resolution).toEqual({ ok: false, reason: 'no-provider' });
     });
 
-    it('fails with provider-without-model when typed and cheapest both miss', () => {
+    it('fails with provider-without-model when the engine returns no winner', () => {
       const resolution = resolveAuxModel('vision', {
         env: {},
         findProvider: () => ({ id: 'custom-llm' }),
-        typedFallbackFor: () => null,
-        cheapestModelFor: () => null,
+        selectModel: () => engineMiss(),
       });
       expect(resolution).toEqual({
         ok: false,
@@ -116,66 +159,53 @@ describe('resolveAuxModel', () => {
       });
     });
 
-    it('falls back to the cheapest catalog model for the env provider', () => {
-      const cheapestModelFor = jest.fn().mockReturnValue('cheap-title');
+    it('falls back to the selection engine for the env provider', () => {
+      const selectModel = jest.fn().mockReturnValue(engineHit('openai', 'cheap-title'));
       const resolution = resolveAuxModel('title', {
         env: { ZAVORTH_TITLE_PROVIDER: 'openai' },
-        cheapestModelFor,
+        selectModel,
       });
-      expect(cheapestModelFor).toHaveBeenCalledWith('openai', 'title');
+      expect(selectModel).toHaveBeenCalledWith(
+        expect.objectContaining({
+          task: 'title',
+          providerId: 'openai',
+          strategy: 'cheapest',
+        }),
+      );
       expect(resolution).toEqual({
         ok: true,
         target: { providerId: 'openai', modelId: 'cheap-title' },
-        source: 'cheapest-catalog',
+        source: 'engine',
       });
     });
 
-    it('does not consult the vision typed table for generic tasks', () => {
-      const resolution = resolveAuxModel('title', {
+    it('does not require attachment for generic tasks', () => {
+      const selectModel = jest.fn().mockReturnValue(engineHit('openai', 'cheap-title'));
+      resolveAuxModel('title', {
         env: { ZAVORTH_TITLE_PROVIDER: 'openai' },
-        cheapestModelFor: () => 'cheap-title',
+        selectModel,
       });
-      expect(resolution).toEqual({
-        ok: true,
-        target: { providerId: 'openai', modelId: 'cheap-title' },
-        source: 'cheapest-catalog',
-      });
+      const request = selectModel.mock.calls[0]?.[0] as SelectionRequest;
+      expect(request.require).toBeUndefined();
     });
 
     it('fails with no-provider when no env is configured', () => {
-      const cheapestModelFor = jest.fn();
-      const resolution = resolveAuxModel('title', { env: {}, cheapestModelFor });
+      const selectModel = jest.fn();
+      const resolution = resolveAuxModel('title', { env: {}, selectModel });
       expect(resolution).toEqual({ ok: false, reason: 'no-provider' });
-      expect(cheapestModelFor).not.toHaveBeenCalled();
+      expect(selectModel).not.toHaveBeenCalled();
     });
   });
 
-  describe('default cheapest fallback', () => {
-    it('asks the dynamic catalog with requireVision for vision tasks', () => {
-      const spy = jest
-        .spyOn(DynamicModelCatalogService, 'resolveAuxModelId')
-        .mockReturnValue('cheap-vision');
+  describe('default engine selection', () => {
+    it('maps a catalog-unavailable engine result to env-provider-without-model', () => {
       const resolution = resolveAuxModel('vision', {
         env: { ZAVORTH_VISION_PROVIDER: 'custom-llm' },
+        selectModel: () => ({
+          ...engineMiss(),
+          error: { code: 'CATALOG_UNAVAILABLE', message: 'catalog empty' },
+        }),
       });
-      expect(spy).toHaveBeenCalledWith('custom-llm', { requireVision: true });
-      expect(resolution).toMatchObject({
-        ok: true,
-        target: { modelId: 'cheap-vision' },
-        source: 'cheapest-catalog',
-      });
-    });
-
-    it('treats a throwing catalog (empty cache) as no cheapest model', () => {
-      const spy = jest
-        .spyOn(DynamicModelCatalogService, 'loadCatalog')
-        .mockImplementation(() => {
-          throw new Error('catalog empty');
-        });
-      const resolution = resolveAuxModel('vision', {
-        env: { ZAVORTH_VISION_PROVIDER: 'custom-llm' },
-      });
-      expect(spy).toHaveBeenCalled();
       expect(resolution).toEqual({
         ok: false,
         reason: 'env-provider-without-model',

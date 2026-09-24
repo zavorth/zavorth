@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config } from '../../../../config/index.js';
+import { config, getModelForProvider } from '../../../../config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../agents/ZavorthBridgePreferenceStore.js';
 import { PermissionRequest, PermissionStatus } from '../../../../contracts/PermissionRequest.js';
 import { PermissionService } from '../../../../services/PermissionService.js';
@@ -49,7 +49,7 @@ export class TelegramHubActionService {
         return;
       }
       case 'models': {
-        const currentModel = config.geminiModel || 'gemini-2.5-flash';
+        const currentModel = config.geminiModel || getModelForProvider('gemini');
         const preferredZavorthBridgeModel = await this.deps.zavorthBridgePreferenceStore.getPreferredModel();
         await ctx.reply(this.deps.formatModelsReply(currentModel, preferredZavorthBridgeModel));
         return;

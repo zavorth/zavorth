@@ -1,5 +1,5 @@
 
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import { ChatMessage, ILlmProvider } from '../providers/ILlmProvider.js';
 import { ProviderRegistry } from '../providers/ProviderRegistry.js';
@@ -128,28 +128,29 @@ export class ExternalAiRelayService {
   private getModelName(providerName: NormalizedRelayProvider): string {
     switch (providerName) {
       case 'gemini':
-        return config.geminiModel;
+        return config.geminiModel || getModelForProvider('gemini');
       case 'openai':
-        return config.openaiModel;
+        return config.openaiModel || getModelForProvider('openai');
       case 'deepseek':
-        return config.deepseekModel;
+        return config.deepseekModel || getModelForProvider('deepseek');
       case 'qwen':
-        return config.qwenModel;
+        return config.qwenModel || getModelForProvider('qwen');
       default:
-        return providerName;
+        return getModelForProvider(providerName) || providerName;
     }
   }
 
   private getChatSourceLabel(providerName: NormalizedRelayProvider): string {
+    const model = this.getModelName(providerName);
     switch (providerName) {
       case 'gemini':
-        return `Google Gemini API (${config.geminiModel})`;
+        return `Google Gemini API (${model})`;
       case 'openai':
-        return `OpenAI API (${config.openaiModel})`;
+        return `OpenAI API (${model})`;
       case 'deepseek':
-        return `DeepSeek API (${config.deepseekModel})`;
+        return `DeepSeek API (${model})`;
       case 'qwen':
-        return `Qwen via Puter (${config.qwenModel})`;
+        return `Qwen via Puter (${model})`;
       default:
         return `External provider (${providerName})`;
     }

@@ -1,5 +1,5 @@
 import { Context } from 'grammy';
-import { config } from '@zavorth/config/index.js';
+import { config, getModelForProvider } from '@zavorth/config/index.js';
 import { ZavorthBridgePreferenceStore } from '../../../../agents/ZavorthBridgePreferenceStore.js';
 import { IntegrationHubService } from '@zavorth/services/IntegrationHubService.js';
 import { DemoModeService } from '@zavorth/services/DemoModeService.js';
@@ -174,13 +174,13 @@ export class TelegramOpsInsightService {
   }
 
   public async buildModelsReply(): Promise<string> {
-    const currentModel = config.geminiModel || 'gemini-2.5-flash';
+    const currentModel = config.geminiModel || getModelForProvider('gemini');
     const preferredZavorthBridgeModel = await this.deps.zavorthBridgePreferenceStore.getPreferredModel();
     return this.formatModelsReply(currentModel, preferredZavorthBridgeModel);
   }
 
   public async handleModels(ctx: Context): Promise<void> {
-    const currentModel = config.geminiModel || 'gemini-2.5-flash';
+    const currentModel = config.geminiModel || getModelForProvider('gemini');
     const preferredZavorthBridgeModel = await this.deps.zavorthBridgePreferenceStore.getPreferredModel();
     await replyWithTelegramSurfaceResponse(
       ctx,

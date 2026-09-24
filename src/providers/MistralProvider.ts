@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import {
   ChatMessage,
@@ -46,7 +46,7 @@ export class MistralProvider implements ILlmProvider {
     const mergedTools = [...(openaiTools || []), ...mistralNativeTools];
 
     const response = await this.client.chat.completions.create({
-      model: options?.modelName || config.mistralModel,
+      model: options?.modelName || config.mistralModel || getModelForProvider('mistral'),
       messages: openaiMessages,
       tools: mergedTools.length > 0 ? mergedTools : undefined,
       tool_choice: mergedTools.length > 0 ? 'auto' : undefined,

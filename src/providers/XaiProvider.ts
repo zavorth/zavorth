@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import {
   ChatMessage,
@@ -47,7 +47,7 @@ export class XaiProvider implements ILlmProvider {
     const mergedTools = [...(openaiTools || []), ...xaiNativeTools];
 
     const response = await this.client.chat.completions.create({
-      model: options?.modelName || config.xaiModel,
+      model: options?.modelName || config.xaiModel || getModelForProvider('xai'),
       messages: openaiMessages,
       tools: mergedTools.length > 0 ? mergedTools : undefined,
       tool_choice: mergedTools.length > 0 ? 'auto' : undefined,

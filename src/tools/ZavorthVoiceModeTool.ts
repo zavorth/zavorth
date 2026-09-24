@@ -6,6 +6,7 @@ import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/providers/ILlmProvider.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import { getModelForProvider } from '../config/index.js';
 
 const MAX_GEMINI_AUDIO_BASE64_BYTES = 4 * 1024 * 1024;
 
@@ -430,7 +431,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
         const voice = options.voiceId || '21m00Tcm4TlvDq8ikWAM';
         const payload = JSON.stringify({
           text,
-          model_id: 'eleven_multilingual_v2',
+          model_id: process.env.ELEVENLABS_MODEL || getModelForProvider('elevenlabs', 'voice'),
           voice_settings: { stability: 0.5, similarity_boost: 0.75 },
         });
         const tmpPayload = path.join(os.tmpdir(), `el_tts_${Date.now()}.json`);
@@ -491,7 +492,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
           'https://api.openai.com/v1/audio/transcriptions',
           '-H', `Authorization: Bearer ${apiKey}`,
           '-F', `file=@${audioPath}`,
-          '-F', 'model=whisper-1',
+          '-F', `model=${process.env.OPENAI_TRANSCRIPTION_MODEL || getModelForProvider('openai', 'transcription')}`,
           '-F', `language=${options.language.split('-')[0]}`,
         ], { timeout: 60000 }).toString();
         try {
@@ -535,7 +536,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
         try {
           const result = execFileSync('curl', [
             '-s', '-X', 'POST',
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent...key=${apiKey}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${getModelForProvider('gemini', 'transcription')}:generateContent?key=${apiKey}`,
             '-H', 'Content-Type: application/json',
             '-d', `@${tmpPayload}`,
           ], { timeout: 60000 }).toString();

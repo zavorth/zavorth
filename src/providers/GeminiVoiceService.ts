@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { readSafeJsonResponse } from '../security/SafeFetchService.js';
 import { logger } from '../logger.js';
 export type GeminiVoiceSynthesisOptions = {
@@ -53,7 +53,9 @@ export class GeminiVoiceService {
     this.apiKey = String(options?.apiKey || config.geminiVoiceApiKey || config.geminiApiKey || '').trim();
     this.apiBaseUrl = String(options?.apiBaseUrl || config.geminiApiBaseUrl || 'https://generativelanguage.googleapis.com').trim().replace(/\/+$/, '');
     this.apiVersion = String(options?.apiVersion || config.geminiApiVersion || 'v1beta').trim();
-    this.model = String(options?.model || config.geminiVoiceModel || 'gemini-2.5-flash').trim();
+    this.model = String(
+      options?.model || config.geminiVoiceModel || getModelForProvider('gemini'),
+    ).trim();
     this.voiceName = String(options?.voiceName || config.geminiVoiceName || 'Kore').trim();
     this.languageCode = String(options?.languageCode || config.geminiVoiceLanguageCode || 'en-US').trim();
     this.customHeaders = { ...(options?.customHeaders || config.geminiCustomHeaders || {}) };

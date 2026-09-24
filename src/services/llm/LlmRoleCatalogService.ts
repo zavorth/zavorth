@@ -1,6 +1,8 @@
-import { config } from '../../config/index.js';
+import { config, getModelForProvider } from '../../config/index.js';
+import { logger } from '../../logger.js';
 import { ProviderFactory } from '../../providers/ProviderFactory.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
+import { DynamicModelCatalogService } from '../providers/catalog/DynamicModelCatalogService.js';
 
 export type CatalogModel = {
   provider: string;
@@ -10,107 +12,52 @@ export type CatalogModel = {
   aliases: string[];
 };
 
-const CATALOG: CatalogModel[] = [
-  {
-    provider: 'gemini',
-    model: 'gemini-2.5-flash',
-    family: 'gemini',
-    tier: 'fast',
-    aliases: ['flash', '2.5 flash', 'gemini flash', 'gemini-2.5-flash'],
-  },
-  {
-    provider: 'gemini',
-    model: 'gemini-2.5-pro',
-    family: 'gemini',
-    tier: 'strong',
-    aliases: ['pro', '2.5 pro', 'gemini pro', 'gemini-2.5-pro'],
-  },
-  {
-    provider: 'gemini',
-    model: 'gemini-2.0-flash',
-    family: 'gemini',
-    tier: 'fast',
-    aliases: ['2.0 flash', 'gemini-2.0-flash'],
-  },
-  {
-    provider: 'openai',
-    model: 'gpt-4o-mini',
-    family: 'gpt',
-    tier: 'fast',
-    aliases: ['4o mini', 'gpt-4o-mini', 'mini'],
-  },
-  {
-    provider: 'openai',
-    model: 'gpt-4o',
-    family: 'gpt',
-    tier: 'strong',
-    aliases: ['4o', 'gpt-4o', 'gpt4o'],
-  },
-  {
-    provider: 'openai',
-    model: 'gpt-4.1',
-    family: 'gpt',
-    tier: 'strong',
-    aliases: ['4.1', 'gpt-4.1'],
-  },
-  {
-    provider: 'deepseek',
-    model: 'deepseek-chat',
-    family: 'deepseek',
-    tier: 'balanced',
-    aliases: ['deepseek', 'deepseek-chat'],
-  },
-  {
-    provider: 'deepseek',
-    model: 'deepseek-reasoner',
-    family: 'deepseek',
-    tier: 'strong',
-    aliases: ['reasoner', 'deepseek-reasoner'],
-  },
-  {
-    provider: 'openrouter',
-    model: 'openrouter/auto',
-    family: 'openrouter',
-    tier: 'balanced',
-    aliases: ['openrouter', 'auto'],
-  },
-  {
-    provider: 'xai',
-    model: 'grok-3',
-    family: 'xai',
-    tier: 'strong',
-    aliases: ['grok', 'grok-3', 'xai'],
-  },
-  {
-    provider: 'xai',
-    model: 'grok-3-mini',
-    family: 'xai',
-    tier: 'fast',
-    aliases: ['grok mini', 'grok-3-mini'],
-  },
-  {
-    provider: 'anthropic',
-    model: 'claude-sonnet-4',
-    family: 'claude',
-    tier: 'strong',
-    aliases: ['sonnet', 'claude sonnet', 'claude-sonnet-4'],
-  },
-  {
-    provider: 'anthropic',
-    model: 'claude-haiku-4',
-    family: 'claude',
-    tier: 'fast',
-    aliases: ['haiku', 'claude haiku', 'claude-haiku-4'],
-  },
-];
+function familyFromProviderId(providerId: string): string {
+  if (providerId === 'openai') return 'gpt';
+  if (providerId === 'anthropic') return 'claude';
+  if (providerId === 'google' || providerId === 'google-vertex' || providerId === 'gemini') return 'gemini';
+  return providerId;
+}
+
+function tierFromModelId(modelId: string): CatalogModel['tier'] {
+  if (modelHasAnyToken(modelId, ['pro', 'ultra', 'exp', 'sonnet', 'opus', 'reasoner'])) return 'strong';
+  if (modelHasAnyToken(modelId, ['flash', 'lite', 'mini', 'instant'])) return 'fast';
+  return 'balanced';
+}
+
+function buildCatalogFromDynamicModels(): CatalogModel[] {
+  try {
+    const rows: CatalogModel[] = [];
+    for (const provider of DynamicModelCatalogService.getAllProviders()) {
+      const providerId = String(provider.id || '').toLowerCase();
+      if (!providerId) continue;
+      const family = familyFromProviderId(providerId);
+      for (const modelId of Object.keys(provider.models || {})) {
+        if (!modelId) continue;
+        rows.push({
+          provider: providerId,
+          model: modelId,
+          family,
+          tier: tierFromModelId(modelId),
+          aliases: [modelId.toLowerCase()],
+        });
+      }
+    }
+    return rows;
+  } catch (error: unknown) {
+    logger.warn('[LlmRoleCatalog] Dynamic model catalog unavailable; using config-backed models only.', error);
+    return [];
+  }
+}
 
 export class LlmRoleCatalogService {
   private liveExtras: CatalogModel[] = [];
 
   public listKnownModels(): CatalogModel[] {
     const fromConfig = this.configBackedModels();
+    const fromDynamic = buildCatalogFromDynamicModels();
     const byKey = new Map<string, CatalogModel>();
-    for (const entry of [...CATALOG, ...fromConfig, ...this.liveExtras]) {
+    for (const entry of [...fromDynamic, ...fromConfig, ...this.liveExtras]) {
       byKey.set(`${entry.provider}::${entry.model}`, entry);
     }
     return Array.from(byKey.values());
@@ -494,22 +441,23 @@ export class LlmRoleCatalogService {
 
   private configBackedModels(): CatalogModel[] {
     const rows: Array<[string, string, string, CatalogModel['tier']]> = [
-      ['gemini', config.geminiModel, 'gemini', 'fast'],
-      ['gemini', config.graphResearchDeepModel || config.geminiModel, 'gemini', 'strong'],
-      ['openai', config.openaiModel, 'gpt', 'strong'],
-      ['deepseek', config.deepseekModel, 'deepseek', 'balanced'],
-      ['openrouter', config.openRouterModel, 'openrouter', 'balanced'],
-      ['xai', config.xaiModel, 'xai', 'strong'],
-      ['aigateway', config.AIGatewayModel, 'aigateway', 'balanced'],
+      ['gemini', config.geminiModel || getModelForProvider('gemini'), 'gemini', 'fast'],
+      ['gemini', config.graphResearchDeepModel || getModelForProvider('gemini', 'default'), 'gemini', 'strong'],
+      ['openai', config.openaiModel || getModelForProvider('openai'), 'gpt', 'strong'],
+      ['deepseek', config.deepseekModel || getModelForProvider('deepseek'), 'deepseek', 'balanced'],
+      ['openrouter', config.openRouterModel || getModelForProvider('openrouter'), 'openrouter', 'balanced'],
+      ['xai', config.xaiModel || getModelForProvider('xai'), 'xai', 'strong'],
+      ['aigateway', config.AIGatewayModel || getModelForProvider('aigateway'), 'aigateway', 'balanced'],
     ];
     return rows
-      .filter(([, model]) => String(model || '').trim())
+      .map(([provider, model, family, tier]) => [provider, String(model || '').trim(), family, tier] as const)
+      .filter(([, model]) => model.length > 0 && model !== 'auto')
       .map(([provider, model, family, tier]) => ({
         provider,
-        model: String(model).trim(),
+        model,
         family,
         tier,
-        aliases: [String(model).trim().toLowerCase()],
+        aliases: [model.toLowerCase()],
       }));
   }
 
@@ -570,7 +518,7 @@ export class LlmRoleCatalogService {
     if (!p) return null;
     if (p === 'openai') return 'gpt';
     if (p === 'anthropic') return 'claude';
-    if (p === 'gemini') return 'gemini';
+    if (p === 'gemini' || p === 'google') return 'gemini';
     return p;
   }
 

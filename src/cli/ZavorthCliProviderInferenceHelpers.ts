@@ -3,6 +3,7 @@ import {
   idWithTime,
   getEnv
 } from './ZavorthCliSharedHelpers.js';
+import { getModelForProvider } from '../config/index.js';
 import { logger } from '../logger.js';
 import { asErrorLike } from '../utils/errorLike.js';
 
@@ -37,7 +38,7 @@ export async function inferText(provider: string, prompt: string, args: string[]
   try {
     if (provider === 'ollama') {
       const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434').replace(/\/$/u, '');
-      const model = readFlag(args, 'model') || process.env.OLLAMA_MODEL || 'llama3.1';
+      const model = readFlag(args, 'model') || process.env.OLLAMA_MODEL || getModelForProvider('ollama');
       const response = await fetch(`${baseUrl}/api/generate`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -49,7 +50,7 @@ export async function inferText(provider: string, prompt: string, args: string[]
     if (provider === 'gemini') {
       const key = process.env.GEMINI_API_KEY;
       if (!key) return { ok: false, reason: 'missing-gemini-api-key' };
-      const model = readFlag(args, 'model') || process.env.GEMINI_MODEL || 'gemini-1.5-flash';
+      const model = readFlag(args, 'model') || process.env.GEMINI_MODEL || getModelForProvider('gemini');
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent...key=${key}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -95,20 +96,20 @@ export function resolveOpenAiLikeProvider(provider: string, args: string[]): { b
     return {
       baseUrl: process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
       apiKey: process.env.GROQ_API_KEY,
-      model: readFlag(args, 'model') || process.env.GROQ_MODEL || '',
+      model: readFlag(args, 'model') || process.env.GROQ_MODEL || getModelForProvider('groq'),
     };
   }
   if (provider === 'deepseek') {
     return {
       baseUrl: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1',
       apiKey: process.env.DEEPSEEK_API_KEY,
-      model: readFlag(args, 'model') || process.env.DEEPSEEK_MODEL || '',
+      model: readFlag(args, 'model') || process.env.DEEPSEEK_MODEL || getModelForProvider('deepseek'),
     };
   }
   return {
     baseUrl: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
     apiKey: process.env.OPENAI_API_KEY,
-    model: readFlag(args, 'model') || process.env.OPENAI_MODEL || '',
+    model: readFlag(args, 'model') || process.env.OPENAI_MODEL || getModelForProvider('openai'),
   };
 }
 

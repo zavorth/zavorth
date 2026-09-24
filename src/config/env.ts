@@ -35,12 +35,12 @@ const providerSchema = z.object({
   HF_TOKEN: str(),
   ELEVENLABS_API_KEY: str(),
 
-  GEMINI_MODEL: str('gemini-2.5-flash'),
-  DEEPSEEK_MODEL: str('deepseek-chat'),
-  OPENAI_MODEL: str('gpt-4o-mini'),
-  AIGateway_MODEL: str('gpt-4o-mini'),
-  OPENROUTER_MODEL: str('minimax/minimax-m2.7'),
-  QWEN_MODEL: str('openrouter:qwen/qwen3.5-plus-02-15'),
+  GEMINI_MODEL: str(),
+  DEEPSEEK_MODEL: str(),
+  OPENAI_MODEL: str(),
+  AIGateway_MODEL: str(),
+  OPENROUTER_MODEL: str(),
+  QWEN_MODEL: str(),
 
   AIGateway_BASE_URL: str('http://127.0.0.1:20128/v1'),
   AIGateway_SIDECAR_ENABLED: bool(true),
@@ -132,7 +132,7 @@ const voiceSchema = z.object({
   ZAVORTH_VOICE_ENABLED: bool(false),
   ZAVORTH_AGENT_TTS_VOICE: str(''),
   ELEVENLABS_VOICE_ID: str(),
-  ELEVENLABS_MODEL: str('eleven_multilingual_v2'),
+  ELEVENLABS_MODEL: str(),
 });
 
 // ── Profile / Mode ────────────────────────────────────────────────────────────
@@ -168,7 +168,7 @@ const stitchSchema = z.object({
 // ── Ollama ────────────────────────────────────────────────────────────────────
 const ollamaSchema = z.object({
   OLLAMA_BASE_URL: str('http://localhost:11434/v1'),
-  OLLAMA_MODEL: str('gemma2:2b'),
+  OLLAMA_MODEL: str(),
   OLLAMA_KEEP_ALIVE: str('30s'),
   OLLAMA_AUTO_START: bool(true),
   OLLAMA_START_TIMEOUT_MS: num(15000),

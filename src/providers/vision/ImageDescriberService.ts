@@ -7,6 +7,7 @@ import {
   resolveAuxModel,
   type FailedAuxModelResolution,
 } from '../auxiliary/AuxModelResolver.js';
+import type { SelectionRequest, SelectionResult } from '../selection/index.js';
 import { logger } from '../../logger.js';
 
 export type VisionDescribeRequest = {
@@ -62,7 +63,7 @@ export interface ImageDescriberDeps {
   readonly env?: Record<string, string | undefined>;
   readonly describeFn?: VisionDescribeFn;
   readonly findVisionProvider?: () => { id: string } | null;
-  readonly cheapestVisionModelFor?: (providerId: string) => string | null;
+  readonly selectVisionModel?: (req: SelectionRequest) => SelectionResult;
 }
 
 function defaultDescribeFn(request: VisionDescribeRequest): Promise<string> {
@@ -91,23 +92,21 @@ export class ImageDescriberService {
   private readonly env: Record<string, string | undefined>;
   private readonly describeFn: VisionDescribeFn;
   private readonly findVisionProvider: () => { id: string } | null;
-  private readonly cheapestVisionModelFor?: (providerId: string) => string | null;
+  private readonly selectVisionModel?: (req: SelectionRequest) => SelectionResult;
   private readonly cache = new Map<string, string>();
 
   constructor(deps: ImageDescriberDeps = {}) {
     this.env = deps.env ?? process.env;
     this.describeFn = deps.describeFn ?? defaultDescribeFn;
     this.findVisionProvider = deps.findVisionProvider ?? (() => getBestProvider('vision'));
-    this.cheapestVisionModelFor = deps.cheapestVisionModelFor;
+    this.selectVisionModel = deps.selectVisionModel;
   }
 
   resolveTarget(): VisionTarget {
     const resolution = resolveAuxModel('vision', {
       env: this.env,
       findProvider: this.findVisionProvider,
-      cheapestModelFor: this.cheapestVisionModelFor
-        ? (providerId) => this.cheapestVisionModelFor?.(providerId) ?? null
-        : undefined,
+      selectModel: this.selectVisionModel,
     });
     if (!resolution.ok) {
       throw new VisionDescriberUnavailableError(unavailableMessage(resolution));

@@ -1,6 +1,6 @@
 import { logger } from '../logger.js';
 import OpenAI from 'openai';
-import { config } from '../config/index.js';
+import { config, getModelForProvider } from '../config/index.js';
 import { extractFunctionToolCalls } from './openaiToolCalls.js';
 import { convertChatMessagesToOpenAI } from './openaiMessageConversion.js';
 import {
@@ -54,7 +54,7 @@ export class OpenAIProvider implements ILlmProvider {
           options,
         });
         const response = await client.chat.completions.create({
-          model: options?.modelName || config.openaiModel,
+          model: options?.modelName || config.openaiModel || getModelForProvider('openai'),
           messages: convertChatMessagesToOpenAI(messages),
           tools: nativeToolPayload.tools,
           ...nativeToolPayload.extraBody,
@@ -101,7 +101,7 @@ export class OpenAIProvider implements ILlmProvider {
           options,
         });
         const stream = await client.chat.completions.create({
-          model: options?.modelName || config.openaiModel,
+          model: options?.modelName || config.openaiModel || getModelForProvider('openai'),
           messages: convertChatMessagesToOpenAI(messages),
           tools: nativeToolPayload.tools,
           ...nativeToolPayload.extraBody,

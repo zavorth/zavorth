@@ -1,4 +1,7 @@
-import { UNIVERSAL_PROVIDER_CATALOG } from '../../services/providers/catalog/UniversalProviderCatalog.js';
+import {
+  UNIVERSAL_PROVIDER_CATALOG,
+  resolveProviderDefaultModel,
+} from '../../services/providers/catalog/UniversalProviderCatalog.js';
 
 export type DetectedProvider = {
   provider: string;
@@ -30,7 +33,7 @@ export function detectAvailableProviders(): DetectedProvider[] {
         provider: entry.id,
         envKey: matchedKey,
         apiKey,
-        defaultModel: entry.defaultModel || 'default',
+        defaultModel: resolveProviderDefaultModel(entry.id) || 'default',
       });
     }
   }
@@ -38,6 +41,5 @@ export function detectAvailableProviders(): DetectedProvider[] {
 }
 
 export function getDefaultModelForProvider(provider: string): string {
-  const entry = UNIVERSAL_PROVIDER_CATALOG.find((e) => e.id === provider);
-  return entry?.defaultModel || 'default';
+  return resolveProviderDefaultModel(provider) || 'default';
 }

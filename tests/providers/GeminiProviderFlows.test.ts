@@ -131,6 +131,7 @@ async function collectStreamEvents(
 describe('GeminiProvider golden flows', () => {
   const originalGeminiApiKey = config.geminiApiKey;
   const originalGeminiApiKeys = [...config.geminiApiKeys];
+  const originalGeminiModel = config.geminiModel;
   const originalGeminiApiBaseUrl = config.geminiApiBaseUrl;
   const originalGeminiApiVersion = config.geminiApiVersion;
   const originalGeminiApiClient = config.geminiApiClient;
@@ -145,6 +146,7 @@ describe('GeminiProvider golden flows', () => {
     MockGoogleGenerativeAI.mockClear();
     (asPartial(config)).cloudflareAiGatewayEnabled = false;
     (asPartial(config)).cloudflareAiGatewayBaseUrl = '';
+    (asPartial(config)).geminiModel = 'gemini-test-model';
     (asPartial(config)).geminiApiBaseUrl = '';
     (asPartial(config)).geminiApiVersion = '';
     (asPartial(config)).geminiApiClient = '';
@@ -156,6 +158,7 @@ describe('GeminiProvider golden flows', () => {
   afterEach(() => {
     (asPartial(config)).geminiApiKey = originalGeminiApiKey;
     (asPartial(config)).geminiApiKeys = [...originalGeminiApiKeys];
+    (asPartial(config)).geminiModel = originalGeminiModel;
     (asPartial(config)).geminiApiBaseUrl = originalGeminiApiBaseUrl;
     (asPartial(config)).geminiApiVersion = originalGeminiApiVersion;
     (asPartial(config)).geminiApiClient = originalGeminiApiClient;
