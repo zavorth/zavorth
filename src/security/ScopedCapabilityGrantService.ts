@@ -1,10 +1,9 @@
 import { v4 as uuidv4 } from 'uuid';
 
 /**
- * F26.5 — Scoped capability grants: NL-friendly, TTL-enforced, reversibility-aware.
- * Operates on top of the existing ToolApprovalEnvelope semantics (deadline is
- * honored by the envelope's TTL). This service crafts and later verifies scoped
- * grants for capability execution, without coupling to any specific surface.
+ * Scoped capability grants: TTL-enforced, reversibility-aware, NL-friendly.
+ * Crafted and verified without coupling to any specific surface so callers
+ * can answer who can do what, until when, with which impact.
  */
 
 export type CapabilityGrantInput = {

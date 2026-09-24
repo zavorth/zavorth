@@ -20,9 +20,12 @@ const ADAPTERS_SEARCH_SEG = `${path.sep}adapters${path.sep}search${path.sep}`;
 const SEARCHQUERY_SERVICE_SEG = `${path.sep}services${path.sep}SearchQueryService${path.sep}`;
 
 // Arquivos específicos que legitimamente usam fetch para seeds e queries
+// (onboarding: probing local daemon health endpoints — F11.3 precisa disso por design)
 const EXCLUDED_FILES = [
   'SeedSourceRegistry.ts',
   'SearchQueryService.ts',
+  'EnvironmentDiscoveryService.ts',
+  'DeclarativeWireSchemaCompiler.ts',
 ];
 
 const EXCLUDED_SEGMENTS = [

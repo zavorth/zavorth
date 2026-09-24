@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-23T20:47:17.659Z",
+  "generatedAt": "2026-09-24T05:19:56.168Z",
   "intent": "Public surface baseline. Exported symbols in contracts and index barrels cannot be removed without @deprecated notice.",
   "surface": {
     "src/acp/index.ts": [
@@ -4589,6 +4589,22 @@
       "createStructuredAgentRunAction",
       "isStructuredAgentRunAction"
     ],
+    "src/contracts/runtime/TaskRouteContract.ts": [
+      "TASK_ROUTE_EFFORTS",
+      "TASK_ROUTE_FALLBACK_KEY",
+      "TASK_ROUTE_ROLES",
+      "TaskRouteBinding",
+      "TaskRouteEffort",
+      "TaskRouteRole",
+      "TaskRouteSource",
+      "TaskRouteTable",
+      "createEmptyTaskRouteTable",
+      "isTaskRouteEffort",
+      "isTaskRouteRole",
+      "normalizeTaskRouteBinding",
+      "normalizeTaskRouteKey",
+      "parseTaskRouteKey"
+    ],
     "src/contracts/runtime/ZavorthAgentCapabilityAssimilationContract.ts": [
       "ZAVORTH_AGENT_CAPABILITY_ASSIMILATION_CONTRACT_VERSION",
       "ZavorthAgentCapabilityAssimilationCategory",
@@ -6554,6 +6570,30 @@
       "loadDiskProviderPlugins",
       "registerBatch",
       "registerPlugin"
+    ],
+    "src/providers/selection/index.ts": [
+      "CandidateCapabilities",
+      "CandidateModel",
+      "CapabilityFilter",
+      "ModelPin",
+      "ModelSelectionEngine",
+      "STRATEGY_WEIGHTS",
+      "ScoredCandidate",
+      "ScoringWeights",
+      "SelectionEngineDeps",
+      "SelectionErrorCode",
+      "SelectionRequest",
+      "SelectionResult",
+      "SelectionSource",
+      "SelectionStrategy",
+      "TombstoneEntry",
+      "TombstoneStore",
+      "getDefaultModelSelectionEngine",
+      "getDefaultTombstoneStore",
+      "loadCatalogCandidates",
+      "resolveEnvModelPin",
+      "scoreCandidates",
+      "selectModel"
     ],
     "src/providers/thinking/index.ts": [
       "AnthropicThinking",
