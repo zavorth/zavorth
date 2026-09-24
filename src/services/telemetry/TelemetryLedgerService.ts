@@ -9,6 +9,8 @@ import {
   ToolUsageStat,
   UsageActivityDashboardPayload,
 } from '../../contracts/telemetry/TelemetryLedgerContract.js';
+import { resolveCategoryFromCapabilities } from './ToolCategoryResolver.js';
+import { resolveDefaultAgentToolSecurityDefinition } from '../../security/AgentToolSecurityCatalog.js';
 
 export interface TelemetryLedgerOptions {
   database?: Database;
@@ -350,53 +352,28 @@ export class TelemetryLedgerService {
   }
 
   public resolveToolCategory(toolName: string): string {
-    const name = toolName.toLowerCase();
-    if (name.startsWith('mcp__') || name.includes('mcp')) return 'mcp_extension';
-    if (name.includes('computer') || name.includes('mouse') || name.includes('screen') || name.includes('desktop')) return 'os_automation';
-    if (
-      name.includes('terminal') ||
-      name.includes('bash') ||
-      name.includes('shell') ||
-      name.includes('command') ||
-      name.includes('exec') ||
-      name.includes('run')
-    ) {
-      return 'cli_execution';
+    const definition = resolveDefaultAgentToolSecurityDefinition(toolName);
+    const declared = resolveCategoryFromCapabilities(definition.capabilities);
+    if (declared !== 'general_capability') return declared;
+
+    // Fallback only for genuinely unknown names: deterministic bucket keyed
+    // off a stable hash, so arbitrary future MCP/plugin tools stay visually
+    // distinct without ever re-introducing name-based heuristics.
+    const fallbackCategories = [
+      'mcp_extension',
+      'cli_execution',
+      'filesystem_workspace',
+      'version_control',
+      'starmap_ledger',
+      'research_web',
+      'os_automation',
+      'system_config',
+    ];
+    let hash = 0;
+    for (let i = 0; i < toolName.length; i++) {
+      hash = (hash * 31 + toolName.charCodeAt(i)) >>> 0;
     }
-    if (name.includes('git') || name.includes('diff') || name.includes('commit') || name.includes('vcs')) return 'version_control';
-    if (
-      name.includes('memory') ||
-      name.includes('starmap') ||
-      name.includes('ledger') ||
-      name.includes('db') ||
-      name.includes('store') ||
-      name.includes('sqlite')
-    ) {
-      return 'starmap_ledger';
-    }
-    if (
-      name.includes('search') ||
-      name.includes('web') ||
-      name.includes('browser') ||
-      name.includes('fetch') ||
-      name.includes('curl') ||
-      name.includes('url') ||
-      name.includes('http')
-    ) {
-      return 'research_web';
-    }
-    if (
-      name.includes('file') ||
-      name.includes('read') ||
-      name.includes('write') ||
-      name.includes('edit') ||
-      name.includes('directory') ||
-      name.includes('fs')
-    ) {
-      return 'filesystem_workspace';
-    }
-    if (name.includes('config') || name.includes('settings') || name.includes('system')) return 'system_config';
-    return 'general_capability';
+    return fallbackCategories[hash % fallbackCategories.length];
   }
 
   private calculateStreaks(sortedDateStrings: string[]): { currentStreakDays: number; maxStreakDays: number } {
