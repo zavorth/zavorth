@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { SystemConfigTool } from '../../src/tools/SystemConfigTool';
+import { SystemConfigTool, ConfigRateLimitError } from '../../src/tools/SystemConfigTool';
 import { SubsystemRegistry } from '../../src/services/selfconfig/SubsystemRegistry';
 import { TaskRouteSubsystem } from '../../src/services/selfconfig/TaskRouteSubsystem';
 import { TaskRouteService } from '../../src/services/llm/TaskRouteService';
@@ -9,6 +9,8 @@ import { TaskRouteStoreService } from '../../src/services/llm/TaskRouteStoreServ
 import { OrderedApprovalQueueService } from '../../src/application/governance/OrderedApprovalQueueService';
 import { ConfigSensitivityGate } from '../../src/config/configSensitivity';
 import type { SelfConfigSubsystem } from '../../src/contracts/selfconfig/SelfConfigSubsystemContract';
+import { SystemLifecycleBus } from '../../src/services/lifecycle/SystemLifecycleBus';
+import { UnifiedApprovalHarnessService } from '../../src/services/approval/UnifiedApprovalHarnessService';
 
 const SCOPE = 'user:system-config-test';
 
@@ -26,6 +28,8 @@ type TestContext = {
   routeService: TaskRouteService;
   registry: SubsystemRegistry;
   queue: OrderedApprovalQueueService;
+  harness: UnifiedApprovalHarnessService;
+  bus: SystemLifecycleBus;
   tool: SystemConfigTool;
 };
 
@@ -37,19 +41,29 @@ function createContext(): TestContext {
   const registry = new SubsystemRegistry();
   registry.register(new TaskRouteSubsystem({ routeService, scopeId: SCOPE }));
   const queue = new OrderedApprovalQueueService();
+  const bus = new SystemLifecycleBus();
+  const harness = new UnifiedApprovalHarnessService({ lifecycleBus: bus, queueService: queue });
   const tool = new SystemConfigTool({
     registry,
     approvalQueue: queue,
+    harness,
+    lifecycleBus: bus,
     sessionId: 'sess-test',
     gate: new ConfigSensitivityGate({ projectRoot: tmp }),
     channel: 'conversation',
   });
-  return { tmp, routeService, registry, queue, tool };
+  return { tmp, routeService, registry, queue, harness, bus, tool };
 }
 
 async function proposeValidChange(ctx: TestContext): Promise<{ approvalId: string }> {
   const result = JSON.parse(
-    await ctx.tool.execute({ action: 'propose', subsystemId: 'llm-routes', change: VALID_SET_CHANGE }),
+    await ctx.tool.execute({
+      action: 'propose',
+      subsystemId: 'llm-routes',
+      change: VALID_SET_CHANGE,
+      rationale: 'Update task route for testing',
+      expectedOutcome: 'Route set to gemini-3.8-flash',
+    }),
   );
   expect(result.status).toBe('pending');
   return { approvalId: result.approvalId };
@@ -88,8 +102,33 @@ describe('SystemConfigTool', () => {
       'Unknown subsystem "nope"',
     );
     await expect(
-      ctx.tool.execute({ action: 'propose', subsystemId: 'nope', change: VALID_SET_CHANGE }),
+      ctx.tool.execute({
+        action: 'propose',
+        subsystemId: 'nope',
+        change: VALID_SET_CHANGE,
+        rationale: 'test',
+        expectedOutcome: 'test',
+      }),
     ).rejects.toThrow('Unknown subsystem "nope"');
+  });
+
+  it('requires rationale and expectedOutcome for propose', async () => {
+    await expect(
+      ctx.tool.execute({
+        action: 'propose',
+        subsystemId: 'llm-routes',
+        change: VALID_SET_CHANGE,
+      }),
+    ).rejects.toThrow('Field "rationale"');
+
+    await expect(
+      ctx.tool.execute({
+        action: 'propose',
+        subsystemId: 'llm-routes',
+        change: VALID_SET_CHANGE,
+        rationale: 'Valid rationale',
+      }),
+    ).rejects.toThrow('Field "expectedOutcome"');
   });
 
   it('returns invalid without enqueuing when the change fails validation', async () => {
@@ -98,6 +137,8 @@ describe('SystemConfigTool', () => {
         action: 'propose',
         subsystemId: 'llm-routes',
         change: { operation: 'set', taskKey: 'code', provider: 'gemini' },
+        rationale: 'Invalid partial change',
+        expectedOutcome: 'Should fail validation',
       }),
     );
     expect(result.status).toBe('invalid');
@@ -105,17 +146,23 @@ describe('SystemConfigTool', () => {
     expect(ctx.queue.getPendingItems()).toHaveLength(0);
   });
 
-  it('enqueues a valid proposal and reports it as pending', async () => {
+  it('enqueues a valid proposal, computes semanticDiff, and reports it as pending', async () => {
     const proposed = JSON.parse(
       await ctx.tool.execute({
         action: 'propose',
         subsystemId: 'llm-routes',
         change: VALID_SET_CHANGE,
+        rationale: 'Route coding to gemini',
+        expectedOutcome: 'High effort code generation',
       }),
     );
     expect(proposed.status).toBe('pending');
     expect(proposed.approvalId).toBeTruthy();
     expect(proposed.actionName).toBe('system_config:llm-routes');
+    expect(proposed.rationale).toBe('Route coding to gemini');
+    expect(proposed.expectedOutcome).toBe('High effort code generation');
+    expect(proposed.semanticDiff).toBeDefined();
+    expect(proposed.semanticDiff.modifiedKeys).toContain('taskKey');
 
     const status = JSON.parse(
       await ctx.tool.execute({ action: 'status', approvalId: proposed.approvalId }),
@@ -177,6 +224,8 @@ describe('SystemConfigTool', () => {
         action: 'propose',
         subsystemId: 'llm-routes',
         change: { ...VALID_SET_CHANGE, taskKey: 'research', model: 'gemini-3.8-pro' },
+        rationale: 'Route research',
+        expectedOutcome: 'High capability research',
       }),
     );
     expect(second.status).toBe('auto_approved');
@@ -197,11 +246,206 @@ describe('SystemConfigTool', () => {
         action: 'propose',
         subsystemId: 'llm-routes',
         change: { ...VALID_SET_CHANGE, 'secrets.token': 'raw-value' },
+        rationale: 'Touch secret',
+        expectedOutcome: 'Blocked',
       }),
     );
     expect(result.status).toBe('blocked');
     expect(result.unlockHint).toContain('zavorth config unlock');
     expect(ctx.queue.getPendingItems()).toHaveLength(0);
+  });
+
+  it('enforces anti-flood rate limit: 6th pending proposal throws ConfigRateLimitError', async () => {
+    for (let i = 1; i <= 5; i += 1) {
+      const res = JSON.parse(
+        await ctx.tool.execute({
+          action: 'propose',
+          subsystemId: 'llm-routes',
+          change: { ...VALID_SET_CHANGE, taskKey: `task-${i}` },
+          rationale: `Proposal ${i}`,
+          expectedOutcome: `Set task ${i}`,
+        }),
+      );
+      expect(res.status).toBe('pending');
+    }
+
+    await expect(
+      ctx.tool.execute({
+        action: 'propose',
+        subsystemId: 'llm-routes',
+        change: { ...VALID_SET_CHANGE, taskKey: 'task-6' },
+        rationale: 'Proposal 6',
+        expectedOutcome: 'Should trigger rate limit',
+      }),
+    ).rejects.toThrow(ConfigRateLimitError);
+  });
+
+  it('emits config:proposed and config:applied lifecycle events on the bus', async () => {
+    const events: string[] = [];
+    ctx.bus.on('config:proposed', () => {
+      events.push('proposed');
+    });
+    ctx.bus.on('config:applied', () => {
+      events.push('applied');
+    });
+
+    const { approvalId } = await proposeValidChange(ctx);
+    expect(events).toContain('proposed');
+
+    ctx.queue.advance({ approvalId, choice: 'once', resolvedBy: 'operator' });
+    await ctx.tool.execute({ action: 'apply', approvalId });
+    expect(events).toContain('applied');
+  });
+
+  it('canary apply: restores snapshot and emits config:rolled_back when healthcheck fails', async () => {
+    const rollbackEvents: unknown[] = [];
+    ctx.bus.on('config:rolled_back', (payload) => {
+      rollbackEvents.push(payload);
+    });
+
+    let liveValue = 'initial';
+    const failingSubsystem: SelfConfigSubsystem = {
+      id: 'canary-fail',
+      sensitivity: 'normal',
+      describe: () => ({
+        summary: 'Subsystem with failing healthcheck',
+        state: { val: liveValue },
+        changeSchema: { type: 'object' },
+      }),
+      validate: () => ({ ok: true }),
+      apply: (change) => {
+        liveValue = String(change.val);
+        return { val: liveValue };
+      },
+      snapshot: () => ({ val: liveValue }),
+      restore: (snap) => {
+        liveValue = String(snap.val);
+      },
+      healthcheck: () => false,
+    };
+    ctx.registry.register(failingSubsystem);
+
+    const prop = JSON.parse(
+      await ctx.tool.execute({
+        action: 'propose',
+        subsystemId: 'canary-fail',
+        change: { val: 'corrupted' },
+        rationale: 'Try canary change',
+        expectedOutcome: 'Fail healthcheck and auto-rollback',
+      }),
+    );
+    ctx.queue.advance({ approvalId: prop.approvalId, choice: 'once' });
+
+    const applyRes = JSON.parse(
+      await ctx.tool.execute({ action: 'apply', approvalId: prop.approvalId }),
+    );
+    expect(applyRes.status).toBe('rolled_back');
+    expect(applyRes.error).toBe('HEALTHCHECK_FAILED');
+    expect(liveValue).toBe('initial');
+    expect(rollbackEvents).toHaveLength(1);
+  });
+
+  it('canary apply: restores snapshot and emits config:rolled_back when apply throws', async () => {
+    let liveValue = 'initial';
+    const throwingSubsystem: SelfConfigSubsystem = {
+      id: 'canary-throw',
+      sensitivity: 'normal',
+      describe: () => ({
+        summary: 'Subsystem that throws on apply',
+        state: { val: liveValue },
+        changeSchema: { type: 'object' },
+      }),
+      validate: () => ({ ok: true }),
+      apply: () => {
+        liveValue = 'crashed';
+        throw new Error('Disk write failed');
+      },
+      snapshot: () => ({ val: liveValue }),
+      restore: (snap) => {
+        liveValue = String(snap.val);
+      },
+    };
+    ctx.registry.register(throwingSubsystem);
+
+    const prop = JSON.parse(
+      await ctx.tool.execute({
+        action: 'propose',
+        subsystemId: 'canary-throw',
+        change: { val: 'new' },
+        rationale: 'Try exploding change',
+        expectedOutcome: 'Restore snapshot',
+      }),
+    );
+    ctx.queue.advance({ approvalId: prop.approvalId, choice: 'once' });
+
+    const applyRes = JSON.parse(
+      await ctx.tool.execute({ action: 'apply', approvalId: prop.approvalId }),
+    );
+    expect(applyRes.status).toBe('rolled_back');
+    expect(applyRes.error).toContain('Disk write failed');
+    expect(liveValue).toBe('initial');
+  });
+
+  it('batch saga: executes batch proposals atomically with reverse compensation on failure', async () => {
+    let firstVal = 'v1';
+    let secondVal = 'v2';
+
+    const sub1: SelfConfigSubsystem = {
+      id: 'batch-sub1',
+      sensitivity: 'normal',
+      describe: () => ({ summary: 'sub1', state: { val: firstVal }, changeSchema: {} }),
+      validate: () => ({ ok: true }),
+      apply: (c) => {
+        firstVal = String(c.val);
+        return { val: firstVal };
+      },
+      snapshot: () => ({ val: firstVal }),
+      restore: (s) => {
+        firstVal = String(s.val);
+      },
+    };
+
+    const sub2: SelfConfigSubsystem = {
+      id: 'batch-sub2',
+      sensitivity: 'normal',
+      describe: () => ({ summary: 'sub2', state: { val: secondVal }, changeSchema: {} }),
+      validate: () => ({ ok: true }),
+      apply: () => {
+        throw new Error('Step 2 fatal crash');
+      },
+      snapshot: () => ({ val: secondVal }),
+      restore: (s) => {
+        secondVal = String(s.val);
+      },
+    };
+
+    ctx.registry.register(sub1);
+    ctx.registry.register(sub2);
+
+    const batchPropose = JSON.parse(
+      await ctx.tool.execute({
+        action: 'batch_propose',
+        steps: [
+          { subsystemId: 'batch-sub1', change: { val: 'new-v1' } },
+          { subsystemId: 'batch-sub2', change: { val: 'new-v2' } },
+        ],
+        rationale: 'Update both subsystems',
+        expectedOutcome: 'All or nothing',
+      }),
+    );
+
+    expect(batchPropose.status).toBe('pending');
+    expect(batchPropose.stepsCount).toBe(2);
+
+    ctx.queue.advance({ approvalId: batchPropose.approvalId, choice: 'once' });
+
+    const batchApply = JSON.parse(
+      await ctx.tool.execute({ action: 'batch_apply', approvalId: batchPropose.approvalId }),
+    );
+
+    expect(batchApply.status).toBe('rolled_back');
+    expect(batchApply.failedStep).toBe(1);
+    expect(firstVal).toBe('v1'); // Rolled back via reverse compensation
   });
 
   it('operates an externally registered subsystem without core changes', async () => {
@@ -234,6 +478,8 @@ describe('SystemConfigTool', () => {
         action: 'propose',
         subsystemId: 'probe-config',
         change: { value: 'updated' },
+        rationale: 'Update probe',
+        expectedOutcome: 'Probe set to updated',
       }),
     );
     expect(proposed.status).toBe('pending');
@@ -257,7 +503,12 @@ describe('SystemConfigTool', () => {
 
   it('rejects propose without a change object and invalid actions', async () => {
     await expect(
-      ctx.tool.execute({ action: 'propose', subsystemId: 'llm-routes' }),
+      ctx.tool.execute({
+        action: 'propose',
+        subsystemId: 'llm-routes',
+        rationale: 'test',
+        expectedOutcome: 'test',
+      }),
     ).rejects.toThrow('Field "change" (object) is required');
     await expect(ctx.tool.execute({ action: 'explode' })).rejects.toThrow('Action is invalid');
   });

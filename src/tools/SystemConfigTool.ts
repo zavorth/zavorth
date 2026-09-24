@@ -11,27 +11,89 @@ import {
 } from '../application/governance/OrderedApprovalQueueService.js';
 import type { ApprovalPostureRiskLevel } from '../domain/governance/posture/ApprovalPostureContract.js';
 import { ConfigSensitivityGate } from '../config/configSensitivity.js';
+import type {
+  BatchConfigStep,
+  ConfigSemanticDiff,
+} from '../contracts/approval/UnifiedApprovalContract.js';
+import {
+  type UnifiedApprovalHarnessService,
+  getUnifiedApprovalHarness,
+} from '../services/approval/UnifiedApprovalHarnessService.js';
+import {
+  type SystemLifecycleBus,
+  getSystemLifecycleBus,
+} from '../services/lifecycle/SystemLifecycleBus.js';
 
-type SystemConfigChannel = 'conversation' | 'cli' | 'dashboard' | 'api' | 'system';
+export type SystemConfigChannel = 'conversation' | 'cli' | 'dashboard' | 'api' | 'system';
 
-type SystemConfigToolRuntime = {
+export class ConfigRateLimitError extends Error {
+  public readonly code = 'RATE_LIMIT_EXCEEDED';
+
+  constructor(message = 'Rate limit exceeded: maximum 5 pending proposals allowed per session.') {
+    super(message);
+    this.name = 'ConfigRateLimitError';
+  }
+}
+
+export type SystemConfigToolRuntime = {
   registry: SubsystemRegistry;
   approvalQueue?: OrderedApprovalQueueService;
+  harness?: UnifiedApprovalHarnessService;
+  lifecycleBus?: SystemLifecycleBus;
   sessionId?: string;
   gate?: ConfigSensitivityGate;
   channel?: SystemConfigChannel;
 };
 
 type ProposalRecord = {
+  readonly id: string;
   readonly subsystemId: string;
+  readonly sessionId: string;
   readonly change: Record<string, unknown>;
+  readonly rationale: string;
+  readonly expectedOutcome: string;
+  readonly semanticDiff: ConfigSemanticDiff;
+  readonly riskLevel: ApprovalPostureRiskLevel;
   applied: boolean;
+  rolledBack?: boolean;
+};
+
+type BatchProposalRecord = {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly steps: readonly BatchConfigStep[];
+  readonly rationale: string;
+  readonly expectedOutcome: string;
+  readonly riskLevel: ApprovalPostureRiskLevel;
+  applied: boolean;
+  rolledBack?: boolean;
 };
 
 function mapSensitivityToRisk(sensitivity: SelfConfigSensitivity): ApprovalPostureRiskLevel {
   if (sensitivity === 'critical') return 'critical';
   if (sensitivity === 'sensitive') return 'high';
   return 'medium';
+}
+
+export function computeSemanticDiff(
+  beforeState: Record<string, unknown>,
+  change: Record<string, unknown>,
+): ConfigSemanticDiff {
+  const before: Record<string, unknown> = {};
+  const after: Record<string, unknown> = {};
+  const modifiedKeys: string[] = [];
+
+  for (const [key, val] of Object.entries(change)) {
+    modifiedKeys.push(key);
+    before[key] = beforeState[key] !== undefined ? beforeState[key] : null;
+    after[key] = val;
+  }
+
+  return {
+    before,
+    after,
+    modifiedKeys,
+  };
 }
 
 export class SystemConfigTool extends BaseTool {
@@ -44,9 +106,9 @@ export class SystemConfigTool extends BaseTool {
     properties: {
       action: {
         type: 'string',
-        enum: ['list', 'get', 'propose', 'status', 'apply'],
+        enum: ['list', 'get', 'propose', 'status', 'apply', 'batch_propose', 'batch_apply'],
         description:
-          'list shows registered subsystems; get returns current state and the change schema of one subsystem; propose submits a validated change for approval; status reports the decision of a proposal; apply executes an approved proposal.',
+          'list shows registered subsystems; get returns current state and the change schema of one subsystem; propose submits a validated change for approval; status reports the decision of a proposal; apply executes an approved proposal with canary safety; batch_propose submits multiple changes; batch_apply executes multiple changes as an atomic saga with rollback.',
       },
       subsystemId: {
         type: 'string',
@@ -57,15 +119,28 @@ export class SystemConfigTool extends BaseTool {
         description:
           'Change payload for action=propose, shaped per the subsystem changeSchema returned by action=get.',
       },
+      rationale: {
+        type: 'string',
+        description: 'Explanation of why this change is necessary. Required for action=propose.',
+      },
+      expectedOutcome: {
+        type: 'string',
+        description: 'Expected operational result of applying this change. Required for action=propose.',
+      },
       approvalId: {
         type: 'string',
-        description: 'Proposal id returned by action=propose. Required for status and apply.',
+        description: 'Proposal id returned by action=propose or batch_propose. Required for status, apply, and batch_apply.',
+      },
+      steps: {
+        type: 'array',
+        description: 'Array of { subsystemId, change } steps for action=batch_propose.',
       },
     },
     required: ['action'],
   };
 
   private readonly proposals = new Map<string, ProposalRecord>();
+  private readonly batchProposals = new Map<string, BatchProposalRecord>();
 
   constructor(private readonly runtime: SystemConfigToolRuntime) {
     super();
@@ -87,11 +162,17 @@ export class SystemConfigTool extends BaseTool {
       return JSON.stringify(this.handleStatus(args), null, 2);
     }
     if (action === 'apply') {
-      return JSON.stringify(this.handleApply(args), null, 2);
+      return JSON.stringify(await this.handleApply(args), null, 2);
+    }
+    if (action === 'batch_propose') {
+      return JSON.stringify(this.handleBatchPropose(args), null, 2);
+    }
+    if (action === 'batch_apply') {
+      return JSON.stringify(await this.handleBatchApply(args), null, 2);
     }
 
     throw new Error(
-      'Action is invalid. Use "list", "get", "propose", "status" or "apply".',
+      'Action is invalid. Use "list", "get", "propose", "status", "apply", "batch_propose" or "batch_apply".',
     );
   }
 
@@ -125,6 +206,10 @@ export class SystemConfigTool extends BaseTool {
   private handlePropose(args: Record<string, unknown>): Record<string, unknown> {
     const subsystem = this.requireSubsystem(args);
     const change = this.requireChange(args);
+    const rationale = this.requireRationale(args);
+    const expectedOutcome = this.requireExpectedOutcome(args);
+
+    this.assertRateLimit();
 
     const gateDecision = this.gate().assertWritable({
       fields: Object.keys(change),
@@ -148,22 +233,49 @@ export class SystemConfigTool extends BaseTool {
       return {
         status: 'invalid',
         subsystemId: subsystem.id,
-        errors: validation.errors,
+        errors: 'errors' in validation ? validation.errors : [],
         message: 'Proposal failed validation; nothing was enqueued.',
       };
     }
+
+    const description = subsystem.describe();
+    const semanticDiff = computeSemanticDiff(description.state, change);
+    const riskLevel = mapSensitivityToRisk(subsystem.sensitivity);
 
     const item = this.queue().enqueue({
       sessionId: this.sessionId(),
       actionName: `system_config:${subsystem.id}`,
       summary: `${subsystem.id}: ${JSON.stringify(change)}`,
-      riskLevel: mapSensitivityToRisk(subsystem.sensitivity),
-      diffText: JSON.stringify(change),
+      riskLevel,
+      diffText: JSON.stringify(semanticDiff),
     });
+
+    this.harness().registerPendingApproval({
+      approvalId: item.approvalId,
+      actionName: item.actionName,
+      sessionId: this.sessionId(),
+      riskLevel,
+    });
+
     this.proposals.set(item.approvalId, {
+      id: item.approvalId,
+      subsystemId: subsystem.id,
+      sessionId: this.sessionId(),
+      change,
+      rationale,
+      expectedOutcome,
+      semanticDiff,
+      riskLevel,
+      applied: false,
+    });
+
+    this.bus().publish('config:proposed', {
+      proposalId: item.approvalId,
       subsystemId: subsystem.id,
       change,
-      applied: false,
+      rationale,
+      expectedOutcome,
+      semanticDiff,
     });
 
     const autoApproved = item.status === 'auto_approved';
@@ -172,6 +284,9 @@ export class SystemConfigTool extends BaseTool {
       approvalId: item.approvalId,
       subsystemId: subsystem.id,
       actionName: item.actionName,
+      rationale,
+      expectedOutcome,
+      semanticDiff,
       next: autoApproved
         ? 'Approved by an active standing grant; run action=apply with this approvalId.'
         : 'Poll with action=status; after the operator decides, run action=apply with this approvalId.',
@@ -180,18 +295,31 @@ export class SystemConfigTool extends BaseTool {
 
   private handleStatus(args: Record<string, unknown>): Record<string, unknown> {
     const approvalId = this.requireApprovalId(args);
-    this.requireProposal(approvalId);
 
-    const receipt = this.queue().getReceipt(approvalId);
+    if (this.batchProposals.has(approvalId)) {
+      return this.handleBatchStatus(approvalId);
+    }
+
+    const proposal = this.requireProposal(approvalId);
+
+    const receipt = this.queue().getReceipt(approvalId) || this.harness().getReceipt(approvalId);
     if (receipt) {
+      const choice = 'choice' in receipt ? receipt.choice : 'once';
+      const resolvedBy = 'resolvedBy' in receipt ? receipt.resolvedBy : 'operator';
+      const resolvedAt = 'resolvedAt' in receipt ? receipt.resolvedAt : new Date().toISOString();
+      const reason = receipt.reason ?? null;
+
       return {
         status: 'decided',
         approvalId,
-        decision: receipt.status,
-        choice: receipt.choice,
-        resolvedBy: receipt.resolvedBy,
-        resolvedAt: receipt.resolvedAt,
-        reason: receipt.reason ?? null,
+        decision: this.isReceiptApproved(receipt) ? 'approved' : 'denied',
+        choice,
+        resolvedBy,
+        resolvedAt,
+        reason,
+        rationale: proposal.rationale,
+        expectedOutcome: proposal.expectedOutcome,
+        semanticDiff: proposal.semanticDiff,
       };
     }
 
@@ -204,6 +332,9 @@ export class SystemConfigTool extends BaseTool {
         queuePosition: index + 1,
         summary: pending[index].summary,
         riskLevel: pending[index].riskLevel,
+        rationale: proposal.rationale,
+        expectedOutcome: proposal.expectedOutcome,
+        semanticDiff: proposal.semanticDiff,
         message: 'Waiting for an operator decision.',
       };
     }
@@ -213,21 +344,25 @@ export class SystemConfigTool extends BaseTool {
     );
   }
 
-  private handleApply(args: Record<string, unknown>): Record<string, unknown> {
+  private async handleApply(args: Record<string, unknown>): Promise<Record<string, unknown>> {
     const approvalId = this.requireApprovalId(args);
     const proposal = this.requireProposal(approvalId);
 
     if (proposal.applied) {
       throw new Error(`Proposal "${approvalId}" was already applied.`);
     }
+    if (proposal.rolledBack) {
+      throw new Error(`Proposal "${approvalId}" was rolled back; create a fresh proposal.`);
+    }
 
-    const receipt = this.queue().getReceipt(approvalId);
+    const receipt = this.queue().getReceipt(approvalId) || this.harness().getReceipt(approvalId);
     if (!receipt) {
       throw new Error(
         `Approval "${approvalId}" is still pending; the operator must decide it before apply.`,
       );
     }
-    if (receipt.status === 'denied') {
+    const isApproved = this.isReceiptApproved(receipt);
+    if (!isApproved) {
       throw new Error(
         `Approval "${approvalId}" was denied: ${receipt.reason || 'denied by operator'}`,
       );
@@ -262,29 +397,356 @@ export class SystemConfigTool extends BaseTool {
         status: 'invalid',
         approvalId,
         subsystemId: proposal.subsystemId,
-        errors: validation.errors,
+        errors: 'errors' in validation ? validation.errors : [],
         message: 'Configuration changed since the proposal was created; re-run action=propose.',
       };
     }
 
-    const result = subsystem.apply(proposal.change);
+    const snapshot = subsystem.snapshot ? subsystem.snapshot() : undefined;
+    let result: Record<string, unknown>;
+
+    try {
+      result = await Promise.resolve(subsystem.apply(proposal.change));
+    } catch (applyError) {
+      if (snapshot && subsystem.restore) {
+        await Promise.resolve(subsystem.restore(snapshot));
+        proposal.rolledBack = true;
+        const errMessage = applyError instanceof Error ? applyError.message : String(applyError);
+        this.bus().publish('config:rolled_back', {
+          proposalId: approvalId,
+          subsystemId: proposal.subsystemId,
+          reason: errMessage,
+        });
+        return {
+          status: 'rolled_back',
+          approvalId,
+          subsystemId: proposal.subsystemId,
+          error: errMessage,
+          message: 'Subsystem threw an error during apply; automatically restored to snapshot.',
+        };
+      }
+      throw applyError;
+    }
+
+    if (subsystem.healthcheck) {
+      const healthy = await Promise.resolve(subsystem.healthcheck());
+      if (!healthy) {
+        if (snapshot && subsystem.restore) {
+          await Promise.resolve(subsystem.restore(snapshot));
+          proposal.rolledBack = true;
+          this.bus().publish('config:rolled_back', {
+            proposalId: approvalId,
+            subsystemId: proposal.subsystemId,
+            reason: 'Canary healthcheck failed after apply.',
+          });
+          return {
+            status: 'rolled_back',
+            approvalId,
+            subsystemId: proposal.subsystemId,
+            error: 'HEALTHCHECK_FAILED',
+            message: 'Canary healthcheck failed after apply; automatically restored to snapshot.',
+          };
+        }
+      }
+    }
+
     proposal.applied = true;
+
+    this.bus().publish('config:applied', {
+      proposalId: approvalId,
+      subsystemId: proposal.subsystemId,
+      change: proposal.change,
+      appliedAt: new Date().toISOString(),
+    });
+
+    const choice = 'choice' in receipt ? receipt.choice : 'once';
+    const resolvedBy = 'resolvedBy' in receipt ? receipt.resolvedBy : 'operator';
+    const resolvedAt = 'resolvedAt' in receipt ? receipt.resolvedAt : new Date().toISOString();
+
     return {
       status: 'success',
       approvalId,
       subsystemId: proposal.subsystemId,
       receipt: {
-        choice: receipt.choice,
-        status: receipt.status,
-        resolvedBy: receipt.resolvedBy,
-        resolvedAt: receipt.resolvedAt,
+        choice,
+        status: 'approved',
+        resolvedBy,
+        resolvedAt,
       },
       result,
     };
   }
 
+  private handleBatchPropose(args: Record<string, unknown>): Record<string, unknown> {
+    const rawSteps = args.steps;
+    if (!Array.isArray(rawSteps) || rawSteps.length === 0) {
+      throw new Error('Field "steps" (non-empty array) is required for action "batch_propose".');
+    }
+
+    const rationale = this.requireRationale(args);
+    const expectedOutcome = this.requireExpectedOutcome(args);
+    this.assertRateLimit();
+
+    const steps: BatchConfigStep[] = [];
+    let maxRisk: ApprovalPostureRiskLevel = 'safe';
+
+    for (const rawStep of rawSteps) {
+      if (!rawStep || typeof rawStep !== 'object') {
+        throw new Error('Each item in "steps" must be an object with "subsystemId" and "change".');
+      }
+      const sId = String((rawStep as Record<string, unknown>).subsystemId || '').trim();
+      const change = (rawStep as Record<string, unknown>).change;
+      if (!sId || !change || typeof change !== 'object' || Array.isArray(change)) {
+        throw new Error('Each step requires valid "subsystemId" and "change" object.');
+      }
+
+      const subsystem = this.runtime.registry.get(sId);
+      if (!subsystem) {
+        throw new Error(`Unknown subsystem "${sId}" in batch step.`);
+      }
+
+      const val = subsystem.validate(change as Record<string, unknown>);
+      if (!val.ok) {
+        return {
+          status: 'invalid',
+          subsystemId: sId,
+          errors: 'errors' in val ? val.errors : [],
+          message: `Batch validation failed on subsystem "${sId}".`,
+        };
+      }
+
+      const risk = mapSensitivityToRisk(subsystem.sensitivity);
+      if (risk === 'critical') {
+        maxRisk = 'critical';
+      } else if (risk === 'high' && maxRisk !== 'critical') {
+        maxRisk = 'high';
+      } else if (risk === 'medium' && maxRisk === 'safe') {
+        maxRisk = 'medium';
+      }
+
+      steps.push({
+        subsystemId: sId,
+        change: change as Record<string, unknown>,
+      });
+    }
+
+    const item = this.queue().enqueue({
+      sessionId: this.sessionId(),
+      actionName: `system_config:batch`,
+      summary: `Batch config proposal (${steps.length} steps)`,
+      riskLevel: maxRisk,
+      diffText: JSON.stringify(steps),
+    });
+
+    this.batchProposals.set(item.approvalId, {
+      id: item.approvalId,
+      sessionId: this.sessionId(),
+      steps,
+      rationale,
+      expectedOutcome,
+      riskLevel: maxRisk,
+      applied: false,
+    });
+
+    this.bus().publish('config:proposed', {
+      proposalId: item.approvalId,
+      subsystemId: 'batch',
+      change: { steps },
+      rationale,
+      expectedOutcome,
+      semanticDiff: { before: {}, after: {}, modifiedKeys: steps.map((s) => s.subsystemId) },
+    });
+
+    return {
+      status: item.status,
+      approvalId: item.approvalId,
+      stepsCount: steps.length,
+      rationale,
+      expectedOutcome,
+      next: item.status === 'auto_approved'
+        ? 'Approved by standing grant; run action=batch_apply with this approvalId.'
+        : 'Poll with action=status; after operator decides, run action=batch_apply with this approvalId.',
+    };
+  }
+
+  private handleBatchStatus(approvalId: string): Record<string, unknown> {
+    const proposal = this.batchProposals.get(approvalId);
+    if (!proposal) {
+      throw new Error(`Unknown batch approvalId "${approvalId}".`);
+    }
+
+    const receipt = this.queue().getReceipt(approvalId) || this.harness().getReceipt(approvalId);
+    if (receipt) {
+      return {
+        status: 'decided',
+        approvalId,
+        decision: this.isReceiptApproved(receipt) ? 'approved' : 'denied',
+        stepsCount: proposal.steps.length,
+        resolvedBy: receipt.resolvedBy,
+        resolvedAt: receipt.resolvedAt,
+      };
+    }
+
+    return {
+      status: 'pending',
+      approvalId,
+      stepsCount: proposal.steps.length,
+      message: 'Waiting for operator decision on batch proposal.',
+    };
+  }
+
+  private async handleBatchApply(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const approvalId = this.requireApprovalId(args);
+    const proposal = this.batchProposals.get(approvalId);
+    if (!proposal) {
+      throw new Error(`Unknown batch approvalId "${approvalId}".`);
+    }
+    if (proposal.applied) {
+      throw new Error(`Batch proposal "${approvalId}" was already applied.`);
+    }
+
+    const receipt = this.queue().getReceipt(approvalId) || this.harness().getReceipt(approvalId);
+    if (!receipt) {
+      throw new Error(`Batch approval "${approvalId}" is still pending.`);
+    }
+    const isApproved = this.isReceiptApproved(receipt);
+    if (!isApproved) {
+      throw new Error(`Batch approval "${approvalId}" was denied.`);
+    }
+
+    const appliedSteps: Array<{
+      subsystem: SelfConfigSubsystem;
+      snapshot?: Record<string, unknown>;
+    }> = [];
+
+    for (let i = 0; i < proposal.steps.length; i += 1) {
+      const step = proposal.steps[i];
+      const subsystem = this.runtime.registry.get(step.subsystemId);
+      if (!subsystem) {
+        await this.rollbackBatch(appliedSteps, `Subsystem "${step.subsystemId}" no longer registered`);
+        proposal.rolledBack = true;
+        return {
+          status: 'rolled_back',
+          approvalId,
+          failedStep: i,
+          error: `Subsystem "${step.subsystemId}" missing during batch apply.`,
+        };
+      }
+
+      const snapshot = subsystem.snapshot ? subsystem.snapshot() : undefined;
+      try {
+        await Promise.resolve(subsystem.apply(step.change));
+        appliedSteps.push({ subsystem, snapshot });
+
+        if (subsystem.healthcheck) {
+          const healthy = await Promise.resolve(subsystem.healthcheck());
+          if (!healthy) {
+            await this.rollbackBatch(appliedSteps, `Healthcheck failed for subsystem "${step.subsystemId}"`);
+            proposal.rolledBack = true;
+            return {
+              status: 'rolled_back',
+              approvalId,
+              failedStep: i,
+              error: `Healthcheck failed on step ${i} (${step.subsystemId}).`,
+            };
+          }
+        }
+      } catch (err) {
+        await this.rollbackBatch(appliedSteps, err instanceof Error ? err.message : String(err));
+        proposal.rolledBack = true;
+        return {
+          status: 'rolled_back',
+          approvalId,
+          failedStep: i,
+          error: err instanceof Error ? err.message : String(err),
+        };
+      }
+    }
+
+    proposal.applied = true;
+    this.bus().publish('config:applied', {
+      proposalId: approvalId,
+      subsystemId: 'batch',
+      change: { stepsCount: proposal.steps.length },
+      appliedAt: new Date().toISOString(),
+    });
+
+    return {
+      status: 'success',
+      approvalId,
+      stepsApplied: proposal.steps.length,
+      receipt: {
+        status: 'approved',
+        resolvedBy: receipt.resolvedBy,
+        resolvedAt: receipt.resolvedAt,
+      },
+    };
+  }
+
+  private async rollbackBatch(
+    appliedSteps: Array<{ subsystem: SelfConfigSubsystem; snapshot?: Record<string, unknown> }>,
+    reason: string,
+  ): Promise<void> {
+    for (let i = appliedSteps.length - 1; i >= 0; i -= 1) {
+      const { subsystem, snapshot } = appliedSteps[i];
+      if (snapshot && subsystem.restore) {
+        await Promise.resolve(subsystem.restore(snapshot));
+      }
+    }
+    this.bus().publish('config:rolled_back', {
+      proposalId: 'batch-rollback',
+      subsystemId: 'batch',
+      reason,
+    });
+  }
+
+  private isReceiptApproved(receipt: { status?: string; choice?: string }): boolean {
+    if ('status' in receipt && receipt.status === 'approved') {
+      return true;
+    }
+    if ('choice' in receipt && receipt.choice === 'allow') {
+      return true;
+    }
+    return false;
+  }
+
+  private assertRateLimit(): void {
+    const session = this.sessionId();
+    let pendingCount = 0;
+
+    for (const p of Array.from(this.proposals.values())) {
+      if (p.sessionId === session && !p.applied && !p.rolledBack) {
+        const receipt = this.queue().getReceipt(p.id) || this.harness().getReceipt(p.id);
+        if (!receipt) {
+          pendingCount += 1;
+        }
+      }
+    }
+
+    for (const b of Array.from(this.batchProposals.values())) {
+      if (b.sessionId === session && !b.applied && !b.rolledBack) {
+        const receipt = this.queue().getReceipt(b.id) || this.harness().getReceipt(b.id);
+        if (!receipt) {
+          pendingCount += 1;
+        }
+      }
+    }
+
+    if (pendingCount >= 5) {
+      throw new ConfigRateLimitError('Rate limit exceeded: maximum 5 pending proposals allowed per session.');
+    }
+  }
+
   private queue(): OrderedApprovalQueueService {
     return this.runtime.approvalQueue || defaultOrderedApprovalQueueService;
+  }
+
+  private harness(): UnifiedApprovalHarnessService {
+    return this.runtime.harness || getUnifiedApprovalHarness();
+  }
+
+  private bus(): SystemLifecycleBus {
+    return this.runtime.lifecycleBus || getSystemLifecycleBus();
   }
 
   private gate(): ConfigSensitivityGate {
@@ -321,6 +783,22 @@ export class SystemConfigTool extends BaseTool {
       throw new Error('Field "change" (object) is required for action "propose".');
     }
     return change as Record<string, unknown>;
+  }
+
+  private requireRationale(args: Record<string, unknown>): string {
+    const rationale = String(args.rationale || '').trim();
+    if (!rationale) {
+      throw new Error('Field "rationale" (non-empty string) is required for action "propose".');
+    }
+    return rationale;
+  }
+
+  private requireExpectedOutcome(args: Record<string, unknown>): string {
+    const outcome = String(args.expectedOutcome || '').trim();
+    if (!outcome) {
+      throw new Error('Field "expectedOutcome" (non-empty string) is required for action "propose".');
+    }
+    return outcome;
   }
 
   private requireApprovalId(args: Record<string, unknown>): string {

@@ -1,0 +1,624 @@
+import { v4 as randomUUID } from 'uuid';
+import type { ApprovalPostureRiskLevel } from '../../domain/governance/posture/ApprovalPostureContract.js';
+import type {
+  ActorContext,
+  AdvanceUnifiedApprovalInput,
+  ApprovalChoice,
+  ApprovalReceipt,
+  EvaluateApprovalInput,
+  EvaluateApprovalResult,
+  GrantScope,
+  UnifiedStandingGrant,
+} from '../../contracts/approval/UnifiedApprovalContract.js';
+import {
+  type SystemLifecycleBus,
+  getSystemLifecycleBus,
+} from '../lifecycle/SystemLifecycleBus.js';
+import {
+  OrderedApprovalQueueService,
+  type ApprovalChoice as LegacyApprovalChoice,
+  type EnqueueApprovalInput,
+  type OrderedApprovalItem,
+} from '../../application/governance/OrderedApprovalQueueService.js';
+
+export const RISK_MAX_DURATION_MINUTES: Readonly<Record<ApprovalPostureRiskLevel, number>> = {
+  safe: 1440,
+  low: 1440,
+  medium: 120,
+  high: 15,
+  critical: 0,
+  unknown: 0,
+};
+
+export interface UnifiedApprovalHarnessOptions {
+  readonly lifecycleBus?: SystemLifecycleBus;
+  readonly queueService?: OrderedApprovalQueueService;
+}
+
+export interface ParsedOtherResult {
+  readonly choice: ApprovalChoice;
+  readonly scope: GrantScope;
+  readonly durationMinutes?: number;
+  readonly resolved: boolean;
+  readonly reason?: string;
+}
+
+export interface SurfaceApprovalCommand {
+  readonly surface: 'web' | 'telegram' | 'acp' | 'desktop' | 'cli' | string;
+  readonly rawInput: string;
+  readonly approvalId?: string;
+}
+
+export function matchesNamespacePattern(pattern: string, actionName: string): boolean {
+  const normPattern = String(pattern || '').trim().toLowerCase();
+  const normAction = String(actionName || '').trim().toLowerCase();
+
+  if (normPattern === '*' || normPattern === normAction) {
+    return true;
+  }
+  if (normPattern.endsWith(':*')) {
+    const prefix = normPattern.slice(0, -2);
+    return normAction === prefix || normAction.startsWith(`${prefix}:`);
+  }
+  if (normPattern.endsWith('*')) {
+    const prefix = normPattern.slice(0, -1);
+    return normAction.startsWith(prefix);
+  }
+  if (normPattern.endsWith(':')) {
+    return normAction.startsWith(normPattern);
+  }
+  return false;
+}
+
+export function matchesRevokePrefix(prefix: string, grantNamespace: string): boolean {
+  const normPrefix = String(prefix || '').trim().toLowerCase();
+  const normGrant = String(grantNamespace || '').trim().toLowerCase();
+
+  if (normPrefix === '*' || normPrefix === normGrant) {
+    return true;
+  }
+  if (normPrefix.endsWith(':*')) {
+    const root = normPrefix.slice(0, -2);
+    return normGrant === root || normGrant.startsWith(`${root}:`);
+  }
+  if (normPrefix.endsWith('*')) {
+    const root = normPrefix.slice(0, -1);
+    return normGrant.startsWith(root);
+  }
+  if (normPrefix.endsWith(':')) {
+    return normGrant.startsWith(normPrefix);
+  }
+  return normGrant.startsWith(normPrefix);
+}
+
+export class UnifiedApprovalHarnessService {
+  private readonly lifecycleBus: SystemLifecycleBus;
+  private readonly queueService: OrderedApprovalQueueService;
+  private readonly grants = new Map<string, UnifiedStandingGrant>();
+  private readonly receipts = new Map<string, ApprovalReceipt>();
+  private readonly pendingApprovals = new Map<
+    string,
+    {
+      readonly approvalId: string;
+      readonly actionName: string;
+      readonly sessionId: string;
+      readonly riskLevel: ApprovalPostureRiskLevel;
+      readonly createdAt: string;
+      readonly actorContext?: ActorContext;
+    }
+  >();
+
+  constructor(options: UnifiedApprovalHarnessOptions = {}) {
+    this.lifecycleBus = options.lifecycleBus ?? getSystemLifecycleBus();
+    this.queueService = options.queueService ?? new OrderedApprovalQueueService();
+  }
+
+  public getQueueService(): OrderedApprovalQueueService {
+    return this.queueService;
+  }
+
+  public getLifecycleBus(): SystemLifecycleBus {
+    return this.lifecycleBus;
+  }
+
+  public concedeGrant(grantInput: {
+    readonly namespace: string;
+    readonly scope: GrantScope;
+    readonly grantedBy: string;
+    readonly durationMinutes?: number;
+    readonly sessionId?: string;
+    readonly riskLevel?: ApprovalPostureRiskLevel;
+  }): UnifiedStandingGrant {
+    const risk = grantInput.riskLevel ?? 'medium';
+    this.assertScopeAllowedByPosture(risk, grantInput.scope, grantInput.durationMinutes);
+
+    const now = new Date();
+    let expiresAt: string | undefined;
+
+    if (grantInput.scope === 'duration') {
+      const minutes = grantInput.durationMinutes ?? RISK_MAX_DURATION_MINUTES[risk];
+      expiresAt = new Date(now.getTime() + minutes * 60 * 1000).toISOString();
+    }
+
+    const grant: UnifiedStandingGrant = {
+      grantId: `grant-${randomUUID()}`,
+      namespace: String(grantInput.namespace).trim().toLowerCase(),
+      scope: grantInput.scope,
+      grantedAt: now.toISOString(),
+      grantedBy: grantInput.grantedBy,
+      expiresAt,
+      sessionId: grantInput.sessionId,
+    };
+
+    this.grants.set(grant.grantId, grant);
+    this.lifecycleBus.publish('grant:conceded', {
+      grantId: grant.grantId,
+      namespace: grant.namespace,
+      scope: grant.scope,
+      grantedBy: grant.grantedBy,
+    });
+
+    return grant;
+  }
+
+  public revokeNamespace(prefix: string): number {
+    let count = 0;
+    const toDelete: UnifiedStandingGrant[] = [];
+
+    for (const grant of Array.from(this.grants.values())) {
+      if (matchesRevokePrefix(prefix, grant.namespace)) {
+        toDelete.push(grant);
+      }
+    }
+
+    for (const grant of toDelete) {
+      this.grants.delete(grant.grantId);
+      count += 1;
+      this.lifecycleBus.publish('grant:revoked', {
+        grantId: grant.grantId,
+        namespace: grant.namespace,
+        reason: `Revoked by namespace cascade prefix "${prefix}"`,
+      });
+    }
+
+    return count;
+  }
+
+  public listActiveGrants(): readonly UnifiedStandingGrant[] {
+    const nowIso = new Date().toISOString();
+    const active: UnifiedStandingGrant[] = [];
+
+    for (const grant of Array.from(this.grants.values())) {
+      if (grant.expiresAt && grant.expiresAt <= nowIso) {
+        continue;
+      }
+      active.push(grant);
+    }
+    return active;
+  }
+
+  public findActiveGrant(actionName: string, sessionId?: string): UnifiedStandingGrant | null {
+    const nowIso = new Date().toISOString();
+
+    for (const grant of Array.from(this.grants.values())) {
+      if (grant.expiresAt && grant.expiresAt <= nowIso) {
+        continue;
+      }
+      if (grant.scope === 'session' && grant.sessionId && sessionId && grant.sessionId !== sessionId) {
+        continue;
+      }
+      if (matchesNamespacePattern(grant.namespace, actionName)) {
+        return grant;
+      }
+    }
+    return null;
+  }
+
+  public evaluateAutoApproval(input: EvaluateApprovalInput): EvaluateApprovalResult {
+    const risk = input.riskLevel ?? 'medium';
+
+    if (risk === 'critical') {
+      return {
+        autoApproved: false,
+        reason: 'Auto-approval is prohibited for critical risk actions.',
+      };
+    }
+
+    const grant = this.findActiveGrant(input.actionName, input.sessionId);
+    if (!grant) {
+      return { autoApproved: false };
+    }
+
+    const nowIso = new Date().toISOString();
+    const receipt: ApprovalReceipt = {
+      receiptId: `receipt-auto-${randomUUID()}`,
+      approvalId: `appr-auto-${randomUUID()}`,
+      target: input.actionName,
+      choice: 'allow',
+      scope: grant.scope,
+      resolvedBy: `standing_grant:${grant.grantId}`,
+      resolvedAt: nowIso,
+      expiresAt: grant.expiresAt,
+      reason: `Auto-approved by standing grant on namespace "${grant.namespace}".`,
+      actorContext: input.actorContext,
+    };
+
+    this.receipts.set(receipt.approvalId, receipt);
+
+    return {
+      autoApproved: true,
+      receipt,
+      activeGrant: grant,
+      reason: receipt.reason,
+    };
+  }
+
+  public registerPendingApproval(params: {
+    readonly approvalId: string;
+    readonly actionName: string;
+    readonly sessionId: string;
+    readonly riskLevel?: ApprovalPostureRiskLevel;
+    readonly actorContext?: ActorContext;
+  }): void {
+    this.pendingApprovals.set(params.approvalId, {
+      approvalId: params.approvalId,
+      actionName: params.actionName,
+      sessionId: params.sessionId,
+      riskLevel: params.riskLevel ?? 'medium',
+      createdAt: new Date().toISOString(),
+      actorContext: params.actorContext,
+    });
+  }
+
+  public getReceipt(approvalId: string): ApprovalReceipt | undefined {
+    return this.receipts.get(approvalId);
+  }
+
+  public advanceApproval(input: AdvanceUnifiedApprovalInput): {
+    readonly resolved: boolean;
+    readonly receipt?: ApprovalReceipt;
+    readonly status: 'approved' | 'denied' | 'pending';
+    readonly reason?: string;
+  } {
+    const pending = this.pendingApprovals.get(input.approvalId);
+    const actionName = pending?.actionName ?? 'action:unknown';
+    const risk = pending?.riskLevel ?? 'medium';
+
+    let resolvedChoice: ApprovalChoice = input.choice;
+    let resolvedScope: GrantScope = input.scope ?? 'once';
+    let resolvedDurationMinutes: number | undefined = input.durationMinutes;
+    let resolvedReason: string | undefined = input.reason;
+
+    if (input.choice === 'other') {
+      const parsed = this.parseOtherChoice(input.freeformText || '', risk);
+      if (!parsed.resolved) {
+        return {
+          resolved: false,
+          status: 'pending',
+          reason: parsed.reason ?? 'Clarification required for other escape choice.',
+        };
+      }
+      resolvedChoice = parsed.choice;
+      resolvedScope = parsed.scope;
+      resolvedDurationMinutes = parsed.durationMinutes;
+      resolvedReason = parsed.reason ?? input.reason;
+    }
+
+    if (resolvedChoice === 'allow') {
+      this.assertScopeAllowedByPosture(risk, resolvedScope, resolvedDurationMinutes);
+    }
+
+    const nowIso = new Date().toISOString();
+    let expiresAt: string | undefined;
+
+    if (resolvedChoice === 'allow' && resolvedScope === 'duration' && resolvedDurationMinutes) {
+      expiresAt = new Date(Date.now() + resolvedDurationMinutes * 60 * 1000).toISOString();
+    }
+
+    const receipt: ApprovalReceipt = {
+      receiptId: `receipt-${randomUUID()}`,
+      approvalId: input.approvalId,
+      target: actionName,
+      choice: resolvedChoice,
+      scope: resolvedScope,
+      durationMinutes: resolvedDurationMinutes,
+      resolvedBy: input.actorContext?.actorId ?? 'operator',
+      resolvedAt: nowIso,
+      expiresAt,
+      reason: resolvedReason,
+      actorContext: input.actorContext,
+    };
+
+    this.receipts.set(input.approvalId, receipt);
+    this.pendingApprovals.delete(input.approvalId);
+
+    if (resolvedChoice === 'allow' && (resolvedScope === 'session' || resolvedScope === 'duration' || resolvedScope === 'always')) {
+      this.concedeGrant({
+        namespace: actionName,
+        scope: resolvedScope,
+        durationMinutes: resolvedDurationMinutes,
+        sessionId: pending?.sessionId ?? input.actorContext?.sessionProfile,
+        grantedBy: receipt.resolvedBy,
+        riskLevel: risk,
+      });
+    }
+
+    return {
+      resolved: true,
+      receipt,
+      status: resolvedChoice === 'allow' ? 'approved' : 'denied',
+      reason: resolvedReason,
+    };
+  }
+
+  public parseOtherChoice(rawText: string, riskLevel: ApprovalPostureRiskLevel): ParsedOtherResult {
+    const text = String(rawText || '').trim().toLowerCase();
+    if (!text) {
+      return {
+        choice: 'other',
+        scope: 'once',
+        resolved: false,
+        reason: 'Empty input provided for other escape path.',
+      };
+    }
+
+    const durationMatch = /^(?:approve|allow)\s+for\s+(\d+)\s*(?:m|min|mins|minutes?)$/.exec(text);
+    if (durationMatch) {
+      const minutes = parseInt(durationMatch[1], 10);
+      const cap = RISK_MAX_DURATION_MINUTES[riskLevel];
+      if (minutes > cap) {
+        return {
+          choice: 'other',
+          scope: 'once',
+          resolved: false,
+          reason: `Requested duration ${minutes}m exceeds maximum allowed cap of ${cap}m for risk level "${riskLevel}".`,
+        };
+      }
+      return {
+        choice: 'allow',
+        scope: 'duration',
+        durationMinutes: minutes,
+        resolved: true,
+      };
+    }
+
+    if (/^(?:approve|allow)\s+(?:for\s+)?session$/.test(text)) {
+      if (riskLevel === 'critical') {
+        return {
+          choice: 'other',
+          scope: 'once',
+          resolved: false,
+          reason: 'Session scope is prohibited for critical risk actions.',
+        };
+      }
+      return {
+        choice: 'allow',
+        scope: 'session',
+        resolved: true,
+      };
+    }
+
+    if (/^(?:approve|allow)\s+(?:for\s+)?always$/.test(text)) {
+      if (riskLevel === 'critical' || riskLevel === 'high') {
+        return {
+          choice: 'other',
+          scope: 'once',
+          resolved: false,
+          reason: `Standing scope "always" is prohibited for risk level "${riskLevel}".`,
+        };
+      }
+      return {
+        choice: 'allow',
+        scope: 'always',
+        resolved: true,
+      };
+    }
+
+    if (/^(?:approve|allow)\s+(?:for\s+)?once$|^yes$|^allow$|^approve$/.test(text)) {
+      return {
+        choice: 'allow',
+        scope: 'once',
+        resolved: true,
+      };
+    }
+
+    if (/^(?:deny|reject|no|block)$/.test(text)) {
+      return {
+        choice: 'deny',
+        scope: 'once',
+        resolved: true,
+        reason: text,
+      };
+    }
+
+    return {
+      choice: 'other',
+      scope: 'once',
+      resolved: false,
+      reason: `Ambiguous freeform input "${rawText}"; requires explicit operator clarification.`,
+    };
+  }
+
+  public parseSurfaceCommand(cmd: SurfaceApprovalCommand, riskLevel: ApprovalPostureRiskLevel = 'medium'): {
+    readonly approvalId?: string;
+    readonly choice: ApprovalChoice;
+    readonly scope: GrantScope;
+    readonly durationMinutes?: number;
+    readonly resolved: boolean;
+    readonly reason?: string;
+  } {
+    const raw = cmd.rawInput.trim();
+    const tokenMatch = /^(?:\/approve|\/appr|approve)\s+([a-zA-Z0-9_-]+)(?:\s+(once|session|always|deny|\d+m?))?$/i.exec(raw);
+
+    if (tokenMatch) {
+      const approvalId = tokenMatch[1];
+      const opt = (tokenMatch[2] || 'once').toLowerCase();
+
+      if (opt === 'deny') {
+        return { approvalId, choice: 'deny', scope: 'once', resolved: true };
+      }
+      if (opt === 'session') {
+        return { approvalId, choice: 'allow', scope: 'session', resolved: true };
+      }
+      if (opt === 'always') {
+        return { approvalId, choice: 'allow', scope: 'always', resolved: true };
+      }
+      if (opt === 'once') {
+        return { approvalId, choice: 'allow', scope: 'once', resolved: true };
+      }
+      const numMatch = /^(\d+)m?$/.exec(opt);
+      if (numMatch) {
+        const mins = parseInt(numMatch[1], 10);
+        return { approvalId, choice: 'allow', scope: 'duration', durationMinutes: mins, resolved: true };
+      }
+    }
+
+    if (raw.toLowerCase().startsWith('/deny') || raw.toLowerCase().startsWith('deny')) {
+      const parts = raw.split(/\s+/);
+      const approvalId = parts[1] || cmd.approvalId;
+      return { approvalId, choice: 'deny', scope: 'once', resolved: true, reason: 'Denied by surface command' };
+    }
+
+    const otherParsed = this.parseOtherChoice(raw, riskLevel);
+    return {
+      approvalId: cmd.approvalId,
+      choice: otherParsed.choice,
+      scope: otherParsed.scope,
+      durationMinutes: otherParsed.durationMinutes,
+      resolved: otherParsed.resolved,
+      reason: otherParsed.reason,
+    };
+  }
+
+  public adaptQueueEnqueue(
+    input: EnqueueApprovalInput,
+    riskLevel: ApprovalPostureRiskLevel = 'medium',
+  ): OrderedApprovalItem {
+    const auto = this.evaluateAutoApproval({
+      actionName: input.actionName,
+      sessionId: input.sessionId,
+      riskLevel,
+    });
+
+    if (auto.autoApproved && auto.receipt) {
+      return {
+        id: auto.receipt.receiptId,
+        approvalId: auto.receipt.approvalId,
+        sessionId: input.sessionId,
+        profileId: input.profileId,
+        actionName: input.actionName,
+        summary: input.summary,
+        riskLevel,
+        diffText: input.diffText,
+        createdAt: auto.receipt.resolvedAt,
+        status: 'auto_approved',
+        standingGrantId: auto.activeGrant?.grantId,
+      };
+    }
+
+    const item = this.queueService.enqueue(input);
+    this.registerPendingApproval({
+      approvalId: item.approvalId,
+      actionName: item.actionName,
+      sessionId: item.sessionId,
+      riskLevel,
+    });
+    return item;
+  }
+
+  public adaptQueueAdvance(
+    approvalId: string,
+    choice: LegacyApprovalChoice,
+    resolvedBy = 'operator',
+    reason?: string,
+  ): ApprovalReceipt {
+    const mapped = this.legacyChoiceToUnified(choice);
+    const advanceResult = this.advanceApproval({
+      approvalId,
+      choice: mapped.choice,
+      scope: mapped.scope,
+      actorContext: {
+        actorId: resolvedBy,
+        actorType: 'human',
+        channel: 'queue_adapter',
+      },
+      reason,
+    });
+
+    this.queueService.advance({
+      approvalId,
+      choice,
+      resolvedBy,
+      reason,
+    });
+
+    return (
+      advanceResult.receipt ?? {
+        receiptId: `receipt-${randomUUID()}`,
+        approvalId,
+        target: 'queue',
+        choice: mapped.choice,
+        scope: mapped.scope,
+        resolvedBy,
+        resolvedAt: new Date().toISOString(),
+        reason,
+      }
+    );
+  }
+
+  private legacyChoiceToUnified(legacy: LegacyApprovalChoice): {
+    readonly choice: ApprovalChoice;
+    readonly scope: GrantScope;
+  } {
+    if (legacy === 'deny') {
+      return { choice: 'deny', scope: 'once' };
+    }
+    if (legacy === 'session') {
+      return { choice: 'allow', scope: 'session' };
+    }
+    if (legacy === 'always') {
+      return { choice: 'allow', scope: 'always' };
+    }
+    return { choice: 'allow', scope: 'once' };
+  }
+
+  private assertScopeAllowedByPosture(
+    risk: ApprovalPostureRiskLevel,
+    scope: GrantScope,
+    durationMinutes?: number,
+  ): void {
+    if (risk === 'critical') {
+      if (scope !== 'once') {
+        throw new Error('Standing grants and duration leases are prohibited for risk level "critical".');
+      }
+      return;
+    }
+
+    if (risk === 'high' && scope === 'always') {
+      throw new Error('Standing grants with scope "always" are prohibited for risk level "high".');
+    }
+
+    if (scope === 'duration') {
+      const cap = RISK_MAX_DURATION_MINUTES[risk];
+      const minutes = durationMinutes ?? cap;
+      if (minutes > cap) {
+        throw new Error(
+          `Requested duration ${minutes}m exceeds maximum allowed ${cap}m for risk level "${risk}".`,
+        );
+      }
+    }
+  }
+}
+
+let defaultUnifiedApprovalHarness: UnifiedApprovalHarnessService | null = null;
+
+export function getUnifiedApprovalHarness(): UnifiedApprovalHarnessService {
+  if (!defaultUnifiedApprovalHarness) {
+    defaultUnifiedApprovalHarness = new UnifiedApprovalHarnessService();
+  }
+  return defaultUnifiedApprovalHarness;
+}
+
+export function resetUnifiedApprovalHarness(): void {
+  defaultUnifiedApprovalHarness = null;
+}

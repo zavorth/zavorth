@@ -94,10 +94,6 @@ export class AgentManagerTool extends BaseTool {
         type: 'boolean',
         description: 'Grant approval for live invoke or registration side effects.',
       },
-      autoApprove: {
-        type: 'boolean',
-        description: 'Alias of approval for register (default false for live; register still needs explicit true to persist).',
-      },
     },
     required: ['action'],
   };
@@ -202,7 +198,7 @@ export class AgentManagerTool extends BaseTool {
     const decision = this.router.route({
       task,
       workerId: args.id ? String(args.id) : null,
-      approvalGranted: args.approval === true || args.autoApprove === true,
+      approvalGranted: args.approval === true,
       workers: this.mesh.listWorkers(),
     });
     return JSON.stringify(
@@ -324,7 +320,7 @@ export class AgentManagerTool extends BaseTool {
     if (!prompt) {
       return JSON.stringify({ error: 'prompt is required for invoke.' });
     }
-    const approval = args.approval === true || args.autoApprove === true;
+    const approval = args.approval === true;
     const dryRun = args.dry_run === false && approval ? false : args.dry_run !== false;
 
     const receipt = await this.mesh.invoke({
@@ -393,7 +389,7 @@ export class AgentManagerTool extends BaseTool {
         label,
         adapter: 'http',
         endpoint: target,
-        approvalGranted: args.approval === true || args.autoApprove === true,
+        approvalGranted: args.approval === true,
         enableLive: true,
         requestedBy: 'agent-manager-tool',
       });
@@ -442,7 +438,7 @@ export class AgentManagerTool extends BaseTool {
       endpoint: endpoint || null,
       root: best.root,
       // Must match HTTP register path — never auto-grant by default.
-      approvalGranted: args.approval === true || args.autoApprove === true,
+      approvalGranted: args.approval === true,
       enableLive: true,
       requestedBy: 'agent-manager-tool',
     });

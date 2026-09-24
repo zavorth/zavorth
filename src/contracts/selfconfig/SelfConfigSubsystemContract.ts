@@ -15,5 +15,8 @@ export interface SelfConfigSubsystem {
   readonly sensitivity: SelfConfigSensitivity;
   describe(): SelfConfigDescription;
   validate(change: Record<string, unknown>): SelfConfigValidation;
-  apply(change: Record<string, unknown>): Record<string, unknown>;
+  apply(change: Record<string, unknown>): Record<string, unknown> | Promise<Record<string, unknown>>;
+  snapshot?(): Record<string, unknown>;
+  restore?(snapshot: Record<string, unknown>): void | Promise<void>;
+  healthcheck?(): Promise<boolean> | boolean;
 }

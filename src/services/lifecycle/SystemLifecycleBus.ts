@@ -4,32 +4,39 @@ export type SystemLifecycleEvents = {
     readonly sensitivity: string;
   };
   'config:proposed': {
-    readonly approvalId: string;
+    readonly proposalId: string;
     readonly subsystemId: string;
-    readonly actorId: string;
-    readonly rationale: string;
+    readonly rationale?: string;
+    readonly expectedOutcome?: string;
+    readonly actorId?: string;
+    readonly change?: Record<string, unknown>;
+    readonly semanticDiff?: unknown;
   };
   'config:applied': {
-    readonly approvalId: string;
+    readonly proposalId: string;
     readonly subsystemId: string;
-    readonly choice: string;
     readonly appliedAt: string;
+    readonly choice?: string;
+    readonly change?: Record<string, unknown>;
   };
   'config:rolled_back': {
-    readonly approvalId: string;
+    readonly proposalId: string;
     readonly subsystemId: string;
     readonly reason: string;
-    readonly rolledBackAt: string;
+    readonly rolledBackAt?: string;
   };
   'grant:conceded': {
     readonly grantId: string;
     readonly namespace: string;
     readonly scope: string;
+    readonly grantedBy?: string;
     readonly durationMinutes?: number;
   };
   'grant:revoked': {
+    readonly grantId?: string;
     readonly namespace: string;
-    readonly count: number;
+    readonly reason?: string;
+    readonly count?: number;
   };
 };
 
@@ -40,7 +47,7 @@ export type SystemLifecycleEventHandler<E extends SystemLifecycleEventKey> = (
 ) => void | Promise<void>;
 
 export class SystemLifecycleBus {
-  private readonly listeners = new Map<SystemLifecycleEventKey, Set<SystemLifecycleEventHandler<any>>>();
+  private readonly listeners = new Map<SystemLifecycleEventKey, Set<(payload: never) => void | Promise<void>>>();
 
   public on<E extends SystemLifecycleEventKey>(
     event: E,
@@ -51,7 +58,7 @@ export class SystemLifecycleBus {
       handlers = new Set();
       this.listeners.set(event, handlers);
     }
-    handlers.add(handler);
+    handlers.add(handler as (payload: never) => void | Promise<void>);
 
     return () => {
       handlers?.delete(handler);
@@ -59,6 +66,13 @@ export class SystemLifecycleBus {
         this.listeners.delete(event);
       }
     };
+  }
+
+  public subscribe<E extends SystemLifecycleEventKey>(
+    event: E,
+    handler: SystemLifecycleEventHandler<E>
+  ): () => void {
+    return this.on(event, handler);
   }
 
   public async emit<E extends SystemLifecycleEventKey>(
@@ -87,12 +101,19 @@ export class SystemLifecycleBus {
     }
   }
 
+  public publish<E extends SystemLifecycleEventKey>(
+    event: E,
+    payload: SystemLifecycleEvents[E]
+  ): Promise<void> {
+    return this.emit(event, payload);
+  }
+
   public listenerCount(event?: SystemLifecycleEventKey): number {
     if (event) {
       return this.listeners.get(event)?.size || 0;
     }
     let total = 0;
-    for (const set of this.listeners.values()) {
+    for (const set of Array.from(this.listeners.values())) {
       total += set.size;
     }
     return total;
