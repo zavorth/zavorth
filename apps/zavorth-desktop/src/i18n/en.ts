@@ -564,7 +564,7 @@ export const en: Translations = {
       mcp: 'MCP',
       archivedChats: 'Archived Chats',
       about: 'About',
-      billing: 'Billing',
+      billing: 'Usage & Activity',
       notifications: 'Notifications',
       vault: 'Passwords & Logins'
     },

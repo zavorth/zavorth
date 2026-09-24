@@ -12,6 +12,8 @@ import {
   $petInfo,
   $petRoam,
   $petRoamDir,
+  $petState,
+  type PetState,
   clearPetUnread,
   hasPetSpriteForMeta,
   mergePetInfoMeta,
@@ -28,8 +30,27 @@ import { useTheme } from '@/themes/context'
 
 import { PET_STARTUP_RETRY_MS, petInfoPollIntervalMs } from './pet-info-poll'
 import { PetSprite, roamWalkRow } from './pet-sprite'
+import { MascotSprite } from './MascotSprite'
+import type { MascotPetState } from './mascotPetConfig'
 import { usePetRoam } from './use-pet-roam'
 import { type PetZoomAnchor, usePetZoomGesture } from './use-pet-zoom-gesture'
+
+function mapPetStateToMascot(s: PetState): MascotPetState {
+  switch (s) {
+    case 'wave':
+    case 'jump':
+      return 'celebrating';
+    case 'run':
+      return 'working';
+    case 'review':
+    case 'waiting':
+      return 'thinking';
+    case 'failed':
+      return 'sleeping';
+    default:
+      return 'idle';
+  }
+}
 
 // v2: positions are now top/left anchored (v1 stored bottom-anchored values,
 // which dragged inverted). Bumping the key discards stale v1 coordinates.
@@ -110,6 +131,7 @@ export function FloatingPet() {
   const roamEnabled = useStore($petRoam)
   const atRest = useStore($petAtRest)
   const roamDir = useStore($petRoamDir)
+  const petState = useStore($petState)
   const routeOverlayOpen = useRouteOverlayActive()
 
   const [position, setPosition] = useState<Point>(loadPosition)
@@ -459,7 +481,7 @@ export function FloatingPet() {
 
   // While popped out, the desktop overlay window owns the mascot — hide the
   // in-window one so there aren't two.
-  if (!info.enabled || !info.spritesheetBase64 || overlayActive) {
+  if (!info.enabled || overlayActive) {
     return null
   }
 
@@ -503,7 +525,11 @@ export function FloatingPet() {
           zIndex: 1
         }}
       >
-        <PetSprite info={info} rowOverride={walk.row} />
+        {info.spritesheetBase64 ? (
+          <PetSprite info={info} rowOverride={walk.row} />
+        ) : (
+          <MascotSprite state={mapPetStateToMascot(petState)} size={Math.round(petW || 96)} />
+        )}
       </div>
       {/* Hearts puff off the pet; its celebrate ("yay"/jump) pose is driven by
           burstVibeHearts's router. */}

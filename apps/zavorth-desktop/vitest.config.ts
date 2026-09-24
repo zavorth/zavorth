@@ -31,6 +31,7 @@ const electronNative: TestProjectConfiguration = {
 
 export default defineConfig({
   test: {
+    pool: 'threads',
     projects: [reactUi, electronNative]
   }
 })

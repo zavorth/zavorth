@@ -8,6 +8,7 @@ import type { AgentRunService } from '../../runtime/agent/AgentRunService.js';
 import type { SurfaceResponse } from '../../domain/surface/application/surface-response/SurfaceResponseContract.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { TelemetryLedgerService } from '../telemetry/TelemetryLedgerService.js';
 
 // Desktop compatibility bridge for Phase 23 (scheduled for retirement upon full native migration)
 
@@ -151,10 +152,15 @@ export class DesktopTurnLoopBridgeService {
   private readonly activeTurns = new Map<string, ActiveTurnState>();
   private readonly eventListeners = new Set<(event: DesktopTurnStreamEvent) => void>();
 
+  private readonly telemetryLedger: TelemetryLedgerService | null;
+
   constructor(
     private readonly channelRuntime: CentralChannelRuntimeService,
     private readonly agentRunService?: AgentRunService | null,
-  ) {}
+    telemetryLedger?: TelemetryLedgerService | null,
+  ) {
+    this.telemetryLedger = telemetryLedger ?? TelemetryLedgerService.getInstance();
+  }
 
   public subscribe(listener: (event: DesktopTurnStreamEvent) => void): () => void {
     this.eventListeners.add(listener);
@@ -320,6 +326,25 @@ export class DesktopTurnLoopBridgeService {
         actions,
         surfaceResponse,
       });
+
+      if (this.telemetryLedger) {
+        const estPrompt = Math.max(1, Math.round(input.text.length / 4));
+        const estCompletion = Math.max(1, Math.round(completedText.length / 4));
+        this.telemetryLedger.recordTurn({
+          sessionId,
+          turnId,
+          promptTokens: estPrompt,
+          completionTokens: estCompletion,
+          totalTokens: estPrompt + estCompletion,
+          costUsd: 0,
+          toolsInvoked: [],
+          reasoningEffort: typeof input.metadata?.reasoningEffort === 'string' ? input.metadata.reasoningEffort : undefined,
+          fastMode: Boolean(input.metadata?.fastMode),
+          createdAt: new Date(startTime).toISOString(),
+        }).catch((err: unknown) => {
+          logger.warn(`[DesktopTurnLoopBridge] Failed to record turn telemetry:`, err);
+        });
+      }
 
       return {
         turnId,

@@ -15,6 +15,7 @@ import {
   DesktopKanbanBridgeService,
   DesktopVoiceBridgeService,
   DesktopBillingBridgeService,
+  DesktopUsageActivityBridgeService,
   DesktopCommandBridgeService,
 } from '../../services/desktop-bridge/index.js';
 
@@ -117,6 +118,7 @@ export function configureCanonicalPublicApi(
   const kanbanBridge = new DesktopKanbanBridgeService();
   const voiceBridge = new DesktopVoiceBridgeService();
   const billingBridge = new DesktopBillingBridgeService();
+  const usageActivityBridge = new DesktopUsageActivityBridgeService();
   const commandBridge = new DesktopCommandBridgeService();
 
   router.register('GET', /^\/(?:api\/v1\/status|api\/status)$/, async (_req, res) => {
@@ -733,6 +735,15 @@ export function configureCanonicalPublicApi(
 
   router.register('GET', /^\/api\/billing$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, billingBridge.getSnapshot());
+  }, { access: 'public' });
+
+  router.register('GET', /^\/(?:api\/v1\/analytics\/usage-activity|api\/analytics\/usage-activity)$/, async (_req, res) => {
+    try {
+      const payload = await usageActivityBridge.getDashboardPayload();
+      PublicApiRouter.sendJson(res, 200, { ok: true, data: payload });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
   }, { access: 'public' });
 
   // 9. Slash Commands Palette

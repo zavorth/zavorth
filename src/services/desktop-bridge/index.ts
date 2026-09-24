@@ -10,4 +10,5 @@ export * from './DesktopMcpBridgeService.js';
 export * from './DesktopVoiceBridgeService.js';
 export * from './DesktopCatalogBridgeService.js';
 export * from './DesktopBillingBridgeService.js';
+export * from './DesktopUsageActivityBridgeService.js';
 export * from './DesktopCommandBridgeService.js';
