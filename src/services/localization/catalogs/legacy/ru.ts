@@ -73,7 +73,7 @@ export const legacy_ru: LegacyCatalogSection = {
       choose_custom: 'Выбрать свой путь',
       keep_current: 'Сохранить текущий ZAVORTH_HOME',
       path_prompt: 'Путь ZAVORTH_HOME',
-      prompt: 'Куда сохранять этот экземпляр...',
+      prompt: 'Где Zavorth должен хранить домашний каталог этого экземпляра...',
       use_isolated: 'Изолированный дом рядом с проектом',
     },
     hooks: {
@@ -149,7 +149,7 @@ export const legacy_ru: LegacyCatalogSection = {
       casual_hint: 'для личного использования; быстрый импорт, жёсткие блоки сохраняются',
       governed: 'Управляемый',
       governed_hint: 'строгий корпоративный контроль для рисков, лицензий и аудита',
-      prompt: 'Как обрабатывать импортированные навыки...',
+      prompt: 'Как Zavorth должен обрабатывать импортированные навыки...',
     },
     summary: {
       backup: 'Резервная копия: {value}',

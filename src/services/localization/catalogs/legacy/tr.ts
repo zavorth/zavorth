@@ -73,7 +73,7 @@ export const legacy_tr: LegacyCatalogSection = {
       choose_custom: 'Özel ev yolu seç',
       keep_current: 'Mevcut ZAVORTH_HOME\'u koru',
       path_prompt: 'ZAVORTH_HOME yolu',
-      prompt: 'Bu örneği nereye saklamak istersiniz...',
+      prompt: 'Zavorth bu örneği nereye saklamalı...',
       use_isolated: 'Projenin yanında izole ev kullan',
     },
     hooks: {
@@ -149,7 +149,7 @@ export const legacy_tr: LegacyCatalogSection = {
       casual_hint: 'kişisel kullanım için önerilen; hızlı içe aktarma',
       governed: 'Yönetimli',
       governed_hint: 'risk, lisans, denetim için katı kurumsal inceleme',
-      prompt: 'İçe aktarılan beceriler nasıl işlensin...',
+      prompt: 'Zavorth içe aktarılan becerileri nasıl işlemeli...',
     },
     summary: {
       backup: 'Yedekleme: {value}',

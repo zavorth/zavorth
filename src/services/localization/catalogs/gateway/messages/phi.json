@@ -545,7 +545,7 @@
     "mappingsSaved": "Na-save ang mga pagmamapa!",
     "failedSaveMappings": "Nabigong i-save ang mga pagmamapa",
     "howItWorks": "Paano ito gumagana:",
-    "zavorthBridgeHowWorksDesc": "Nagpapadala ang zavorthBridge ng mga kahilingan sa endpoint ng Google. Ang MITM ay humarang at nagre-redirect sa kanila sa ZavorthGateway.",
+    "zavorthBridgeHowWorksDesc": "ZavorthBridge sends requests to Google's endpoint. MITM intercepts and redirects them to ZavorthGateway.",
     "zavorthBridgeStep1": "1. Simulan ang MITM upang iruta ang mga kahilingan sa pamamagitan ng ZavorthGateway.",
     "zavorthBridgeStep2Prefix": "2. Idagdag",
     "zavorthBridgeStep2Suffix": "sa iyong host file bilang 127.0.0.1.",

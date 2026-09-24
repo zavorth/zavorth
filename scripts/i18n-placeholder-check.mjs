@@ -1,20 +1,17 @@
 #!/usr/bin/env node
 /**
- * Placeholder-parity gate for the curated locale pair (en/pt).
+ * Placeholder-parity gate for every locale shipped on each surface.
  *
- * Every shared string entry between the English source and the Portuguese
- * translation must carry the exact same placeholder tokens ({count},
- * {{baseUrl}}, <endpoint>, %s...) on both sides, in the same amounts.
- * Machine-translated drift is the most common corruption this catches.
+ * Each surface's English file is the source of truth; EVERY other locale file
+ * in the same directory must carry the exact same placeholder tokens
+ * ({count}, {{baseUrl}}, <endpoint>, %s...) in the same amounts. The gate
+ * covers all locales - not just the curated pair - so machine-translated
+ * drift anywhere is caught before it ships.
  *
- * Surfaces (mirrors i18n:check scope):
- * - canonical catalogs: src/services/localization/catalogs/{en,pt}.ts
- * - legacy namespace catalogs: src/services/localization/catalogs/legacy/{en,pt}.ts
- * - materialized gateway surface: src/ai-gateway/i18n/messages/{en,pt}.json
- *
- * The validator itself lives in TypeScript
- * (src/services/localization/placeholder-validator.ts) and is loaded through
- * the tsx runner so this gate shares the exact runtime enforcement logic.
+ * Surfaces:
+ * - canonical catalogs: src/services/localization/catalogs (en.ts as source)
+ * - legacy namespace catalogs: src/services/localization/catalogs/legacy
+ * - gateway surface: src/services/localization/catalogs/gateway/messages
  *
  * Usage:
  *   node scripts/i18n-placeholder-check.mjs
@@ -36,45 +33,69 @@ const SURFACES = [
   {
     name: 'canonical catalogs',
     source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'en.ts'),
-    target: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'pt.ts'),
+    localesDir: path.join(ROOT, 'src', 'services', 'localization', 'catalogs'),
+    extension: '.ts',
+    exclude: new Set(['index', 'providerInterviewCatalogs']),
   },
   {
     name: 'legacy namespaces',
     source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy', 'en.ts'),
-    target: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy', 'pt.ts'),
+    localesDir: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'legacy'),
+    extension: '.ts',
+    exclude: new Set(['index']),
   },
   {
     name: 'gateway surface',
     source: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages', 'en.json'),
-    target: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages', 'pt.json'),
+    localesDir: path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages'),
+    extension: '.json',
+    exclude: new Set([]),
   },
 ];
 
 const wantJson = process.argv.includes('--json');
 
 /**
- * Generate the tsx-run checker module that loads one surface pair plus the
- * TypeScript validator and prints violations as JSON. Regenerated on every
- * run; .tmp is disposable workspace.
+ * Generate the tsx-run checker: loads the English source once, enumerates
+ * every locale file in the surface directory, and validates each against
+ * the source in-process.
  */
 function ensureChecker() {
   fs.mkdirSync(LOADER_DIR, { recursive: true });
-  const checkerPath = path.join(LOADER_DIR, 'pair-checker.mjs');
+  const checkerPath = path.join(LOADER_DIR, 'surface-checker.mjs');
   const checker = [
+    "import { readFileSync, readdirSync } from 'node:fs';",
+    "import { join } from 'node:path';",
     "import { pathToFileURL } from 'node:url';",
-    "import { readFileSync } from 'node:fs';",
+    "const { collectPlaceholderViolations } = await import(",
+    "  pathToFileURL(process.env.I18N_PHC_VALIDATOR_PATH).href,",
+    ");",
     "const load = async (filePath) => {",
     "  if (filePath.endsWith('.json')) return JSON.parse(readFileSync(filePath, 'utf8'));",
     "  const mod = await import(pathToFileURL(filePath).href);",
     "  return Object.values(mod).find((v) => v && typeof v === 'object');",
     "};",
-    "const { collectPlaceholderViolations } = await import(",
-    "  pathToFileURL(process.env.I18N_PHC_VALIDATOR_PATH).href,",
-    ");",
     "const source = (await load(process.env.I18N_PHC_SOURCE_PATH)) ?? {};",
-    "const target = await load(process.env.I18N_PHC_TARGET_PATH);",
-    "const violations = collectPlaceholderViolations(source, target);",
-    "console.log(JSON.stringify({ violations }));",
+    "const dir = process.env.I18N_PHC_LOCALES_DIR;",
+    "const extension = process.env.I18N_PHC_EXTENSION;",
+    "const exclude = new Set((process.env.I18N_PHC_EXCLUDE || '').split(',').filter(Boolean));",
+    "const pattern = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i;",
+    "const localeFiles = readdirSync(dir)",
+    "  .filter((name) => name.endsWith(extension))",
+    "  .map((name) => name.slice(0, -extension.length))",
+    "  .filter((base) => pattern.test(base) && base !== 'en' && !exclude.has(base))",
+    "  .sort();",
+    "const perLocale = [];",
+    "let violationTotal = 0;",
+    "for (const base of localeFiles) {",
+    "  const violations = collectPlaceholderViolations(",
+    "    source,",
+    "    await load(join(dir, base + extension)),",
+    "  );",
+    "  violationTotal += violations.length;",
+    "  perLocale.push({ locale: base, violationCount: violations.length, violations });",
+    "}",
+    "console.log(JSON.stringify({ perLocale, violationTotal, localeCount: localeFiles.length }));",
     '',
   ].join('\n');
   fs.writeFileSync(checkerPath, checker);
@@ -82,8 +103,8 @@ function ensureChecker() {
 }
 
 function checkSurface(checkerPath, surface) {
-  if (!fs.existsSync(surface.source) || !fs.existsSync(surface.target)) {
-    return { surface: surface.name, error: 'source or target file missing', violations: [] };
+  if (!fs.existsSync(surface.source) || !fs.existsSync(surface.localesDir)) {
+    return { surface: surface.name, error: 'source or locales dir missing', perLocale: [], violationTotal: 0, localeCount: 0 };
   }
   const result = spawnSync(
     process.execPath,
@@ -95,71 +116,85 @@ function checkSurface(checkerPath, surface) {
         ...process.env,
         I18N_PHC_VALIDATOR_PATH: VALIDATOR_PATH,
         I18N_PHC_SOURCE_PATH: surface.source,
-        I18N_PHC_TARGET_PATH: surface.target,
+        I18N_PHC_LOCALES_DIR: surface.localesDir,
+        I18N_PHC_EXTENSION: surface.extension,
+        I18N_PHC_EXCLUDE: [...surface.exclude].join(','),
       },
     },
   );
   if (result.status !== 0) {
     const detail = (result.stderr || result.stdout || `exit ${result.status}`).slice(0, 400);
-    return { surface: surface.name, error: detail, violations: [] };
+    return { surface: surface.name, error: detail, perLocale: [], violationTotal: 0, localeCount: 0 };
   }
   try {
     const parsed = JSON.parse(result.stdout);
-    return { surface: surface.name, error: null, violations: parsed.violations };
+    return { surface: surface.name, error: null, ...parsed };
   } catch (err) {
     return {
       surface: surface.name,
-      error: `pair report parse failed: ${err instanceof Error ? err.message : String(err)}`,
-      violations: [],
+      error: `surface report parse failed: ${err instanceof Error ? err.message : String(err)}`,
+      perLocale: [],
+      violationTotal: 0,
+      localeCount: 0,
     };
   }
+}
+
+function excerptOf(text) {
+  const value = String(text);
+  return value.length > 120 ? `${value.slice(0, 117)}...` : value;
 }
 
 function main() {
   const checkerPath = ensureChecker();
   const results = SURFACES.map((surface) => checkSurface(checkerPath, surface));
 
-  const violationTotal = results.reduce((sum, result) => sum + result.violations.length, 0);
+  const violationTotal = results.reduce((sum, result) => sum + result.violationTotal, 0);
+  const localeTotal = results.reduce((sum, result) => sum + result.localeCount, 0);
   const loadErrors = results.filter((result) => result.error);
+  const ok = violationTotal === 0 && loadErrors.length === 0;
 
   const summary = {
-    ok: violationTotal === 0 && loadErrors.length === 0,
-    locales: ['en', 'pt'],
+    ok,
+    locales: ['every locale per surface (source: en)'],
     surfaces: results.map((result) => ({
       name: result.surface,
-      violationCount: result.violations.length,
+      localeCount: result.localeCount,
+      violationTotal: result.violationTotal,
       error: result.error,
-      violations: result.violations,
+      perLocale: result.perLocale,
     })),
     violationTotal,
+    localeTotal,
   };
 
   if (wantJson) {
     console.log(JSON.stringify(summary, null, 2));
   } else {
-    console.log('i18n:placeholder-check — en/pt placeholder parity');
+    console.log('i18n:placeholder-check — placeholder parity, every locale per surface');
     for (const result of results) {
-      console.log(`  ${result.surface}: ${result.error ? `ERROR (${result.error})` : `${result.violations.length} violation(s)`}`);
-      for (const violation of result.violations.slice(0, 50)) {
-        console.log(`    - ${violation.key}`);
-        console.log(`        en: ${excerptOf(violation.source)}`);
-        console.log(`        pt: ${excerptOf(violation.translated)}`);
-        if (violation.missing.length) console.log(`        missing: ${violation.missing.join(', ')}`);
-        if (violation.added.length) console.log(`        added:   ${violation.added.join(', ')}`);
+      const flagged = result.perLocale.filter((entry) => entry.violationCount > 0);
+      console.log(
+        `  ${result.surface}: ${result.error ? `ERROR (${result.error})` : `${result.localeCount} locales checked, ${result.violationTotal} violation(s)`}`,
+      );
+      for (const entry of result.perLocale) {
+        if (entry.violationCount === 0) continue;
+        console.log(`    [${entry.locale}] ${entry.violationCount}:`);
+        for (const violation of entry.violations.slice(0, 50)) {
+          console.log(`      - ${violation.key} | missing: ${violation.missing.join(', ')} | added: ${violation.added.join(', ')}`);
+          console.log(`          en: ${excerptOf(violation.source)}`);
+          console.log(`          ${entry.locale}: ${excerptOf(violation.translated)}`);
+        }
+        if (entry.violationCount > 50) {
+          console.log(`      - and ${entry.violationCount - 50} more`);
+        }
       }
-      if (result.violations.length > 50) {
-        console.log(`    - and ${result.violations.length - 50} more`);
-      }
+      if (flagged.length > 0 && result.error) console.log(`    (error: ${result.error})`);
     }
-    console.log(summary.ok ? '\nResult: OK' : '\nResult: FAIL');
+    console.log(ok ? '\nResult: OK' : '\nResult: FAIL');
   }
 
-  process.exit(summary.ok ? 0 : 1);
-}
-
-function excerptOf(text) {
-  const value = String(text);
-  return value.length > 120 ? `${value.slice(0, 117)}...` : value;
+  process.exit(ok ? 0 : 1);
 }
 
 main();

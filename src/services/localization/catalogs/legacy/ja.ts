@@ -73,7 +73,7 @@ export const legacy_ja: LegacyCatalogSection = {
       choose_custom: 'カスタムホームパスを選択',
       keep_current: '現在の ZAVORTH_HOME を維持',
       path_prompt: 'ZAVORTH_HOME パス',
-      prompt: 'このインスタンスのホームをどこに保存しますか？',
+      prompt: 'Zavorth はこのインスタンスのホームをどこに保存すべきですか...',
       use_isolated: 'このプロジェクトの横に隔離されたホームを使用',
     },
     hooks: {
@@ -149,7 +149,7 @@ export const legacy_ja: LegacyCatalogSection = {
       casual_hint: '個人利用向け推奨；高速インポート、ハードブロッカー維持',
       governed: 'ガバナンス',
       governed_hint: 'リスク、ライセンス、監査のためのより厳格なエンタープライズレビュー',
-      prompt: 'インポートされたスキルをどう処理しますか？',
+      prompt: 'Zavorth はインポートされたスキルをどのように処理すべきですか...',
     },
     summary: {
       backup: 'バックアップ: {value}',

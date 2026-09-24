@@ -73,7 +73,7 @@ export const legacy_ko: LegacyCatalogSection = {
       choose_custom: '사용자 지정 홈 경로 선택',
       keep_current: '현재 ZAVORTH_HOME 유지',
       path_prompt: 'ZAVORTH_HOME 경로',
-      prompt: '이 인스턴스의 홈을 어디에 저장할까요...',
+      prompt: 'Zavorth가 이 인스턴스 홈을 어디에 저장해야 합니까...',
       use_isolated: '이 프로젝트 옆에 격리된 홈 사용',
     },
     hooks: {
@@ -149,7 +149,7 @@ export const legacy_ko: LegacyCatalogSection = {
       casual_hint: '개인 사용 권장; 빠른 가져오기, 하드 차단 유지',
       governed: '거버넌스',
       governed_hint: '위험, 라이선스, 감사를 위한 더 엄격한 엔터프라이즈 검토',
-      prompt: '가져온 스킬을 어떻게 처리할까요...',
+      prompt: 'Zavorth가 가져온 스킬을 어떻게 처리해야 합니까...',
     },
     summary: {
       backup: '백업: {value}',

@@ -73,7 +73,7 @@ export const legacy_uk: LegacyCatalogSection = {
       choose_custom: 'Обрати власний шлях',
       keep_current: 'Зберегти поточний ZAVORTH_HOME',
       path_prompt: 'Шлях ZAVORTH_HOME',
-      prompt: 'Куди зберігати цей екземпляр...',
+      prompt: 'Де Zavorth повинен зберігати домашній каталог цього екземпляра...',
       use_isolated: 'Ізольований каталог поруч із проектом',
     },
     hooks: {
@@ -149,7 +149,7 @@ export const legacy_uk: LegacyCatalogSection = {
       casual_hint: 'для особистого використання; швидкий імпорт',
       governed: 'Керований',
       governed_hint: 'суворий корпоративний контроль для ризику, ліцензій, аудиту',
-      prompt: 'Як обробляти імпортовані навички...',
+      prompt: 'Як Zavorth повинен обробляти імпортовані навички...',
     },
     summary: {
       backup: 'Резервна копія: {value}',
