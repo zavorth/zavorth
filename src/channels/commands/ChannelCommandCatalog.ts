@@ -371,6 +371,13 @@ const STATIC_COMMAND_CATALOG: CommandCatalogEntry[] = [
     privateMenu: false,
   },
   {
+    command: 'routes',
+    description: 'Shows or sets per-task model and effort routes.',
+    section: 'monitoring',
+    usage: '[status|set <kind[/subtype]> <provider[/model]> [effort <e>] [role <r]>|remove <key>]',
+    privateMenu: false,
+  },
+  {
     command: 'strong',
     description: 'Uses the strong model role for the next turns until off.',
     section: 'monitoring',

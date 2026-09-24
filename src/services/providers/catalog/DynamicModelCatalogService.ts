@@ -89,6 +89,7 @@ const COMPRESSION_CERTIFICATIONS: Record<
 
 export class DynamicModelCatalogService {
   private static cachedProviders: Map<string, ProviderDefinition> | null = null;
+  private static freshCatalogInFlight: Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> | null = null;
 
   /**
    * Invalidates the in-memory catalog cache so the next loadCatalog() call
@@ -175,18 +176,28 @@ export class DynamicModelCatalogService {
    * Ensures the on-disk catalog cache is present and fresh by syncing the
    * remote models.dev catalog when needed. Safe to call on every bootstrap:
    * a fresh cache short-circuits without network I/O and a failed sync keeps
-   * any existing cache intact.
+   * any existing cache intact. Concurrent callers share one in-flight sync.
    */
-  static async ensureFreshCatalog(): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
-    const { RemoteModelCatalogSyncService } = await import('./RemoteModelCatalogSyncService.js');
-    const sync = new RemoteModelCatalogSyncService();
-    const result = await sync.sync();
-    return {
-      status: result.status,
-      providerCount: result.providerCount,
-      modelCount: result.modelCount,
-      error: result.error,
-    };
+  static ensureFreshCatalog(): Promise<{ status: string; providerCount: number; modelCount: number; error?: string }> {
+    if (this.freshCatalogInFlight) {
+      return this.freshCatalogInFlight;
+    }
+    this.freshCatalogInFlight = (async () => {
+      try {
+        const { RemoteModelCatalogSyncService } = await import('./RemoteModelCatalogSyncService.js');
+        const sync = new RemoteModelCatalogSyncService();
+        const result = await sync.sync();
+        return {
+          status: result.status,
+          providerCount: result.providerCount,
+          modelCount: result.modelCount,
+          error: result.error,
+        };
+      } finally {
+        this.freshCatalogInFlight = null;
+      }
+    })();
+    return this.freshCatalogInFlight;
   }
 
   /**

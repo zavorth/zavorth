@@ -154,6 +154,12 @@ export const NATURAL_SLASH_POLICIES: Record<string, NaturalSlashPolicy> = {
     controlVerbs: ['on', 'off', 'default', 'help', 'status'],
     freeText: 'passthrough',
   },
+  '/routes': {
+    emptyRewrite: 'status',
+    controlVerbs: ['status', 'show', 'list', 'set', 'remove', 'clear', 'help'],
+    multiWordControlPrefixes: ['set ', 'remove ', 'clear '],
+    freeText: 'passthrough',
+  },
   '/export': {
     emptyRewrite: 'markdown',
     controlVerbs: ['markdown', 'html', 'prompt', 'help', 'status'],

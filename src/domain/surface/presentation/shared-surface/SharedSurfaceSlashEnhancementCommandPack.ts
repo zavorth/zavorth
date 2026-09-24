@@ -9,6 +9,7 @@ import { ZavorthSessionTranscriptExportService } from '../../../../services/Zavo
 import { ZavorthLearnSkillService } from '../../../../services/ZavorthLearnSkillService.js';
 import { invokeConsensusSurface, formatConsensusHelp } from '../../../../services/ConsensusSurface.js';
 import { LlmRoleSurfaceCommands } from '../../../../services/llm/LlmRoleSurfaceCommands.js';
+import { TaskRouteSurfaceCommands } from '../../../../services/llm/TaskRouteSurfaceCommands.js';
 import { getRuntimeCompositionRoot } from '../../../../runtime/agent/RuntimeCompositionRoot.js';
 import { LlmRoleRoutingService } from '../../../../services/llm/LlmRoleRoutingService.js';
 import { ProviderControlPlaneService } from '../../../../services/ProviderControlPlaneService.js';
@@ -31,6 +32,7 @@ import { tService } from '../../../../i18n/services.js';
 
 export class SharedSurfaceSlashEnhancementCommandPack {
   private readonly roleCommands = new LlmRoleSurfaceCommands();
+  private readonly routeCommands = new TaskRouteSurfaceCommands();
   private readonly llmRuntime = getRuntimeCompositionRoot('shared-surface').getLlmRuntimeService();
   private readonly providerControlPlane = new ProviderControlPlaneService();
   private readonly experienceSkills = new ExperienceSkillLearningLoopService();
@@ -53,6 +55,10 @@ export class SharedSurfaceSlashEnhancementCommandPack {
     }
     if (type === '/model') {
       await this.handleModel(ctx, args);
+      return true;
+    }
+    if (type === '/routes') {
+      await this.handleRoutes(ctx, args);
       return true;
     }
     if (type === '/strong') {
@@ -583,6 +589,15 @@ export class SharedSurfaceSlashEnhancementCommandPack {
       .toLowerCase();
     const enabled = !(raw === 'off' || raw === 'default' || raw === '0' || raw === 'false');
     await ctx.reply(this.roleCommands.setForceStrong(this.roleCtx(ctx), enabled));
+  }
+
+  private async handleRoutes(ctx: IMessageContext, args: string): Promise<void> {
+    const result = this.routeCommands.handleRouteArgs(this.roleCtx(ctx), args);
+    if (!result.handled || !result.text) {
+      await ctx.reply(result.text || 'Unable to handle /routes.');
+      return;
+    }
+    await ctx.reply(result.text);
   }
 
   private async handleModel(ctx: IMessageContext, args: string): Promise<void> {

@@ -19,6 +19,7 @@ export * from './RuntimeFamilyClosureContract.js';
 export * from './RuntimeIdleBudgetContract.js';
 export * from './RuntimeProfilePlaybookContract.js';
 export * from './StructuredAgentRunContract.js';
+export * from './TaskRouteContract.js';
 export * from './ZavorthAgentCapabilityAssimilationContract.js';
 export * from './ZavorthAgentGatewayHandoffContract.js';
 export * from './ZavorthAgentKernelSnapshotContract.js';

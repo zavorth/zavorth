@@ -920,7 +920,12 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
   }
 
   public isProviderAvailable(name: string): boolean {
-    const normalized = this.normalizeProviderName(name);
+    let normalized: string;
+    try {
+      normalized = this.normalizeProviderName(name);
+    } catch {
+      return false;
+    }
     const plugin = getProviderPlugin(normalized);
     if (plugin) {
       // Plugins own their client and self-declare availability; the runtime

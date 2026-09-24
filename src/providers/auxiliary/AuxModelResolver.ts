@@ -52,9 +52,10 @@ function resolveForProvider(
   envModel: string | undefined,
   task: AuxTask,
   deps: AuxModelResolverDeps,
+  source: AuxModelSource,
 ): AuxModelResolution {
   if (envModel) {
-    return { ok: true, target: { providerId, modelId: envModel }, source: 'env' };
+    return { ok: true, target: { providerId, modelId: envModel }, source };
   }
   const env = deps.env ?? process.env;
   const select = deps.selectModel ?? selectModel;
@@ -93,7 +94,7 @@ export function resolveAuxModel(
   const envModel = trimEnv(env, keys.model, false);
 
   if (envProvider) {
-    const resolution = resolveForProvider(envProvider, envModel, task, deps);
+    const resolution = resolveForProvider(envProvider, envModel, task, deps, 'env');
     if (resolution.ok || resolution.reason !== 'provider-without-model') {
       return resolution;
     }
@@ -104,5 +105,11 @@ export function resolveAuxModel(
   if (!found) {
     return { ok: false, reason: 'no-provider' };
   }
-  return resolveForProvider(found.id.trim().toLowerCase(), envModel, task, deps);
+  return resolveForProvider(
+    found.id.trim().toLowerCase(),
+    envModel,
+    task,
+    deps,
+    envModel ? 'env' : 'engine',
+  );
 }

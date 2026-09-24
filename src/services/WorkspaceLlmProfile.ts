@@ -2,6 +2,8 @@ import { config } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import type { WorkspaceTaskKind, WorkspaceTaskSubtype } from './WorkspaceTaskKind.js';
 import { LlmRoleRoutingService, formatRoleTelemetry } from './llm/LlmRoleRoutingService.js';
+import { TaskRouteService } from './llm/TaskRouteService.js';
+import type { TaskRouteEffort } from '../contracts/runtime/TaskRouteContract.js';
 import { resolveProviderDefaultModel } from './providers/catalog/UniversalProviderCatalog.js';
 
 export type WorkspaceLlmStrategy = {
@@ -11,6 +13,8 @@ export type WorkspaceLlmStrategy = {
   fallbackOrder: string[];
   role?: 'default' | 'strong' | 'background';
   roleReason?: string;
+  effort?: TaskRouteEffort | null;
+  routeKey?: string | null;
 };
 
 type ResolveWorkspaceLlmStrategyOptions = {
@@ -73,6 +77,8 @@ export function resolveWorkspaceLlmStrategy(
   let modelName = baseModel;
   let role: WorkspaceLlmStrategy['role'] = 'default';
   let roleReason = 'configured_stack';
+  let effort: TaskRouteEffort | null = null;
+  let routeKey: string | null = null;
 
   try {
     const roleService = new LlmRoleRoutingService();
@@ -98,6 +104,25 @@ export function resolveWorkspaceLlmStrategy(
     // Roles optional if store unavailable.
   }
 
+  try {
+    const routeScopeId = String(options.roleScopeId || 'global').trim() || 'global';
+    const route = new TaskRouteService().resolveRoute(routeScopeId, taskKind, taskSubtype);
+    if (route && isProviderUsable(route.binding.provider)) {
+      providerName = ProviderFactory.normalizeProviderName(route.binding.provider);
+      if (route.binding.model) {
+        modelName = route.binding.model;
+      }
+      effort = route.binding.effort;
+      routeKey = route.key;
+      if (route.binding.role) {
+        role = route.binding.role;
+      }
+      roleReason = `task_route:${route.key}`;
+    }
+  } catch {
+    // Routes optional if store unavailable.
+  }
+
   return {
     providerName,
     modelName,
@@ -105,6 +130,8 @@ export function resolveWorkspaceLlmStrategy(
     fallbackOrder,
     role,
     roleReason,
+    effort,
+    routeKey,
   };
 }
 

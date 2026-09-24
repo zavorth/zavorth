@@ -7,8 +7,34 @@ import { DynamicSwarmPlanner } from '../agents/DynamicSwarmPlanner.js';
 import { logger } from '../logger.js';
 import { detectPromptInjectionIndicators } from '../security/UntrustedContent.js';
 import { asErrorLike } from '../utils/errorLike.js';
+import {
+  isTaskRouteEffort,
+  TASK_ROUTE_EFFORTS,
+  type TaskRouteEffort,
+} from '../contracts/runtime/TaskRouteContract.js';
+import { TaskRouteService } from '../services/llm/TaskRouteService.js';
+import { ZavorthProviderFuzzyResolver } from '../services/providers/catalog/ZavorthProviderFuzzyResolver.js';
 
-interface DelegatedTask {
+export type SpawnBindingRequest = {
+  provider: string | null;
+  model: string | null;
+  effort: string | null;
+};
+
+export type ResolvedSpawnBinding = {
+  provider: string | null;
+  model: string | null;
+  effort: TaskRouteEffort | null;
+  source: 'call' | 'persona' | 'task_route' | 'parent' | 'default';
+  routeKey: string | null;
+};
+
+export type SpawnBindingReceipt = {
+  requested: SpawnBindingRequest;
+  resolved: ResolvedSpawnBinding;
+};
+
+type DelegatedTask = {
   id: string;
   task_description: string;
   role: 'orchestrator' | 'leaf' | 'researcher' | 'executor' | 'reviewer';
@@ -25,7 +51,16 @@ interface DelegatedTask {
   current_depth: number;
   batch_id: string | null;
   context: Record<string, unknown>;
-}
+  spawn?: SpawnBindingReceipt;
+};
+
+const ROLE_TASK_KIND: Record<DelegatedTask['role'], { kind: string; subtype?: string }> = {
+  orchestrator: { kind: 'code' },
+  leaf: { kind: 'code' },
+  researcher: { kind: 'research' },
+  executor: { kind: 'code' },
+  reviewer: { kind: 'code', subtype: 'review' },
+};
 
 export class ZavorthDelegateTool extends BaseTool {
   public readonly name = 'zavorth_delegate';
@@ -54,7 +89,7 @@ export class ZavorthDelegateTool extends BaseTool {
       },
       tasks: {
         type: 'string',
-        description: "JSON array of tasks for batch: [{task_description, role?, context...}].",
+        description: "JSON array of tasks for batch: [{task_description, role?, context..., provider?, model?, effort?}].",
       },
       role: {
         type: 'string',
@@ -80,15 +115,32 @@ export class ZavorthDelegateTool extends BaseTool {
         type: 'boolean',
         description: 'If true, executes the subagent swarm asynchronously in the background and returns immediately without blocking.',
       },
+      provider: {
+        type: 'string',
+        description: 'Optional provider pin for this subagent spawn. Precedence over persona/task-route/parent defaults.',
+      },
+      model: {
+        type: 'string',
+        description: 'Optional model pin for this subagent spawn (with or without provider/ prefix).',
+      },
+      effort: {
+        type: 'string',
+        description: `Optional reasoning effort for this spawn: ${TASK_ROUTE_EFFORTS.join(', ')}.`,
+      },
     },
     required: ['action'],
   };
 
   private readonly storageDir: string;
+  private readonly fuzzyResolver = new ZavorthProviderFuzzyResolver();
+  private readonly taskRouteService = new TaskRouteService();
 
-  constructor(options?: { storageDir?: string }) {
+  constructor(options?: { storageDir?: string; taskRouteService?: TaskRouteService }) {
     super();
     this.storageDir = options?.storageDir || path.join(process.cwd(), 'data', 'runtime', 'delegation');
+    if (options?.taskRouteService) {
+      this.taskRouteService = options.taskRouteService;
+    }
   }
 
   public async execute(args: Record<string, unknown>): Promise<string> {
@@ -152,6 +204,181 @@ export class ZavorthDelegateTool extends BaseTool {
     return `del_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   }
 
+  private parseSpawnRequest(args: Record<string, unknown>): {
+    ok: true;
+    request: SpawnBindingRequest;
+  } | {
+    ok: false;
+    error: string;
+  } {
+    let providerRaw = args.provider !== undefined ? String(args.provider || '').trim() : '';
+    let modelRaw = args.model !== undefined ? String(args.model || '').trim() : '';
+    const effortRaw = args.effort !== undefined && args.effort !== null && String(args.effort).trim() !== ''
+      ? String(args.effort).trim().toLowerCase()
+      : null;
+
+    if (!providerRaw && modelRaw.includes('/')) {
+      const slash = modelRaw.indexOf('/');
+      providerRaw = modelRaw.slice(0, slash).trim();
+      modelRaw = modelRaw.slice(slash + 1).trim();
+    }
+
+    if (effortRaw !== null && !isTaskRouteEffort(effortRaw)) {
+      return {
+        ok: false,
+        error: `Error: invalid effort "${effortRaw}". Allowed: ${TASK_ROUTE_EFFORTS.join(', ')}.`,
+      };
+    }
+
+    let provider: string | null = null;
+    if (providerRaw) {
+      const match = this.fuzzyResolver.resolveProviderInput(providerRaw);
+      if (!match.provider) {
+        const near = match.suggestions?.map((s) => s.id) || [];
+        const nearText = near.length ? ` Nearest: ${near.join(', ')}.` : '';
+        return {
+          ok: false,
+          error: `Error: provider "${providerRaw}" is not registered.${nearText}`,
+        };
+      }
+      provider = match.provider.id;
+    }
+
+    return {
+      ok: true,
+      request: {
+        provider,
+        model: modelRaw || null,
+        effort: effortRaw,
+      },
+    };
+  }
+
+  private resolveSpawnBinding(
+    request: SpawnBindingRequest,
+    role: DelegatedTask['role'],
+    context: Record<string, unknown>,
+    parent: DelegatedTask | null,
+    routeScopeId?: string | null,
+  ): ResolvedSpawnBinding {
+    if (request.provider || request.model || request.effort) {
+      return {
+        provider: request.provider,
+        model: request.model,
+        effort: (request.effort as TaskRouteEffort | null) ?? null,
+        source: 'call',
+        routeKey: null,
+      };
+    }
+
+    const personaPref = this.readPersonaModelPreference(context);
+    if (personaPref) {
+      return {
+        provider: personaPref.provider,
+        model: personaPref.model,
+        effort: personaPref.effort,
+        source: 'persona',
+        routeKey: null,
+      };
+    }
+
+    try {
+      const kindInfo = ROLE_TASK_KIND[role];
+      const scope = String(routeScopeId || 'global').trim() || 'global';
+      const route = this.taskRouteService.resolveRoute(scope, kindInfo.kind, kindInfo.subtype);
+      if (route) {
+        return {
+          provider: route.binding.provider || null,
+          model: route.binding.model || null,
+          effort: route.binding.effort,
+          source: 'task_route',
+          routeKey: route.key,
+        };
+      }
+    } catch {
+      // Routes optional if store unavailable.
+    }
+
+    if (parent?.spawn?.resolved) {
+      const parentBinding = parent.spawn.resolved;
+      if (parentBinding.provider || parentBinding.model || parentBinding.effort) {
+        return {
+          provider: parentBinding.provider,
+          model: parentBinding.model,
+          effort: parentBinding.effort,
+          source: 'parent',
+          routeKey: parentBinding.routeKey,
+        };
+      }
+    }
+
+    return {
+      provider: null,
+      model: null,
+      effort: null,
+      source: 'default',
+      routeKey: null,
+    };
+  }
+
+  private readPersonaModelPreference(context: Record<string, unknown>): {
+    provider: string | null;
+    model: string | null;
+    effort: TaskRouteEffort | null;
+  } | null {
+    const raw = context.modelPreference ?? context.personaModelPreference ?? context.persona_model_preference;
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    let text = raw.trim();
+    let effort: TaskRouteEffort | null = null;
+    const effortMatch = text.match(/\s+effort\s*[:=]?\s*(\w+)\s*$/i);
+    if (effortMatch) {
+      const candidate = effortMatch[1].toLowerCase();
+      if (isTaskRouteEffort(candidate)) {
+        effort = candidate;
+      }
+      text = text.slice(0, effortMatch.index).trim();
+    }
+
+    let provider: string | null = null;
+    let model = text;
+    if (text.includes('/')) {
+      const [p, m] = text.split('/', 2);
+      provider = String(p || '').trim().toLowerCase() || null;
+      model = String(m || '').trim();
+    } else if (text.includes(':')) {
+      const [p, m] = text.split(':', 2);
+      provider = String(p || '').trim().toLowerCase() || null;
+      model = String(m || '').trim();
+    }
+
+    if (!provider && !model) return null;
+    if (provider) {
+      const match = this.fuzzyResolver.resolveProviderInput(provider);
+      if (!match.provider) return null;
+      provider = match.provider.id;
+    }
+    return { provider, model: model || null, effort };
+  }
+
+  private formatSpawnReceipt(receipt: SpawnBindingReceipt): string[] {
+    const req = receipt.requested;
+    const res = receipt.resolved;
+    const requestedLabel = [
+      req.provider || '(none)',
+      req.model || '(none)',
+      req.effort ? `effort=${req.effort}` : 'effort=(none)',
+    ].join('/');
+    const resolvedLabel = [
+      res.provider || '(runtime default)',
+      res.model || '(runtime default)',
+      res.effort ? `effort=${res.effort}` : 'effort=(none)',
+    ].join('/');
+    return [
+      `  - Spawn requested: ${requestedLabel}`,
+      `  - Spawn resolved: ${resolvedLabel} (source: ${res.source}${res.routeKey ? `, route: ${res.routeKey}` : ''})`,
+    ];
+  }
+
   /**
    * Screens delegated prompts for instructions smuggled in from untrusted
    * context. The parent-to-child prompt is a trust boundary: model output
@@ -178,13 +405,19 @@ export class ZavorthDelegateTool extends BaseTool {
       return `Error: invalid role "${role}". Use: ${validRoles.join(', ')}.`;
     }
 
+    const spawnParse = this.parseSpawnRequest(args);
+    if (!spawnParse.ok) {
+      return spawnParse.error;
+    }
+
     const parentId = typeof args.parent_id === 'string' ? args.parent_id : null;
     const maxDepth = typeof args.max_depth === 'number' ? args.max_depth : 3;
     const timeoutMs = typeof args.timeout_ms === 'number' ? args.timeout_ms : 300000;
 
     let currentDepth = 0;
+    let parent: DelegatedTask | null = null;
     if (parentId) {
-      const parent = this.loadTask(parentId);
+      parent = this.loadTask(parentId);
       if (!parent) return `Error: parent task "${parentId}" not found.`;
       currentDepth = parent.current_depth + 1;
       if (currentDepth > maxDepth) {
@@ -198,6 +431,17 @@ export class ZavorthDelegateTool extends BaseTool {
     } else if (typeof args.context === 'object' && args.context !== null) {
       context = args.context as Record<string, unknown>;
     }
+
+    const spawn = {
+      requested: spawnParse.request,
+      resolved: this.resolveSpawnBinding(
+        spawnParse.request,
+        role,
+        context,
+        parent,
+        typeof context.routeScopeId === 'string' ? context.routeScopeId : null,
+      ),
+    };
 
     const taskId = this.generateTaskId();
     const task: DelegatedTask = {
@@ -217,14 +461,12 @@ export class ZavorthDelegateTool extends BaseTool {
       current_depth: currentDepth,
       batch_id: null,
       context,
+      spawn,
     };
 
-    if (parentId) {
-      const parent = this.loadTask(parentId);
-      if (parent) {
-        parent.children_ids.push(taskId);
-        this.saveTask(parent);
-      }
+    if (parentId && parent) {
+      parent.children_ids.push(taskId);
+      this.saveTask(parent);
     }
 
     this.saveTask(task);
@@ -246,6 +488,7 @@ export class ZavorthDelegateTool extends BaseTool {
         `  - Estimated tokens: ${plan.estimatedTokens}`,
         `  - Estimated cost: $${plan.estimatedCostUsd.toFixed(4)}`,
         `  - Description: ${taskDescription}`,
+        ...this.formatSpawnReceipt(spawn),
         `  - Note: This is a planning output. No specialist work was executed.`,
       ].join('\n');
     }
@@ -258,6 +501,7 @@ export class ZavorthDelegateTool extends BaseTool {
       `  - Depth: ${currentDepth}/${maxDepth}`,
       `  - Timeout: ${timeoutMs}ms`,
       parentId ? `  - Parent: ${parentId}` : `  - Root (no parent)`,
+      ...this.formatSpawnReceipt(spawn),
     ];
     return lines.join('\n');
   }
@@ -266,7 +510,14 @@ export class ZavorthDelegateTool extends BaseTool {
     const tasksJson = String(args.tasks || '');
     if (!tasksJson) return 'Error: "tasks" is required (JSON array).';
 
-    let tasks: Array<{ task_description: string; role?: string; context?: Record<string, unknown> }>;
+    let tasks: Array<{
+      task_description: string;
+      role?: string;
+      context?: Record<string, unknown>;
+      provider?: string;
+      model?: string;
+      effort?: string;
+    }>;
     try {
       tasks = JSON.parse(tasksJson);
     } catch (error: unknown) {logger.warn('[Zavorth Delegate] JSON parse failed', error); return 'Error: invalid JSON for "tasks".'; }
@@ -282,6 +533,7 @@ export class ZavorthDelegateTool extends BaseTool {
     const batchId = `batch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const taskIds: string[] = [];
     let blockedInjections = 0;
+    const spawnReceipts: string[] = [];
 
     for (const t of tasks) {
       if (!t.task_description) continue;
@@ -293,6 +545,27 @@ export class ZavorthDelegateTool extends BaseTool {
       const validRoles = ['orchestrator', 'leaf', 'researcher', 'executor', 'reviewer'];
       const taskRole = (t.role as DelegatedTask['role']) || 'leaf';
       if (!validRoles.includes(taskRole)) continue;
+
+      const spawnParse = this.parseSpawnRequest({
+        provider: t.provider,
+        model: t.model,
+        effort: t.effort,
+      });
+      if (!spawnParse.ok) {
+        return spawnParse.error;
+      }
+
+      const context = t.context || {};
+      const spawn = {
+        requested: spawnParse.request,
+        resolved: this.resolveSpawnBinding(
+          spawnParse.request,
+          taskRole,
+          context,
+          null,
+          typeof context.routeScopeId === 'string' ? context.routeScopeId : null,
+        ),
+      };
 
       const taskId = this.generateTaskId();
       const task: DelegatedTask = {
@@ -311,10 +584,12 @@ export class ZavorthDelegateTool extends BaseTool {
         max_depth: typeof args.max_depth === 'number' ? args.max_depth : 3,
         current_depth: 0,
         batch_id: batchId,
-        context: t.context || {},
+        context,
+        spawn,
       };
       this.saveTask(task);
       taskIds.push(taskId);
+      spawnReceipts.push(`  - ${taskId}: ${spawn.resolved.provider || '(runtime default)'}/${spawn.resolved.model || '(runtime default)'} (source: ${spawn.resolved.source})`);
     }
 
     const lines: string[] = [
@@ -322,6 +597,10 @@ export class ZavorthDelegateTool extends BaseTool {
       `  - IDs: ${taskIds.join(', ')}`,
       `  - Parallelism: ${taskIds.length} simultaneous subagents`,
     ];
+    if (spawnReceipts.length) {
+      lines.push('  - Spawn bindings:');
+      lines.push(...spawnReceipts);
+    }
     if (blockedInjections > 0) {
       lines.push(`  - Blocked ${blockedInjections} task(s) carrying injected instructions.`);
     }
@@ -383,6 +662,9 @@ export class ZavorthDelegateTool extends BaseTool {
       `  - Started: ${task.started_at || 'no'}`,
       `  - Completed: ${task.completed_at || 'no'}`,
     ];
+    if (task.spawn) {
+      lines.push(...this.formatSpawnReceipt(task.spawn));
+    }
     if (task.result) lines.push(`  - Result: ${task.result.slice(0, 200)}`);
     if (task.error) lines.push(`  - Error: ${task.error}`);
     return lines.join('\n');

@@ -5,6 +5,8 @@ import { config, getModelForProvider } from '../config/index.js';
 import { ProviderFactory } from '../providers/ProviderFactory.js';
 import { ProviderOnboardingService } from '../services/providers/catalog/ProviderOnboardingService.js';
 import type { ProviderCompatibilityKind } from '../services/providers/catalog/ProviderCompatibilityClassifier.js';
+import { TaskRouteService } from '../services/llm/TaskRouteService.js';
+import type { TaskRouteEffort, TaskRouteRole } from '../contracts/runtime/TaskRouteContract.js';
 import path from 'path';
 import { logger } from '../logger.js';
 
@@ -17,6 +19,8 @@ type ConfigureLlmProfileToolRuntime = {
   envFileService?: EnvFileService;
   clearProviderCache?: () => void;
   onboardingService?: ProviderOnboardingService;
+  taskRouteService?: TaskRouteService;
+  routeScopeId?: string;
 };
 
 /** Mutable access to config properties that the set handler mutates at runtime. */
@@ -43,9 +47,9 @@ export class ConfigureLlmProfileTool extends BaseTool {
     properties: {
       action: {
         type: 'string',
-        enum: ['list', 'set', 'onboard', 'import', 'remove'],
+        enum: ['list', 'set', 'onboard', 'import', 'remove', 'set_route', 'list_routes', 'remove_route'],
         description:
-          'Action to perform. list shows options; set configures a known provider/model; onboard registers a custom compatible provider; import registers providers from a JSON/YAML/ENV file; remove unregisters an onboarded provider and cleans its env entries.',
+          'Action to perform. list shows options; set configures a known provider/model; onboard registers a custom compatible provider; import registers providers from a JSON/YAML/ENV file; remove unregisters an onboarded provider and cleans its env entries; set_route/list_routes/remove_route manage per-task model routes.',
       },
       providerName: {
         type: 'string',
@@ -53,7 +57,25 @@ export class ConfigureLlmProfileTool extends BaseTool {
       },
       modelName: {
         type: 'string',
-        description: 'Specific model name. Required for action=set and useful for action=onboard.',
+        description: 'Specific model name. Required for action=set and useful for action=onboard or set_route.',
+      },
+      taskKey: {
+        type: 'string',
+        description: 'Task route key for set_route/remove_route. Examples: code, code/debugging, research/web_research, *.',
+      },
+      effort: {
+        type: 'string',
+        enum: ['none', 'low', 'medium', 'high', 'xhigh'],
+        description: 'Reasoning effort for action=set_route.',
+      },
+      routeRole: {
+        type: 'string',
+        enum: ['default', 'strong', 'background'],
+        description: 'Optional LLM role binding for action=set_route.',
+      },
+      routeScopeId: {
+        type: 'string',
+        description: 'Optional scope id for task routes. Defaults to the configured or global scope.',
       },
       allowUnavailable: {
         type: 'boolean',
@@ -137,7 +159,108 @@ Use "set" to save the change.`,
       return JSON.stringify(this.handleRemove(args), null, 2);
     }
 
-    throw new Error('Action is invalid. Use "list", "set", "onboard", "import" or "remove".');
+    if (action === 'set_route') {
+      return JSON.stringify(this.handleSetRoute(args), null, 2);
+    }
+
+    if (action === 'list_routes') {
+      return JSON.stringify(this.handleListRoutes(args), null, 2);
+    }
+
+    if (action === 'remove_route') {
+      return JSON.stringify(this.handleRemoveRoute(args), null, 2);
+    }
+
+    throw new Error(
+      'Action is invalid. Use "list", "set", "onboard", "import", "remove", "set_route", "list_routes" or "remove_route".',
+    );
+  }
+
+  private routeService(): TaskRouteService {
+    return this.runtime.taskRouteService || new TaskRouteService();
+  }
+
+  private resolveRouteScope(args: Record<string, unknown>): string {
+    const explicit = String(args.routeScopeId || '').trim();
+    if (explicit) return explicit;
+    if (this.runtime.routeScopeId) return this.runtime.routeScopeId;
+    return String(config.llmProvider || 'global').trim().toLowerCase() || 'global';
+  }
+
+  private handleSetRoute(args: Record<string, unknown>): Record<string, unknown> {
+    const taskKey = String(args.taskKey || '').trim();
+    const providerName = String(args.providerName || '').toLowerCase().trim();
+    const modelName = String(args.modelName || '').trim();
+    if (!taskKey || !providerName) {
+      throw new Error('For action "set_route", "taskKey" and "providerName" are required.');
+    }
+    if (args.effort !== undefined && args.effort !== null && args.effort !== '') {
+      const effort = String(args.effort).toLowerCase();
+      const allowed = ['none', 'low', 'medium', 'high', 'xhigh'];
+      if (!allowed.includes(effort)) {
+        throw new Error(`Invalid effort "${String(args.effort)}". Allowed: ${allowed.join(', ')}.`);
+      }
+    }
+    if (args.routeRole !== undefined && args.routeRole !== null && args.routeRole !== '') {
+      const routeRole = String(args.routeRole).toLowerCase();
+      const allowed = ['default', 'strong', 'background'];
+      if (!allowed.includes(routeRole)) {
+        throw new Error(`Invalid routeRole "${String(args.routeRole)}". Allowed: ${allowed.join(', ')}.`);
+      }
+    }
+    const scopeId = this.resolveRouteScope(args);
+    const binding = this.routeService().setRoute(
+      scopeId,
+      taskKey,
+      {
+        provider: providerName,
+        model: modelName,
+        effort: (args.effort as TaskRouteEffort | undefined) ?? null,
+        role: (args.routeRole as TaskRouteRole | undefined) ?? null,
+      },
+      'ui',
+    );
+    return {
+      status: 'success',
+      scopeId,
+      key: taskKey,
+      routes: binding.routes,
+      message: `Task route "${taskKey}" saved for scope "${scopeId}".`,
+    };
+  }
+
+  private handleListRoutes(args: Record<string, unknown>): Record<string, unknown> {
+    const scopeId = this.resolveRouteScope(args);
+    const routes = this.routeService().listRoutes(scopeId);
+    return {
+      status: 'success',
+      scopeId,
+      routes,
+      count: routes.length,
+      message: routes.length
+        ? `Found ${routes.length} task route(s) for scope "${scopeId}".`
+        : `No task routes configured for scope "${scopeId}".`,
+    };
+  }
+
+  private handleRemoveRoute(args: Record<string, unknown>): Record<string, unknown> {
+    const taskKey = String(args.taskKey || '').trim();
+    if (!taskKey) {
+      throw new Error('For action "remove_route", "taskKey" is required.');
+    }
+    const scopeId = this.resolveRouteScope(args);
+    const table = this.routeService().removeRoute(scopeId, taskKey, 'ui');
+    const removed = !(taskKey.toLowerCase() in table.routes) && Object.keys(table.routes).length >= 0;
+    return {
+      status: 'success',
+      scopeId,
+      key: taskKey,
+      removed,
+      routes: table.routes,
+      message: removed
+        ? `Task route "${taskKey}" removed from scope "${scopeId}".`
+        : `Task route "${taskKey}" was not present in scope "${scopeId}".`,
+    };
   }
 
   private handleList(): Record<string, unknown> {

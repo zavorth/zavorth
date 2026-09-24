@@ -2,18 +2,25 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ZavorthDelegateTool } from '../../src/tools/ZavorthDelegateTool';
+import { TaskRouteService } from '../../src/services/llm/TaskRouteService';
+import { TaskRouteStoreService } from '../../src/services/llm/TaskRouteStoreService';
 
 describe('ZavorthDelegateTool', () => {
   let tool: ZavorthDelegateTool;
   let tempDir: string;
+  let routeDir: string;
+  let routeService: TaskRouteService;
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'delegate-test-'));
-    tool = new ZavorthDelegateTool({ storageDir: tempDir });
+    routeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'delegate-routes-'));
+    routeService = new TaskRouteService({ store: new TaskRouteStoreService(routeDir) });
+    tool = new ZavorthDelegateTool({ storageDir: tempDir, taskRouteService: routeService });
   });
 
   afterEach(() => {
     fs.rmSync(tempDir, { recursive: true, force: true });
+    fs.rmSync(routeDir, { recursive: true, force: true });
   });
 
   it('exposes correct name', () => {
@@ -107,5 +114,170 @@ describe('ZavorthDelegateTool', () => {
     expect(result).toContain('Delegated task created with execution plan');
     expect(result).toContain('planned (no background execution');
     expect(result).toContain('No specialist work was executed');
+  });
+
+  it('resolves explicit provider/model/effort spawn from call args', async () => {
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'Pinned spawn task',
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+      effort: 'high',
+    });
+    expect(result).toContain('Spawn requested: gemini/gemini-3.8-flash/effort=high');
+    expect(result).toContain('Spawn resolved: gemini/gemini-3.8-flash/effort=high (source: call)');
+  });
+
+  it('splits provider from model slash syntax', async () => {
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'Slash syntax spawn',
+      model: 'deepseek/deepseek-chat',
+      effort: 'medium',
+    });
+    expect(result).toContain('Spawn requested: deepseek/deepseek-chat/effort=medium');
+    expect(result).toContain('source: call');
+  });
+
+  it('rejects invalid effort with allowed list', async () => {
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'Bad effort',
+      effort: 'mega',
+    });
+    expect(result).toContain('Error: invalid effort "mega"');
+    expect(result).toContain('none, low, medium, high, xhigh');
+  });
+
+  it('auto-corrects a near-miss provider via fuzzy resolve', async () => {
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'Fuzzy provider spawn',
+      provider: 'gemeni',
+      model: 'gemini-3.8-flash',
+    });
+    expect(result).toContain('Spawn resolved: gemini/gemini-3.8-flash/effort=(none) (source: call)');
+  });
+
+  it('rejects unknown provider with nearest suggestions when ambiguous', async () => {
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'Unknown provider',
+      provider: 'xyzzyplugh',
+    });
+    expect(result).toContain('Error: provider "xyzzyplugh" is not registered.');
+  });
+
+  it('prefers call spawn over persona modelPreference', async () => {
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'Call wins over persona',
+      provider: 'anthropic',
+      model: 'claude-sonnet-4-5',
+      effort: 'low',
+      context: JSON.stringify({ modelPreference: 'gemini/gemini-3.8-flash effort high' }),
+    });
+    expect(result).toContain('source: call');
+    expect(result).toContain('Spawn resolved: anthropic/claude-sonnet-4-5/effort=low');
+  });
+
+  it('uses persona modelPreference when call has no spawn args', async () => {
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'Persona spawn',
+      context: JSON.stringify({ modelPreference: 'gemini/gemini-3.8-flash effort high' }),
+    });
+    expect(result).toContain('Spawn resolved: gemini/gemini-3.8-flash/effort=high (source: persona)');
+  });
+
+  it('falls back to TaskRouteTable for role kind when no call/persona binding', async () => {
+    routeService.setRoute('global', 'research', {
+      provider: 'deepseek',
+      model: 'deepseek-reasoner',
+      effort: 'high',
+    }, 'system');
+
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'Route-driven spawn',
+      role: 'researcher',
+    });
+    expect(result).toContain('Spawn resolved: deepseek/deepseek-reasoner/effort=high (source: task_route, route: research)');
+  });
+
+  it('uses wildcard task route after kind miss', async () => {
+    routeService.setRoute('global', '*', {
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+      effort: 'medium',
+    }, 'system');
+
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'Wildcard route spawn',
+      role: 'leaf',
+    });
+    expect(result).toContain('source: task_route, route: *');
+  });
+
+  it('inherits parent spawn binding for child task', async () => {
+    const parent = await tool.execute({
+      action: 'delegate',
+      task_description: 'Parent with pin',
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+      effort: 'high',
+    });
+    const parentId = parent.match(/ID: (del_\w+)/)![1];
+
+    const child = await tool.execute({
+      action: 'delegate',
+      task_description: 'Child inherits pin',
+      parent_id: parentId,
+    });
+    expect(child).toContain('Parent: ' + parentId);
+    expect(child).toContain('Spawn resolved: gemini/gemini-3.8-flash/effort=high (source: parent)');
+  });
+
+  it('defaults to runtime default when no binding sources exist', async () => {
+    const result = await tool.execute({
+      action: 'delegate',
+      task_description: 'No binding sources',
+    });
+    expect(result).toContain('Spawn resolved: (runtime default)/(runtime default)/effort=(none) (source: default)');
+  });
+
+  it('shows spawn receipt on status', async () => {
+    const delegate = await tool.execute({
+      action: 'delegate',
+      task_description: 'Status with spawn',
+      provider: 'gemini',
+      model: 'gemini-3.8-flash',
+      effort: 'low',
+    });
+    const taskId = delegate.match(/ID: (del_\w+)/)![1];
+    const status = await tool.execute({ action: 'status', task_id: taskId });
+    expect(status).toContain('Spawn resolved: gemini/gemini-3.8-flash/effort=low (source: call)');
+  });
+
+  it('supports per-task spawn overrides in batch', async () => {
+    const result = await tool.execute({
+      action: 'delegate_batch',
+      tasks: JSON.stringify([
+        { task_description: 'Batch pin', provider: 'gemini', model: 'gemini-3.8-flash', effort: 'high' },
+        { task_description: 'Batch plain' },
+      ]),
+    });
+    expect(result).toContain('Spawn bindings:');
+    expect(result).toContain('gemini/gemini-3.8-flash (source: call)');
+    expect(result).toContain('(runtime default)/(runtime default) (source: default)');
+  });
+
+  it('rejects invalid effort in batch task', async () => {
+    const result = await tool.execute({
+      action: 'delegate_batch',
+      tasks: JSON.stringify([{ task_description: 'Batch bad effort', effort: 'ultra' }]),
+    });
+    expect(result).toContain('Error: invalid effort "ultra"');
   });
 });

@@ -348,6 +348,7 @@ export class ConversationalAgent {
       modelName: llmStrategy.modelName,
       allowFallback: llmStrategy.allowFallback,
       fallbackOrder: llmStrategy.fallbackOrder,
+      ...(llmStrategy.effort ? { reasoningEffort: llmStrategy.effort } : {}),
     };
 
     const autoCompactEnabled = loadContextYaml().autoCompactTrajectory

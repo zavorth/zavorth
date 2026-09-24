@@ -54,7 +54,6 @@ describe('DynamicModelCatalogService', () => {
     expect(model?.providerName).toBe('Custom Corporate AI');
     expect(model?.reasoning).toBe(true);
 
-    // Verify cost estimator calculates accurately for the new custom provider
     const costResult = DynamicCostEstimator.calculate({
       modelId: 'corp-reasoning-v1',
       inputTokens: 100_000,
@@ -70,5 +69,14 @@ describe('DynamicModelCatalogService', () => {
     const results = DynamicModelCatalogService.searchModels('claude');
     expect(results.length).toBeGreaterThan(0);
     expect(results[0].name.toLowerCase()).toContain('claude');
+  });
+
+  it('should share one in-flight ensureFreshCatalog across concurrent callers', async () => {
+    const a = DynamicModelCatalogService.ensureFreshCatalog();
+    const b = DynamicModelCatalogService.ensureFreshCatalog();
+    expect(a).toBe(b);
+    const [ra, rb] = await Promise.all([a, b]);
+    expect(ra).toEqual(rb);
+    expect(['fresh', 'synced', 'failed']).toContain(ra.status);
   });
 });

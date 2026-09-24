@@ -77,6 +77,17 @@ describe('SharedSurfaceSlashEnhancementCommandPack', () => {
     expect(replies[0]).toMatch(/Status:|approval|preview|Apply requested/i);
   });
 
+  it('handles /routes status and set on shared surface', async () => {
+    const pack = new SharedSurfaceSlashEnhancementCommandPack();
+    expect(await pack.maybeHandle(ctx, '/routes', 'status')).toBe(true);
+    expect(replies[0]).toMatch(/No task routes configured|Usage: \/routes/i);
+
+    replies = [];
+    expect(await pack.maybeHandle(ctx, '/routes', 'set code gemini/gemini-3.8-flash effort high')).toBe(true);
+    expect(replies[0]).toMatch(/Task route saved/i);
+    expect(replies[0]).toMatch(/code: gemini\/gemini-3\.8-flash effort=high/i);
+  });
+
   it('ignores unrelated commands', async () => {
     const pack = new SharedSurfaceSlashEnhancementCommandPack();
     expect(await pack.maybeHandle(ctx, '/help', '')).toBe(false);

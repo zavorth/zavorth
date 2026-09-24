@@ -138,6 +138,12 @@ export async function initializeBootstrapFoundation(
   runtimeLogMaintenanceService: RuntimeLogMaintenanceService,
 ): Promise<BootstrapFoundation> {
   logger.info('[BOOT] storage-init');
+  void import('../services/providers/catalog/DynamicModelCatalogService.js')
+    .then(({ DynamicModelCatalogService }) => DynamicModelCatalogService.ensureFreshCatalog())
+    .then((result) => {
+      logger.debug('[BOOT] model catalog freshness', result);
+    })
+    .catch(() => undefined);
   const processLock = new ProcessLockService(config.processLockFile);
   processLock.acquire('zavorth-runtime');
   process.on('exit', () => processLock.release());

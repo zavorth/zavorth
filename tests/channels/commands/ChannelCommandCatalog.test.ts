@@ -111,6 +111,9 @@ describe('ChannelCommandCatalog', () => {
 
       expect(KNOWN_COMMANDS.size).toBe(new Set(commands).size);
       expect(KNOWN_COMMANDS.has('/zavorth')).toBe(true);
+      expect(KNOWN_COMMANDS.has('/routes')).toBe(true);
+      expect(isKnownCommand('/routes')).toBe(true);
+      expect(getExplicitExecutorForCommand('/routes')).toBeNull();
     });
   });
 
