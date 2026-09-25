@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   CapabilityProbationService,
   type ObservedMutation,
@@ -122,4 +124,42 @@ describe('CapabilityProbationService', () => {
     ]);
     expect(undoResult.receipt.digest).toHaveLength(64);
   });
+
+  it('fails honestly when undo is requested for recorded mutations without an undoExecutor', async () => {
+    const service = new CapabilityProbationService();
+    service.recordMutation({
+      id: 'mut-orphan',
+      timestamp: new Date().toISOString(),
+      capabilityId: baseEntry.id,
+      kind: 'insert_row',
+      inverseKind: 'delete_row',
+      target: 'users_table',
+    });
+
+    const result = await service.computeAndExecuteUndo(baseEntry.id);
+    expect(result.success).toBe(false);
+    expect(result.undoneCount).toBe(0);
+    expect(result.error).toContain('missing mandatory undoExecutor');
+  });
+
+  it('persists staging-manifest.json to physical disk upon staging preview', () => {
+    const tempStaging = path.join(process.cwd(), '.zavorth', 'test-staging');
+    const service = new CapabilityProbationService({ stagingRoot: tempStaging });
+    const preview = service.buildStagingPreview(baseEntry);
+
+    const manifestPath = path.join(preview.stagingDirectory, 'staging-manifest.json');
+    expect(fs.existsSync(manifestPath)).toBe(true);
+
+    const content = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    expect(content.capabilityId).toBe(baseEntry.id);
+    expect(content.tier).toBe('probation');
+
+    // Clean up test staging directory
+    try {
+      fs.rmSync(tempStaging, { recursive: true, force: true });
+    } catch {
+      // Ignore cleanup error
+    }
+  });
 });
+

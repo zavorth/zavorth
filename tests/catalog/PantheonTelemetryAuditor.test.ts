@@ -97,4 +97,18 @@ describe('PantheonTelemetryAuditor', () => {
     const auditor = new PantheonTelemetryAuditor();
     expect(() => auditor.why('nonexistent-tool')).toThrow(/Unknown capability/);
   });
+
+  it('resolves intent directly from federated capabilities without synthesis when an exact match exists', async () => {
+    const auditor = new PantheonTelemetryAuditor();
+    auditor.federation.registerLocalCapability(sampleEntry);
+
+    const installResult = await auditor.install('Sync documents to Notion database', {
+      consent: true,
+      autoSynthesizeDelta: false,
+    });
+
+    expect(installResult.status).toBe('installed_probation');
+    expect(installResult.capabilityId).toBe('tool-notion-sync');
+  });
 });
+

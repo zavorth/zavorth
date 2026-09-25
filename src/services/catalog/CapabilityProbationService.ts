@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   BlastRadiusPermission,
   CapabilityEffect,
@@ -96,6 +98,30 @@ export class CapabilityProbationService {
     const shadowMode = state.tier === 'probation';
     const stagingDir = `${this.stagingRoot}/${entry.id}`;
 
+    try {
+      fs.mkdirSync(stagingDir, { recursive: true });
+      const manifestPath = path.join(stagingDir, 'staging-manifest.json');
+      fs.writeFileSync(
+        manifestPath,
+        JSON.stringify(
+          {
+            capabilityId: entry.id,
+            tier: state.tier,
+            shadowModeActive: shadowMode,
+            permissions: entry.permissions,
+            blastRadius: entry.blastRadius,
+            effects: entry.effects,
+            createdAt: new Date().toISOString(),
+          },
+          null,
+          2,
+        ),
+        'utf8',
+      );
+    } catch {
+      // Graceful fallback for non-writable environments
+    }
+
     return {
       capabilityId: entry.id,
       currentTier: state.tier,
@@ -127,6 +153,12 @@ export class CapabilityProbationService {
 
     const isShadow = state.tier === 'probation';
     const stagingDir = `${this.stagingRoot}/${entry.id}`;
+
+    try {
+      fs.mkdirSync(stagingDir, { recursive: true });
+    } catch {
+      // Graceful fallback
+    }
 
     const { actions, mutations } = await runner(stagingDir);
 
@@ -215,14 +247,44 @@ export class CapabilityProbationService {
       };
     }
 
+    if (!undoExecutor) {
+      return {
+        success: false,
+        undoneCount: 0,
+        compensatedMutations: [],
+        error: `Cannot undo capability "${capabilityId}": missing mandatory undoExecutor for ${recorded.length} recorded mutation(s).`,
+        receipt: {
+          undoId: `undo-${crypto.randomUUID()}`,
+          capabilityId,
+          compensatedStepsCount: 0,
+          timestamp: new Date().toISOString(),
+          digest: crypto.createHash('sha256').update(`${capabilityId}:missing-executor`).digest('hex'),
+        },
+      };
+    }
+
     const inverseStack = [...recorded].reverse();
     const compensated: string[] = [];
 
     for (const mutation of inverseStack) {
-      if (undoExecutor) {
+      try {
         await undoExecutor(mutation);
+        compensated.push(`${mutation.kind} -> ${mutation.inverseKind || 'noop'}:${mutation.target}`);
+      } catch (err: unknown) {
+        return {
+          success: false,
+          undoneCount: compensated.length,
+          compensatedMutations: compensated,
+          error: `Undo step failed for mutation "${mutation.id}": ${err instanceof Error ? err.message : String(err)}`,
+          receipt: {
+            undoId: `undo-${crypto.randomUUID()}`,
+            capabilityId,
+            compensatedStepsCount: compensated.length,
+            timestamp: new Date().toISOString(),
+            digest: crypto.createHash('sha256').update(`${capabilityId}:step-failure`).digest('hex'),
+          },
+        };
       }
-      compensated.push(`${mutation.kind} -> ${mutation.inverseKind || 'noop'}:${mutation.target}`);
     }
 
     this.mutations.delete(capabilityId);

@@ -160,4 +160,57 @@ describe('CatalogIntentResolver', () => {
     expect(rep.consecutiveFailures).toBe(3);
     expect(rep.score).toBeLessThan(1.0);
   });
+
+  it('fails closed when custom sandbox runner reports failure or throws an exception', async () => {
+    const failingResolver = new CatalogIntentResolver({
+      sandboxRunner: async () => ({ ok: false, logs: 'Detected illegal filesystem access in dry run.' }),
+    });
+
+    const decomposed = failingResolver.decomposeIntent('Backup server data');
+    const result = await failingResolver.synthesizeDelta({
+      intent: decomposed,
+      missingRequirements: ['backup-engine'],
+      operatorConsent: true,
+      executeInSandboxFirst: true,
+      compensationPlan: [{ kind: 'backup', inverse: 'restore' }],
+    });
+
+    expect(result.canonized).toBe(false);
+    expect(result.sandboxExecutionReceipt?.sandboxPassed).toBe(false);
+    expect(result.reason).toContain('Sandbox verification failed');
+  });
+
+  it('synthesizes safely using built-in isolated vm when no custom runner is provided', async () => {
+    const resolver = new CatalogIntentResolver();
+    const decomposed = resolver.decomposeIntent('Resize image to thumbnail');
+
+    const result = await resolver.synthesizeDelta({
+      intent: decomposed,
+      missingRequirements: ['resize-engine'],
+      operatorConsent: true,
+      executeInSandboxFirst: true,
+      compensationPlan: [{ kind: 'create_thumbnail', inverse: 'delete_thumbnail' }],
+    });
+
+    expect(result.canonized).toBe(true);
+    expect(result.sandboxExecutionReceipt?.sandboxPassed).toBe(true);
+    expect(result.sandboxExecutionReceipt?.logs).toContain('Isolated node:vm sandbox trial executed safely');
+  });
+
+  it('rejects synthesis when compensation plan contains invalid blank steps', async () => {
+    const resolver = new CatalogIntentResolver();
+    const decomposed = resolver.decomposeIntent('Deploy cluster');
+
+    const result = await resolver.synthesizeDelta({
+      intent: decomposed,
+      missingRequirements: ['cluster-deploy'],
+      operatorConsent: true,
+      executeInSandboxFirst: true,
+      compensationPlan: [{ kind: 'deploy', inverse: ' ' }],
+    });
+
+    expect(result.canonized).toBe(false);
+    expect(result.reason).toContain('Resilience violation');
+  });
 });
+

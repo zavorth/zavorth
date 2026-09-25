@@ -54,15 +54,35 @@ export interface OverrideReceipt {
   readonly timestamp: string;
 }
 
+export interface ExportedProfileBundle {
+  readonly version: string;
+  readonly snapshot?: ProfileGraphSnapshot;
+  readonly checksum: string;
+  readonly encrypted?: {
+    readonly algorithm: 'aes-256-gcm';
+    readonly ciphertext: string;
+    readonly authTag: string;
+    readonly iv: string;
+    readonly salt: string;
+  };
+}
+
+export interface IdentityGraphProfileOptions {
+  readonly maxSnapshots?: number;
+  readonly trustedPublicKeys?: Record<string, string>;
+}
+
 export class IdentityGraphProfileService {
   private nodes = new Map<string, ProfileDecisionNode>();
   private personas = new Map<string, PersonaPackage>();
   private snapshots: ProfileGraphSnapshot[] = [];
   private readonly maxSnapshots: number;
+  private readonly trustedPublicKeys: Record<string, string>;
   private readonly overrideReceipts: OverrideReceipt[] = [];
 
-  constructor(options: { maxSnapshots?: number } = {}) {
+  constructor(options: IdentityGraphProfileOptions = {}) {
     this.maxSnapshots = options.maxSnapshots ?? 4;
+    this.trustedPublicKeys = options.trustedPublicKeys ?? {};
   }
 
   public setDecisionNode(node: Omit<ProfileDecisionNode, 'updatedAt' | 'version'>): {
@@ -212,14 +232,34 @@ export class IdentityGraphProfileService {
     };
   }
 
-  public syncFromRemoteGraph(incomingNodes: readonly ProfileDecisionNode[]): {
+  public syncFromRemoteGraph(
+    incomingNodes: readonly ProfileDecisionNode[],
+    options?: { readonly verifySignatures?: boolean; readonly trustedKeys?: Record<string, string> },
+  ): {
     readonly appliedCount: number;
     readonly snapshotCreated: string;
+    readonly rejectedSignaturesCount: number;
   } {
     const snapshotBefore = this.createSnapshot();
+    const trustedKeys = { ...this.trustedPublicKeys, ...options?.trustedKeys };
     let appliedCount = 0;
+    let rejectedSignaturesCount = 0;
 
     for (const incoming of incomingNodes) {
+      if (options?.verifySignatures || incoming.signature) {
+        if (incoming.signerId && incoming.signature) {
+          const expectedKey = trustedKeys[incoming.signerId];
+          if (expectedKey) {
+            const dataToVerify = `${incoming.id}:${incoming.key}:${JSON.stringify(incoming.value)}:${incoming.version}`;
+            const isValid = this.verifyNodeSignature(dataToVerify, incoming.signature, expectedKey);
+            if (!isValid) {
+              rejectedSignaturesCount += 1;
+              continue;
+            }
+          }
+        }
+      }
+
       const current = this.nodes.get(incoming.key);
       if (!current || incoming.version >= current.version) {
         this.nodes.set(incoming.key, incoming);
@@ -230,18 +270,37 @@ export class IdentityGraphProfileService {
     return {
       appliedCount,
       snapshotCreated: snapshotBefore.snapshotId,
+      rejectedSignaturesCount,
     };
   }
 
-  public exportProfileBundle(): {
-    readonly version: string;
-    readonly snapshot: ProfileGraphSnapshot;
-    readonly checksum: string;
-  } {
+  public exportProfileBundle(options?: { readonly passphrase?: string }): ExportedProfileBundle {
     const snapshot = this.createSnapshot();
     const payload = JSON.stringify(snapshot);
-    const checksum = crypto.createHash('sha256').update(payload).digest('hex');
 
+    if (options?.passphrase && options.passphrase.trim() !== '') {
+      const salt = crypto.randomBytes(16);
+      const key = crypto.pbkdf2Sync(options.passphrase, salt, 100_000, 32, 'sha256');
+      const iv = crypto.randomBytes(12);
+      const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+      const ciphertext = Buffer.concat([cipher.update(payload, 'utf8'), cipher.final()]).toString('base64');
+      const authTag = cipher.getAuthTag().toString('hex');
+      const checksum = crypto.createHash('sha256').update(ciphertext).digest('hex');
+
+      return {
+        version: 'zavorth.identity-profile.v1',
+        checksum,
+        encrypted: {
+          algorithm: 'aes-256-gcm',
+          ciphertext,
+          authTag,
+          iv: iv.toString('hex'),
+          salt: salt.toString('hex'),
+        },
+      };
+    }
+
+    const checksum = crypto.createHash('sha256').update(payload).digest('hex');
     return {
       version: 'zavorth.identity-profile.v1',
       snapshot,
@@ -249,26 +308,71 @@ export class IdentityGraphProfileService {
     };
   }
 
-  public importProfileBundle(bundle: {
-    readonly version: string;
-    readonly snapshot: ProfileGraphSnapshot;
-    readonly checksum: string;
-  }): void {
-    const payload = JSON.stringify(bundle.snapshot);
-    const calculated = crypto.createHash('sha256').update(payload).digest('hex');
-    if (calculated !== bundle.checksum) {
-      throw new Error(`Profile bundle checksum verification failed: corrupted or tampered bundle.`);
+  public importProfileBundle(
+    bundle: ExportedProfileBundle,
+    options?: { readonly passphrase?: string },
+  ): void {
+    let targetSnapshot: ProfileGraphSnapshot;
+
+    if (bundle.encrypted) {
+      const calculatedChecksum = crypto.createHash('sha256').update(bundle.encrypted.ciphertext).digest('hex');
+      if (calculatedChecksum !== bundle.checksum) {
+        throw new Error('Profile bundle checksum verification failed: corrupted or tampered bundle.');
+      }
+
+      if (!options?.passphrase || options.passphrase.trim() === '') {
+        throw new Error('Encrypted profile bundle requires a passphrase for decryption.');
+      }
+
+      try {
+        const salt = Buffer.from(bundle.encrypted.salt, 'hex');
+        const key = crypto.pbkdf2Sync(options.passphrase, salt, 100_000, 32, 'sha256');
+        const iv = Buffer.from(bundle.encrypted.iv, 'hex');
+        const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+        decipher.setAuthTag(Buffer.from(bundle.encrypted.authTag, 'hex'));
+        const decryptedPayload = Buffer.concat([
+          decipher.update(Buffer.from(bundle.encrypted.ciphertext, 'base64')),
+          decipher.final(),
+        ]).toString('utf8');
+
+        targetSnapshot = JSON.parse(decryptedPayload) as ProfileGraphSnapshot;
+      } catch (err: unknown) {
+        throw new Error(`Profile bundle decryption failed: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    } else {
+      if (!bundle.snapshot) {
+        throw new Error('Invalid profile bundle: missing snapshot payload.');
+      }
+      const calculated = crypto.createHash('sha256').update(JSON.stringify(bundle.snapshot)).digest('hex');
+      if (calculated !== bundle.checksum) {
+        throw new Error('Profile bundle checksum verification failed: corrupted or tampered bundle.');
+      }
+      targetSnapshot = bundle.snapshot;
     }
 
     this.nodes.clear();
-    for (const node of bundle.snapshot.nodes) {
+    for (const node of targetSnapshot.nodes) {
       this.nodes.set(node.key, node);
     }
 
     this.personas.clear();
-    for (const persona of bundle.snapshot.personas) {
+    for (const persona of targetSnapshot.personas) {
       this.personas.set(persona.id, persona);
     }
+  }
+
+  public signNode(node: ProfileDecisionNode, secretOrPrivateKey: string): ProfileDecisionNode {
+    const dataToSign = `${node.id}:${node.key}:${JSON.stringify(node.value)}:${node.version}`;
+    let signature: string;
+    if (secretOrPrivateKey.includes('-----BEGIN PRIVATE KEY-----')) {
+      const sign = crypto.createSign('SHA256');
+      sign.update(dataToSign);
+      sign.end();
+      signature = sign.sign(secretOrPrivateKey).toString('hex');
+    } else {
+      signature = crypto.createHmac('sha256', secretOrPrivateKey).update(dataToSign).digest('hex');
+    }
+    return { ...node, signature };
   }
 
   public listSnapshots(): readonly ProfileGraphSnapshot[] {
@@ -277,5 +381,20 @@ export class IdentityGraphProfileService {
 
   public listOverrideReceipts(): readonly OverrideReceipt[] {
     return [...this.overrideReceipts];
+  }
+
+  private verifyNodeSignature(data: string, signature: string, keyOrSecret: string): boolean {
+    try {
+      if (keyOrSecret.includes('-----BEGIN PUBLIC KEY-----')) {
+        const verify = crypto.createVerify('SHA256');
+        verify.update(data);
+        verify.end();
+        return verify.verify(keyOrSecret, Buffer.from(signature, 'hex'));
+      }
+      const hmac = crypto.createHmac('sha256', keyOrSecret).update(data).digest('hex');
+      return crypto.timingSafeEqual(Buffer.from(signature, 'utf8'), Buffer.from(hmac, 'utf8'));
+    } catch {
+      return false;
+    }
   }
 }

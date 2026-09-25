@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { PantheonFederationService, type FederationSourceType } from './PantheonFederationService.js';
 import { CatalogIntentResolver, type IntentResolutionResult } from './CatalogIntentResolver.js';
 import { CapabilityProbationService, type StagingPreviewPlan } from './CapabilityProbationService.js';
@@ -96,7 +98,7 @@ export class PantheonTelemetryAuditor {
     let targetCapability = this.federation.getCapabilityByHashOrId(raw);
 
     if (!targetCapability) {
-      const allKnown = this.federation.listSources().flatMap(() => []);
+      const allKnown = this.federation.listCapabilities();
       const resolved = this.resolver.resolveIntent(raw, allKnown);
 
       if (resolved.topCandidate && resolved.isExactMatch) {
@@ -128,6 +130,18 @@ export class PantheonTelemetryAuditor {
 
         targetCapability = synthesisResult.synthesizedEntry;
         this.federation.registerLocalCapability(targetCapability);
+
+        try {
+          const privateDir = path.join(process.cwd(), '.zavorth', 'capabilities', 'private');
+          fs.mkdirSync(privateDir, { recursive: true });
+          fs.writeFileSync(
+            path.join(privateDir, `${targetCapability.id}.json`),
+            JSON.stringify(targetCapability, null, 2),
+            'utf8',
+          );
+        } catch {
+          // Graceful fallback
+        }
       } else {
         return {
           status: 'preview_only',

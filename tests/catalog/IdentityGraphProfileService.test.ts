@@ -135,4 +135,65 @@ describe('IdentityGraphProfileService', () => {
     const tampered = { ...bundle, checksum: 'bad-checksum-123' };
     expect(() => freshService.importProfileBundle(tampered)).toThrow(/checksum verification failed/);
   });
+
+  it('exports encrypted bundle with AES-256-GCM and decrypts successfully with passphrase', () => {
+    const service = new IdentityGraphProfileService();
+    service.setDecisionNode({ id: 'sec-1', type: 'policy_rule', key: 'secret.rule', value: 'confidential-data', origin: 'user_override' });
+
+    const passphrase = 'OperatorSuperSecurePassphrase!2026';
+    const encryptedBundle = service.exportProfileBundle({ passphrase });
+
+    expect(encryptedBundle.encrypted).toBeDefined();
+    expect(encryptedBundle.encrypted?.algorithm).toBe('aes-256-gcm');
+    expect(encryptedBundle.snapshot).toBeUndefined(); // Plaintext not leaked
+
+    const freshService = new IdentityGraphProfileService();
+    // Decrypting with wrong passphrase fails
+    expect(() => freshService.importProfileBundle(encryptedBundle, { passphrase: 'wrong-passphrase' })).toThrow(/decryption failed/i);
+
+    // Decrypting without passphrase fails
+    expect(() => freshService.importProfileBundle(encryptedBundle)).toThrow(/requires a passphrase/i);
+
+    // Decrypting with correct passphrase restores the nodes
+    freshService.importProfileBundle(encryptedBundle, { passphrase });
+    expect(freshService.getNode('secret.rule')?.value).toBe('confidential-data');
+  });
+
+  it('verifies signatures during remote node synchronization and rejects forged nodes', () => {
+    const sharedSecret = 'hmac-cluster-sync-secret-key-xyz';
+    const service = new IdentityGraphProfileService({
+      trustedPublicKeys: { 'agent:worker-1': sharedSecret },
+    });
+
+    const validNode: ProfileDecisionNode = {
+      id: 'node-sync-1',
+      type: 'policy_rule',
+      key: 'sync.allowed',
+      value: true,
+      origin: 'org_base',
+      version: 1,
+      signerId: 'agent:worker-1',
+      updatedAt: new Date().toISOString(),
+    };
+    const signedNode = service.signNode(validNode, sharedSecret);
+
+    const forgedNode: ProfileDecisionNode = {
+      id: 'node-sync-2',
+      type: 'policy_rule',
+      key: 'sync.compromised',
+      value: true,
+      origin: 'org_base',
+      version: 1,
+      signerId: 'agent:worker-1',
+      signature: 'bad-signature-hex',
+      updatedAt: new Date().toISOString(),
+    };
+
+    const syncResult = service.syncFromRemoteGraph([signedNode, forgedNode], { verifySignatures: true });
+    expect(syncResult.appliedCount).toBe(1);
+    expect(syncResult.rejectedSignaturesCount).toBe(1);
+    expect(service.getNode('sync.allowed')).toBeDefined();
+    expect(service.getNode('sync.compromised')).toBeNull();
+  });
 });
+

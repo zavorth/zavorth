@@ -68,6 +68,7 @@ import { handleZavorthCliRegistryControlCommand } from './ZavorthCliRegistryZavo
 import { handleZavorthCliRegistryConnectorsCommand } from './ZavorthCliRegistryConnectors.js';
 import { handleZavorthCliRegistryScaffoldCommand } from './ZavorthCliRegistryScaffold.js';
 import { handleZavorthCliRegistrySkillsCommand } from './ZavorthCliRegistrySkills.js';
+import { handleZavorthCliCapabilityCommand } from './capability/ZavorthCliCapabilityNamespace.js';
 import { handleZavorthCliVoiceCommand } from './ZavorthCliVoiceCommand.js';
 import { handleZavorthCompileCommand } from './ZavorthCompileCommand.js';
 import { handleZavorthUpdateCommand } from './update/ZavorthUpdateCommand.js';
@@ -685,6 +686,11 @@ async function executeZavorthCliCommandInner(params: {
 
   const runtime = await resolveRuntime();
   const sharedParams = { runtime, effectiveFlags, commandName, normalized, args, writer };
+
+  const capabilityResult = await handleZavorthCliCapabilityCommand(sharedParams);
+  if (capabilityResult) {
+    return capabilityResult;
+  }
 
   const opsResult = await handleZavorthCliRegistryOpsCommand(sharedParams);
   if (opsResult) {

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHmac, createPublicKey, verify as cryptoVerify } from 'node:crypto';
 import type {
   CapabilityLane,
   ZavorthCatalogEntry,
@@ -51,9 +54,28 @@ export interface EnterpriseTrustPolicy {
 
 export interface PantheonFederationOptions {
   readonly trustedSigners?: Readonly<Record<string, number>>;
+  readonly trustedPublicKeys?: Readonly<Record<string, string>>;
   readonly defaultPolicy?: EnterpriseTrustPolicy;
   readonly sources?: readonly FederationSource[];
   readonly remoteFetcher?: (source: FederationSource) => Promise<readonly ZavorthCatalogEntry[]>;
+}
+
+export function verifyCryptographicSignature(
+  contentHash: string,
+  signature: string,
+  publicKeyOrSecret: string,
+): boolean {
+  if (!signature || !publicKeyOrSecret) return false;
+  try {
+    if (publicKeyOrSecret.includes('BEGIN PUBLIC KEY') || publicKeyOrSecret.includes('BEGIN CERTIFICATE')) {
+      const pubKey = createPublicKey(publicKeyOrSecret);
+      return cryptoVerify(null, Buffer.from(contentHash, 'utf8'), pubKey, Buffer.from(signature, 'hex'));
+    }
+    const expected = createHmac('sha256', publicKeyOrSecret).update(contentHash).digest('hex');
+    return expected.toLowerCase() === signature.toLowerCase();
+  } catch {
+    return false;
+  }
 }
 
 export class PantheonFederationService {
@@ -61,6 +83,7 @@ export class PantheonFederationService {
   private readonly localGraph: Map<string, ZavorthCatalogEntry> = new Map();
   private readonly attestations: Map<string, CatalogAttestation[]> = new Map();
   private readonly trustedSigners: Map<string, number> = new Map();
+  private readonly trustedPublicKeys: Map<string, string> = new Map();
   private readonly defaultPolicy: EnterpriseTrustPolicy;
   private readonly remoteFetcher?: (source: FederationSource) => Promise<readonly ZavorthCatalogEntry[]>;
 
@@ -71,6 +94,12 @@ export class PantheonFederationService {
     if (options.trustedSigners) {
       for (const [signer, score] of Object.entries(options.trustedSigners)) {
         this.trustedSigners.set(signer, Math.max(0, Math.min(1, score)));
+      }
+    }
+
+    if (options.trustedPublicKeys) {
+      for (const [signer, key] of Object.entries(options.trustedPublicKeys)) {
+        this.trustedPublicKeys.set(signer, key);
       }
     }
 
@@ -123,6 +152,14 @@ export class PantheonFederationService {
 
   public listSources(): readonly FederationSource[] {
     return Array.from(this.sources.values());
+  }
+
+  public listCapabilities(): readonly ZavorthCatalogEntry[] {
+    const unique = new Map<string, ZavorthCatalogEntry>();
+    for (const entry of this.localGraph.values()) {
+      unique.set(entry.contentHash, entry);
+    }
+    return Array.from(unique.values());
   }
 
   public registerLocalCapability(entry: ZavorthCatalogEntry, contentBuffer?: Buffer | string): string {
@@ -192,6 +229,14 @@ export class PantheonFederationService {
 
       if (policy.allowedSigners && !policy.allowedSigners.includes(att.signerId)) {
         continue;
+      }
+
+      const registeredKey = this.trustedPublicKeys.get(att.signerId);
+      if (registeredKey) {
+        const signatureValid = verifyCryptographicSignature(contentHash, att.signature, registeredKey);
+        if (!signatureValid) {
+          continue;
+        }
       }
 
       const directScore = this.trustedSigners.get(att.signerId);
@@ -276,7 +321,35 @@ export class PantheonFederationService {
 
     for (const source of this.sources.values()) {
       if (source.isLocal) {
-        successful.push(source.id);
+        try {
+          if (fs.existsSync(source.location)) {
+            const stat = fs.statSync(source.location);
+            if (stat.isFile()) {
+              const raw = fs.readFileSync(source.location, 'utf8');
+              const parsed = JSON.parse(raw);
+              const list = Array.isArray(parsed) ? parsed : (parsed.entries ?? []);
+              for (const item of list) {
+                const normalized = normalizeCatalogEntry(item);
+                this.registerLocalCapability(normalized);
+                loadedCount += 1;
+              }
+            } else if (stat.isDirectory()) {
+              const files = fs.readdirSync(source.location);
+              for (const file of files) {
+                if (file.endsWith('.json')) {
+                  const raw = fs.readFileSync(path.join(source.location, file), 'utf8');
+                  const parsed = JSON.parse(raw);
+                  const normalized = normalizeCatalogEntry(parsed);
+                  this.registerLocalCapability(normalized);
+                  loadedCount += 1;
+                }
+              }
+            }
+          }
+          successful.push(source.id);
+        } catch {
+          failed.push(source.id);
+        }
         continue;
       }
 
