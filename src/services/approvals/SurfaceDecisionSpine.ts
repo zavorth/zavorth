@@ -63,6 +63,14 @@ export type SurfaceDecisionResolveInput =
 
 const GROUPED_RECEIPT_PREFIX = '[grouped] ';
 
+function persistReceiptIsolated(record: () => void): void {
+  try {
+    record();
+  } catch {
+    return;
+  }
+}
+
 /**
  * The single decision spine: any surface resolves any decision type through
  * resolve(), which composes access gating, duplicate coalescing, the typed
@@ -233,7 +241,7 @@ export class SurfaceDecisionSpine {
       outcome.receiptText == null ? null : grouped ? `${GROUPED_RECEIPT_PREFIX}${outcome.receiptText}` : outcome.receiptText;
 
     if (outcome.resolved) {
-      try {
+      persistReceiptIsolated(() => {
         const unified = surfaceChoiceToUnified(readChoice(input));
         const harness = this.harness ?? getUnifiedApprovalHarness();
         harness.recordDecisionReceipt({
@@ -244,9 +252,7 @@ export class SurfaceDecisionSpine {
           resolvedBy: input.userId ?? input.surface ?? 'surface_decision_spine',
           reason: input.reason ?? input.title ?? undefined,
         });
-      } catch {
-        // Receipt persistence failure isolated from resolution
-      }
+      });
     }
 
     return {
