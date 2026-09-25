@@ -35,7 +35,6 @@ const ROOT = path.resolve(__dirname, '..');
 const RECOVERY_LIST = path.join(ROOT, '.tmp', 'recovery-list.json');
 const PROGRESS_FILE = path.join(ROOT, '.tmp', 'bulk-progress.json');
 const TM_DIR = path.join(ROOT, '.tmp', 'bulk-tm');
-const BATCH_SIZE = 20;
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -43,8 +42,11 @@ const localeArg = args.find((a) => a.startsWith('--locale='));
 const surfaceArg = args.find((a) => a.startsWith('--surface='));
 const providerArg = args.find((a) => a.startsWith('--provider='));
 const modelArg = args.find((a) => a.startsWith('--model='));
+const engineArg = args.find((a) => a.startsWith('--engine='));
 const PROVIDER = providerArg ? providerArg.slice('--provider='.length) : 'nvidia';
 const MODEL = modelArg ? modelArg.slice('--model='.length) : 'z-ai/glm-5.3';
+const ENGINE = engineArg ? engineArg.slice('--engine='.length) : 'llm';
+const BATCH_SIZE = ENGINE === 'google' ? 12 : 6;
 
 const GATEWAY_DIR = path.join(ROOT, 'src', 'services', 'localization', 'catalogs', 'gateway', 'messages');
 
@@ -59,10 +61,10 @@ const { ZavorthOnDemandTranslationService } = await import(pathToFileURL(${JSON.
 const { ZavorthLlmRuntimeService } = await import(pathToFileURL(${JSON.stringify(
   path.join(ROOT, 'src/services/ZavorthLlmRuntimeService.ts'),
 )}).href);
-const { diffPlaceholders } = await import(pathToFileURL(${JSON.stringify(
+const { diffPlaceholders, extractPlaceholders } = await import(pathToFileURL(${JSON.stringify(
   path.join(ROOT, 'src/services/localization/placeholder-validator.ts'),
 )}).href);
-const { diffGlossaryTerms, formatGlossaryInvariant } = await import(pathToFileURL(${JSON.stringify(
+const { diffGlossaryTerms, formatGlossaryInvariant, getNeverTranslateTerms } = await import(pathToFileURL(${JSON.stringify(
   path.join(ROOT, 'src/services/localization/glossary.ts'),
 )}).href);
 
@@ -73,16 +75,130 @@ const appendLive = (msg) => {
     fs.appendFileSync(process.env.I18N_BULK_LIVE, new Date().toISOString() + ' ' + msg + '\n', 'utf8');
   } catch {}
 };
-const scriptBridge = {
+
+let scriptBridge;
+if (process.env.I18N_BULK_ENGINE === 'google') {
+  // Google Translate engine (user-authorized): same bridge contract as the
+  // LLM path — the service's prompt carries the ISO code and the SOURCE
+  // JSON payload; we translate each string through the public gtx endpoint
+  // and answer with a JSON object. Downstream validation is unchanged:
+  // placeholder and glossary violators are dropped by the service before
+  // anything reaches a catalog file.
+  scriptBridge = {
+    async completePrompt(prompt) {
+      const localeMatch = /ISO code "([a-z-]+)"/.exec(prompt);
+      const locale = localeMatch ? localeMatch[1] : process.env.I18N_BULK_LOCALE;
+      const googleLocale = locale === 'phi' ? 'fil' : locale;
+      const marker = 'SOURCE JSON:';
+      const markerIndex = prompt.lastIndexOf(marker);
+      if (markerIndex === -1) {
+        throw new Error('google bridge: no SOURCE JSON marker in prompt');
+      }
+      const entries = JSON.parse(prompt.slice(markerIndex + marker.length).trim());
+      const items = Object.entries(entries);
+      const out = {};
+      const maskSensitiveTokens = (value) => {
+        const tokens = new Map();
+        const protectedTokens = [
+          ...new Set([
+            ...extractPlaceholders(value),
+            ...getNeverTranslateTerms().filter((term) => value.includes(term)),
+          ]),
+        ];
+        let text = value;
+        for (const token of protectedTokens) {
+          const alias = 'ZXQPHONE' + tokens.size + 'QX';
+          text = text.split(token).join(alias);
+          tokens.set(alias, token);
+        }
+        return { text, tokens };
+      };
+      const restoreSensitiveTokens = (value, tokens) => {
+        let restored = value;
+        for (const [alias, token] of tokens) {
+          restored = restored.split(alias).join(token);
+        }
+        return restored;
+      };
+      const translateText = async (text) => {
+        const url =
+          'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=' +
+          encodeURIComponent(googleLocale) +
+          '&dt=t&q=' +
+          encodeURIComponent(text);
+        let lastError = null;
+        for (let attempt = 1; attempt <= 3; attempt += 1) {
+          try {
+            const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+            if (!response.ok) {
+              throw new Error('HTTP ' + response.status);
+            }
+            const data = JSON.parse(await response.text());
+            return data[0].map((segment) => segment[0]).join('');
+          } catch (err) {
+            lastError = err;
+            if (attempt < 3) {
+              appendLive('[google-retry] ' + locale + ' attempt ' + attempt + ': ' + String(err && err.message ? err.message : err).slice(0, 120));
+              await sleep(attempt * 5000);
+            }
+          }
+        }
+        throw lastError;
+      };
+      const translateGroup = async (prepared) => {
+        if (prepared.length === 0) return;
+        if (prepared.length === 1) {
+          const item = prepared[0];
+          out[item.key] = restoreSensitiveTokens(await translateText(item.masked.text), item.masked.tokens);
+          return;
+        }
+        const payload = JSON.stringify(prepared.map((item) => item.masked.text));
+        if (payload.length > 5500) {
+          const middle = Math.ceil(prepared.length / 2);
+          await translateGroup(prepared.slice(0, middle));
+          await translateGroup(prepared.slice(middle));
+          return;
+        }
+        let translatedValues;
+        try {
+          translatedValues = JSON.parse(await translateText(payload));
+        } catch (err) {
+          if (prepared.length === 1) throw err;
+          const middle = Math.ceil(prepared.length / 2);
+          await translateGroup(prepared.slice(0, middle));
+          await translateGroup(prepared.slice(middle));
+          return;
+        }
+        if (!Array.isArray(translatedValues) || translatedValues.length !== prepared.length) {
+          const middle = Math.ceil(prepared.length / 2);
+          await translateGroup(prepared.slice(0, middle));
+          await translateGroup(prepared.slice(middle));
+          return;
+        }
+        for (let index = 0; index < prepared.length; index += 1) {
+          if (typeof translatedValues[index] !== 'string') {
+            throw new Error('google bridge returned a non-string value');
+          }
+          out[prepared[index].key] = restoreSensitiveTokens(translatedValues[index], prepared[index].masked.tokens);
+        }
+      };
+      const preparedItems = items.map(([key, value]) => ({ key, masked: maskSensitiveTokens(value) }));
+      await translateGroup(preparedItems);
+      await sleep(300);
+      return JSON.stringify(out, null, 2);
+    },
+  };
+  appendLive('[engine] Google Translate bridge active');
+} else {
+  scriptBridge = {
   async completePrompt(prompt) {
-    // Transient provider failures (rate limits, timeouts) surface here — and
-    // the universal adapter's error redaction can crash on getter-only error
-    // messages, masking the original cause — so every failure is treated as
-    // potentially rate limiting: aggressive backoff, plus a long cooldown
-    // when the runtime's circuit breaker reports no provider available.
-    const BACKOFF_MS = [10000, 30000, 60000, 120000];
+    // Failures here are dominated by endpoint stalls (rate limiting that
+    // hangs the connection for 60s instead of answering 429): the hang is
+    // already the wait, so backoffs stay short and pacing between batches
+    // does the real rate management.
+    const BACKOFF_MS = [15000, 30000, 45000];
     let lastError = null;
-    for (let attempt = 1; attempt <= 5; attempt += 1) {
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
       try {
         const result = await runtime.synthesize(
           'You are a precise localization engine. Follow the user instruction exactly and output only the requested payload.',
@@ -106,6 +222,7 @@ const scriptBridge = {
     throw lastError;
   },
 };
+}
 
 const service = new ZavorthOnDemandTranslationService({
   storageDir: process.env.I18N_BULK_TM_DIR,
@@ -179,13 +296,35 @@ for (const task of job.tasks) {
   if (task.curated) {
     translatedMap = await translateCurated(entries);
   } else {
+    let consecutiveFailedBatches = 0;
     for (let i = 0; i < keys.length; i += ${BATCH_SIZE}) {
       const batchEntries = {};
       for (const key of keys.slice(i, i + ${BATCH_SIZE})) batchEntries[key] = entries[key];
+      const before = Object.keys(translatedMap).length;
+      const pendingBefore = Object.entries(batchEntries).filter(([key]) => !translatedMap[key]).length;
+      const batchStart = Date.now();
       const merged = await service.getOrTranslateStrings(locale, batchEntries);
+      const batchElapsed = Date.now() - batchStart;
       for (const [key, value] of Object.entries(merged)) translatedMap[key] = value;
-      appendLive('[bulk] ' + locale + ' ' + Math.min(i + ${BATCH_SIZE}, keys.length) + '/' + keys.length + ' (cached ' + Object.keys(translatedMap).length + ')');
-      await sleep(5000);
+      const gained = Object.keys(translatedMap).length - before;
+      appendLive('[bulk] ' + locale + ' ' + Math.min(i + ${BATCH_SIZE}, keys.length) + '/' + keys.length + ' (+' + gained + ' in ' + batchElapsed + 'ms, pending ' + pendingBefore + ', cached ' + Object.keys(translatedMap).length + ')');
+      if (pendingBefore > 0 && gained === 0) {
+        consecutiveFailedBatches += 1;
+        if (consecutiveFailedBatches >= 8) {
+          appendLive('[abort] ' + locale + ': 8 consecutive batches with new work and zero progress — stopping the run (resumable; re-run after the provider recovers)');
+          console.log('[abort] stopping after 8 consecutive failed batches');
+          process.exit(1);
+        }
+      } else if (gained > 0 || pendingBefore === 0) {
+        consecutiveFailedBatches = 0;
+      }
+      // Cache-hit batches (< 1s) skip pacing. Engine batches pace lightly for
+      // Google (robust endpoint) and longer for LLM endpoints with stall
+      // regimes.
+      if (batchElapsed >= 1000) {
+        const pacingMs = process.env.I18N_BULK_ENGINE === 'google' ? 500 : 30000;
+        await sleep(pacingMs);
+      }
     }
   }
   const translatedCount = Object.keys(translatedMap).length;
@@ -251,7 +390,7 @@ function main() {
 
   const totalStrings = tasks.reduce((sum, t) => sum + t.entries.length, 0);
   console.log(
-    `pending: ${tasks.length} locale task(s), ${totalStrings} string(s) via ${PROVIDER}/${MODEL}` +
+    `pending: ${tasks.length} locale task(s), ${totalStrings} string(s) via ${ENGINE === 'google' ? 'Google Translate' : PROVIDER + '/' + MODEL}` +
       (dryRun ? ' (dry run)' : ''),
   );
   for (const task of tasks) {
@@ -277,6 +416,7 @@ function main() {
         I18N_BULK_JOB: jobFile,
         I18N_BULK_PROVIDER: PROVIDER,
         I18N_BULK_MODEL: MODEL,
+        I18N_BULK_ENGINE: ENGINE,
         I18N_BULK_TM_DIR: TM_DIR,
         I18N_BULK_OUT_PREFIX: outPrefix,
         I18N_BULK_RESIDUALS: path.join(ROOT, '.tmp', 'bulk-residuals.json'),

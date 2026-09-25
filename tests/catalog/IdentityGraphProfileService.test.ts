@@ -195,5 +195,67 @@ describe('IdentityGraphProfileService', () => {
     expect(service.getNode('sync.allowed')).toBeDefined();
     expect(service.getNode('sync.compromised')).toBeNull();
   });
+
+  it('rejects unsigned nodes when verifySignatures is enabled', () => {
+    const service = new IdentityGraphProfileService();
+    const unsignedNode: ProfileDecisionNode = {
+      id: 'node-unsigned-1',
+      type: 'policy_rule',
+      key: 'sync.unsigned',
+      value: true,
+      origin: 'org_base',
+      version: 1,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const result = service.syncFromRemoteGraph([unsignedNode], { verifySignatures: true });
+    expect(result.appliedCount).toBe(0);
+    expect(result.rejections).toHaveLength(1);
+    expect(result.rejections[0].reason).toContain('Unsigned node rejected');
+    expect(service.getNode('sync.unsigned')).toBeNull();
+  });
+
+  it('rejects nodes signed by signers without a registered verification key when verifySignatures is enabled', () => {
+    const service = new IdentityGraphProfileService({
+      trustedPublicKeys: { 'agent:worker-1': 'known-secret' },
+    });
+    const ghostSigned = service.signNode(
+      {
+        id: 'node-ghost-1',
+        type: 'policy_rule',
+        key: 'sync.ghost',
+        value: true,
+        origin: 'org_base',
+        version: 1,
+        signerId: 'agent:ghost',
+        updatedAt: new Date().toISOString(),
+      },
+      'unregistered-secret',
+    );
+
+    const result = service.syncFromRemoteGraph([ghostSigned], { verifySignatures: true });
+    expect(result.appliedCount).toBe(0);
+    expect(result.rejections).toHaveLength(1);
+    expect(result.rejections[0].reason).toContain('no registered verification key');
+    expect(service.getNode('sync.ghost')).toBeNull();
+  });
+
+  it('keeps lenient behavior for unsigned local nodes when verifySignatures is not requested', () => {
+    const service = new IdentityGraphProfileService();
+    const localNode: ProfileDecisionNode = {
+      id: 'node-local-1',
+      type: 'trust_choice',
+      key: 'local.preference',
+      value: 'compact',
+      origin: 'user_override',
+      version: 1,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const result = service.syncFromRemoteGraph([localNode]);
+    expect(result.appliedCount).toBe(1);
+    expect(result.rejections).toHaveLength(0);
+    expect(service.getNode('local.preference')).toBeDefined();
+  });
 });
 

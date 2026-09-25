@@ -1,5 +1,7 @@
+import { createHmac } from 'node:crypto';
 import {
   PantheonFederationService,
+  verifyCryptographicSignature,
   type FederationSource,
 } from '../../src/services/catalog/PantheonFederationService.js';
 import type { ZavorthCatalogEntry } from '../../src/catalog/ZavorthCatalogManifestContract.js';
@@ -149,5 +151,95 @@ describe('PantheonFederationService', () => {
     const local = service.getCapabilityByHashOrId(validHash);
     expect(local).toBeDefined();
     expect(local?.id).toBe('tool-db-migrator');
+  });
+
+  it('verifies HMAC signatures with constant-time comparison and rejects tampering', () => {
+    const secret = 'federation-shared-secret';
+    const goodSignature = createHmac('sha256', secret).update(validHash).digest('hex');
+
+    expect(verifyCryptographicSignature(validHash, goodSignature, secret)).toBe(true);
+
+    const flippedFirstChar = (goodSignature[0] === 'a' ? 'b' : 'a') + goodSignature.slice(1);
+    expect(verifyCryptographicSignature(validHash, flippedFirstChar, secret)).toBe(false);
+
+    // Length mismatch must fail closed without throwing
+    expect(verifyCryptographicSignature(validHash, 'deadbeef', secret)).toBe(false);
+    expect(verifyCryptographicSignature(validHash, '', secret)).toBe(false);
+    expect(verifyCryptographicSignature(validHash, goodSignature, '')).toBe(false);
+  });
+
+  it('ignores anonymous attestations that have no registered key and no trust registration', () => {
+    const service = new PantheonFederationService({ defaultPolicy: { minTrustScore: 0.3 } });
+    service.registerLocalCapability(sampleEntry);
+    service.addAttestation(validHash, {
+      signerId: 'stranger:unknown',
+      signature: 'made-up-signature',
+      timestamp: new Date().toISOString(),
+    });
+
+    const evaluated = service.evaluateTransitiveTrust(validHash);
+    expect(evaluated.trusted).toBe(false);
+    expect(evaluated.score).toBe(0);
+    expect(evaluated.reason).toContain('ignored');
+    expect(evaluated.reason).toContain('no registered key');
+  });
+
+  it('grants a cryptographic trust basis to verified signers without score registration', () => {
+    const secret = 'verified-signer-secret';
+    const validSignature = createHmac('sha256', secret).update(validHash).digest('hex');
+    const service = new PantheonFederationService({
+      trustedPublicKeys: { 'org:verified-signer': secret },
+      defaultPolicy: { minTrustScore: 0.5 },
+    });
+    service.registerLocalCapability(sampleEntry);
+    service.addAttestation(validHash, {
+      signerId: 'org:verified-signer',
+      signature: validSignature,
+      timestamp: new Date().toISOString(),
+    });
+
+    const evaluated = service.evaluateTransitiveTrust(validHash);
+    expect(evaluated.trusted).toBe(true);
+    expect(evaluated.score).toBe(0.5);
+    expect(evaluated.reason).toContain('cryptographic');
+  });
+
+  it('rejects attestations whose registered key does not verify the signature', () => {
+    const secret = 'registered-secret';
+    const service = new PantheonFederationService({
+      trustedPublicKeys: { 'org:verified-signer': secret },
+      trustedSigners: { 'org:verified-signer': 0.9 },
+      defaultPolicy: { minTrustScore: 0.5 },
+    });
+    service.registerLocalCapability(sampleEntry);
+    service.addAttestation(validHash, {
+      signerId: 'org:verified-signer',
+      signature: 'f'.repeat(64),
+      timestamp: new Date().toISOString(),
+    });
+
+    const evaluated = service.evaluateTransitiveTrust(validHash);
+    expect(evaluated.trusted).toBe(false);
+    expect(evaluated.score).toBe(0);
+  });
+
+  it('reports missing local source locations as warnings instead of silent success', async () => {
+    const service = new PantheonFederationService({
+      sources: [
+        {
+          id: 'missing-local',
+          type: 'local',
+          location: '.zavorth/definitely-missing-location-xyz',
+          defaultTrust: 1,
+          isLocal: true,
+        },
+      ],
+    });
+
+    const result = await service.syncFederatedSources();
+    expect(result.successfulSources).not.toContain('missing-local');
+    expect(result.warnings.join('\n')).toContain('missing-local');
+    expect(result.warnings.join('\n')).toContain('location not found');
+    expect(service.getLastSyncWarnings()).toEqual(result.warnings);
   });
 });

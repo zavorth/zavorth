@@ -8,7 +8,10 @@ This document establishes the permanent architectural laws, cryptographic invari
 
 ### Law 1: The Catalog is a Protocol, Not a Store (Protocolo Pantheon)
 - **Decentralized & Content-Addressed:** No single authoritarian server or corporate marketplace owns or censors the capability ecosystem. Capabilities are addressed strictly by their cryptographic content digest (`sha256`), eliminating single points of failure.
-- **Web-of-Trust Attestation:** Trust is not a boolean corporate badge. It is transitive, evaluated across cryptographic attestations (`crypto.verify` / Ed25519 PEM and HMAC-SHA256) signed by independent peers, organizations, or developers.
+- **Web-of-Trust Attestation:** Trust is not a boolean corporate badge. It is transitive, evaluated across cryptographic attestations (`crypto.verify` / Ed25519 PEM and HMAC-SHA256 with constant-time comparison) signed by independent peers, organizations, or developers. Every counted attestation must rest on one of two explicit bases:
+  1. **cryptographic:** the signer has a registered public key or HMAC secret and the signature verified against the content hash; verified signers without a score registration receive a fixed 0.5 proof floor.
+  2. **trust-registration:** the signer was explicitly registered by the operator in `trustedSigners` with a chosen score.
+  Attestations with **neither** a registered key nor a trust registration are ignored (score contribution 0) and surfaced in the evaluation reason — anonymous signatures never grant implicit trust.
 - **Multi-Source Discovery:** The federation discovers capabilities from four primary source kinds:
   1. `bundled`: First-party capabilities packaged with the sovereign core.
   2. `local_store`: User-curated capabilities stored in `.zavorth/capabilities` and `.zavorth/capabilities/private`.
@@ -18,9 +21,9 @@ This document establishes the permanent architectural laws, cryptographic invari
 
 ### Law 2: Discovery is Intent Resolution, Not Keyword Search
 - **Semantic Intent Decomposition:** Natural language operator requests are decomposed into structured intent primitives (action, target, constraints, required effects).
-- **Offline Semantic Embeddings:** Intent matching is executed via `LocalEmbeddingService`, leveraging 768-dimensional L2-normalized vectors and cosine similarity against capability descriptions, tags, and declared effects. Rigid keyword heuristics and fragile regex patterns are strictly prohibited.
+- **Offline Semantic Intent Resolution:** Natural language requests are scored by a hybrid, fully offline resolver: (a) both sides of the comparison are normalized through a canonical synonym lexicon (e.g., `move` -> `migrate`) plus character-trigram expansion for morphological robustness, (b) 768-dimensional L2-normalized vectors from `LocalEmbeddingService` are compared with cosine similarity, and (c) a semantic token-coverage term is blended in (60% vector / 40% coverage). The default backend is a deterministic hashed bag-of-features; a neural ONNX backend (`@xenova/transformers`) is optional via `ZAVORTH_LOCAL_EMBEDDING=transformers|auto`. Rigid keyword heuristics and fragile regex patterns are strictly prohibited.
 - **Honest Partial Matching:** If an existing capability provides partial coverage, the system honestly reports matched and missing elements rather than pretending full compliance.
-- **Fail-Closed On-Demand Delta Synthesis:** When the graph lacks an exact solution, a delta adapter capability is synthesized on-demand. To prevent "demo theater", the synthesized capability must execute within an isolated sandbox (`node:vm` context with ambient host globals like `process` and `fs` stripped) or via an injected secure sandbox runner. If sandbox verification fails, canonization is aborted (`canonized: false`).
+- **Fail-Closed On-Demand Delta Synthesis:** When the graph lacks an exact solution, a delta adapter capability is synthesized on-demand. To prevent "demo theater", synthesis generates a real executable artifact source — a self-contained module embedding the intent manifest (action, target, constraints) and the full compensation plan — and that exact artifact must execute inside an isolated `node:vm` context (fresh realm with no `process`, `require`, or `fetch`) or via an injected secure sandbox runner. The artifact's `run()` validates the intent contract, proves the compensation plan is intact, and fails closed if it detects ambient runtime globals; the sandbox verdict is derived from the artifact's own returned result. If sandbox verification fails, canonization is aborted (`canonized: false`). The artifact source is content-hashed into the capability's `contentHash` and exposed on the synthesis receipt.
 - **Telemetry-Driven Reputation:** Capability rankings continuously adjust based on real runtime outcomes (success rate, latency, and consecutive failures).
 
 ### Law 3: Installation is a Graduated Relationship, Not a One-Time Event
@@ -93,7 +96,12 @@ zavorth capability list
 | **Sandbox Execution Failure** | VM throws, leaks globals, or timeout ($\ge 1000\text{ ms}$) | Delta synthesis fails closed (`canonized: false`); receipt logged; private catalog untouched. |
 | **Mirror / Remote Outage** | Network fetch timeout, DNS failure, HTTP 5xx | Fail-open resilience: failed source recorded, local cached graph serves seamlessly. |
 | **Missing Undo Executor** | `computeAndExecuteUndo` invoked on recorded mutations without handler | Fails honestly (`success: false`); mutations preserved; audit receipt generated. |
-| **Forged Remote Node Sync** | Signature fails verification against trusted public key / secret | Node rejected; `rejectedSignaturesCount` incremented; valid nodes applied. |
+| **Forged Remote Node Sync** | Signature fails verification against trusted public key / secret | Node rejected; `rejectedSignaturesCount` incremented; detailed `rejections[]` reason recorded; valid nodes applied. |
+| **Unsigned Remote Node Sync** | `verifySignatures: true` requested but node lacks `signerId`/`signature` | Node rejected fail-closed with an explicit reason; never applied to the identity graph. |
+| **Unverifiable Remote Node** | Signer has no registered verification key while `verifySignatures: true` | Node rejected fail-closed; operator must register the key before the node can sync. |
+| **Anonymous Attestation** | Attestation with no registered key and no `trustedSigners` entry | Ignored (score contribution 0); ignored count surfaced in the evaluation reason. |
+| **Missing Federated Source** | Local source location does not exist during sync | Not counted as successful; explicit `warnings[]` entry produced and surfaced by `capability list`. |
+| **Invalid Entry File in Source Directory** | JSON parse or Zod normalization fails for one file | That file skipped with a warning; remaining entries still load; source still counted as synced. |
 | **Encrypted Profile Tampering** | AES-256-GCM authentication tag mismatch or bad checksum | Decryption fails closed; identity graph remains in existing consistent snapshot. |
 
 ---
@@ -103,3 +111,22 @@ zavorth capability list
 - **Vendor-Neutral Agnosticism:** Catalog contracts, services, and CLI commands must never couple to specific cloud providers or proprietary APIs. All external LLM inference, vector embedding, and transport services operate through modular adapters.
 - **Zero Dead Code:** No commented-out implementations, orphan variables, or fake mock functions are permitted in production code paths.
 - **English-First Invariant:** 100% of code, tests, docstrings, and commit messages are in English. User-facing CLI messages support i18n localization catalogs.
+
+### Mandatory Verification Gates
+
+Every change touching catalog, federation, identity-graph, or capability CLI code must pass all of the following before completion:
+
+| Gate | Command | Passing Criterion |
+| :--- | :--- | :--- |
+| DDD boundary | `node scripts/ddd-boundary-check.mjs` | 0 violations, 0 legacy exceptions |
+| Architectural ratchet | `node scripts/agnostic-ratchet.mjs` | `PASS` (occurrences within ceilings) |
+| Typecheck | `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json` | 0 errors |
+| Lint (touched paths) | `npx eslint src/catalog/ src/services/catalog/ src/cli/capability/ tests/catalog/ tests/cli/capability/` | 0 errors |
+| F28 suites | `npx jest tests/catalog/ tests/cli/capability/ --runInBand` | All suites pass |
+
+### Remediation Protocol for Findings
+
+1. **Severity triage:** 🔴 blocks completion (fake theater, silent success); 🟠 degrades a promised guarantee; 🟡 honesty/UX defect; 🟢 doc or wording drift.
+2. **Fix in code first:** claims in reports and in this document must be brought in line with executed, tested behavior — never the reverse.
+3. **Add a regression test** for every fixed finding before closing it.
+4. **Re-run all gates** above after the fix; partial re-runs do not close a finding.

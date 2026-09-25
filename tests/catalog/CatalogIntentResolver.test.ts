@@ -195,6 +195,70 @@ describe('CatalogIntentResolver', () => {
     expect(result.canonized).toBe(true);
     expect(result.sandboxExecutionReceipt?.sandboxPassed).toBe(true);
     expect(result.sandboxExecutionReceipt?.logs).toContain('Isolated node:vm sandbox trial executed safely');
+    expect(result.synthesizedArtifactSource).toContain('__synthesizedDelta');
+    expect(result.synthesizedArtifactSource).toContain('"inverse": "delete_thumbnail"');
+    expect(result.synthesizedEntry?.contentHash).toBe(
+      computeContentHash(result.synthesizedArtifactSource ?? ''),
+    );
+  });
+
+  it('binds the sandbox verdict to the executed artifact and its compensation plan', async () => {
+    const resolver = new CatalogIntentResolver();
+    const decomposed = resolver.decomposeIntent('Resize image to thumbnail');
+
+    const singleStep = await resolver.synthesizeDelta({
+      intent: decomposed,
+      missingRequirements: ['resize-engine'],
+      operatorConsent: true,
+      executeInSandboxFirst: true,
+      compensationPlan: [{ kind: 'create_thumbnail', inverse: 'delete_thumbnail' }],
+    });
+    const twoSteps = await resolver.synthesizeDelta({
+      intent: decomposed,
+      missingRequirements: ['resize-engine'],
+      operatorConsent: true,
+      executeInSandboxFirst: true,
+      compensationPlan: [
+        { kind: 'create_thumbnail', inverse: 'delete_thumbnail' },
+        { kind: 'notify_owner', inverse: 'retract_notification' },
+      ],
+    });
+
+    expect(singleStep.sandboxExecutionReceipt?.logs).toContain('compensation steps: 1');
+    expect(twoSteps.sandboxExecutionReceipt?.logs).toContain('compensation steps: 2');
+    expect(twoSteps.synthesizedArtifactSource).toContain('"inverse": "retract_notification"');
+    expect(singleStep.synthesizedArtifactSource).not.toContain('retract_notification');
+  });
+
+  it('ranks capabilities by hybrid semantic similarity (synonyms + coverage), not raw keywords', () => {
+    const resolver = new CatalogIntentResolver();
+    const migratorEntry: ZavorthCatalogEntry = {
+      id: 'tool-db-migrator',
+      name: 'Database Record Migrator',
+      description: 'Moves database records between shards safely',
+      source: 'bundled',
+      kind: 'skill',
+      version: '1.0.0',
+      contentHash: dummyHash,
+      permissions: ['fs_read', 'fs_write'],
+      secrets: [],
+      blastRadius: ['fs_write'],
+      compat: ['zavorth>=1.0'],
+      effects: [{ kind: 'migrate', inverse: 'rollback' }],
+      lane: 'stable',
+      tier: 'trusted',
+      tags: ['database', 'migration', 'shard'],
+    };
+
+    const result = resolver.resolveIntent('move database records to another shard', [
+      ...existingCapabilities,
+      migratorEntry,
+    ]);
+
+    expect(result.candidates[0].capability.id).toBe('tool-db-migrator');
+    const whatsappScore =
+      result.candidates.find((c) => c.capability.id === 'tool-whatsapp-send')?.score ?? 0;
+    expect(result.candidates[0].score).toBeGreaterThan(whatsappScore);
   });
 
   it('rejects synthesis when compensation plan contains invalid blank steps', async () => {

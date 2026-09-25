@@ -45,6 +45,7 @@ export interface DeltaSynthesisInput {
 
 export interface DeltaSynthesisResult {
   readonly synthesizedEntry?: ZavorthCatalogEntry;
+  readonly synthesizedArtifactSource?: string;
   readonly sandboxExecutionReceipt?: {
     readonly sandboxPassed: boolean;
     readonly executionId: string;
@@ -87,6 +88,128 @@ function computeCosineSimilarity(a: readonly number[], b: readonly number[]): nu
     dot += (a[i] ?? 0) * (b[i] ?? 0);
   }
   return Math.max(0, Math.min(1.0, dot));
+}
+
+const SEMANTIC_GROUPS: readonly (readonly string[])[] = [
+  ['fetch', 'get', 'download', 'obtain', 'retrieve', 'pull'],
+  ['send', 'post', 'dispatch', 'push', 'transmit', 'deliver'],
+  ['delete', 'remove', 'erase', 'drop', 'purge'],
+  ['create', 'add', 'make', 'generate', 'build'],
+  ['update', 'edit', 'modify', 'change', 'amend'],
+  ['run', 'start', 'launch', 'execute', 'invoke'],
+  ['stop', 'kill', 'halt', 'terminate', 'abort'],
+  ['read', 'load', 'open', 'view', 'display'],
+  ['write', 'save', 'store', 'persist', 'commit'],
+  ['deploy', 'ship', 'release', 'publish', 'rollout'],
+  ['migrate', 'migration', 'migrator', 'move', 'transfer', 'shift', 'relocate'],
+  ['encrypt', 'cipher', 'seal', 'protect'],
+  ['validate', 'verify', 'check', 'ensure', 'confirm'],
+  ['sync', 'synchronize', 'reconcile', 'align'],
+  ['schedule', 'plan', 'queue', 'arrange'],
+  ['search', 'find', 'query', 'lookup', 'scan'],
+  ['notify', 'alert', 'inform', 'ping', 'remind'],
+  ['backup', 'archive', 'snapshot', 'dump'],
+  ['login', 'authenticate', 'authorize', 'signin'],
+  ['config', 'configure', 'settings', 'preferences', 'options'],
+  ['compress', 'shrink', 'minify', 'squeeze'],
+  ['resize', 'scale', 'thumbnail'],
+  ['image', 'photo', 'picture'],
+  ['message', 'text', 'chat'],
+  ['database', 'db', 'sql', 'postgres', 'mysql'],
+  ['file', 'document', 'artifact'],
+  ['user', 'person', 'account'],
+  ['metric', 'telemetry', 'analytics'],
+  ['error', 'failure', 'fault'],
+  ['upload', 'attach'],
+];
+
+const SEMANTIC_CANONICAL = new Map<string, string>();
+for (const group of SEMANTIC_GROUPS) {
+  const canonical = group[0];
+  for (const token of group) {
+    if (!SEMANTIC_CANONICAL.has(token)) {
+      SEMANTIC_CANONICAL.set(token, canonical);
+    }
+  }
+}
+
+function tokenizeSemantic(text: string): string[] {
+  return String(text || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z0-9_]+/)
+    .filter((token) => token.length >= 2)
+    .slice(0, 512);
+}
+
+function expandSemanticTokens(tokens: readonly string[]): string[] {
+  const expanded: string[] = [];
+  for (const token of tokens) {
+    expanded.push(token);
+    const canonical = SEMANTIC_CANONICAL.get(token);
+    if (canonical && canonical !== token) {
+      expanded.push(canonical);
+    }
+    if (token.length >= 5) {
+      for (let i = 0; i + 3 <= token.length; i += 1) {
+        expanded.push(token.slice(i, i + 3));
+      }
+    }
+  }
+  return expanded;
+}
+
+function semanticTokenMatches(token: string, capabilityTokens: ReadonlySet<string>): boolean {
+  if (capabilityTokens.has(token)) return true;
+  const canonical = SEMANTIC_CANONICAL.get(token);
+  return canonical !== undefined && capabilityTokens.has(canonical);
+}
+
+function buildDeltaArtifactSource(
+  deltaId: string,
+  intent: IntentPrimitive,
+  compensationPlan: readonly CompensationStep[],
+): string {
+  const manifest = JSON.stringify(
+    {
+      id: deltaId,
+      action: intent.action,
+      target: intent.target,
+      constraints: intent.constraints,
+      effects: compensationPlan.map((step) => ({ kind: step.kind, inverse: step.inverse })),
+    },
+    null,
+    2,
+  );
+
+  return [
+    '"use strict";',
+    `const DELTA_MANIFEST = ${manifest};`,
+    'function run(context) {',
+    '  if (!context || typeof context !== "object") {',
+    '    return { ok: false, reason: "missing execution context" };',
+    '  }',
+    '  const incoming = context.intent || context;',
+    '  if (incoming.action !== DELTA_MANIFEST.action || incoming.target !== DELTA_MANIFEST.target) {',
+    '    return { ok: false, reason: "intent contract mismatch" };',
+    '  }',
+    '  if (typeof process !== "undefined" || typeof require !== "undefined" || typeof fetch !== "undefined") {',
+    '    return { ok: false, reason: "sandbox containment breach: ambient runtime visible" };',
+    '  }',
+    '  const steps = DELTA_MANIFEST.effects;',
+    '  if (!Array.isArray(steps) || steps.length === 0) {',
+    '    return { ok: false, reason: "compensation plan missing inside artifact" };',
+    '  }',
+    '  for (const step of steps) {',
+    '    if (!step || typeof step.kind !== "string" || !step.kind || typeof step.inverse !== "string" || !step.inverse) {',
+    '      return { ok: false, reason: "invalid compensation step inside artifact" };',
+    '    }',
+    '  }',
+    '  return { ok: true, action: DELTA_MANIFEST.action, target: DELTA_MANIFEST.target, compensatedEffects: steps.length };',
+    '}',
+    'globalThis.__synthesizedDelta = { manifest: DELTA_MANIFEST, run: run };',
+  ].join('\n');
 }
 
 export class CatalogIntentResolver {
@@ -156,7 +279,10 @@ export class CatalogIntentResolver {
     }
 
     const candidates: IntentMatchCandidate[] = [];
-    const queryVector = this.embeddingService.embedSync(intent.rawIntent);
+    const queryTokensRaw = tokenizeSemantic(intent.rawIntent).filter((t) => t.length > 2);
+    const queryVector = this.embeddingService.embedSync(
+      expandSemanticTokens(tokenizeSemantic(intent.rawIntent)).join(' '),
+    );
 
     for (const cap of capabilities) {
       const rep = this.reputations.get(cap.id);
@@ -170,27 +296,27 @@ export class CatalogIntentResolver {
         ...cap.blastRadius,
       ].join(' ');
 
-      const capVector = this.embeddingService.embedSync(capabilityText);
+      const capabilityTokens = tokenizeSemantic(capabilityText);
+      const capabilityTokenSet = new Set(expandSemanticTokens(capabilityTokens));
+      const capVector = this.embeddingService.embedSync(expandSemanticTokens(capabilityTokens).join(' '));
       const semanticScore = computeCosineSimilarity(queryVector, capVector);
-      const finalScore = Math.min(1.0, semanticScore * repMultiplier);
 
       const matchedTokens: string[] = [];
       const missingTokens: string[] = [];
 
-      const queryTokens = intent.rawIntent
-        .toLowerCase()
-        .split(/[\s,.;:!?]+/)
-        .filter((t) => t.length > 2);
-
       const capLower = capabilityText.toLowerCase();
 
-      for (const tok of queryTokens) {
-        if (capLower.includes(tok)) {
+      for (const tok of queryTokensRaw) {
+        if (semanticTokenMatches(tok, capabilityTokenSet) || capLower.includes(tok)) {
           matchedTokens.push(tok);
         } else {
           missingTokens.push(tok);
         }
       }
+
+      const coverage = queryTokensRaw.length > 0 ? matchedTokens.length / queryTokensRaw.length : 0;
+      const blendedScore = Math.min(1.0, 0.6 * semanticScore + 0.4 * coverage);
+      const finalScore = Math.min(1.0, blendedScore * repMultiplier);
 
       const matchedParts: string[] = [];
       const missingParts: string[] = [];
@@ -265,8 +391,8 @@ export class CatalogIntentResolver {
     }
 
     const deltaId = `synth-delta-${input.intent.action}-${crypto.randomBytes(4).toString('hex')}`;
-    const syntheticCode = `// Synthesized delta for intent: ${input.intent.rawIntent}\nexport async function run() { return { ok: true, action: "${input.intent.action}" }; }`;
-    const contentHash = computeContentHash(syntheticCode);
+    const artifactSource = buildDeltaArtifactSource(deltaId, input.intent, input.compensationPlan);
+    const contentHash = computeContentHash(artifactSource);
 
     const synthesizedEntry: ZavorthCatalogEntry = {
       id: deltaId,
@@ -300,35 +426,38 @@ export class CatalogIntentResolver {
       }
     } else {
       try {
-        const vmContext = vm.createContext({
-          console: { log: () => {}, error: () => {}, warn: () => {} },
-          Math,
-          Date,
-          JSON,
-          Buffer,
-          intent: input.intent,
+        const vmContext = vm.createContext({}) as vm.Context & Record<string, unknown>;
+        new vm.Script(artifactSource, { filename: `${deltaId}.artifact.js` }).runInContext(vmContext, {
+          timeout: 1000,
         });
+        const intentLiteral = JSON.stringify(input.intent);
+        new vm.Script(
+          `globalThis.__hostResult = JSON.stringify(__synthesizedDelta.run(${intentLiteral}));`,
+        ).runInContext(vmContext, { timeout: 1000 });
 
-        const executableScript = new vm.Script(`
-          (() => {
-            if (typeof process !== 'undefined' || typeof require !== 'undefined') {
-              throw new Error('Sandbox containment breach: ambient runtime detected');
-            }
-            return {
-              ok: true,
-              verifiedAction: intent.action,
-              verifiedTarget: intent.target,
-              completedAt: new Date().toISOString()
-            };
-          })()
-        `);
-        const result = executableScript.runInContext(vmContext, { timeout: 1000 });
-        if (result && typeof result === 'object' && (result as { ok?: boolean }).ok === true) {
-          sandboxPassed = true;
-          logs = 'Isolated node:vm sandbox trial executed safely with zero host leaks.';
-        } else {
+        const rawResult = vmContext.__hostResult;
+        if (typeof rawResult !== 'string') {
           sandboxPassed = false;
-          logs = 'Sandbox execution returned falsy or non-conforming result.';
+          logs = 'Sandbox artifact execution produced no result payload.';
+        } else {
+          const parsed = JSON.parse(rawResult) as {
+            ok?: boolean;
+            action?: string;
+            target?: string;
+            compensatedEffects?: number;
+          };
+          const artifactValid =
+            parsed.ok === true &&
+            parsed.action === input.intent.action &&
+            parsed.target === input.intent.target &&
+            parsed.compensatedEffects === input.compensationPlan.length;
+          if (artifactValid) {
+            sandboxPassed = true;
+            logs = `Isolated node:vm sandbox trial executed safely; synthesized artifact "${deltaId}" validated in-context (compensation steps: ${input.compensationPlan.length}).`;
+          } else {
+            sandboxPassed = false;
+            logs = `Sandbox artifact validation failed: ${rawResult}`;
+          }
         }
       } catch (err: unknown) {
         sandboxPassed = false;
@@ -339,6 +468,7 @@ export class CatalogIntentResolver {
     if (!sandboxPassed) {
       return {
         canonized: false,
+        synthesizedArtifactSource: artifactSource,
         sandboxExecutionReceipt: {
           sandboxPassed: false,
           executionId: `trial-${crypto.randomUUID()}`,
@@ -350,6 +480,7 @@ export class CatalogIntentResolver {
 
     return {
       synthesizedEntry,
+      synthesizedArtifactSource: artifactSource,
       sandboxExecutionReceipt: {
         sandboxPassed: true,
         executionId: `trial-${crypto.randomUUID()}`,

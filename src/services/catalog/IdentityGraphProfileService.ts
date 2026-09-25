@@ -239,23 +239,45 @@ export class IdentityGraphProfileService {
     readonly appliedCount: number;
     readonly snapshotCreated: string;
     readonly rejectedSignaturesCount: number;
+    readonly rejections: readonly { readonly key: string; readonly reason: string }[];
   } {
     const snapshotBefore = this.createSnapshot();
     const trustedKeys = { ...this.trustedPublicKeys, ...options?.trustedKeys };
     let appliedCount = 0;
     let rejectedSignaturesCount = 0;
+    const rejections: { readonly key: string; readonly reason: string }[] = [];
 
     for (const incoming of incomingNodes) {
-      if (options?.verifySignatures || incoming.signature) {
-        if (incoming.signerId && incoming.signature) {
-          const expectedKey = trustedKeys[incoming.signerId];
-          if (expectedKey) {
-            const dataToVerify = `${incoming.id}:${incoming.key}:${JSON.stringify(incoming.value)}:${incoming.version}`;
-            const isValid = this.verifyNodeSignature(dataToVerify, incoming.signature, expectedKey);
-            if (!isValid) {
-              rejectedSignaturesCount += 1;
-              continue;
-            }
+      if (options?.verifySignatures) {
+        if (!incoming.signerId || !incoming.signature) {
+          rejections.push({
+            key: incoming.key,
+            reason: 'Unsigned node rejected: verifySignatures is enabled and requires signerId + signature.',
+          });
+          continue;
+        }
+        const expectedKey = trustedKeys[incoming.signerId];
+        if (!expectedKey) {
+          rejections.push({
+            key: incoming.key,
+            reason: `Unverifiable node rejected: no registered verification key for signer "${incoming.signerId}".`,
+          });
+          continue;
+        }
+        const dataToVerify = `${incoming.id}:${incoming.key}:${JSON.stringify(incoming.value)}:${incoming.version}`;
+        if (!this.verifyNodeSignature(dataToVerify, incoming.signature, expectedKey)) {
+          rejectedSignaturesCount += 1;
+          rejections.push({ key: incoming.key, reason: 'Invalid signature: content does not match signer proof.' });
+          continue;
+        }
+      } else if (incoming.signerId && incoming.signature) {
+        const expectedKey = trustedKeys[incoming.signerId];
+        if (expectedKey) {
+          const dataToVerify = `${incoming.id}:${incoming.key}:${JSON.stringify(incoming.value)}:${incoming.version}`;
+          if (!this.verifyNodeSignature(dataToVerify, incoming.signature, expectedKey)) {
+            rejectedSignaturesCount += 1;
+            rejections.push({ key: incoming.key, reason: 'Invalid signature: content does not match signer proof.' });
+            continue;
           }
         }
       }
@@ -271,6 +293,7 @@ export class IdentityGraphProfileService {
       appliedCount,
       snapshotCreated: snapshotBefore.snapshotId,
       rejectedSignaturesCount,
+      rejections,
     };
   }
 

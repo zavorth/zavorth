@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHmac, createPublicKey, verify as cryptoVerify } from 'node:crypto';
+import { createHmac, createPublicKey, timingSafeEqual, verify as cryptoVerify } from 'node:crypto';
 import type {
   CapabilityLane,
   ZavorthCatalogEntry,
@@ -72,7 +72,9 @@ export function verifyCryptographicSignature(
       return cryptoVerify(null, Buffer.from(contentHash, 'utf8'), pubKey, Buffer.from(signature, 'hex'));
     }
     const expected = createHmac('sha256', publicKeyOrSecret).update(contentHash).digest('hex');
-    return expected.toLowerCase() === signature.toLowerCase();
+    const expectedBuf = Buffer.from(expected, 'utf8');
+    const actualBuf = Buffer.from(signature.toLowerCase(), 'utf8');
+    return expectedBuf.length === actualBuf.length && timingSafeEqual(expectedBuf, actualBuf);
   } catch {
     return false;
   }
@@ -86,6 +88,7 @@ export class PantheonFederationService {
   private readonly trustedPublicKeys: Map<string, string> = new Map();
   private readonly defaultPolicy: EnterpriseTrustPolicy;
   private readonly remoteFetcher?: (source: FederationSource) => Promise<readonly ZavorthCatalogEntry[]>;
+  private lastSyncWarnings: readonly string[] = [];
 
   constructor(options: PantheonFederationOptions = {}) {
     this.defaultPolicy = options.defaultPolicy ?? { minTrustScore: 0.6 };
@@ -216,8 +219,10 @@ export class PantheonFederationService {
     let maxScore = 0;
     let strongestSigner = '';
     const chain: string[] = [];
+    const bases = new Set<'cryptographic' | 'trust-registration'>();
+    let ignoredAttestations = 0;
 
-    for (const att of attestations) {
+    for (const att of this.attestations.get(contentHash) ?? []) {
       if (policy.deniedSigners?.includes(att.signerId)) {
         return {
           trusted: false,
@@ -232,25 +237,29 @@ export class PantheonFederationService {
       }
 
       const registeredKey = this.trustedPublicKeys.get(att.signerId);
+      let cryptographicallyVerified = false;
       if (registeredKey) {
         const signatureValid = verifyCryptographicSignature(contentHash, att.signature, registeredKey);
         if (!signatureValid) {
           continue;
         }
+        cryptographicallyVerified = true;
+      } else if (!this.trustedSigners.has(att.signerId)) {
+        ignoredAttestations += 1;
+        continue;
       }
 
-      const directScore = this.trustedSigners.get(att.signerId);
-      if (directScore !== undefined) {
-        if (directScore > maxScore) {
-          maxScore = directScore;
-          strongestSigner = att.signerId;
-        }
-      } else {
-        const peerScore = 0.4;
-        if (peerScore > maxScore) {
-          maxScore = peerScore;
-          strongestSigner = att.signerId;
-        }
+      const registeredScore = this.trustedSigners.get(att.signerId);
+      const contribution = registeredScore !== undefined ? registeredScore : cryptographicallyVerified ? 0.5 : 0;
+      if (registeredScore !== undefined) {
+        bases.add('trust-registration');
+      }
+      if (cryptographicallyVerified) {
+        bases.add('cryptographic');
+      }
+      if (contribution > maxScore) {
+        maxScore = contribution;
+        strongestSigner = att.signerId;
       }
     }
 
@@ -259,13 +268,18 @@ export class PantheonFederationService {
     }
 
     const trusted = maxScore >= policy.minTrustScore;
+    const basisNote = bases.size > 0 ? ` Basis: ${Array.from(bases).join(' + ')}.` : '';
+    const ignoredNote =
+      ignoredAttestations > 0
+        ? ` ${ignoredAttestations} attestation(s) ignored: no registered key and no trust registration.`
+        : '';
     return {
       trusted,
       score: maxScore,
       chain,
       reason: trusted
-        ? `Trust score ${maxScore.toFixed(2)} meets threshold ${policy.minTrustScore.toFixed(2)} via [${chain.join(' -> ')}].`
-        : `Trust score ${maxScore.toFixed(2)} is below minimum threshold ${policy.minTrustScore.toFixed(2)}.`,
+        ? `Trust score ${maxScore.toFixed(2)} meets threshold ${policy.minTrustScore.toFixed(2)} via [${chain.join(' -> ')}].${basisNote}${ignoredNote}`
+        : `Trust score ${maxScore.toFixed(2)} is below minimum threshold ${policy.minTrustScore.toFixed(2)}.${ignoredNote}`,
     };
   }
 
@@ -313,36 +327,42 @@ export class PantheonFederationService {
   public async syncFederatedSources(): Promise<{
     readonly successfulSources: readonly string[];
     readonly failedSources: readonly string[];
+    readonly warnings: readonly string[];
     readonly totalEntriesLoaded: number;
   }> {
     const successful: string[] = [];
     const failed: string[] = [];
+    const warnings: string[] = [];
     let loadedCount = 0;
 
     for (const source of this.sources.values()) {
       if (source.isLocal) {
+        if (!fs.existsSync(source.location)) {
+          warnings.push(`${source.id}: location not found at "${source.location}" (skipped, not counted as synced).`);
+          continue;
+        }
         try {
-          if (fs.existsSync(source.location)) {
-            const stat = fs.statSync(source.location);
-            if (stat.isFile()) {
-              const raw = fs.readFileSync(source.location, 'utf8');
-              const parsed = JSON.parse(raw);
-              const list = Array.isArray(parsed) ? parsed : (parsed.entries ?? []);
-              for (const item of list) {
-                const normalized = normalizeCatalogEntry(item);
+          const stat = fs.statSync(source.location);
+          if (stat.isFile()) {
+            const raw = fs.readFileSync(source.location, 'utf8');
+            const parsed = JSON.parse(raw);
+            const list = Array.isArray(parsed) ? parsed : (parsed.entries ?? []);
+            for (const item of list) {
+              const normalized = normalizeCatalogEntry(item);
+              this.registerLocalCapability(normalized);
+              loadedCount += 1;
+            }
+          } else if (stat.isDirectory()) {
+            const files = this.collectJsonFiles(source.location, 3);
+            for (const file of files) {
+              try {
+                const raw = fs.readFileSync(file, 'utf8');
+                const parsed = JSON.parse(raw);
+                const normalized = normalizeCatalogEntry(parsed);
                 this.registerLocalCapability(normalized);
                 loadedCount += 1;
-              }
-            } else if (stat.isDirectory()) {
-              const files = fs.readdirSync(source.location);
-              for (const file of files) {
-                if (file.endsWith('.json')) {
-                  const raw = fs.readFileSync(path.join(source.location, file), 'utf8');
-                  const parsed = JSON.parse(raw);
-                  const normalized = normalizeCatalogEntry(parsed);
-                  this.registerLocalCapability(normalized);
-                  loadedCount += 1;
-                }
+              } catch {
+                warnings.push(`${source.id}: skipped invalid entry file "${file}".`);
               }
             }
           }
@@ -354,6 +374,7 @@ export class PantheonFederationService {
       }
 
       if (!this.remoteFetcher) {
+        warnings.push(`${source.id}: skipped (no remote fetcher configured for non-local source).`);
         continue;
       }
 
@@ -369,10 +390,38 @@ export class PantheonFederationService {
       }
     }
 
+    this.lastSyncWarnings = warnings;
+
     return {
       successfulSources: successful,
       failedSources: failed,
+      warnings,
       totalEntriesLoaded: loadedCount,
     };
+  }
+
+  public getLastSyncWarnings(): readonly string[] {
+    return this.lastSyncWarnings;
+  }
+
+  private collectJsonFiles(root: string, maxDepth: number, depth = 0): string[] {
+    if (depth > maxDepth) return [];
+    const results: string[] = [];
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(root, { withFileTypes: true });
+    } catch {
+      return [];
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      const fullPath = path.join(root, entry.name);
+      if (entry.isDirectory()) {
+        results.push(...this.collectJsonFiles(fullPath, maxDepth, depth + 1));
+      } else if (entry.isFile() && entry.name.endsWith('.json')) {
+        results.push(fullPath);
+      }
+    }
+    return results;
   }
 }
