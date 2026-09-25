@@ -20,6 +20,21 @@ import {
   type EnqueueApprovalInput,
   type OrderedApprovalItem,
 } from '../../application/governance/OrderedApprovalQueueService.js';
+import {
+  ApprovalLeaseService,
+  type ApprovalLeaseEvaluation,
+} from '../../approval-leases/ApprovalLeaseService.js';
+import type {
+  ApprovalLease,
+  ApprovalLeaseRiskClass,
+} from '../../approval-leases/ApprovalLeaseTypes.js';
+import type { ApprovalLeaseQuery } from '../../approval-leases/ApprovalLeasePolicy.js';
+import {
+  ApprovalCoordinator,
+  type PendingApprovalRegistrationInput,
+  type PendingApprovalRegistration,
+  type ApprovalPresenterDismissal,
+} from '../approvals/ApprovalCoordinator.js';
 
 export const RISK_MAX_DURATION_MINUTES: Readonly<Record<ApprovalPostureRiskLevel, number>> = {
   safe: 1440,
@@ -33,6 +48,8 @@ export const RISK_MAX_DURATION_MINUTES: Readonly<Record<ApprovalPostureRiskLevel
 export interface UnifiedApprovalHarnessOptions {
   readonly lifecycleBus?: SystemLifecycleBus;
   readonly queueService?: OrderedApprovalQueueService;
+  readonly leaseService?: ApprovalLeaseService;
+  readonly coordinator?: ApprovalCoordinator;
 }
 
 export interface ParsedOtherResult {
@@ -44,7 +61,7 @@ export interface ParsedOtherResult {
 }
 
 export interface SurfaceApprovalCommand {
-  readonly surface: 'web' | 'telegram' | 'acp' | 'desktop' | 'cli' | string;
+  readonly surface: string;
   readonly rawInput: string;
   readonly approvalId?: string;
 }
@@ -94,6 +111,8 @@ export function matchesRevokePrefix(prefix: string, grantNamespace: string): boo
 export class UnifiedApprovalHarnessService {
   private readonly lifecycleBus: SystemLifecycleBus;
   private readonly queueService: OrderedApprovalQueueService;
+  private readonly leaseService: ApprovalLeaseService;
+  private readonly coordinator: ApprovalCoordinator;
   private readonly grants = new Map<string, UnifiedStandingGrant>();
   private readonly receipts = new Map<string, ApprovalReceipt>();
   private readonly pendingApprovals = new Map<
@@ -111,10 +130,29 @@ export class UnifiedApprovalHarnessService {
   constructor(options: UnifiedApprovalHarnessOptions = {}) {
     this.lifecycleBus = options.lifecycleBus ?? getSystemLifecycleBus();
     this.queueService = options.queueService ?? new OrderedApprovalQueueService();
+    this.leaseService =
+      options.leaseService ??
+      new ApprovalLeaseService({ logApprovalLeaseEvent: () => {} }, { highRiskAllowed: true });
+    this.coordinator =
+      options.coordinator ??
+      new ApprovalCoordinator({
+        findPendingApproval: () => null,
+        approve: async () => {},
+        reject: async () => {},
+        listRuns: () => [],
+      });
   }
 
   public getQueueService(): OrderedApprovalQueueService {
     return this.queueService;
+  }
+
+  public getLeaseService(): ApprovalLeaseService {
+    return this.leaseService;
+  }
+
+  public getCoordinator(): ApprovalCoordinator {
+    return this.coordinator;
   }
 
   public getLifecycleBus(): SystemLifecycleBus {
@@ -271,7 +309,62 @@ export class UnifiedApprovalHarnessService {
   }
 
   public getReceipt(approvalId: string): ApprovalReceipt | undefined {
-    return this.receipts.get(approvalId);
+    const r = this.receipts.get(approvalId);
+    if (r) {
+      return r;
+    }
+    const legacy = this.queueService.getReceipt(approvalId);
+    if (legacy) {
+      const mapped = this.legacyChoiceToUnified(legacy.choice);
+      const unified: ApprovalReceipt = {
+        receiptId: legacy.receiptId,
+        approvalId: legacy.approvalId,
+        target: legacy.actionName,
+        choice: mapped.choice,
+        scope: mapped.scope,
+        resolvedBy: legacy.resolvedBy,
+        resolvedAt: legacy.resolvedAt,
+        reason: legacy.reason ?? undefined,
+      };
+      this.receipts.set(approvalId, unified);
+      return unified;
+    }
+    return undefined;
+  }
+
+  public recordDecisionReceipt(params: {
+    readonly approvalId: string;
+    readonly actionName: string;
+    readonly choice: ApprovalChoice;
+    readonly scope: GrantScope;
+    readonly durationMinutes?: number;
+    readonly resolvedBy: string;
+    readonly reason?: string;
+    readonly actorContext?: ActorContext;
+  }): ApprovalReceipt {
+    const nowIso = new Date().toISOString();
+    let expiresAt: string | undefined;
+
+    if (params.scope === 'duration' && params.durationMinutes) {
+      expiresAt = new Date(Date.now() + params.durationMinutes * 60 * 1000).toISOString();
+    }
+
+    const receipt: ApprovalReceipt = {
+      receiptId: `receipt-${randomUUID()}`,
+      approvalId: params.approvalId,
+      target: params.actionName,
+      choice: params.choice,
+      scope: params.scope,
+      durationMinutes: params.durationMinutes,
+      resolvedBy: params.resolvedBy,
+      resolvedAt: nowIso,
+      expiresAt,
+      reason: params.reason,
+      actorContext: params.actorContext,
+    };
+
+    this.receipts.set(params.approvalId, receipt);
+    return receipt;
   }
 
   public advanceApproval(input: AdvanceUnifiedApprovalInput): {
@@ -308,28 +401,17 @@ export class UnifiedApprovalHarnessService {
       this.assertScopeAllowedByPosture(risk, resolvedScope, resolvedDurationMinutes);
     }
 
-    const nowIso = new Date().toISOString();
-    let expiresAt: string | undefined;
-
-    if (resolvedChoice === 'allow' && resolvedScope === 'duration' && resolvedDurationMinutes) {
-      expiresAt = new Date(Date.now() + resolvedDurationMinutes * 60 * 1000).toISOString();
-    }
-
-    const receipt: ApprovalReceipt = {
-      receiptId: `receipt-${randomUUID()}`,
+    const receipt = this.recordDecisionReceipt({
       approvalId: input.approvalId,
-      target: actionName,
+      actionName,
       choice: resolvedChoice,
       scope: resolvedScope,
       durationMinutes: resolvedDurationMinutes,
       resolvedBy: input.actorContext?.actorId ?? 'operator',
-      resolvedAt: nowIso,
-      expiresAt,
       reason: resolvedReason,
       actorContext: input.actorContext,
-    };
+    });
 
-    this.receipts.set(input.approvalId, receipt);
     this.pendingApprovals.delete(input.approvalId);
 
     if (resolvedChoice === 'allow' && (resolvedScope === 'session' || resolvedScope === 'duration' || resolvedScope === 'always')) {
@@ -517,12 +599,28 @@ export class UnifiedApprovalHarnessService {
     }
 
     const item = this.queueService.enqueue(input);
-    this.registerPendingApproval({
-      approvalId: item.approvalId,
-      actionName: item.actionName,
-      sessionId: item.sessionId,
-      riskLevel,
-    });
+    if (item.status === 'auto_approved') {
+      const legacyReceipt = this.queueService.getReceipt(item.approvalId);
+      if (legacyReceipt) {
+        this.receipts.set(item.approvalId, {
+          receiptId: legacyReceipt.receiptId,
+          approvalId: item.approvalId,
+          target: item.actionName,
+          choice: 'allow',
+          scope: legacyReceipt.choice === 'always' ? 'always' : 'session',
+          resolvedBy: legacyReceipt.resolvedBy,
+          resolvedAt: legacyReceipt.resolvedAt,
+          reason: legacyReceipt.reason ?? undefined,
+        });
+      }
+    } else {
+      this.registerPendingApproval({
+        approvalId: item.approvalId,
+        actionName: item.actionName,
+        sessionId: item.sessionId,
+        riskLevel,
+      });
+    }
     return item;
   }
 
@@ -564,6 +662,230 @@ export class UnifiedApprovalHarnessService {
         reason,
       }
     );
+  }
+
+  public adaptLeaseGrant(params: {
+    readonly subjectId: string;
+    readonly workspaceId: string;
+    readonly toolQualifiedName: string;
+    readonly toolFingerprint?: string;
+    readonly durationMinutes: number;
+    readonly riskClass?: ApprovalLeaseRiskClass;
+    readonly allowedOperations?: string[];
+    readonly grantReason: string;
+    readonly grantSource?: 'user_confirmed' | 'admin_confirmed' | 'test_only';
+    readonly auditCorrelationId?: string;
+    readonly currentTime?: string;
+  }): ApprovalLease {
+    const risk = (params.riskClass || 'medium') as ApprovalPostureRiskLevel;
+    this.assertScopeAllowedByPosture(risk, 'duration', params.durationMinutes);
+
+    const durationMs = params.durationMinutes * 60 * 1000;
+    const correlationId = params.auditCorrelationId || `corr-lease-${randomUUID()}`;
+
+    const lease = this.leaseService.grantLease({
+      subjectId: params.subjectId,
+      workspaceId: params.workspaceId,
+      toolQualifiedName: params.toolQualifiedName,
+      toolFingerprint: params.toolFingerprint || `fp-${params.toolQualifiedName}`,
+      riskClass: params.riskClass || 'medium',
+      allowedOperations: params.allowedOperations || ['execute'],
+      durationMs,
+      grantReason: params.grantReason,
+      grantSource: params.grantSource || 'user_confirmed',
+      auditCorrelationId: correlationId,
+      currentTime: params.currentTime,
+    });
+
+    this.concedeGrant({
+      namespace: params.toolQualifiedName,
+      scope: 'duration',
+      durationMinutes: params.durationMinutes,
+      grantedBy: params.subjectId,
+      riskLevel: risk,
+    });
+
+    return lease;
+  }
+
+  public adaptLeaseEvaluate(query: ApprovalLeaseQuery): ApprovalLeaseEvaluation {
+    return this.leaseService.evaluateLease(query);
+  }
+
+  public adaptLeaseRevoke(leaseId: string, reason: string): void {
+    this.leaseService.revokeLease(leaseId, reason);
+  }
+
+  public adaptCoordinatorRegister(input: PendingApprovalRegistrationInput): PendingApprovalRegistration {
+    const registration = this.coordinator.registerPendingApproval(input);
+    this.registerPendingApproval({
+      approvalId: input.ref,
+      actionName: input.title || input.ref,
+      sessionId: input.sessionId,
+      riskLevel: (input.risk as ApprovalPostureRiskLevel) || 'medium',
+    });
+    return registration;
+  }
+
+  public async adaptCoordinatorApprove(
+    ref: string,
+    options?: {
+      choice?: ApprovalChoice;
+      scope?: GrantScope;
+      surface?: string;
+      sessionId?: string;
+      resolvedBy?: string;
+      reason?: string;
+    },
+  ): Promise<unknown> {
+    const choice = options?.choice || 'allow';
+    const scope = options?.scope || 'once';
+    const resolvedBy = options?.resolvedBy || 'operator';
+
+    const result = await this.coordinator.getGatewayPort().approve(ref, {
+      choice: scope === 'always' ? 'always' : scope === 'session' ? 'session' : 'once',
+      surface: options?.surface,
+      sessionId: options?.sessionId,
+    });
+
+    this.recordDecisionReceipt({
+      approvalId: ref,
+      actionName: ref,
+      choice,
+      scope,
+      resolvedBy,
+      reason: options?.reason,
+    });
+
+    return result;
+  }
+
+  public async adaptCoordinatorReject(
+    ref: string,
+    options?: { reason?: string; resolvedBy?: string },
+  ): Promise<unknown> {
+    const resolvedBy = options?.resolvedBy || 'operator';
+    const result = await this.coordinator.getGatewayPort().reject(ref, {
+      reason: options?.reason,
+    });
+
+    this.recordDecisionReceipt({
+      approvalId: ref,
+      actionName: ref,
+      choice: 'deny',
+      scope: 'once',
+      resolvedBy,
+      reason: options?.reason,
+    });
+
+    return result;
+  }
+
+  public adaptCoordinatorDismissals(refs: string[]): ApprovalPresenterDismissal[] {
+    return this.coordinator.collectPresenterDismissals(refs);
+  }
+
+  public consultSkillAutoApproval(input: {
+    readonly skillId: string;
+    readonly sourceUrl: string;
+    readonly riskLevel?: ApprovalPostureRiskLevel;
+    readonly publisher?: string;
+  }): { readonly autoApproved: boolean; readonly reason: string; readonly receipt?: ApprovalReceipt } {
+    const risk = input.riskLevel ?? 'low';
+    if (risk === 'critical') {
+      return { autoApproved: false, reason: 'Skill auto-approval prohibited for critical risk.' };
+    }
+    const actionName = `skill:install:${input.skillId}`;
+    const auto = this.evaluateAutoApproval({ actionName, sessionId: 'system', riskLevel: risk });
+    if (auto.autoApproved && auto.receipt) {
+      return { autoApproved: true, reason: auto.reason ?? 'Covered by standing grant in harness.', receipt: auto.receipt };
+    }
+    return { autoApproved: false, reason: 'No matching active grant in harness.' };
+  }
+
+  public consultTrustedOperator(input: {
+    readonly actionName: string;
+    readonly riskLevel?: ApprovalPostureRiskLevel;
+    readonly mutation?: boolean;
+    readonly operatorModeEnabled: boolean;
+    readonly autoApproveReadOnly?: boolean;
+    readonly sessionId?: string;
+  }): { readonly autoApproved: boolean; readonly reason: string; readonly receipt?: ApprovalReceipt } {
+    const risk = input.riskLevel ?? 'medium';
+    if (risk === 'critical') {
+      return { autoApproved: false, reason: 'Trusted Operator mode never auto-approves critical actions.' };
+    }
+    if (input.mutation && (risk === 'high' || !input.operatorModeEnabled)) {
+      return { autoApproved: false, reason: 'Mutations under high risk require explicit manual approval.' };
+    }
+    if (!input.mutation && input.autoApproveReadOnly !== false && input.operatorModeEnabled) {
+      const receipt = this.recordDecisionReceipt({
+        approvalId: `trusted-op-${randomUUID()}`,
+        actionName: input.actionName,
+        choice: 'allow',
+        scope: 'once',
+        resolvedBy: 'trusted_operator',
+        reason: 'Auto-approved: read-only action in Trusted Operator mode.',
+      });
+      return { autoApproved: true, reason: receipt.reason!, receipt };
+    }
+    return { autoApproved: false, reason: 'Explicit confirmation required.' };
+  }
+
+  public consultWorkspaceTaskMandate(input: {
+    readonly workspaceId: string;
+    readonly operation: string;
+    readonly targetPath: string;
+    readonly activeMandate?: {
+      readonly allowedOperations: readonly string[];
+      readonly targetDirectories: readonly string[];
+      readonly expiresAt: string;
+    } | null;
+  }): { readonly autoApproved: boolean; readonly reason: string; readonly receipt?: ApprovalReceipt } {
+    if (!input.activeMandate) {
+      return { autoApproved: false, reason: 'No active workspace mandate.' };
+    }
+    const nowIso = new Date().toISOString();
+    if (input.activeMandate.expiresAt <= nowIso) {
+      return { autoApproved: false, reason: 'Workspace mandate expired.' };
+    }
+    if (!input.activeMandate.allowedOperations.includes(input.operation)) {
+      return { autoApproved: false, reason: `Operation "${input.operation}" not permitted by active mandate.` };
+    }
+    const receipt = this.recordDecisionReceipt({
+      approvalId: `mandate-${randomUUID()}`,
+      actionName: `workspace:${input.workspaceId}:${input.operation}`,
+      choice: 'allow',
+      scope: 'duration',
+      resolvedBy: 'workspace_task_mandate',
+      reason: `Authorized by active mandate for workspace ${input.workspaceId}.`,
+    });
+    return { autoApproved: true, reason: receipt.reason!, receipt };
+  }
+
+  public consultDeviceCapability(input: {
+    readonly nodeId: string;
+    readonly capabilityId: string;
+    readonly riskLevel?: ApprovalPostureRiskLevel;
+    readonly policyAllowedCapabilities?: readonly string[];
+    readonly policyAutoApproveRiskLevel?: 'low' | 'medium' | 'high';
+  }): { readonly autoApproved: boolean; readonly reason: string; readonly receipt?: ApprovalReceipt } {
+    const risk = input.riskLevel ?? 'medium';
+    if (risk === 'critical') {
+      return { autoApproved: false, reason: 'Device capability auto-approval prohibited for critical risk.' };
+    }
+    if (!input.policyAllowedCapabilities?.includes(input.capabilityId)) {
+      return { autoApproved: false, reason: `Capability "${input.capabilityId}" not allowed for node "${input.nodeId}".` };
+    }
+    const receipt = this.recordDecisionReceipt({
+      approvalId: `device-${randomUUID()}`,
+      actionName: `node:${input.nodeId}:${input.capabilityId}`,
+      choice: 'allow',
+      scope: 'once',
+      resolvedBy: `device_policy:${input.nodeId}`,
+      reason: `Auto-approved by node capability policy for ${input.capabilityId}.`,
+    });
+    return { autoApproved: true, reason: receipt.reason!, receipt };
   }
 
   private legacyChoiceToUnified(legacy: LegacyApprovalChoice): {

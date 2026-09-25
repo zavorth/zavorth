@@ -3,6 +3,7 @@ import {
   getSystemLifecycleBus,
   resetSystemLifecycleBus,
 } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
+import type { SystemLifecycleEvents } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
 
 describe('SystemLifecycleBus', () => {
   let bus: SystemLifecycleBus;
@@ -18,26 +19,26 @@ describe('SystemLifecycleBus', () => {
   });
 
   it('subscribes to lifecycle events and receives emitted payloads', async () => {
-    const received: any[] = [];
+    const received: SystemLifecycleEvents['config:proposed'][] = [];
     const unsubscribe = bus.on('config:proposed', (payload) => {
       received.push(payload);
     });
 
     await bus.emit('config:proposed', {
-      approvalId: 'appr-123',
+      proposalId: 'appr-123',
       subsystemId: 'llm_routes',
       actorId: 'agent-main',
       rationale: 'Optimize for low latency',
     });
 
     expect(received).toHaveLength(1);
-    expect(received[0].approvalId).toBe('appr-123');
+    expect(received[0].proposalId).toBe('appr-123');
     expect(received[0].subsystemId).toBe('llm_routes');
     expect(received[0].rationale).toBe('Optimize for low latency');
 
     unsubscribe();
     await bus.emit('config:proposed', {
-      approvalId: 'appr-456',
+      proposalId: 'appr-456',
       subsystemId: 'llm_routes',
       actorId: 'agent-main',
       rationale: 'Another change',
@@ -60,7 +61,7 @@ describe('SystemLifecycleBus', () => {
 
     await expect(
       bus.emit('config:applied', {
-        approvalId: 'appr-1',
+        proposalId: 'appr-1',
         subsystemId: 'providers',
         choice: 'allow',
         appliedAt: new Date().toISOString(),

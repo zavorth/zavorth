@@ -294,4 +294,61 @@ describe('SurfaceDecisionSpine', () => {
       expiresAt: null,
     });
   });
+
+  it('records decision receipt in unified approval harness upon resolution', async () => {
+    const engine = createFakeTaskEngine(() => 'Allowed.');
+    const recordedReceipts: unknown[] = [];
+    const mockHarness = {
+      recordDecisionReceipt: jest.fn((receipt) => {
+        recordedReceipts.push(receipt);
+        return receipt;
+      }),
+    };
+
+    const spine = new SurfaceDecisionSpine({
+      coordinator: new ApprovalCoordinator(createFakeGateway()),
+      scopeMemory: createScopeMemoryStub(),
+      harness: mockHarness as never,
+    });
+    spine.registerDecisionPort('task', new TaskDecisionPort(engine));
+
+    const receipt = await spine.resolve({
+      decisionType: 'task',
+      decisionRef: 'task-42',
+      surface: 'cli',
+      chatId: 'term-1',
+      choice: 'always',
+      userId: 'admin-user',
+      title: 'Deploy to production',
+    });
+
+    expect(receipt.resolved).toBe(true);
+    expect(mockHarness.recordDecisionReceipt).toHaveBeenCalledTimes(1);
+    expect(recordedReceipts[0]).toEqual({
+      approvalId: 'task-42',
+      actionName: 'task:task-42',
+      choice: 'allow',
+      scope: 'always',
+      resolvedBy: 'admin-user',
+      reason: 'Deploy to production',
+    });
+  });
+
+  it('converts between surface choices and unified choices bidirectionally', () => {
+    const spine = new SurfaceDecisionSpine({
+      coordinator: new ApprovalCoordinator(createFakeGateway()),
+      scopeMemory: createScopeMemoryStub(),
+    });
+
+    expect(spine.toUnifiedChoice('once')).toEqual({ choice: 'allow', scope: 'once' });
+    expect(spine.toUnifiedChoice('session')).toEqual({ choice: 'allow', scope: 'session' });
+    expect(spine.toUnifiedChoice('always')).toEqual({ choice: 'allow', scope: 'always' });
+    expect(spine.toUnifiedChoice('deny')).toEqual({ choice: 'deny', scope: 'once' });
+
+    expect(spine.toSurfaceChoice('allow', 'once')).toBe('once');
+    expect(spine.toSurfaceChoice('allow', 'session')).toBe('session');
+    expect(spine.toSurfaceChoice('allow', 'always')).toBe('always');
+    expect(spine.toSurfaceChoice('deny')).toBe('deny');
+  });
 });
+

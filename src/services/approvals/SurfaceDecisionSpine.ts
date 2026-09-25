@@ -9,7 +9,11 @@ import type {
   SmartDecisionAdvisor,
   SmartDecisionInput,
 } from './SmartDecisionAdvisor.js';
-import { SURFACE_DECISION_TYPES } from './SurfaceDecisionContract.js';
+import {
+  SURFACE_DECISION_TYPES,
+  surfaceChoiceToUnified,
+  unifiedToSurfaceChoice,
+} from './SurfaceDecisionContract.js';
 import type {
   SurfaceDecisionChoice,
   SurfaceDecisionDismissal,
@@ -18,6 +22,11 @@ import type {
   SurfaceDecisionScopeMemory,
   SurfaceDecisionType,
 } from './SurfaceDecisionContract.js';
+import type { ApprovalChoice, GrantScope } from '../../contracts/approval/UnifiedApprovalContract.js';
+import {
+  getUnifiedApprovalHarness,
+  type UnifiedApprovalHarnessService,
+} from '../approval/UnifiedApprovalHarnessService.js';
 import {
   createCaptureReplyIO,
   type SurfaceDecisionPendingFilter,
@@ -39,6 +48,7 @@ type SurfaceDecisionSpineOptions = {
    * resolve(): callers MAY invoke advisePending() before deciding.
    */
   smartAdvisor?: Pick<SmartDecisionAdvisor, 'advise'>;
+  harness?: Pick<UnifiedApprovalHarnessService, 'recordDecisionReceipt'>;
 };
 
 export type SurfaceDecisionResolveInput =
@@ -64,12 +74,14 @@ export class SurfaceDecisionSpine {
   private readonly scopeMemory: SurfaceDecisionSpineOptions['scopeMemory'];
   private readonly accessGate: SurfaceDecisionSpineOptions['accessGate'];
   private readonly smartAdvisor: SurfaceDecisionSpineOptions['smartAdvisor'];
+  private readonly harness?: Pick<UnifiedApprovalHarnessService, 'recordDecisionReceipt'>;
 
   constructor(options: SurfaceDecisionSpineOptions) {
     this.coordinator = options.coordinator;
     this.scopeMemory = options.scopeMemory;
     this.accessGate = options.accessGate;
     this.smartAdvisor = options.smartAdvisor;
+    this.harness = options.harness;
   }
 
   public getGatewayPort(): ApprovalCoordinatorGatewayPort {
@@ -220,6 +232,23 @@ export class SurfaceDecisionSpine {
     const receiptText =
       outcome.receiptText == null ? null : grouped ? `${GROUPED_RECEIPT_PREFIX}${outcome.receiptText}` : outcome.receiptText;
 
+    if (outcome.resolved) {
+      try {
+        const unified = surfaceChoiceToUnified(readChoice(input));
+        const harness = this.harness ?? getUnifiedApprovalHarness();
+        harness.recordDecisionReceipt({
+          approvalId: ref,
+          actionName: `${input.decisionType}:${ref}`,
+          choice: unified.choice,
+          scope: unified.scope,
+          resolvedBy: input.userId ?? input.surface ?? 'surface_decision_spine',
+          reason: input.reason ?? input.title ?? undefined,
+        });
+      } catch {
+        // Receipt persistence failure isolated from resolution
+      }
+    }
+
     return {
       resolved: outcome.resolved,
       receiptText,
@@ -232,6 +261,14 @@ export class SurfaceDecisionSpine {
         ? this.coordinator.collectPresenterDismissals([ref]).map(toReceiptDismissal)
         : [],
     };
+  }
+
+  public toUnifiedChoice(choice: SurfaceDecisionChoice): { readonly choice: ApprovalChoice; readonly scope: GrantScope } {
+    return surfaceChoiceToUnified(choice);
+  }
+
+  public toSurfaceChoice(choice: ApprovalChoice, scope?: GrantScope): SurfaceDecisionChoice {
+    return unifiedToSurfaceChoice(choice, scope);
   }
 
   /**

@@ -6,6 +6,7 @@ import {
 } from '../../../src/services/approval/UnifiedApprovalHarnessService.js';
 import { SystemLifecycleBus } from '../../../src/services/lifecycle/SystemLifecycleBus.js';
 import { OrderedApprovalQueueService } from '../../../src/application/governance/OrderedApprovalQueueService.js';
+import { ApprovalCoordinator } from '../../../src/services/approvals/ApprovalCoordinator.js';
 
 describe('UnifiedApprovalHarnessService', () => {
   let bus: SystemLifecycleBus;
@@ -253,30 +254,403 @@ describe('UnifiedApprovalHarnessService', () => {
     });
   });
 
-  describe('OrderedApprovalQueue Adapter Parity', () => {
-    it('enqueues pending item and registers it in harness', () => {
+  describe('OrderedApprovalQueue Adapter Parity across all scopes and decisions', () => {
+    it('enqueues pending item and advances with once', () => {
       const item = harness.adaptQueueEnqueue({
-        sessionId: 'sess-1',
-        actionName: 'tool:exec',
-        summary: 'Run exec tool',
+        sessionId: 'sess-once',
+        actionName: 'tool:file_write',
+        summary: 'Write file once',
         riskLevel: 'medium',
       });
-
       expect(item.status).toBe('pending');
-      expect(item.approvalId).toBeTruthy();
 
-      const receipt = harness.adaptQueueAdvance(item.approvalId, 'session', 'admin-user');
+      const receipt = harness.adaptQueueAdvance(item.approvalId, 'once', 'operator-1');
+      expect(receipt.choice).toBe('allow');
+      expect(receipt.scope).toBe('once');
+      expect(receipt.resolvedBy).toBe('operator-1');
+
+      const queueReceipt = queue.getReceipt(item.approvalId);
+      expect(queueReceipt?.status).toBe('approved');
+      expect(queueReceipt?.choice).toBe('once');
+
+      const harnessReceipt = harness.getReceipt(item.approvalId);
+      expect(harnessReceipt?.choice).toBe('allow');
+      expect(harnessReceipt?.scope).toBe('once');
+
+      const auto = harness.evaluateAutoApproval({
+        actionName: 'tool:file_write',
+        sessionId: 'sess-once',
+        riskLevel: 'medium',
+      });
+      expect(auto.autoApproved).toBe(false);
+    });
+
+    it('enqueues pending item and advances with session, enabling auto-approval in same session', () => {
+      const item = harness.adaptQueueEnqueue({
+        sessionId: 'sess-session',
+        actionName: 'tool:db_query',
+        summary: 'Query DB',
+        riskLevel: 'medium',
+      });
+      expect(item.status).toBe('pending');
+
+      const receipt = harness.adaptQueueAdvance(item.approvalId, 'session', 'operator-2');
       expect(receipt.choice).toBe('allow');
       expect(receipt.scope).toBe('session');
-      expect(receipt.resolvedBy).toBe('admin-user');
 
-      // The standing grant is now active for this session
-      const auto = harness.evaluateAutoApproval({
-        actionName: 'tool:exec',
-        sessionId: 'sess-1',
+      const autoSame = harness.evaluateAutoApproval({
+        actionName: 'tool:db_query',
+        sessionId: 'sess-session',
         riskLevel: 'medium',
       });
-      expect(auto.autoApproved).toBe(true);
+      expect(autoSame.autoApproved).toBe(true);
+      expect(autoSame.receipt?.scope).toBe('session');
+
+      const autoOther = harness.evaluateAutoApproval({
+        actionName: 'tool:db_query',
+        sessionId: 'sess-other',
+        riskLevel: 'medium',
+      });
+      expect(autoOther.autoApproved).toBe(false);
+
+      const nextEnqueue = harness.adaptQueueEnqueue({
+        sessionId: 'sess-session',
+        actionName: 'tool:db_query',
+        summary: 'Query DB again',
+        riskLevel: 'medium',
+      });
+      expect(nextEnqueue.status).toBe('auto_approved');
+    });
+
+    it('enqueues pending item and advances with always, enabling auto-approval across sessions', () => {
+      const item = harness.adaptQueueEnqueue({
+        sessionId: 'sess-1',
+        actionName: 'tool:calc',
+        summary: 'Safe calculation',
+        riskLevel: 'low',
+      });
+
+      const receipt = harness.adaptQueueAdvance(item.approvalId, 'always', 'operator-3');
+      expect(receipt.choice).toBe('allow');
+      expect(receipt.scope).toBe('always');
+
+      const auto1 = harness.evaluateAutoApproval({
+        actionName: 'tool:calc',
+        sessionId: 'sess-1',
+        riskLevel: 'low',
+      });
+      expect(auto1.autoApproved).toBe(true);
+
+      const auto2 = harness.evaluateAutoApproval({
+        actionName: 'tool:calc',
+        sessionId: 'sess-completely-different',
+        riskLevel: 'low',
+      });
+      expect(auto2.autoApproved).toBe(true);
+      expect(auto2.receipt?.scope).toBe('always');
+
+      const nextEnqueue = harness.adaptQueueEnqueue({
+        sessionId: 'sess-different',
+        actionName: 'tool:calc',
+        summary: 'Safe calculation in other session',
+        riskLevel: 'low',
+      });
+      expect(nextEnqueue.status).toBe('auto_approved');
+    });
+
+    it('enqueues pending item and advances with deny', () => {
+      const item = harness.adaptQueueEnqueue({
+        sessionId: 'sess-deny',
+        actionName: 'tool:rm',
+        summary: 'Remove file',
+        riskLevel: 'high',
+      });
+
+      const receipt = harness.adaptQueueAdvance(item.approvalId, 'deny', 'operator-4', 'Dangerous command');
+      expect(receipt.choice).toBe('deny');
+      expect(receipt.scope).toBe('once');
+      expect(receipt.reason).toBe('Dangerous command');
+
+      const queueReceipt = queue.getReceipt(item.approvalId);
+      expect(queueReceipt?.status).toBe('denied');
+      expect(queueReceipt?.choice).toBe('deny');
+
+      const auto = harness.evaluateAutoApproval({
+        actionName: 'tool:rm',
+        sessionId: 'sess-deny',
+        riskLevel: 'high',
+      });
+      expect(auto.autoApproved).toBe(false);
+    });
+  });
+
+  describe('ApprovalLeaseService and ApprovalCoordinator Adapters', () => {
+    it('manages leases via adaptLeaseGrant, adaptLeaseEvaluate, and adaptLeaseRevoke', () => {
+      const lease = harness.adaptLeaseGrant({
+        subjectId: 'agent-1',
+        workspaceId: 'ws-1',
+        toolQualifiedName: 'mcp:filesystem:read',
+        durationMinutes: 30,
+        riskClass: 'medium',
+        grantReason: 'Reading project docs',
+      });
+
+      expect(lease).toBeDefined();
+      expect(lease.leaseId).toBeTruthy();
+      expect(lease.subjectId).toBe('agent-1');
+
+      const evaluation = harness.adaptLeaseEvaluate({
+        subjectId: 'agent-1',
+        workspaceId: 'ws-1',
+        toolQualifiedName: 'mcp:filesystem:read',
+        toolFingerprint: lease.toolFingerprint,
+        riskClass: 'medium',
+        operation: 'execute',
+      });
+      expect(evaluation.valid).toBe(true);
+
+      harness.adaptLeaseRevoke(lease.leaseId, 'Revoked by admin');
+      const revokedEval = harness.adaptLeaseEvaluate({
+        subjectId: 'agent-1',
+        workspaceId: 'ws-1',
+        toolQualifiedName: 'mcp:filesystem:read',
+        toolFingerprint: lease.toolFingerprint,
+        riskClass: 'medium',
+        operation: 'execute',
+      });
+      expect(revokedEval.valid).toBe(false);
+    });
+
+    it('enforces posture caps during adaptLeaseGrant', () => {
+      expect(() =>
+        harness.adaptLeaseGrant({
+          subjectId: 'agent-1',
+          workspaceId: 'ws-1',
+          toolQualifiedName: 'dangerous:op',
+          durationMinutes: 60,
+          riskClass: 'high',
+          grantReason: 'High risk action',
+        }),
+      ).toThrow(/Requested duration 60m exceeds maximum allowed 15m for risk level "high"/);
+    });
+
+    it('coordinates registrations, approvals, rejections, and dismissals via coordinator adapters', async () => {
+      const approvedRefs: string[] = [];
+      const rejectedRefs: string[] = [];
+
+      const coordinator = new ApprovalCoordinator({
+        findPendingApproval: (ref) => ({ run: { id: 'run-1' }, approval: { id: ref } }),
+        approve: async (ref) => {
+          approvedRefs.push(ref);
+        },
+        reject: async (ref) => {
+          rejectedRefs.push(ref);
+        },
+        listRuns: () => [],
+      });
+
+      const harnessWithCoord = new UnifiedApprovalHarnessService({
+        lifecycleBus: bus,
+        queueService: queue,
+        coordinator,
+      });
+
+      const reg = harnessWithCoord.adaptCoordinatorRegister({
+        sessionId: 'sess-coord',
+        ref: 'approval-run-1',
+        title: 'Approve execution',
+        risk: 'medium',
+      });
+      expect(reg.leaderRef).toBe('approval-run-1');
+
+      coordinator.registerPendingMenu('web:chat-1', ['approval-run-1']);
+
+      await harnessWithCoord.adaptCoordinatorApprove('approval-run-1', {
+        choice: 'allow',
+        scope: 'once',
+        resolvedBy: 'operator-coord',
+      });
+      expect(approvedRefs).toContain('approval-run-1');
+
+      const receipt = harnessWithCoord.getReceipt('approval-run-1');
+      expect(receipt?.choice).toBe('allow');
+      expect(receipt?.resolvedBy).toBe('operator-coord');
+
+      await harnessWithCoord.adaptCoordinatorReject('approval-run-2', {
+        reason: 'Security violation',
+        resolvedBy: 'security-lead',
+      });
+      expect(rejectedRefs).toContain('approval-run-2');
+      const rejectReceipt = harnessWithCoord.getReceipt('approval-run-2');
+      expect(rejectReceipt?.choice).toBe('deny');
+      expect(rejectReceipt?.reason).toBe('Security violation');
+
+      const dismissals = harnessWithCoord.adaptCoordinatorDismissals(['approval-run-1']);
+      expect(dismissals).toHaveLength(1);
+      expect(dismissals[0].chatId).toBe('chat-1');
+    });
+  });
+
+  describe('Auto-Approval Consultation Methods', () => {
+    describe('consultSkillAutoApproval', () => {
+      it('prohibits auto-approval for critical risk level', () => {
+        const result = harness.consultSkillAutoApproval({
+          skillId: 'remote-shell',
+          sourceUrl: 'https://skills.example/shell',
+          riskLevel: 'critical',
+        });
+        expect(result.autoApproved).toBe(false);
+        expect(result.reason).toContain('critical');
+      });
+
+      it('denies auto-approval when no grant exists', () => {
+        const result = harness.consultSkillAutoApproval({
+          skillId: 'web-search',
+          sourceUrl: 'https://skills.example/search',
+          riskLevel: 'low',
+        });
+        expect(result.autoApproved).toBe(false);
+      });
+
+      it('auto-approves when standing grant is active in harness', () => {
+        harness.concedeGrant({
+          namespace: 'skill:install:web-search',
+          scope: 'session',
+          sessionId: 'system',
+          grantedBy: 'admin',
+          riskLevel: 'low',
+        });
+
+        const result = harness.consultSkillAutoApproval({
+          skillId: 'web-search',
+          sourceUrl: 'https://skills.example/search',
+          riskLevel: 'low',
+        });
+        expect(result.autoApproved).toBe(true);
+        expect(result.receipt?.choice).toBe('allow');
+      });
+    });
+
+    describe('consultTrustedOperator', () => {
+      it('prohibits auto-approval for critical risk level', () => {
+        const result = harness.consultTrustedOperator({
+          actionName: 'db:drop',
+          riskLevel: 'critical',
+          operatorModeEnabled: true,
+        });
+        expect(result.autoApproved).toBe(false);
+        expect(result.reason).toContain('critical');
+      });
+
+      it('requires explicit confirmation for mutations under high risk', () => {
+        const result = harness.consultTrustedOperator({
+          actionName: 'git:push-force',
+          riskLevel: 'high',
+          mutation: true,
+          operatorModeEnabled: true,
+        });
+        expect(result.autoApproved).toBe(false);
+      });
+
+      it('auto-approves read-only actions when operator mode is enabled', () => {
+        const result = harness.consultTrustedOperator({
+          actionName: 'git:status',
+          riskLevel: 'low',
+          mutation: false,
+          operatorModeEnabled: true,
+        });
+        expect(result.autoApproved).toBe(true);
+        expect(result.receipt?.resolvedBy).toBe('trusted_operator');
+        expect(result.receipt?.choice).toBe('allow');
+      });
+    });
+
+    describe('consultWorkspaceTaskMandate', () => {
+      it('denies when active mandate is absent or expired', () => {
+        const noMandate = harness.consultWorkspaceTaskMandate({
+          workspaceId: 'ws-1',
+          operation: 'build',
+          targetPath: '/code/src',
+          activeMandate: null,
+        });
+        expect(noMandate.autoApproved).toBe(false);
+
+        const expired = harness.consultWorkspaceTaskMandate({
+          workspaceId: 'ws-1',
+          operation: 'build',
+          targetPath: '/code/src',
+          activeMandate: {
+            allowedOperations: ['build'],
+            targetDirectories: ['/code/src'],
+            expiresAt: '2020-01-01T00:00:00.000Z',
+          },
+        });
+        expect(expired.autoApproved).toBe(false);
+        expect(expired.reason).toContain('expired');
+      });
+
+      it('denies when operation is not allowed by active mandate', () => {
+        const result = harness.consultWorkspaceTaskMandate({
+          workspaceId: 'ws-1',
+          operation: 'delete',
+          targetPath: '/code/src',
+          activeMandate: {
+            allowedOperations: ['build', 'test'],
+            targetDirectories: ['/code/src'],
+            expiresAt: '2099-01-01T00:00:00.000Z',
+          },
+        });
+        expect(result.autoApproved).toBe(false);
+        expect(result.reason).toContain('not permitted');
+      });
+
+      it('auto-approves when operation is covered by active mandate', () => {
+        const result = harness.consultWorkspaceTaskMandate({
+          workspaceId: 'ws-1',
+          operation: 'build',
+          targetPath: '/code/src',
+          activeMandate: {
+            allowedOperations: ['build', 'test'],
+            targetDirectories: ['/code/src'],
+            expiresAt: '2099-01-01T00:00:00.000Z',
+          },
+        });
+        expect(result.autoApproved).toBe(true);
+        expect(result.receipt?.resolvedBy).toBe('workspace_task_mandate');
+      });
+    });
+
+    describe('consultDeviceCapability', () => {
+      it('prohibits critical risk capabilities', () => {
+        const result = harness.consultDeviceCapability({
+          nodeId: 'node-remote',
+          capabilityId: 'kernel:reboot',
+          riskLevel: 'critical',
+          policyAllowedCapabilities: ['kernel:reboot'],
+        });
+        expect(result.autoApproved).toBe(false);
+        expect(result.reason).toContain('critical');
+      });
+
+      it('denies capability not permitted in node policy', () => {
+        const result = harness.consultDeviceCapability({
+          nodeId: 'node-worker',
+          capabilityId: 'camera:record',
+          policyAllowedCapabilities: ['sensors:read'],
+        });
+        expect(result.autoApproved).toBe(false);
+        expect(result.reason).toContain('not allowed');
+      });
+
+      it('auto-approves allowed capability for the node', () => {
+        const result = harness.consultDeviceCapability({
+          nodeId: 'node-worker',
+          capabilityId: 'sensors:read',
+          policyAllowedCapabilities: ['sensors:read', 'telemetry:send'],
+        });
+        expect(result.autoApproved).toBe(true);
+        expect(result.receipt?.resolvedBy).toBe('device_policy:node-worker');
+      });
     });
   });
 });

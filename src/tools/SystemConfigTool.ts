@@ -16,7 +16,7 @@ import type {
   ConfigSemanticDiff,
 } from '../contracts/approval/UnifiedApprovalContract.js';
 import {
-  type UnifiedApprovalHarnessService,
+  UnifiedApprovalHarnessService,
   getUnifiedApprovalHarness,
 } from '../services/approval/UnifiedApprovalHarnessService.js';
 import {
@@ -141,6 +141,7 @@ export class SystemConfigTool extends BaseTool {
 
   private readonly proposals = new Map<string, ProposalRecord>();
   private readonly batchProposals = new Map<string, BatchProposalRecord>();
+  private harnessInstance?: UnifiedApprovalHarnessService;
 
   constructor(private readonly runtime: SystemConfigToolRuntime) {
     super();
@@ -242,19 +243,12 @@ export class SystemConfigTool extends BaseTool {
     const semanticDiff = computeSemanticDiff(description.state, change);
     const riskLevel = mapSensitivityToRisk(subsystem.sensitivity);
 
-    const item = this.queue().enqueue({
+    const item = this.harness().adaptQueueEnqueue({
       sessionId: this.sessionId(),
       actionName: `system_config:${subsystem.id}`,
       summary: `${subsystem.id}: ${JSON.stringify(change)}`,
       riskLevel,
       diffText: JSON.stringify(semanticDiff),
-    });
-
-    this.harness().registerPendingApproval({
-      approvalId: item.approvalId,
-      actionName: item.actionName,
-      sessionId: this.sessionId(),
-      riskLevel,
     });
 
     this.proposals.set(item.approvalId, {
@@ -530,7 +524,7 @@ export class SystemConfigTool extends BaseTool {
       });
     }
 
-    const item = this.queue().enqueue({
+    const item = this.harness().adaptQueueEnqueue({
       sessionId: this.sessionId(),
       actionName: `system_config:batch`,
       summary: `Batch config proposal (${steps.length} steps)`,
@@ -742,7 +736,20 @@ export class SystemConfigTool extends BaseTool {
   }
 
   private harness(): UnifiedApprovalHarnessService {
-    return this.runtime.harness || getUnifiedApprovalHarness();
+    if (this.runtime.harness) {
+      return this.runtime.harness;
+    }
+    if (!this.harnessInstance) {
+      if (this.runtime.approvalQueue) {
+        this.harnessInstance = new UnifiedApprovalHarnessService({
+          queueService: this.runtime.approvalQueue,
+          lifecycleBus: this.runtime.lifecycleBus,
+        });
+      } else {
+        this.harnessInstance = getUnifiedApprovalHarness();
+      }
+    }
+    return this.harnessInstance;
   }
 
   private bus(): SystemLifecycleBus {

@@ -87,12 +87,12 @@ export class SystemLifecycleBus {
     const promises: Promise<void>[] = [];
     for (const handler of Array.from(handlers)) {
       try {
-        const result = handler(payload);
+        const result = handler(payload as never);
         if (result && typeof (result as Promise<void>).then === 'function') {
           promises.push((result as Promise<void>).catch(() => {}));
         }
       } catch {
-        // Individual subscriber error isolated from blocking bus execution
+        continue;
       }
     }
 
